@@ -455,6 +455,8 @@ import type {
   OffsiteBackup,
   OffsiteBackupIn,
   OffsiteCheck,
+  OutboxSendIn,
+  OutboxWindow,
   PartnerApplicationApproveRequest,
   PartnerApplicationCreateRequest,
   PartnerApplicationInviteRequest,
@@ -12435,6 +12437,182 @@ export const useActEdsProjectContract = <
   return useMutation(getActEdsProjectContractMutationOptions(options), queryClient);
 };
 
+export const getGetEdsProjectContractSendWindowUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/contract/send-window`;
+};
+
+/**
+ * ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Раздел `eds.projects` — полный.
+ * @summary EDS · Проект: окно «Отправка» договора
+ */
+export const getEdsProjectContractSendWindow = async (
+  ref: string,
+  options?: Parameters<typeof http>[1],
+): Promise<OutboxWindow> => {
+  return http<OutboxWindow>(getGetEdsProjectContractSendWindowUrl(ref), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEdsProjectContractSendWindowQueryKey = (ref: string) => {
+  return [`/api/v1/eds/projects/${ref}/contract/send-window`] as const;
+};
+
+export const getGetEdsProjectContractSendWindowQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEdsProjectContractSendWindowQueryKey(ref);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>> = ({
+    signal,
+  }) => getEdsProjectContractSendWindow(ref, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: ref !== null && ref !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetEdsProjectContractSendWindowQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>
+>;
+export type GetEdsProjectContractSendWindowQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | BackendUnavailableResponse
+>;
+
+export function useGetEdsProjectContractSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsProjectContractSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsProjectContractSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Проект: окно «Отправка» договора
+ */
+
+export function useGetEdsProjectContractSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectContractSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEdsProjectContractSendWindowQueryOptions(ref, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getScanEdsProjectContractUrl = (ref: string) => {
   return `/api/v1/eds/projects/${ref}/contract/scan`;
 };
@@ -21421,16 +21599,38 @@ export const getIssuePaymentUrl = (id: number) => {
 };
 
 /**
- * ERP `POST /crm/invoices/{id}/issue/` (право ERP `finance.invoice`): дата выставления — сегодня, срок оплаты отсчитывается от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF, клиент видит счёт в кабинете, получает сообщение бота и письмо (события `invoice.issued`). Ответ — карточка счёта после выставления. Счёт уже выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`. Раздел `eds.payments` — полный.
+ * ERP `POST /crm/invoices/{id}/issue/` (право ERP `finance.invoice`): дата выставления — сегодня, срок оплаты отсчитывается от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF. Выставление — состояние документа: клиенту ничего не уходит (OUTBOX). С `send_token` окна «Отправка» (`GET /eds/payments/{id}/send-window`) счёт сразу и отправляется; токен проверяется до выставления: без совпадения — 409 `send_window_stale`. Ответ — карточка счёта. Счёт уже выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`. Раздел `eds.payments` — полный.
  * @summary EDS · Выставить счёт (черновик → «Выставлен»)
  */
 export const issuePayment = async (
   id: number,
+  outboxSendIn?: OutboxSendIn,
   options?: Parameters<typeof http>[1],
 ): Promise<PaymentCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
   return http<PaymentCard>(getIssuePaymentUrl(id), {
     ...options,
     method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(outboxSendIn),
   });
 };
 
@@ -21442,6 +21642,7 @@ export const getIssuePaymentMutationOptions = <
     | ForbiddenResponse
     | NotFoundResponse
     | PaymentConflictResponse
+    | ValidationFailedResponse
     | BackendUnavailableResponse
   >,
   TContext = unknown,
@@ -21470,24 +21671,25 @@ export const getIssuePaymentMutationOptions = <
     Awaited<ReturnType<typeof issuePayment>>,
     IssuePaymentMutationVariables
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, data } = props ?? {};
 
-    return issuePayment(id, requestOptions);
+    return issuePayment(id, data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
 export type IssuePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof issuePayment>>>;
-
+export type IssuePaymentMutationBody = OutboxSendIn | undefined;
 export type IssuePaymentMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
   | NotFoundResponse
   | PaymentConflictResponse
+  | ValidationFailedResponse
   | BackendUnavailableResponse
 >;
-export type IssuePaymentMutationVariables = { id: number };
+export type IssuePaymentMutationVariables = { id: number; data?: OutboxSendIn };
 
 /**
  * @summary EDS · Выставить счёт (черновик → «Выставлен»)
@@ -21498,6 +21700,7 @@ export const useIssuePayment = <
     | ForbiddenResponse
     | NotFoundResponse
     | PaymentConflictResponse
+    | ValidationFailedResponse
     | BackendUnavailableResponse
   >,
   TContext = unknown,
@@ -21519,6 +21722,309 @@ export const useIssuePayment = <
   TContext
 > => {
   return useMutation(getIssuePaymentMutationOptions(options), queryClient);
+};
+
+export const getGetPaymentSendWindowUrl = (id: number) => {
+  return `/api/v1/eds/payments/${id}/send-window`;
+};
+
+/**
+ * ERP `GET /crm/invoices/{id}/send-window/`. Получателей и каналы выбирает тот же код ERP, которым счёт уходит на самом деле; `token` — подпись показанного, возвращается в запросе отправки. Работает и для черновика (окно перед «Выставить и отправить»). Раздел `eds.payments` — полный.
+ * @summary EDS · Окно «Отправка» счёта: что уходит, кому, как, от кого, на каком языке
+ */
+export const getPaymentSendWindow = async (
+  id: number,
+  options?: Parameters<typeof http>[1],
+): Promise<OutboxWindow> => {
+  return http<OutboxWindow>(getGetPaymentSendWindowUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPaymentSendWindowQueryKey = (id: number) => {
+  return [`/api/v1/eds/payments/${id}/send-window`] as const;
+};
+
+export const getGetPaymentSendWindowQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPaymentSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPaymentSendWindowQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentSendWindow>>> = ({ signal }) =>
+    getPaymentSendWindow(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetPaymentSendWindowQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPaymentSendWindow>>
+>;
+export type GetPaymentSendWindowQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | PaymentConflictResponse
+  | BackendUnavailableResponse
+>;
+
+export function useGetPaymentSendWindow<
+  TData = Awaited<ReturnType<typeof getPaymentSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPaymentSendWindow<
+  TData = Awaited<ReturnType<typeof getPaymentSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetPaymentSendWindow<
+  TData = Awaited<ReturnType<typeof getPaymentSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Окно «Отправка» счёта: что уходит, кому, как, от кого, на каком языке
+ */
+
+export function useGetPaymentSendWindow<
+  TData = Awaited<ReturnType<typeof getPaymentSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPaymentSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetPaymentSendWindowQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSendPaymentUrl = (id: number) => {
+  return `/api/v1/eds/payments/${id}/send`;
+};
+
+/**
+ * ERP `POST /crm/invoices/{id}/send/`: письмо со счётом (PDF) и личной ссылкой, ссылка в мессенджер, уведомление Кабинета. Без `send_token` — 409 `send_confirmation_required`, с устаревшим (получатели или каналы изменились) — 409 `send_window_stale`, черновик — 409 `send_not_available`. Раздел `eds.payments` — полный. Ответ — карточка счёта.
+ * @summary EDS · Отправить выставленный счёт клиенту (только из подтверждённого окна «Отправка»)
+ */
+export const sendPayment = async (
+  id: number,
+  outboxSendIn: OutboxSendIn,
+  options?: Parameters<typeof http>[1],
+): Promise<PaymentCard> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<PaymentCard>(getSendPaymentUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(outboxSendIn),
+  });
+};
+
+export const getSendPaymentMutationKey = () => ["sendPayment"] as const;
+
+export const getSendPaymentMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendPayment>>,
+    TError,
+    SendPaymentMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendPayment>>,
+  TError,
+  SendPaymentMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendPaymentMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendPayment>>,
+    SendPaymentMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return sendPayment(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof sendPayment>>>;
+export type SendPaymentMutationBody = OutboxSendIn;
+export type SendPaymentMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | PaymentConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SendPaymentMutationVariables = { id: number; data: OutboxSendIn };
+
+/**
+ * @summary EDS · Отправить выставленный счёт клиенту (только из подтверждённого окна «Отправка»)
+ */
+export const useSendPayment = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | PaymentConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendPayment>>,
+      TError,
+      SendPaymentMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendPayment>>,
+  TError,
+  SendPaymentMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendPaymentMutationOptions(options), queryClient);
 };
 
 export const getListEdsDealOptionsUrl = (params?: ListEdsDealOptionsParams) => {

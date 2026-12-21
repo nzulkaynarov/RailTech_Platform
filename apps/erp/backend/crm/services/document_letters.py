@@ -17,9 +17,19 @@ logger = logging.getLogger(__name__)
 
 
 def email_document(kind: str, doc, *, reminder: bool = False) -> int:
-    """Поставить письма с документом в очередь после коммита; возвращает число получателей."""
+    """Поставить письма с документом в очередь после коммита; возвращает число получателей.
+
+    Счёт и договор — только внутри `outbox.permit` (окно «Отправка» подтверждено человеком, OUTBOX); без разрешения письмо
+    не уходит и пишется в лог. Напоминание по таймеру (`reminder`) и акт — прежним путём.
+    """
     from portal.services import doc_links
     from portal.services.doc_link_kinds import spec_of
+
+    from . import outbox
+
+    if kind in outbox.WINDOW_KINDS and not reminder and not outbox.permitted(kind, doc.pk):
+        logger.warning("%s #%s: letter refused — no confirmed «Отправка» window", kind, doc.pk)
+        return 0
 
     recipients = doc_links.deal_recipients(spec_of(kind).deal(doc))
     if not recipients:

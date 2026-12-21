@@ -244,12 +244,29 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
         deal=invoice.deal,
         company_id=invoice.deal.company_id,
     )
+    # OUTBOX: выставление — состояние документа; письмо, ссылка в мессенджер и уведомление Кабинета контрагенту уходят
+    # только через окно «Отправка» (`outbox.send_invoice`). Внутреннее уведомление покупающей команде — не контрагенту.
     _notify_invoice_issued_to_buyer(invoice)
-    # Письмо, а не только колокольчик: покупатель здесь часто внешний контрагент, который в
-    # систему может и не зайти, а оплата — действие ВНЕ системы (G3).
+    return invoice, None
+
+
+@transaction.atomic
+def send_invoice(invoice, user, token) -> Tuple[Optional[object], Optional[str]]:
+    """Отправить выставленный счёт контрагенту: только с подтверждением окна «Отправка» (`token`)."""
+    from . import outbox
     from .deal_emails import email_invoice_issued
 
-    email_invoice_issued(invoice)
+    if gate_err := _assert_seller_may_act_on_invoice(invoice, user):
+        return None, gate_err
+    if invoice.status_code in {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}:
+        return None, outbox.NOT_SENDABLE
+    if refusal := outbox.confirmed("invoice", invoice, token):
+        return None, refusal
+    from portal.services import notice_sources
+
+    with outbox.permit("invoice", invoice.pk):
+        email_invoice_issued(invoice)
+    notice_sources.invoice_issued(invoice, bot_reaches=False)
     return invoice, None
 
 

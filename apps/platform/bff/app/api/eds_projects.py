@@ -22,6 +22,7 @@ from app.errors import PlatformError
 from app.rbac import allows
 from app.refusal import forbidden_for
 from app.row_logos import attach_client_logos
+from app.schemas_outbox import OutboxWindow
 from app.schemas_eds_projects import (
     ActActionIn,
     ContractActionIn,
@@ -166,6 +167,15 @@ async def contract_action(ref: Ref, body: ContractActionIn, authed: Decider) -> 
     if body.action not in _ERP_DECIDES and not allows(authed.access, "eds.projects", "full"):
         raise await forbidden_for(authed.call, "eds.projects", "full")
     return await _erp(authed).contract_action(ref, body)
+
+
+@router.get(
+    "/projects/{ref}/contract/send-window",
+    response_model=OutboxWindow,
+    operation_id="getEdsProjectContractSendWindow",
+)
+async def contract_send_window(ref: Ref, authed: Writer) -> OutboxWindow:
+    return OutboxWindow.model_validate(await _erp(authed).contract_send_window(ref))
 
 
 @router.post(

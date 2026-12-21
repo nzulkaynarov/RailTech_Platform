@@ -1,0 +1,34 @@
+"""Окно «Отправка» для счёта и договора (OUTBOX): что уходит, кому, как, от кого, на каком языке.
+
+Описание строит ERP (`crm.services.outbox.window`) из того же кода, которым документ уходит на самом деле; экран правил
+не имеет. `token` — подпись показанного: запрос отправки без неё или с устаревшей ERP отклоняет.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas_client_receives import ClientReceivesPerson
+
+
+class OutboxWindow(BaseModel):
+    kind: Literal["invoice", "contract"]
+    number: str = ""
+    title: str  # тема письма — ровно та, что увидит получатель
+    recipients: list[ClientReceivesPerson]
+    channels: list[str]
+    reaches_nobody: bool = False
+    from_name: str = ""  # исполнитель сделки; пусто — подпишет компания
+    reply_to: list[str] = Field(default_factory=list)
+    reply_to_company_mailbox: bool = True
+    language: str = "ru"
+    attachment_pdf: bool = True
+    token: str
+
+
+class OutboxSendIn(BaseModel):
+    """Подтверждение окна: `send_token` из `OutboxWindow`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    send_token: str = Field(min_length=8, max_length=200)

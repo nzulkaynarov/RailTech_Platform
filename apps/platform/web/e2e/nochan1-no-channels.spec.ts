@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot,
+  spaGoto,
+  waitForMotionEnd,
+  confirmSend,
+} from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOption } from "./support/fields";
 
@@ -77,6 +83,7 @@ for (const width of [1512, 390] as const) {
     await page.evaluate("window.__rtMockContractUnreachable?.(111)");
     const panel = page.getByRole("region", { name: "Документы проекта" });
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+    await confirmSend(page);
     await expect(page.getByText(/Договор не отправлен: у клиента нет e-mail/)).toBeVisible();
     await expect(panel.getByText(/Клиенту не отправлено: нет e-mail/)).toBeVisible();
     await expect(page.getByText("Договор на согласовании у клиента.")).toHaveCount(0);

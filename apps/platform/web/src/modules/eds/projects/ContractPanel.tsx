@@ -16,12 +16,14 @@ import type {
   ProjectContractSendBlocker,
 } from "../../../shared/api/generated/model";
 import {
+  getEdsProjectContractSendWindow,
   useActEdsProjectContract,
   useCreateEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
+import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { ActionToggle } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
@@ -153,6 +155,7 @@ function ContractBody({
   onDone?: (() => void) | undefined;
 }) {
   const { t } = useTranslation("projects");
+  const { t: tui } = useTranslation("ui");
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -168,6 +171,8 @@ function ContractBody({
   const [pending, setPending] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  // OUTBOX: «На согласование клиенту» уходит только из окна «Отправка»
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (e: unknown) => {
@@ -182,6 +187,7 @@ function ContractBody({
     setAgreedTouched(false);
     setRejecting(false);
     setWithdrawing(false);
+    setSending(false);
     apply(next);
     // a send that did not happen is never green (ui-standard §14.4, §17.2)
     if (key === "send_to_client_unreached") void message.info(t(`contract.done.${key}`));
@@ -211,6 +217,7 @@ function ContractBody({
       agreement_number?: string;
       signer_crm_user_id?: number;
       signer_person_id?: number;
+      send_token?: string;
     } = {},
   ) => {
     setError(null);
@@ -245,6 +252,10 @@ function ContractBody({
             setAgreedTouched(true);
             if (!channel || !person.trim()) return;
             send(primary, { channel, counterparty_person: person.trim() });
+            return;
+          }
+          if (primary === "send_to_client") {
+            setSending(true);
             return;
           }
           if (primary !== "attach_scan") send(primary, {});
@@ -451,8 +462,38 @@ function ContractBody({
           }}
         />
       ) : null}
-      {primary === "send_to_client" ? (
-        <ClientReceives info={card.client_receives.send_contract} />
+      {sending ? (
+        <DocumentOutbox
+          queryKey={["contract", ref]}
+          load={() => getEdsProjectContractSendWindow(ref)}
+          title={(window) =>
+            tui("outbox.title.contract", { number: window?.number ?? contract.number })
+          }
+          pdf={
+            contract.has_pdf ? (
+              <FileLinks
+                items={[
+                  {
+                    url: fileUrl(objectId, "contract", contract.id, "pdf"),
+                    label: t("card.documents.file"),
+                    name: `${contract.number}.pdf`,
+                  },
+                ]}
+              />
+            ) : (
+              tui("outbox.pdfOnIssue")
+            )
+          }
+          loading={act.isPending}
+          error={error}
+          onOk={(token) => {
+            send("send_to_client", { send_token: token });
+          }}
+          onCancel={() => {
+            setSending(false);
+            setError(null);
+          }}
+        />
       ) : null}
       {primaryBlock}
       <PaperOriginalBlock objectId={objectId} contract={contract} />

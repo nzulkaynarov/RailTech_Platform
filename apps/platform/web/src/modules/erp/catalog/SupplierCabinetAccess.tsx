@@ -28,7 +28,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { ContactRightSwitch } from "../../../shared/ui/ContactRightSwitch";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { InviteConfirm } from "../../../shared/ui/InviteConfirm";
+import { InviteWindow } from "../../../shared/ui/Outbox";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { MailFact } from "../../../shared/ui/MailFact";
@@ -407,7 +407,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
         />
       ) : null}
       {confirmInvite ? (
-        <InviteConfirm
+        <InviteWindow
           name={confirmInvite.contact.name}
           email={confirmInvite.contact.email}
           via="email"

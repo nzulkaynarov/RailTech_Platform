@@ -25,6 +25,16 @@ export interface QuoteChannels {
   contact_id?: number | null;
   /** Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false */
   contact_archived?: boolean;
+  /**
+   * OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания
+   * @nullable
+   */
+  from_name?: string | null;
+  /**
+   * OUTBOX. Язык письма получателю: ru, uz, en
+   * @nullable
+   */
+  language?: string | null;
   /** Контакт подключён к боту и клиент известен CRM */
   telegram: boolean;
   /** Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди */

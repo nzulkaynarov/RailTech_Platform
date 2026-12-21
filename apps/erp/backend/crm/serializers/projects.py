@@ -644,6 +644,14 @@ class ContractTransitionInSerializer(serializers.Serializer):
         max_length=200,
         help_text="Обязателен для `client-agreed`: кто со стороны клиента",
     )
+    send_token = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        help_text=(
+            "Обязателен для `send-to-client`: подпись окна «Отправка» (`GET send-window/`). Без неё — 409 "
+            "`SEND_CONFIRMATION_REQUIRED`, с устаревшей (получатели или каналы изменились) — 409 `SEND_WINDOW_STALE`."
+        ),
+    )
 
 
 class ContractRemarkVoteInSerializer(serializers.Serializer):
@@ -782,3 +790,34 @@ class ActFlowSerializer(ActSerializer):
     acceptor_signer_name = serializers.CharField(
         source="acceptor_signer.get_full_name", read_only=True, default=None, allow_null=True
     )
+
+
+class OutboxRecipientSerializer(serializers.Serializer):
+    name = serializers.CharField(help_text="Имя получателя (нет — адрес).")
+    address = serializers.CharField(allow_blank=True, help_text="Адрес письма; пусто — только Кабинет или бот.")
+    channels = serializers.ListField(child=serializers.CharField(), help_text="`email`, `telegram`, `cabinet`.")
+
+
+class OutboxWindowSerializer(serializers.Serializer):
+    """Окно «Отправка» для счёта или договора (OUTBOX): что, кому, как, от кого, на каком языке."""
+
+    kind = serializers.ChoiceField(choices=["invoice", "contract"])
+    number = serializers.CharField(allow_blank=True)
+    title = serializers.CharField(help_text="Тема письма — ровно та, что увидит получатель.")
+    recipients = OutboxRecipientSerializer(many=True)
+    channels = serializers.ListField(child=serializers.CharField())
+    reaches_nobody = serializers.BooleanField(help_text="Получателей нет: отправлять некому.")
+    from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
+    reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")
+    reply_to_company_mailbox = serializers.BooleanField(help_text="Ответы получает ещё и входящий ящик компании.")
+    language = serializers.CharField(help_text="Язык письма: `ru`, `uz`, `en`.")
+    attachment_pdf = serializers.BooleanField()
+    token = serializers.CharField(help_text="Подпись показанного: возвращается в запросе отправки.")
+
+
+class OutboxSendInSerializer(serializers.Serializer):
+    send_token = serializers.CharField(help_text="`token` окна «Отправка», которое видел человек.")
+
+
+class OutboxSendInOptionalSerializer(serializers.Serializer):
+    send_token = serializers.CharField(required=False, help_text="`token` окна «Отправка»: выставить и отправить одним действием.")

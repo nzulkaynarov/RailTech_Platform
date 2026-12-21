@@ -172,9 +172,14 @@ def channel_availability(quote) -> dict[str, Any]:
         rows.append({"channel": channel, "available": reason is None, "reason": reason})
     from crm.services.quotes._shared import resolve_quote_contact
 
+    from crm.services import outbox
+
     contact = resolve_quote_contact(quote)
     return {
         "contact_name": _contact_name(quote),
+        # OUTBOX: окно «Отправка» называет, от кого уходит КП и на каком языке письмо (тот же исполнитель, что в подписи)
+        "from_name": outbox.sender_of(quote.deal)["from_name"],
+        "language": (getattr(contact, "language", "") or "ru") if contact is not None else "ru",
         # КОНТ-1: куда вести «добавьте e-mail в карточке клиента» — компания и контакт, у которого его нет
         "company_id": quote.deal.company_id,
         "contact_id": contact.pk if contact is not None else None,

@@ -185,12 +185,13 @@ def test_invoice_issued_reaches_every_contact_once(
     enqueued,
     django_capture_on_commit_callbacks,
 ):
-    from integration.services import events
+    from portal.services import notice_sources
 
     invoice = contract_world["invoices"]["partially_paid"]
     with django_capture_on_commit_callbacks(execute=True):
-        events.publish_invoice_event("invoice.issued", invoice)
-        events.publish_invoice_event("invoice.issued", invoice)  # повтор события
+        # OUTBOX: уведомление Кабинета даёт отправка из окна «Отправка» (`send_invoice`), а не выставление
+        notice_sources.invoice_issued(invoice)
+        notice_sources.invoice_issued(invoice)  # повтор
 
     rows = PortalNotice.objects.filter(kind="invoice_issued", object_id=invoice.pk)
     assert rows.count() == 3, "строка на каждый контакт и ни одной лишней"

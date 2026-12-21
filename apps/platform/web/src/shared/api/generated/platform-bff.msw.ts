@@ -382,6 +382,7 @@ import type {
   OffsiteCheck,
   OnBehalfNote,
   OnBehalfRecord,
+  OutboxWindow,
   PartnerApplicationItem,
   PartnerApplicationListResponse,
   PartnerContractOptions,
@@ -7242,6 +7243,37 @@ export const getActEdsProjectContractResponseMock = (
     { ...getActEdsProjectContractResponseDoNotWorkMock() },
     null,
   ]),
+  ...overrideResponse,
+});
+
+export const getGetEdsProjectContractSendWindowResponseMock = (
+  overrideResponse: Partial<Extract<OutboxWindow, object>> = {},
+): OutboxWindow => ({
+  kind: faker.helpers.arrayElement(["invoice", "contract"] as const),
+  number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+    }),
+  ),
+  channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reaches_nobody: faker.datatype.boolean(),
+  from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reply_to_company_mailbox: faker.datatype.boolean(),
+  language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  attachment_pdf: faker.datatype.boolean(),
+  token: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
 
@@ -21052,6 +21084,14 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -21509,6 +21549,14 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -21972,6 +22020,14 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22432,6 +22488,14 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -22898,6 +22962,14 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -23367,6 +23439,14 @@ export const getHandOverQuoteToClientResponseQuoteChannelsMock = (
     company_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_id: faker.helpers.arrayElement([faker.number.int(), null]),
     contact_archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    from_name: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    language: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     telegram: faker.datatype.boolean(),
     cabinet: faker.datatype.boolean(),
     email: faker.datatype.boolean(),
@@ -25155,6 +25235,164 @@ export const getIssuePaymentResponseMock = (
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
     { ...getIssuePaymentResponseClientReceivesMock() },
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getGetPaymentSendWindowResponseMock = (
+  overrideResponse: Partial<Extract<OutboxWindow, object>> = {},
+): OutboxWindow => ({
+  kind: faker.helpers.arrayElement(["invoice", "contract"] as const),
+  number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+    }),
+  ),
+  channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reaches_nobody: faker.datatype.boolean(),
+  from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reply_to_company_mailbox: faker.datatype.boolean(),
+  language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  attachment_pdf: faker.datatype.boolean(),
+  token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getSendPaymentResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
+export const getSendPaymentResponseMock = (
+  overrideResponse: Partial<Extract<PaymentCard, object>> = {},
+): PaymentCard => ({
+  id: faker.number.int(),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  project_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  deal_id: faker.number.int(),
+  client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  client_logo_url: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  amount: {
+    amount: faker.helpers.fromRegExp("^-?\\d+\\.\\d{2}$"),
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+  },
+  paid: {
+    amount: faker.helpers.fromRegExp("^-?\\d+\\.\\d{2}$"),
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+  },
+  balance: {
+    amount: faker.helpers.fromRegExp("^-?\\d+\\.\\d{2}$"),
+    currency: faker.helpers.fromRegExp("^[A-Z]{3}$"),
+  },
+  issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  status: faker.helpers.arrayElement(Object.values(PaymentDisplayStatus)),
+  days_overdue: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+  has_pending_proof: faker.datatype.boolean(),
+  proof_received_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  has_pdf: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+    unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    unit_price: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    total: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
+  payments: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.number.int(),
+      amount: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      paid_at: faker.date.past().toISOString().slice(0, 10),
+      method: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      reference: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      receipt_number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      has_proof: faker.datatype.boolean(),
+      recorded_by: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      created_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    }),
+  ),
+  proofs: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.number.int(),
+      source: faker.helpers.arrayElement(Object.values(PaymentProofSource)),
+      status: faker.helpers.arrayElement(["PENDING", "CONFIRMED"] as const),
+      original_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      claimed_amount: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      claimed_date: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
+      note: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      received_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      recorded_by: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      payment_id: faker.helpers.arrayElement([faker.number.int(), null]),
+    }),
+  ),
+  history: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      by: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    }),
+  ),
+  payment_doc_requested_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  can_confirm: faker.datatype.boolean(),
+  can_attach_proof: faker.datatype.boolean(),
+  can_request_proof: faker.datatype.boolean(),
+  replayed: faker.datatype.boolean(),
+  bank_details_ready: faker.datatype.boolean(),
+  client_receives: faker.helpers.arrayElement([
+    { ...getSendPaymentResponseClientReceivesMock() },
     null,
   ]),
   ...overrideResponse,
@@ -69906,6 +70144,30 @@ export const getActEdsProjectContractMockHandler = (
   );
 };
 
+export const getGetEdsProjectContractSendWindowMockHandler = (
+  overrideResponse?:
+    | OutboxWindow
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<OutboxWindow> | OutboxWindow),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/projects/:ref/contract/send-window",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetEdsProjectContractSendWindowResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getScanEdsProjectContractMockHandler = (
   overrideResponse?:
     | ProjectCard
@@ -71508,6 +71770,54 @@ export const getIssuePaymentMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getIssuePaymentResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetPaymentSendWindowMockHandler = (
+  overrideResponse?:
+    | OutboxWindow
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<OutboxWindow> | OutboxWindow),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/payments/:id/send-window",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetPaymentSendWindowResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getSendPaymentMockHandler = (
+  overrideResponse?:
+    | PaymentCard
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<PaymentCard> | PaymentCard),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/eds/payments/:id/send",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getSendPaymentResponseMock(),
         { status: 200 },
       );
     },
@@ -82881,6 +83191,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetEdsProjectMockHandler(),
   getCreateEdsProjectContractMockHandler(),
   getActEdsProjectContractMockHandler(),
+  getGetEdsProjectContractSendWindowMockHandler(),
   getScanEdsProjectContractMockHandler(),
   getListEdsProjectContractSignersMockHandler(),
   getRecordEdsProjectContractOriginalMockHandler(),
@@ -82949,6 +83260,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getDownloadPaymentProofMockHandler(),
   getRequestPaymentDocMockHandler(),
   getIssuePaymentMockHandler(),
+  getGetPaymentSendWindowMockHandler(),
+  getSendPaymentMockHandler(),
   getListEdsDealOptionsMockHandler(),
   getGetIntegrationsOverviewMockHandler(),
   getGetErpConnectorMockHandler(),

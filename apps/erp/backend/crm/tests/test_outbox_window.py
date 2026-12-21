@@ -1,0 +1,170 @@
+# flake8: noqa: F811  (fixtures `world`/`lookups`/`pw` are imported from sibling tests)
+"""OUTBOX: счёт и договор уходят контрагенту только через подтверждённое окно «Отправка» (DECISIONS 2026-12-15 п. 3)."""
+
+from unittest.mock import patch
+
+import pytest
+from django.utils import timezone
+
+from crm.constants import ContractStatusCode as S
+from crm.services import outbox
+from crm.services.invoice_lifecycle import issue_invoice, send_invoice
+from crm.tests.projects_world import api, collect_visas, contract_in, pw, send_token  # noqa: F401
+from crm.tests.test_post_contract_emails import _invoice, contacts, lookups, world  # noqa: F401
+
+SEND = "/api/v1/crm/contracts/{id}/send-to-client/"
+WINDOW = "/api/v1/crm/contracts/{id}/send-window/"
+
+
+def _letters(mock):
+    return [(call.args[0], call.args[3]) for call in mock.delay.call_args_list]
+
+
+# ── договор ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_contract_window_shows_who_how_from_whom(pw):
+    contract = contract_in(pw, S.DRAFT)
+    pw.deal.manager = pw.manager
+    pw.deal.save(update_fields=["manager"])
+    response = api(pw.accountant).get(WINDOW.format(id=contract.id))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["kind"] == "contract" and body["token"] and body["attachment_pdf"] is True
+    assert body["from_name"]
+    assert body["reply_to"] == [pw.manager.email]
+    assert body["reply_to_company_mailbox"] is True and body["language"] in {"ru", "uz", "en"}
+
+
+def test_contract_cannot_be_sent_without_the_window(pw):
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    with patch("crm.tasks.send_document_link_email") as letter:
+        response = api(pw.accountant).post(SEND.format(id=contract.id), {}, format="json")
+    assert response.status_code == 409 and response.json()["detail"] == "SEND_CONFIRMATION_REQUIRED"
+    contract.refresh_from_db()
+    assert contract.status.code == S.DRAFT
+    letter.delay.assert_not_called()
+
+
+def test_contract_window_that_went_stale_is_refused(pw):
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    response = api(pw.accountant).post(SEND.format(id=contract.id), {"send_token": "0" * 40}, format="json")
+    assert response.status_code == 409 and response.json()["detail"] == "SEND_WINDOW_STALE"
+    contract.refresh_from_db()
+    assert contract.status.code == S.DRAFT
+
+
+def test_contract_goes_after_the_window_is_confirmed(pw, django_capture_on_commit_callbacks):
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    with patch("crm.tasks.send_document_link_email"):
+        with django_capture_on_commit_callbacks(execute=True):
+            response = api(pw.accountant).post(
+                SEND.format(id=contract.id), {"send_token": send_token(contract)}, format="json"
+            )
+    assert response.status_code == 200
+    contract.refresh_from_db()
+    assert contract.status.code == S.PENDING_CLIENT
+
+
+def test_automatic_paths_never_send_a_contract(pw, django_capture_on_commit_callbacks):
+    from crm.services import contract_flow
+    from crm.services.contract_templates import try_auto_send
+
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    assert try_auto_send(contract) is False
+    assert contract_flow.apply_transition(contract.id, "send_to_client", None) == (None, outbox.CONFIRMATION_REQUIRED)
+    # служебный вызов с токеном, но без человека, тоже не отправляет
+    assert contract_flow.apply_transition(contract.id, "send_to_client", None, send_token=send_token(contract)) == (
+        None,
+        outbox.CONFIRMATION_REQUIRED,
+    )
+    contract.refresh_from_db()
+    assert contract.status.code == S.DRAFT
+
+
+def test_letter_without_permit_does_not_leave(pw, django_capture_on_commit_callbacks):
+    from crm.services.document_letters import email_document
+
+    contract = contract_in(pw, S.DRAFT)
+    with patch("crm.tasks.send_document_link_email") as letter:
+        with django_capture_on_commit_callbacks(execute=True):
+            assert email_document("contract", contract) == 0
+    letter.delay.assert_not_called()
+
+
+# ── счёт ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_issuing_an_invoice_sends_nothing(world, contacts, django_capture_on_commit_callbacks):
+    invoice = _invoice(world, "DRAFT")
+    with patch("crm.tasks.send_document_link_email") as letter, patch("portal.tasks.send_notice_email") as notice:
+        with django_capture_on_commit_callbacks(execute=True):
+            issued, error = issue_invoice(invoice, world["seller_user"])
+    assert error is None
+    letter.delay.assert_not_called()
+    notice.delay.assert_not_called()
+
+
+def test_invoice_is_sent_only_with_the_confirmed_window(world, contacts, django_capture_on_commit_callbacks):
+    invoice = _invoice(world, "ISSUED")
+    seller = world["seller_user"]
+    with patch("crm.tasks.send_document_link_email") as letter:
+        with django_capture_on_commit_callbacks(execute=True):
+            assert send_invoice(invoice, seller, None) == (None, outbox.CONFIRMATION_REQUIRED)
+            assert send_invoice(invoice, seller, "bad") == (None, outbox.WINDOW_STALE)
+        letter.delay.assert_not_called()
+        window = outbox.window("invoice", invoice)
+        assert window["recipients"] and window["attachment_pdf"] and window["token"]
+        with django_capture_on_commit_callbacks(execute=True):
+            sent, error = send_invoice(invoice, seller, window["token"])
+    assert error is None and sent is not None
+    by_mail = [r for r in window["recipients"] if "email" in r["channels"]]
+    assert by_mail and [kind for kind, _ in _letters(letter)] == ["invoice"] * len(by_mail)
+
+
+def test_a_draft_invoice_cannot_be_sent(world, contacts):
+    invoice = _invoice(world, "DRAFT")
+    token = outbox.window("invoice", invoice)["token"]
+    assert send_invoice(invoice, world["seller_user"], token) == (None, outbox.NOT_SENDABLE)
+
+
+def test_invoice_issue_with_a_token_issues_and_sends(world, contacts, django_capture_on_commit_callbacks):
+    from crm.tests.test_action_notification_recipients import _with_role
+
+    accountant = _with_role(world, "accountant@g3.test", "finance.invoice")
+    invoice = _invoice(world, "DRAFT")
+    token = outbox.window("invoice", invoice)["token"]
+    with patch("crm.tasks.send_document_link_email") as letter:
+        with django_capture_on_commit_callbacks(execute=True):
+            response = api(accountant).post(
+                f"/api/v1/crm/invoices/{invoice.pk}/issue/", {"send_token": token}, format="json"
+            )
+    assert response.status_code == 200, response.content
+    assert letter.delay.called
+    stale = _invoice(world, "DRAFT")
+    refused = api(accountant).post(
+        f"/api/v1/crm/invoices/{stale.pk}/issue/", {"send_token": "bad"}, format="json"
+    )
+    assert refused.status_code == 409
+    stale.refresh_from_db()
+    assert stale.status_code == "DRAFT"
+
+
+def test_reply_to_is_the_manager_and_nothing_for_a_manager_without_mail(world, contacts):
+    from accounts.models import CustomUser
+
+    invoice = _invoice(world, "ISSUED")
+    person = CustomUser.objects.create_user(email="mgr@own.example", username="mgr", password="x")
+    world["deal"].manager = person
+    world["deal"].save(update_fields=["manager"])
+    invoice.deal.refresh_from_db()
+    assert outbox.window("invoice", invoice)["reply_to"] == ["mgr@own.example"]
+    person.email = ""
+    person.save(update_fields=["email"])
+    invoice.deal.refresh_from_db()
+    window = outbox.window("invoice", invoice)
+    assert window["reply_to"] == [] and window["reply_to_company_mailbox"] is True

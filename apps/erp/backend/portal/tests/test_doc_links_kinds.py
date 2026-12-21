@@ -412,6 +412,7 @@ class TestLetters:
     ):
         from accounts.models import CompanyMember, CustomUser, WorkspaceRole
         from crm import tasks
+        from crm.services import outbox
         from crm.services.deal_emails import email_invoice_issued
 
         user = CustomUser.objects.create_user(username="old.member", email="old.member@example.uz", password="x")
@@ -420,7 +421,7 @@ class TestLetters:
         )
         sent = []
         monkeypatch.setattr(tasks.send_document_link_email, "delay", lambda *args: sent.append(args))
-        with django_capture_on_commit_callbacks(execute=True):
+        with django_capture_on_commit_callbacks(execute=True), outbox.permit("invoice", invoice.pk):
             email_invoice_issued(invoice)
         assert [item[2] for item in sent] == [client_contact.email]
 
@@ -530,6 +531,9 @@ class TestContractSendDecision:
         assert error and sent == []
 
         monkeypatch.setattr(contract_flow, "send_blocker", lambda c: None)
+        from crm.services import outbox
+
+        monkeypatch.setattr(outbox, "confirmed", lambda kind, doc, token: None)  # окно «Отправка» подтверждено
         _, error = contract_flow.apply_transition(contract.pk, "send_to_client", None)
         assert error is None and sent == [("contract", contract.pk)]
 

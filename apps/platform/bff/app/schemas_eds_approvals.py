@@ -162,6 +162,8 @@ class QuoteChannels(BaseModel):
     company_id: int | None = None
     contact_id: int | None = None
     contact_archived: bool = False
+    from_name: str | None = None  # OUTBOX: исполнитель заявки — от кого уходит КП
+    language: str | None = None  # OUTBOX: язык письма получателю
     telegram: bool
     cabinet: bool
     email: bool

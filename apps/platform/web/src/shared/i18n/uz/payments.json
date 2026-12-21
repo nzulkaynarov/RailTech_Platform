@@ -435,7 +435,7 @@
   "issue": {
     "name": "Hisobni çiqariş",
     "submit": "Hisobni çiqariş",
-    "lead": "{{number}} hisobi — qoralama: mijoz uni hali körmaydi.",
+    "lead": "{{number}} hisobi — qoralama: mijoz uni hali körmaydi. «Hisobni çiqariş» yuboriş oynasini oçadi: hisob faqat tasdiqlangandan keyin ketadi.",
     "done": "{{number}} hisobi çiqarildi.",
     "reasons": {
       "already_issued": "Hisob allaqaçon çiqarilgan. Karta yangilandi.",
@@ -443,7 +443,10 @@
       "forbidden": "Hisob çiqariş sizning rolingizga ruxsat etilmagan.",
       "not_found": "Hisob topilmadi. Röyxatni yangilang.",
       "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta urinib köring.",
-      "unknown": "Hisobni çiqarib bölmadi. Qaytaring."
+      "unknown": "Hisobni çiqarib bölmadi. Qaytaring.",
+      "send_confirmation_required": "Yuboriş oynada tasdiqlanadi. Oynani qaytadan oçing.",
+      "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: yuboriş oynasini qaytadan oçing.",
+      "send_not_available": "Faqat çiqarilgan hisobni yuborib bölady."
     }
   },
   "bankDetails": {
@@ -511,5 +514,14 @@
       "unknown": "Qarorni saqlab bölmadi. Takrorlang."
     },
     "onBehalf_client": "Mijoz sözidan"
+  },
+  "send": {
+    "name": "Mijozga yuboriş",
+    "submit": "Mijozga yuboriş",
+    "resubmit": "Qayta yuboriş",
+    "lead": "{{number}} hisobi çiqarilgan. Mijozga faqat yuboriş oynasidan ketadi.",
+    "done": "{{number}} hisobi mijozga yuborildi.",
+    "failed": "Hisobni yuborib bölmadi. Qaytaring.",
+    "openPdf": "PDFni oçiş"
   }
 }

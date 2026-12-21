@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { confirmSend } from "../../../test/confirmDialog";
 import { chooseOption } from "../../../test/fields";
 import { MOCK_NO_BANK_KEY } from "../../../mocks/fixtures/company";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
@@ -396,6 +397,14 @@ describe("Проект: договор (строка документа)", () =>
     ).toBeVisible();
     expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "На согласование клиенту" }));
+    // OUTBOX: договор уходит клиенту только из общего окна «Отправка» — кому, как, от кого, язык, PDF; до «Отправить» он проект
+    const dialog = await screen.findByRole("dialog", { name: /Отправить договор .* клиенту\?/ });
+    expect(await within(dialog).findByText("Азамат Тестов")).toBeVisible();
+    expect(within(dialog).getByText("Почта, Кабинет")).toBeVisible();
+    expect(within(dialog).getByText("Демо Менеджеров")).toBeVisible();
+    expect(within(dialog).getByText("Русский")).toBeVisible();
+    expect(within(panel).queryByText(/Договор у контрагента\./)).toBeNull();
+    await confirmSend();
 
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
     signedByUs(111); // подписал уполномоченный: теперь договор ждёт подписи клиента

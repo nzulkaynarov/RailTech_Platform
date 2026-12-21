@@ -33,6 +33,7 @@ from app.eds_payments import (
 from app.errors import PlatformError
 from app.refusal import name_current_step_holders
 from app.schemas_eds_documents import EdsFile
+from app.schemas_outbox import OutboxSendIn, OutboxWindow
 from app.schemas_eds_payments import (
     InvoiceTab,
     MemoPayStatus,
@@ -214,8 +215,26 @@ async def download_proof(id: InvoiceId, proof_id: ProofId, authed: Reader) -> Re
 
 
 @router.post("/payments/{id}/issue", response_model=PaymentCard, operation_id="issuePayment")
-async def issue_payment(id: InvoiceId, authed: Writer) -> PaymentCard:
-    return await card_out(authed, await Receivables(authed).issue(id))
+async def issue_payment(
+    id: InvoiceId, authed: Writer, body: OutboxSendIn | None = None
+) -> PaymentCard:
+    """Выставить счёт; с `send_token` окна «Отправка» — выставить и отправить, иначе клиенту ничего не уходит."""
+    token = body.send_token if body is not None else None
+    return await card_out(authed, await Receivables(authed).issue(id, token))
+
+
+@router.get(
+    "/payments/{id}/send-window",
+    response_model=OutboxWindow,
+    operation_id="getPaymentSendWindow",
+)
+async def payment_send_window(id: InvoiceId, authed: Writer) -> OutboxWindow:
+    return OutboxWindow.model_validate(await Receivables(authed).send_window(id))
+
+
+@router.post("/payments/{id}/send", response_model=PaymentCard, operation_id="sendPayment")
+async def send_payment(id: InvoiceId, body: OutboxSendIn, authed: Writer) -> PaymentCard:
+    return await card_out(authed, await Receivables(authed).send(id, body.send_token))
 
 
 @router.post(

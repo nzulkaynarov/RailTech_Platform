@@ -10,7 +10,7 @@ BFF не решает: проект, его шаг, статус для клие
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -85,6 +85,8 @@ _ERP_REASONS: dict[str, str] = {
         "Договор ещё не подписан от компании: сначала подпись уполномоченного, "
         "затем отметка о подписи клиента."
     ),
+    "SEND_CONFIRMATION_REQUIRED": "Отправка подтверждается в окне «Отправка».",
+    "SEND_WINDOW_STALE": "Получатели или каналы изменились: откройте окно «Отправка» заново.",
     "CONTRACT_ALREADY_SENT": "Договор уже ушёл клиенту.",
     "CONTRACT_ALREADY_SIGNED_BY_US": "Договор уже подписан от компании.",
     "CONTRACT_NOT_FROM_TEMPLATE": "Договор собран не по шаблону.",
@@ -417,6 +419,8 @@ class ErpProjects:
                 payload["signer_crm_user_id"] = body.signer_crm_user_id
             if body.signer_person_id is not None:
                 payload["signer_person_id"] = body.signer_person_id
+        if body.action == "send_to_client":  # OUTBOX: подтверждённое окно «Отправка»
+            payload["send_token"] = body.send_token
         if body.action == "decide_deviation":
             payload["approve"] = bool(body.approve)
         if body.action == "remark_vote":  # ДП-1: «Согласен» / «Не согласен» (слова — в `text`)
@@ -425,6 +429,16 @@ class ErpProjects:
             payload = {"accept": bool(body.approve), "text": (body.text or "").strip()}
         await self._json("POST", f"{API}/contracts/{card.contract.id}/{slug}/", json=payload)
         return await self.card(ref)
+
+    async def contract_send_window(self, ref: str) -> dict[str, Any]:
+        """Окно «Отправка» договора: получатели, каналы, исполнитель, язык и подпись показанного (решает ERP)."""
+        card = await self.raw_card(ref)
+        if card.contract is None:
+            raise not_found()
+        return cast(
+            dict[str, Any],
+            await self._json("GET", f"{API}/contracts/{card.contract.id}/send-window/"),
+        )
 
     async def record_remarks(self, ref: str, body: ContractRemarksRecordIn) -> ProjectCard:
         """Замечания клиента без Кабинета со слов: слова; своя редакция — `record_remarks_file`."""

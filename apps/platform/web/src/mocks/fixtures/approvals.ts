@@ -210,6 +210,8 @@ function channelsOf(
 ): QuoteChannels {
   return {
     contact_name: noRecipient || archived ? null : "Алия Демо",
+    from_name: "Демо Менеджеров",
+    language: "ru",
     ...(archived ? { contact_archived: true } : {}),
     // КОНТ-1: компания и контакт, у которого нет e-mail (клиент «Ровно-Сервис» в демо-мире)
     company_id: 1003,

@@ -107,6 +107,10 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     contact_archived = serializers.BooleanField(
         default=False, help_text="Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
     )
+    from_name = serializers.CharField(
+        allow_blank=True, help_text="Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)"
+    )
+    language = serializers.CharField(help_text="Язык письма получателю: ru, uz, en (OUTBOX)")
     channels = QuoteChannelStateSerializer(many=True)
 
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto, confirmSend } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // LIST 8: «Выставить счёт» без реквизитов компании называет, чего не хватает, и ведёт в «Реквизиты и бланк».
@@ -16,6 +16,7 @@ for (const width of [1440, 390] as const) {
     await form.getByLabel("Сумма без НДС").fill("1000");
     await form.getByLabel("Назначение").fill("Предоплата");
     await form.getByRole("button", { name: "Выставить счёт" }).click();
+    await confirmSend(page);
 
     const alert = form.getByRole("alert");
     await expect(alert).toContainText("Счёт не выставлен: у компании не заполнено");
