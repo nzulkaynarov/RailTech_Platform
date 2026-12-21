@@ -26,7 +26,12 @@ def is_own_only(user) -> bool:
     """Сотрудник ограничен «своим» каталогом: у него по роли право `catalog.own_only` (RESP-3: без поправки на суперпользователя)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return holds_by_role(user, OWN_ONLY)
+    # Ответ держится на объекте пользователя: он живёт один запрос, а проверка идёт на каждую карточку списка и импорта.
+    cached = getattr(user, "_catalog_own_only", None)
+    if cached is None:
+        cached = holds_by_role(user, OWN_ONLY)
+        user._catalog_own_only = cached
+    return cached
 
 
 def _assigned_suppliers(user) -> QuerySet:
