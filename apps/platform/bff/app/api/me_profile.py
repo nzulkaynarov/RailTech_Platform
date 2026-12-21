@@ -40,7 +40,6 @@ _PART_HEADERS_WINDOW = 4096
 _MESSAGES = {
     "phone_invalid": "Телефон: укажите код страны, например +998 90 123-45-67.",
     "timezone_unknown": "Такого часового пояса нет.",
-    "signature_invalid": "Подпись: не длиннее 1000 символов.",
     "avatar_empty": "Файл пустой.",
     "avatar_too_large": "Фото больше 1 МБ.",
     "avatar_unsupported_type": "Нужна картинка PNG, JPEG или WebP.",

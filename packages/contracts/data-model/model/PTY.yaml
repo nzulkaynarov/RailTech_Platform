@@ -56,7 +56,6 @@ entities:
           erp_provisioned_at: staff/none
           phone: staff/client,partner+pd
           timezone: staff/none
-          email_signature: staff/none+pd
           show_test: staff/none
           tg_username: staff/none+pd
           tg_linked_at: staff/none

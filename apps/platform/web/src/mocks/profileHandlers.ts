@@ -87,7 +87,6 @@ function toProfile(userId: string): Profile {
     ...(stored.phone ? { phone: stored.phone } : {}),
     language: session?.language ?? user?.language ?? "ru",
     timezone: stored.timezone,
-    ...(stored.signature ? { email_signature: stored.signature } : {}),
     show_test: stored.showTest === true,
     ...(avatar ? { avatar_url: avatar } : {}),
     telegram: {
@@ -229,9 +228,6 @@ export const profileHandlers = [
     if (body.timezone !== undefined && !validZone(body.timezone)) {
       return invalid("timezone", "timezone_unknown", "Такого часового пояса нет.");
     }
-    if (body.email_signature !== undefined && body.email_signature.length > 1000) {
-      return invalid("email_signature", "signature_invalid", "Подпись не длиннее 1000 символов.");
-    }
     patchProfile(userId, {
       ...(body.name !== undefined ? { name: body.name.trim() } : {}),
       ...(body.phone !== undefined
@@ -239,11 +235,6 @@ export const profileHandlers = [
         : {}),
       ...(body.timezone !== undefined ? { timezone: body.timezone } : {}),
       ...(body.show_test !== undefined ? { showTest: body.show_test } : {}),
-      ...(body.email_signature !== undefined
-        ? {
-            signature: body.email_signature.trim() === "" ? undefined : body.email_signature.trim(),
-          }
-        : {}),
     });
     if (body.language) updateSession({ language: body.language });
     return HttpResponse.json(toProfile(userId));

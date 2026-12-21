@@ -874,7 +874,7 @@ export interface paths {
     head?: never;
     /**
      * Сохранить свой профиль
-     * @description Не присланное поле не меняется; пустая строка в `phone` и `email_signature` очищает поле. Должность и роли сюда не приходят (задаёт админ). Ошибка значения — 422 `VALIDATION_FAILED` с `details.fields` и `details.reason` (`phone_invalid`, `timezone_unknown`, `signature_invalid`).
+     * @description Не присланное поле не меняется; пустая строка в `phone` очищает поле. Подписи письма в профиле нет: её собирает CRM по правилу «кому какой набор» (SIG-1). Должность и роли сюда не приходят (задаёт админ). Ошибка значения — 422 `VALIDATION_FAILED` с `details.fields` и `details.reason` (`phone_invalid`, `timezone_unknown`).
      */
     patch: operations["updateProfile"];
     trace?: never;
@@ -13945,8 +13945,6 @@ export interface components {
       phone?: string;
       language: components["schemas"]["Language"];
       timezone: components["schemas"]["Timezone"];
-      /** @description Подпись для исходящих писем */
-      email_signature?: string;
       /** @description ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено */
       show_test?: boolean;
       /** @description Адрес фото на BFF (`/staff/{id}/avatar?v=…`); нет — инициалы */
@@ -13961,8 +13959,6 @@ export interface components {
       phone?: string;
       language?: components["schemas"]["Language"];
       timezone?: components["schemas"]["Timezone"];
-      /** @description Пустая строка очищает */
-      email_signature?: string;
       /** @description ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено */
       show_test?: boolean;
     };
@@ -20196,6 +20192,11 @@ export interface components {
        * @enum {string|null}
        */
       via?: "telegram" | "cabinet" | "email" | null;
+      /**
+       * @description SIG-1: подпись письма по выбору сотрудника — `company` («Лицо компании»: общий ящик и телефон компании) или `direct` («Прямой контакт»: телефон и почта сотрудника, Кабинет клиента). Перекрывает правило «кому какой набор» (`mail_signature.rules` в настройках CRM); не передан — набор выбирает правило. Только для письма; мессенджер и кабинет подписи не имеют
+       * @enum {string|null}
+       */
+      signature_set?: "company" | "direct" | null;
     };
     SentMessage: {
       /** @description Id сообщения в переписке */
