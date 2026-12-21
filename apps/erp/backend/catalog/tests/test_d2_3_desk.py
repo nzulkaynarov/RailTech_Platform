@@ -122,7 +122,7 @@ def test_item_create_needs_catalog_manage_and_sets_service_policy(world):
     body = {"name": "Монтаж шкафа", "kind": "service_milestones", "unit_id": world["unit"].pk, "vat_rate": "12"}
     for who in ("manager", "accountant", "viewer"):
         refused = send(world, who, "post", "catalog/items/", body)
-        assert refused.status_code == 403 and refused.json() == {"detail": "ROLE_NOT_PERMITTED"}, who
+        assert refused.status_code == 403 and refused.json()["detail"] == "ROLE_NOT_PERMITTED", who
     created = send(world, "engineer", "post", "catalog/items/", body)
     assert created.status_code == 201
     card = created.json()
@@ -419,7 +419,7 @@ def test_tech_doc_upload_and_delete_need_catalog_manage(world):
     link = {"product_id": world["relay"].pk}
     for who in ("manager", "accountant", "viewer"):
         refused = upload(world, who, **link)
-        assert refused.status_code == 403 and refused.json() == {"detail": "ROLE_NOT_PERMITTED"}, who
+        assert refused.status_code == 403 and refused.json()["detail"] == "ROLE_NOT_PERMITTED", who
     doc = upload(world, "supply", **link).json()
     for who in ("manager", "accountant"):
         assert world["clients"][who].delete(f"/api/v1/catalog/tech-docs/{doc['id']}/").status_code == 403

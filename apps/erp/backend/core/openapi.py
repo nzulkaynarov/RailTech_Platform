@@ -123,9 +123,26 @@ def describe_error_responses(result, generator=None, request=None, public=None):
                 "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)",
                 "additionalProperties": {},
             },
+            "who_can": {
+                "type": "array",
+                "items": _ref("RefusalPerson"),
+                "description": (
+                    "WAY-1b: кто может выдать нужное право (имя и должность); только в отказе по праву роли, "
+                    "может быть пустым"
+                ),
+            },
         },
         "required": ["detail"],
     }
+    schemas.setdefault(
+        "RefusalPerson",
+        {
+            "type": "object",
+            "description": "WAY-1b: кто может — имя и должность, без почты, телефона и идентификатора.",
+            "properties": {"name": {"type": "string"}, "position": {"type": "string", "nullable": True}},
+            "required": ["name"],
+        },
+    )
     if BAD_REQUEST in used:
         schemas[VALIDATION_ERRORS] = {
             "type": "object",

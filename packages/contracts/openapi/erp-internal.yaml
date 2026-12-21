@@ -38104,6 +38104,12 @@ components:
           type: object
           description: 'Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)'
           additionalProperties: {}
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: 'WAY-1b: кто может выдать нужное право (имя и должность); только в отказе по праву роли, может быть
+            пустым'
       required:
       - detail
     FieldEntry:
@@ -49305,6 +49311,11 @@ components:
         detail:
           type: string
           description: Код отказа (`UPPER_SNAKE`)
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: 'WAY-1b: кто может выдать нужное право (только отказ по праву роли)'
         fields:
           type: object
           additionalProperties: {}
