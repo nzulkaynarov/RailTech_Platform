@@ -18,7 +18,6 @@ PHONE_MIN_DIGITS: Final = 7
 PHONE_MAX_DIGITS: Final = 15
 _UZ_COUNTRY: Final = "998"
 _UZ_LOCAL_LEN: Final = 9
-SIGNATURE_MAX_LEN: Final = 1000
 AVATAR_MAX_BYTES: Final = 1024 * 1024
 AVATAR_PREFIX: Final = "staff-avatars"
 DEPUTY_MAX_DAYS: Final = 366
@@ -84,14 +83,6 @@ def checked_timezone(name: str) -> str:
     if value not in _known_zones():
         raise ProfileValueError("timezone_unknown", "timezone")
     return value
-
-
-def checked_signature(text: str) -> str | None:
-    """Подпись для писем: без нулевых байтов, ≤ 1000 символов; пусто — очищена."""
-    value = text.replace("\r\n", "\n").strip()
-    if "\x00" in value or len(value) > SIGNATURE_MAX_LEN:
-        raise ProfileValueError("signature_invalid", "email_signature")
-    return value or None
 
 
 def sniff_image(data: bytes) -> str | None:

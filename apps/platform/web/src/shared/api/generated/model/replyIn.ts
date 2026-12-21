@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { InboundMailReplyBody } from "./inboundMailReplyBody";
+import type { ReplyInSignatureSet } from "./replyInSignatureSet";
 import type { ReplyInVia } from "./replyInVia";
 
 /**
@@ -31,4 +32,9 @@ export interface ReplyIn {
    * @nullable
    */
   via?: ReplyInVia;
+  /**
+   * SIG-1: подпись письма по выбору сотрудника — `company` («Лицо компании»: общий ящик и телефон компании) или `direct` («Прямой контакт»: телефон и почта сотрудника, Кабинет клиента). Перекрывает правило «кому какой набор» (`mail_signature.rules` в настройках CRM); не передан — набор выбирает правило. Только для письма; мессенджер и кабинет подписи не имеют
+   * @nullable
+   */
+  signature_set?: ReplyInSignatureSet;
 }

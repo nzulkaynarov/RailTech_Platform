@@ -221,7 +221,6 @@ class UserOut(BaseModel):
     # (если привязан самим), версия фото (None — фото нет) и замещение на период (включительно).
     phone: str | None = None
     timezone: str = "Asia/Tashkent"
-    email_signature: str | None = None
     show_test: bool = False
     tg_username: str | None = None
     avatar_version: int | None = None
@@ -270,7 +269,8 @@ class MePatch(BaseModel):
     """Своё: режим навигации, подписки на личные уведомления бота (Q-010) и профиль (W15-H6).
 
     Должность, роли и прочее чужое здесь запрещены (`extra=forbid` -> 422): сотрудник правит только
-    свой профиль, должность задаёт админ. Пустая строка в `phone` и `email_signature` очищает поле.
+    свой профиль, должность задаёт админ. Пустая строка в `phone` очищает поле.
+    Подписи письма в профиле нет: её собирает CRM (SIG-1).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -284,7 +284,6 @@ class MePatch(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     phone: str | None = Field(default=None, max_length=40)
     timezone: str | None = Field(default=None, max_length=64)
-    email_signature: str | None = Field(default=None, max_length=2000)
     # ТЕСТ-2: показывать тестовые компании и их документы (свой профиль, в журнал).
     show_test: bool | None = None
     # Закрыть приветствие и тур первого входа; снять флаг нельзя, поэтому только `true`.

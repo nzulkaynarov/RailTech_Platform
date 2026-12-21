@@ -1,11 +1,11 @@
-"""Signature and footer of an outgoing letter (MAIL-SIG-1, documents-standard sections 8-9).
+"""Signature and footer of an outgoing letter (MAIL-SIG-1, SIG-1, documents-standard sections 8-9).
 
-Two kinds, chosen by the system, never typed by the person:
+Two independent axes, both chosen by the system, never typed by the person:
 
-* `full` - a new letter: name, position and company, direct phone and e-mail, site, country, client
-  cabinet; footer: the company text of the letterhead, requisites, links;
-* `short` - a reply inside an existing thread: name, position, phone; footer: one line (company,
-  site, cabinet).
+* the signature set (`signature_sets`): `company` - the face of the company, `direct` - a direct
+  contact of the person; which rows each set prints is a setting;
+* the footer: `full` - a new letter (the company text of the letterhead, requisites, links),
+  `short` - a reply inside an existing thread (one line: company, site, cabinet).
 
 Everything is built from data at send time, in the language of the recipient (ru/uz/en). The
 signature itself has no pictures, colours, banners or social icons (section 9); the letter as a
@@ -15,10 +15,15 @@ left and the document number in monospace on the right. A pure module: no databa
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from html import escape
 from typing import Final, Literal
 
+from app.domain.signature_sets import DEFAULT_ROWS, Row, SigSet
+
+#: The footer: the whole one (a new letter) or one line (a reply inside a thread). The set of the
+#: signature is the other axis (`signature_sets`).
 Kind = Literal["full", "short"]
 
 _LABELS: Final[dict[str, dict[str, str]]] = {
@@ -96,26 +101,45 @@ def _site_shown(url: str) -> str:
 
 
 def _contact_lines(
-    staff: Staff, blank: Blank, lang: str, kind: Kind, cabinet_url: str
+    staff: Staff, blank: Blank, lang: str, rows: Collection[Row], cabinet_url: str
 ) -> list[list[tuple[str, str, str]]]:
+    """Contact lines of the enabled rows: phones and e-mails, site and country, the cabinet."""
     lab = _labels(lang)
-    phone = staff.phone or blank.phone
-    rows: list[list[tuple[str, str, str]]] = [[(lab["phone"], phone, escape(phone))]]
-    if kind == "full":
-        email = staff.email
-        site = blank.website
-        rows = [
-            [
-                (lab["phone"], phone, escape(phone)),
-                (lab["email"], email, escape(email)),
-            ],
-            [
-                (lab["site"], _site_shown(site), _link(site, _site_shown(site))),
-                ("", blank.country, escape(blank.country)),
-            ],
-            [(lab["cabinet"], cabinet_url, _link(cabinet_url))],
-        ]
-    return [[x for x in row if x[1]] for row in rows if any(x[1] for x in row)]
+    site = blank.website
+    candidates: list[tuple[Row, list[tuple[str, str, str]]]] = [
+        ("company_phone", [(lab["phone"], blank.phone, escape(blank.phone))]),
+        # The person without a phone of their own signs with the phone of the company.
+        (
+            "staff_phone",
+            [(lab["phone"], staff.phone or blank.phone, escape(staff.phone or blank.phone))],
+        ),
+        ("company_email", [(lab["email"], blank.email, escape(blank.email))]),
+        ("staff_email", [(lab["email"], staff.email, escape(staff.email))]),
+        ("site", [(lab["site"], _site_shown(site), _link(site, _site_shown(site)))]),
+        ("country", [("", blank.country, escape(blank.country))]),
+        ("cabinet", [(lab["cabinet"], cabinet_url, _link(cabinet_url))]),
+    ]
+    cells: dict[Row, tuple[str, str, str]] = {
+        row: cell[0] for row, cell in candidates if row in rows
+    }
+    layout: tuple[tuple[Row, ...], ...] = (
+        ("company_phone", "staff_phone", "company_email", "staff_email"),
+        ("site", "country"),
+        ("cabinet",),
+    )
+    lines: list[list[tuple[str, str, str]]] = []
+    for line in layout:
+        seen: set[tuple[str, str]] = set()
+        cols: list[tuple[str, str, str]] = []
+        for row in line:
+            cell = cells.get(row)
+            if cell is None or not cell[1] or (cell[0], cell[1]) in seen:
+                continue
+            seen.add((cell[0], cell[1]))
+            cols.append(cell)
+        if cols:
+            lines.append(cols)
+    return lines
 
 
 def _render_row(row: list[tuple[str, str, str]], plain: bool) -> str:
@@ -128,26 +152,25 @@ def _render_row(row: list[tuple[str, str, str]], plain: bool) -> str:
     return (_SEP if plain else "&nbsp;&middot;&nbsp;").join(parts)
 
 
-def signature(kind: Kind, lang: str, staff: Staff, blank: Blank, cabinet_url: str = "") -> Signed:
-    """The signature block; empty when there is nothing to sign with."""
-    name = staff.name.strip()
-    company = (blank.brand or blank.name).strip()
-    position = staff.position.strip()
-    title = (
-        position
-        if kind == "short" or not company
-        else _SEP.join(x for x in (position, company) if x)
-    )
-    rows = _contact_lines(staff, blank, lang, kind, cabinet_url.strip())
-    if not (name or title or rows):
+def signature(
+    sig_set: SigSet,
+    lang: str,
+    staff: Staff,
+    blank: Blank,
+    cabinet_url: str = "",
+    rows: Collection[Row] | None = None,
+) -> Signed:
+    """The signature block of a set (`rows` are the lines that are on); empty if none."""
+    on = set(DEFAULT_ROWS[sig_set] if rows is None else rows)
+    name = staff.name.strip() if "name" in on else ""
+    company = (blank.brand or blank.name).strip() if "company" in on else ""
+    position = staff.position.strip() if "position" in on else ""
+    title = _SEP.join(x for x in (position, company) if x)
+    lines = _contact_lines(staff, blank, lang, on, cabinet_url.strip())
+    if not (name or title or lines):
         return Signed("", "")
-    # Short kind (documents-standard section 9): position and phone share one line.
-    inline = kind == "short" and bool(title) and bool(rows)
-    text = ["-- "] + [line for line in (name, "" if inline else title) if line]
-    text += [
-        _SEP.join(x for x in (title if inline and i == 0 else "", _render_row(row, True)) if x)
-        for i, row in enumerate(rows)
-    ]
+    text = ["-- "] + [line for line in (name, title) if line]
+    text += [_render_row(line, True) for line in lines]
     html = [
         f'<div style="border-top:1px solid {_LINE};margin-top:16px;padding-top:12px;'
         f'font-size:12px;line-height:1.5;color:{_MUTED}">'
@@ -156,14 +179,9 @@ def signature(kind: Kind, lang: str, staff: Staff, blank: Blank, cabinet_url: st
         html.append(
             f'<div style="font-size:14px;font-weight:bold;color:{_INK}">{escape(name)}</div>'
         )
-    if title and not inline:
+    if title:
         html.append(f"<div>{escape(title)}</div>")
-    html += [
-        "<div>"
-        + (f"{escape(title)}&nbsp;&middot;&nbsp;" if inline and i == 0 else "")
-        + f"{_render_row(row, False)}</div>"
-        for i, row in enumerate(rows)
-    ]
+    html += [f"<div>{_render_row(line, False)}</div>" for line in lines]
     html.append("</div>")
     return Signed("\n".join(text), "".join(html))
 
@@ -216,6 +234,35 @@ def footer(kind: Kind, lang: str, blank: Blank, cabinet_url: str = "") -> Signed
     return Signed("\n".join(t for t, _ in lines), html)
 
 
+#: Where the signature of a letter that another system renders goes. ERP wraps its fallback
+#: signature (the company without a name, from the blank) in a pair of marks; CRM builds the
+#: signature from the employee's data and replaces the whole area between the marks when the letter
+#: is accepted. An old CRM sends the letter as it is, so the fallback is what the client reads and
+#: the marks must not show: the HTML marks are comments, the text marks are invisible characters.
+SIGNATURE_MARK_HTML: Final = ("<!--rt-signature-->", "<!--/rt-signature-->")
+SIGNATURE_MARK_TEXT: Final = ("\u2063\u2060\u2063", "\u2060\u2063\u2060")
+#: The visible spelling that was proposed first; replaced the same way if it ever arrives.
+_SIGNATURE_MARK_BRACKETS: Final = ("[[rt-signature]]", "[[/rt-signature]]")
+
+
+def _area(marks: tuple[str, str]) -> re.Pattern[str]:
+    return re.compile(re.escape(marks[0]) + r"(.*?)" + re.escape(marks[1]), re.DOTALL)
+
+
+def place_signature(text: str, html: str | None, sig: Signed) -> tuple[str, str | None]:
+    """The signature instead of the area between the marks; no signature - the fallback stays, the
+    marks go."""
+    # The sender's text already ends with «С уважением,»: no «-- » separator line in front.
+    plain = sig.text.removeprefix("-- \n").rstrip("\n") if sig else ""
+    out_text = text
+    for marks in (SIGNATURE_MARK_TEXT, _SIGNATURE_MARK_BRACKETS):
+        out_text = _area(marks).sub(lambda m: plain or m.group(1), out_text)
+    out_html = html
+    if html is not None:
+        out_html = _area(SIGNATURE_MARK_HTML).sub(lambda m: sig.html if sig else m.group(1), html)
+    return out_text, out_html
+
+
 @dataclass(frozen=True, slots=True)
 class Block:
     """The signature and the footer: plain text for the text part, two HTML blocks for the shell."""
@@ -229,14 +276,16 @@ class Block:
 
 
 def sign_off(
+    sig_set: SigSet,
     kind: Kind,
     lang: str,
     staff: Staff,
     blank: Blank,
     cabinet_url: str = "",
+    rows: Collection[Row] | None = None,
 ) -> Block:
-    """Signature and footer one after the other: the block appended to the body of a letter."""
-    sig = signature(kind, lang, staff, blank, cabinet_url)
+    """Signature (of a set) and footer (of a kind) one after the other: the block of a letter."""
+    sig = signature(sig_set, lang, staff, blank, cabinet_url, rows)
     foot = footer(kind, lang, blank, cabinet_url)
     text = "\n\n".join(p for p in (sig.text, foot.text) if p)
     return Block(text, sig.html, foot.html)

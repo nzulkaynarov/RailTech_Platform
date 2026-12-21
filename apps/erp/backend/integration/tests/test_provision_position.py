@@ -88,12 +88,12 @@ def test_text_without_a_code_is_printed_as_is(client, positions):
     assert position_of(user, "en") == "Старший специалист"
 
 
-def test_letter_signature_uses_the_letter_language(client, positions):
+def test_letter_signature_is_built_by_crm_erp_only_names_the_executor(client, positions):
     user = _provision(client, position_code="sales_manager", position="Менеджер по продажам")
     deal = SimpleNamespace(manager=user, assigned_to=None)
-    assert request_executor.signature_of(deal, "uz")["executor_position"] == "Sotuv menejeri"
-    assert request_executor.signature_of(deal, "en")["executor_position"] == "Sales manager"
-    assert request_executor.signature_of(deal)["executor_position"] == "Менеджер по продажам"
+    request = request_executor.signature_request(deal)
+    assert request == {"kind": "document", "executor_id": user.crm_user_mapping.crm_user_id}
+    assert not [key for key in request if key.startswith("executor_p")]  # должность в письмо ERP не кладёт
 
 
 def test_old_crm_without_the_fields_keeps_the_previous_position(client, positions):

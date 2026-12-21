@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.151.0
+  version: 0.152.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -2070,9 +2070,9 @@ paths:
       operationId: updateProfile
       summary: Сохранить свой профиль
       description: >-
-        Не присланное поле не меняется; пустая строка в `phone` и `email_signature` очищает поле. Должность и роли сюда не
+        Не присланное поле не меняется; пустая строка в `phone` очищает поле. Подписи письма в профиле нет: её собирает CRM по правилу «кому какой набор» (SIG-1). Должность и роли сюда не
         приходят (задаёт админ). Ошибка значения — 422 `VALIDATION_FAILED` с `details.fields` и `details.reason`
-        (`phone_invalid`, `timezone_unknown`, `signature_invalid`).
+        (`phone_invalid`, `timezone_unknown`).
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
@@ -25231,10 +25231,6 @@ components:
           $ref: '#/components/schemas/Language'
         timezone:
           $ref: '#/components/schemas/Timezone'
-        email_signature:
-          type: string
-          maxLength: 1000
-          description: Подпись для исходящих писем
         show_test:
           type: boolean
           description: ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено
@@ -25267,10 +25263,6 @@ components:
           $ref: '#/components/schemas/Language'
         timezone:
           $ref: '#/components/schemas/Timezone'
-        email_signature:
-          type: string
-          maxLength: 1000
-          description: Пустая строка очищает
         show_test:
           type: boolean
           description: ТЕСТ-2. Показывать тестовые компании и их документы в работе; по умолчанию выключено
@@ -34321,6 +34313,14 @@ components:
           description: >-
             CONV-1: канал ответа, который показал экран (`reply_via` карточки). При отправке канал другой — 409 `CONFLICT`
             `reply_channel_changed`, ничего не уходит: «Обновите переписку»
+        signature_set:
+          type: [string, 'null']
+          enum: [company, direct, null]
+          description: >-
+            SIG-1: подпись письма по выбору сотрудника — `company` («Лицо компании»: общий ящик и телефон компании) или `direct`
+            («Прямой контакт»: телефон и почта сотрудника, Кабинет клиента). Перекрывает правило «кому какой набор»
+            (`mail_signature.rules` в настройках CRM); не передан — набор выбирает правило. Только для письма; мессенджер и
+            кабинет подписи не имеют
 
     SentMessage:
       type: object

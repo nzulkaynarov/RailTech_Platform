@@ -6589,7 +6589,7 @@ export const getUpdateProfileUrl = () => {
 };
 
 /**
- * Не присланное поле не меняется; пустая строка в `phone` и `email_signature` очищает поле. Должность и роли сюда не приходят (задаёт админ). Ошибка значения — 422 `VALIDATION_FAILED` с `details.fields` и `details.reason` (`phone_invalid`, `timezone_unknown`, `signature_invalid`).
+ * Не присланное поле не меняется; пустая строка в `phone` очищает поле. Подписи письма в профиле нет: её собирает CRM по правилу «кому какой набор» (SIG-1). Должность и роли сюда не приходят (задаёт админ). Ошибка значения — 422 `VALIDATION_FAILED` с `details.fields` и `details.reason` (`phone_invalid`, `timezone_unknown`).
  * @summary Сохранить свой профиль
  */
 export const updateProfile = async (

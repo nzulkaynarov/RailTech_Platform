@@ -309,6 +309,12 @@ async def test_reply_passes_the_copy_as_chosen_and_keeps_it_out_when_not_given(
     assert "cc" not in crm.body("POST", "leads/2041/messages")
     await web.send("POST", f"{BASE}/L-2041/reply", json={**body, "via": "email"})
     assert crm.body("POST", "leads/2041/messages")["via"] == "email", "the shown channel goes on"
+    await web.send("POST", f"{BASE}/L-2041/reply", json={**body, "signature_set": "direct"})
+    assert crm.body("POST", "leads/2041/messages")["signature_set"] == "direct", "the manual set"
+    await web.send("POST", f"{BASE}/L-2041/reply", json=body)
+    assert "signature_set" not in crm.body("POST", "leads/2041/messages"), "no choice: the rule"
+    unknown = {**body, "signature_set": "everyone"}
+    assert (await web.send("POST", f"{BASE}/L-2041/reply", json=unknown)).status_code == 422
     too_many = {**body, "cc": [f"a{n}@client.test" for n in range(21)]}
     assert (await web.send("POST", f"{BASE}/L-2041/reply", json=too_many)).status_code == 422
 

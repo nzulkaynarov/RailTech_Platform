@@ -223,6 +223,9 @@ class ReplyIn(BaseModel):
     # Канал ответа, который показал экран (`reply_via` карточки): другой при отправке — 409
     # `reply_channel_changed`, письмо не уходит
     via: Literal["telegram", "cabinet", "email"] | None = None
+    # SIG-1: подпись письма по выбору сотрудника; перекрывает правило «кому какой набор» CRM,
+    # без него набор выбирает правило
+    signature_set: Literal["company", "direct"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "ReplyIn":

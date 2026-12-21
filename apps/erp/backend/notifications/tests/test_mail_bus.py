@@ -21,7 +21,7 @@ from rt_bus.django.models import Outbox
 
 from core.models import EmailLog
 from notifications import mail_bus
-from notifications.emails import EmailDeliveryError, send_templated_email
+from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN, EmailDeliveryError, send_templated_email
 
 pytestmark = pytest.mark.django_db
 
@@ -119,6 +119,39 @@ def test_seal_then_open_round_trip_and_wrong_secret_is_refused():
 
 
 # ── письмо = событие outbox в транзакции изменения ────────────────────────────────────────────────────
+
+
+def test_letter_with_a_document_names_only_the_executor_and_the_marks_of_the_signature(bus_mail, no_smtp):
+    """SIG-1: ERP подпись не собирает — в событии `signature` (кто и вид письма), в тексте и HTML — метки места подписи."""
+    context = {
+        "seller_name": "Свой",
+        "quote_number": "Q-1",
+        "quote_version": 1,
+        "total_incl_vat": "1",
+        "valid_until": "—",
+    }
+    log = send_templated_email(
+        "quote_sent",
+        context,
+        to=["c@example.com"],
+        signature={"kind": "document", "executor_id": 17},
+    )
+    [envelope] = mail_requests()
+    bus_support.assert_matches_contract(envelope)
+    assert envelope["data"]["signature"] == {"kind": "document", "executor_id": 17}
+    body = opened(envelope)
+    assert SIGNATURE_TEXT_OPEN in body["text"] and "<!--rt-signature-->" in body["html"]
+    assert "executor" not in body["text"] and "Т:" not in body["text"]
+    # журнал писем ERP (его видят люди в админке) меток подписи не содержит
+    log.refresh_from_db()
+    marks = (SIGNATURE_TEXT_OPEN, SIGNATURE_TEXT_CLOSE, "rt-signature")
+    assert not any(mark in log.body_text or mark in log.body_html for mark in marks)
+
+
+def test_letter_without_a_signature_request_has_no_signature_in_the_event(bus_mail, no_smtp):
+    send_templated_email("setup_password", CONTEXT, to=["alice@example.com"])
+    [envelope] = mail_requests()
+    assert "signature" not in envelope["data"]
 
 
 def test_templated_email_is_one_bus_event_in_the_same_transaction(bus_mail, no_smtp):
