@@ -52168,6 +52168,13 @@
                     "settings_link": {
                         "type": "boolean",
                         "description": "Нужной роли нет ни у одного сотрудника: назначить её можно в настройках (ссылка без тупика)"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "WAY-1b: кто может назначить роль (правило выдачи CRM, без суперпользователей); только при `no_visa_holder`"
                     }
                 },
                 "required": [
@@ -68300,6 +68307,11 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "WAY-1b: должность (в «кто может»); `null` — не указана"
                     }
                 },
                 "required": [
@@ -70623,6 +70635,13 @@
                         },
                         "description": "Кто выпускает акт (право `fulfillment.act`)"
                     },
+                    "create_invoice": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "WAY-1b: кто выставляет счёт вручную (право `finance.invoice`)"
+                    },
                     "mark_delivery": {
                         "type": "array",
                         "items": {
@@ -70639,6 +70658,7 @@
                     }
                 },
                 "required": [
+                    "create_invoice",
                     "issue_act",
                     "mark_delivery",
                     "mark_signed",
@@ -73481,6 +73501,22 @@
                     "number",
                     "status_code",
                     "version"
+                ]
+            },
+            "RefusalPerson": {
+                "type": "object",
+                "description": "WAY-1b: кто может — имя и должность, без почты, телефона и идентификатора.",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "name"
                 ]
             },
             "RejectedByEnum": {
