@@ -195,13 +195,15 @@ function ZoneLine({
   people,
 }: {
   label: string;
-  people: readonly { name: string; position?: string | null }[];
+  people: readonly { name: string; position?: string | null; assign?: boolean | null }[];
 }) {
   const { t } = useTranslation("calc");
   const [open, setOpen] = useState(false);
   if (!people.length) return <div>{t("sheet.zoneNobody", { zone: label })}</div>;
   const rest = people.length - 3;
   const names = holderNames(t, people, open ? "all" : "shown");
+  if (people.every((p) => p.assign === true))
+    return <div>{t("sheet.zoneAssign", { zone: label, names })}</div>;
   return (
     <div>
       {t("sheet.zoneWho", { zone: label, names })}

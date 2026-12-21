@@ -59,6 +59,9 @@ class CalcPersonSerializer(serializers.Serializer):
 
     name = serializers.CharField()
     position = serializers.CharField(allow_null=True)
+    assign = serializers.BooleanField(
+        required=False, help_text="`true` — не держит право, а может его назначить (права не держит никто)"
+    )
 
 
 class CalcZoneStateSerializer(serializers.Serializer):

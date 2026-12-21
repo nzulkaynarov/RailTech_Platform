@@ -10,4 +10,9 @@ export interface CalcPerson {
   name: string;
   /** @nullable */
   position: string | null;
+  /**
+   * WAY-1b: true — не держит право, а может его назначить (права не держит никто)
+   * @nullable
+   */
+  assign?: boolean | null;
 }

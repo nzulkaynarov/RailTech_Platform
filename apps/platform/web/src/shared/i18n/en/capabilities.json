@@ -142,7 +142,8 @@
       "registry": {
         "work": "work with the document registry"
       }
-    }
+    },
+    "assignBy": "Who can assign it: {{names}}."
   },
   "edit": {
     "saved": "Saved",

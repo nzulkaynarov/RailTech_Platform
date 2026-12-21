@@ -47790,6 +47790,10 @@
                     "position": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "`true` — не держит право, а может его назначить (права не держит никто)"
                     }
                 },
                 "required": [
@@ -52168,6 +52172,13 @@
                     "settings_link": {
                         "type": "boolean",
                         "description": "Нужной роли нет ни у одного сотрудника: назначить её можно в настройках (ссылка без тупика)"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "WAY-1b: кто может назначить роль (правило выдачи CRM, без суперпользователей); только при `no_visa_holder`"
                     }
                 },
                 "required": [
@@ -68300,6 +68311,15 @@
                     },
                     "name": {
                         "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "WAY-1b: должность (в «кто может»); `null` — не указана"
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "`true` — не держит право, а может его назначить (права не держит никто)"
                     }
                 },
                 "required": [
@@ -70623,6 +70643,13 @@
                         },
                         "description": "Кто выпускает акт (право `fulfillment.act`)"
                     },
+                    "create_invoice": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "WAY-1b: кто выставляет счёт вручную (право `finance.invoice`)"
+                    },
                     "mark_delivery": {
                         "type": "array",
                         "items": {
@@ -70639,6 +70666,7 @@
                     }
                 },
                 "required": [
+                    "create_invoice",
                     "issue_act",
                     "mark_delivery",
                     "mark_signed",
@@ -73483,6 +73511,26 @@
                     "version"
                 ]
             },
+            "RefusalPerson": {
+                "type": "object",
+                "description": "WAY-1b: кто может — имя и должность, без почты, телефона и идентификатора.",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "`true` — не держит право, а может его назначить (права не держит никто)"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
             "RejectedByEnum": {
                 "enum": [
                     "client",
@@ -74839,6 +74887,13 @@
                     "detail": {
                         "type": "string",
                         "description": "Код отказа (`UPPER_SNAKE`)"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "WAY-1b: кто может это действие (держатели права; права не держит никто — те, кто может его назначить)"
                     },
                     "fields": {
                         "type": "object",
@@ -77045,6 +77100,13 @@
                         "type": "object",
                         "description": "Уже существующая запись для выбора: `{id, name}` (`MANUFACTURER_EXISTS`, `COMPANY_EXISTS`)",
                         "additionalProperties": {}
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "WAY-1b: кто может это действие — держатели права (имя и должность); права не держит никто — те, кто может его назначить (`assign: true`); только в отказе по праву роли"
                     }
                 },
                 "required": [

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RefusalPerson } from "../api/errors";
-import { holderNames } from "../../features/capabilities/holders";
+import { whoSentence } from "../../features/capabilities/holders";
 
 /**
  * Причина неактивной кнопки (Б-2): одна короткая строка рядом с кнопкой, пока действие недоступно; кнопка ссылается на
@@ -22,11 +22,11 @@ export function DisabledReason({
 }) {
   const { t } = useTranslation("capabilities");
   if (!children) return null;
-  const names = who && who.length > 0 ? holderNames(t, who) : null;
+  const sentence = who && who.length > 0 ? whoSentence(t, who) : null;
   return (
     <p id={id} className="pf-hint pf-disabled-reason">
       {children}
-      {names ? ` ${t("denied.holders", { names })}` : null}
+      {sentence ? ` ${sentence}` : null}
       {action ? <> {action}</> : null}
     </p>
   );

@@ -478,11 +478,12 @@
       "visas_declined": "The contract was not accepted for visas. Send it for signature again.",
       "visas_pending": "Visas needed: {{roles}}",
       "visas_returned": "Visas returned: {{roles}}. Fix the contract and send it for signature again.",
-      "no_visa_holder": "Nobody can give the visa: {{roles}}. Assign the role to an employee.",
+      "no_visa_holder": "Nobody can give the “{{roles}}” visa.",
       "remark": "Remark: {{text}}",
       "settings": "Employees",
       "collecting": "Visas are being collected.",
-      "askAdmin": "Ask an administrator to assign the role: {{roles}}.",
+      "assignBy": "Who can assign it: {{names}}.",
+      "whoUnknown": "The role is assigned in Settings · Employees.",
       "role": {
         "visa_finance": "finance",
         "visa_legal": "legal"

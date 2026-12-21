@@ -620,7 +620,7 @@ def test_decision_requires_finance_payment(portal_client, action, body):
     change_id = _pending_id(portal_client)
     for client in (_staff("viewer@own.example", ["finance.view"]), _staff("supply@own.example", ["supply.manage"])):
         res = client.post(f"{DESK}{change_id}/{action}/", body, format="json")
-        assert res.status_code == 403 and res.json() == {"detail": "ROLE_NOT_PERMITTED"}
+        assert res.status_code == 403 and res.json()["detail"] == "ROLE_NOT_PERMITTED"
 
 
 def test_reader_sees_masked_requisites_only(portal_client):

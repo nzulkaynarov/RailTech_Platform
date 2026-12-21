@@ -12,4 +12,5 @@ from .observability import *  # noqa: F401,F403 — последовательн
 REST_FRAMEWORK = {
     **_REST_FRAMEWORK,
     "DEFAULT_AUTHENTICATION_CLASSES": ("accounts.authentication.TokenVersionJWTAuthentication",),
+    "EXCEPTION_HANDLER": "core.exception_handler.refusal_exception_handler",
 }

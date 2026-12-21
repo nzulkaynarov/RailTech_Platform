@@ -127,7 +127,10 @@
     "zoneMore": "Show {{count}} more",
     "grantWho": "Access can be granted by: {{names}}.",
     "zoneNobody": "Nobody can handle lines and sign-off for {{zone}} right now.",
-    "zoneName": { "goods": "goods", "services": "services" },
+    "zoneName": {
+      "goods": "goods",
+      "services": "services"
+    },
     "notStarted": {
       "title": "Costing has not started",
       "textLines_one": "The request has {{count}} line. Move it into costing, then add lines and match them with the catalogue.",
@@ -148,7 +151,8 @@
     "requestFilesPending": "The request file is loading…",
     "openQuote": "Open quote {{number}}",
     "openProject": "Open project",
-    "copy": "Create from this one"
+    "copy": "Create from this one",
+    "zoneAssign": "Nobody handles lines and sign-off for {{zone}} right now. Who can assign it: {{names}}."
   },
   "lines": {
     "title": "Costing lines",

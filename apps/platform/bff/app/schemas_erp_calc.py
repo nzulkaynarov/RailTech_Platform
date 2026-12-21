@@ -91,6 +91,7 @@ class CalcPerson(BaseModel):
 
     name: str
     position: str | None = None
+    assign: bool | None = None  # не держит право, а может его назначить (права не держит никто)
 
 
 class CalcZoneState(BaseModel):

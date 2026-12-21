@@ -23,6 +23,21 @@ export function holderNames(
     : shown.join(", ");
 }
 
+/** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
+type Who = {
+  name: string;
+  position?: string | null | undefined;
+  assign?: boolean | null | undefined;
+};
+
+/** «Это могут: …» — держатели права; если право не держит никто, сервер называет тех, кто может его назначить: «Назначить может: …». */
+export function whoSentence(t: TFunction, people: readonly Who[]): string {
+  const names = holderNames(t, people);
+  return people.length > 0 && people.every((p) => p.assign === true)
+    ? t("capabilities:denied.assignBy", { names })
+    : t("capabilities:denied.holders", { names });
+}
+
 /**
  * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; не может никто — честно об этом и куда идти
  * администратору. `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
