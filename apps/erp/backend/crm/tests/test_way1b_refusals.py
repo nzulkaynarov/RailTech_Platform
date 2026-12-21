@@ -6,8 +6,8 @@
 """
 
 import pytest
-from accounts.models import CompanyRole
 
+from accounts.models import CompanyRole
 from crm.constants import ContractStatusCode as S
 from crm.services import zone_access
 from crm.tests.projects_world import api, contract_in, pw  # noqa: F401

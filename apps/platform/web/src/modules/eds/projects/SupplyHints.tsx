@@ -16,7 +16,9 @@ function names(
   people: readonly { name: string; position?: string | null | undefined }[],
   more: (n: number) => string,
 ): string {
-  const shown = people.slice(0, SHOWN).map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
+  const shown = people
+    .slice(0, SHOWN)
+    .map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
   return people.length > SHOWN
     ? `${shown.join(", ")} ${more(people.length - SHOWN)}`
     : shown.join(", ");

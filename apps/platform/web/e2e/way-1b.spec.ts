@@ -47,7 +47,9 @@ test.describe("Тупики пути сделки называют, кто мо�
       await shot(page, "quote-approval");
     });
 
-    test(`договор: визировать некому — роль и кто может её назначить, ${at} px`, async ({ page }) => {
+    test(`договор: визировать некому — роль и кто может её назначить, ${at} px`, async ({
+      page,
+    }) => {
       await page.setViewportSize(size);
       await loginAndWait(page, "accountant@demo.example");
       await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
