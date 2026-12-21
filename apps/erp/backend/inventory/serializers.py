@@ -162,7 +162,9 @@ class StockSupplierListSerializer(serializers.Serializer):
 class StockErrorSerializer(serializers.Serializer):
     detail = serializers.CharField(help_text="Код отказа (`UPPER_SNAKE`)")
     who_can = RefusalPersonSerializer(
-        many=True, required=False, help_text="WAY-1b: кто может выдать нужное право (только отказ по праву роли)"
+        many=True,
+        required=False,
+        help_text="WAY-1b: кто может это действие (держатели права; права не держит никто — те, кто может его назначить)",
     )
     fields = serializers.DictField(
         required=False,

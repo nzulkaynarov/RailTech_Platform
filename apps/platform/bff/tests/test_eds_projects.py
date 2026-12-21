@@ -212,8 +212,11 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
     body = response.json()
-    assert body["awaiting"] == {"waits_for": "request_signing", "who": people}
-    assert body["who_can"]["request_signing"] == people
+    shown = [
+        {**person, "assign": None} for person in people
+    ]  # `assign` — WAY-1b, у держателей права пуст
+    assert body["awaiting"] == {"waits_for": "request_signing", "who": shown}
+    assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
 
 

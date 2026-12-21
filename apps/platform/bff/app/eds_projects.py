@@ -290,7 +290,7 @@ def project_error(response: httpx.Response) -> PlatformError:
     return backend_unavailable("erp", f"HTTP {status}")
 
 
-def _names(people: list[Any]) -> list[dict[str, str]]:
+def _names(people: list[Any]) -> list[dict[str, Any]]:
     """«Кто может» из карточки ERP: имя и должность, общий фильтр отказов (без почты)."""
     return who_can_of([p.model_dump() for p in people]) or []
 

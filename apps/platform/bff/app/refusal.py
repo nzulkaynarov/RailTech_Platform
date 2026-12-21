@@ -19,6 +19,7 @@ class RefusalPerson(BaseModel):
 
     name: str
     position: str | None = None
+    assign: bool | None = None  # не держит право, а может его назначить (права не держит никто)
 
 
 NextAction = Literal["remind", "ask", "take", "open"]
@@ -66,17 +67,23 @@ def not_for_holder() -> PlatformError:
     )
 
 
-def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, str]] | None:
-    """Только имя и должность: ни почты, ни телефона, ни идентификаторов."""
+def who_can_of(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+    """Имя, должность и `assign` (может назначить право, но не держит его): ни почты, ни телефона, ни id."""
     if rows is None:
         return None
-    people: list[dict[str, str]] = []
+    people: list[dict[str, Any]] = []
     for row in rows:
         name = str(row.get("full_name") or row.get("name") or "").strip()
         if not name or "@" in name or name.startswith("Сотрудник #"):
             continue  # у записи нет имени: почта и «Сотрудник #N» людьми не называем
         position = str(row.get("position") or "").strip()
-        people.append({"name": name, **({"position": position} if position else {})})
+        people.append(
+            {
+                "name": name,
+                **({"position": position} if position else {}),
+                **({"assign": True} if row.get("assign") is True else {}),
+            }
+        )
     return people
 
 

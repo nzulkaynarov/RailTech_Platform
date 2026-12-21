@@ -44,11 +44,28 @@ def test_outsider_and_client_get_the_refusal_without_names(pw):  # noqa: F811
         assert "who_can" not in response.json()
 
 
-def test_nobody_holds_the_right_gives_an_empty_list_not_admins(pw):  # noqa: F811
+def test_nobody_holds_the_right_names_who_can_assign_it_not_admins(pw, grant):  # noqa: F811
+    """Права не держит никто — отказ называет тех, кто может его назначить (`team.manage`), с `assign: true`; пустого списка
+    без выхода нет. Администратор платформы (суперпользователь) не назван."""
     CompanyRole.objects.filter(company=pw.own).update(permissions=[])
+    grant(pw.supply, "team.manage")
+    _name(pw.supply, "Олег", "Снабженцев")
     contract = contract_in(pw, S.DRAFT)
     response = _send(pw.manager, contract)
-    assert response.status_code == 403 and response.json()["who_can"] == []
+    assert response.status_code == 403
+    who = response.json()["who_can"]
+    assert [(p["name"], p["assign"]) for p in who] == [("Олег Снабженцев", True)]
+    assert "own.test" not in response.content.decode()
+
+
+def test_zone_without_holders_names_who_can_assign_it(pw, grant):  # noqa: F811
+    CompanyRole.objects.filter(company=pw.own).update(permissions=[])
+    grant(pw.supply, "team.manage")
+    _name(pw.supply, "Олег", "Снабженцев")
+    assert zone_access.who_can("quote.build") == [{"name": "Олег Снабженцев", "position": None, "assign": True}]
+    grant(pw.accountant, "quote.build", "quote.send")  # новая роль: прежние обнулены выше
+    _name(pw.accountant, "Вера", "Бухгалтерова")
+    assert [p["name"] for p in zone_access.who_can("quote.build")] == ["Вера Бухгалтерова"]
 
 
 def test_grantors_follow_the_crm_grant_rule(pw, grant):  # noqa: F811

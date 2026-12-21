@@ -127,8 +127,8 @@ def describe_error_responses(result, generator=None, request=None, public=None):
                 "type": "array",
                 "items": _ref("RefusalPerson"),
                 "description": (
-                    "WAY-1b: кто может выдать нужное право (имя и должность); только в отказе по праву роли, "
-                    "может быть пустым"
+                    "WAY-1b: кто может это действие — держатели права (имя и должность); права не держит никто — те, "
+                    "кто может его назначить (`assign: true`); только в отказе по праву роли"
                 ),
             },
         },
@@ -139,7 +139,11 @@ def describe_error_responses(result, generator=None, request=None, public=None):
         {
             "type": "object",
             "description": "WAY-1b: кто может — имя и должность, без почты, телефона и идентификатора.",
-            "properties": {"name": {"type": "string"}, "position": {"type": "string", "nullable": True}},
+            "properties": {
+                "name": {"type": "string"},
+                "position": {"type": "string", "nullable": True},
+                "assign": {"type": "boolean", "description": "`true` — не держит право, а может его назначить"},
+            },
             "required": ["name"],
         },
     )

@@ -5,6 +5,8 @@ export type ErrorSource = "bff" | "crm" | "erp" | "eds";
 export interface RefusalPerson {
   name: string;
   position?: string;
+  /** Не держит право, а может его назначить (права не держит никто) */
+  assign?: boolean | null;
 }
 
 /** Что сделать после отказа (WAY-OUT): действие рядом с причиной. */

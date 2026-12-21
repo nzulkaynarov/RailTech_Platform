@@ -255,15 +255,16 @@ def test_superuser_acts_through_has_perm_but_is_not_assigned_or_called(world):  
 
 
 def test_who_can_names_only_holders_and_never_superusers_or_bare_admins(world):  # noqa: F811
-    """WAY-1b: «кто может» — держатели права по ролям; нет держателей — пусто, а не «те, у кого `team.manage`»: правило выдачи
-    CRM не называет админа без самого права (не выше своего уровня). Суперпользователь не называется никогда."""
+    """WAY-1b: «кто может» — держатели права по ролям; нет держателей — те, кто может его назначить (`team.manage`, `assign`),
+    а не пустой список; «кто выдаст» (`who_can_grant`) без самого права пуст (не выше своего уровня). Суперпользователь не
+    называется никогда."""
     admin = _staff(world["seller"], "admin@demo.test", [], 52)
     admin.is_superuser = True
     admin.save(update_fields=["is_superuser"])
     head = _staff(world["seller"], "head@demo.test", ["team.manage"], 53)
     assert [p["name"] for p in zone_access.who_can("quote.visa_goods")] == ["Supply"]
     CompanyMember.objects.get(user=world["supply"]).company_roles.update(permissions=["quote.build"])
-    assert zone_access.who_can("quote.visa_goods") == []
+    assert zone_access.who_can("quote.visa_goods") == [{"name": "Head", "position": None, "assign": True}]
     assert head.pk and zone_access.who_can_grant("quote.visa_goods") == []
     assert "Admin" not in {p["name"] for p in zone_access.who_can_grant("quote.visa_goods")}
 

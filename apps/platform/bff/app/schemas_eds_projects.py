@@ -119,6 +119,9 @@ class ProjectPerson(BaseModel):
     id: int
     name: str
     position: str | None = None  # WAY-1b: «кто может» — имя и должность
+    assign: bool | None = (
+        None  # WAY-1b: не держит право, а может его назначить (права не держит никто)
+    )
 
 
 class ProjectQuoteRef(BaseModel):

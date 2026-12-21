@@ -21502,6 +21502,9 @@ components:
       properties:
         name: {type: string}
         position: {type: string}
+        assign:
+          description: 'WAY-1b: true — не держит право, а может его назначить (права не держит никто)'
+          type: [boolean, 'null']
     RefusalNext:
       type: object
       additionalProperties: false
@@ -25763,6 +25766,9 @@ components:
         position:
           description: 'WAY-1b: должность (в «кто может»); null — не указана'
           type: [string, 'null']
+        assign:
+          description: 'WAY-1b: true — не держит право, а может его назначить (права не держит никто)'
+          type: [boolean, 'null']
       required: [id, name]
       additionalProperties: false
     ProjectQuoteRef:
@@ -34473,6 +34479,9 @@ components:
       properties:
         name: {type: string}
         position: {type: [string, 'null']}
+        assign:
+          description: 'WAY-1b: true — не держит право, а может его назначить (права не держит никто)'
+          type: [boolean, 'null']
 
     CalcZoneState:
       type: object

@@ -54,7 +54,7 @@ class ErrorBody(BaseModel):
     details: dict[str, Any] | None = None
     # WAY-OUT: отказ называет выход — подкод, кто может (имя и должность), что сделать
     reason: str | None = None
-    who_can: list[dict[str, str]] | None = None
+    who_can: list[dict[str, Any]] | None = None
     next: dict[str, str] | None = None
 
 
@@ -72,7 +72,7 @@ class PlatformError(Exception):
         headers: dict[str, str] | None = None,
         clear_session: bool = False,
         reason: str | None = None,
-        who_can: list[dict[str, str]] | None = None,
+        who_can: list[dict[str, Any]] | None = None,
         next: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
@@ -237,7 +237,7 @@ def retry_after_seconds(response: httpx.Response) -> int:
         return _DEFAULT_RETRY_AFTER
 
 
-def backend_who_can(source: Source, response: httpx.Response) -> list[dict[str, str]] | None:
+def backend_who_can(source: Source, response: httpx.Response) -> list[dict[str, Any]] | None:
     """WAY-OUT: «кто может» из тела отказа ERP (403, 409): имя и должность; нет — `None`."""
     if source != "erp" or response.status_code not in (403, 409):
         return None

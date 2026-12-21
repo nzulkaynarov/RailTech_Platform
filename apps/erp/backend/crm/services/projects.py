@@ -861,17 +861,25 @@ _WHO_CAN = {
 
 
 def _people(permission: str) -> list:
-    """Сотрудники своей компании с правом `permission` в ролях: `[{id, name, position}]` по имени (без администраторов)."""
+    """Сотрудники своей компании с правом `permission` в ролях: `[{id, name, position}]` по имени (без администраторов).
+    Права не держит никто — те, кто может его назначить, с `assign: true` (WAY-1b)."""
     from accounts.models import CustomUser
     from accounts.services.staff_position import position_of
 
+    from . import zone_access
     from .deal_notifications import permission_holder_user_ids
 
     ids = permission_holder_user_ids(permission)
-    users = CustomUser.objects.filter(pk__in=ids)
+    assign = not ids
+    users = zone_access.assigners() if assign else CustomUser.objects.filter(pk__in=ids)
     return sorted(
         (
-            {"id": u.pk, "name": u.get_full_name() or u.get_username(), "position": position_of(u) or None}
+            {
+                "id": u.pk,
+                "name": u.get_full_name() or u.get_username(),
+                "position": position_of(u) or None,
+                **({"assign": True} if assign else {}),
+            }
             for u in users
         ),
         key=lambda p: p["name"],

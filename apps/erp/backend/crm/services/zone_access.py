@@ -57,9 +57,9 @@ def holder_ids(perm: str, *, admins: bool = False) -> set[int]:
 
 
 def _unlimited_ids() -> set[int]:
-    """Держатели всех прав ERP по ролям (роль «Руководитель»): как «администратор без наборов» в CRM, выдают любое право,
+    """Держатели всех обычных прав ERP по ролям (роль «Руководитель»; закрытые права вроде цен поставщиков не в счёт): как «администратор без наборов» в CRM, выдают любое право,
     в том числе то, которого ERP не знает (права EDS: визы)."""
-    from accounts.constants import Permission
+    from accounts.constants import RESTRICTIVE_PERMISSIONS, Permission
 
     company_id = own_company_id()
     if not company_id:
@@ -67,7 +67,7 @@ def _unlimited_ids() -> set[int]:
     held: dict[int, set[str]] = {}
     for permissions, user_id in _role_rows(company_id):
         held.setdefault(user_id, set()).update(permissions or [])
-    everything = set(Permission.values)
+    everything = {p for p in Permission.values if p not in RESTRICTIVE_PERMISSIONS}  # как роль «Руководитель»
     return {uid for uid, perms in held.items() if everything <= perms}
 
 
@@ -204,13 +204,27 @@ def step_zones(task, quote, user_id: Optional[int]) -> set[str]:
     return own | {zone for zone in free_line_zones(task, quote) if holds_zone(user_id, zone)}
 
 
-def people(users: Iterable[CustomUser]) -> list[dict[str, Any]]:
-    """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты)."""
+def people(users: Iterable[CustomUser], *, assign: bool = False) -> list[dict[str, Any]]:
+    """Имя и должность — без почты и телефона (правило ACCESS-HINT: отказ называет людей, а не контакты).
+    `assign=True` — это не держатели права, а те, кто может его назначить: у записи `assign: true`."""
     from accounts.services.staff_position import position_of
 
     from .calculation import person_name
 
-    return [{"name": person_name(user), "position": position_of(user) or None} for user in users]
+    return [
+        {"name": person_name(user), "position": position_of(user) or None, **({"assign": True} if assign else {})}
+        for user in users
+    ]
+
+
+def assigners() -> list[CustomUser]:
+    """Кто может назначить право, когда его не держит никто: держатели «Управлять командой и ролями» (`team.manage`) своей
+    компании; суперпользователи и служебные записи не называются (WAY-1b, решение архитектора: отказ без выхода — тупик).
+    """
+    ids = holder_ids("team.manage")
+    if not ids:
+        return []
+    return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))
 
 
 def _named_holders(perm: str) -> list[CustomUser]:
@@ -244,7 +258,9 @@ def who_can_grant(*perms: str) -> list[dict[str, Any]]:
 
 
 def who_can(perm: str) -> list[dict[str, Any]]:
-    return people(_named_holders(perm))
+    """Держатели права; нет ни одного — те, кто может его назначить (`assign: true`), а не пустой список."""
+    holders = _named_holders(perm)
+    return people(holders) if holders else people(assigners(), assign=True)
 
 
 def who_can_any(rule: Any) -> list[dict[str, Any]]:
@@ -254,7 +270,7 @@ def who_can_any(rule: Any) -> list[dict[str, Any]]:
     for perm in perms:
         for user in _named_holders(perm):
             seen.setdefault(user.pk, user)
-    return people(seen.values())
+    return people(seen.values()) if seen else people(assigners(), assign=True)
 
 
 def zone_states(task, user) -> list[dict[str, Any]]:
@@ -273,7 +289,7 @@ def zone_states(task, user) -> list[dict[str, Any]]:
                 "assignee": person_name(named[0]) if named else None,
                 "free": not named,
                 "can_act": has_perm(user, _permission(zone)),
-                "who_can": people(_named_holders(_permission(zone))),
+                "who_can": who_can(_permission(zone)),
             }
         )
     return out

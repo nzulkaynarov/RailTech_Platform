@@ -117,5 +117,71 @@ async def test_no_holder_blocker_carries_who_can_grant(
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
     assert response.json()["contract"]["send_blocker"]["who_can"] == [
-        {"name": "Дарья Директорова", "position": "Директор"}
+        {"name": "Дарья Директорова", "position": "Директор", "assign": None}
     ]
+
+
+async def test_contract_refusal_from_the_card_names_who_can(web: Web, erp: ProjectsFake) -> None:
+    """Договор по принятому КП: отказ по флагам карточки, «кто может» — `who_can.request_signing`."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] = card(
+        contract=None,
+        can_create_contract=False,
+        who_can={
+            "request_signing": [{"id": 4, "name": "Дарья Директорова", "position": "Директор"}],
+            "mark_signed": [],
+            "issue_act": [],
+            "create_invoice": [],
+        },
+    )
+    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract/draft", json={})
+    assert refused.status_code == 403
+    assert refused.json()["details"]["reason"] == "contract_create_not_allowed"
+    assert refused.json()["who_can"] == [{"name": "Дарья Директорова", "position": "Директор"}]
+
+
+async def test_act_refusal_from_the_card_names_who_can(web: Web, erp: ProjectsFake) -> None:
+    """Акт: отказ строится по `act_blocker=forbidden`, «кто может» — `who_can.issue_act`."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] = card(
+        act_blocker="forbidden",
+        who_can={
+            "request_signing": [],
+            "mark_signed": [],
+            "issue_act": [{"id": 5, "name": "Вера Бухгалтерова", "position": "Бухгалтер"}],
+            "create_invoice": [],
+        },
+    )
+    refused = await web.send("POST", f"{BASE}/{NUMBER}/act", json={"action": "issue"})
+    assert refused.status_code == 403
+    assert refused.json()["details"]["reason"] == "act_issue_not_allowed"
+    assert refused.json()["who_can"] == [{"name": "Вера Бухгалтерова", "position": "Бухгалтер"}]
+
+
+async def test_nobody_holds_the_right_names_who_can_assign_it(web: Web, erp: ProjectsFake) -> None:
+    """Права не держит никто: ERP называет тех, кто может его назначить; `assign` доходит."""
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(contract=contract_card(sent_to_client=False, actions=["send_to_client"]))
+    erp.answer(
+        "POST",
+        r"contracts/\d+/send-to-client/",
+        httpx.Response(
+            403,
+            json={
+                "detail": "ROLE_NOT_PERMITTED",
+                "who_can": [
+                    {
+                        "name": "Олег Снабженцев",
+                        "position": "Директор",
+                        "assign": True,
+                        "email": "o@x.test",
+                    }
+                ],
+            },
+        ),
+    )
+    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"})
+    assert refused.json()["who_can"] == [
+        {"name": "Олег Снабженцев", "position": "Директор", "assign": True}
+    ]
+    assert "o@x.test" not in refused.text

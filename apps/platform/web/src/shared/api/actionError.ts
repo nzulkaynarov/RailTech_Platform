@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { grantorNames } from "../../features/capabilities/useDeniedReason";
 import { useNotify } from "../notify/NotifyProvider";
-import { holderNames, holdersSentence } from "../../features/capabilities/holders";
+import { holdersSentence, whoSentence } from "../../features/capabilities/holders";
 import {
   getGetCapabilityHoldersQueryOptions,
   getGetMyCapabilitiesQueryOptions,
@@ -36,7 +36,7 @@ export function whoCanOf(
 ): string | null {
   if (people === null || people === undefined) return null;
   if (people.length === 0) return t("capabilities:denied.nobodyHolds");
-  return t("capabilities:denied.holders", { names: holderNames(t, people) });
+  return whoSentence(t, people);
 }
 
 /** Что подставить в текст причины: числа из `details` ответа (свободно, предел). */

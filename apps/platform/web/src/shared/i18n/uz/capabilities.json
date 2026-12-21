@@ -142,7 +142,8 @@
       "registry": {
         "work": "hujjatlar reestri bilan işlaş"
       }
-    }
+    },
+    "assignBy": "Tayinlay oladiganlar: {{names}}."
   },
   "edit": {
     "saved": "Saqlandi",

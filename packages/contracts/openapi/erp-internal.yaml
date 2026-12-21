@@ -28327,6 +28327,9 @@ components:
         position:
           type: string
           nullable: true
+        assign:
+          type: boolean
+          description: '`true` — не держит право, а может его назначить (права не держит никто)'
       required:
       - name
       - position
@@ -38108,8 +38111,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RefusalPerson'
-          description: 'WAY-1b: кто может выдать нужное право (имя и должность); только в отказе по праву роли, может быть
-            пустым'
+          description: 'WAY-1b: кто может это действие — держатели права (имя и должность); права не держит никто — те, кто
+            может его назначить (`assign: true`); только в отказе по праву роли'
       required:
       - detail
     FieldEntry:
@@ -44261,6 +44264,9 @@ components:
           type: string
           nullable: true
           description: 'WAY-1b: должность (в «кто может»); `null` — не указана'
+        assign:
+          type: boolean
+          description: '`true` — не держит право, а может его назначить (права не держит никто)'
       required:
       - id
       - name
@@ -48270,6 +48276,9 @@ components:
         position:
           type: string
           nullable: true
+        assign:
+          type: boolean
+          description: '`true` — не держит право, а может его назначить (права не держит никто)'
       required:
       - name
     RejectedByEnum:
@@ -49315,7 +49324,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RefusalPerson'
-          description: 'WAY-1b: кто может выдать нужное право (только отказ по праву роли)'
+          description: 'WAY-1b: кто может это действие (держатели права; права не держит никто — те, кто может его назначить)'
         fields:
           type: object
           additionalProperties: {}

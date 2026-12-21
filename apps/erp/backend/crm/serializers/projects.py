@@ -47,6 +47,9 @@ class PersonSerializer(serializers.Serializer):
     position = serializers.CharField(
         allow_null=True, required=False, help_text="WAY-1b: должность (в «кто может»); `null` — не указана"
     )
+    assign = serializers.BooleanField(
+        required=False, help_text="`true` — не держит право, а может его назначить (права не держит никто)"
+    )
 
 
 class RefusalPersonSerializer(serializers.Serializer):
@@ -54,6 +57,9 @@ class RefusalPersonSerializer(serializers.Serializer):
 
     name = serializers.CharField()
     position = serializers.CharField(allow_null=True, required=False)
+    assign = serializers.BooleanField(
+        required=False, help_text="`true` — не держит право, а может его назначить (права не держит никто)"
+    )
 
 
 class QuoteRefSerializer(serializers.Serializer):
