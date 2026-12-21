@@ -38,6 +38,7 @@ def _role_rows(company_id: int):
         members__company_id=company_id,
         members__is_active=True,
         members__user__is_active=True,
+        members__user__is_superuser=False,
         members__user__is_service=False,  # RESP-2: служебная запись — не человек в «кто может», не исполнитель
     ).values_list("permissions", "members__user_id")
 
