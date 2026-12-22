@@ -24,54 +24,6 @@
     "violations": []
   },
   {
-    "screen": "client-invoices",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 41,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "client-invoices",
-    "width": 1280,
-    "axe": true,
-    "rulesPassed": 41,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "client-invoices",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 37,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "viewer-invoices",
-    "width": 1512,
-    "axe": true,
-    "rulesPassed": 41,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "viewer-invoices",
-    "width": 1280,
-    "axe": true,
-    "rulesPassed": 41,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
-    "screen": "viewer-invoices",
-    "width": 390,
-    "axe": true,
-    "rulesPassed": 37,
-    "overflowPx": 0,
-    "violations": []
-  },
-  {
     "screen": "client-pay-window-axe",
     "width": 1512,
     "axe": true,
@@ -161,6 +113,54 @@
   },
   {
     "screen": "partner-home",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 37,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
+    "width": 1512,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
+    "width": 1280,
+    "axe": true,
+    "rulesPassed": 41,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
     "width": 390,
     "axe": true,
     "rulesPassed": 37,

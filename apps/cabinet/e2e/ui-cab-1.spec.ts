@@ -93,6 +93,17 @@ for (const who of ['client', 'viewer'] as const) {
       );
       expect(Math.max(...lines)).toBe(1);
       expect(await page.locator('[data-slot="table-container"]').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+      // the project link and the status pill are one line each, no sum or number is cut
+      const heights = await page.locator('tbody a[href^="/deals/"], tbody [data-slot="clip"] > [data-slot="badge"]').evaluateAll((nodes) =>
+        nodes.map((n) => ({ text: n.textContent, lines: n.getClientRects().length, height: Math.round(n.getBoundingClientRect().height) })),
+      );
+      expect(heights.length).toBeGreaterThan(5);
+      expect(heights.filter((n) => n.lines !== 1 || n.height > 26)).toEqual([]);
+      expect(await cut(page, 'tbody [data-slot="clip"]')).toEqual([]);
+      // the text of every payment proof starts at the same x
+      const left = await page.locator('[data-slot="proof-text"]').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().left)));
+      expect(left.length).toBeGreaterThan(1);
+      expect(new Set(left).size).toBe(1);
     }
   });
 }

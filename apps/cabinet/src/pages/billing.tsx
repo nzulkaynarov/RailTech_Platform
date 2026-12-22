@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CalendarCheck, CalendarX2, CheckCircle2, ClipboardCheck, Download, FileSignature, PenLine, Receipt, Undo2, Upload, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CalendarX2, CheckCircle2, ClipboardCheck, Download, FileSignature, PenLine, Receipt, Undo2, Wallet } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
 import type { Act, Contract, Invoice, PaymentProof } from '@/api/portal';
@@ -29,6 +29,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
 import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatMoney, sumByCurrency } from '@/lib/format';
 import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/invoice';
@@ -333,6 +334,7 @@ export function InvoicesPage() {
   const invoices = useInvoices();
   const now = useNow();
   const views = new Map((invoices.data ?? []).map((invoice) => [invoice.id, invoiceView(invoice, now)]));
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const open = (invoices.data ?? []).filter((invoice) => invoice.status !== 'paid' && invoice.status !== 'cancelled');
   const toPay = sumByCurrency(open.map((invoice) => views.get(invoice.id)?.remaining).filter((money) => money !== null && money !== undefined));
   const overdue = open.filter((invoice) => views.get(invoice.id)?.overdueDays).length;
@@ -395,7 +397,7 @@ export function InvoicesPage() {
                   <span className="font-medium whitespace-nowrap">{row.number}</span>
                   {/* проект — под номером, а не отдельной колонкой: таблица помещается на 1280 без прокрутки (СЦ-7, N9) */}
                   <span className="text-xs font-normal">
-                    <DealLink deal={row.deal} keepNumber />
+                    <DealLink deal={row.deal} keepNumber numberOnly={desktop} />
                   </span>
                 </span>
               ),
@@ -406,7 +408,7 @@ export function InvoicesPage() {
               {
                 id: 'status',
                 header: t('pages.invoices.columns.status'),
-                cell: (row) => <StatusBadge entity="invoice" code={views.get(row.id)?.displayStatus ?? row.status} />,
+                cell: (row) => <StatusBadge entity="invoice" code={views.get(row.id)?.displayStatus ?? row.status} nowrap />,
               },
               { id: 'total', header: t('pages.invoices.columns.total'), cell: (row) => formatMoney(row.total), className: 'text-right tabular-nums whitespace-nowrap' },
               { id: 'paid', header: t('pages.invoices.columns.paid'), cell: (row) => formatMoney(row.paid), className: 'text-right tabular-nums whitespace-nowrap' },
@@ -439,10 +441,10 @@ export function InvoicesPage() {
               header: t('common.actions'),
               cell: (row) => (
                 <>
+                  {/* text only: with the icon the columns of a 1280 table do not fit and sums get cut */}
                   {invoiceOpen(row) ? (
                     <GatedAction>
                       <Button size="sm" variant="outline" onClick={() => setPaying(row)} aria-label={t('pages.invoices.payNamed', { number: row.number })}>
-                        <Upload aria-hidden="true" />
                         {t('pages.invoices.payButton')}
                       </Button>
                     </GatedAction>
@@ -471,18 +473,24 @@ function ProofList({ invoice }: { invoice: Invoice }) {
   return (
     <div className="flex flex-col gap-1 text-xs font-normal">
       <CompactList
-        className="gap-2 lg:gap-1"
+        // the table: one pill column of the same width under every invoice, the text beside it
+        className="gap-2 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-1"
         limit={2}
         label={t('pages.invoices.proofsLabel', { number: invoice.number })}
         items={invoice.proofs.map((proof) => (
-          <li key={proof.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
-            <StatusBadge entity="proof" code={proof.status} nowrap />
-            <span>{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
-            <span className="min-w-0 wrap-anywhere">{proof.file_name}</span>
-            <ProofClaim proof={proof} />
-            {proof.status === 'rejected' && proof.reject_reason ? (
-              <span className="min-w-0 wrap-anywhere">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
-            ) : null}
+          <li key={proof.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground lg:col-span-full lg:grid lg:grid-cols-subgrid lg:items-start">
+            <span className="lg:justify-self-start">
+              <StatusBadge entity="proof" code={proof.status} nowrap />
+            </span>
+            {/* on the phone the parts stay in the stack of the row; in the table they wrap inside their own column */}
+            <div data-slot="proof-text" className="contents lg:flex lg:min-w-0 lg:flex-wrap lg:gap-x-3 lg:gap-y-0.5 lg:pt-0.5">
+              <span>{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
+              <span className="min-w-0 wrap-anywhere">{proof.file_name}</span>
+              <ProofClaim proof={proof} />
+              {proof.status === 'rejected' && proof.reject_reason ? (
+                <span className="min-w-0 wrap-anywhere">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
+              ) : null}
+            </div>
           </li>
         ))}
       />
