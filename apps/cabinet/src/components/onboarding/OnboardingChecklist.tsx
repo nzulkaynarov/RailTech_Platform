@@ -30,7 +30,7 @@ import { useTelegramStep } from '@/onboarding/telegramStep';
 import { dismissChecklist, isChecklistDismissed } from '@/onboarding/checklistState';
 import { isMiniApp } from '@/telegram/webapp';
 import { cn } from '@/lib/utils';
-import { useHasModule, useMe } from '@/session/useMe';
+import { useCanAct, useHasModule, useMe } from '@/session/useMe';
 
 export interface OnboardingStepItem {
   id: string;
@@ -58,19 +58,24 @@ export function OnboardingChecklist() {
   const isPartner = me?.roles?.includes('partner') ?? false;
   const hasRequests = useHasModule('catalog_requests');
   const hasMyProducts = useHasModule('my_products');
+  // Шаг показан только для раздела, открытого этой сессии, и только тому, кто может его выполнить: запрос к закрытому разделу
+  // (403 /company, /team) не уходит, а шаг без пути — тупик. Партнёрский шаблон модулей без «Компании» и «Команды» (ADR-0022).
+  const canAct = useCanAct();
+  const hasCompany = useHasModule('company') && canAct;
+  const hasTeamSection = useHasModule('team') && canAct;
 
   const [dismissed, setDismissed] = useState(isChecklistDismissed);
   const [expanded, setExpanded] = useState(false);
 
   const inMiniApp = isMiniApp();
-  const companyQuery = useCompany({ enabled: !dismissed });
+  const companyQuery = useCompany({ enabled: !dismissed && hasCompany });
   const telegramStatus = useTelegramStatus({ enabled: !dismissed && !inMiniApp });
   const telegramStep = useTelegramStep({ enabled: !dismissed && !inMiniApp });
-  const teamQuery = useTeam({ enabled: !dismissed });
-  const requestsQuery = useRequests({ enabled: !dismissed && hasRequests });
+  const teamQuery = useTeam({ enabled: !dismissed && hasTeamSection });
+  const requestsQuery = useRequests({ enabled: !dismissed && hasRequests && canAct });
   const partnerProductsQuery = usePartnerProducts(
     { page: 1, page_size: 1 },
-    { enabled: !dismissed && hasMyProducts },
+    { enabled: !dismissed && hasMyProducts && canAct },
   );
   const partnerAppQuery = useCompanyPartnerApplication({ enabled: !dismissed && !isPartner });
 
@@ -92,14 +97,16 @@ export function OnboardingChecklist() {
     const hasRequisites = Boolean(
       (company?.inn || company?.registration_number) && company?.legal_address,
     );
-    list.push({
-      id: 'company',
-      titleKey: 'onboarding.companyRequisites',
-      descKey: 'onboarding.companyRequisitesDesc',
-      icon: Building2,
-      done: hasRequisites,
-      to: '/company',
-    });
+    if (hasCompany) {
+      list.push({
+        id: 'company',
+        titleKey: 'onboarding.companyRequisites',
+        descKey: 'onboarding.companyRequisitesDesc',
+        icon: Building2,
+        done: hasRequisites,
+        to: '/company',
+      });
+    }
 
     // 2. Уведомления Telegram — только если подключить можно (как плашка): иначе шаг вёл бы в тупик «Профиля».
     const isTelegramLinked = inMiniApp || Boolean(telegramStatus.data?.linked);
@@ -112,8 +119,10 @@ export function OnboardingChecklist() {
       onClick: telegramStep.connect,
     });
 
-    // 3. Ролевое действие
-    if (isPartner || hasMyProducts) {
+    // 3. Ролевое действие — только тому, кто может его выполнить
+    if (!canAct) {
+      // наблюдателю нечего выполнять: шагов без права нет
+    } else if (isPartner || hasMyProducts) {
       const hasProducts = Boolean(
         partnerProductsQuery.data && partnerProductsQuery.data.total > 0,
       );
@@ -153,14 +162,16 @@ export function OnboardingChecklist() {
 
     // 4. Команда компании
     const hasTeam = Boolean(teamQuery.data && teamQuery.data.length > 1);
-    list.push({
-      id: 'team',
-      titleKey: 'onboarding.inviteTeam',
-      descKey: 'onboarding.inviteTeamDesc',
-      icon: Users,
-      done: hasTeam,
-      to: '/team',
-    });
+    if (hasTeamSection) {
+      list.push({
+        id: 'team',
+        titleKey: 'onboarding.inviteTeam',
+        descKey: 'onboarding.inviteTeamDesc',
+        icon: Users,
+        done: hasTeam,
+        to: '/team',
+      });
+    }
 
     return list;
   }, [
@@ -177,9 +188,13 @@ export function OnboardingChecklist() {
     hasRequests,
     requestsQuery.data,
     teamQuery.data,
+    hasCompany,
+    hasTeamSection,
+    canAct,
   ]);
 
   const allDone = steps.every((step) => step.done);
+  if (steps.length === 0) return null; // нечего показать: блока нет
   if (!loading && !allDone && !sawPending) setSawPending(true); // запоминаем «были невыполненные шаги» (React: setState при рендере)
 
   if (dismissed || loading || (allDone && !sawPending)) return null;
@@ -194,7 +209,7 @@ export function OnboardingChecklist() {
       <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-card/80 py-1.5 pr-1.5 pl-3 text-sm">
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0">
             <span className="font-medium text-foreground">{t('onboarding.title')}</span>
             <span className="text-muted-foreground">
               {' · '}
@@ -265,7 +280,7 @@ export function OnboardingChecklist() {
         </div>
 
         {/* Список шагов */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2">
           {steps.map((step) => {
             const content = (
               <div
@@ -291,13 +306,13 @@ export function OnboardingChecklist() {
                   <div className="min-w-0">
                     <p
                       className={cn(
-                        'truncate text-xs font-medium',
+                        'text-xs font-medium wrap-break-word',
                         step.done && 'line-through opacity-80',
                       )}
                     >
                       {t(step.titleKey)}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground wrap-break-word">
                       {t(step.descKey)}
                     </p>
                   </div>

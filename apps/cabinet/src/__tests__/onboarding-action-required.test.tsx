@@ -2,10 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import i18n from '@/i18n';
 import { setMockTelegram } from '@/mocks/handlers';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
-import { expectNoAxeViolations, heading, showAllDecisions } from '@/test/screens';
+import { expectNoAxeViolations, heading, requestLog, showAllDecisions } from '@/test/screens';
 import { ONBOARDING_DISMISSED_KEY } from '@/onboarding/checklistState';
 
 const PARTNER_ACCESS = {
@@ -174,6 +175,48 @@ describe('чек-лист «Первые шаги» и дела партнёра
       const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
       expect(within(list).getByText('Исправьте 1 карточку товара')).toBeInTheDocument();
       expect(within(list).getByRole('link', { name: /^Исправить/ })).toHaveAttribute('href', '/my-products?tab=returned');
+    });
+  });
+
+  describe('шаги только для разделов, открытых сессии (CAB-HOME-3)', () => {
+    const steps = () => {
+      const card = screen.getByText('Первые шаги в кабинете').closest('.portal-card') as HTMLElement;
+      return within(card).queryAllByRole('link').map((link) => link.getAttribute('href'));
+    };
+
+    it('клиент с правом действовать: реквизиты и команда на месте, запросы к /company и /team идут', async () => {
+      signedIn('actor', 'empty');
+      const log = requestLog();
+      renderApp('/');
+      await screen.findByText('Реквизиты компании');
+      expect(screen.getByText('Пригласить коллег')).toBeInTheDocument();
+      await waitFor(() => expect(log.some((line) => /^GET \/company(\?|$)/.test(line))).toBe(true));
+      expect(log.some((line) => /^GET \/team(\?|$)/.test(line))).toBe(true);
+    });
+
+    it('партнёр без разделов «Компания» и «Команда»: этих шагов нет и запросов к ним нет (нет 403 в консоли)', async () => {
+      signedIn('actor', 'empty', PARTNER_ACCESS);
+      const log = requestLog();
+      renderApp('/');
+      await screen.findByText('Загрузить прайс-лист');
+      expect(screen.queryByText('Реквизиты компании')).not.toBeInTheDocument();
+      expect(screen.queryByText('Пригласить коллег')).not.toBeInTheDocument();
+      expect(steps()).not.toContain('/company');
+      expect(steps()).not.toContain('/team');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(log.some((line) => /^GET \/(company|team)(\?|$)/.test(line))).toBe(false);
+    });
+
+    it('наблюдатель: шагов, которые он не может сделать, нет; блок исчезает, когда показывать нечего', async () => {
+      signedIn('viewer', 'empty');
+      const log = requestLog();
+      renderApp('/');
+      await screen.findByRole('heading', { level: 1, name: i18n.getFixedT('uz')('home.title') }); // язык наблюдателя в моке — uz
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(screen.queryByText('Реквизиты компании')).not.toBeInTheDocument();
+      expect(screen.queryByText('Пригласить коллег')).not.toBeInTheDocument();
+      expect(screen.queryByText('Создать первую заявку')).not.toBeInTheDocument();
+      expect(log.some((line) => /^GET \/(company|team)(\?|$)/.test(line))).toBe(false);
     });
   });
 });
