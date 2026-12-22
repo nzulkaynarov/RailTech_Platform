@@ -659,15 +659,19 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
         received_by: staffRef(r.receivedBy),
         supplier_doc: r.supplierDoc,
         note: r.note,
-        lines: r.lines.map((l) => ({ order_line_id: String(l.orderLineId), ...receiptLine(l) })),
+        lines: r.lines.map((l) => ({
+          order_line_id: String(l.orderLineId),
+          ...receiptLine(l, order),
+        })),
       })),
     log: order.log.map((e) => ({ kind: e.kind, at: e.at, by: staffRef(e.by), detail: e.detail })),
     rights: { ...rights(user), prices },
   };
 }
 
-function receiptLine(l: MockReceiptLine) {
+function receiptLine(l: MockReceiptLine, order: MockOrder | undefined) {
   return {
+    unit: order?.lines.find((line) => line.id === l.orderLineId)?.unit ?? "",
     name: l.name,
     item: l.productId === undefined ? null : itemRefOf(l.productId, l.name),
     quantity: l.quantity,
@@ -1741,7 +1745,7 @@ export const erpStockHandlers = [
         received_by: staffRef(r.receivedBy),
         supplier_doc: r.supplierDoc,
         quantity: r.lines.reduce((sum, l) => sum + l.quantity, 0),
-        lines: r.lines.map(receiptLine),
+        lines: r.lines.map((l) => receiptLine(l, order)),
       };
     });
     return HttpResponse.json<StockReceipts>({ pending, done, rights: rights(held.user) });

@@ -1,4 +1,4 @@
-import { Button, Card } from "antd";
+import { Button, Card, Flex } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -183,7 +183,7 @@ export function ReceiptsTab() {
       <QueryState query={query} labels={labels} rows={10}>
         {(data) => (
           // блоки — прямые дети стопки: снаружи `QueryState` отступ между ними не появлялся
-          <div className="pf-calc-stack">
+          <Flex vertical gap="large">
             <Card
               size="small"
               title={<h2 className="pf-calc-title">{t("receipts.pendingTitle")}</h2>}
@@ -218,7 +218,7 @@ export function ReceiptsTab() {
                 />
               )}
             </Card>
-          </div>
+          </Flex>
         )}
       </QueryState>
       {receiving ? (

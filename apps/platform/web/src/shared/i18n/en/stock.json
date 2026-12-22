@@ -335,6 +335,7 @@
       "date": "Expected date",
       "note": "Internal note",
       "partnerNote": "Comment to the partner",
+      "quantity": "Quantity",
       "quantityLabel": "Quantity, “{{name}}”",
       "remove": "Remove",
       "removeLabel": "Remove line “{{name}}”",

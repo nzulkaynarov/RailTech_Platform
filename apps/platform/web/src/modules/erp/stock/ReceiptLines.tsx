@@ -13,6 +13,7 @@ interface ReceiptLine {
   name: string;
   item: ItemRef | null;
   quantity: number;
+  unit?: string;
   cell: string | null;
 }
 
@@ -89,7 +90,7 @@ export function ReceiptTable({
       numeric: true,
       cell: ({ line }) => (
         <span className="pf-cell-break">
-          {withUnit(qty(line.quantity), unitOf?.(line))}
+          {withUnit(qty(line.quantity), line.unit || unitOf?.(line))}
           {line.cell ? ` (${line.cell})` : ""}
         </span>
       ),

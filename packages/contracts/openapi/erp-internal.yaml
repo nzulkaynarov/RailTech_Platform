@@ -38099,6 +38099,9 @@ components:
         quantity:
           type: number
           description: Количество, до трёх знаков после запятой (ADR-0027 п. 9)
+        unit:
+          type: string
+          description: Единица строки заказа
         cell:
           type: string
           nullable: true
@@ -38126,6 +38129,7 @@ components:
       - item
       - name
       - quantity
+      - unit
       - units
     EmailTemplate:
       type: object
@@ -48029,6 +48033,9 @@ components:
         quantity:
           type: number
           description: Количество, до трёх знаков после запятой (ADR-0027 п. 9)
+        unit:
+          type: string
+          description: Единица строки заказа
         cell:
           type: string
           nullable: true
@@ -48059,6 +48066,7 @@ components:
       - name
       - order_line_id
       - quantity
+      - unit
       - units
     ReceiptLineInRequest:
       type: object

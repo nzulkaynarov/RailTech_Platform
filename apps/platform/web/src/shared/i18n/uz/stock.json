@@ -335,6 +335,7 @@
       "date": "Kutilayotgan sana",
       "note": "Içki izoh",
       "partnerNote": "Hamkorga izoh",
+      "quantity": "Miqdori",
       "quantityLabel": "Miqdor, «{{name}}»",
       "remove": "Olib taşlaş",
       "removeLabel": "«{{name}}» qatorini olib taşlaş",

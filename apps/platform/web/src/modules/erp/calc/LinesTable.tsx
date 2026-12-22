@@ -786,7 +786,7 @@ function MobileTotals({ sheet }: { sheet: CalcSheet }) {
         </span>
       ) : null}
       <span>
-        {t("lines.columns.client")}: <MoneyText value={client} />
+        {t("lines.columns.client")}: <MoneyText value={client} currency={false} />
       </span>
       {margin !== null ? (
         <span>

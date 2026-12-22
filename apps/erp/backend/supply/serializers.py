@@ -119,6 +119,7 @@ class DoneReceiptLineSerializer(serializers.Serializer):
     name = serializers.CharField()
     item = ItemRefSerializer(allow_null=True, help_text="Позиция каталога (ЕД-4); null — строка без карточки")
     quantity = QuantityField()
+    unit = serializers.CharField(allow_blank=True, help_text="Единица строки заказа")
     cell = serializers.CharField(allow_null=True)
     units = serializers.ListField(child=serializers.CharField(), help_text="Принятые серийные или номер партии")
     expiry_date = serializers.DateField(allow_null=True)

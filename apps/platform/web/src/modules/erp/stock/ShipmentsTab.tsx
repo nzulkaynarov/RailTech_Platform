@@ -1,6 +1,6 @@
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { WhoCan } from "../../../features/capabilities/WhoCan";
-import { App, Button, Card, Input, InputNumber } from "antd";
+import { App, Button, Card, Flex, Input, InputNumber } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -329,7 +329,7 @@ export function ShipmentsTab() {
   const labels = useStateLabels();
   const query = useListStockShipments();
   return (
-    <div className="pf-calc-stack">
+    <Flex vertical gap="large">
       <NewShipment manage={query.data?.rights.ship ?? false} />
       <Card
         size="small"
@@ -349,6 +349,6 @@ export function ShipmentsTab() {
           }
         </QueryState>
       </Card>
-    </div>
+    </Flex>
   );
 }
