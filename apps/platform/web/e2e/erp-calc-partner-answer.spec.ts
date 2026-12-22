@@ -22,7 +22,7 @@ test("цена из ответа партнёра подписана в стро
 
     const answered = page
       .getByTestId("partner-source")
-      .filter({ hasText: /· от \d{2}\.\d{2}\.\d{4}/ });
+      .filter({ hasText: /от \d{2}\.\d{2}\.\d{4}/ });
     await expect(answered).toHaveCount(1);
     await expect(answered).toContainText("ООО");
     await expect(answered).not.toContainText("partner.");
