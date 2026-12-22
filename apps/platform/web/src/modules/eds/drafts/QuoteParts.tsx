@@ -39,6 +39,7 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
         rows={quote.lines}
         rowKey={(line) => String(line.position)}
         toolsTarget={null}
+        cards
         columns={[
           {
             id: "position",
@@ -51,6 +52,8 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             id: "name",
             header: t("card.columns.name"),
             width: null,
+            cardLead: true,
+            wrap: true,
             cell: (line) => (
               <>
                 <ItemRefCell item={line.item} name={line.name} />
@@ -77,6 +80,16 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             ),
           },
           {
+            id: "term",
+            header: t("card.columns.term"),
+            width: 110,
+            numeric: true,
+            cell: (line) =>
+              positiveOrNull(line.lead_time_days) === null
+                ? dash
+                : t("card.days", { count: line.lead_time_days }),
+          },
+          {
             id: "quantity",
             header: t("card.columns.quantity"),
             width: 110,
@@ -96,16 +109,6 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             width: 150,
             numeric: true,
             cell: (line) => money(line.amount),
-          },
-          {
-            id: "term",
-            header: t("card.columns.term"),
-            width: 110,
-            numeric: true,
-            cell: (line) =>
-              positiveOrNull(line.lead_time_days) === null
-                ? dash
-                : t("card.days", { count: line.lead_time_days }),
           },
         ]}
       />
