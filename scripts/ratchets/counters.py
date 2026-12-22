@@ -304,17 +304,14 @@ def _outbox_bypass() -> Result:
 
 # ---------------------------------------------------------------- UI-STANDARD
 def _geometry_violations() -> Result:
-    """Разные ключи списка нарушений раскладки (e2e/geometry-baseline), элементы — «правило -> число»."""
+    """Разные ключи списка нарушений раскладки (e2e/geometry-baseline). Элементы — сами ключи: заменить старое
+    нарушение новым при том же числе нельзя."""
     keys: set[str] = set()
     for p in tracked():
         if re.match(r"apps/platform/web/e2e/geometry-baseline/[^/]+\.json$", p):
             for found in json.loads(read(p)).values():
                 keys.update(found)
-    items: dict[str, int] = {}
-    for key in keys:
-        rule = key.split(" | ")[1]
-        items[rule] = items.get(rule, 0) + 1
-    return len(keys), items
+    return len(keys), {key: 1 for key in sorted(keys)}
 
 
 def _css(scope: str) -> list[str]:

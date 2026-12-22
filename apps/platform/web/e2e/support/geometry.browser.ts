@@ -176,7 +176,8 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
     if (!el.matches("button, a.ant-btn, [data-slot='button']")) return false;
     if (el.matches("[role='switch'], [role='checkbox'], [role='tab']")) return false;
     const r = el.getBoundingClientRect();
-    return r.height >= 16 && r.height <= 48 && framed(el);
+    // up to three lines of a wrapped label; anything taller is a tile or a card that happens to be a button
+    return r.height >= 16 && r.height <= 80 && framed(el);
   });
   const grouped = (el: Element): boolean =>
     el.closest(GROUPS) !== null ||
@@ -224,10 +225,11 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
       const wide = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const gapX = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
       const gapY = Math.max(ra.top, rb.top) - Math.min(ra.bottom, rb.bottom);
-      if (high > Math.min(ra.height, rb.height) / 2 && gapX > -1 && gapX < 7.5) {
+      // a few pixels of one over the other is the same defect; a deeper overlap is rule `overlap`
+      if (high > Math.min(ra.height, rb.height) / 2 && gapX >= -3 && gapX < 7.5) {
         report("buttons-stuck", pair(a, b), `gap ${gapX.toFixed(0)}`);
       }
-      if (wide > 2 && gapY > -1 && gapY < 7.5) {
+      if (wide > 2 && gapY >= -4 && gapY < 7.5) {
         report("buttons-stuck", pair(a, b), `gap ${gapY.toFixed(0)}`);
       }
       const style = getComputedStyle(box);
@@ -425,10 +427,20 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
     }
   }
 
-  // 6. page-overflow
-  const page = document.documentElement;
-  if (!overlay && page.scrollWidth - page.clientWidth > 1) {
-    report("page-overflow", "page", `+${String(page.scrollWidth - page.clientWidth)}`);
+  // 6. page-overflow: the document, and what scrolls in its place — the shell keeps the document still and scrolls
+  // `main`, a drawer or a dialog scrolls its body. A table inside its own scroll container widens none of them.
+  const sideways = (el: Element, name: string): void => {
+    const over = el.scrollWidth - el.clientWidth;
+    if (over > 1) report("page-overflow", name, `+${String(over)}`);
+  };
+  sideways(document.documentElement, "page");
+  const scrollers = overlay
+    ? ".ant-drawer-body, .ant-modal-body, [data-slot='dialog-body'], [data-slot='sheet-body']"
+    : "main";
+  for (const el of [root, ...root.querySelectorAll(scrollers)]) {
+    if (el !== document.body && el.matches(scrollers) && visible(el)) {
+      sideways(el, overlay ? "window body" : "main");
+    }
   }
 
   // 7. left-edge

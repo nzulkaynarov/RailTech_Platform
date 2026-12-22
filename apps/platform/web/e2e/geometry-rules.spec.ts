@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   BASELINE_DIR,
+  GONE_ATTACHMENT,
   type GeometryRule,
   type SpecBaseline,
   readGeometry,
@@ -54,6 +55,30 @@ const CASES: Case[] = [
     name: "a named group is left alone",
     bad: `<div class="row" style="gap:0"><button>Day</button><button>Week</button></div>`,
     good: `<div class="row ant-segmented" style="gap:0"><button>Day</button><button>Week</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "one over the other by two pixels",
+    bad: `<div class="row" style="gap:0"><button>Save</button><button style="margin-left:-2px">Cancel</button></div>`,
+    good: `<div class="row"><button>Save</button><button>Cancel</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "stacked over each other by three pixels",
+    bad: `<div class="col" style="gap:0"><button>Save</button><button style="margin-top:-3px">Back</button></div>`,
+    good: `<div class="col"><button>Save</button><button>Back</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "wrapped two-line buttons",
+    bad: `<div class="row" style="gap:2px"><button style="height:54px;width:80px">Send the document</button><button style="height:54px">Back</button></div>`,
+    good: `<div class="row"><button style="height:54px;width:80px">Send the document</button><button style="height:54px">Back</button></div>`,
+  },
+  {
+    rule: "row-height",
+    name: "a wrapped button beside a field",
+    bad: `<div class="row"><input class="ant-input" placeholder="Name"><button style="height:54px;width:80px">Find the company</button></div>`,
+    good: `<div class="row"><input class="ant-input" placeholder="Name"><button style="width:160px">Find the company</button></div>`,
   },
   {
     rule: "row-height",
@@ -149,6 +174,27 @@ const CASES: Case[] = [
     good: `<div style="width:100%;height:10px"></div>`,
   },
   {
+    rule: "page-overflow",
+    name: "the inner scroll container of the shell",
+    bad: `<main style="overflow:auto;height:200px"><div style="width:3000px;height:10px"></div></main>`,
+    good: `<main style="overflow:auto;height:200px"><div class="ant-table-content" style="overflow:auto">
+      <div style="width:3000px;height:10px"></div></div></main>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "the body of an open window",
+    bad: `<div role="dialog" aria-modal="true" style="width:300px;height:200px"><div class="ant-modal-body" style="overflow:auto">
+      <div style="width:900px;height:10px"></div></div></div>`,
+    good: `<div role="dialog" aria-modal="true" style="width:300px;height:200px"><div class="ant-modal-body" style="overflow:auto">
+      <div style="width:200px;height:10px"></div></div></div>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "the document with a window open",
+    bad: `<div style="width:3000px;height:10px"></div><div role="dialog" aria-modal="true" style="width:300px;height:100px">Note</div>`,
+    good: `<div role="dialog" aria-modal="true" style="width:300px;height:100px">Note</div>`,
+  },
+  {
     rule: "left-edge",
     name: "drift in a column",
     bad: `<form><div>Company</div><div style="margin-left:4px">Contact</div></form>`,
@@ -216,7 +262,7 @@ function allTests(): Set<string> {
 }
 
 // A warning like any stale entry; the update run removes such entries.
-test("UI-GEOM-1 · entries of tests that are gone", ({ isMobile }) => {
+test("UI-GEOM-1 · entries of tests that are gone", async ({ isMobile }) => {
   test.skip(isMobile, "one look at the files is enough");
   const names = allTests();
   const update = Boolean(process.env["GEOMETRY_UPDATE"]);
@@ -236,8 +282,11 @@ test("UI-GEOM-1 · entries of tests that are gone", ({ isMobile }) => {
     if (kept.length === 0) rmSync(path);
     else writeFileSync(path, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
   }
+  // the reporter prints the warning
   if (gone.length > 0 && !update) {
-    const message = `Layout list names tests that are gone. Clean it: pnpm ui:geometry e2e/geometry-rules.spec.ts\n${gone.join("\n")}`;
-    console.warn(process.env["CI"] ? `::warning::${message.replace(/\n/g, "%0A")}` : message);
+    await test.info().attach(GONE_ATTACHMENT, {
+      body: JSON.stringify(gone),
+      contentType: "application/json",
+    });
   }
 });

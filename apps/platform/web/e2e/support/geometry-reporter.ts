@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 
 import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
-import { BASELINE_DIR, GEOMETRY_ATTACHMENT, type SpecBaseline } from "./geometry";
+import { BASELINE_DIR, GEOMETRY_ATTACHMENT, GONE_ATTACHMENT, type SpecBaseline } from "./geometry";
 
 const UPDATE_HINT = "pnpm ui:geometry e2e/<spec>.spec.ts";
 
@@ -18,6 +18,13 @@ function readSpec(spec: string): SpecBaseline {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as SpecBaseline) : {};
 }
 
+// a warning, not a failure: whoever mends a screen must not turn another pull request red. Stdout of the runner itself:
+// a line printed by a worker does not become an annotation.
+function warn(head: string, lines: string[]): void {
+  const message = `${head}\n  ${lines.join("\n  ")}`;
+  console.log(process.env["CI"] ? `::warning::${message.replace(/\n/g, "%0A")}` : message);
+}
+
 /**
  * The list of layout violations only shrinks. A new violation fails its test (`checkGeometry`). An entry its test no
  * longer meets is a warning here, judged per test, so a shard needs nothing from the other shards; the update run
@@ -26,7 +33,14 @@ function readSpec(spec: string): SpecBaseline {
 export default class GeometryReporter implements Reporter {
   private readonly seen = new Map<string, Map<string, Set<string>>>();
 
+  private readonly gone: string[] = [];
+
   onTestEnd(test: TestCase, result: TestResult): void {
+    for (const attachment of result.attachments) {
+      if (attachment.name === GONE_ATTACHMENT && attachment.body) {
+        this.gone.push(...(JSON.parse(attachment.body.toString()) as string[]));
+      }
+    }
     if (result.status !== "passed") return;
     const keys = new Set<string>();
     for (const attachment of result.attachments) {
@@ -44,6 +58,12 @@ export default class GeometryReporter implements Reporter {
       this.write();
       return;
     }
+    if (this.gone.length > 0) {
+      warn(
+        "Layout list names tests that are gone. Clean it: pnpm ui:geometry e2e/geometry-rules.spec.ts",
+        this.gone,
+      );
+    }
     const stale: string[] = [];
     for (const [spec, tests] of this.seen) {
       const listed = readSpec(spec);
@@ -53,11 +73,9 @@ export default class GeometryReporter implements Reporter {
         }
       }
     }
-    if (stale.length === 0) return;
-    // a warning, not a failure: whoever mends a screen must not turn another pull request red
-    const message =
-      `Layout list has entries no longer met. Clean it: ${UPDATE_HINT}\n  ` + stale.join("\n  ");
-    console.warn(process.env["CI"] ? `::warning::${message.replace(/\n/g, "%0A")}` : message);
+    if (stale.length > 0) {
+      warn(`Layout list has entries no longer met. Clean it: ${UPDATE_HINT}`, stale);
+    }
   }
 
   private write(): void {

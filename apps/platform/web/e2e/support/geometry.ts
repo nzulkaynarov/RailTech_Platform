@@ -32,6 +32,8 @@ export const BASELINE_DIR = join(
   "geometry-baseline",
 );
 export const GEOMETRY_ATTACHMENT = "geometry";
+/** Names of listed tests that no longer exist, handed from the worker to the reporter. */
+export const GONE_ATTACHMENT = "geometry-gone";
 
 export const violationKey = (screen: string, rule: string, element: string): string =>
   `${screen} | ${rule} | ${element}`;
@@ -84,6 +86,7 @@ export async function measureGeometry(page: Page): Promise<Geometry> {
   const loading = async (): Promise<boolean> =>
     (inFlight.get(page)?.size ?? 0) > 0 || (await busy.count()) > 0;
   // a spec that holds a request open on purpose is measured after the cap
+  let settled = false;
   for (let attempt = 0; attempt < 20 && (await loading()); attempt += 1) {
     await page.waitForTimeout(100);
   }
@@ -96,9 +99,16 @@ export async function measureGeometry(page: Page): Promise<Geometry> {
   for (let attempt = 0; attempt < 10; attempt += 1) {
     await page.waitForTimeout(150);
     const next = await readGeometry(page);
-    const same = signature(next) === signature(last);
+    settled = signature(next) === signature(last);
     last = next;
-    if (same) break;
+    if (settled) break;
+  }
+  const waiting = await loading();
+  if (!settled || waiting) {
+    // measured all the same; the line tells which screen to suspect when a result looks random
+    console.log(
+      `geometry: «${last.screen}» measured unsettled (${waiting ? "still loading" : "readings differ"})`,
+    );
   }
   return last;
 }
