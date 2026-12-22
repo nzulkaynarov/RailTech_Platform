@@ -21,7 +21,7 @@
 """
 
 import re
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from typing import Any, Final, Literal
 
 PiiPolicy = Literal["business", "strict"]
@@ -171,11 +171,36 @@ def mask_for_model(text: str, policy: PiiPolicy = DEFAULT_POLICY) -> str:
 _TOKEN: Final = re.compile(r"\[[a-z]+-\d+\]")
 
 
-class TokenMap(dict[str, str]):
-    """Токен `[вид-N]` → исходное значение одного вызова; одно значение — один токен, номера общие на все тексты вызова."""
+# Метка в тексте в любом написании. `0*` и `[1-9]\d*|0` не делят нули: на «[A-000…» без «]» разбор линейный.
+LOOSE_TOKEN: Final = re.compile(r"\[\s*([A-Za-z]+)\s*[-_]\s*0*([1-9]\d*|0)\s*\]")
 
-    def __init__(self) -> None:
+
+def normalize_token(match: re.Match[str]) -> str:
+    return f"[{match.group(1).lower()}-{int(match.group(2))}]"
+
+
+def literal_tokens(value: Any) -> frozenset[str]:
+    """Метки `[вид-N]`, уже стоящие в любой строке структуры (сообщения, аргументы и результаты инструментов)."""
+    if isinstance(value, str):
+        return frozenset(normalize_token(m) for m in LOOSE_TOKEN.finditer(value))
+    items: Iterable[Any] = ()
+    if isinstance(value, Mapping):
+        items = value.values()
+    elif isinstance(value, list | tuple):
+        items = value
+    return frozenset().union(*(literal_tokens(item) for item in items))
+
+
+class TokenMap(dict[str, str]):
+    """Токен `[вид-N]` → исходное значение одного вызова; одно значение — один токен, номера общие на все тексты вызова.
+
+    `reserved` — метки, уже стоящие в тексте (их мог поставить клиент до шлюза): такой номер не выдаётся заново,
+    иначе при возврате чужой метке достанется новое значение.
+    """
+
+    def __init__(self, reserved: frozenset[str] = frozenset()) -> None:
         super().__init__()
+        self._reserved = reserved
         self._by_value: dict[tuple[str, str], str] = {}
         self._counters: dict[str, int] = {}
 
@@ -183,8 +208,11 @@ class TokenMap(dict[str, str]):
         known = self._by_value.get((kind, value))
         if known is not None:
             return known
-        self._counters[kind] = self._counters.get(kind, 0) + 1
-        token = f"[{kind}-{self._counters[kind]}]"
+        while True:
+            self._counters[kind] = self._counters.get(kind, 0) + 1
+            token = f"[{kind}-{self._counters[kind]}]"
+            if token not in self._reserved:
+                break
         self._by_value[(kind, value)] = token
         self[token] = value
         return token

@@ -46,6 +46,7 @@ from rt_ai.masking import (
     DEFAULT_POLICY,
     PiiPolicy,
     TokenMap,
+    literal_tokens,
     mask_for_model,
     mask_for_model_reversible,
     mask_text,
@@ -290,7 +291,8 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             and call_id
             and call_id not in self._token_maps  # повтор чужого id клиентом: без обратимости, но с маской
         ):
-            tokens = TokenMap()
+            # Метки, уже стоящие где угодно в запросе (клиент маскирует первым), заново не выдаются.
+            tokens = TokenMap(literal_tokens([data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]))
         for key in ("messages", "input", "prompt"):
             if data.get(key) is not None:
                 data[key] = mask_request(data[key], policy, tokens)

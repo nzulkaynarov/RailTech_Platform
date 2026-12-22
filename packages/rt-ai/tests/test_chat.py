@@ -74,6 +74,22 @@ async def test_only_temporary_statuses_are_repeated(status: int, attempts: int) 
     assert reply.failure.message.startswith(f"Error code: {status}")
 
 
+@pytest.mark.parametrize(
+    ("headers", "pause"), [({"retry-after": "7"}, 7.0), ({"retry-after-ms": "250"}, 0.25), ({}, 0.0)]
+)
+async def test_retry_waits_as_long_as_the_gateway_asks(
+    monkeypatch: pytest.MonkeyPatch, headers: dict[str, str], pause: float
+) -> None:
+    pauses: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        pauses.append(seconds)
+
+    monkeypatch.setattr("rt_ai.chat.asyncio.sleep", sleep)
+    await gateway(lambda _r: httpx.Response(429, json={}, headers=headers)).chat(passport(), [], max_tokens=5)
+    assert pauses == [pause]
+
+
 @pytest.mark.parametrize(("error", "kind"), [(httpx.ReadTimeout, "timeout"), (httpx.ConnectError, "connection")])
 async def test_timeout_and_network_failure_are_repeated_once(error: type[httpx.TransportError], kind: str) -> None:
     calls: list[int] = []

@@ -199,6 +199,18 @@ async def test_gateway_refusal_leaves_the_letter_in_work(stand: Stand) -> None:
     assert passport["prompt"]["name"] == "mail_assist"
 
 
+async def test_the_admins_pii_policy_goes_into_the_passport(stand: Stand) -> None:
+    """«Строгая» из настроек доходит до паспорта: по ней маскируют клиент и шлюз."""
+    await stand.settings.update("ai", {"pii_policy": "strict"}, None)
+    mail_id = await _one_mail(stand)
+    proxy = Proxy()
+    model = ChatModel(proxy.client(), "qualifier-model", purpose="mail_assist")
+    await InboundMailAssist(stand.sessions, stand.settings, model).suggest(
+        await stand.principal(), mail_id
+    )
+    assert proxy.bodies[0]["metadata"]["passport"]["pii_policy"] == "strict"
+
+
 # --- правило отправителя побеждает ИИ --------------------------------------------------------
 
 

@@ -19,8 +19,8 @@ from typing import Any, Final, Literal
 
 import httpx
 
-from rt_ai.client import CHAT_PATH, CallTokens, GatewayConfig, Usage, _usage, literal_tokens, restore_loose
-from rt_ai.masking import TokenMap, mask_for_model, mask_for_model_reversible
+from rt_ai.client import CHAT_PATH, GatewayConfig, Usage, _usage, restore_loose
+from rt_ai.masking import TokenMap, literal_tokens, mask_for_model, mask_for_model_reversible
 from rt_ai.passport import Passport
 
 EMBEDDINGS_PATH: Final = "/v1/embeddings"
@@ -62,21 +62,6 @@ class EmbeddingReply:
     vectors: list[list[float]] = field(default_factory=list)
     model: str | None = None
     usage: Usage = field(default_factory=Usage)
-
-
-def _texts(messages: Sequence[Mapping[str, Any]]) -> list[str]:
-    out: list[str] = []
-    for message in messages:
-        content = message.get("content")
-        if isinstance(content, str):
-            out.append(content)
-        elif isinstance(content, list):
-            out.extend(p["text"] for p in content if isinstance(p, Mapping) and isinstance(p.get("text"), str))
-        for call in message.get("tool_calls") or []:
-            arguments = (call.get("function") or {}).get("arguments")
-            if isinstance(arguments, str):
-                out.append(arguments)
-    return out
 
 
 def mask_messages(messages: Sequence[Mapping[str, Any]], passport: Passport, tokens: TokenMap) -> list[dict[str, Any]]:
@@ -199,7 +184,7 @@ class ChatGateway:
         extra: Mapping[str, Any] | None = None,
     ) -> ChatReply:
         """`metadata` — поля журнала сверх паспорта (метки расхода, шаг графа); `extra` — параметры прокси."""
-        tokens = CallTokens(literal_tokens([{"text": t} for t in _texts(messages)]))
+        tokens = TokenMap(literal_tokens(messages))
         body: dict[str, Any] = {
             "model": passport.model_alias,
             "messages": mask_messages(messages, passport, tokens),
