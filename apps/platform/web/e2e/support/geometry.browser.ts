@@ -82,26 +82,76 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
       .slice(0, 28)
       .trim();
 
-  const describe = (el: Element): string => {
-    const classes = Array.from(el.classList);
-    const own =
-      classes.find((c) => c.startsWith("pf-")) ?? classes.find((c) => c.startsWith("ant-"));
-    const tag = el.matches("button, .ant-btn, [data-slot='button']")
-      ? "button"
-      : (own ?? el.tagName.toLowerCase());
+  const textOf = (node: Element | null | undefined): string =>
+    clean((node as Partial<HTMLElement> | null | undefined)?.innerText ?? "");
+
+  /** What a person would call the element itself: its text, `aria-label`, placeholder or `<label>`. */
+  const ownName = (el: Element): string => {
+    const input = el.matches("input, textarea")
+      ? (el as HTMLInputElement)
+      : el.querySelector("input, textarea");
     const text =
-      el.getAttribute("aria-label") ??
-      (el as Partial<HTMLElement>).innerText?.split("\n").find((line) => line.trim() !== "") ??
-      el.getAttribute("placeholder") ??
+      el.getAttribute("aria-label") ||
+      (el as Partial<HTMLElement>).innerText?.split("\n").find((line) => line.trim() !== "") ||
+      el.getAttribute("placeholder") ||
+      input?.getAttribute("aria-label") ||
+      input?.getAttribute("placeholder") ||
+      (input as HTMLInputElement | null)?.labels?.[0]?.innerText ||
       "";
-    const label = clean(text || el.querySelector("input")?.getAttribute("placeholder") || "");
-    if (label) return `${tag} «${label}»`;
+    return clean(text);
+  };
+
+  const labelledBy = (node: Element): string =>
+    (node.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => textOf(id ? document.getElementById(id) : null))
+      .join(" ")
+      .trim();
+
+  /**
+   * Where an element without a name of its own stands. A class name changes with any refactoring, so it is the last
+   * resort: first the column header or the nearest labelled ancestor, then the nearest role.
+   */
+  const place = (el: Element): string => {
+    let role = "";
+    for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+      if (node.matches("td")) {
+        const at = (node as HTMLTableCellElement).cellIndex;
+        const table = node.closest(".ant-table") ?? node.closest("table");
+        const header = textOf(table?.querySelector("thead tr")?.children[at]);
+        if (header) return `column «${header}»`;
+      }
+      const label =
+        clean(node.getAttribute("aria-label") ?? "") ||
+        labelledBy(node) ||
+        (node.matches("fieldset") ? textOf(node.querySelector(":scope > legend")) : "") ||
+        (node.matches(".ant-form-item") ? textOf(node.querySelector("label")) : "");
+      if (label) return `«${label}»`;
+      role ||= node.getAttribute("role") ?? "";
+    }
+    if (role) return `role ${role}`;
     let parent = el.parentElement;
     while (parent && !Array.from(parent.classList).some((c) => c.startsWith("pf-"))) {
       parent = parent.parentElement;
     }
-    const inside = parent ? Array.from(parent.classList).find((c) => c.startsWith("pf-")) : null;
-    return inside ? `${tag} in ${inside}` : tag;
+    return Array.from(parent?.classList ?? []).find((c) => c.startsWith("pf-")) ?? "page";
+  };
+
+  const kind = (el: Element): string => {
+    if (el.matches("button, .ant-btn, [data-slot='button']")) return "button";
+    if (el.matches(".ant-select-selector, [data-slot='select-trigger']")) return "select";
+    if (el.matches("input, textarea") || el.querySelector("input, textarea")) return "field";
+    return el.tagName.toLowerCase();
+  };
+
+  const describe = (el: Element): string => {
+    const label = ownName(el);
+    if (!label) return `${kind(el)} in ${place(el)}`;
+    const classes = Array.from(el.classList);
+    const own =
+      classes.find((c) => c.startsWith("pf-")) ?? classes.find((c) => c.startsWith("ant-"));
+    const tag = kind(el) === "button" ? "button" : (own ?? el.tagName.toLowerCase());
+    return `${tag} «${label}»`;
   };
 
   const report = (rule: GeometryRule, element: string, detail: string): void => {
@@ -201,6 +251,13 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
       if (!parent || r.width <= 320 || el.innerText.trim() === "") continue;
       const cs = getComputedStyle(parent);
       const inner = parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // Accepted exception: the single action of a narrow centred form (sign-in, password reset, first start) is meant
+      // to span it — there is nothing beside it to line up with.
+      const form = el.closest("form");
+      if (form && loose.filter((other) => form.contains(other)).length === 1) {
+        const f = form.getBoundingClientRect();
+        if (f.width <= 420 && Math.abs(f.left - (vw - f.right)) <= 8) continue;
+      }
       if (el.matches(".ant-btn-block") || (el.matches(".ant-btn") && r.width >= inner - 2)) {
         report("button-widths", `full width ${describe(el)}`, r.width.toFixed(0));
       }

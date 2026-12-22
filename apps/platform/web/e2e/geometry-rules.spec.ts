@@ -82,6 +82,13 @@ const CASES: Case[] = [
     width: 1280,
   },
   {
+    rule: "button-widths",
+    name: "the single action of a narrow centred form is an exception",
+    bad: `<form style="width:350px"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
+    good: `<form style="width:350px;margin:0 auto"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
+    width: 1280,
+  },
+  {
     rule: "cut-text",
     name: "no ellipsis",
     bad: `<div style="width:80px;overflow:hidden;white-space:nowrap">A rather long company name</div>`,
@@ -161,6 +168,18 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
       expect(await rulesOn(item.good)).not.toContain(item.rule);
     });
   }
+
+  test("an element without a name keeps its key through a class rename", async ({ page }) => {
+    const elements = async (cell: string): Promise<string[]> => {
+      await page.setContent(`<!doctype html>${BASE}<table><thead><tr><th>Margin</th><th>Visa</th></tr></thead>
+        <tbody><tr><td style="display:flex;gap:8px"><span class="${cell}"><input class="ant-input"></span>
+        <button style="height:24px">Confirm</button></td><td></td></tr></tbody></table>`);
+      return (await readGeometry(page)).violations.map((v) => v.element);
+    };
+    const before = await elements("pf-col-num");
+    expect(before).toEqual(["button «Confirm» + field in column «Margin»"]);
+    expect(await elements("pf-calc-margin")).toEqual(before);
+  });
 
   test("an open dialog is the screen, the page under it is not read", async ({ page }) => {
     await page.setContent(`<!doctype html>${BASE}
