@@ -49683,6 +49683,11 @@ components:
           type: object
           additionalProperties: {}
           description: '`VALIDATION_FAILED`: ошибки полей тела запроса — поле → список кодов или вложенные ошибки'
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockOrderRef'
+          description: '`NO_SHORTAGE`: живые заказы, по которым идёт товар этой заявки'
         free:
           type: number
           description: '`NOT_ENOUGH_STOCK`: сколько можно взять'
@@ -49789,6 +49794,17 @@ components:
         * `receipt` - receipt
         * `shipment` - shipment
         * `adjustment` - adjustment
+    StockOrderRef:
+      type: object
+      properties:
+        number:
+          type: string
+        status:
+          type: string
+          description: '`draft`, `sent`, `confirmed`'
+      required:
+      - number
+      - status
     StockProduct:
       type: object
       properties:

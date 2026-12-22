@@ -1,8 +1,10 @@
-import { App, Button, Card, Form, Input, InputNumber, Radio, Select } from "antd";
+import { App, Button, Card, Flex, Form, Input, InputNumber, Radio, Select, Space } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ApiError } from "../../../shared/api/errors";
+import type { SupplierOrderStatus } from "../../../shared/api/generated/model";
 import {
   useCreateSupplierOrder,
   useCreateSupplierOrderFromRequest,
@@ -20,6 +22,7 @@ import { StepSections } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
 import { clean, orderPath, useErrorText, useRefreshStock } from "./api";
 import { MIN_QUANTITY, orderRequirements } from "./orderModel";
+import { OrderStatusTag } from "./OrdersTab";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 interface LineValues {
@@ -85,6 +88,17 @@ const ORDERS_PATH = "/erp/stock?view=orders";
 
 type SectionKey = "supplier" | "lines";
 
+interface CoveringOrder {
+  number: string;
+  status: SupplierOrderStatus;
+}
+
+/** `details.orders` отказа `no_shortage`; у остальных отказов их нет */
+function coveringOrders(error: unknown): CoveringOrder[] {
+  const orders = error instanceof ApiError ? error.details["orders"] : undefined;
+  return Array.isArray(orders) ? (orders as CoveringOrder[]) : [];
+}
+
 /**
  * Новый заказ поставщику (черновик): вручную по строкам каталога или на дефицит заявки/проекта. Страница с секциями
  * (platform-frontend.md §4.1a): «Партнёр и способ», «Строки» (только для ручного заказа). Черновик наружу не уходит —
@@ -120,8 +134,15 @@ export function OrderCreatePage() {
   };
   // Отказ сервера остаётся на экране словами, пока человек не нажмёт «Создать» снова или не сменит партнёра (СНАБ-1)
   const [refusal, setRefusal] = useState<string | null>(null);
+  // «Дефицита нет»: заказы, по которым уже идёт товар этой заявки, — со ссылкой на каждый
+  const [covering, setCovering] = useState<CoveringOrder[]>([]);
+  const clearRefusal = () => {
+    setRefusal(null);
+    setCovering([]);
+  };
   const onError = (error: unknown) => {
     setRefusal(errorText(error));
+    setCovering(coveringOrders(error));
   };
   const create = useCreateSupplierOrder({
     mutation: {
@@ -175,10 +196,10 @@ export function OrderCreatePage() {
             }}
             onValuesChange={(changed: Partial<Values>) => {
               if ("supplier" in changed || "mode" in changed || "request" in changed)
-                setRefusal(null);
+                clearRefusal();
             }}
             onFinish={(values) => {
-              setRefusal(null);
+              clearRefusal();
               void (async () => {
                 // роль поставщика — в момент сохранения: закрытая форма не оставляет роль без заказа
                 const refused = await applyRole(values.supplier);
@@ -218,7 +239,17 @@ export function OrderCreatePage() {
           >
             {refusal ? (
               <div className="pf-stock-refusal">
-                <ErrorNote message={refusal} />
+                <Flex vertical gap="small" align="start">
+                  <ErrorNote message={refusal} />
+                  {covering.map((order) => (
+                    <Space key={order.number} wrap>
+                      <LinkButton size="small" to={orderPath(order.number)}>
+                        {t("create.openOrder", { number: order.number })}
+                      </LinkButton>
+                      <OrderStatusTag status={order.status} />
+                    </Space>
+                  ))}
+                </Flex>
               </div>
             ) : null}
             <StepSections

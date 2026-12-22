@@ -183,6 +183,7 @@
     }
   },
   "create": {
+    "openOrder": "{{number}} ni oçiş",
     "title": "Hamkorga yangi buyurtma",
     "crumb": "Yangi buyurtma",
     "supplier": "Hamkor",
