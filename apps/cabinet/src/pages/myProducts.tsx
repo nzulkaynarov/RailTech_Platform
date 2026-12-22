@@ -380,7 +380,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (value: 
     onSearch(value.trim());
   };
   return (
-    <form role="search" onSubmit={submit} className="flex w-full gap-2 sm:ml-auto sm:w-96">
+    <form role="search" onSubmit={submit} className="flex w-full gap-2 sm:flex-1 sm:basis-64">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <Label htmlFor="partner-search" className="sr-only">
           {t('partner.searchLabel')}
@@ -414,7 +414,7 @@ function Toolbar(props: {
   const { t } = useTranslation();
   return (
     <CanAct>
-      <div role="toolbar" aria-label={t('common.actions')} className="mb-4 flex flex-wrap items-center gap-2">
+      <div role="toolbar" aria-label={t('common.actions')} className="mb-4 flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
         {props.hasSelectable ? (
           <label className="flex items-center gap-2 pr-2 text-sm">
             <Checkbox checked={props.allSelected} onCheckedChange={props.onToggleAll} aria-label={t('partner.selectAll')} />
