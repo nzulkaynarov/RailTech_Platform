@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { http, HttpResponse } from "msw";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import vectors from "../../../../../../../packages/contracts/mail-signature/preview-vectors.json";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { usePanelsStore } from "../../../app/shell/panelsStore";
@@ -101,8 +103,32 @@ interface Vector {
   lines: string[];
 }
 
+interface Staff {
+  name: string;
+  position: string;
+  phone: string;
+  email: string;
+}
+
+// Read at run time, not imported: the web image is built without packages/ (Dockerfile).
+const vectors = JSON.parse(
+  readFileSync(
+    resolve(
+      import.meta.dirname,
+      "../../../../../../../packages/contracts/mail-signature/preview-vectors.json",
+    ),
+    "utf8",
+  ),
+) as {
+  staff: Staff;
+  staff_no_phone: Staff;
+  blank: { brand: string; phone: string; email: string; website: string; country: string };
+  cabinet_url: string;
+  vectors: Vector[];
+};
+
 describe("просмотр и сборщик письма в CRM отвечают одинаково (общие векторы)", () => {
-  it.each(vectors.vectors as Vector[])("$id", (v) => {
+  it.each(vectors.vectors)("$id", (v) => {
     const staff = vectors[v.staff];
     const blank = vectors.blank;
     const p = buildPreview(v.rows, v.lang, {
