@@ -92,12 +92,6 @@
   line-height: 1rem;
   color: var(--rt-color-text-secondary);
 }
-.pf-sg-err {
-  display: block;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--rt-color-error-text);
-}
 .pf-sg-src {
   font-size: 0.75rem;
   color: var(--rt-color-text-secondary);
@@ -246,4 +240,10 @@
   .pf-sg-sets {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.pf-sg-ro {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--rt-color-text-default);
 }

@@ -43,3 +43,19 @@ for (const width of WIDTHS) {
     await expect(face.getByRole("checkbox", { name: /Почта сотрудника/ })).toBeDisabled();
   });
 }
+
+for (const width of WIDTHS) {
+  test(`подпись письма без права «Настройки»: только просмотр, axe, ${String(width)} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width, height: width === 1440 ? 1180 : 844 });
+    await loginAndWait(page, "director@demo.example");
+    await spaGoto(page, "/admin/templates?tab=signature");
+    const face = page.getByRole("group", { name: /^Лицо компании/ });
+    await expect(face.getByRole("checkbox", { name: /^Имя/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Сохранить" })).toHaveCount(0);
+    await expectNoViolations(page, `signature read-only ${String(width)}`);
+    await settledScreenshot(page, "signature-readonly");
+  });
+}

@@ -40,10 +40,13 @@ export interface RuleRow {
   set: SigSet;
 }
 
+/** Правило: случай, которого нет (`null`), идёт с «Остальными письмами» и следует за ними (решение 2026-12-22, вариант B). */
+export type Rules = Record<NamedCase, SigSet | null> & { other: SigSet };
+
 export interface SignatureValues {
   company_rows: Row[];
   direct_rows: Row[];
-  rules: Record<Case, SigSet>;
+  rules: Rules;
 }
 
 export interface Draft {
@@ -95,11 +98,27 @@ export function readValues(raw: unknown): SignatureValues {
   const rawRules = (
     typeof src["rules"] === "object" && src["rules"] !== null ? src["rules"] : {}
   ) as Record<string, unknown>;
-  const rules = { ...DEFAULT_VALUES.rules };
-  for (const c of CASES) {
-    const v = rawRules[c];
-    if (isSet(v)) rules[c] = v;
+  // ничего не сохранено — четыре строки решения; сохранено — только названное (остальное идёт с «Остальными»)
+  if (Object.keys(rawRules).length === 0) {
+    return {
+      company_rows: rows("company_rows"),
+      direct_rows: rows("direct_rows"),
+      rules: DEFAULT_VALUES.rules,
+    };
   }
+  const other = isSet(rawRules["other"]) ? rawRules["other"] : DEFAULT_VALUES.rules.other;
+  // Значение правила приходит с сервера целиком; не названный случай (`null`) идёт с «Остальными»
+  const named = (c: NamedCase): SigSet | null => {
+    const v = rawRules[c];
+    return isSet(v) ? v : null;
+  };
+  const rules: Rules = {
+    lead_plain: named("lead_plain"),
+    lead_active: named("lead_active"),
+    document: named("document"),
+    inbound_known: named("inbound_known"),
+    other,
+  };
   return { company_rows: rows("company_rows"), direct_rows: rows("direct_rows"), rules };
 }
 
@@ -110,6 +129,7 @@ export function toDraft(values: SignatureValues): Draft {
     const bySet = new Map<SigSet, NamedCase[]>();
     for (const c of group) {
       const set = values.rules[c];
+      if (set === null) continue; // не назван — строки нет
       bySet.set(set, [...(bySet.get(set) ?? []), c]);
     }
     for (const [set, cases] of bySet) rows.push({ id: id++, cases, set });
@@ -122,13 +142,13 @@ export function toDraft(values: SignatureValues): Draft {
   };
 }
 
-/** Что уходит на сервер: случаи, не названные ни в одной строке, получают набор строки «Остальные письма». */
+/** Что уходит на сервер: случай, не названный ни в одной строке, уходит как `null` — он следует за «Остальными письмами». */
 export function toValues(draft: Draft): SignatureValues {
-  const rules: Record<Case, SigSet> = {
-    lead_plain: draft.other,
-    lead_active: draft.other,
-    document: draft.other,
-    inbound_known: draft.other,
+  const rules: Rules = {
+    lead_plain: null,
+    lead_active: null,
+    document: null,
+    inbound_known: null,
     other: draft.other,
   };
   for (const row of draft.rows) for (const c of row.cases) rules[c] = row.set;

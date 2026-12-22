@@ -115,7 +115,7 @@ export function SignatureTab() {
 
   return (
     <section className="pf-sg" aria-labelledby="pf-sg-title">
-      <UnsavedGuard when={dirty} busy={save.isPending} />
+      <UnsavedGuard when={dirty} busy={save.isPending} params={["tab"]} />
       <header className="pf-co-head">
         <h2 className="pf-co-title" id="pf-sg-title">
           {t("signature.title")}
@@ -143,7 +143,11 @@ export function SignatureTab() {
                     <li key={row}>
                       <Checkbox
                         checked={current[set].includes(row)}
-                        disabled={set === "company" && PERSONAL_ROWS.includes(row)}
+                        disabled={
+                          !editable ||
+                          save.isPending ||
+                          (set === "company" && PERSONAL_ROWS.includes(row))
+                        }
                         onChange={(e) => {
                           toggle(set, row, e.target.checked);
                         }}
@@ -176,23 +180,30 @@ export function SignatureTab() {
               <ul className="pf-sg-rule-rows">
                 {current.rows.map((row) => (
                   <li key={row.id}>
-                    <Select
-                      mode="multiple"
-                      className="pf-sg-select"
-                      aria-label={t("signature.rules.who")}
-                      disabled={!editable || save.isPending}
-                      value={row.cases}
-                      placeholder={t("signature.rules.pick")}
-                      options={NAMED_CASES.filter(
-                        (c) => row.cases.includes(c) || !used(row.id).includes(c),
-                      ).map((c) => ({ value: c, label: t(`signature.cases.${c}`) }))}
-                      onChange={(cases: NamedCase[]) => {
-                        patchRow(row.id, { cases });
-                      }}
-                    />
+                    {editable ? (
+                      <Select
+                        mode="multiple"
+                        className="pf-sg-select"
+                        aria-label={t("signature.rules.who")}
+                        disabled={save.isPending}
+                        value={row.cases}
+                        placeholder={t("signature.rules.pick")}
+                        options={NAMED_CASES.filter(
+                          (c) => row.cases.includes(c) || !used(row.id).includes(c),
+                        ).map((c) => ({ value: c, label: t(`signature.cases.${c}`) }))}
+                        onChange={(cases: NamedCase[]) => {
+                          patchRow(row.id, { cases });
+                        }}
+                      />
+                    ) : (
+                      <span className="pf-sg-ro">
+                        {row.cases.map((c) => t(`signature.cases.${c}`)).join(", ")}
+                      </span>
+                    )}
                     <SetSelect
                       value={row.set}
-                      disabled={!editable || save.isPending}
+                      disabled={save.isPending}
+                      readOnly={!editable}
                       onChange={(set) => {
                         patchRow(row.id, { set });
                       }}
@@ -220,7 +231,8 @@ export function SignatureTab() {
                   </div>
                   <SetSelect
                     value={current.other}
-                    disabled={!editable || save.isPending}
+                    disabled={save.isPending}
+                    readOnly={!editable}
                     onChange={(other) => {
                       change({ ...current, other });
                     }}
@@ -326,13 +338,17 @@ export function SignatureTab() {
 function SetSelect({
   value,
   disabled,
+  readOnly,
   onChange,
 }: {
   value: SigSet;
   disabled: boolean;
+  readOnly: boolean;
   onChange: (set: SigSet) => void;
 }) {
   const { t } = useTranslation("company");
+  // Только просмотр — словами, не заблокированным полем (контраст отключённых полей axe не принимает)
+  if (readOnly) return <span className="pf-sg-ro">{t(`signature.sets.${value}`)}</span>;
   return (
     <Select
       className="pf-sg-select"
