@@ -12,7 +12,7 @@ from integration.models import CrmClientMapping
 from integration.tests import bus_support
 from parties.models import Contact
 from portal.models import MagicLinkToken
-from portal.tests.conftest import LOCMEM_BACKEND, break_mail_handoff
+from portal.tests.conftest import LOCMEM_BACKEND, break_mail_handoff, forbidden_json
 from portal.tests.contract_support import check_response, component
 
 from notifications.models import EmailLog
@@ -175,7 +175,7 @@ def test_retry_after_failed_delivery_is_possible(portal_client, client_company, 
 
 def test_read_only_contact_cannot_invite(readonly_portal_client, client_company):
     response = readonly_portal_client.post(URL, body(), format="json")
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
     nothing_happened(client_company)
 
 

@@ -239,9 +239,15 @@ class WhoCanPersonSerializer(serializers.Serializer):
     name = serializers.CharField()
 
 
+class WhoCanManagerSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    phone = serializers.CharField(allow_null=True)
+
+
 class WhoCanSerializer(serializers.Serializer):
-    holders = WhoCanPersonSerializer(many=True)  # коллеги с правом действовать
-    grantors = WhoCanPersonSerializer(many=True)  # администраторы, которые выдадут право (если держателей нет)
+    holders = WhoCanPersonSerializer(many=True)  # коллеги с правом, которые входили в кабинет
+    pending = WhoCanPersonSerializer(many=True)  # коллеги с правом, которые ещё не входили
+    manager = WhoCanManagerSerializer(allow_null=True)  # менеджер у нас — только если назвать некого
 
 
 class MeSerializer(serializers.Serializer):
@@ -255,7 +261,8 @@ class MeSerializer(serializers.Serializer):
     modules = serializers.ListField(child=serializers.CharField())
     unread = serializers.IntegerField(min_value=0)  # непрочитанные ответы менеджера в чате кабинета (CHAT-1)
     legal_pending = serializers.BooleanField(default=False)  # ДВ-5: нужно принять действующую оферту или политику
-    who_can = WhoCanSerializer()  # WAY-2: коллеги с правом действовать (имена)
+    # WAY-2: коллеги с правом действовать (имена); у гостя по ссылке на документ ключа нет
+    who_can = WhoCanSerializer(required=False)
 
 
 class TelegramAuthSerializer(serializers.Serializer):

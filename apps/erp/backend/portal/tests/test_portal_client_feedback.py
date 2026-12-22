@@ -16,6 +16,7 @@ from django.utils import timezone
 from finance.models import PaymentConfirmation
 from finance.services import receivables
 from portal.models import PortalUpload, QuoteComment
+from portal.tests.conftest import forbidden_json
 from portal.tests.contract_support import check_response, response_schema
 
 from accounts.models import CustomUser
@@ -138,7 +139,7 @@ def test_proof_for_another_companys_invoice_is_404(contract_world, other_portal_
 def test_proof_without_can_act_is_403(contract_world, readonly_portal_client, portal_client):
     invoice = contract_world["invoices"]["issued"]
     response = post(readonly_portal_client, f"/invoices/{invoice.pk}/proofs", {"upload_id": upload(portal_client)})
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
 
 
 def test_proof_without_session_is_401(contract_world, anon_portal_client):

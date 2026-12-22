@@ -48,7 +48,7 @@ export function ActionRequiredWidget({
 }) {
   const { t } = useTranslation();
   const canAct = useCanAct();
-  const { whoCan } = useWhoCan();
+  const whoCan = useWhoCan();
   const actions = useActionRequired();
   const location = useLocation();
 

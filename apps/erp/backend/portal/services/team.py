@@ -13,6 +13,7 @@ from parties.company_admin import lock_company_row
 from parties.models import Company, Contact, active_contact_q
 from portal.exceptions import PortalValidationError
 from portal.models import MagicLinkToken, PortalSession
+from portal.services.who_can import other_actor_can_sign_in
 
 
 def _has_other_admin(company: Company, target: Contact) -> bool:
@@ -43,6 +44,10 @@ def update_member_rights(company: Company, target_pk: int, validated: dict) -> t
     if target.is_admin and (drops_admin or drops_can_act) and not _has_other_admin(company, target):
         raise PortalValidationError("LAST_ADMIN_CANNOT_BE_REMOVED")
 
+    # Право действовать не снимают у последнего, кто его держит и может войти: вернуть его может только менеджер у нас (WAY-2)
+    if target.can_act and drops_can_act and not other_actor_can_sign_in(company, excluding_pk=target.pk):
+        raise PortalValidationError("LAST_ACTOR_CANNOT_BE_REMOVED")
+
     fields = []
     for name in ("can_act", "is_admin"):
         if name in validated:
@@ -65,6 +70,9 @@ def deactivate_member(company: Company, actor: Contact, target_pk: int) -> Conta
         raise PortalValidationError("CANNOT_MODIFY_PRIMARY_CONTACT")
     if target.is_admin and not _has_other_admin(company, target):
         raise PortalValidationError("LAST_ADMIN_CANNOT_BE_REMOVED")
+
+    if target.can_act and not other_actor_can_sign_in(company, excluding_pk=target.pk):
+        raise PortalValidationError("LAST_ACTOR_CANNOT_BE_REMOVED")
 
     target.archived_at = timezone.now()
     target.is_admin = False

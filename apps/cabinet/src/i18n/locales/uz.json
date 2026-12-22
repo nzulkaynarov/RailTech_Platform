@@ -1524,15 +1524,18 @@
     "RETURN_NOTE_REQUIRED": "Izoh yozing.",
     "REMARK_OPEN": "Izohlaringiz hali körilmoqda — javobni kutib turing.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Bu şartnoma böyiça izoh yuborib bölmaydi.",
+    "LAST_ACTOR_CANNOT_BE_REMOVED": "Kabinetga kira oladigan yagona hamkasbdan amal qiliş huquqini olib bölmaydi. Avval uni başqa hamkasbga bering.",
     "COMMENT_REQUIRED": "Nimani özgartiriş kerakligini yozing.",
     "MODULE_REQUIRED": "Bu bölim siz uçun mavjud emas.",
     "NOT_IN_CONTRACT_SENT_STATUS": "Şartnoma hozir sizning qaroringizni kutmayapti — sahifani yangilang."
   },
   "noRight": {
     "holders": "Kim bajara oladi: {{names}}",
-    "nobody": "Kompaniyada amal qiliş huquqi heç kimda yöq.",
-    "grantors": "Tayinlay oladi: {{names}}",
-    "self": "Huquqni özingizga tayinlang.",
+    "nobody": "Hozir kompaniyada amal qiliş huquqi heç kimda yöq.",
+    "pending": "Huquq bor, lekin kabinetga hali kirmagan: {{names}}",
+    "manager": "Uni menejeringiz qaytaradi: {{name}}, {{phone}}.",
+    "managerName": "Uni menejeringiz qaytaradi: {{name}}.",
+    "managerUnknown": "Uni menejeringiz qaytaradi.",
     "banner": "Qabul qila va tasdiqlay oladi: {{names}}",
     "messages": "Menejerga yoza oladi: {{names}}",
     "more": "yana {{count}} nafar"

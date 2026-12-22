@@ -64,8 +64,8 @@ function newIdempotencyKey(): string {
 function readWhoCan(body: object): WhoCan | null {
   if (!('who_can' in body)) return null;
   const raw = body.who_can as Partial<WhoCan> | null;
-  if (!raw || !Array.isArray(raw.holders) || !Array.isArray(raw.grantors)) return null;
-  return { holders: raw.holders, grantors: raw.grantors };
+  if (!raw || !Array.isArray(raw.holders) || !Array.isArray(raw.pending)) return null;
+  return { holders: raw.holders, pending: raw.pending, manager: raw.manager ?? null };
 }
 
 /** Ошибка ответа: код из `{"detail": CODE}` (иначе `HTTP_<status>`), `Retry-After` и `who_can` отказа без права. */

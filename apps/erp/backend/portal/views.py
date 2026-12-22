@@ -182,7 +182,7 @@ def _me_data(
 ) -> dict:
     """Тело `Me`: контакт, компания, права, роли и модули кабинета (общее для входа и `GET /me`)."""
     roles, modules = company_access(session.company_id) if access is None else access
-    return {
+    data = {
         "contact": TeamMemberSerializer(session.contact).data,
         "company": CompanySerializer(session.company).data,
         "can_act": session.contact.can_act,
@@ -195,9 +195,12 @@ def _me_data(
         "unread": unread_count(session.company_id, session.contact_id) if "messages" in modules else 0,
         # ДВ-5: есть действующая оферта или политика без акцепта контакта — кабинет закрыт до принятия
         "legal_pending": legal.needs_acceptance(session.contact_id) if legal_pending is None else legal_pending,
-        # WAY-2: коллеги, у которых есть право действовать (без права — чтобы кнопка называла, к кому обратиться)
-        "who_can": who_can_act(session.company, exclude_contact_id=session.contact_id),
     }
+    if not session.guest:
+        # WAY-2: коллеги, у которых есть право действовать (чтобы кнопка без права называла, к кому обратиться).
+        # Гостю по ссылке на документ ключа нет совсем: «нет данных» — не то же, что «права нет ни у кого».
+        data["who_can"] = who_can_act(session.company, exclude_contact_id=session.contact_id)
+    return data
 
 
 class BasePortalView(APIView):
@@ -1895,6 +1898,8 @@ class CompanyPartnerSignedScanView(BasePortalView):
 class TeamListView(BasePortalView):
     """GET /team — Список участников команды клиента."""
 
+    refusal_names = False  # в отказах /team/* нет `who_can`: список держателей права там вводит в заблуждение
+
     required_module = "team"
 
     def get(self, request):
@@ -1906,6 +1911,8 @@ class TeamListView(BasePortalView):
 
 class TeamInviteView(BasePortalView):
     """POST /team/invite — Приглашение коллеги в кабинет (доставляется письмом; `telegram` — 422 `INVALID_CHANNEL`)."""
+
+    refusal_names = False  # в отказах /team/* нет `who_can`: список держателей права там вводит в заблуждение
 
     required_module = "team"
 
@@ -1929,6 +1936,8 @@ class TeamInviteView(BasePortalView):
 
 class TeamMemberDetailView(BasePortalView):
     """PATCH /team/{id} — Обновление прав коллеги (J2, только администратор компании)."""
+
+    refusal_names = False  # в отказах /team/* нет `who_can`: список держателей права там вводит в заблуждение
 
     required_module = "team"
 
@@ -1959,6 +1968,8 @@ class TeamMemberDetailView(BasePortalView):
 
 class TeamMemberDeactivateView(BasePortalView):
     """POST /team/{id}/deactivate — Отключение коллеги и завершение всех его сессий (J2, только администратор)."""
+
+    refusal_names = False  # в отказах /team/* нет `who_can`: список держателей права там вводит в заблуждение
 
     required_module = "team"
 

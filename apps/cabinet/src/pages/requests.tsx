@@ -348,13 +348,13 @@ const blankLine = (prefill?: Partial<LineDraft>): LineDraft => ({
 
 export function RequestNewPage() {
   const { t } = useTranslation();
-  const { whoCan, isAdmin } = useWhoCan();
+  const whoCan = useWhoCan();
   return (
     <>
       <PageHeader title={t('pages.requestNew.title')} />
       <CanAct
         fallback={
-          <EmptyState icon={Lock} title={t('pages.requestNew.viewOnlyTitle')} text={noRightLines(whoCan, t, { isAdmin }).join(' ')}>
+          <EmptyState icon={Lock} title={t('pages.requestNew.viewOnlyTitle')} text={noRightLines(whoCan, t).join(' ')}>
             <Button asChild variant="outline">
               <Link to="/requests">{t('pages.requestDetail.backToList')}</Link>
             </Button>

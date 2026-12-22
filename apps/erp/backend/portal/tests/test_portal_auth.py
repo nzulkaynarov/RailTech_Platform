@@ -15,7 +15,7 @@ from parties.models import Contact
 from portal.models import MagicLinkToken, PortalSession
 from portal.services.magic_link import exchange_magic_link
 from portal.services.tokens import hash_token
-from portal.tests.conftest import LOCMEM_BACKEND, make_telegram_init_data
+from portal.tests.conftest import LOCMEM_BACKEND, forbidden_json, make_telegram_init_data
 from rest_framework import status
 
 from core.logging import RedactPortalTokenFilter
@@ -558,7 +558,7 @@ class TestMagicLinkExchange:
         resp = exchange(anon_portal_client, raw)
 
         assert resp.status_code == status.HTTP_403_FORBIDDEN
-        assert resp.json() == {"detail": "FORBIDDEN"}
+        assert forbidden_json(resp) == {"detail": "FORBIDDEN"}
         assert settings.PORTAL_SESSION_COOKIE_NAME not in resp.cookies
         assert not PortalSession.objects.exists()
         assert MagicLinkToken.objects.get(contact=client_contact).used_at is None  # токен не сожжён отказом

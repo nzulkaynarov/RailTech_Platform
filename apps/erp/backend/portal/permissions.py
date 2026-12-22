@@ -75,7 +75,9 @@ class CanAct(permissions.BasePermission):
         contact = getattr(request, "portal_contact", None)
         if not contact or not contact.can_act:
             company = getattr(request, "portal_company", None)
-            if contact and company:
+            session = request.portal_session
+            # Имена коллег — только контакту с настоящей сессией: гостю по ссылке на документ и ответу команды они не отдаются.
+            if contact and company and not session.guest and getattr(view, "refusal_names", True):
                 raise ActionForbidden(who_can_act(company, exclude_contact_id=contact.pk))
             raise exceptions.PermissionDenied(self.message)
         return True

@@ -20,10 +20,9 @@ export function useCanAct(): boolean {
   return useMe().data?.can_act ?? false;
 }
 
-/** Коллеги с правом действовать (`/me.who_can`, без самого контакта) и право выдавать его себе. */
-export function useWhoCan(): { whoCan: WhoCan | null; isAdmin: boolean } {
-  const me = useMe().data;
-  return { whoCan: me?.who_can ?? null, isAdmin: me?.is_admin ?? false };
+/** Коллеги с правом действовать (`/me.who_can`, без самого контакта); `null` — данных нет (гость по ссылке на документ). */
+export function useWhoCan(): WhoCan | null {
+  return useMe().data?.who_can ?? null;
 }
 
 /** Есть ли у сессии модуль кабинета (`/me.modules`). */

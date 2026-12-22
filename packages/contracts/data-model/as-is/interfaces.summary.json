@@ -327,7 +327,7 @@
         "deputy_id": 2,
         "deputy_name": 1,
         "employee": 3,
-        "manager": 10,
+        "manager": 11,
         "manager_name": 4,
         "member_id": 6,
         "owner": 10,
@@ -346,7 +346,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 293,
+      "occurrences": 294,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -354,7 +354,7 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 74,
+        "phone": 75,
         "phone_code": 1,
         "phone_e164": 5,
         "phone_mask": 1,
@@ -363,7 +363,7 @@
         "require_phone_for_human_request": 2,
         "take_asks_phone": 6
       },
-      "occurrences": 95,
+      "occurrences": 96,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -519,12 +519,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2760,
+    "openapi_schemas": 2761,
     "operations": 1804,
     "operations_with_operation_id": 1804,
-    "properties_all_nested": 15300,
+    "properties_all_nested": 15303,
     "properties_all_nested_events": 789,
-    "properties_with_description": 5162,
+    "properties_with_description": 5165,
     "properties_with_extension": 19,
     "properties_with_max_length": 1477,
     "properties_with_pattern": 423
@@ -722,6 +722,7 @@
         "ref:User": 2,
         "ref:UserOut": 1,
         "ref:UserRef": 1,
+        "ref:WhoCanManager": 1,
         "ref:ZonePerson": 4,
         "string": 122
       }
@@ -795,9 +796,9 @@
       "openapi": "3.1.0",
       "operations": 106,
       "operations_with_operation_id": 106,
-      "properties_all_nested": 821,
-      "properties_top_level": 797,
-      "schemas": 173
+      "properties_all_nested": 824,
+      "properties_top_level": 800,
+      "schemas": 174
     },
     "platform-bff": {
       "extensions": 12,

@@ -14,24 +14,28 @@ export function nameList(people: readonly { name: string }[] | undefined, t: TFu
 }
 
 /**
- * Что сказать контакту без права «действовать» (WAY-OUT): выход вместо причины — коллега, который может (только имя),
- * а если права нет ни у кого — тот, кто его назначит. Тексты — `noRight.*`; `isAdmin` — назначить право можно себе;
- * `holdersKey` — другая фраза о держателях для страницы (`noRight.banner`) и чата (`noRight.messages`).
+ * Что сказать контакту без права «действовать» (WAY-OUT): выход вместо причины.
+ * Есть коллега, который входил в кабинет, — называем его; право держат только те, кто ещё не входил, — называем их;
+ * не названо никого — право вернёт менеджер (имя и телефон, если сервер их знает). `null` — данных нет (гость по ссылке
+ * на документ): нейтральный отказ без имён. `holdersKey` — другая фраза о держателях для страницы и чата.
  */
 export function noRightLines(
   whoCan: WhoCan | null | undefined,
   t: TFunction,
-  { isAdmin = false, holdersKey = 'noRight.holders' }: { isAdmin?: boolean; holdersKey?: string } = {},
+  { holdersKey = 'noRight.holders' }: { holdersKey?: string } = {},
 ): string[] {
-  const holders = nameList(whoCan?.holders, t);
+  if (!whoCan) return [t('apiErrors.FORBIDDEN')];
+  const holders = nameList(whoCan.holders, t);
   if (holders) return [t(holdersKey, { names: holders })];
-  if (isAdmin) return [t('noRight.nobody'), t('noRight.self')];
-  const grantors = nameList(whoCan?.grantors, t);
-  if (grantors) return [t('noRight.nobody'), t('noRight.grantors', { names: grantors })];
-  return [t('noRight.nobody')];
+  const pending = nameList(whoCan.pending, t);
+  if (pending) return [t('noRight.pending', { names: pending })];
+  const manager = whoCan.manager;
+  if (manager?.phone) return [t('noRight.nobody'), t('noRight.manager', { name: manager.name, phone: manager.phone })];
+  if (manager) return [t('noRight.nobody'), t('noRight.managerName', { name: manager.name })];
+  return [t('noRight.nobody'), t('noRight.managerUnknown')];
 }
 
 /** Одной строкой, для тоста и текста ошибки диалога. */
-export function noRightText(whoCan: WhoCan | null | undefined, t: TFunction, options?: { isAdmin?: boolean; holdersKey?: string }): string {
+export function noRightText(whoCan: WhoCan | null | undefined, t: TFunction, options?: { holdersKey?: string }): string {
   return noRightLines(whoCan, t, options).join(' ');
 }

@@ -1364,12 +1364,18 @@ export const messages: Schemas["PortalMessage"][] = [
 /** До какого сообщения контакт прочитал ленту в моке: после него — один ответ менеджера. */
 export const MOCK_READ_MARK = 503;
 
-/** Как ERP (`portal/services/who_can.py`): коллеги с правом действовать без самого контакта (только имена); нет держателей — администраторы. */
+/** Менеджер компании у нас: имя и рабочий телефон — вымышленные. */
+export const managerForNobody: Schemas["WhoCanManager"] = { name: "Илья Смирнов", phone: "+998 71 200-00-00" };
+
+/**
+ * Как ERP (`portal/services/who_can.py`): коллеги с правом действовать без самого контакта (только имена) — те, кто входил, и
+ * те, кто ещё не входил; назвать некого — менеджер у нас. В моке «может войти» у всех есть почта.
+ */
 export function whoCanFor(contact: Schemas["TeamMember"], members: Schemas["TeamMember"][] = team): Schemas["WhoCan"] {
-  const others = members.filter((member) => member.id !== contact.id);
-  const holders = others.filter((member) => member.can_act).map(({ name }) => ({ name }));
-  const grantors = holders.length ? [] : others.filter((member) => member.is_admin).map(({ name }) => ({ name }));
-  return { holders, grantors };
+  const others = members.filter((member) => member.id !== contact.id && member.can_act);
+  const holders = others.filter((member) => member.last_login_at).map(({ name }) => ({ name }));
+  const pending = others.filter((member) => !member.last_login_at).map(({ name }) => ({ name }));
+  return { holders, pending, manager: holders.length || pending.length ? null : managerForNobody };
 }
 
 export function meFor(
