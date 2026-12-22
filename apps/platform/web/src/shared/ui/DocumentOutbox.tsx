@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spin } from "antd";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { isDocumentChanged } from "../api/documentChanged";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
 import { Dialog } from "./Dialog";
+import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 
@@ -23,6 +25,9 @@ export function DocumentOutbox({
   error = null,
   onOk,
   onIssueOnly,
+  stale = false,
+  onStale,
+  onReopen,
   onCancel,
 }: {
   queryKey: readonly unknown[];
@@ -39,6 +44,12 @@ export function DocumentOutbox({
    * его не получает и не видит.
    */
   onIssueOnly?: () => void;
+  /** Сервер отклонил отправку: документ изменился, пока окно было открыто */
+  stale?: boolean;
+  /** Окно не открылось, потому что документа уже нет в этом виде: обновить карточку за окном */
+  onStale?: () => void;
+  /** «Открыть заново» после `stale`; нет — открывать нечего, только «Закрыть» */
+  onReopen?: (() => void) | undefined;
   onCancel: () => void;
 }) {
   const { t } = useTranslation("ui");
@@ -48,8 +59,30 @@ export function DocumentOutbox({
     staleTime: 0,
     gcTime: 0,
   });
+  const client = useQueryClient();
+  const gone = query.isError && isDocumentChanged(query.error);
+  useEffect(() => {
+    if (gone) onStale?.();
+    // один раз на отказ: колбэк пересоздаётся каждый рендер
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone]);
   const data = query.data;
   const replyTo = useReplyToText(data?.reply_to ?? [], data?.reply_to_company_mailbox ?? false);
+  if (gone || stale) {
+    return (
+      <DocumentChanged
+        {...(!gone && onReopen
+          ? {
+              onReopen: () => {
+                onReopen();
+                void client.resetQueries({ queryKey });
+              },
+            }
+          : {})}
+        onClose={onCancel}
+      />
+    );
+  }
   if (!data) {
     return (
       <Dialog title={title(undefined)} onCancel={onCancel}>

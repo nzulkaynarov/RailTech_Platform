@@ -13,6 +13,7 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
+import { isDocumentChanged } from "../../../shared/api/documentChanged";
 import { QuoteOutbox } from "./QuoteOutbox";
 
 type Action = "approve" | "return";
@@ -23,6 +24,10 @@ export interface ApprovalFormProps {
   variant?: "panel" | "sheet";
   /** Решение принято и сохранено (лист закрывается) */
   onDone?: () => void;
+  /** «Открыть заново»: сразу с окном «Отправка» */
+  initialSendOpen?: boolean;
+  /** Отправка из окна не прошла: КП уже решено, отозвано или заменено */
+  onChanged?: () => void;
 }
 
 /**
@@ -31,7 +36,13 @@ export interface ApprovalFormProps {
  * (комментарий обязателен). Главная кнопка неактивна, пока EDS не разрешает `approve`, и подписана, какой пункт не зелёный:
  * проверку чек-листа делает EDS, форма её не дублирует. Строка «срок» — предупреждение, не блок (C1-G-1).
  */
-export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormProps) {
+export function ApprovalForm({
+  quote,
+  variant = "panel",
+  onDone,
+  initialSendOpen = false,
+  onChanged,
+}: ApprovalFormProps) {
   const { t, i18n } = useTranslation("quotes");
   const { me } = useAuth();
   const { date } = useFormat();
@@ -45,7 +56,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
   const [state, setState] = useState<ApprovalDraft>(() => saved ?? { comment: "", channels: null });
   const [failure, setFailure] = useState<{ action: Action; error: unknown } | null>(null);
   const [pendingAction, setPendingAction] = useState<Action | null>(null);
-  const [sendOpen, setSendOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(initialSendOpen);
 
   useEffect(() => {
     writeDraft(me.id, quote.id, state);
@@ -77,6 +88,13 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
       },
       onError: (error, variables) => {
         const action: Action = variables.data.decision === "approve" ? "approve" : "return";
+        // OUT-B-2: шло из окна «Отправка», а КП уже не то — это говорит окно, а не строка под формой
+        if ((variables.data.channels?.length ?? 0) > 0 && isDocumentChanged(error) && onChanged) {
+          clearDraft(me.id, quote.id);
+          void refresh();
+          onChanged();
+          return;
+        }
         // Решено другим или заменено новой версией: вводить больше нечего — обновляем карточку и говорим словами.
         if (isTerminal(error)) {
           clearDraft(me.id, quote.id);

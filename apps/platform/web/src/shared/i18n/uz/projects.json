@@ -697,12 +697,14 @@
       "submit": "Hisob çiqariş",
       "cancel": "Çiqarmaslik",
       "disabled": "Noldan katta summa va maqsadni kiriting.",
-      "done": "Hisob çiqarildi."
+      "done": "Hisob rasmiylaştirildi. Mijoz uni hali körmayapti."
     },
     "cancelled": {
       "at": "{{date}}",
       "noReason": "Sabab yozilmagan"
-    }
+    },
+    "sendLabel": "{{number}} hisobini mijozga yuborish",
+    "resendLabel": "{{number}} hisobini qayta yuborish"
   },
   "files": {
     "choose": "Fayl tanlaş",

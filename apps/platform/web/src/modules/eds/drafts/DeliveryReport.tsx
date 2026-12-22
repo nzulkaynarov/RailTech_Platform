@@ -18,6 +18,8 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
 import { QuoteOutbox } from "./QuoteOutbox";
+import { isDocumentChanged } from "../../../shared/api/documentChanged";
+import { DocumentChanged } from "../../../shared/ui/DocumentChanged";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   sent: "ok",
@@ -65,6 +67,8 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
     channel: QuoteSendInChannel;
     key: string;
   } | null>(null);
+  // OUT-B-2: КП отозвали или заменили, пока окно было открыто, — канал отправки, которая не прошла
+  const [changed, setChanged] = useState<QuoteSendInChannel | null>(null);
   const send = useSendQuoteByChannel({
     mutation: {
       onSuccess: (_card, variables) => {
@@ -77,8 +81,12 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
             : t("card.delivery.done", { channel: t(`form.channels.${channel}.name`) }),
         );
       },
-      onError: (error) => {
+      onError: (error, variables) => {
         void refresh();
+        if (isDocumentChanged(error)) {
+          setChanged(variables.data.channel);
+          return;
+        }
         const reason = sendFailure(error);
         setFailure(
           reason === "invalid_status"
@@ -91,7 +99,26 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
     },
   });
   const delivery = quote.delivery;
-  if (!delivery) return null;
+  const open = (channel: QuoteSendInChannel) => {
+    setConfirming({ channel, key: crypto.randomUUID() });
+  };
+  const changedWindow =
+    changed === null ? null : (
+      <DocumentChanged
+        {...(delivery?.lines.some((line) => line.channel === changed && line.can_send)
+          ? {
+              onReopen: () => {
+                setChanged(null);
+                open(changed);
+              },
+            }
+          : {})}
+        onClose={() => {
+          setChanged(null);
+        }}
+      />
+    );
+  if (!delivery) return changedWindow;
 
   // «Not reached» only when every line is a definite negative outcome; `unknown` is absence of data, not a fact.
   const sentNowhere = delivery.lines.every(
@@ -156,10 +183,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
                     channel,
                   })}
                   onClick={() => {
-                    setConfirming({
-                      channel: line.channel as QuoteSendInChannel,
-                      key: crypto.randomUUID(),
-                    });
+                    open(line.channel as QuoteSendInChannel);
                   }}
                 >
                   {t(`card.delivery.${action}`)}
@@ -220,6 +244,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         </div>
       ) : null}
       <ErrorNote message={failure} />
+      {changedWindow}
       <QuoteOutbox
         quote={quote}
         channels={confirming ? [confirming.channel] : []}

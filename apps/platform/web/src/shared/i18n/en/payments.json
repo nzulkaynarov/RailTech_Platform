@@ -136,7 +136,7 @@
       },
       "draft": {
         "title": "Invoice not issued yet",
-        "text": "Payments are confirmed against an issued invoice. It is issued by an employee with full access to “Finance”."
+        "text": "Payment is confirmed against an issued invoice."
       },
       "cancelled": {
         "title": "Invoice cancelled",
@@ -447,7 +447,8 @@
       "send_confirmation_required": "Sending is confirmed in the window. Open it again.",
       "send_window_stale": "Recipients or channels changed: open the send window again.",
       "send_not_available": "Only an issued invoice can be sent."
-    }
+    },
+    "doneNotSent": "Invoice {{number}} issued. The client does not see it yet."
   },
   "bankDetails": {
     "title": "Company details are missing (tax ID, legal address or bank account) — the invoice cannot be issued.",
@@ -519,9 +520,11 @@
     "name": "Send to the client",
     "submit": "Send to the client",
     "resubmit": "Send again",
-    "lead": "Invoice {{number}} is issued. It reaches the client only from the send window.",
     "done": "Invoice {{number}} sent to the client.",
     "failed": "Could not send the invoice. Try again.",
-    "openPdf": "Open PDF"
+    "openPdf": "Open PDF",
+    "sentOn": "Sent to the client on {{date}}.",
+    "sent": "Sent to the client.",
+    "notSent": "The client does not see this invoice yet."
   }
 }

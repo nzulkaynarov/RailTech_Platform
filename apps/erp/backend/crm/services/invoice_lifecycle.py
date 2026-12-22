@@ -6,6 +6,7 @@ notifies the buyer), or CANCEL (never once paid). Split out of ``billing.py`` to
 under the 500-line cap; the numbering / PDF-render helpers still live there and are imported here.
 """
 
+from datetime import date
 from typing import Optional, Tuple
 
 from django.db import transaction
@@ -248,6 +249,21 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     # только через окно «Отправка» (`outbox.send_invoice`). Внутреннее уведомление покупающей команде — не контрагенту.
     _notify_invoice_issued_to_buyer(invoice)
     return invoice, None
+
+
+def client_sending(invoice) -> Tuple[bool, Optional[date]]:
+    """Передан ли счёт клиенту и когда: `(False, None)` — нет; дата `None` — передан, но точная дата не записана.
+
+    Дата настоящей отправки видна в истории: первый снимок строки с признаком сделан в тот же день. Перенос finance/0009
+    записал в признак дату выставления (или срок) с выключенными триггерами — такой снимок появляется позже, чем дата."""
+    from django.utils import timezone
+
+    sent_on = invoice.sent_to_client_at
+    if sent_on is None:
+        return False, None
+    first = invoice.events.filter(pgh_label="invoice.snapshot", sent_to_client_at__isnull=False).order_by("pgh_id").first()
+    exact = first is not None and timezone.localtime(first.pgh_created_at).date() == sent_on
+    return True, sent_on if exact else None
 
 
 @transaction.atomic

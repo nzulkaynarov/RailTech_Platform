@@ -747,6 +747,8 @@ class InvoiceViewSet(
         target = self.get_object()
         if err := _assert_seller_may_act_on_invoice(target, request.user):
             return Response({"detail": err}, status=403)
+        if target.status_code == InvoiceStatusCode.CANCELLED:  # отменили, пока карточка была открыта
+            return Response({"detail": outbox.NOT_SENDABLE}, status=409)
         return Response(outbox.window("invoice", target))
 
     @extend_schema(

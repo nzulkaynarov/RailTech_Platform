@@ -3533,7 +3533,8 @@ paths:
       description: >-
         ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки),
         адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409
-        `send_window_stale`. Раздел `eds.projects` — полный.
+        `send_window_stale`. Договора у проекта уже нет (отменён, пока окно открывали) — 409 `document_changed`, так же отвечает
+        действие по договору; 404 — нет самого проекта. Раздел `eds.projects` — полный.
       parameters:
         - $ref: '#/components/parameters/ProjectRefPath'
       responses:
@@ -26504,6 +26505,13 @@ components:
         due_date:
           format: date
           type: [string, 'null']
+        sent_to_client:
+          type: boolean
+          description: 'Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит'
+        sent_to_client_on:
+          type: [string, 'null']
+          format: date
+          description: 'Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)'
         has_pdf:
           type: boolean
         actions:
@@ -26512,7 +26520,8 @@ components:
             enum: [cancel]
             type: string
           type: array
-      required: [id, number, status, total, paid, balance_due, issued_at, due_date, has_pdf]
+      required: [id, number, status, total, paid, balance_due, issued_at, due_date, has_pdf,
+        sent_to_client, sent_to_client_on]
       additionalProperties: false
     ProjectCancelledDocument:
       type: object
@@ -28164,7 +28173,8 @@ components:
       required:
         [id, number, project_number, deal_id, client_name, amount, paid, balance, issued_at, due_date, status, days_overdue,
          has_pending_proof, proof_received_at, subtotal, vat, notes, has_pdf, items, payments, proofs, history,
-         payment_doc_requested_at, can_confirm, can_attach_proof, can_request_proof, replayed, bank_details_ready]
+         payment_doc_requested_at, can_confirm, can_attach_proof, can_request_proof, replayed, bank_details_ready,
+         sent_to_client, sent_to_client_on]
       properties:
         id: {type: integer}
         number: {type: string}
@@ -28182,6 +28192,8 @@ components:
         days_overdue: {type: [integer, 'null'], minimum: 1}
         has_pending_proof: {type: boolean}
         proof_received_at: {type: [string, 'null'], format: date-time}
+        sent_to_client: {type: boolean, description: 'Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит'}
+        sent_to_client_on: {type: [string, 'null'], format: date, description: 'Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)'}
         subtotal: {type: string, description: 'Без НДС'}
         vat: {type: string}
         notes: {type: string}

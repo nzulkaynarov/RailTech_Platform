@@ -61837,6 +61837,16 @@
                     "has_pdf": {
                         "type": "boolean"
                     },
+                    "sent_to_client": {
+                        "type": "boolean",
+                        "description": "Счёт передан клиенту через окно «Отправка»"
+                    },
+                    "sent_to_client_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда; `null` — не передан или точная дата не записана"
+                    },
                     "actions": {
                         "type": "array",
                         "items": {
@@ -61853,6 +61863,8 @@
                     "issued_at",
                     "number",
                     "paid",
+                    "sent_to_client",
+                    "sent_to_client_on",
                     "status",
                     "total"
                 ]
@@ -73363,6 +73375,16 @@
                     "has_pdf": {
                         "type": "boolean"
                     },
+                    "sent_to_client": {
+                        "type": "boolean",
+                        "description": "Счёт передан клиенту через окно «Отправка»"
+                    },
+                    "sent_to_client_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда; `null` — не передан или точная дата не записана"
+                    },
                     "items": {
                         "type": "array",
                         "items": {
@@ -73452,6 +73474,8 @@
                     "proof_received_at",
                     "replayed",
                     "seller_bank_details_ready",
+                    "sent_to_client",
+                    "sent_to_client_on",
                     "status",
                     "subtotal_excl_vat",
                     "total_incl_vat",

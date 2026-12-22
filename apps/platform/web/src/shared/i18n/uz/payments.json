@@ -136,7 +136,7 @@
       },
       "draft": {
         "title": "Hisob hali rasmiylaştirilmagan",
-        "text": "Tölov çiqarilgan hisob böyiça tasdiqlanadi. Uni «Moliya»ga töliq ruxsati bor xodim çiqaradi."
+        "text": "Tölov rasmiylaştirilgan hisob böyiça tasdiqlanadi."
       },
       "cancelled": {
         "title": "Hisob bekor qilingan",
@@ -447,7 +447,8 @@
       "send_confirmation_required": "Yuboriş oynada tasdiqlanadi. Oynani qaytadan oçing.",
       "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: yuboriş oynasini qaytadan oçing.",
       "send_not_available": "Faqat çiqarilgan hisobni yuborib bölady."
-    }
+    },
+    "doneNotSent": "{{number}} hisobi rasmiylaştirildi. Mijoz uni hali körmayapti."
   },
   "bankDetails": {
     "title": "Kompaniya rekvizitlari yöq (STIR, yuridik manzil yoki hisob raqam) — hisob çiqarib bölmaydi.",
@@ -519,9 +520,11 @@
     "name": "Mijozga yuboriş",
     "submit": "Mijozga yuboriş",
     "resubmit": "Qayta yuboriş",
-    "lead": "{{number}} hisobi çiqarilgan. Mijozga faqat yuboriş oynasidan ketadi.",
     "done": "{{number}} hisobi mijozga yuborildi.",
     "failed": "Hisobni yuborib bölmadi. Qaytaring.",
-    "openPdf": "PDFni oçiş"
+    "openPdf": "PDFni oçiş",
+    "sentOn": "Mijozga {{date}} yuborilgan.",
+    "sent": "Mijozga yuborilgan.",
+    "notSent": "Mijoz bu hisobni hali körmayapti."
   }
 }

@@ -697,12 +697,14 @@
       "submit": "Issue the invoice",
       "cancel": "Don't issue",
       "disabled": "Enter an amount above zero and a purpose.",
-      "done": "Invoice issued."
+      "done": "Invoice issued. The client does not see it yet."
     },
     "cancelled": {
       "at": "{{date}}",
       "noReason": "No reason recorded"
-    }
+    },
+    "sendLabel": "Send invoice {{number}} to the client",
+    "resendLabel": "Send invoice {{number}} again"
   },
   "files": {
     "choose": "Choose file",

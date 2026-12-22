@@ -227,6 +227,8 @@ function signed(
     issued_at: null,
     due_date: null,
     has_pdf: false,
+    sent_to_client: false,
+    sent_to_client_on: null,
   };
   const next = logged(
     {
@@ -756,7 +758,8 @@ export const edsProjectsHandlers = [
     const ok = guard("full");
     if (ok.error) return ok.error;
     const p = findProject(refOf(request));
-    if (!p?.contract) return notFound();
+    if (!p) return notFound();
+    if (!p.contract) return conflict("document_changed", "Договор изменился.");
     const window: OutboxWindow = {
       kind: "contract",
       number: p.contract.number,
@@ -781,7 +784,8 @@ export const edsProjectsHandlers = [
     const ok = guard("read");
     if (ok.error) return ok.error;
     const p = findProject(refOf(request));
-    if (!p?.contract) return notFound();
+    if (!p) return notFound();
+    if (!p.contract) return conflict("document_changed", "Договор изменился.");
     const body = (await request.json()) as ProjectContractActionIn;
     // ДП-1: ответ на замечания даёт и сотрудник с «Проекты» — чтение (кто вправе, решает ERP)
     const answers = body.action === "remark_vote" || body.action === "remark_decide";
@@ -1295,6 +1299,8 @@ export const edsProjectsHandlers = [
       issued_at: now().slice(0, 10),
       due_date: new Date(Date.now() + (body.due_days ?? 10) * 86400000).toISOString().slice(0, 10),
       has_pdf: true,
+      sent_to_client: false,
+      sent_to_client_on: null,
       actions: [],
     };
     const next = { ...p, invoices: [...p.invoices, created] };

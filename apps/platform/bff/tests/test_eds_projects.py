@@ -519,6 +519,17 @@ async def test_contract_send_window_is_what_erp_decides(
     assert not erp.posts()
 
 
+async def test_send_window_of_a_contract_cancelled_meanwhile_says_it_changed(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(contract=None)
+    response = await web.client.get(f"{BASE}/{NUMBER}/contract/send-window")
+    assert response.status_code == 409
+    check(response, "/eds/projects/{ref}/contract/send-window", "get")
+    assert response.json()["details"]["reason"] == "document_changed"
+
+
 # ДП-1: «Подписан» заметкой и замечания контрагента — BFF лишь переводит тело в вызов ERP
 async def test_mark_signed_needs_a_note_and_goes_to_the_erp(web: Web, erp: ProjectsFake) -> None:
     await _as(web, "ACCOUNTANT")
@@ -629,7 +640,8 @@ async def test_action_on_a_project_without_a_contract_is_not_found(
         f"{BASE}/{NUMBER}/contract",
         json={"action": "send_to_client", "send_token": "window-token-1"},
     )
-    assert response.status_code == 404
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "document_changed"
     assert erp.posts() == []
 
 

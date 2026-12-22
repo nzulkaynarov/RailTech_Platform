@@ -373,7 +373,8 @@
     "title": {
       "invoice": "Send invoice {{number}} to the client?",
       "invoiceDraft": "Issue the invoice and send it to the client?",
-      "contract": "Send contract {{number}} to the client?"
+      "contract": "Send contract {{number}} to the client?",
+      "invoiceIssueOnly": "Issue the invoice?"
     },
     "channels": {
       "email": "Email",
@@ -389,6 +390,11 @@
       "send_confirmation_required": "Sending is confirmed in the window.",
       "send_window_stale": "Recipients or channels changed: open the window again.",
       "send_not_available": "Only an issued invoice can be sent."
+    },
+    "changed": {
+      "title": "The document has changed",
+      "text": "The document was changed or cancelled while this window was open. Nothing was sent to the client.",
+      "reopen": "Open again"
     }
   }
 }

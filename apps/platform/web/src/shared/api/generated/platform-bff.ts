@@ -12442,7 +12442,7 @@ export const getGetEdsProjectContractSendWindowUrl = (ref: string) => {
 };
 
 /**
- * ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Раздел `eds.projects` — полный.
+ * ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Договора у проекта уже нет (отменён, пока окно открывали) — 409 `document_changed`, так же отвечает действие по договору; 404 — нет самого проекта. Раздел `eds.projects` — полный.
  * @summary EDS · Проект: окно «Отправка» договора
  */
 export const getEdsProjectContractSendWindow = async (

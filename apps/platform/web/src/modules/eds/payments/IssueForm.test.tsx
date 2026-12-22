@@ -81,6 +81,8 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
 
     await screen.findByText("Получателей нет: отправлять некому."); // окно сначала грузится, затем заменяется готовым
     const dialog = await screen.findByRole("dialog");
+    // единственное действие — выставить: заголовок не обещает отправку
+    expect(dialog).toHaveAccessibleName("Выставить счёт?");
     expect(within(dialog).queryByRole("button", { name: "Отправить" })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Только выставить" }));
 
@@ -121,10 +123,34 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     });
   });
 
+  it("черновика уже нет, пока окно открыто (404): окно говорит, что документ изменился", async () => {
+    server.use(
+      http.post("*/eds/payments/:id/issue", () =>
+        HttpResponse.json(
+          { code: "NOT_FOUND", message: "Счёт не найден.", source: "erp", details: {} },
+          { status: 404 },
+        ),
+      ),
+    );
+    const panel = await openDraft("accountant@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    fireEvent.click(within(changed).getByRole("button", { name: "Закрыть" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
   it("директор (счета только читает): кнопки нет, черновик объяснён словами", async () => {
     const panel = await openDraft("director@demo.example");
 
     expect(await within(panel).findByText("Счёт ещё не выставлен")).toBeVisible();
+    // кто выставляет — названы поимённо тем же механизмом, что и остальные отказы (WAY-OUT)
+    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
     expect(within(panel).queryByRole("button", { name: "Выставить счёт" })).toBeNull();
   });
 

@@ -1,9 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readQuotes, writeQuotes } from "../../../mocks/fixtures/approvals";
 import { renderAt, setupApprovalTests, signIn } from "../../../test/approvalsKit";
 import { confirmSend } from "../../../test/confirmDialog";
+import { server } from "../../../test/server";
 
 // D17G-2 (гейт D1-7): после одобрения в карточке КП — отчёт «Отправка клиенту» по каналам с причиной; тот, кто отправляет
 // КП (раздел «Клиенты» полный), может отправить по невыбранному каналу и повторно — по не сработавшему.
@@ -160,5 +162,32 @@ describe("Отправка клиенту: отчёт по каналам", () =
     );
     expect(screen.getByText("КП отправлено клиенту.")).toBeVisible();
     expect(within(report).queryByRole("button")).toBeNull();
+  });
+
+  it("КП отозвали под открытым окном: окно говорит, что документ изменился", async () => {
+    server.use(
+      http.post("*/eds/quotes/:id/send", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "invalid_status" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+    fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    await confirmSend();
+
+    // по тексту, а не по имени окна: в тестах antd даёт всем окнам один id заголовка
+    const said = await screen.findByText(/Клиенту ничего не отправлено/);
+    const changed = said.closest<HTMLElement>('[role="dialog"]');
+    if (!changed) throw new Error("нет окна");
+    expect(within(changed).getByRole("button", { name: "Открыть заново" })).toBeInTheDocument();
   });
 });

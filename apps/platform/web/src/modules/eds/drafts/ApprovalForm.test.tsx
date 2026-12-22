@@ -270,11 +270,9 @@ describe("Одобрение КП: форма", () => {
 
     await confirmSend();
 
-    expect(
-      await screen.findAllByText(
-        "Не сохранено: КП уже решено или заменено новой версией, карточка обновлена",
-      ),
-    ).not.toHaveLength(0);
+    // OUT-B-2: говорит окно; КП уже решено — открывать заново нечего
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
     await waitFor(() => {
       expect(within(panel).queryByRole("form", { name: "Одобрение КП" })).toBeNull();
     });

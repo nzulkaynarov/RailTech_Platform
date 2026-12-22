@@ -17,6 +17,13 @@ export interface ProjectInvoice {
   issued_at: string | null;
   /** @nullable */
   due_date: string | null;
+  /** Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит */
+  sent_to_client: boolean;
+  /**
+   * Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
+   * @nullable
+   */
+  sent_to_client_on: string | null;
   has_pdf: boolean;
   /** DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
   actions?: ProjectInvoiceActionsItem[];
