@@ -1,6 +1,7 @@
 """Постановка задач синхронизации с ERP в очередь после коммита (пользователи и роли)."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable
+from typing import Protocol
 
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -8,9 +9,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.repositories import users as repo
 
 logger = structlog.get_logger(__name__)
-# Поставить в очередь синхронизацию с ERP (`tasks.erp_users.enqueue_erp_sync`): (действие, user_id).
-# Третий аргумент — кому ERP передаёт объекты отключаемого (RESP-3b), только для отзыва.
-ErpSyncEnqueue = Callable[..., Awaitable[object]]
+
+
+class ErpSyncEnqueue(Protocol):
+    """Поставить в очередь синхронизацию с ERP (`tasks.erp_users.enqueue_erp_sync`).
+
+    `transfer_to` — кому ERP передаёт объекты отключаемого (RESP-3b), только для отзыва. Протокол, а
+    не `Callable[..., …]`: посредник без третьего аргумента молча терял отзыв (приёмка 70)."""
+
+    def __call__(
+        self, action: str, user_id: int, transfer_to: int | None = None, /
+    ) -> Awaitable[object]: ...
 
 
 async def enqueue_sync(
