@@ -34,7 +34,8 @@ import { normalizeQuantity, requestSourceKey, type NewRequestPrefill } from '@/l
 import { clearRequestDraft, loadRequestDraft, requestDraftKey, saveRequestDraft } from '@/lib/requestDraft';
 import { MAX_UPLOAD_BYTES } from '@/lib/upload';
 import { CanAct } from '@/session/CanAct';
-import { useHasModule, useMe } from '@/session/useMe';
+import { noRightLines } from '@/lib/noRight';
+import { useHasModule, useMe, useWhoCan } from '@/session/useMe';
 import { aboutDealKey } from '@/lib/dealStage';
 import { dealContext } from '@/lib/messages';
 
@@ -347,12 +348,13 @@ const blankLine = (prefill?: Partial<LineDraft>): LineDraft => ({
 
 export function RequestNewPage() {
   const { t } = useTranslation();
+  const whoCan = useWhoCan();
   return (
     <>
       <PageHeader title={t('pages.requestNew.title')} />
       <CanAct
         fallback={
-          <EmptyState icon={Lock} title={t('pages.requestNew.viewOnlyTitle')} text={t('pages.requestNew.viewOnlyText')}>
+          <EmptyState icon={Lock} title={t('pages.requestNew.viewOnlyTitle')} text={noRightLines(whoCan, t).join(' ')}>
             <Button asChild variant="outline">
               <Link to="/requests">{t('pages.requestDetail.backToList')}</Link>
             </Button>

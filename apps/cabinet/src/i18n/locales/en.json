@@ -64,7 +64,7 @@
     "error": "Something went wrong",
     "notFoundTitle": "Page not found",
     "notFoundText": "There is no such page, or it belongs to another company.",
-    "viewOnly": "View only: a colleague with approval rights can act",
+    "viewOnly": "View only",
     "close": "Close",
     "cancel": "Cancel",
     "save": "Save",
@@ -505,7 +505,6 @@
       "submit": "Send request",
       "sent": "Request {{number}} sent",
       "viewOnlyTitle": "Requests can be created by a colleague with approval rights",
-      "viewOnlyText": "Ask a colleague with this right or your manager to send the request.",
       "consequence": "The request is given a number and goes to a {{operator}} manager. The quote appears under “Quotes”."
     },
     "requestDetail": {
@@ -797,6 +796,7 @@
       "etaUnknown": "Date to be confirmed",
       "shippedAt": "Shipped {{date}}",
       "tracking": "Tracking",
+      "projectDone": "The project is completed — acceptance is closed.",
       "acceptLine": "Accept",
       "acceptLineNamed": "Accept item {{name}}",
       "lineAcceptedToast": "Item “{{name}}” accepted",
@@ -1283,7 +1283,6 @@
       "placeholder": "Your question or clarification",
       "hintWeb": "Enter to send, Shift+Enter for a new line",
       "hint": "The manager will reply here",
-      "viewOnly": "Only a colleague with approval rights can write to the manager — you can only view",
       "send": "Send",
       "infoLabel": "About this conversation",
       "responder": "{{name}}, your manager, replies here",
@@ -1530,7 +1529,21 @@
     "RETURN_NOTE_REQUIRED": "Write a remark.",
     "REMARK_OPEN": "Your remarks are still being reviewed — wait for the reply.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Remarks can no longer be sent for this contract.",
-    "COMMENT_REQUIRED": "Say what to change."
+    "LAST_ACTOR_CANNOT_BE_REMOVED": "The right can't be taken from the only colleague who can sign in. Give it to another colleague first.",
+    "COMMENT_REQUIRED": "Say what to change.",
+    "MODULE_REQUIRED": "This section is not available to you.",
+    "NOT_IN_CONTRACT_SENT_STATUS": "The contract is not waiting for your decision now — refresh the page."
+  },
+  "noRight": {
+    "holders": "Who can: {{names}}",
+    "nobody": "Nobody in the company can act right now.",
+    "pending": "The right is held, but they have not signed in yet: {{names}}",
+    "manager": "Your manager will restore it: {{name}}, {{phone}}.",
+    "managerName": "Your manager will restore it: {{name}}.",
+    "managerUnknown": "Your manager will restore it.",
+    "banner": "Can accept and confirm: {{names}}",
+    "messages": "Can write to the manager: {{names}}",
+    "more": "and {{count}} more"
   },
   "widgets": {
     "actionRequired": {
@@ -1546,6 +1559,7 @@
       "acceptAct": "Accept act",
       "titleViewer": "Awaiting your company’s decision",
       "viewerHint": "A colleague with approval rights decides",
+      "viewerHintNamed": "Decide: {{names}}",
       "deliveryBadge": "Delivery",
       "acceptDelivery": "Confirm delivery",
       "partnerContractBadge": "Agreement",

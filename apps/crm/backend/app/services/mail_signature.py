@@ -34,7 +34,7 @@ async def choose_set(
 ) -> SigSet:
     """The one place where the set of a letter is decided: the person's choice, else the rule."""
     rules = (await settings.get()).mail_signature.rule_map()
-    return pick_set(facts, rules, manual)  # type: ignore[arg-type]
+    return pick_set(facts, rules, manual)
 
 
 async def known_counterparty(session: AsyncSession, email: str | None) -> bool:

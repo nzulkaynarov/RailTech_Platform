@@ -1,6 +1,8 @@
 import i18n from '@/i18n';
 import type { TFunction } from 'i18next';
 
+import { noRightText } from '@/lib/noRight';
+
 import { isPortalApiError } from './portal';
 
 /**
@@ -24,6 +26,16 @@ export function apiErrorKey(error: unknown): string {
   if (i18n.exists(own)) return own;
   const byStatus = BY_STATUS[error.status];
   return byStatus ? `apiErrors.${byStatus}` : 'apiErrors.UNKNOWN';
+}
+
+/**
+ * Единственный переводчик отказа действию клиента (WAY-OUT): текст по коду `apiErrors.<CODE>`, а отказ «нет права
+ * действовать» (403 `FORBIDDEN` с `who_can`) называет коллегу, который может, или того, кто выдаст право. Экран свой разбор
+ * кода и статуса не заводит — зовёт эту функцию.
+ */
+export function refusalText(error: unknown, t: TFunction): string {
+  if (isPortalApiError(error, 403) && error.code === 'FORBIDDEN' && error.whoCan) return noRightText(error.whoCan, t);
+  return t(apiErrorKey(error));
 }
 
 /**

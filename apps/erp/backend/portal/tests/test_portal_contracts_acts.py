@@ -159,7 +159,7 @@ def test_sign_other_company_is_404(contract_world, other_portal_client):
 def test_sign_without_can_act_is_403(contract_world, readonly_portal_client):
     contract = contract_world["contracts"]["sent"]
     response = post(readonly_portal_client, f"/contracts/{contract.pk}/sign")
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and response.json()["detail"] == "FORBIDDEN"
     contract.refresh_from_db()
     assert contract.client_signed_at is None
 
@@ -355,7 +355,7 @@ def test_accept_other_company_is_404(contract_world, other_portal_client):
 def test_accept_without_can_act_is_403(contract_world, readonly_portal_client):
     act = contract_world["acts"]["issued"]
     response = post(readonly_portal_client, f"/acts/{act.pk}/accept")
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and response.json()["detail"] == "FORBIDDEN"
     act.refresh_from_db()
     assert act.status.code == ActStatusCode.ISSUED
 
@@ -408,7 +408,7 @@ def test_return_other_company_is_404(contract_world, other_portal_client):
 
 def test_return_without_can_act_is_403(contract_world, readonly_portal_client):
     response = post(readonly_portal_client, f"/acts/{contract_world['acts']['issued'].pk}/return", {"reason": "x"})
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and response.json()["detail"] == "FORBIDDEN"
 
 
 def test_legacy_act_with_a_null_status_and_a_reason_is_still_a_returned_act(contract_world, portal_client):

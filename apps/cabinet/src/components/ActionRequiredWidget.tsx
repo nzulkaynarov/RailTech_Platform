@@ -22,7 +22,8 @@ import { useActionRequired } from '@/hooks/useActionRequired';
 import { formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
 import { recordPath } from '@/lib/recordLinks';
 import { cn } from '@/lib/utils';
-import { useCanAct, useHasModule } from '@/session/useMe';
+import { nameList } from '@/lib/noRight';
+import { useCanAct, useHasModule, useWhoCan } from '@/session/useMe';
 
 /**
  * Виджет «Требует вашего решения» (M2-CAB-04, бенчмарк Odoo/ERPNext: клиент видит «что от меня ждут»).
@@ -47,6 +48,7 @@ export function ActionRequiredWidget({
 }) {
   const { t } = useTranslation();
   const canAct = useCanAct();
+  const whoCan = useWhoCan();
   const actions = useActionRequired();
   const location = useLocation();
 
@@ -106,7 +108,9 @@ export function ActionRequiredWidget({
   }
 
   const title = canAct ? t('widgets.actionRequired.title') : t('widgets.actionRequired.titleViewer');
-  const hint = (key: string) => (canAct ? t(`widgets.actionRequired.${key}`) : t('widgets.actionRequired.viewerHint'));
+  const holders = nameList(whoCan?.holders, t);
+  const viewerHint = holders ? t('widgets.actionRequired.viewerHintNamed', { names: holders }) : t('widgets.actionRequired.viewerHint');
+  const hint = (key: string) => (canAct ? t(`widgets.actionRequired.${key}`) : viewerHint);
 
   // Решения — компактным списком (`CompactList`): первые COMPACT_LIMIT, остальные по «Показать все» (таблица заявок не уезжает за экран).
   const content = currentScope === 'partner' ? (

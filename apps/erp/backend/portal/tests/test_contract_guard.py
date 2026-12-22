@@ -574,7 +574,7 @@ def test_error_bodies_are_error_schema_with_known_codes(
             problems.append(f"{title}: ждали {status_code} {code}, получили {response.status_code} {body}")
             continue
         problems += [f"{title}: {m}" for m in schema_errors(body, error_schema)]
-        problems += [f"{title}: лишний ключ {k!r}" for k in body if k != "detail"]
+        problems += [f"{title}: лишний ключ {k!r}" for k in body if k not in ("detail", "who_can")]
         if body["detail"] not in codes:
             problems.append(f"{title}: detail {body['detail']!r} нет в ErrorCode")
     assert not problems, "\n".join(problems)
