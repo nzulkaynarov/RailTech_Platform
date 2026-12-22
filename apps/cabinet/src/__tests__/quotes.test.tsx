@@ -461,18 +461,25 @@ describe("КП", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("can_act=false: принять и отклонить скрыты", async () => {
+  it("can_act=false: принять и отклонить видны, недоступны и называют коллегу", async () => {
+    const user = userEvent.setup();
     signedIn("viewer");
     window.localStorage.setItem("cabinet.language", "ru");
     renderApp("/quotes/301");
     await heading("Коммерческое предложение KP-2026-0042");
     expect(screen.getByText("Ждёт вашего решения")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Принять" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Отклонить" }),
-    ).not.toBeInTheDocument();
+    const accept = screen.getByRole("button", { name: "Принять" });
+    expect(accept).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Отклонить" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(accept);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // действие не начинается
+    const reason = await screen.findByTestId("no-right");
+    expect(reason).toHaveTextContent("Нет права на это действие.");
+    expect(reason).toHaveTextContent("Может: Алишер Каримов, Нигора Рахимова.");
+    expect(reason).not.toHaveTextContent(/@|\+998/); // только имена
     expect(
       screen.queryByRole("button", { name: "Получить код" }),
     ).not.toBeInTheDocument();

@@ -93,13 +93,18 @@ describe('Договоры', () => {
     expect(await within(dialog).findByText('Договор уже согласован, подписан или отменён — обновите страницу.')).toBeInTheDocument();
   });
 
-  it('can_act=false — подписать нельзя, скачать можно (в меню строки)', async () => {
+  it('can_act=false — «Принять редакцию» видна, недоступна и называет коллегу; скачать можно (в меню строки)', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
     const user = userEvent.setup();
     renderApp('/contracts');
     await screen.findByRole('list', { name: 'Договоры' });
-    expect(screen.queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
+    const sign = screen.getByRole('button', { name: 'Принять редакцию договора D-2026-0048' });
+    expect(sign).toHaveAttribute('aria-disabled', 'true');
+    await user.click(sign);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
+    await user.keyboard('{Escape}');
     await openRowMenu(user, card('Договоры', 'D-2026-0048'), 'D-2026-0048');
     expect(await screen.findByRole('menuitem', { name: 'Скачать' })).toBeInTheDocument();
   });
@@ -300,12 +305,17 @@ describe('Счета', () => {
     expect(await within(dialog).findByText(/Счёт уже оплачен или отменён/)).toBeInTheDocument();
   });
 
-  it('can_act=false — «Я оплатил» нет, платёжки видны', async () => {
+  it('can_act=false — «Я оплатил» видна, недоступна и называет коллегу; платёжки видны', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
+    const user = userEvent.setup();
     renderApp('/invoices');
     await screen.findByRole('list', { name: 'Счета' });
-    expect(screen.queryByRole('button', { name: /Я оплатил/ })).not.toBeInTheDocument();
+    const pay = screen.getAllByRole('button', { name: /Я оплатил/ })[0] as HTMLElement;
+    expect(pay).toHaveAttribute('aria-disabled', 'true');
+    await user.click(pay);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Нет права на это действие.');
     expect(within(card('Счета', 'S-2026-0130')).getByText('На проверке')).toBeInTheDocument();
   });
 });
@@ -439,12 +449,17 @@ describe('Акты', () => {
     expect(await within(dialog).findByText('Акт уже принят или возвращён — обновите страницу.')).toBeInTheDocument();
   });
 
-  it('can_act=false — принять и вернуть скрыты; axe', async () => {
+  it('can_act=false — «Принять акт» видна, недоступна и называет коллегу; axe', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
+    const user = userEvent.setup();
     renderApp('/acts');
     await screen.findByRole('list', { name: 'Акты' });
-    expect(screen.queryByRole('button', { name: /Принять акт|Вернуть акт/ })).not.toBeInTheDocument();
+    const accept = screen.getAllByRole('button', { name: /Принять акт/ })[0] as HTMLElement;
+    expect(accept).toHaveAttribute('aria-disabled', 'true');
+    await user.click(accept);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
     await expectNoAxeViolations();
   });
 

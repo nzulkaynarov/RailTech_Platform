@@ -17,7 +17,7 @@ describe('can_act', () => {
     renderApp('/requests');
     await screen.findByRole('heading', { level: 1, name: 'Заявки' });
     expect(screen.queryByRole('link', { name: 'Новая заявка' })).not.toBeInTheDocument();
-    const banner = await screen.findByText(/Только просмотр: действия доступны/);
-    expect(banner.closest('[role="status"]')).not.toBeNull();
+    const banner = await screen.findByText(/Только просмотр\./);
+    expect(banner.closest('[role="status"]')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
   });
 });

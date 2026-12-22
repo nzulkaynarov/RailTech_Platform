@@ -146,13 +146,16 @@ describe('Приёмка поставки по строкам', () => {
     expect(screen.getByRole('button', { name: `Принять позицию ${LINE}` })).toBeInTheDocument();
   });
 
-  it('can_act=false: кнопок приёмки нет, статусы видны', async () => {
+  it('can_act=false: «Принять позицию» видна, недоступна и называет коллегу; статусы видны', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
+    const user = userEvent.setup();
     const log = requestLog();
     await openDeliveries();
-    expect(screen.queryByRole('button', { name: /^Принять позицию / })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Есть замечания по позиции/ })).not.toBeInTheDocument();
+    const accept = screen.getByRole('button', { name: `Принять позицию ${LINE}` });
+    expect(accept).toHaveAttribute('aria-disabled', 'true');
+    await user.click(accept);
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
     expect(screen.getAllByText('Доставлено').length).toBeGreaterThan(0);
     expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
   });

@@ -1364,6 +1364,14 @@ export const messages: Schemas["PortalMessage"][] = [
 /** До какого сообщения контакт прочитал ленту в моке: после него — один ответ менеджера. */
 export const MOCK_READ_MARK = 503;
 
+/** Как ERP (`portal/services/who_can.py`): коллеги с правом действовать без самого контакта (только имена); нет держателей — администраторы. */
+export function whoCanFor(contact: Schemas["TeamMember"], members: Schemas["TeamMember"][] = team): Schemas["WhoCan"] {
+  const others = members.filter((member) => member.id !== contact.id);
+  const holders = others.filter((member) => member.can_act).map(({ name }) => ({ name }));
+  const grantors = holders.length ? [] : others.filter((member) => member.is_admin).map(({ name }) => ({ name }));
+  return { holders, grantors };
+}
+
 export function meFor(
   contact: Schemas["TeamMember"],
   authMethod: Schemas["Me"]["auth_method"],
@@ -1380,6 +1388,7 @@ export function meFor(
     roles: access.roles,
     modules: access.modules as Schemas["Me"]["modules"],
     unread,
+    who_can: whoCanFor(contact),
   };
 }
 
