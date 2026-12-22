@@ -279,7 +279,8 @@
       "refused_many": "Not handed over: {{count}}",
       "refused_other": "Not handed over: {{count}} (the receiver may not take them)",
       "closeReason": "Reason for closing (optional)",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "noAnswer": "Not handed over: {{count}}. A system did not answer — repeat the hand-over."
     }
   },
   "crm": {

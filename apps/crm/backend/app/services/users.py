@@ -341,7 +341,8 @@ class UserService:
                     user.ui_mode = "manager"
             stops_work = roles_changed and loses_work_role(before.roles, roles)
             receiver: int | None = None
-            if patch.is_active is False or stops_work:
+            # передача — только при переходе «действующий → отключён»: повтор ничего не пишет
+            if (patch.is_active is False and was_active) or stops_work:
                 receiver = await hand_over_work(
                     session,
                     actor,

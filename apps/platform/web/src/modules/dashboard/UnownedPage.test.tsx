@@ -134,6 +134,24 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     });
   });
 
+  it("система не ответила — страница так и говорит и просит повторить, а не винит принявшего", async () => {
+    server.use(
+      http.post("*/unowned/hand-over", () =>
+        HttpResponse.json({
+          handed: 4,
+          refused: [{ key: "erp:request:31", code: "BACKEND_UNAVAILABLE" }],
+        }),
+      ),
+    );
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "Передать всё" }))[0] as HTMLElement,
+    );
+    expect(await screen.findByText(/Система не ответила — повторите/)).toBeInTheDocument();
+    expect(screen.queryByText(/не вправе их взять/)).not.toBeInTheDocument();
+  });
+
   it("слова видов — из одного словаря, а не названия систем", async () => {
     signInAs("director@demo.example");
     renderApp("/dashboard/unowned");

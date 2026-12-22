@@ -40,6 +40,7 @@ export function UnownedPage() {
   const handOver = useHandOverUnowned();
   const close = useCloseUnowned();
   const [refused, setRefused] = useState(0);
+  const [silent, setSilent] = useState(0);
   const [filter, setFilter] = useState<KindFilter>("all");
   const [picked, setPicked] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState<unknown>(null);
@@ -63,7 +64,9 @@ export function UnownedPage() {
     setBusy(scope);
     setError(null);
     setRefused(0);
+    setSilent(0);
     let notMoved = 0;
+    let noAnswer = 0;
     try {
       // сервер берёт до 200 строк за вызов: длинную группу страница отправляет порциями и показывает, что не ушло
       for (let at = 0; at < items.length; at += PORTION) {
@@ -73,6 +76,7 @@ export function UnownedPage() {
             data: { keys: part.map((item) => item.key), to_user_id: to },
           });
           notMoved += done.refused.length;
+          noAnswer += done.refused.filter((r) => r.code === "BACKEND_UNAVAILABLE").length;
         } catch (reason) {
           notMoved += part.length;
           setError(reason);
@@ -80,6 +84,7 @@ export function UnownedPage() {
       }
     } finally {
       setRefused(notMoved);
+      setSilent(noAnswer);
       setBusy(null);
       refresh();
     }
@@ -134,7 +139,10 @@ export function UnownedPage() {
           type="info"
           showIcon
           role="status"
-          message={t("modules:dashboard.unowned.refused", { count: refused })}
+          message={t(
+            silent > 0 ? "modules:dashboard.unowned.noAnswer" : "modules:dashboard.unowned.refused",
+            { count: refused },
+          )}
         />
       ) : null}
       {list.data?.partial ? (

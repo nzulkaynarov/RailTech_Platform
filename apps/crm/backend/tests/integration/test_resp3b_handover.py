@@ -308,3 +308,65 @@ async def test_a_lead_held_by_the_bot_is_listed_when_the_receiver_cannot_take_le
     async with sessions() as session:
         listed = {(i.kind, i.id) for i in (await unowned.list_unowned(session, director)).items}
     assert ("lead", lead_id) in listed
+
+
+async def test_a_waiting_revoke_task_never_replays_the_old_receiver(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    """ERP недоступен: отключили с A, включили, отключили с B; вторая задача отброшена
+    (`AlreadyEnqueued`), ждёт первая — с аргументом A. Принявшего даёт аудит последнего."""
+    from app.services.erp_access import ErpAccessService
+
+    admin, _ = await make_user(sessions, "r3b-admin13@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving13@railtech.uz", ["manager"])
+    first, _ = await make_user(sessions, "r3b-first13@railtech.uz", ["manager"])
+    second, _ = await make_user(sessions, "r3b-second13@railtech.uz", ["manager"])
+    service = UserService(sessions)
+    actor = Actor(admin.id, "user")
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False, transfer_to_user_id=first.id)
+    )
+    await service.update(actor, leaving.id, UserPatch(is_active=True))
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False, transfer_to_user_id=second.id)
+    )
+
+    fake = _RecordingErp()
+    await ErpAccessService(sessions, fake).revoke(
+        leaving.id, first.id
+    )  # задача со старым аргументом A
+
+    assert fake.revoked == [(leaving.id, second.id)]
+
+
+async def test_a_repeated_deactivation_writes_nothing_and_hands_nothing_over(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    from app.models.auth import AuditLog
+
+    admin, _ = await make_user(sessions, "r3b-admin14@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving14@railtech.uz", ["manager"])
+    colleague, _ = await make_user(sessions, "r3b-colleague14@railtech.uz", ["manager"])
+    service = UserService(sessions)
+    actor = Actor(admin.id, "user")
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False, transfer_to_user_id=colleague.id)
+    )
+
+    async def rows() -> int:
+        async with sessions() as session:
+            found = await session.scalars(
+                select(AuditLog).where(
+                    AuditLog.action == "user.hand_over", AuditLog.entity_id == str(leaving.id)
+                )
+            )
+            return len(list(found))
+
+    before = await rows()
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False)
+    )  # повторный PATCH уже отключённого
+
+    assert await rows() == before  # «никого» не записано, передача не запускалась
