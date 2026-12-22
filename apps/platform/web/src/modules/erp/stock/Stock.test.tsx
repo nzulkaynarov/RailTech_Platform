@@ -1018,7 +1018,10 @@ describe("Склад · приёмка и отгрузки", () => {
             source: "erp",
             details: {
               reason: "no_shortage",
-              orders: [{ number: "PO-2026-007", status: "draft" }],
+              orders: ["007", "008", "009"].map((n) => ({
+                number: `PO-2026-${n}`,
+                status: "draft",
+              })),
             },
           },
           { status: 409 },
@@ -1031,6 +1034,9 @@ describe("Склад · приёмка и отгрузки", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Дефицита нет");
     const link = screen.getByRole("link", { name: "Открыть PO-2026-007" });
     expect(link).toHaveAttribute("href", "/erp/stock/PO-2026-007");
+    for (const other of ["PO-2026-008", "PO-2026-009"]) {
+      expect(screen.getByRole("link", { name: `Открыть ${other}` })).toBeVisible();
+    }
     await pickCompany(partner, "Демо-Путь", "АО «Демо-Путь»");
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: "Открыть PO-2026-007" })).not.toBeInTheDocument();

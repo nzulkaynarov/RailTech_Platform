@@ -14,6 +14,24 @@ async function createFromRequest(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Создать черновик" }).click();
 }
 
+/** Копии созданного черновика в состоянии моков склада: отказ называет три заказа. */
+async function addTwoOrders(page: Page, number: string): Promise<string[]> {
+  const head = number.slice(0, number.lastIndexOf("-") + 1);
+  const next = Number(number.slice(head.length));
+  const numbers = [1, 2].map((n) => `${head}${String(next + n).padStart(3, "0")}`);
+  // строкой, как в support/app: у e2e нет типов DOM
+  await page.evaluate(`(() => {
+    const key = "rt-pf-mock-stock-v1";
+    const state = JSON.parse(window.localStorage.getItem(key));
+    const order = state.orders.find((o) => o.number === ${JSON.stringify(number)});
+    for (const [i, copy] of ${JSON.stringify(numbers)}.entries()) {
+      state.orders.push({ ...order, id: order.id + 1000 + i, number: copy });
+    }
+    window.localStorage.setItem(key, JSON.stringify(state));
+  })()`);
+  return numbers;
+}
+
 for (const width of [1512, 1280, 390]) {
   test(`отказ «Дефицита нет» ведёт к заказу, ${String(width)} px`, async ({ page, isMobile }) => {
     test.skip(isMobile, "ширины задаёт сам сценарий");
@@ -23,8 +41,14 @@ for (const width of [1512, 1280, 390]) {
     await expect(page).toHaveURL(/\/erp\/stock\/(?!new)[^/?]+$/);
     const number = decodeURIComponent(new URL(page.url()).pathname.split("/").pop() ?? "");
 
+    // обычный случай — по заказу на поставщика: добавляем к черновику ещё два таких же с соседними номерами
+    const numbers = await addTwoOrders(page, number);
+
     await createFromRequest(page);
     await expect(page.getByRole("alert")).toContainText("Дефицита нет");
+    for (const other of numbers) {
+      await expect(page.getByRole("link", { name: `Открыть ${other}` })).toBeVisible();
+    }
     const link = page.getByRole("link", { name: `Открыть ${number}` });
     await expect(link).toBeVisible();
     const dir = process.env["E2E_SCREENSHOT_DIR"];

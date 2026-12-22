@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { ApiError } from "../../../shared/api/errors";
+import { useViewport } from "../../../app/shell/useViewport";
 import {
   useCreateSupplierOrder,
   useCreateSupplierOrderFromRequest,
@@ -133,6 +134,8 @@ export function OrderCreatePage() {
   const [refusal, setRefusal] = useState<string | null>(null);
   // «Дефицита нет»: заказы, по которым уже идёт товар этой заявки, — со ссылкой на каждый
   const [covering, setCovering] = useState<CoveringOrder[]>([]);
+  // Несколько заказов: на телефоне — столбиком в одну ширину, шире — в ряд по тексту с переносом
+  const { mobile } = useViewport();
   const clearRefusal = () => {
     setRefusal(null);
     setCovering([]);
@@ -238,7 +241,7 @@ export function OrderCreatePage() {
               <div className="pf-stock-refusal">
                 <ErrorNote message={refusal}>
                   {covering.length > 0 ? (
-                    <Flex vertical gap="small" align="start">
+                    <Flex vertical={mobile} wrap="wrap" gap="small">
                       {covering.map(({ number }) => (
                         <LinkButton key={number} size="small" to={orderPath(number)}>
                           {t("create.openOrder", { number })}

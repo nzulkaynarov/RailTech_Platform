@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.db.models import F
 from django.utils import timezone
 from inventory.tests.support import api, make_deal
 from supply.models import SupplierOrder
@@ -137,9 +138,6 @@ def test_a_service_line_of_a_quote_stays_refused(world):
 def test_no_shortage_names_the_live_orders_of_the_request(world):
     deal, _quote, _items = make_deal(world, [(world["rail"], 3), (world["bolt"], 2)], approved=True, signed=True)
     number = _from_deal(world, deal).json()["number"]
-    # a cancelled order covers nothing and is not named
-    cancelled = _create(world, [_line(world["rail"], 1)]).json()
-    SupplierOrder.objects.filter(pk=cancelled["id"]).update(status="cancelled")
     # an order of another request is not named
     other, _other_quote, _ = make_deal(world, [(Product.objects.create(name="Накладка Р65"), 1)], approved=True)
     assert _from_deal(world, other).status_code == 201
@@ -148,6 +146,35 @@ def test_no_shortage_names_the_live_orders_of_the_request(world):
 
     assert response.status_code == 409
     assert response.json() == {"detail": "NO_SHORTAGE", "orders": [{"number": number, "status": "draft"}]}
+
+
+def _covered_deal_with_a_second_order(world):
+    """A request fully covered by one draft, and a second order linked to its rail line."""
+    deal, _quote, (rail, _bolt) = make_deal(world, [(world["rail"], 3), (world["bolt"], 2)], approved=True, signed=True)
+    covering = _from_deal(world, deal).json()["number"]
+    line = _line(world["rail"], 1, deal_id=deal.pk, quote_item_id=rail.pk)
+    second = SupplierOrder.objects.get(pk=_create(world, [line]).json()["id"])
+    return deal, covering, second
+
+
+def test_no_shortage_does_not_name_a_cancelled_order(world):
+    deal, covering, second = _covered_deal_with_a_second_order(world)
+    SupplierOrder.objects.filter(pk=second.pk).update(status="cancelled")
+
+    response = _from_deal(world, deal)
+
+    assert response.json() == {"detail": "NO_SHORTAGE", "orders": [{"number": covering, "status": "draft"}]}
+
+
+def test_no_shortage_does_not_name_an_order_whose_line_is_received(world):
+    """The order is still live (other goods are on the way), but nothing of this request is coming by it."""
+    deal, covering, second = _covered_deal_with_a_second_order(world)
+    SupplierOrder.objects.filter(pk=second.pk).update(status="confirmed")
+    second.lines.update(received_quantity=F("quantity"))
+
+    response = _from_deal(world, deal)
+
+    assert response.json() == {"detail": "NO_SHORTAGE", "orders": [{"number": covering, "status": "draft"}]}
 
 
 def test_no_shortage_without_orders_stays_plain_and_without_rights_names_nothing(world):
