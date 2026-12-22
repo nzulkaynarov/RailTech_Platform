@@ -41,15 +41,15 @@ test.describe("RESP-3b · Без ответственного", () => {
 
     await tile.click();
     await expect(page.getByRole("heading", { level: 1, name: "Без ответственного" })).toBeVisible();
-    const group = page.getByRole("region", { name: /Рустам Ушедший/ });
+    const group = page.getByRole("region", { name: /^Рустам Ушедший/ });
     await expect(group.getByText("Демо Менеджеров")).toBeVisible();
     await shoot(page, "unowned-page");
 
     await group.getByRole("button", { name: "Передать всё" }).click();
-    await expect(page.getByRole("region", { name: /Рустам Ушедший/ })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /^Рустам Ушедший/ })).toHaveCount(0);
     await shoot(page, "unowned-handed");
 
-    await expect(page.getByRole("region", { name: /Лейла Бывшая/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: /^Лейла Бывшая/ })).toBeVisible();
   });
 
   test("окно отключения: «Кому передать» есть сразу, с пояснением", async ({ page }) => {

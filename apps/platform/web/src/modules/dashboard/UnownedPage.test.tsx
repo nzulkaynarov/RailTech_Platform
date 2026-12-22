@@ -7,6 +7,7 @@ import { resetFeedMocks } from "../../mocks/feedHandlers";
 import { endSession } from "../../mocks/mockSession";
 import { resetUnowned } from "../../mocks/unowned";
 import i18n from "../../shared/i18n";
+import { chooseOption } from "../../test/fields";
 import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 import { setViewportWidth } from "../../test/viewport";
@@ -56,6 +57,18 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     });
     expect(posted).toHaveLength(6);
     expect(screen.getByRole("heading", { name: /Лейла Бывшая/ })).toBeInTheDocument();
+  });
+
+  it("строка: «Передать другому» открывает выбор, выбор передаёт сразу и без подтверждения", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    const link = await screen.findByRole("link", { name: /Офисная мебель/ });
+    const row = link.closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: /Передать другому/ }));
+    await chooseOption(within(row).getByRole("combobox"), "Демо Снабженцев");
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: /Офисная мебель/ })).not.toBeInTheDocument();
+    });
   });
 
   it("слова видов — из одного словаря, а не названия систем", async () => {

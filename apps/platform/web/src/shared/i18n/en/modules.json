@@ -230,7 +230,6 @@
       }
     },
     "unowned": {
-      "subtitle": "Hand objects to a colleague: one person, one action",
       "partial": "Some data did not load: the list is incomplete",
       "filter": "Kind",
       "allKinds": "All",
@@ -241,9 +240,9 @@
       "count_other": "{{count}} objects",
       "to": "Hand over to",
       "rowTo": "Hand over to: {{name}}",
-      "other": "Someone else",
+      "other": "Choose a colleague",
       "all": "Hand over all",
-      "one": "Hand over",
+      "one": "Hand over to someone else",
       "empty": {
         "title": "Nothing is without an owner",
         "text": "When an employee is deactivated and nobody takes the objects, they appear here."
@@ -255,7 +254,22 @@
         "request": "Request",
         "mail": "Letter",
         "instruction": "Assignment"
-      }
+      },
+      "kindPlural": {
+        "lead": "Leads",
+        "client": "Clients",
+        "deal": "Deals",
+        "request": "Requests",
+        "mail": "Letters",
+        "instruction": "Assignments"
+      },
+      "col": {
+        "kind": "Kind",
+        "object": "Object",
+        "to": "To"
+      },
+      "rowOpen": "Hand over to someone else: {{name}}",
+      "tableLabel": "Objects: {{name}}"
     }
   },
   "crm": {
