@@ -112,7 +112,9 @@
     "collapseSidebar": "Menyuni yiğiş",
     "unread": "Öqilmagan xabarlar: {{count}}",
     "myProducts": "Mening tovarlarim",
+    "myProductsShort": "Tovarlar",
     "partnerOrders": "Yetkazib beriş buyurtmalari",
+    "partnerOrdersShort": "Buyurtmalar",
     "groups": {
       "buy": "Xarid qilaman",
       "sell": "Sotaman",
@@ -456,7 +458,7 @@
       "revokeOthers": "Boşqa qurilmalardan çiqiş",
       "revoked": "Yakunlangan boşqa sessiyalar soni: {{count}}",
       "noOther": "Boşqa faol sessiyalar yöq",
-      "device": "Qurilma",
+      "unknownDevice": "Nomaʼlum qurilma",
       "ip": "IP-manzil",
       "lastUsed": "Faollik: {{date}}",
       "created": "Yaratilgan: {{date}}"
@@ -804,7 +806,7 @@
         "file": "Tölov topşiriqnomasi",
         "fileHint": "PDF yoki rasm, 10 MB gaça",
         "paidOn": "Tölov sanasi",
-        "amount": "Tölov summasi, {{currency}}",
+        "amount": "Summa, {{currency}}",
         "amountHint": "Masalan, 1500000 yoki 1500000.50",
         "comment": "Izoh",
         "commentPlaceholder": "Masalan: qismlab tölaymiz, ikkinçi qismi oy oxirigaça",

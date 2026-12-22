@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CalendarCheck, CalendarX2, CheckCircle2, ClipboardCheck, Download, FileSignature, PenLine, Receipt, Undo2, Upload, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CalendarX2, CheckCircle2, ClipboardCheck, Download, FileSignature, PenLine, Receipt, Undo2, Wallet } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
 import type { Act, Contract, Invoice, PaymentProof } from '@/api/portal';
@@ -13,6 +13,7 @@ import { DealLink, SummaryNote } from '@/components/Details';
 import { DocumentMenuItem } from '@/components/DocumentButton';
 import { downloadContractDocx } from '@/lib/download';
 import { EmptyState } from '@/components/EmptyState';
+import { Field, FieldPair } from '@/components/FieldPair';
 import { FileField } from '@/components/FileField';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
@@ -28,6 +29,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
 import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatMoney, sumByCurrency } from '@/lib/format';
 import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/invoice';
@@ -332,6 +334,7 @@ export function InvoicesPage() {
   const invoices = useInvoices();
   const now = useNow();
   const views = new Map((invoices.data ?? []).map((invoice) => [invoice.id, invoiceView(invoice, now)]));
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const open = (invoices.data ?? []).filter((invoice) => invoice.status !== 'paid' && invoice.status !== 'cancelled');
   const toPay = sumByCurrency(open.map((invoice) => views.get(invoice.id)?.remaining).filter((money) => money !== null && money !== undefined));
   const overdue = open.filter((invoice) => views.get(invoice.id)?.overdueDays).length;
@@ -394,18 +397,18 @@ export function InvoicesPage() {
                   <span className="font-medium whitespace-nowrap">{row.number}</span>
                   {/* проект — под номером, а не отдельной колонкой: таблица помещается на 1280 без прокрутки (СЦ-7, N9) */}
                   <span className="text-xs font-normal">
-                    <DealLink deal={row.deal} />
+                    <DealLink deal={row.deal} keepNumber numberOnly={desktop} />
                   </span>
-                  <ProofList invoice={row} />
                 </span>
               ),
               className: 'min-w-0 max-w-52',
             }}
+            detail={(row) => (row.proofs.length ? <ProofList invoice={row} /> : null)}
             columns={[
               {
                 id: 'status',
                 header: t('pages.invoices.columns.status'),
-                cell: (row) => <StatusBadge entity="invoice" code={views.get(row.id)?.displayStatus ?? row.status} />,
+                cell: (row) => <StatusBadge entity="invoice" code={views.get(row.id)?.displayStatus ?? row.status} nowrap />,
               },
               { id: 'total', header: t('pages.invoices.columns.total'), cell: (row) => formatMoney(row.total), className: 'text-right tabular-nums whitespace-nowrap' },
               { id: 'paid', header: t('pages.invoices.columns.paid'), cell: (row) => formatMoney(row.paid), className: 'text-right tabular-nums whitespace-nowrap' },
@@ -425,8 +428,8 @@ export function InvoicesPage() {
                   if (row.status === 'cancelled') return null;
                   const days = views.get(row.id)?.overdueDays;
                   return (
-                    <span className="inline-flex flex-wrap items-center justify-end gap-1">
-                      {formatDate(row.due_date)}
+                    <span className="inline-flex flex-wrap items-center justify-end gap-1 lg:flex-col lg:items-start lg:gap-0">
+                      <span className="whitespace-nowrap">{formatDate(row.due_date)}</span>
                       {days ? <span className="text-xs font-medium text-destructive">{t('pages.invoices.lateDays', { count: days })}</span> : null}
                       {!days && invoiceOpen(row) ? <TimeLeft date={row.due_date} now={now} /> : null}
                     </span>
@@ -438,10 +441,10 @@ export function InvoicesPage() {
               header: t('common.actions'),
               cell: (row) => (
                 <>
+                  {/* text only: with the icon the columns of a 1280 table do not fit and sums get cut */}
                   {invoiceOpen(row) ? (
                     <GatedAction>
                       <Button size="sm" variant="outline" onClick={() => setPaying(row)} aria-label={t('pages.invoices.payNamed', { number: row.number })}>
-                        <Upload aria-hidden="true" />
                         {t('pages.invoices.payButton')}
                       </Button>
                     </GatedAction>
@@ -461,30 +464,33 @@ export function InvoicesPage() {
   );
 }
 
-/** Платёжки счёта со статусом проверки (`Invoice.proofs`): что клиент отправил и что с ней сделал менеджер. */
+/**
+ * Платёжки счёта со статусом проверки (`Invoice.proofs`): что клиент отправил и что с ней сделал менеджер. Блок во всю
+ * ширину под строкой счёта, одна платёжка — одна строка; на узком экране части строки переносятся целиком.
+ */
 function ProofList({ invoice }: { invoice: Invoice }) {
   const { t } = useTranslation();
-  if (!invoice.proofs.length) return null;
   return (
-    <div className="flex flex-col gap-1.5 text-xs font-normal">
+    <div className="flex flex-col gap-1 text-xs font-normal">
       <CompactList
-        className="gap-1.5"
+        // the table: one pill column of the same width under every invoice, the text beside it
+        className="gap-2 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-x-3 lg:gap-y-1"
         limit={2}
         label={t('pages.invoices.proofsLabel', { number: invoice.number })}
         items={invoice.proofs.map((proof) => (
-          <li key={proof.id} className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-1.5">
+          <li key={proof.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground lg:col-span-full lg:grid lg:grid-cols-subgrid lg:items-start">
+            <span className="lg:justify-self-start">
               <StatusBadge entity="proof" code={proof.status} nowrap />
-              <span className="text-muted-foreground">{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
             </span>
-            {/* имя файла отдельной строкой: слова подписи не рвутся посреди слова, длинное имя обрезается (СЦ-7, N9) */}
-            <span className="block max-w-full truncate text-muted-foreground" title={proof.file_name}>
-              {proof.file_name}
-            </span>
-            <ProofClaim proof={proof} />
-            {proof.status === 'rejected' && proof.reject_reason ? (
-              <span className="text-muted-foreground">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
-            ) : null}
+            {/* on the phone the parts stay in the stack of the row; in the table they wrap inside their own column */}
+            <div data-slot="proof-text" className="contents lg:flex lg:min-w-0 lg:flex-wrap lg:gap-x-3 lg:gap-y-0.5 lg:pt-0.5">
+              <span>{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
+              <span className="min-w-0 wrap-anywhere">{proof.file_name}</span>
+              <ProofClaim proof={proof} />
+              {proof.status === 'rejected' && proof.reject_reason ? (
+                <span className="min-w-0 wrap-anywhere">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
+              ) : null}
+            </div>
           </li>
         ))}
       />
@@ -499,9 +505,9 @@ function ProofClaim({ proof }: { proof: PaymentProof }) {
     const text = proof.paid_on
       ? t('pages.invoices.proofClaimedDate', { amount, date: formatDate(proof.paid_on) })
       : t('pages.invoices.proofClaimed', { amount });
-    return <span className="text-muted-foreground">{text}</span>;
+    return <span>{text}</span>;
   }
-  if (proof.paid_on) return <span className="text-muted-foreground">{t('pages.invoices.proofPaidOn', { date: formatDate(proof.paid_on) })}</span>;
+  if (proof.paid_on) return <span>{t('pages.invoices.proofPaidOn', { date: formatDate(proof.paid_on) })}</span>;
   return null;
 }
 
@@ -601,8 +607,8 @@ function PaymentProofDialog({
             {t('pages.invoices.proofDialog.fileHint')}
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
+        <FieldPair>
+          <Field>
             <Label htmlFor={`${id}-date`}>
               {t('pages.invoices.proofDialog.paidOn')} {optional}
             </Label>
@@ -616,8 +622,8 @@ function PaymentProofDialog({
             <p id={`${id}-date-hint`} className="text-xs text-muted-foreground">
               {t('pages.invoices.proofDialog.paidOnHint')}
             </p>
-          </div>
-          <div className="flex flex-col gap-2">
+          </Field>
+          <Field>
             <Label htmlFor={`${id}-amount`}>
               {t('pages.invoices.proofDialog.amount', { currency: invoice ? currencyLabel(invoice.total.currency) : '' })} {optional}
             </Label>
@@ -633,8 +639,8 @@ function PaymentProofDialog({
             <p id={`${id}-amount-hint`} className="text-xs text-muted-foreground">
               {t('pages.invoices.proofDialog.amountHint')}
             </p>
-          </div>
-        </div>
+          </Field>
+        </FieldPair>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-comment`}>
             {t('pages.invoices.proofDialog.comment')} {optional}

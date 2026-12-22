@@ -209,7 +209,7 @@ describe('Счета', () => {
     expect(within(pending).getByText('Вы указали: 12 500 USD, оплачено 13 окт. 2026 г.')).toBeInTheDocument();
     // СЦ-7 (N9): подпись и имя файла — отдельные узлы, слова подписи не режутся именем файла
     expect(within(pending).getByText(/^Платёжное поручение от /)).toBeInTheDocument();
-    expect(within(pending).getByTitle('platezhka-0130.pdf')).toHaveTextContent('platezhka-0130.pdf');
+    expect(within(pending).getByText('platezhka-0130.pdf')).toBeInTheDocument();
     const confirmed = within(card('Счета', 'S-2026-0118')).getByRole('list', { name: 'Платёжные поручения по счёту S-2026-0118' });
     expect(within(confirmed).getByText('Оплата подтверждена')).toBeInTheDocument();
     // оплаченному счёту платёжка не нужна — кнопки нет
@@ -237,7 +237,7 @@ describe('Счета', () => {
     );
     await user.type(within(dialog).getByLabelText(/Дата платежа/), '14102026');
     expect(within(dialog).getByLabelText(/Дата платежа/)).toHaveValue('14.10.2026');
-    await user.type(within(dialog).getByLabelText(/Сумма платежа, сум/), '9 800 000');
+    await user.type(within(dialog).getByLabelText(/Сумма, сум/), '9 800 000');
     await user.type(within(dialog).getByLabelText(/Комментарий/), 'Оплатили одним платежом');
     await user.click(within(dialog).getByRole('button', { name: 'Отправить' }));
 
@@ -267,7 +267,7 @@ describe('Счета', () => {
     await user.click(await screen.findByRole('button', { name: 'Я оплатил: счёт S-2026-0124' }));
     const dialog = await screen.findByRole('dialog');
     await user.upload(within(dialog).getByLabelText('Платёжное поручение'), new File(['%PDF-1.4'], 'p.pdf', { type: 'application/pdf' }));
-    await user.type(within(dialog).getByLabelText(/Сумма платежа/), amount);
+    await user.type(within(dialog).getByLabelText(/Сумма, сум/), amount);
     await user.click(within(dialog).getByRole('button', { name: 'Отправить' }));
     expect(await within(dialog).findByText(message)).toBeInTheDocument();
     expect(log).not.toContain('POST /uploads');
