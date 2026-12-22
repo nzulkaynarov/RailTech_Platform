@@ -339,6 +339,10 @@ export interface paths {
      *     (версия токенов пользователя растёт, прежний access → 401) и вход (`is_active=false` — локальный
      *     пароль и сброс пароля не возвращают доступ). Повторный `POST /users/provision` включает пользователя
      *     заново. Операция идемпотентна; в аудит ERP пишется `sso.revoke`.
+     *
+     *     RESP-3b: `transfer_to` — сотрудник CRM, которому ERP передаёт открытые заявки и зоны расчёта отключаемого
+     *     (его назвал отключающий или предложила система — заместитель). Принявший берёт заявку, если может отправлять КП,
+     *     и зону — если держит её право; чего не может — свободно. Без параметра всё освобождается.
      */
     delete: operations["revokeUserSessions"];
     options?: never;
@@ -1726,7 +1730,10 @@ export interface operations {
   };
   revokeUserSessions: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Сотрудник CRM, принимающий заявки и зоны расчёта отключаемого. */
+        transfer_to?: number;
+      };
       header?: never;
       path: {
         crm_user_id: number;
@@ -1744,6 +1751,7 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationError"];
       429: components["responses"]["TooManyRequests"];
     };
   };

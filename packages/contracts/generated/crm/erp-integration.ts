@@ -34,6 +34,7 @@ import type {
   ProvisionUserResponse,
   RevokeClientInvite200,
   RevokeClientInviteBody,
+  RevokeUserSessionsParams,
   SearchCatalogParams,
   StaffPosition,
 } from "./model";
@@ -566,8 +567,20 @@ export const provisionUser = async (
   return data;
 };
 
-export const getRevokeUserSessionsUrl = (crmUserId: number) => {
-  return `/users/${crmUserId}/sessions`;
+export const getRevokeUserSessionsUrl = (crmUserId: number, params?: RevokeUserSessionsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/users/${crmUserId}/sessions?${stringifiedParams}`
+    : `/users/${crmUserId}/sessions`;
 };
 
 /**
@@ -575,13 +588,18 @@ export const getRevokeUserSessionsUrl = (crmUserId: number) => {
  * (версия токенов пользователя растёт, прежний access → 401) и вход (`is_active=false` — локальный
  * пароль и сброс пароля не возвращают доступ). Повторный `POST /users/provision` включает пользователя
  * заново. Операция идемпотентна; в аудит ERP пишется `sso.revoke`.
+ *
+ * RESP-3b: `transfer_to` — сотрудник CRM, которому ERP передаёт открытые заявки и зоны расчёта отключаемого
+ * (его назвал отключающий или предложила система — заместитель). Принявший берёт заявку, если может отправлять КП,
+ * и зону — если держит её право; чего не может — свободно. Без параметра всё освобождается.
  * @summary Отзыв всех сессий сотрудника в ERP (при снятии доступа в CRM)
  */
 export const revokeUserSessions = async (
   crmUserId: number,
+  params?: RevokeUserSessionsParams,
   options?: RequestInit,
 ): Promise<void> => {
-  const res = await fetch(getRevokeUserSessionsUrl(crmUserId), {
+  const res = await fetch(getRevokeUserSessionsUrl(crmUserId, params), {
     ...options,
     method: "DELETE",
   });

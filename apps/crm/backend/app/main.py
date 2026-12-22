@@ -50,6 +50,7 @@ from app.api.v1 import (
     system_status,
     team,
     telegram_groups,
+    unowned,
     users,
 )
 from app.api.v1 import settings as settings_api
@@ -178,6 +179,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         users,
         platform_roles,
         responsibility_zones,
+        unowned,
         # Раньше `leads`: `/leads/web*` не должен перехватываться `/leads/{lead_id}`.
         lead_intake,
         leads,

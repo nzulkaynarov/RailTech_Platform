@@ -92,7 +92,7 @@ class ErpAccessService:
                 superuser=superuser,
             )
 
-    async def revoke(self, user_id: int) -> Outcome:
+    async def revoke(self, user_id: int, transfer_to: int | None = None) -> Outcome:
         """Отозвать все сессии сотрудника в ERP (доступ снят или пользователь деактивирован)."""
         async with self._sessions() as session:
             user = await repo.get(session, user_id)
@@ -100,10 +100,22 @@ class ErpAccessService:
                 return "skipped"
             if user.is_active and ERP in user.platform_access:
                 return "skipped"  # доступ выдали заново — отзывать нельзя
+            if not user.is_active:
+                # отключённому принявшего называет аудит ПОСЛЕДНЕГО отключения (есть и для «никого»)
+                # а не аргумент задачи: ждущая могла остаться от прошлого отключения
+                from app.services.user_handover import last_receiver
+
+                transfer_to = await last_receiver(session, user_id)
         await self._call(
             "erp_revoke_sessions",
             user_id,
-            lambda: self._client.revoke_sessions(user_id),
+            (
+                lambda: (
+                    self._client.revoke_sessions(user_id, transfer_to)
+                    if transfer_to is not None
+                    else self._client.revoke_sessions(user_id)
+                )
+            ),
             provisioned_at=None,  # успешный отзыв снимает факт выдачи
         )
         return "done"

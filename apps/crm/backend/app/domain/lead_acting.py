@@ -4,7 +4,7 @@ Every action on a lead (take, reply, assign, close, snooze, assist, consent, ...
 no action keeps its own copy of «owner or admin». The rule:
 
 a. the owner;
-b. the owner's deputy (works even when the owner is inactive);
+b. the owner's deputy (works even when the owner is inactive: one rule in every system, RESP-3b);
 c. a holder of the capability «распоряжаться чужими лидами» (`crm.leads.override`);
 d. a zone holder: closes and discards the lead of a person of the zone, hands a team member's lead;
 e. a FREE lead — no owner, or the owner is a service account, inactive or lost the work role:

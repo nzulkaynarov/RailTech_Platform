@@ -391,7 +391,10 @@ class UserSessionsRevokeView(BaseIntegrationView):
     """DELETE /api/integration/v1/users/{crm_user_id}/sessions"""
 
     def delete(self, request, crm_user_id: int, *args, **kwargs):
-        success = revoke_crm_user_sessions(crm_user_id)
+        raw = request.query_params.get("transfer_to")
+        if raw not in (None, "") and not str(raw).isdigit():
+            raise IntegrationValidationError("VALIDATION_ERROR")
+        success = revoke_crm_user_sessions(crm_user_id, int(raw) if raw else None)
         if not success:
             raise IntegrationNotFound("NOT_FOUND")
         return Response(status=status.HTTP_204_NO_CONTENT)

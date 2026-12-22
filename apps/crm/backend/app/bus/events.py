@@ -337,10 +337,17 @@ async def user_updated(
 
 
 async def user_deactivated(
-    session: AsyncSession, user_id: int, actor: Actor, reason: str | None = None
+    session: AsyncSession,
+    user_id: int,
+    actor: Actor,
+    reason: str | None = None,
+    *,
+    transfer_to_user_id: int | None = None,
 ) -> None:
     _require_transaction(session)
     data: dict[str, Any] = {"crm_user_id": user_id}
+    if transfer_to_user_id is not None:
+        data["transfer_to_crm_user_id"] = transfer_to_user_id
     text = snapshots.clip(reason, 500)
     if text is not None:
         data["reason"] = text

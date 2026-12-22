@@ -34,6 +34,7 @@ from app.bus.erp_snapshots import (
     SigningRequestedEvent,
 )
 from app.bus.snapshots import AiPolicyChanged, UserDeactivated, UserEnvelope, parse_time
+from app.models import Employee
 from app.services import (
     commercial_signing,
     docflow_settings,
@@ -48,6 +49,7 @@ from app.services import (
     project_documents,
     quotes,
     test_companies,
+    user_handover,
 )
 from app.services.crm_mail import MailReader
 from app.services.storage import ObjectStorage
@@ -85,16 +87,23 @@ async def on_user_snapshot(event: Event, session: AsyncSession) -> None:
     )
 
 
-async def on_user_deactivated(event: Event, session: AsyncSession) -> None:
+async def on_user_deactivated(event: Event, session: AsyncSession, bus: AsyncBus | None = None) -> None:
     data = UserDeactivated.model_validate(event.data)
+    current = await session.get(Employee, data.crm_user_id)
+    # старее текущего состояния и сотрудник включён заново: передавать нечего (поздно пришедшее `deactivated`)
+    stale = current is not None and current.is_active and parse_time(event.time) < current.updated_at
     applied = await employees.apply_deactivation(
         session, data.crm_user_id, at=parse_time(event.time), event_id=uuid.UUID(event.id)
     )
+    handed = await user_handover.hand_over(session, data.crm_user_id, data.transfer_to_crm_user_id, bus, stale=stale)
     log.info(
         "employee_projection",
         crm_user_id=data.crm_user_id,
         event_type=event.type,
         applied=applied,
+        handed_letters=handed.letters,
+        handed_instructions=handed.instructions,
+        handed_steps=handed.steps,
     )
 
 
@@ -242,7 +251,11 @@ def build_registry(
     registry = HandlerRegistry()
     registry.add(USER_CREATED, on_user_snapshot)
     registry.add(USER_UPDATED, on_user_snapshot)
-    registry.add(USER_DEACTIVATED, on_user_deactivated)
+
+    async def user_deactivated(event: Event, session: AsyncSession) -> None:
+        await on_user_deactivated(event, session, get_bus() if get_bus is not None else None)
+
+    registry.add(USER_DEACTIVATED, user_deactivated)
 
     async def project_document(event: Event, session: AsyncSession) -> None:
         await on_project_document(event, session, get_bus() if get_bus is not None else None)

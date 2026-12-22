@@ -299,13 +299,16 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
 
 
 @transaction.atomic
-def revoke_crm_user_sessions(crm_user_id: int) -> bool:
+def revoke_crm_user_sessions(crm_user_id: int, transfer_to: int | None = None) -> bool:
     """Снятие доступа к ERP по запросу CRM (`DELETE /users/{crm_user_id}/sessions`, docs/architecture/sso-token.md «Отзыв»).
 
     Гасит всё, чем сотрудник входит: refresh-токены (чёрный список), уже выданные access-токены (версия
     токенов растёт — `accounts.authentication` отвечает 401) и сам вход (`is_active=False`: локальный пароль и
     его сброс доступа не возвращают). Повторный провижининг включает пользователя. Всё — запросами по
     одному пользователю: перебора чужих сессий нет (S-6). Идемпотентно; пишет `sso.revoke` в аудит.
+
+    RESP-3b: `transfer_to` — сотрудник CRM, принявший объекты отключаемого (выбрал отключающий или предложил заместитель):
+    открытые заявки и зоны расчёта переходят ему (`crm.services.user_handover`); без него — свободны.
 
     Возвращает True, если сотрудник найден; False — нет сопоставления с `crm_user_id`.
     """
@@ -314,6 +317,9 @@ def revoke_crm_user_sessions(crm_user_id: int) -> bool:
         return False
 
     user_id = mapping.user_id
+    from crm.services.user_handover import hand_over
+
+    handed = hand_over(mapping.user, transfer_to)
     CustomUser.objects.filter(pk=user_id).update(token_version=F("token_version") + 1, is_active=False)
     # Роли из CRM уходят вместе с доступом — «CRM Sync» и системные, выданные по `role_codes`; ручные роли остаются
     # (вернётся доступ — вернётся и роль, FIX-55, D-07; FIX-63).
@@ -325,7 +331,13 @@ def revoke_crm_user_sessions(crm_user_id: int) -> bool:
         user=mapping.user,
         action="sso.revoke",
         event_code="sso.revoke",
-        event_params={"crm_user_id": crm_user_id, "erp_user_id": user_id, "refresh_tokens": blacklisted},
+        event_params={
+            "crm_user_id": crm_user_id,
+            "erp_user_id": user_id,
+            "refresh_tokens": blacklisted,
+            "transfer_to": transfer_to,
+            **handed,
+        },
         detail=f"Access revoked by CRM for crm_user #{crm_user_id} (ERP user #{user_id})",
     )
     logger.info("Revoked ERP access of CRM user %s (ERP user %s)", crm_user_id, user_id)
