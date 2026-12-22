@@ -228,7 +228,7 @@ async def test_changed_erp_fingerprint_provisions_active_erp_staff_once(
         )
     calls: list[tuple[str, int]] = []
 
-    async def enqueue(action: str, user_id: int) -> None:
+    async def enqueue(action: str, user_id: int, transfer_to: int | None = None) -> None:
         calls.append((action, user_id))
 
     first = await ensure_erp_rights_provisioned(sessions, enqueue, fingerprint="erp-a")
@@ -270,7 +270,7 @@ async def test_stored_fingerprint_of_the_previous_format_requeues_on_start(
         )
     calls: list[tuple[str, int]] = []
 
-    async def enqueue(action: str, user_id: int) -> None:
+    async def enqueue(action: str, user_id: int, transfer_to: int | None = None) -> None:
         calls.append((action, user_id))
 
     monkeypatch.setattr(roles, "ERP_PROVISION_VERSION", roles.ERP_PROVISION_VERSION - 1)

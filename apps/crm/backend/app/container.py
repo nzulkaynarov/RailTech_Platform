@@ -1277,10 +1277,12 @@ async def _enqueue_extraction(document_id: int) -> object:
     return await extract_document_text.defer_async(document_id=document_id)
 
 
-async def _enqueue_erp_sync(action: str, user_id: int) -> int | None:
+async def _enqueue_erp_sync(
+    action: str, user_id: int, transfer_to: int | None = None
+) -> int | None:
     from app.tasks.erp_users import enqueue_erp_sync
 
-    return await enqueue_erp_sync(action, user_id)
+    return await enqueue_erp_sync(action, user_id, transfer_to)
 
 
 async def _enqueue_erp_request(deal_id: int, client_id: int, user_id: int) -> object:

@@ -31,7 +31,7 @@ class Queue:
         self.jobs: list[tuple[str, int]] = []
         self.broken = False
 
-    async def __call__(self, action: str, user_id: int) -> None:
+    async def __call__(self, action: str, user_id: int, transfer_to: int | None = None) -> None:
         if self.broken:
             raise ConnectionError("queue is down")
         self.jobs.append((action, user_id))

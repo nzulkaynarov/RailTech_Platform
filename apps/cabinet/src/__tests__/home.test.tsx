@@ -246,12 +246,48 @@ describe('дела, по которым от клиента ничего не н
     expect(within(card).getByRole('link', { name: 'Написать 2' })).toHaveAttribute('href', '/messages');
   });
 
-  it('наблюдатель с непрочитанным: счётчик есть, действия нет, объяснение — общий текст «кто может»', async () => {
+  it('наблюдатель с непрочитанным: действия нет, кнопки «Написать» нет (счётчик — в меню «Сообщения»)', async () => {
     signedIn('viewer');
     mockHome({ can_act: false, unread: 1, contact: { name: 'Анна Тестова', phone: null } });
     renderApp('/');
     await screen.findByText(i18n.getFixedT('uz')('home.viewer.title'));
     expect(screen.queryByRole('list', { name: i18n.getFixedT('uz')('home.actionsLabel') })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: `${i18n.getFixedT('uz')('home.contact.write')} 1` })).toHaveAttribute('href', '/messages');
+    expect(screen.queryByRole('link', { name: `${i18n.getFixedT('uz')('home.contact.write')} 1` })).not.toBeInTheDocument();
+  });
+});
+
+describe('длинная тема не прячет сумму, число позиций и срок', () => {
+  const LONG = `${'Проба 62 (вторая проба, условия из настроек): шайбы пружинные M12 — 500 шт, '.repeat(3)}доставка до площадки`.slice(0, 200);
+
+  it('сумма, позиции и срок — отдельными строками, обрезается только тема (в моке длинная тема у проекта «Чирчик»)', async () => {
+    signedIn();
+    mockHome({
+      actions: [
+        action({
+          kind: 'invoice_pay', id: 9, number: 'INV-9', subject: LONG, lines_count: 3,
+          amount: { amount: '36400.00', currency: 'UZS' }, due_date: '2030-01-01',
+        }),
+      ],
+    });
+    renderApp('/');
+    const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+    const row = within(list).getByText('INV-9').closest('li') as HTMLElement;
+    const subject = within(row).getByText(LONG);
+    expect(subject.className).toMatch(/line-clamp-2/); // на телефоне две строки
+    expect(subject.className).toMatch(/sm:line-clamp-1/); // на десктопе одна
+    const facts = within(row).getByText(/36\s?400/);
+    expect(facts.className).not.toMatch(/line-clamp/); // сумма и позиции не обрезаются
+    expect(facts).toHaveTextContent('3');
+    expect(row).toHaveTextContent('2030');
+  });
+
+  it('наблюдатель: вместо кнопки «Написать» то же объяснение, что на странице сообщений', async () => {
+    signedIn('viewer');
+    mockHome({ can_act: false, contact: { name: 'Анна Тестова', phone: null } });
+    renderApp('/');
+    const card = await screen.findByRole('region', { name: i18n.getFixedT('uz')('home.contact.title') });
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument(); // нет ссылки на /messages: тупика нет
+    expect(card.querySelector('span.text-sm.text-muted-foreground')?.textContent).toMatch(/\S/); // есть объяснение
+    expect(screen.queryByRole('link', { name: i18n.getFixedT('uz')('home.contact.write') })).not.toBeInTheDocument();
   });
 });
