@@ -37,18 +37,24 @@ export function DealLink({
   showTitle = false,
   stackTitle = false,
   keepNumber = false,
+  numberOnly = false,
 }: {
   deal: DealRef | null | undefined;
   showTitle?: boolean;
   stackTitle?: boolean;
   /** Номер проекта не рвётся по дефису: в узкой ячейке переносится только слово перед ним. */
   keepNumber?: boolean;
+  /** Узкая колонка таблицы: виден только номер одной строкой, полная подпись — имя ссылки и подсказка. */
+  numberOnly?: boolean;
 }) {
   const { t } = useTranslation();
   // Страница проекта собирает КП, договоры, счета и акты: без модуля `quotes` (партнёр) номер — просто текст
   const canOpen = useHasModule('quotes');
   if (!deal) return <>{EMPTY_VALUE}</>;
-  const label = keepNumber ? (
+  const full = numberOnly ? t(dealLabelKey(deal.stage), { number: deal.number }) : undefined;
+  const label = numberOnly ? (
+    <span className="whitespace-nowrap">{deal.number}</span>
+  ) : keepNumber ? (
     t(dealLabelKey(deal.stage), { number: '\u0001' })
       .split('\u0001')
       .flatMap((part, index) => (index === 0 ? [part] : [<span key="n" className="whitespace-nowrap">{deal.number}</span>, part]))
@@ -60,12 +66,14 @@ export function DealLink({
       {canOpen ? (
         <Link
           to={`/deals/${deal.id}`}
+          aria-label={full}
+          title={full}
           className="relative z-10 rounded-sm text-primary underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-ring"
         >
           {label}
         </Link>
       ) : (
-        <span>{label}</span>
+        <span title={full}>{label}</span>
       )}
       {showTitle && deal.title ? (
         stackTitle ? (

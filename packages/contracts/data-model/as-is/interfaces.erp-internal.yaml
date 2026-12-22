@@ -7163,6 +7163,7 @@ schemas:
       "detail": {"description": "Код отказа (`UPPER_SNAKE`)", "required": true, "type": "string"}
       "who_can": {"description": "WAY-1b: кто может это действие (держатели права; права не держит никто — те, кто может его назначить)", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
       "fields": {"additionalProperties": {}, "description": "`VALIDATION_FAILED`: ошибки полей тела запроса — поле → список кодов или вложенные ошибки", "required": false, "type": "object"}
+      "orders": {"description": "`NO_SHORTAGE`: живые заказы, по которым идёт товар этой заявки", "items": {"ref": "StockOrderRef"}, "required": false, "type": "array"}
       "free": {"description": "`NOT_ENOUGH_STOCK`: сколько можно взять", "required": false, "type": "number"}
       "max": {"description": "`QUANTITY_OUT_OF_RANGE`: наибольшее допустимое количество", "required": false, "type": "integer"}
       "reserved": {"description": "`BELOW_RESERVED`: сколько в резервах", "required": false, "type": "number"}
@@ -7199,6 +7200,12 @@ schemas:
   "StockMovementKindEnum":
     used_by: {"request": [], "response": ["stock_adjust", "stock_product_detail"]}
     meta: {"description": "* `receipt` - receipt", "enum": ["receipt", "shipment", "adjustment"], "type": "string"}
+  "StockOrderRef":
+    used_by: {"request": [], "response": ["stock_adjust", "stock_balances_list", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_partner_links", "stock_order_price_request", "stock_order_receive", "stock_order_revoke_partner_links", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_overdue_list", "stock_price_request_answer", "stock_price_request_answer_on_behalf", "stock_price_request_create", "stock_price_request_partner_links", "stock_price_request_preview", "stock_price_request_revoke_partner_links", "stock_price_requests_list", "stock_product_detail", "stock_receipts_list", "stock_reservation_release", "stock_reservations_list", "stock_reserve", "stock_ship", "stock_shipments_list", "stock_suppliers_list", "stock_tasks_list", "stock_trace_search"]}
+    meta: {"type": "object"}
+    properties:
+      "number": {"required": true, "type": "string"}
+      "status": {"description": "`draft`, `sent`, `confirmed`", "required": true, "type": "string"}
   "StockProduct":
     used_by: {"request": [], "response": ["stock_adjust", "stock_product_detail"]}
     meta: {"type": "object"}

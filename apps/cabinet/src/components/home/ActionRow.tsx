@@ -22,7 +22,7 @@ function Due({ date, now }: { date: string; now: number }) {
           : t('home.dueDays', { count: days });
   const tone = days != null && days < 0 ? 'text-destructive font-medium' : days != null && days <= 3 ? 'text-warning font-medium' : 'text-muted-foreground';
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-sm whitespace-nowrap', tone)}>
+    <span className={cn('inline-flex items-center gap-1.5 text-sm', tone)}>
       <Clock className="size-4 shrink-0" aria-hidden="true" />
       <span>
         {t('home.due', { date: formatDate(date) })}
@@ -61,7 +61,7 @@ export function ActionRow({ action, primary, now }: { action: HomeAction; primar
           {action.number ? <span className="ml-2 font-mono text-sm font-medium text-muted-foreground">{action.number}</span> : null}
         </p>
         {action.subject ? (
-          <p className="line-clamp-2 text-sm text-muted-foreground wrap-break-word sm:line-clamp-1">{action.subject}</p>
+          <p className="line-clamp-3 text-sm text-muted-foreground wrap-break-word sm:line-clamp-2">{action.subject}</p>
         ) : null}
         {facts.length > 0 ? <p className="text-sm text-muted-foreground">{facts.join(' · ')}</p> : null}
         {action.due_date ? <Due date={action.due_date} now={now} /> : null}
