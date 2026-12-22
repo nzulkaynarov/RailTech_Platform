@@ -159,6 +159,11 @@ class StockSupplierListSerializer(serializers.Serializer):
     results = StockSupplierSerializer(many=True)
 
 
+class StockOrderRefSerializer(serializers.Serializer):
+    number = serializers.CharField()
+    status = serializers.CharField(help_text="`draft`, `sent`, `confirmed`")
+
+
 class StockErrorSerializer(serializers.Serializer):
     detail = serializers.CharField(help_text="Код отказа (`UPPER_SNAKE`)")
     who_can = RefusalPersonSerializer(
@@ -169,6 +174,11 @@ class StockErrorSerializer(serializers.Serializer):
     fields = serializers.DictField(
         required=False,
         help_text="`VALIDATION_FAILED`: ошибки полей тела запроса — поле → список кодов или вложенные ошибки",
+    )
+    orders = StockOrderRefSerializer(
+        many=True,
+        required=False,
+        help_text="`NO_SHORTAGE`: живые заказы, по которым идёт товар этой заявки",
     )
     free = QuantityField(required=False, help_text="`NOT_ENOUGH_STOCK`: сколько можно взять")
     max = serializers.IntegerField(

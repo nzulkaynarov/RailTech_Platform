@@ -39,9 +39,24 @@ export function FormField({
 }
 
 /** Ошибка операции словами (`role="alert"`); текст готовит экран из кода и подкода ошибки. */
-export function ErrorNote({ message }: { message: string | null }) {
+export function ErrorNote({
+  message,
+  children,
+}: {
+  message: string | null;
+  /** Что сделать после отказа: кнопки внутри той же плашки, а не строкой под ней */
+  children?: ReactNode;
+}) {
   if (!message) return null;
-  return <Alert type="error" showIcon role="alert" message={message} />;
+  return (
+    <Alert
+      type="error"
+      showIcon
+      role="alert"
+      message={message}
+      description={children || undefined}
+    />
+  );
 }
 
 /** Таблица, прокручиваемая по горизонтали на узком экране: область доступна с клавиатуры (WCAG 2.1.1). */

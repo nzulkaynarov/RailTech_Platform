@@ -11,6 +11,7 @@ ERP.
 """
 
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, Path, Query, status
 
@@ -114,6 +115,18 @@ _CONFLICTS = {
 _FIELDS = {"PRICES_FORBIDDEN": "unit_price", "BAD_CURRENCY": "currency"}
 
 
+def _covering_orders(body: Any) -> list[dict[str, str]]:
+    """Живые заказы из отказа ERP (`orders`): только номер и статус."""
+    rows = body.get("orders") if isinstance(body, dict) else None
+    return [
+        {"number": row["number"], "status": row["status"]}
+        for row in (rows if isinstance(rows, list) else [])
+        if isinstance(row, dict)
+        and isinstance(row.get("number"), str)
+        and isinstance(row.get("status"), str)
+    ]
+
+
 def stock_error(response: Any) -> PlatformError:
     """Ответ ERP -> ошибка контракта: 400 — 422 с полями, 409 — `CONFLICT` с
     `details.reason`, 403 и 404 — с `details.reason` (код ERP в нижнем регистре)."""
@@ -150,7 +163,19 @@ def stock_error(response: Any) -> PlatformError:
         )
     if response.status_code == 409:
         message = _CONFLICTS.get(code, "Действие сейчас недоступно: обновите экран.")
-        return PlatformError("CONFLICT", message, status_code=409, source="erp", details=details)
+        covering = _covering_orders(body)
+        if covering:
+            details["orders"] = covering  # NO_SHORTAGE: где товар этой заявки
+        return PlatformError(
+            "CONFLICT",
+            message,
+            status_code=409,
+            source="erp",
+            details=details,
+            next={"action": "open", "target": f"/erp/stock/{quote(covering[0]['number'])}"}
+            if covering
+            else None,
+        )
     if response.status_code in (403, 404):
         error = erp_error(response)
         error.body.details = {**(error.body.details or {}), "reason": code.lower()}
