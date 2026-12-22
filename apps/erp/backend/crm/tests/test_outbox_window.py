@@ -298,3 +298,14 @@ def test_unsent_invoice_is_not_in_the_bot_summary_and_not_reminded(world, contac
     from portal.projections import client_invoices_visible
 
     assert not client_invoices_visible(invoice)
+
+
+def test_without_the_right_the_refusal_is_about_rights_not_about_the_window(pw):
+    """Право проверяется раньше токена окна: без права и без токена отказ — 403 по правам (с «кто может»), а не 409 окна."""
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    response = api(pw.outsider).post(SEND.format(id=contract.id), {}, format="json")
+    assert response.status_code == 403
+    assert response.json()["detail"] != "SEND_CONFIRMATION_REQUIRED"
+    contract.refresh_from_db()
+    assert contract.status.code == S.DRAFT

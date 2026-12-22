@@ -467,16 +467,21 @@ async def test_contract_action_calls_the_erp_operation_of_the_contract_from_the_
     assert len(erp.posts()) == 1
 
 
-async def test_contract_cannot_be_sent_without_the_window_token(
+async def test_contract_without_the_window_token_is_refused_by_erp_after_the_rights(
     web: Web, erp: ProjectsFake
 ) -> None:
-    """OUTBOX: «На согласование клиенту» без подписи окна — 422 в BFF, ERP не вызывается."""
+    """OUTBOX: без подписи окна BFF не отсекает сам, решает ERP: права раньше токена, затем 409."""
     await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        r"contracts/\d+/send-to-client/",
+        httpx.Response(409, json={"detail": "SEND_CONFIRMATION_REQUIRED"}),
+    )
     response = await web.send(
         "POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"}
     )
-    assert response.status_code == 422
-    assert not erp.posts()
+    assert response.status_code == 409
+    assert erp.posts()
 
 
 async def test_contract_send_window_is_what_erp_decides(

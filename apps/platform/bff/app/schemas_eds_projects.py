@@ -639,10 +639,7 @@ class ContractActionIn(BaseModel):
 
     @model_validator(mode="after")
     def _reason_for_reject(self) -> "ContractActionIn":
-        if (
-            self.action == "send_to_client" and not self.send_token
-        ):  # OUTBOX: клиенту — только из окна
-            raise ValueError("send_token")
+        # OUTBOX: токен окна проверяет ERP: сначала права (403 с «кто может»), затем окно (409)
         if self.action == "sign_ours":  # OBL-1: подписанта называет нажавший, ровно один
             if (self.signer_crm_user_id is None) == (self.signer_person_id is None):
                 raise ValueError("signer")
