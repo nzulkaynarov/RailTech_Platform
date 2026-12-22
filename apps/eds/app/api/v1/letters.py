@@ -16,7 +16,9 @@ from app.schemas.letters import (
     EmployeeList,
     ExtensionDecisionIn,
     ExtensionRequestIn,
+    InstructionCloseIn,
     InstructionCompleteIn,
+    InstructionReassignIn,
     InstructionReturnIn,
     Letter,
     LetterCloseIn,
@@ -305,6 +307,30 @@ async def return_instruction(
     """«Вернуть автору резолюции» — ответственный исполнитель, с причиной; письмо снова ждёт резолюции."""
     async with session.begin():
         letter = await instructions.return_to_author(
+            session, bus, actor_id=employee.crm_user_id, instruction_id=instruction_id, data=body
+        )
+        return await letters_read.present(session, letter, employee)
+
+
+@router.post("/instructions/{instruction_id}/reassign", response_model=Letter, operation_id="reassignInstruction")
+async def reassign_instruction(
+    instruction_id: uuid.UUID, body: InstructionReassignIn, employee: Anyone, session: Session, bus: Bus
+) -> Letter:
+    """«Перепоручить» поручение отключённого исполнителя (RESP-3b) — автор резолюции или держатель `letters.resolve`."""
+    async with session.begin():
+        letter = await instructions.reassign(
+            session, bus, actor_id=employee.crm_user_id, instruction_id=instruction_id, data=body
+        )
+        return await letters_read.present(session, letter, employee)
+
+
+@router.post("/instructions/{instruction_id}/close", response_model=Letter, operation_id="closeInstruction")
+async def close_instruction(
+    instruction_id: uuid.UUID, body: InstructionCloseIn, employee: Anyone, session: Session, bus: Bus
+) -> Letter:
+    """«Закрыть» поручение отключённого исполнителя с причиной (RESP-3b) — те же, кто вправе перепоручить."""
+    async with session.begin():
+        letter = await instructions.close_orphan(
             session, bus, actor_id=employee.crm_user_id, instruction_id=instruction_id, data=body
         )
         return await letters_read.present(session, letter, employee)

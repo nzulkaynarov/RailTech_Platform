@@ -1,7 +1,7 @@
 """RESP-CALC: зона расчёта достаётся тому, кто может в ней действовать; иначе зона свободна и её называет экран.
 
 Правило — `crm.services.zone_access` и `calc_tasks.apply_*`: ответственный получает зону, только если держит её право;
-назначенный, потерявший право, отключённый или администратор платформы — не исполнитель (зона свободна).
+назначенный, потерявший право, отключённый, суперпользователь без роли или служебная запись — не исполнитель (зона свободна).
 """
 
 from __future__ import annotations
@@ -65,15 +65,27 @@ def test_responsible_with_one_right_gets_only_that_zone(world):  # noqa: F811
     assert _rows(task) == [("goods", "buyer@demo.test")]
 
 
-def test_superuser_responsible_gets_no_zone_and_is_not_named_while_role_holders_exist(world):  # noqa: F811
-    admin = _staff(world["seller"], "admin@demo.test", MANAGER, 23)
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
-    _, task = _direct(world, admin, 23)
-    assert _rows(task) == []  # суперпользователь (им бывает служебная запись) зону не получает: нужна роль
-    # служебные учётные записи ERP — тоже администраторы: другим людям они не предлагаются
-    assert "admin@demo.test" not in {p["name"] for p in zone_access.who_can("quote.visa_goods")}
-    assert admin.pk not in {o["id"] for o in request_executor.executor_options(world["deal"].pk, world["supply"])}
+def test_a_superuser_with_a_role_is_a_holder_like_any_other_but_a_bare_one_and_a_service_account_are_not(
+    world,  # noqa: F811
+):
+    """RESP-3b (DECISIONS 2026-12-21): владелец-директор — суперпользователь с ролью из своих наборов; в «кто может» и среди
+    исполнителей он стоит, как любой держатель права. Суперпользователь без роли и служебная запись — нет."""
+    owner = _staff(world["seller"], "owner@demo.test", [*MANAGER, "quote.visa_goods"], 23)
+    owner.is_superuser = True
+    owner.save(update_fields=["is_superuser"])
+    bare = _staff(world["seller"], "bare@demo.test", [], 25)
+    bare.is_superuser = True
+    bare.save(update_fields=["is_superuser"])
+    service = _staff(world["seller"], "service@demo.test", [*MANAGER, "quote.visa_goods"], 26)
+    service.is_superuser = True
+    service.is_service = True
+    service.save(update_fields=["is_superuser", "is_service"])
+    named = {p["name"] for p in zone_access.who_can("quote.visa_goods")}
+    assert "Owner" in named and not named & {"Bare", "Service"}
+    options = {o["id"] for o in request_executor.executor_options(world["deal"].pk, world["supply"])}
+    assert owner.pk in options and not options & {bare.pk, service.pk}
+    _, task = _direct(world, owner, 23)
+    assert _rows(task) == [("goods", "owner@demo.test")]  # держатель зоны — исполнитель, как любой
 
 
 def test_free_zone_holders_are_notified_and_inactive_ones_are_not(world):  # noqa: F811
@@ -162,8 +174,8 @@ def test_refusal_names_who_can_without_contacts(world):  # noqa: F811
 def test_hand_over_candidates_follow_one_rule(world):  # noqa: F811
     colleague = _staff(world["seller"], "colleague@demo.test", MANAGER, 31)
     admin = _staff(world["seller"], "service@demo.test", MANAGER, 32)
-    admin.is_superuser = True
-    admin.save(update_fields=["is_superuser"])
+    admin.is_service = True
+    admin.save(update_fields=["is_service"])
     away = _staff(world["seller"], "away@demo.test", MANAGER, 33)
     away.is_active = False
     away.save(update_fields=["is_active"])

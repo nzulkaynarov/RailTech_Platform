@@ -65,6 +65,7 @@ import { templateCatalogHandlers } from "./templateCatalog";
 import { signingHandlers } from "./signing";
 import { edsImportsHandlers } from "./edsImports";
 import { erpImportReviewHandlers } from "./erpImportReview";
+import { unownedHandlers } from "./unowned";
 import { zonesHandlers } from "./zones";
 import { capabilitiesHandlers } from "./capabilities";
 import { edsSigningHandlers } from "./edsSigning";
@@ -301,6 +302,7 @@ export const handlers = [
   ...signingHandlers,
   ...edsImportsHandlers,
   ...erpImportReviewHandlers,
+  ...unownedHandlers, // RESP-3b: «без ответственного»
   ...zonesHandlers, // ЕВ-З: реестр зон ответственности
   ...capabilitiesHandlers, // ДОСТ-1: «Что может человек», только чтение
   ...edsSigningHandlers,

@@ -8,6 +8,7 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.clients.base import Backend
 from app.feeds.feed import SNAPSHOT_TTL_SECONDS, Feed, rows
 from app.feeds.models import QueueItemKind
 from app.feeds.rework import Returned, load_rework
@@ -121,6 +122,9 @@ class Snapshot:
     # ЕВ-З: действующих зон без действующего ответственного (CRM `responsibility-zones/summary`);
     # `None` — не читали, роли не положено или CRM не ответил (карточки нет: ноль был бы ложью).
     zones_without_responsible: int | None = None
+    # RESP-3b: объекты без ответственного, которые вправе передать этот сотрудник (CRM, ERP, EDS);
+    # `None` — не читали.
+    unowned: list[Any] | None = None
 
     @property
     def deal_index(self) -> dict[int, dict[str, Any]]:
@@ -401,6 +405,21 @@ async def load_snapshot(
             if isinstance(count, int) and not isinstance(count, bool):
                 snap.zones_without_responsible = count
 
+    async def load_unowned() -> None:
+        if not zones:
+            return
+        from app.unowned import collect_with
+
+        async def read(backend: Backend, path: str) -> tuple[Any | None, bool]:
+            payload = await feed.get(backend, path, ttl=SNAPSHOT_TTL_SECONDS, remember_refusal=True)
+            return payload, False
+
+        try:
+            found = await collect_with(read)
+        except Exception:  # noqa: BLE001 - сигнал, а не работа: сбой не роняет Главную
+            return
+        snap.unowned = list(found.items)
+
     async def load_mail() -> None:
         if tickets and (wants_mail(view) or wants_mail_mine(view)):
             payload = await feed.get("crm", MAIL_PATH, MAIL_PARAMS, ttl=SNAPSHOT_TTL_SECONDS)
@@ -474,5 +493,6 @@ async def load_snapshot(
         load_letter_tasks(),
         load_signing(),
         load_zones(),
+        load_unowned(),
     )
     return snap

@@ -56,13 +56,13 @@ def _kind_transferable(template: str | None, permission: str | None) -> bool:
 
 
 async def covered_employees(session: AsyncSession, employee: Employee, today: date | None = None) -> list[Employee]:
-    """Активные сотрудники, которых `employee` сегодня замещает (период включительно, дата компании)."""
+    """Сотрудники, которых `employee` сегодня замещает (период включительно, дата компании). Замещаемый может быть
+    отключён (RESP-3b): заместитель продолжает вести его дела, пока период не кончился (одно правило везде)."""
     day = today or deputy_today()
     rows = await session.execute(
         select(Employee)
         .where(
             Employee.deputy_crm_user_id == employee.crm_user_id,
-            Employee.is_active.is_(True),
             Employee.deputy_from <= day,
             Employee.deputy_to >= day,
         )
@@ -96,8 +96,9 @@ async def acting_on_behalf(
     for replaced in covered if covered is not None else await covered_employees(session, employee, today):
         if owner is not None and owner == replaced.crm_user_id:
             return Acting(True, replaced)
-        if (
+        if (  # шаг «любой с правом»: права у отключённого нет — заместитель по праву за него не решает
             permission is not None
+            and replaced.is_active
             and permission in DEPUTY_PERMISSIONS
             and permission in known_permissions(replaced.permissions_eds)
         ):
@@ -152,13 +153,13 @@ def _deputy_step(employee: Employee) -> ColumnElement[bool]:
     return exists(
         select(1).where(
             replaced.deputy_crm_user_id == employee.crm_user_id,
-            replaced.is_active.is_(True),
             replaced.deputy_from <= today,
             replaced.deputy_to >= today,
             ApprovalStep.approval_id.in_(transferable_route),
             or_(
                 ApprovalStep.assignee_crm_user_id == replaced.crm_user_id,
                 and_(
+                    replaced.is_active.is_(True),
                     ApprovalStep.assignee_permission.in_(DEPUTY_PERMISSIONS),
                     ApprovalStep.assignee_permission == any_(replaced.permissions_eds),
                 ),

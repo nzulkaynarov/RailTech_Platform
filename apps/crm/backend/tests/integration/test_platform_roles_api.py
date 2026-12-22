@@ -56,7 +56,7 @@ class FakeErp:
         self.payloads.append(payload)
         return 1
 
-    async def revoke_sessions(self, crm_user_id: int) -> bool:
+    async def revoke_sessions(self, crm_user_id: int, transfer_to: int | None = None) -> bool:
         return True
 
 

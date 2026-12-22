@@ -340,8 +340,16 @@ class UserService:
                 if "admin" not in roles:
                     user.ui_mode = "manager"
             stops_work = roles_changed and loses_work_role(before.roles, roles)
-            if patch.is_active is False or stops_work:
-                await hand_over_work(session, actor, user_id, patch.transfer_to_user_id)
+            receiver: int | None = None
+            # передача — только при переходе «действующий → отключён»: повтор ничего не пишет
+            if (patch.is_active is False and was_active) or stops_work:
+                receiver = await hand_over_work(
+                    session,
+                    actor,
+                    user_id,
+                    patch.transfer_to_user_id,
+                    refuse_unfit_receiver=patch.is_active is not False,
+                )
             if patch.is_active is False:
                 await revoke_tokens(session, user_id)
                 await burn_link_tokens(session, user_id)
@@ -372,16 +380,18 @@ class UserService:
             )
             erp_after = access_state_of(after)
             await _audit_access(session, actor, user_id, erp_before, erp_after)
-            await _publish_change(session, actor, user, before, after, changed)
+            await _publish_change(session, actor, user, before, after, changed, receiver)
             action = sync_action(erp_before, erp_after)
-        await self._sync_erp(action, user_id)
+        await self._sync_erp(action, user_id, receiver)
         if released_tg is not None and self._on_telegram_released is not None:
             await self._on_telegram_released(user_id, released_tg)
         # Status comes from the fact and the real queue, not from the pre-commit snapshot.
         return await self.get(user_id)
 
-    async def _sync_erp(self, action: SyncAction | None, user_id: int) -> None:
-        await enqueue_sync(self._sessions, self._erp_sync, action, user_id)
+    async def _sync_erp(
+        self, action: SyncAction | None, user_id: int, transfer_to: int | None = None
+    ) -> None:
+        await enqueue_sync(self._sessions, self._erp_sync, action, user_id, transfer_to)
 
     async def erp_resync(self, actor: Actor, user_id: int) -> UserView:
         """Повторить синхронизацию с ERP (СЦ-8): выдача активному с доступом, иначе отзыв сессий.
@@ -746,13 +756,15 @@ async def _publish_change(
     before: UserView,
     after: UserView,
     changed: Sequence[str],
+    transfer_to: int | None = None,
 ) -> None:
-    """Изменение сотрудника на шину: отключение — `deactivated`, прочее — снимок `updated`.
+    """Изменение сотрудника на шину: отключение — `deactivated` (с принявшим его объекты, RESP-3b),
+    прочее — снимок `updated`.
 
     `changed_fields` — все изменившиеся поля снимка (роли, системы, роли ERP, права EDS, ...):
     EDS проверяет право по проекции на момент запроса (sso-token.md)."""
     if before.is_active and not after.is_active:
-        await bus_events.user_deactivated(session, user.id, actor)
+        await bus_events.user_deactivated(session, user.id, actor, transfer_to_user_id=transfer_to)
     elif changed or audit_of(before) != audit_of(after):
         await bus_events.user_updated(session, user, actor, changed)
 

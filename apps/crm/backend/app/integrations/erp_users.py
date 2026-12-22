@@ -73,8 +73,10 @@ class ErpUsersClient(Protocol):
         """Создать или обновить сотрудника в ERP; возвращает `erp_user_id`."""
         ...
 
-    async def revoke_sessions(self, crm_user_id: int) -> bool:
-        """Отозвать все сессии; `False` — в ERP такого сотрудника нет (отзывать нечего)."""
+    async def revoke_sessions(self, crm_user_id: int, transfer_to: int | None = None) -> bool:
+        """Отозвать все сессии; `False` — в ERP такого сотрудника нет (отзывать нечего).
+
+        `transfer_to` — сотрудник CRM, принимающий заявки и зоны отключаемого (RESP-3b)."""
         ...
 
 
@@ -103,8 +105,11 @@ class HttpxErpUsersClient(ErpIntegrationHttp):
                 f"bad json from erp: {type(exc).__name__}", reason=Reason.ERP_BAD_RESPONSE
             ) from exc
 
-    async def revoke_sessions(self, crm_user_id: int) -> bool:
-        response = await self._send("DELETE", f"/users/{int(crm_user_id)}/sessions")
+    async def revoke_sessions(self, crm_user_id: int, transfer_to: int | None = None) -> bool:
+        path = f"/users/{int(crm_user_id)}/sessions"
+        if transfer_to is not None:
+            path += f"?transfer_to={int(transfer_to)}"
+        response = await self._send("DELETE", path)
         if response.status_code == 404:
             return False
         if response.status_code != 204:
