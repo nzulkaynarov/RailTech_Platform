@@ -237,15 +237,15 @@ def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozense
     """Строки заказа: карточка каталога обязательна (на склад заводится только каталожный товар), проект и строка
     расчёта — согласованы между собой. Карточка в архиве в новую ручную строку не берётся; уже стоящая в заказе (`keep`)
     и взятая из строки КП с той же карточкой проходят.
+
+    Область каталога (`catalog.own_only`) ограничивает только выбор руками: карточка, уже стоящая в заказе, и карточка
+    строки расчёта, которую берёт «Заказ на дефицит» (`_shortage_lines`), проходят — их выбрал не этот человек.
     """
     if len(lines) > MAX_LINES:
         raise StockError("TOO_MANY_LINES", 400)
-    products = {
-        p.pk: p
-        for p in scope_products(Product.objects.select_related("uom", "domain_type", "status"), user).filter(
-            pk__in=[row.product_id for row in lines if row.product_id]
-        )
-    }
+    wanted = [row.product_id for row in lines if row.product_id]
+    products = {p.pk: p for p in Product.objects.select_related("uom", "domain_type", "status").filter(pk__in=wanted)}
+    visible = set(scope_products(Product.objects.filter(pk__in=wanted), user).values_list("pk", flat=True))
     from sales.models import QuoteItem
 
     items = {
@@ -254,12 +254,23 @@ def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozense
             pk__in=[row.quote_item_id for row in lines if row.quote_item_id]
         )
     }
+    # Строки расчёта, ради которых область не действует: считаем, только когда есть карточка вне её.
+    outside = [
+        items[row.quote_item_id]
+        for row in lines
+        if row.quote_item_id in items and row.product_id not in visible and row.product_id not in keep
+    ]
+    orderable = _orderable_item_ids({item.quote.deal_id for item in outside})
     rows = []
     for line in lines:
         if not line.product_id:
             raise StockError("PRODUCT_REQUIRED", 400)
         product = products.get(line.product_id)
-        if product is None:
+        if product is None or not (
+            product.pk in visible
+            or product.pk in keep
+            or (line.quote_item_id in orderable and items[line.quote_item_id].product_id == product.pk)
+        ):
             raise StockError("PRODUCT_NOT_FOUND", 400)
         # Архивная карточка — только для новой ручной строки; строка, взятая из документа (строка КП с той же карточкой),
         # и уже стоящая в заказе проходят: иначе «Заказ по дефициту» проекта упирается в архив.
@@ -313,6 +324,37 @@ def _resolve_lines(lines: list[LineInput], user=None, keep: frozenset = frozense
             }
         )
     return rows
+
+
+def _shortage_quote(deal):
+    """КП, на дефицит которого заказывают: расчётное, иначе последняя версия."""
+    from crm.services.calculation import calc_quote
+
+    return calc_quote(deal) or deal.quotes.order_by("-version").first()
+
+
+def _shortage_lines(quote) -> list:
+    """Строки-товары КП, которые может взять «Заказ на дефицит»: оплачиваемые, с карточкой, зона «товары»."""
+    from crm.services.calculation import zone_of
+
+    return [
+        item
+        for item in quote.items.billable().select_related("product__domain_type", "product__uom", "calc")
+        if item.product_id and zone_of(item) == "goods"
+    ]
+
+
+def _orderable_item_ids(deal_ids: set) -> set[int]:
+    """Строки расчёта, заказ по которым доступен держателю `supply.manage` и без выбора карточки: те же, что берёт
+    «Заказ на дефицит» этой заявки, пока она не закрыта для склада. Старая версия КП, услуга и закрытая заявка — нет."""
+    from sales.models import Deal
+
+    result: set[int] = set()
+    for deal in Deal.objects.select_related("stage").filter(pk__in=deal_ids):
+        quote = None if stock.deal_closed_for_stock(deal) else _shortage_quote(deal)
+        if quote is not None:
+            result.update(item.pk for item in _shortage_lines(quote))
+    return result
 
 
 def _source_offer(supplier_id: int, product_id: int, quote_item) -> Optional[Any]:
@@ -490,21 +532,15 @@ def create_from_deal(user, deal_id: int, supplier_id: int) -> SupplierOrder:
     """
     from sales.models import Deal
 
-    from crm.services.calculation import calc_quote, zone_of
-
     require_supply(user)
     deal = Deal.objects.filter(pk=deal_id).first()
     if deal is None:
         raise StockError("DEAL_NOT_FOUND", 404)
     supplier = get_supplier(supplier_id)
-    quote = calc_quote(deal) or deal.quotes.order_by("-version").first()
+    quote = _shortage_quote(deal)
     if quote is None:
         raise StockError("NO_SHORTAGE", 409)
-    items = [
-        item
-        for item in quote.items.billable().select_related("product__domain_type", "product__uom", "calc")
-        if item.product_id and zone_of(item) == "goods"
-    ]
+    items = _shortage_lines(quote)
     missing = shortage.shortage_by_item(items)
     lines = [
         LineInput(quantity=missing[item.pk], product_id=item.product_id, deal_id=deal.pk, quote_item_id=item.pk)
@@ -512,13 +548,28 @@ def create_from_deal(user, deal_id: int, supplier_id: int) -> SupplierOrder:
         if item.pk in missing
     ]
     if not lines:
-        raise StockError("NO_SHORTAGE", 409)
+        covering = _covering_orders(items)
+        raise StockError("NO_SHORTAGE", 409, **({"orders": covering} if covering else {}))
     order = create_order(
         user, OrderInput(supplier_id=supplier.pk, lines=lines, note=f"Дефицит проекта {deal.number}".strip())
     )
     # СЦ-10: цену ставит система из цены партнёра, а не сотрудник — поэтому после create_order (без проверки права цен).
     _price_from_offers(order)
     return order
+
+
+def _covering_orders(items: list) -> list[dict]:
+    """Живые заказы, по которым ещё идёт товар этих строк расчёта (та же выборка, что `shortage.ordered_by_item`): отказ
+    «Дефицита нет» называет их. Заказы — из того же набора, что в списке заказов (без тестовых компаний)."""
+    ids = SupplierOrderLine.objects.filter(
+        quote_item_id__in=[item.pk for item in items],
+        order__status__in=shortage.LIVE_STATUSES,
+        received_quantity__lt=F("quantity"),
+    ).values("order_id")
+    return [
+        {"number": order.number, "status": order.status}
+        for order in _list_queryset(working=True).filter(pk__in=ids).order_by("pk")
+    ]
 
 
 def _relink_offers(order: SupplierOrder) -> None:
