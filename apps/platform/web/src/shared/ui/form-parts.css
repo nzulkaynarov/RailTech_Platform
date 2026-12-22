@@ -109,6 +109,24 @@
   .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn + .ant-btn) {
     --pf-dialog-extra: calc(2 * (var(--ant-control-height) + var(--ant-margin-xs)));
   }
+  /* Заголовок страницы (`pf-head`, ui.css) на телефоне: действия одним столбцом, метки — по своей ширине */
+  .pf-head-actions,
+  .pf-head-actions > div:not(.pf-head-note),
+  .pf-head-actions .pf-fp-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .pf-head-actions .ant-tag {
+    align-self: flex-start;
+  }
+  .pf-head-actions .pf-head-note {
+    order: 0;
+    flex-basis: auto;
+  }
+  .pf-head-note > .ant-btn {
+    flex: 1 1 100%;
+  }
 }
 /* Колонка формы: сам блок — во всю ширину, поля внутри не растягиваются (стандарт интерфейса §4, §8) */
 .pf-fp-column > * {
