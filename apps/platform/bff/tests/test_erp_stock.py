@@ -1106,6 +1106,19 @@ async def test_order_from_request_resolves_the_number(
     )
     assert again.status_code == 409
     assert again.json()["details"]["reason"] == "no_shortage"
+    assert "orders" not in again.json()["details"]
+    assert again.json().get("next") is None
+
+    covering = [{"number": "PO-2026-001", "status": "draft"}]
+    erp.post(f"{STOCK}/orders/from-deal/").mock(
+        return_value=httpx.Response(409, json={"detail": "NO_SHORTAGE", "orders": covering})
+    )
+    named = await call(
+        web, "POST", "/erp/stock/orders/from-request", {"request": NUMBER, "supplier_id": "5"}
+    )
+    check(named, "/erp/stock/orders/from-request", "post")
+    assert named.json()["details"]["orders"] == covering
+    assert named.json()["next"] == {"action": "open", "target": "/erp/stock/PO-2026-001"}
 
 
 async def test_transitions_are_posted_to_erp_by_order_id(

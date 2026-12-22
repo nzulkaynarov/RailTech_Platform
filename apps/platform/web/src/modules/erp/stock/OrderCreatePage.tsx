@@ -1,8 +1,10 @@
-import { App, Button, Card, Form, Input, InputNumber, Radio, Select } from "antd";
+import { App, Button, Card, Flex, Form, Input, InputNumber, Radio, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { ApiError } from "../../../shared/api/errors";
+import { useViewport } from "../../../app/shell/useViewport";
 import {
   useCreateSupplierOrder,
   useCreateSupplierOrderFromRequest,
@@ -85,6 +87,16 @@ const ORDERS_PATH = "/erp/stock?view=orders";
 
 type SectionKey = "supplier" | "lines";
 
+interface CoveringOrder {
+  number: string;
+}
+
+/** `details.orders` отказа `no_shortage`; у остальных отказов их нет */
+function coveringOrders(error: unknown): CoveringOrder[] {
+  const orders = error instanceof ApiError ? error.details["orders"] : undefined;
+  return Array.isArray(orders) ? (orders as CoveringOrder[]) : [];
+}
+
 /**
  * Новый заказ поставщику (черновик): вручную по строкам каталога или на дефицит заявки/проекта. Страница с секциями
  * (platform-frontend.md §4.1a): «Партнёр и способ», «Строки» (только для ручного заказа). Черновик наружу не уходит —
@@ -120,8 +132,17 @@ export function OrderCreatePage() {
   };
   // Отказ сервера остаётся на экране словами, пока человек не нажмёт «Создать» снова или не сменит партнёра (СНАБ-1)
   const [refusal, setRefusal] = useState<string | null>(null);
+  // «Дефицита нет»: заказы, по которым уже идёт товар этой заявки, — со ссылкой на каждый
+  const [covering, setCovering] = useState<CoveringOrder[]>([]);
+  // Несколько заказов: на телефоне — столбиком в одну ширину, шире — в ряд по тексту с переносом
+  const { mobile } = useViewport();
+  const clearRefusal = () => {
+    setRefusal(null);
+    setCovering([]);
+  };
   const onError = (error: unknown) => {
     setRefusal(errorText(error));
+    setCovering(coveringOrders(error));
   };
   const create = useCreateSupplierOrder({
     mutation: {
@@ -175,10 +196,10 @@ export function OrderCreatePage() {
             }}
             onValuesChange={(changed: Partial<Values>) => {
               if ("supplier" in changed || "mode" in changed || "request" in changed)
-                setRefusal(null);
+                clearRefusal();
             }}
             onFinish={(values) => {
-              setRefusal(null);
+              clearRefusal();
               void (async () => {
                 // роль поставщика — в момент сохранения: закрытая форма не оставляет роль без заказа
                 const refused = await applyRole(values.supplier);
@@ -218,7 +239,17 @@ export function OrderCreatePage() {
           >
             {refusal ? (
               <div className="pf-stock-refusal">
-                <ErrorNote message={refusal} />
+                <ErrorNote message={refusal}>
+                  {covering.length > 0 ? (
+                    <Flex vertical={mobile} wrap="wrap" gap="small">
+                      {covering.map(({ number }) => (
+                        <LinkButton key={number} size="small" to={orderPath(number)}>
+                          {t("create.openOrder", { number })}
+                        </LinkButton>
+                      ))}
+                    </Flex>
+                  ) : null}
+                </ErrorNote>
               </div>
             ) : null}
             <StepSections

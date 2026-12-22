@@ -1350,8 +1350,14 @@ export const erpStockHandlers = [
     const lines = shortageLines(state, body.request);
     if (lines === null)
       return missing("calc_task_not_found", "Заявки нет среди заявок с заданием расчёта.");
-    if (lines.length === 0)
-      return conflict("no_shortage", "Дефицита нет: всё удержано резервом или уже заказано.");
+    if (lines.length === 0) {
+      const orders = coveringOrders(state, body.request);
+      return conflict(
+        "no_shortage",
+        "Дефицита нет: всё удержано резервом или уже заказано.",
+        orders.length > 0 ? { orders } : {},
+      );
+    }
     const order = createOrder(
       state,
       held.user,
@@ -2136,6 +2142,17 @@ function shortageLines(state: MockStock, number: string): NewLine[] | null {
     });
   }
   return lines;
+}
+
+/** Живые заказы, по которым идёт товар строк этой заявки (ответ ERP на «Дефицита нет») */
+function coveringOrders(state: MockStock, number: string) {
+  const ids = new Set(calcLineIds(number));
+  return state.orders
+    .filter((o) => o.status === "draft" || o.status === "sent" || o.status === "confirmed")
+    .filter((o) =>
+      o.lines.some((l) => l.lineId !== null && ids.has(l.lineId) && l.quantity > l.received),
+    )
+    .map((o) => ({ number: o.number, status: o.status }));
 }
 
 function calcSheetResponse(number: string, user: Me) {

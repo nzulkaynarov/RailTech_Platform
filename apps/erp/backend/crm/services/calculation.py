@@ -1363,18 +1363,18 @@ def _unit(code: str) -> tuple[str, str]:
 def _product(product_id: Optional[int], user=None, current_id: Optional[int] = None, allow_archived: bool = False):
     """Карточка для строки расчёта; вне области сотрудника («свои карточки и назначенные поставщики») — как несуществующая.
 
-    Карточка в архиве к новой строке не прикрепляется (`PRODUCT_ARCHIVED`); та, что уже стоит в строке (`current_id`), проходит.
+    Карточка в архиве к новой строке не прикрепляется (`PRODUCT_ARCHIVED`); та, что уже стоит в строке (`current_id`),
+    проходит — и вне области тоже.
     """
     from catalog.models import Product
     from catalog.scope import scope_products
 
     if not product_id:
         return None
-    product = (
-        scope_products(Product.objects.select_related("domain_type", "uom", "status"), user)
-        .filter(pk=product_id)
-        .first()
-    )
+    cards = Product.objects.select_related("domain_type", "uom", "status")
+    if product_id != current_id:
+        cards = scope_products(cards, user)
+    product = cards.filter(pk=product_id).first()
     if product is None:
         raise CalcError("PRODUCT_NOT_FOUND", 400)
     if product.status.code == "ARCHIVED" and product.pk != current_id and not allow_archived:
