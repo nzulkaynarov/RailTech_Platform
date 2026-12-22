@@ -195,6 +195,10 @@ async def test_a_personal_visa_goes_only_to_someone_who_may_approve_and_is_not_t
     )
     assert ok.status_code == 204, ok.text
     assert await _step_owner(container, approval_id) == 20
+    from tests.domain import outbox
+
+    sent = [e["data"] for e in await outbox(container, "document.notice_requested")]
+    assert [n for n in sent if n["recipients"] == [20] and n["notice_key"].startswith("handover-step:")]
     assert (await client.get("/api/v1/orphans", headers=manager.headers)).json()["steps"] == []
     assert approver.id == 20
 
@@ -210,6 +214,12 @@ async def test_a_visa_is_handed_to_a_receiver_with_the_right_and_the_journal_nam
     approval_id = str((await submit(client, manager, doc["id"])).json()["approval_id"])
     await deactivate(client, container, 3, to=21)
     assert await _step_owner(container, approval_id) == 21
+    # получил только визу — всё равно получает уведомление (одно на передачу)
+    from tests.domain import outbox
+
+    notices = [e["data"] for e in await outbox(container, "document.notice_requested")]
+    mine = [n for n in notices if n["recipients"] == [21] and n["notice_key"].startswith("handover:3:21:")]
+    assert len(mine) == 1
     async with container.session_factory() as session:
         comment = (
             await session.execute(

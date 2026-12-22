@@ -15,7 +15,7 @@ from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Instruct
 from app.schemas.common import PersonRef
 from app.schemas.letters import OrphanItem, OrphanList, OrphanStepItem
 from app.security.permissions import EdsPermission as P
-from app.services import document_notices, instructions, journal
+from app.services import document_notices, instructions, journal, user_handover
 from app.services.people import holds_permission
 
 LIMIT = 200
@@ -159,5 +159,5 @@ async def reassign_step(
         title="Вам передали шаг согласования",
         subtitle=route.title,
         actor_id=actor_id,
-        approval={"eds_approval_id": str(route.id), "template": route.template, "number": route.title[:64]},
+        **await user_handover.notice_object(session, route),
     )

@@ -17,6 +17,7 @@ CRM называет принявшего в `identity.user.deactivated` (`trans
 
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy import select, update
@@ -52,6 +53,15 @@ async def receiver_can_act(session: AsyncSession, crm_user_id: int | None) -> bo
 async def _name(session: AsyncSession, crm_user_id: int) -> str:
     row = await session.get(Employee, crm_user_id)
     return (row.full_name if row is not None else "") or f"#{crm_user_id}"
+
+
+async def notice_object(session: AsyncSession, route: ApprovalRoute) -> dict[str, Any]:
+    """Объект уведомления о шаге: документ EDS (служебка, заявление, отчёт) или маршрут КП/подписи."""
+    if route.document_id is not None:
+        document = await session.get(Document, route.document_id)
+        if document is not None:
+            return {"document": document}
+    return {"approval": {"eds_approval_id": str(route.id), "template": route.template, "number": route.title[:64]}}
 
 
 async def hand_over(
@@ -199,10 +209,6 @@ async def hand_over(
                 title="Вам передали шаги согласования отключённого сотрудника",
                 subtitle=f"Шагов: {steps_moved}",
                 actor_id=None,
-                approval={
-                    "eds_approval_id": str(first_route.id),
-                    "template": first_route.template,
-                    "number": first_route.title[:64],
-                },
+                **await notice_object(session, first_route),
             )
     return Handed(len(letters), moved, steps_moved)
