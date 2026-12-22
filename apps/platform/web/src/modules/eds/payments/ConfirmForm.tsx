@@ -7,7 +7,7 @@ import type { PaymentCard, PaymentConfirmIn } from "../../../shared/api/generate
 import { confirmPayment } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { companyDate } from "../inbox/api";
 import { type InvoiceReason, invoiceReason, isStale, useRefreshPayments } from "./api";
 import { amountForField, newKey, normalizeAmount, toCents } from "./model";
@@ -160,7 +160,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
 
   return (
     <form
-      className={`pf-dec pf-dec--${variant}`}
+      className={`pf-dec pf-dec--${variant} pf-fp-column`}
       aria-label={t("confirm.name")}
       noValidate
       onSubmit={(event) => {
@@ -268,19 +268,17 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
       <ErrorNote message={failureText} />
 
       <div className="pf-dec-actions">
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={confirm.isPending}
-          disabled={blocked || confirm.isPending}
-          aria-describedby={invalid ? id("invalid") : unanswered ? id("choose") : undefined}
-        >
-          {partial ? t("confirm.submitPartial") : t("confirm.submit")}
-        </Button>
-        <div className="pf-dec-secondary">
+        <ActionRow>
           <Button
-            block
+            type="primary"
+            htmlType="submit"
+            loading={confirm.isPending}
+            disabled={blocked || confirm.isPending}
+            aria-describedby={invalid ? id("invalid") : unanswered ? id("choose") : undefined}
+          >
+            {partial ? t("confirm.submitPartial") : t("confirm.submit")}
+          </Button>
+          <Button
             disabled={confirm.isPending}
             onClick={() => {
               setAmount("");
@@ -291,7 +289,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
           >
             {t("confirm.partial")}
           </Button>
-        </div>
+        </ActionRow>
         {invalid ? (
           <p className="pf-hint" id={id("invalid")}>
             {t(`confirm.${invalid}`)}

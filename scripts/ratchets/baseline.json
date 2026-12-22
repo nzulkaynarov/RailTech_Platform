@@ -35,7 +35,7 @@
       "value": 765
     },
     "css-lines-outside-shared": {
-      "value": 8671
+      "value": 8662
     },
     "dm-contract-enums-not-lower-case": {
       "value": 38
@@ -421,7 +421,7 @@
       "value": 51
     },
     "px-literals": {
-      "value": 2612
+      "value": 2610
     },
     "refusal-codes-without-text": {
       "value": 186,

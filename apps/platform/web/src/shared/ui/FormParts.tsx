@@ -1,5 +1,5 @@
 import { Alert, Button, Skeleton } from "antd";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { ApiError } from "../api/errors";
 import { useShownKey } from "../lib/useShownKey";
@@ -64,6 +64,74 @@ export function ScrollRegion({ label, children }: { label: string; children: Rea
   return (
     <div className="pf-fp-scroll" role="region" tabIndex={0} aria-label={label}>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Действия блока (стандарт интерфейса §4): главная кнопка первой, затем вторичные; ширина по тексту, высота одна, зазор
+ * 8 px, перенос на новую строку; на телефоне — столбиком во всю ширину. Кнопки `block` и свои зазоры не нужны.
+ */
+export function ActionRow({
+  long = false,
+  children,
+}: {
+  /** Длинные подписи: в узком блоке (боковое окно) кнопки стоят столбиком и одной ширины, а не переносятся вразнобой */
+  long?: boolean;
+  children: ReactNode;
+}) {
+  const row = <div className="pf-fp-row pf-fp-actions">{children}</div>;
+  return long ? <div className="pf-fp-actions-long">{row}</div> : row;
+}
+
+export interface ToggleItem {
+  key: string;
+  label: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  content: ReactNode;
+}
+
+/**
+ * Несколько раскрывающихся действий в одном ряду кнопок; открыта одна форма, она стоит под рядом. Раз открытая форма
+ * только прячется: введённое переживает переключение. Для другой записи задайте ряду другой `key`.
+ */
+export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
+  const id = useId();
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  if (items.length === 0) return null;
+  const toggle = (item: ToggleItem) => {
+    const others = items.filter((other) => other.key !== item.key && other.open);
+    setOpened((seen) => new Set([...seen, item.key, ...others.map((other) => other.key)]));
+    if (!item.open) {
+      for (const other of others) other.onToggle(false);
+    }
+    item.onToggle(!item.open);
+  };
+  return (
+    <div className="pf-fp-form">
+      <ActionRow long>
+        {items.map((item) => (
+          <Button
+            key={item.key}
+            className={item.open ? "pf-fp-toggle-open" : ""}
+            aria-expanded={item.open}
+            aria-controls={item.open ? `${id}-${item.key}` : undefined}
+            onClick={() => {
+              toggle(item);
+            }}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </ActionRow>
+      {items.map((item) =>
+        item.open || opened.has(item.key) ? (
+          <div key={item.key} id={`${id}-${item.key}`} hidden={!item.open}>
+            {item.content}
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }

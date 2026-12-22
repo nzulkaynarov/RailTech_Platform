@@ -14,7 +14,7 @@ import {
   issuePayment,
 } from "../../../shared/api/generated/platform-bff";
 import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
-import { ErrorNote } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote } from "../../../shared/ui/FormParts";
 import { errorReason, useRefreshPayments } from "./api";
 import { BankDetailsNotice } from "./BankDetailsNotice";
 import { MissingRequisites } from "./MissingRequisites";
@@ -168,7 +168,7 @@ export function IssueForm({
   if (card.status !== "draft") return window;
   return (
     <form
-      className={`pf-dec pf-dec--${variant}`}
+      className={`pf-dec pf-dec--${variant} pf-fp-column`}
       aria-label={t("issue.name")}
       noValidate
       onSubmit={(event) => {
@@ -193,9 +193,11 @@ export function IssueForm({
         />
       )}
       <div className="pf-dec-actions">
-        <Button type="primary" htmlType="submit" block loading={issue.isPending} disabled={noBank}>
-          {t("issue.submit")}
-        </Button>
+        <ActionRow>
+          <Button type="primary" htmlType="submit" loading={issue.isPending} disabled={noBank}>
+            {t("issue.submit")}
+          </Button>
+        </ActionRow>
       </div>
       {window}
     </form>

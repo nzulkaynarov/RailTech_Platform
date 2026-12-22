@@ -191,12 +191,26 @@ table.pf-fixed-table > * > tr > :is(th, td):last-child {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+  /* Как у последней ячейки таблицы: числа итогов стоят в одну линию с числами столбца */
+  padding-inline-end: var(--ant-padding);
+}
+/* На телефоне вместо таблицы — список без боковых отступов */
+.pf-fp-rows + .pf-table-totals {
+  padding-inline-end: 0;
 }
 .pf-table-totals .pf-dl-wrap {
   width: max-content;
   max-width: 100%;
 }
-.pf-table-totals dd {
+/* Пары «подпись — число» в одну строку и на телефоне: итоги таблицы и строка списка вместо таблицы */
+.pf-table-totals .pf-dl,
+.pf-dl.pf-dl-pairs {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ant-margin-xs) var(--ant-margin);
+}
+.pf-table-totals dd,
+.pf-dl.pf-dl-pairs dd {
+  margin: 0;
   text-align: right;
 }
 

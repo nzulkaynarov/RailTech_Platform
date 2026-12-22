@@ -27,6 +27,143 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Ряд действий (`ActionRow`): на телефоне кнопки столбиком и все одной ширины */
+.pf-fp-actions {
+  align-items: center;
+}
+/* Подпись длиннее блока переносится внутри кнопки, а не выходит за рамку */
+.pf-fp-actions > .ant-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--ant-control-height);
+  padding-block: var(--ant-padding-xxs);
+  white-space: normal;
+}
+/* Кнопка открытой формы отличается видом, а не только `aria-expanded` */
+.pf-fp-actions > .ant-btn.pf-fp-toggle-open {
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-primary);
+  /* Заливка тенью, а не фоном: наведение antd фон перекрывает, тень — нет; так открытая отличается и от наведённой */
+  box-shadow: inset 0 0 0 100vmax var(--ant-color-fill-secondary);
+}
+/* Ряд внутри строки документа: маленькие кнопки остаются 24 px */
+.pf-fp-actions > .ant-btn-sm {
+  min-height: var(--ant-control-height-sm);
+  padding-block: 0;
+}
+/* Причина неактивной кнопки (`DisabledReason`) — своей строкой под рядом */
+.pf-fp-actions > .pf-disabled-reason {
+  width: 100%;
+  margin: 0;
+}
+.pf-fp-actions-long {
+  container-type: inline-size;
+}
+@container (max-width: 520px) {
+  .pf-fp-actions-long > .pf-fp-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: max-content;
+    max-width: 100%;
+  }
+}
+/*
+ * Подвал любого окна (стандарт интерфейса §4): 8 px между кнопками и при переносе, одна высота; на телефоне кнопки
+ * столбиком и одной ширины. Без этого длинная главная кнопка уходила под «Отмена» без зазора (UI-LAYOUT-1).
+ */
+.ant-modal-confirm .ant-modal-confirm-btns,
+.ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ant-margin-xs);
+}
+.ant-modal-confirm .ant-modal-confirm-btns > .ant-btn + .ant-btn,
+.ant-modal-root .ant-modal-footer > .ant-btn + .ant-btn {
+  margin-inline-start: 0;
+}
+@media (max-width: 767px) {
+  .pf-fp-actions,
+  .pf-fp-actions-long > .pf-fp-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+  }
+  .ant-modal-confirm .ant-modal-confirm-btns,
+  .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ant-modal-confirm .ant-modal-confirm-btns > .ant-btn,
+  .ant-modal-root .ant-modal-footer > .ant-btn {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--ant-control-height);
+    padding-block: var(--ant-padding-xxs);
+    white-space: normal;
+  }
+  /* Столбик выше одной строки кнопок: прокручиваемое тело окна отдаёт это место, подвал остаётся на экране */
+  .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn) {
+    --pf-dialog-extra: calc(var(--ant-control-height) + var(--ant-margin-xs));
+  }
+  .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn + .ant-btn) {
+    --pf-dialog-extra: calc(2 * (var(--ant-control-height) + var(--ant-margin-xs)));
+  }
+}
+/* Колонка формы: сам блок — во всю ширину, поля внутри не растягиваются (стандарт интерфейса §4, §8) */
+.pf-fp-column > * {
+  max-width: 480px;
+}
+/* Между блоками — 24 px; класс повторён, чтобы перекрыть зазор страницы и панели модуля */
+.pf-fp-blocks.pf-fp-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-lg);
+}
+/* Карточка объекта из белых блоков: внутри 20, левый край один у всех блоков (стандарт интерфейса §4) */
+.pf-fp-cards .ant-card-small > .ant-card-head,
+.pf-fp-cards .ant-card-small > .ant-card-body {
+  padding-inline: var(--ant-padding-md);
+}
+.pf-fp-cards .ant-card-small > .ant-card-body {
+  padding-block: var(--ant-padding-md);
+}
+/* Дети — такие же белые блоки, как соседние карточки */
+.pf-fp-framed > * {
+  padding: var(--ant-padding-md);
+  border: var(--ant-line-width) solid var(--rt-color-surface-border);
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-color-surface-background);
+}
+.pf-dec-center:has(> .pf-fp-framed:empty) {
+  display: none;
+}
+/* Зазоры дают блоки и формы — своих полей у абзацев нет */
+.pf-fp-quiet p.pf-hint {
+  margin: 0;
+}
+/* Строки таблицы на телефоне — списком */
+.pf-fp-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-fp-rows li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xs);
+  padding: var(--ant-padding-sm) 0;
+  border-bottom: var(--ant-line-width) solid var(--rt-color-surface-split);
+  overflow-wrap: anywhere;
+}
+.pf-fp-rows li:first-child {
+  padding-top: 0;
+}
+/* Список — последний в блоке: черта под ним не нужна (под строками счёта она отделяет итоги) */
+.pf-fp-rows:last-child li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .pf-fp-stack {
   display: flex;
   flex-direction: column;

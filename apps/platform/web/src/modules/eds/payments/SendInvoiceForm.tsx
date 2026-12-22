@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { PaymentCard } from "../../../shared/api/generated/model";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { SendInvoiceWindow } from "./SendInvoiceWindow";
 import { useSentText } from "./SentState";
 
@@ -18,7 +19,7 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
     <>
       {card.status === "cancelled" ? null : (
         <form
-          className="pf-dec pf-dec--panel"
+          className="pf-dec pf-dec--panel pf-fp-column"
           aria-label={t("send.name")}
           noValidate
           onSubmit={(event) => {
@@ -29,11 +30,11 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
           <p className={card.sent_to_client ? "pf-hint" : "pf-dec-warn"} role="status">
             {sentText(card)}
           </p>
-          <div className="pf-dec-actions">
-            <Button htmlType="submit" block>
+          <ActionRow>
+            <Button htmlType="submit">
               {t(card.sent_to_client ? "send.resubmit" : "send.submit")}
             </Button>
-          </div>
+          </ActionRow>
         </form>
       )}
       {open ? (
