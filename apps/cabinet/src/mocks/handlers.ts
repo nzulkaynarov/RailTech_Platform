@@ -273,6 +273,17 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
       for (const rfq of db.partnerPriceRequests) {
         if (rfq.status === 'sent') actions.push(action('price_request_answer', { id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, lines_count: rfq.lines.length }));
       }
+      const offers = db.partnerProducts.flatMap((item) => (item.offer ? [item.offer] : []));
+      const attention = partner.attention(db.partnerProducts);
+      const flagged = attention.expired + attention.stale + attention.expiring;
+      if (flagged > 0) {
+        // срок — настоящий valid_until цены: просрочено — самая ранняя дата, иначе ближайшая из скоро истекающих
+        const dates = offers
+          .filter((offer) => offer.valid_until && (attention.expired > 0 ? offer.freshness === 'expired' : offer.freshness === 'expiring'))
+          .map((offer) => offer.valid_until as string)
+          .sort();
+        actions.push(action('prices_update', { count: flagged, due_date: dates[0] ?? null }));
+      }
       for (const order of db.partnerOrders) {
         if (order.status !== 'sent') continue;
         const first = order.lines[0];
