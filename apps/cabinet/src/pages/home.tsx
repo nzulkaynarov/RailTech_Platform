@@ -16,7 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { formatDate } from '@/lib/format';
 import { workPath } from '@/lib/home';
 import { CanAct, NoRightText } from '@/session/CanAct';
-import { useHasModule } from '@/session/useMe';
+import { useCanAct, useHasModule } from '@/session/useMe';
 
 /**
  * Главная кабинета «Что от вас нужно» (CAB-HOME-1, доски 72/73/75): первый экран контрагента — что ждёт его решения, что у нас
@@ -117,9 +117,15 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
   );
 }
 
+/**
+ * «Написать» — только тому, кто может писать менеджеру. Без права кнопки нет: вместо неё то же объяснение и тот же
+ * компонент, что на странице сообщений («Написать менеджеру могут: …»), без тупика.
+ */
 function WriteButton({ label, unread }: { label: string; unread: number }) {
   const hasMessages = useHasModule('messages');
+  const canAct = useCanAct();
   if (!hasMessages) return null;
+  if (!canAct) return <NoRightText className="text-sm text-muted-foreground" holdersKey="noRight.messages" />;
   return (
     <Button asChild variant="outline">
       <Link to="/messages">

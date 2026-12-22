@@ -2,6 +2,7 @@ import { http, HttpResponse, type JsonBodyType } from 'msw';
 
 import type { Schemas } from '@/api/portal';
 import { businessToday, subtractMoney } from '@/lib/format';
+import { doneDealIdsOf } from '@/lib/deliveries';
 import { crmFormHandlers, resetMockCrmForm } from './crmForm';
 import * as fixtures from './fixtures';
 import * as partner from './partnerMock';
@@ -276,8 +277,9 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
       }
     }
     if (modules.includes('deliveries')) {
+      const done = doneDealIdsOf(db.requests); // как на сервере: выполненному проекту приёмка строк не нужна
       for (const line of db.deliveries) {
-        if (line.status === 'delivered') actions.push(action('delivery_accept', { id: line.id, number: line.deal.number, subject: line.title, quantity: line.quantity, unit: line.unit, deal_id: line.deal.id }));
+        if (line.status === 'delivered' && !done.has(line.deal.id)) actions.push(action('delivery_accept', { id: line.id, number: line.deal.number, subject: line.title, quantity: line.quantity, unit: line.unit, deal_id: line.deal.id }));
       }
     }
     if (modules.includes('my_products')) {
