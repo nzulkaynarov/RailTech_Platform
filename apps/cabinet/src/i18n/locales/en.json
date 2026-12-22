@@ -85,8 +85,7 @@
     "contact": {
       "title": "Your contact",
       "write": "Write",
-      "none": "No one is assigned yet",
-      "writeUnread": "Write, new: {{count}}"
+      "none": "No one is assigned yet"
     }
   },
   "nav": {

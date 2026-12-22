@@ -243,7 +243,7 @@ describe('дела, по которым от клиента ничего не н
     expect(within(row).getByRole('link', { name: /^Ответить/ })).toHaveAttribute('href', '/messages');
     expect(screen.queryByText('Сейчас от вас ничего не нужно')).not.toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Ваш менеджер' });
-    expect(within(card).getByRole('link', { name: 'Написать, новых: 2' })).toHaveAttribute('href', '/messages');
+    expect(within(card).getByRole('link', { name: 'Написать 2' })).toHaveAttribute('href', '/messages');
   });
 
   it('наблюдатель с непрочитанным: счётчик есть, действия нет, объяснение — общий текст «кто может»', async () => {
@@ -252,6 +252,6 @@ describe('дела, по которым от клиента ничего не н
     renderApp('/');
     await screen.findByText(i18n.getFixedT('uz')('home.viewer.title'));
     expect(screen.queryByRole('list', { name: i18n.getFixedT('uz')('home.actionsLabel') })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: i18n.getFixedT('uz')('home.contact.writeUnread', { count: 1 }) })).toHaveAttribute('href', '/messages');
+    expect(screen.getByRole('link', { name: `${i18n.getFixedT('uz')('home.contact.write')} 1` })).toHaveAttribute('href', '/messages');
   });
 });

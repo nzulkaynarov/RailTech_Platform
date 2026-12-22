@@ -118,12 +118,11 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
 }
 
 function WriteButton({ label, unread }: { label: string; unread: number }) {
-  const { t } = useTranslation();
   const hasMessages = useHasModule('messages');
   if (!hasMessages) return null;
   return (
     <Button asChild variant="outline">
-      <Link to="/messages" aria-label={unread > 0 ? t('home.contact.writeUnread', { count: unread }) : undefined}>
+      <Link to="/messages">
         <MessageSquare aria-hidden="true" />
         {label}
         {unread > 0 ? <ToneBadge tone="warning">{unread}</ToneBadge> : null}

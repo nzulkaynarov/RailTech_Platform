@@ -85,8 +85,7 @@
     "contact": {
       "title": "Sizning kontaktingiz",
       "write": "Yozing",
-      "none": "Menejer hali tayinlanmagan",
-      "writeUnread": "Yozing, yangi: {{count}}"
+      "none": "Menejer hali tayinlanmagan"
     }
   },
   "nav": {
