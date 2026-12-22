@@ -375,7 +375,7 @@ class UserService:
             await _audit_access(session, actor, user_id, erp_before, erp_after)
             await _publish_change(session, actor, user, before, after, changed, receiver)
             action = sync_action(erp_before, erp_after)
-        await self._sync_erp(action, user_id, receiver if patch.is_active is False else None)
+        await self._sync_erp(action, user_id, receiver)
         if released_tg is not None and self._on_telegram_released is not None:
             await self._on_telegram_released(user_id, released_tg)
         # Status comes from the fact and the real queue, not from the pre-commit snapshot.

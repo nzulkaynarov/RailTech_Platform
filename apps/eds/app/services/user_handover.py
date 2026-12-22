@@ -17,13 +17,16 @@ CRM называет принявшего в `identity.user.deactivated` (`trans
 
 from dataclasses import dataclass
 
+from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.models import ApprovalRoute, ApprovalStep, Employee, Instruction, Letter
+from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Instruction, Letter
 from app.schemas.letters import LetterStatus
+from app.security.permissions import EdsPermission as P
 from app.services import journal
+from app.services.people import holds_permission
 
 IN_WORK = "in_work"
 CANCELLED = "cancelled"
@@ -45,10 +48,24 @@ async def receiver_can_act(session: AsyncSession, crm_user_id: int | None) -> bo
     return row is not None and row.is_active and not row.is_service
 
 
-async def hand_over(session: AsyncSession, leaving: int, receiver: int | None) -> Handed:
-    if receiver is None or receiver == leaving or not await receiver_can_act(session, receiver):
+async def _name(session: AsyncSession, crm_user_id: int) -> str:
+    row = await session.get(Employee, crm_user_id)
+    return (row.full_name if row is not None else "") or f"#{crm_user_id}"
+
+
+async def hand_over(
+    session: AsyncSession,
+    leaving: int,
+    receiver: int | None,
+    bus: AsyncBus | None = None,
+    *,
+    stale: bool = False,
+) -> Handed:
+    """`stale` — событие старше текущего состояния сотрудника (его уже включили заново): ничего не передаётся."""
+    if stale or receiver is None or receiver == leaving or not await receiver_can_act(session, receiver):
         return Handed()
     now = clock.now()
+    who = f"{await _name(session, leaving)} → {await _name(session, receiver)}"
 
     letters = (
         (
@@ -64,7 +81,7 @@ async def hand_over(session: AsyncSession, leaving: int, receiver: int | None) -
     )
     for letter_id in letters:
         await journal.record(
-            session, "letter.handed_over", by=None, letter_id=letter_id, comment="Адресат отключён", at=now
+            session, "letter.handed_over", by=None, letter_id=letter_id, comment=f"Адресат отключён: {who}", at=now
         )
 
     moved = 0
@@ -87,44 +104,63 @@ async def hand_over(session: AsyncSession, leaving: int, receiver: int | None) -
         ).scalar_one_or_none()
         if twin is None:
             row.crm_user_id, row.updated_at = receiver, now
-        else:  # у принявшего поручение по этому письму уже есть: строка отключённого отменяется, ответственный — он
+        else:
+            # у принявшего поручение по этому письму уже есть: строка отключённого снимается; ответственный — принявший
             if row.role == "responsible":
                 twin.role = "responsible"
             row.status, row.updated_at = CANCELLED, now
-            twin.updated_at = now
+            if twin.status == IN_WORK:
+                twin.updated_at = now
         await session.flush()
         await journal.record(
-            session, "instruction.handed_over", by=None, letter_id=row.letter_id, comment="Исполнитель отключён", at=now
+            session,
+            "instruction.handed_over",
+            by=None,
+            letter_id=row.letter_id,
+            comment=f"Исполнитель отключён: {who}",
+            at=now,
         )
         moved += 1
+        if twin is not None and twin.status != IN_WORK and bus is not None:
+            # принявший свою часть уже исполнил: открытых поручений могло не остаться — письмо закрывается как обычно
+            from app.services import instructions
 
-    steps = (
-        (
-            await session.execute(
-                update(ApprovalStep)
-                .where(
-                    ApprovalStep.assignee_crm_user_id == leaving,
-                    ApprovalStep.status.in_(OPEN_STEP),
-                    ApprovalStep.approval_id.in_(
-                        select(ApprovalRoute.id).where(
-                            ApprovalRoute.status == "open", ApprovalRoute.template != "signing"
-                        )
-                    ),
-                )
-                .values(assignee_crm_user_id=receiver)
-                .returning(ApprovalStep.approval_id)
+            letter = await session.get(Letter, row.letter_id)
+            if letter is not None:
+                await instructions._finish_if_done(session, bus, letter, None)
+
+    steps_moved = 0
+    can_approve = await holds_permission(session, receiver, P.MEMOS_APPROVE.value)
+    candidates = (
+        await session.execute(
+            select(ApprovalStep, ApprovalRoute)
+            .join(ApprovalRoute, ApprovalRoute.id == ApprovalStep.approval_id)
+            .where(
+                ApprovalStep.assignee_crm_user_id == leaving,
+                ApprovalStep.status.in_(OPEN_STEP),
+                ApprovalRoute.status == "open",
+                ApprovalRoute.template != "signing",  # подпись идёт по полномочиям и не передаётся никогда
             )
+            .with_for_update(of=ApprovalStep)
         )
-        .scalars()
-        .all()
-    )
-    for approval_id in set(steps):
+    ).all()
+    for step, route in candidates:
+        author = None
+        if route.document_id is not None:
+            document = await session.get(Document, route.document_id)
+            author = document.author_crm_user_id if document is not None else None
+        # шаг переходит тому, кто вправе решать этот шаг и не автор документа; иначе остаётся на отключённом и виден
+        # в «Без ответственного» (`orphans`, `approvals.reassign_step`)
+        if not can_approve or receiver == author:
+            continue
+        step.assignee_crm_user_id = receiver
+        steps_moved += 1
         await journal.record(
             session,
             "approval.handed_over",
             by=None,
-            approval_id=approval_id,
-            comment="Исполнитель шага отключён",
+            approval_id=route.id,
+            comment=f"Исполнитель шага отключён: {who}",
             at=now,
         )
-    return Handed(len(letters), moved, len(steps))
+    return Handed(len(letters), moved, steps_moved)

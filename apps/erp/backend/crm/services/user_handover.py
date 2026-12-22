@@ -4,8 +4,9 @@ CRM при отключении называет принявшего (`transfer
 (заместитель). Здесь — то, что ведёт человек в ERP:
 
 - открытые заявки (`Deal.manager` — исполнитель, `Deal.assigned_to` — ведущий): принявшему, если он может вести заявки
-  (`request_executor._eligible`); иначе или без принявшего — освобождаются, и действует общее правило «заявка свободна»
-  (`calc.may_act_on_request`): её берёт любой, кто отправляет КП;
+  (`request_executor._eligible`); иначе или без принявшего — остаются на нём и попадают в «Без ответственного» (со словом,
+  кто был: `list_orphans`), а действует общее правило «заявка свободна» (`calc.may_act_on_request`): её берёт любой, кто
+  отправляет КП. Заявки и проекты — все, что ещё не закрыты (после КП и подписания договора тоже);
 - исполнители зон расчёта открытых заданий: принявшему, если он держит право зоны (зона «условия оплаты» права не имеет —
   принявшему отдаётся всегда); иначе строка снимается, и зону ведёт любой держатель права зоны (`zone_access`).
 
@@ -24,8 +25,12 @@ from accounts.models import CustomUser
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
+from ..constants import DealStageCode
 from . import calculation as calc
 from . import request_executor, zone_access
+
+#: Что ещё в работе у человека: заявки до КП, отправленное КП и проекты после подписания договора; закрытые — история.
+ACTIVE_DEAL_STAGES = (*calc.CLOSABLE_STAGES, DealStageCode.CONTRACT_SIGNED)
 
 HANDED_OVER = "request.handed_over_on_leave"
 
@@ -64,11 +69,14 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     moved = freed = zones_moved = zones_freed = 0
 
     ids = Deal.objects.filter(
-        Q(manager=leaving) | Q(assigned_to=leaving), stage__code__in=calc.CLOSABLE_STAGES, is_project=False
+        Q(manager=leaving) | Q(assigned_to=leaving), stage__code__in=ACTIVE_DEAL_STAGES
     ).values_list("pk", flat=True)
     deals = Deal.objects.select_for_update().filter(pk__in=list(ids))
     for deal in deals:
-        target = receiver if can_lead else None
+        if not can_lead:
+            freed += 1  # остаётся на отключённом: видна в «Без ответственного» с его именем, берёт её любой, кто вправе
+            continue
+        target = receiver
         fields = []
         if deal.manager_id == leaving.pk:
             deal.manager = target
@@ -78,11 +86,8 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
             fields.append("assigned_to")
         deal.save(update_fields=fields)
         _log(deal, leaving, target)
-        if target is not None:
-            request_executor._notify_new_executor(deal, target, leaving)
-            moved += 1
-        else:
-            freed += 1
+        request_executor._notify_new_executor(deal, target, leaving)
+        moved += 1
 
     mapping = getattr(leaving, "crm_user_mapping", None)
     crm_ids = [mapping.crm_user_id] if mapping is not None else []
@@ -110,32 +115,44 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
 
 
 def list_orphans(user, limit: int = 200) -> list[dict]:
-    """«Без ответственного» в ERP: открытые заявки, чей исполнитель или ведущий не может действовать (отключён, служебная
-    запись, вышел из компании). Видит тот, кто вправе их передать (`calc.may_act_on_request`): держатель `deal.manage` по
-    роли или любой, кто отправляет КП, раз заявка свободна. Заявка «в общей очереди» (никого не назначено) — не сирота.
-    """
+    """«Без ответственного» в ERP: незакрытые заявки и проекты, чей исполнитель или ведущий не может действовать
+    (отключён, служебная запись, вышел из компании), с именем прежнего. Видит тот, кто вправе их передать
+    (`calc.may_act_on_request`): держатель `deal.manage` по роли или любой, кто отправляет КП, раз заявка свободна.
+    Заявка «в общей очереди» (никого не назначено) — не сирота. Запросов к базе — постоянное число: права зрителя
+    считаются один раз, а «может ли действовать» — один раз на человека, не на заявку."""
     if not calc.is_seller(user):
         return []
+    manage = calc.holds_by_role(user, calc.Permission.DEAL_MANAGE.value)
+    send = calc.holds_by_role(user, calc.Permission.QUOTE_SEND.value)
+    if not (manage or send):
+        return []  # свободную заявку берёт держатель `deal.manage` или отправляющий КП; ведущим зритель тут быть не может
     deals = (
         Deal.objects.filter(
-            Q(manager__isnull=False) | Q(assigned_to__isnull=False),
-            stage__code__in=calc.CLOSABLE_STAGES,
-            is_project=False,
+            Q(manager__isnull=False) | Q(assigned_to__isnull=False), stage__code__in=ACTIVE_DEAL_STAGES
         )
-        .select_related("manager", "assigned_to", "company")
+        .select_related("manager__crm_user_mapping", "assigned_to__crm_user_mapping")
         .order_by("id")
     )
+    can_act: dict[int, bool] = {}
+
+    def acts(person) -> bool:
+        if person.pk not in can_act:
+            can_act[person.pk] = calc.leader_can_act(person)
+        return can_act[person.pk]
+
     rows: list[dict] = []
     for deal in deals:
-        if not calc.request_is_free(deal) or not calc.may_act_on_request(deal, user):
+        leaders = [p for p in (deal.manager, deal.assigned_to) if p is not None]
+        if any(acts(p) for p in leaders):
             continue
-        former = deal.manager if deal.manager_id else deal.assigned_to
+        former = leaders[0]
         rows.append(
             {
                 "id": deal.pk,
                 "number": deal.number or "",
                 "title": deal.title or "",
-                "former": calc.person_name(former) if former else None,
+                "former": calc.person_name(former),
+                "former_crm_user_id": getattr(getattr(former, "crm_user_mapping", None), "crm_user_id", None),
             }
         )
         if len(rows) >= limit:

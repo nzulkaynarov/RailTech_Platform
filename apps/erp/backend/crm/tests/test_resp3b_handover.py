@@ -1,8 +1,10 @@
-"""RESP-3b: отключение сотрудника в CRM передаёт принявшему его заявки и зоны расчёта; без него — освобождает.
+"""RESP-3b: отключение сотрудника в CRM передаёт принявшему его заявки, проекты и зоны расчёта; без него заявки остаются
+на отключённом и видны в «Без ответственного».
 
 `DELETE /users/{crm_user_id}/sessions?transfer_to=<crm_user_id>` → `crm.services.user_handover`. Принявший берёт заявку,
-если может отправлять КП, и зону — если держит её право; чего не может — свободно (действует общее правило «заявка/зона
-свободна»). У отключённого после отзыва объектов нет.
+если может отправлять КП, и зону — если держит её право; чего не может — остаётся на отключённом, виден в списке и
+свободен для того, кто вправе (общее правило «заявка/зона свободна»). Список читается по настоящему пути: отзыв через
+сервис отключения, затем `GET /api/v1/calc/orphans/`.
 """
 
 from __future__ import annotations
@@ -38,11 +40,22 @@ def test_request_and_goods_zone_go_to_the_receiver_and_the_other_zone_is_untouch
     assert ActivityLog.objects.filter(deal=deal, event_code="request.handed_over_on_leave").count() == 1
 
 
-def test_without_a_receiver_the_request_and_the_zone_become_free(world):  # noqa: F811
+def _listed(world, who=None):  # noqa: F811
+    from crm.tests.test_calc import _api
+
+    who = who or _staff(world["seller"], "lister@demo.test", SELLER, 90)
+    return _api(who).get("/api/v1/calc/orphans/").json()["results"]
+
+
+def test_without_a_receiver_the_request_stays_on_the_leaver_and_is_listed_with_his_name(world):  # noqa: F811
+    leaver = world["deal"].manager
     assert revoke_crm_user_sessions(11)
     deal = world["deal"]
     deal.refresh_from_db()
-    assert deal.manager_id is None and deal.assigned_to_id is None
+    assert deal.manager_id == leaver.pk  # не обнулена: «кто был» видно
+    rows = _listed(world)
+    assert [r["id"] for r in rows] == [deal.pk]
+    assert rows[0]["former"]
     assert _zones(world) == [("services", 12)]  # зона товаров свободна: её ведёт любой держатель права
 
 
@@ -54,20 +67,24 @@ def test_a_receiver_without_the_zone_right_takes_the_request_but_the_zone_is_fre
     assert _zones(world) == [("services", 12)]
 
 
-def test_a_receiver_who_cannot_send_quotes_does_not_get_the_request(world):  # noqa: F811
+def test_a_receiver_who_cannot_send_quotes_does_not_get_the_request_it_is_listed(world):  # noqa: F811
     _staff(world["seller"], "viewer@demo.test", ["deal.read"], 43)
+    leaver_id = world["deal"].manager_id
     assert revoke_crm_user_sessions(11, transfer_to=43)
     world["deal"].refresh_from_db()
-    assert world["deal"].manager_id is None
+    assert world["deal"].manager_id == leaver_id
+    assert [r["id"] for r in _listed(world)] == [world["deal"].pk]
 
 
-def test_an_inactive_or_unknown_receiver_frees_the_objects(world):  # noqa: F811
+def test_an_inactive_or_unknown_receiver_takes_nothing_and_the_objects_are_listed(world):  # noqa: F811
     away = _staff(world["seller"], "away@demo.test", SELLER, 44)
     away.is_active = False
     away.save(update_fields=["is_active"])
+    leaver_id = world["deal"].manager_id
     assert revoke_crm_user_sessions(11, transfer_to=44)
     world["deal"].refresh_from_db()
-    assert world["deal"].manager_id is None
+    assert world["deal"].manager_id == leaver_id  # отключённый принявший не берёт (`_receiver`)
+    assert [r["id"] for r in _listed(world)] == [world["deal"].pk]
     assert revoke_crm_user_sessions(12, transfer_to=9999)  # нет такого сотрудника в ERP
     assert _zones(world) == []
 
@@ -110,3 +127,25 @@ def test_orphan_list_names_requests_whose_executor_cannot_act_and_only_for_those
         == 200
     )
     assert _api(seller).get("/api/v1/calc/orphans/").json()["results"] == []
+
+
+def test_a_project_after_the_contract_is_handed_over_and_listed_like_a_request(world):  # noqa: F811
+    from crm.constants import DealStageCode
+    from crm.models import DealStage
+
+    deal = world["deal"]
+    leaver = deal.manager
+    deal.stage = DealStage.objects.get(code=DealStageCode.CONTRACT_SIGNED)
+    deal.is_project = True
+    deal.save(update_fields=["stage", "is_project"])
+    assert revoke_crm_user_sessions(11)
+    assert [r["id"] for r in _listed(world)] == [deal.pk]
+    deal.refresh_from_db()
+    assert deal.manager_id == leaver.pk
+
+    leaver.is_active = True
+    leaver.save(update_fields=["is_active"])
+    _staff(world["seller"], "owner@demo.test", SELLER, 91)
+    assert revoke_crm_user_sessions(11, transfer_to=91)
+    deal.refresh_from_db()
+    assert deal.manager.crm_user_mapping.crm_user_id == 91

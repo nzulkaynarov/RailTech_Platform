@@ -490,6 +490,9 @@ class CalcOrphanSerializer(serializers.Serializer):
     number = serializers.CharField(help_text="Номер заявки (ЗВ-…)")
     title = serializers.CharField()
     former = serializers.CharField(allow_null=True, help_text="Прежний исполнитель: отключён или служебная запись")
+    former_crm_user_id = serializers.IntegerField(
+        allow_null=True, help_text="Он же в CRM: по нему строки собираются в группу человека"
+    )
 
 
 class CalcOrphanListSerializer(serializers.Serializer):

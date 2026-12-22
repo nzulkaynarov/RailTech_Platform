@@ -143,4 +143,92 @@ async def test_without_a_colleague_the_system_proposes_the_deputy_and_otherwise_
             m.uid: (m.assignee_id, m.status)
             for m in await session.scalars(select(InboundMail).where(InboundMail.uid.in_((11, 12))))
         }
-    assert rows == {11: (None, "new"), 12: (None, "registering")}
+    assert rows == {11: (None, "new"), 12: (leaving2.id, "registering")}
+
+
+async def test_a_receiver_without_the_leads_right_takes_the_mail_and_the_rest_waits_in_the_list(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    """Бухгалтер → бухгалтер: отключение не падает, не взятое принявшим видно в списке."""
+    from app.services import unowned
+    from tests.integration.test_team_by_section import staff
+
+    director = await staff(sessions, "r3b-hd@railtech.uz", "Директор", ["DIRECTOR"])
+    leaving = await staff(sessions, "r3b-acc1@railtech.uz", "Бухгалтер Один", ["tpl:ACCOUNTANT"])
+    receiver = await staff(sessions, "r3b-acc2@railtech.uz", "Бухгалтер Два", ["tpl:ACCOUNTANT"])
+    async with sessions() as session, session.begin():
+        client = Client(name="ООО Склад", owner_user_id=leaving)
+        session.add_all([client, _mail(31, "in_work", leaving)])
+        await session.flush()
+        session.add(Deal(client_id=client.id, owner_user_id=leaving, stage="open", title="Сделка"))
+        client_id = client.id
+
+    await UserService(sessions).update(
+        Actor.system(), leaving, UserPatch(is_active=False, transfer_to_user_id=receiver)
+    )
+
+    async with sessions() as session:
+        mail = (await session.scalars(select(InboundMail).where(InboundMail.uid == 31))).one()
+        assert mail.assignee_id == receiver  # письма — любому действующему
+        assert (await session.get(Client, client_id)).owner_user_id == leaving  # type: ignore[union-attr]
+        listed = await unowned.list_unowned(session, director)
+    kinds = {(i.kind, i.id) for i in listed.items}
+    assert ("client", client_id) in kinds
+    assert any(i.kind == "deal" for i in listed.items)
+
+
+async def test_service_accounts_are_not_people_and_their_objects_are_listed(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    from app.services import unowned
+    from tests.integration.test_team_by_section import staff
+
+    director = await staff(sessions, "r3b-hd2@railtech.uz", "Директор Два", ["DIRECTOR"])
+    robot, _ = await make_user(sessions, "r3b-robot@railtech.uz", ["manager"])
+    human, _ = await make_user(sessions, "r3b-human@railtech.uz", ["manager"])
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == robot.id).values(is_service=True))
+        robot_client = Client(name="Клиент робота", owner_user_id=robot.id)
+        human_client = Client(name="Клиент человека", owner_user_id=human.id)
+        session.add_all([robot_client, human_client])
+        await session.flush()
+        robot_id, human_id = robot_client.id, human_client.id
+    async with sessions() as session:
+        listed = {(i.kind, i.id) for i in (await unowned.list_unowned(session, director)).items}
+    assert ("client", robot_id) in listed  # служебная запись — не человек
+    assert ("client", human_id) not in listed
+
+
+class _RecordingErp:
+    def __init__(self) -> None:
+        self.revoked: list[tuple[int, int | None]] = []
+
+    async def provision_user(self, payload: object) -> int:
+        return 1
+
+    async def revoke_sessions(self, crm_user_id: int, transfer_to: int | None = None) -> bool:
+        self.revoked.append((crm_user_id, transfer_to))
+        return True
+
+
+async def test_the_receiver_survives_a_retry_of_the_erp_revoke(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    """Повтор отзыва без `transfer_to` (`erp_resync`, `AlreadyEnqueued`): принявшего даёт аудит."""
+    from app.services.erp_access import ErpAccessService
+
+    admin, _ = await make_user(sessions, "r3b-admin9@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving9@railtech.uz", ["manager"])
+    colleague, _ = await make_user(sessions, "r3b-colleague9@railtech.uz", ["manager"])
+    await UserService(sessions).update(
+        Actor(admin.id, "user"),
+        leaving.id,
+        UserPatch(is_active=False, transfer_to_user_id=colleague.id),
+    )
+
+    fake = _RecordingErp()
+    await ErpAccessService(sessions, fake).revoke(leaving.id)
+
+    assert fake.revoked == [(leaving.id, colleague.id)]

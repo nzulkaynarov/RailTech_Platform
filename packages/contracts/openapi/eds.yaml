@@ -1286,6 +1286,36 @@ paths:
                 $ref: '#/components/schemas/OrphanList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/approvals/{approval_id}/reassign-step:
+    post:
+      tags: [letters]
+      operationId: reassignApprovalStep
+      summary: Передать шаг согласования отключённого (RESP-3b)
+      description: |
+        Личный шаг согласования (служебка, заявление, отчёт), назначенный отключённому. Передаёт автор документа или
+        держатель `approvals.decide`; принявший — действующий сотрудник с `memos.approve`, не автор документа (иначе 422
+        `crm_user_id = cannot_approve`). Подпись (маршрут `signing`) не передаётся никогда.
+      x-rt-permissions: []
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepReassignIn'
+      responses:
+        '204':
+          description: Шаг передан
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/instructions/{instruction_id}/complete:
     post:
       tags: [letters]
@@ -6790,6 +6820,23 @@ components:
         person:
           $ref: '#/components/schemas/PersonRef'
           description: Прежний исполнитель — отключён или служебная запись.
+    OrphanStepItem:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, label, person]
+      properties:
+        kind: {type: string, enum: [approval], default: approval}
+        id: {type: string, format: uuid, description: Маршрут согласования}
+        title: {type: string}
+        label: {type: string, description: Название шага}
+        person:
+          $ref: '#/components/schemas/PersonRef'
+    StepReassignIn:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id]
+      properties:
+        crm_user_id: {type: integer}
     OrphanList:
       type: object
       additionalProperties: false
@@ -6800,6 +6847,11 @@ components:
           maxItems: 200
           items:
             $ref: '#/components/schemas/OrphanItem'
+        steps:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/OrphanStepItem'
     InstructionCompleteIn:
       type: object
       additionalProperties: false

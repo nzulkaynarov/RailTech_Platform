@@ -699,6 +699,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/approvals/{approval_id}/reassign-step": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Передать шаг согласования отключённого (RESP-3b)
+     * @description Личный шаг согласования (служебка, заявление, отчёт), назначенный отключённому. Передаёт автор документа или
+     *     держатель `approvals.decide`; принявший — действующий сотрудник с `memos.approve`, не автор документа (иначе 422
+     *     `crm_user_id = cannot_approve`). Подпись (маршрут `signing`) не передаётся никогда.
+     */
+    post: operations["reassignApprovalStep"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/instructions/{instruction_id}/complete": {
     parameters: {
       query?: never;
@@ -3809,8 +3831,28 @@ export interface components {
       /** @description Прежний исполнитель — отключён или служебная запись. */
       person: components["schemas"]["PersonRef"];
     };
+    OrphanStepItem: {
+      /**
+       * @default approval
+       * @enum {string}
+       */
+      kind: "approval";
+      /**
+       * Format: uuid
+       * @description Маршрут согласования
+       */
+      id: string;
+      title: string;
+      /** @description Название шага */
+      label: string;
+      person: components["schemas"]["PersonRef"];
+    };
+    StepReassignIn: {
+      crm_user_id: number;
+    };
     OrphanList: {
       items: components["schemas"]["OrphanItem"][];
+      steps?: components["schemas"]["OrphanStepItem"][];
     };
     InstructionCompleteIn: {
       report?: string | null;
@@ -5673,6 +5715,33 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
+    };
+  };
+  reassignApprovalStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        approval_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StepReassignIn"];
+      };
+    };
+    responses: {
+      /** @description Шаг передан */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   completeInstruction: {

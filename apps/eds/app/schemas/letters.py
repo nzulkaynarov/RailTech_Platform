@@ -525,8 +525,25 @@ class OrphanItem(BaseModel):
     person: PersonRef
 
 
+class OrphanStepItem(BaseModel):
+    """RESP-3b: шаг согласования (виза служебки, заявления, отчёта), назначенный отключённому лично."""
+
+    kind: Literal["approval"] = "approval"
+    id: uuid.UUID
+    title: str
+    label: str
+    person: PersonRef
+
+
 class OrphanList(BaseModel):
     items: list[OrphanItem]
+    steps: list[OrphanStepItem] = []
+
+
+class StepReassignIn(Strict):
+    """RESP-3b: передать шаг отключённого сотруднику с правом согласовывать (не автору документа)."""
+
+    crm_user_id: int
 
 
 class AcquaintanceTask(BaseModel):

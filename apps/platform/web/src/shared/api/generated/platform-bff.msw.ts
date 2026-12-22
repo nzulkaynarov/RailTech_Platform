@@ -534,6 +534,7 @@ import type {
   TicketList,
   TicketPage,
   UnlistedPositionList,
+  UnownedHandOverOut,
   UnownedList,
   UnownedProposed,
   Waiting,
@@ -2595,10 +2596,15 @@ export const getListUnownedResponseMock = (
       "mail",
       "request",
       "instruction",
+      "approval",
     ] as const),
     id: faker.string.alpha({ length: { min: 10, max: 20 } }),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     former: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    former_id: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
@@ -2610,6 +2616,19 @@ export const getListUnownedResponseMock = (
   })),
   total: faker.number.int({ min: 0 }),
   partial: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getHandOverUnownedResponseMock = (
+  overrideResponse: Partial<Extract<UnownedHandOverOut, object>> = {},
+): UnownedHandOverOut => ({
+  handed: faker.number.int({ min: 0 }),
+  refused: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -70715,11 +70734,35 @@ export const getListUnownedMockHandler = (
 
 export const getHandOverUnownedMockHandler = (
   overrideResponse?:
-    void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+    | UnownedHandOverOut
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<UnownedHandOverOut> | UnownedHandOverOut),
   options?: RequestHandlerOptions,
 ) => {
   return http.post(
     "*/unowned/hand-over",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getHandOverUnownedResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCloseUnownedMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/unowned/close",
     async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
       if (typeof overrideResponse === "function") {
         await overrideResponse(info);
@@ -84487,6 +84530,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetQueueMockHandler(),
   getListUnownedMockHandler(),
   getHandOverUnownedMockHandler(),
+  getCloseUnownedMockHandler(),
   getGetQueueCardsMockHandler(),
   getGetQueueWaitingMockHandler(),
   getRemindQueueWaitingMockHandler(),

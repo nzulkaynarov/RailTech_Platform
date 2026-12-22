@@ -55,7 +55,7 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     await waitFor(() => {
       expect(screen.queryByRole("heading", { name: /Рустам Ушедший/ })).not.toBeInTheDocument();
     });
-    expect(posted).toHaveLength(6);
+    expect(posted).toHaveLength(1); // одна передача — один вызов, не шесть
     expect(screen.getByRole("heading", { name: /Лейла Бывшая/ })).toBeInTheDocument();
   });
 
@@ -68,6 +68,33 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     await chooseOption(within(row).getByRole("combobox"), "Демо Снабженцев");
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: /Офисная мебель/ })).not.toBeInTheDocument();
+    });
+  });
+
+  it("после ухода первой группы выбор второй не наследуется: заместитель — по человеку, а не по номеру группы", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    const first = (await screen.findByRole("heading", { name: /^Рустам Ушедший/ })).closest(
+      '[role="region"]',
+    ) as HTMLElement;
+    fireEvent.click(within(first).getByRole("button", { name: "Передать всё" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: /^Рустам Ушедший/ })).not.toBeInTheDocument();
+    });
+    const second = screen
+      .getByRole("heading", { name: /^Лейла Бывшая/ })
+      .closest('[role="region"]') as HTMLElement;
+    // у второй заместителя нет: выбор пуст, «Передать всё» недоступно, а не «Демо Менеджеров» от первой
+    expect(within(second).getByRole("button", { name: "Передать всё" })).toBeDisabled();
+    expect(within(second).queryByText("Демо Менеджеров")).not.toBeInTheDocument();
+  });
+
+  it("поручение отключённого закрывается со страницы одной кнопкой", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-14/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: /ВХ-14/ })).not.toBeInTheDocument();
     });
   });
 

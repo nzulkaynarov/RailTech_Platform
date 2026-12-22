@@ -15,6 +15,7 @@ const SEED: readonly UnownedItem[] = [
     id: "101",
     title: "Офисная мебель, ООО «Альфа»",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/crm/leads/101",
   },
@@ -25,6 +26,7 @@ const SEED: readonly UnownedItem[] = [
     id: "102",
     title: "Упаковочная плёнка, ИП Каримов",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/crm/leads/102",
   },
@@ -35,6 +37,7 @@ const SEED: readonly UnownedItem[] = [
     id: "103",
     title: "Складские стеллажи, ООО «Бета»",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/crm/leads/103",
   },
@@ -45,6 +48,7 @@ const SEED: readonly UnownedItem[] = [
     id: "31",
     title: "RQ-2026-31 Паллеты и тара",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/erp/requests/RQ-2026-31",
   },
@@ -55,6 +59,7 @@ const SEED: readonly UnownedItem[] = [
     id: "32",
     title: "RQ-2026-32 Метизы и крепёж",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/erp/requests/RQ-2026-32",
   },
@@ -65,6 +70,7 @@ const SEED: readonly UnownedItem[] = [
     id: "7",
     title: "IN-2026-14 Запрос коммерческого предложения",
     former: "Рустам Ушедший",
+    former_id: "101",
     proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
     path: "/crm/mail/7",
   },
@@ -75,6 +81,7 @@ const SEED: readonly UnownedItem[] = [
     id: "a1",
     title: "ВХ-14/26 · Ответить заказчику по срокам поставки",
     former: "Лейла Бывшая",
+    former_id: "102",
     path: "/eds/letters/a1",
   },
   {
@@ -84,6 +91,7 @@ const SEED: readonly UnownedItem[] = [
     id: "55",
     title: "ООО «Гамма»",
     former: "Лейла Бывшая",
+    former_id: "102",
     path: "/crm/clients/55",
   },
 ];
@@ -135,6 +143,12 @@ export const unownedHandlers = [
     return HttpResponse.json(body);
   }),
   http.post("*/unowned/hand-over", async ({ request }) => {
+    const body = (await request.json()) as { keys: string[] };
+    const before = items.length;
+    items = items.filter((item) => !body.keys.includes(item.key));
+    return HttpResponse.json({ handed: before - items.length, refused: [] });
+  }),
+  http.post("*/unowned/close", async ({ request }) => {
     const body = (await request.json()) as { key: string };
     items = items.filter((item) => item.key !== body.key);
     return new HttpResponse(null, { status: 204 });

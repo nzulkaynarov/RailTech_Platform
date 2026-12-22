@@ -9,6 +9,7 @@ import type { UnownedItem, UnownedItemKind } from "../../shared/api/generated/mo
 import {
   getGetQueueCardsQueryKey,
   getListUnownedQueryKey,
+  useCloseUnowned,
   useHandOverUnowned,
   useListUnowned,
 } from "../../shared/api/generated/platform-bff";
@@ -35,6 +36,8 @@ export function UnownedPage() {
   const list = useListUnowned();
   const { options: colleagues, loading: loadingStaff } = useStaffOptions();
   const handOver = useHandOverUnowned();
+  const close = useCloseUnowned();
+  const [refused, setRefused] = useState(0);
   const [filter, setFilter] = useState<KindFilter>("all");
   const [picked, setPicked] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState<unknown>(null);
@@ -52,14 +55,31 @@ export function UnownedPage() {
     void queryClient.invalidateQueries({ queryKey: getGetQueueCardsQueryKey() });
   };
 
+  /** Одна передача — один вызов: строки группы уходят вместе, отказ части не прячется (`refused`). */
   const move = async (items: readonly UnownedItem[], to: string, scope: string) => {
     setBusy(scope);
     setError(null);
-    const results = await Promise.allSettled(
-      items.map((item) => handOver.mutateAsync({ data: { key: item.key, to_user_id: to } })),
-    );
-    const failed = results.find((r) => r.status === "rejected");
-    if (failed?.status === "rejected") setError(failed.reason);
+    setRefused(0);
+    try {
+      const done = await handOver.mutateAsync({
+        data: { keys: items.map((item) => item.key), to_user_id: to },
+      });
+      setRefused(done.refused.length);
+    } catch (reason) {
+      setError(reason);
+    }
+    setBusy(null);
+    refresh();
+  };
+
+  const closeOne = async (item: UnownedItem) => {
+    setBusy(item.key);
+    setError(null);
+    try {
+      await close.mutateAsync({ data: { key: item.key } });
+    } catch (reason) {
+      setError(reason);
+    }
     setBusy(null);
     refresh();
   };
@@ -96,6 +116,14 @@ export function UnownedPage() {
           description={whoCanSentence(t, error)}
         />
       ) : null}
+      {refused > 0 ? (
+        <Alert
+          type="info"
+          showIcon
+          role="status"
+          message={t("modules:dashboard.unowned.refused", { count: refused })}
+        />
+      ) : null}
       {list.data?.partial ? (
         <Alert
           type="info"
@@ -127,15 +155,15 @@ export function UnownedPage() {
           text={t("modules:dashboard.unowned.empty.text")}
         />
       ) : null}
-      {groups.map((group, index) => {
-        const scope = `g${String(index)}`;
+      {groups.map((group) => {
+        const scope = `g-${group.key}`;
         const target = picked[scope] ?? group.proposed?.id;
         const pickerId = `${baseId}-${scope}`;
         const columns: DataColumn<UnownedItem>[] = [
           {
             id: "kind",
             header: t("modules:dashboard.unowned.col.kind"),
-            width: 100,
+            width: 140,
             priority: 1,
             cell: (item) => kindText(item.kind),
           },
@@ -149,7 +177,7 @@ export function UnownedPage() {
           {
             id: "to",
             header: t("modules:dashboard.unowned.col.to"),
-            width: 190,
+            width: 230,
             cell: (item) =>
               openRow === item.key ? (
                 <EmployeePicker
@@ -168,17 +196,32 @@ export function UnownedPage() {
                   }}
                 />
               ) : (
-                <Button
-                  type="link"
-                  size="small"
-                  loading={busy === item.key}
-                  aria-label={t("modules:dashboard.unowned.rowOpen", { name: item.title })}
-                  onClick={() => {
-                    setOpenRow(item.key);
-                  }}
-                >
-                  {t("modules:dashboard.unowned.one")}
-                </Button>
+                <Flex gap={4} wrap>
+                  <Button
+                    type="link"
+                    size="small"
+                    loading={busy === item.key}
+                    aria-label={t("modules:dashboard.unowned.rowOpen", { name: item.title })}
+                    onClick={() => {
+                      setOpenRow(item.key);
+                    }}
+                  >
+                    {t("modules:dashboard.unowned.one")}
+                  </Button>
+                  {item.kind === "instruction" ? (
+                    <Button
+                      type="link"
+                      size="small"
+                      loading={busy === item.key}
+                      aria-label={t("modules:dashboard.unowned.closeRow", { name: item.title })}
+                      onClick={() => {
+                        void closeOne(item);
+                      }}
+                    >
+                      {t("modules:dashboard.unowned.close")}
+                    </Button>
+                  ) : null}
+                </Flex>
               ),
           },
         ];
@@ -224,6 +267,7 @@ export function UnownedPage() {
               </Flex>
               <DataTable<UnownedItem>
                 tableId="dashboard.unowned"
+                toolsTarget={null}
                 caption={t("modules:dashboard.unowned.tableLabel", {
                   name: group.former ?? t("modules:dashboard.unowned.nobody"),
                 })}

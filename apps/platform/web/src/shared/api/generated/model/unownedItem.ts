@@ -18,6 +18,11 @@ export interface UnownedItem {
    * @nullable
    */
   former?: string | null;
+  /**
+   * Его id сотрудника — по нему строки собираются в группу человека
+   * @nullable
+   */
+  former_id?: string | null;
   /** Кого предлагает система — заместитель прежнего */
   proposed?: UnownedProposed | null;
   /**

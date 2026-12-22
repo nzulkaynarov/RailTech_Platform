@@ -2535,8 +2535,10 @@ paths:
       operationId: handOverUnowned
       summary: Передать объект без ответственного сотруднику одним шагом (RESP-3b)
       description: >-
-        Ключ строки (`system:kind:id`) и принявший (id сотрудника). Передаёт действие самой системы: CRM `/unowned/hand-over`,
-        ERP «Передать коллеге», EDS «Перепоручить»; право и допустимость принявшего решает она, отказ — как у её действия.
+        Ключи строк (`system:kind:id`) одной передачи и принявший (id сотрудника). Каждую строку передаёт действие самой
+        системы: CRM `/unowned/hand-over`, ERP «Передать коллеге», EDS «Перепоручить» (поручение) и «передать шаг» (виза);
+        право и допустимость принявшего решает она. Отказ одной строки не останавливает остальные: ответ — сколько передано
+        и какие отказаны; не передано ничего — отказ первой строки как есть (с «кто может»).
       requestBody:
         required: true
         content:
@@ -2544,8 +2546,12 @@ paths:
             schema:
               $ref: '#/components/schemas/UnownedHandOverIn'
       responses:
-        '204':
-          description: Передано
+        '200':
+          description: Передано (часть строк могла быть отказана — `refused`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnownedHandOverOut'
         '401':
           $ref: '#/components/responses/SessionExpired'
         '403':
@@ -2554,6 +2560,38 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           description: '`CONFLICT` — у объекта уже есть ответственный или действие недоступно'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /unowned/close:
+    post:
+      tags: [dashboard]
+      operationId: closeUnowned
+      summary: Закрыть поручение отключённого исполнителя (RESP-3b)
+      description: >-
+        EDS «Закрыть» поручение отключённого: тот же отказ и «кто может», что у действия EDS (автор резолюции или держатель
+        `letters.resolve`). Причина необязательна — по умолчанию «Исполнитель отключён».
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnownedCloseIn'
+      responses:
+        '204':
+          description: Закрыто
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONFLICT` — исполнитель действует или поручение уже закрыто'
           content:
             application/json:
               schema:
@@ -22461,12 +22499,15 @@ components:
           type: string
           description: '`<система>:<вид>:<id>` — ключ строки и тело передачи'
         system: {type: string, enum: [crm, erp, eds]}
-        kind: {type: string, enum: [lead, client, deal, mail, request, instruction]}
+        kind: {type: string, enum: [lead, client, deal, mail, request, instruction, approval]}
         id: {type: string}
         title: {type: string}
         former:
           type: [string, 'null']
           description: Прежний ответственный (отключён или служебная запись)
+        former_id:
+          type: [string, 'null']
+          description: Его id сотрудника — по нему строки собираются в группу человека
         proposed:
           oneOf:
             - $ref: '#/components/schemas/UnownedProposed'
@@ -22493,10 +22534,42 @@ components:
     UnownedHandOverIn:
       type: object
       additionalProperties: false
-      required: [key, to_user_id]
+      required: [keys, to_user_id]
       properties:
-        key: {type: string, pattern: '^(crm|erp|eds):[a-z]+:[0-9a-f-]+$'}
+        keys:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: Ключи строк одной передачи — одно действие, один вызов
+          items: {type: string, pattern: '^(crm|erp|eds):[a-z]+:[0-9a-f-]+$'}
         to_user_id: {type: string, pattern: '^[1-9][0-9]*$'}
+
+    UnownedRefusal:
+      type: object
+      additionalProperties: false
+      required: [key, code]
+      properties:
+        key: {type: string}
+        code: {type: string}
+
+    UnownedHandOverOut:
+      type: object
+      additionalProperties: false
+      required: [handed, refused]
+      properties:
+        handed: {type: integer, minimum: 0}
+        refused:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnownedRefusal'
+
+    UnownedCloseIn:
+      type: object
+      additionalProperties: false
+      required: [key]
+      properties:
+        key: {type: string, pattern: '^eds:instruction:[0-9a-f-]+$'}
+        reason: {type: [string, 'null'], maxLength: 2000}
 
     ZoneSummary:
       type: object

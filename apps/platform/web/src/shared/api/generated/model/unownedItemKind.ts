@@ -12,4 +12,5 @@ export const UnownedItemKind = {
   mail: "mail",
   request: "request",
   instruction: "instruction",
+  approval: "approval",
 } as const;

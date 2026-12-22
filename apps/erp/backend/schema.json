@@ -47880,10 +47880,16 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Прежний исполнитель: отключён или служебная запись"
+                    },
+                    "former_crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Он же в CRM: по нему строки собираются в группу человека"
                     }
                 },
                 "required": [
                     "former",
+                    "former_crm_user_id",
                     "id",
                     "number",
                     "title"

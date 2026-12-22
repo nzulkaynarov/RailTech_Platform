@@ -4,8 +4,13 @@
  */
 
 export interface UnownedHandOverIn {
-  /** @pattern ^(crm|erp|eds):[a-z]+:[0-9a-f-]+$ */
-  key: string;
+  /**
+   * Ключи строк одной передачи — одно действие, один вызов
+   * @minItems 1
+   * @maxItems 200
+   * @items.pattern ^(crm|erp|eds):[a-z]+:[0-9a-f-]+$
+   */
+  keys: string[];
   /** @pattern ^[1-9][0-9]*$ */
   to_user_id: string;
 }

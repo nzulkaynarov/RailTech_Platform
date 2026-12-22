@@ -66,11 +66,15 @@ async def test_period_without_a_deputy_keeps_the_holder_in_place(
     assert row["deputy_crm_user_id"] is None and row["deputy_from"] == date(2026, 11, 9)
 
 
-async def test_deactivation_drops_the_substitution(client: httpx.AsyncClient, container: Container) -> None:
+async def test_deactivation_keeps_the_substitution_the_deputy_acts_for_a_deactivated_person(
+    client: httpx.AsyncClient, container: Container
+) -> None:
     await receive_and_process(client, container, snapshot("created", 0, deputy=DEPUTY_PERIOD))
     await receive_and_process(client, container, deactivated_event(7, when=T0 + timedelta(minutes=9)))
     row = await employee(container)
-    assert row["is_active"] is False and row["deputy_crm_user_id"] is None
+    # RESP-3b: заместитель ведёт дела отключённого до конца периода — замещение при отключении не сбрасывается
+    assert row["is_active"] is False
+    assert row["deputy_crm_user_id"] is not None
 
 
 async def test_projected_substitution_moves_the_signing_task_but_gives_the_deputy_no_rights(

@@ -253,7 +253,8 @@
         "deal": "Deal",
         "request": "Request",
         "mail": "Letter",
-        "instruction": "Assignment"
+        "instruction": "Assignment",
+        "approval": "Approval step"
       },
       "kindPlural": {
         "lead": "Leads",
@@ -261,7 +262,8 @@
         "deal": "Deals",
         "request": "Requests",
         "mail": "Letters",
-        "instruction": "Assignments"
+        "instruction": "Assignments",
+        "approval": "Approval steps"
       },
       "col": {
         "kind": "Kind",
@@ -269,7 +271,13 @@
         "to": "To"
       },
       "rowOpen": "Hand over to someone else: {{name}}",
-      "tableLabel": "Objects: {{name}}"
+      "tableLabel": "Objects: {{name}}",
+      "close": "Close",
+      "closeRow": "Close: {{name}}",
+      "refused_one": "Not handed over: {{count}} (the receiver may not take it)",
+      "refused_few": "Not handed over: {{count}}",
+      "refused_many": "Not handed over: {{count}}",
+      "refused_other": "Not handed over: {{count}} (the receiver may not take them)"
     }
   },
   "crm": {
@@ -842,7 +850,7 @@
         "label": "Hand over work to",
         "placeholder": "Choose a colleague",
         "save": "Hand over leads and save",
-        "noteTo": "Everything this person has in progress — requests, letters, assignments, approvals, leads — goes to the colleague you choose.",
+        "noteTo": "Everything this person has in progress — requests and projects, letters, assignments, approvals, leads — goes to the colleague you choose. What the colleague is not entitled to take (for example an approval step without approval rights) stays in «Without an owner».",
         "noteNone": "No colleague chosen: objects go to the deputy, or to «Without an owner» on the home page if there is none."
       },
       "resetFactor": {

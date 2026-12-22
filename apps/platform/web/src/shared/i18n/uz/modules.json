@@ -253,7 +253,8 @@
         "deal": "Bitim",
         "request": "Sörov",
         "mail": "Xat",
-        "instruction": "Topşiriq"
+        "instruction": "Topşiriq",
+        "approval": "Viza qadami"
       },
       "kindPlural": {
         "lead": "Lidlar",
@@ -261,7 +262,8 @@
         "deal": "Bitimlar",
         "request": "Sörovlar",
         "mail": "Xatlar",
-        "instruction": "Topşiriqlar"
+        "instruction": "Topşiriqlar",
+        "approval": "Viza qadamlari"
       },
       "col": {
         "kind": "Turi",
@@ -269,7 +271,13 @@
         "to": "Kimga"
       },
       "rowOpen": "Boşqasiga topşiriş: {{name}}",
-      "tableLabel": "Obyektlar: {{name}}"
+      "tableLabel": "Obyektlar: {{name}}",
+      "close": "Yopiş",
+      "closeRow": "Yopiş: {{name}}",
+      "refused_one": "Topşirilmadi: {{count}}",
+      "refused_few": "Topşirilmadi: {{count}}",
+      "refused_many": "Topşirilmadi: {{count}}",
+      "refused_other": "Topşirilmadi: {{count}}"
     }
   },
   "crm": {
@@ -842,7 +850,7 @@
         "label": "Işlarni kimga topşiriş",
         "placeholder": "Hamkasbni tanlang",
         "save": "Lidlarni topşirib saqlaş",
-        "noteTo": "Xodimning barça işlari — sörovlar, xatlar, topşiriqlar, vizalar, lidlar — tanlangan hamkasbga ötadi.",
+        "noteTo": "Xodimning barça işlari — sörovlar va loyihalar, xatlar, topşiriqlar, vizalar, lidlar — tanlangan hamkasbga ötadi. Hamkasb huquqi bölmagan narsa Masʼulsizlar bölimida qoladi.",
         "noteNone": "Hamkasb tanlanmadi: obyektlar örinbosarga, u bölmasa Masʼulsizlar bölimiga ötadi."
       },
       "resetFactor": {

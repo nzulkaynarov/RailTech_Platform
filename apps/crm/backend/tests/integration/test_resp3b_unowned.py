@@ -51,7 +51,7 @@ async def test_unowned_objects_are_listed_for_the_holder_only_and_handed_over_by
     mail_id = next((i.id for i in found.items if i.kind == "mail"), None)
     async with sessions() as session, session.begin():
         for kind in ("lead", "client", "deal"):
-            await unowned.hand_over_one(session, actor, kind, ids[kind][0], colleague)  # type: ignore[arg-type]
+            await unowned.hand_over_one(session, actor, kind, ids[kind][0], colleague)
         if mail_id is not None:
             await unowned.hand_over_one(session, actor, "mail", mail_id, colleague)
 

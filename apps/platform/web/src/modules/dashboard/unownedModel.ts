@@ -2,6 +2,7 @@ import type { UnownedItem, UnownedItemKind } from "../../shared/api/generated/mo
 
 /** Виды «без ответственного» в порядке показа; слова — `modules:dashboard.unowned.kind.<вид>` (один словарь на страницу и плитку). */
 export const UNOWNED_KINDS: readonly UnownedItemKind[] = [
+  "approval",
   "lead",
   "client",
   "deal",
@@ -22,7 +23,8 @@ export interface UnownedGroup {
 export function groupByFormer(items: readonly UnownedItem[]): UnownedGroup[] {
   const groups = new Map<string, UnownedGroup>();
   for (const item of items) {
-    const key = item.former ?? "";
+    // группа — человек по id (имена могут совпасть); нет id — по имени
+    const key = item.former_id ?? item.former ?? "";
     const group = groups.get(key) ?? {
       key,
       former: item.former ?? null,

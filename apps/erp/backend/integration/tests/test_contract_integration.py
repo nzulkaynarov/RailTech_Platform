@@ -566,9 +566,10 @@ def exercise_all(client, world):
     )
     hit("POST", provision, provision, 401, api=anonymous, body=provision_body(8804, "guard-8804@railtech.uz"))
 
-    # DELETE /users/{id}/sessions: 204 → 404 → 401
+    # DELETE /users/{id}/sessions: 204 → 422 → 404 → 401
     sessions = "/users/{crm_user_id}/sessions"
     hit("DELETE", sessions, "/users/8801/sessions", 204)
+    hit("DELETE", sessions, "/users/8801/sessions?transfer_to=abc", 422)  # RESP-3b: принявший не число
     hit("DELETE", sessions, "/users/999999/sessions", 404)
     hit("DELETE", sessions, "/users/8801/sessions", 401, api=anonymous)
 

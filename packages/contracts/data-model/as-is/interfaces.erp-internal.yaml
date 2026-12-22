@@ -641,6 +641,7 @@ schemas:
       "number": {"description": "Номер заявки (ЗВ-…)", "required": true, "type": "string"}
       "title": {"required": true, "type": "string"}
       "former": {"description": "Прежний исполнитель: отключён или служебная запись", "nullable": true, "required": true, "type": "string"}
+      "former_crm_user_id": {"description": "Он же в CRM: по нему строки собираются в группу человека", "nullable": true, "required": true, "type": "integer"}
   "CalcOrphanList":
     used_by: {"request": [], "response": ["calc_orphans"]}
     meta: {"type": "object"}

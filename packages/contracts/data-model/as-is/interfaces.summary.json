@@ -332,7 +332,7 @@
         "member_id": 6,
         "owner": 10,
         "owner_name": 1,
-        "person": 23,
+        "person": 24,
         "person_id": 3,
         "responsible": 16,
         "responsible_id": 6,
@@ -346,7 +346,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 294,
+      "occurrences": 295,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -517,22 +517,22 @@
     "event_defs": 97,
     "event_types": 94,
     "events_without_subscribers": 1,
-    "openapi_extensions": 136,
+    "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2772,
-    "operations": 1812,
-    "operations_with_operation_id": 1812,
-    "properties_all_nested": 15342,
+    "openapi_schemas": 2777,
+    "operations": 1814,
+    "operations_with_operation_id": 1814,
+    "properties_all_nested": 15357,
     "properties_all_nested_events": 790,
-    "properties_with_description": 5168,
+    "properties_with_description": 5173,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1479,
+    "properties_with_max_length": 1480,
     "properties_with_pattern": 426
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 963,
+      "lower": 964,
       "mixed": 10,
       "other": 5
     },
@@ -541,7 +541,7 @@
         "lower": 161
       },
       "eds": {
-        "lower": 61,
+        "lower": 62,
         "other": 1
       },
       "erp-integration": {
@@ -572,7 +572,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3669,
+      "lower": 3671,
       "other": 60
     }
   },
@@ -584,7 +584,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3875,
+        "Error": 3883,
         "ErrorDetail": 1574,
         "ErrorOut": 287,
         "Health": 2,
@@ -705,7 +705,7 @@
         "ref:ImportAuthor": 1,
         "ref:InboundMailPerson": 8,
         "ref:Person": 1,
-        "ref:PersonRef": 36,
+        "ref:PersonRef": 37,
         "ref:ProjectPerson": 5,
         "ref:RequestContact": 1,
         "ref:RequestContactFormIn": 2,
@@ -763,13 +763,13 @@
       "schemas": 359
     },
     "eds": {
-      "extensions": 111,
+      "extensions": 112,
       "openapi": "3.1.0",
-      "operations": 116,
-      "operations_with_operation_id": 116,
-      "properties_all_nested": 992,
-      "properties_top_level": 987,
-      "schemas": 227
+      "operations": 117,
+      "operations_with_operation_id": 117,
+      "properties_all_nested": 999,
+      "properties_top_level": 994,
+      "schemas": 229
     },
     "erp-integration": {
       "extensions": 0,
@@ -785,8 +785,8 @@
       "openapi": "3.0.3",
       "operations": 622,
       "operations_with_operation_id": 622,
-      "properties_all_nested": 4510,
-      "properties_top_level": 4510,
+      "properties_all_nested": 4511,
+      "properties_top_level": 4511,
       "schemas": 837
     },
     "erp-portal": {
@@ -801,11 +801,11 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 661,
-      "operations_with_operation_id": 661,
-      "properties_all_nested": 5731,
-      "properties_top_level": 5577,
-      "schemas": 1122
+      "operations": 662,
+      "operations_with_operation_id": 662,
+      "properties_all_nested": 5738,
+      "properties_top_level": 5584,
+      "schemas": 1125
     }
   }
 }

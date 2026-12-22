@@ -6,7 +6,13 @@ from fastapi import APIRouter, Body, Depends, status
 
 from app import unowned
 from app.deps import Authed, require
-from app.schemas_unowned import UnownedHandOverIn, UnownedList
+from app.schemas_unowned import (
+    UnownedCloseIn,
+    UnownedHandOverIn,
+    UnownedHandOverOut,
+    UnownedList,
+    UnownedRefusal,
+)
 
 router = APIRouter(tags=["dashboard"])
 Reader = Annotated[Authed, Depends(require("dashboard.queue", "read"))]
@@ -18,7 +24,17 @@ async def list_unowned(authed: Reader) -> UnownedList:
 
 
 @router.post(
-    "/unowned/hand-over", status_code=status.HTTP_204_NO_CONTENT, operation_id="handOverUnowned"
+    "/unowned/hand-over", response_model=UnownedHandOverOut, operation_id="handOverUnowned"
 )
-async def hand_over(authed: Reader, body: Annotated[UnownedHandOverIn, Body()]) -> None:
-    await unowned.hand_over(authed.call, body.key, body.to_user_id)
+async def hand_over(
+    authed: Reader, body: Annotated[UnownedHandOverIn, Body()]
+) -> UnownedHandOverOut:
+    handed, refused = await unowned.hand_over_many(authed.call, body.keys, body.to_user_id)
+    return UnownedHandOverOut(
+        handed=handed, refused=[UnownedRefusal(key=key, code=code) for key, code in refused]
+    )
+
+
+@router.post("/unowned/close", status_code=status.HTTP_204_NO_CONTENT, operation_id="closeUnowned")
+async def close(authed: Reader, body: Annotated[UnownedCloseIn, Body()]) -> None:
+    await unowned.close_instruction(authed.call, body.key, body.reason)

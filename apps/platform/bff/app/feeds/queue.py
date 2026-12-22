@@ -1505,6 +1505,11 @@ _UNOWNED_WORDS = {
         ("sörov", "sörov", "sörov"),
         ("request", "requests", "requests"),
     ),
+    "approval": (
+        ("шаг визы", "шага визы", "шагов визы"),
+        ("viza qadami", "viza qadami", "viza qadami"),
+        ("approval step", "approval steps", "approval steps"),
+    ),
     "instruction": (
         ("поручение", "поручения", "поручений"),
         ("topşiriq", "topşiriq", "topşiriq"),
