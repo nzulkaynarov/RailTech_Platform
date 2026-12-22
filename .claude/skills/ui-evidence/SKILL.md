@@ -1,18 +1,18 @@
 ---
 name: ui-evidence
-description: Доказательство UI для PR (DoD «сценарий глазами») — снимки 1440 и 390 px и axe 0 нарушений в docs/screens/<задача>/ через Playwright-спеки Платформы на MSW, dev-сервер Cabinet или свой стенд compose. Обязательно после любой правки экрана Платформы или Cabinet.
+description: Доказательство UI для PR (DoD «сценарий глазами») — снимки 1512, 1280 и 390 px и axe 0 нарушений в docs/screens/<задача>/ через Playwright-спеки Платформы на MSW, dev-сервер Cabinet или свой стенд compose. Обязательно после любой правки экрана Платформы или Cabinet.
 ---
 
 # Снимки и axe для PR
 
-Правила — ORCHESTRATOR §3 п. 9 и §7 п. 5: снимки 1440 и 390 (GIF — где важна динамика) и результат axe лежат в
+Правила — ORCHESTRATOR §3 п. 9 и §7 п. 5: снимки 1512, 1280 и 390 (GIF — где важна динамика) и результат axe лежат в
 `docs/screens/<задача>/` и перечислены в описании PR; снимок только в чате артефактом не считается. Без токенов, ссылок
 входа и персональных данных.
 
 ## Платформа (MSW, без бэкенда) — основной путь
 
 1. Спек экрана — `apps/platform/web/e2e/<экран>.spec.ts`; нет — создай по образцу `set-ia.spec.ts`:
-   обе ширины (`const WIDTHS = [1440, 390]`, `page.setViewportSize`), axe — `expectNoViolations(page, контекст)` из
+   три ширины (`const WIDTHS = [1512, 1280, 390]`, `page.setViewportSize`), axe — `expectNoViolations(page, контекст)` из
    `e2e/support/axe.ts` (WCAG 2.1 AA; страницы с `iframe[sandbox]` — образцы бланков, письма — только через
    него: свой `AxeBuilder` ждёт такую рамку до таймаута теста, #387), снимок — только если задан `E2E_SCREENSHOT_DIR`:
    ```ts
@@ -34,13 +34,14 @@ description: Доказательство UI для PR (DoD «сценарий �
    Первый раз — `pnpm exec playwright install chromium`. Порт 4173 занят другим worktree — `E2E_PORT=<свободный>`. Журнал
    axe для PR — как в `erp-catalog.spec.ts` (`E2E_AXE_LOG=<файл>`), если спек его пишет; иначе итог axe — строкой в PR.
 3. Менялся текст, структура экрана или моки MSW — поиск старого в e2e и соседние спеки: `pre-pr` п. 3.
-4. Посмотри снимки сам (Read по png): обрезки, наезды, горизонтальная прокрутка на 390, сырые ключи i18n, пустые состояния.
+4. Открой каждый снимок (Read по png) и ответь на вопросы п. 9 скилла `screen-assembly`; ещё — сырые ключи i18n и пустые
+   состояния. Дефект вёрстки исправляется до PR.
 
 ## Cabinet
 
 `make -C apps/cabinet dev` (мок портального API, :5175), затем снимки Playwright из пакета Платформы:
 `cd apps/platform/web && pnpm exec playwright screenshot --viewport-size "390, 844" --full-page http://localhost:5175/<путь>
-"$(git rev-parse --show-toplevel)/docs/screens/<задача>/<экран>-390.png"` (и `"1440, 900"`). axe Cabinet — в его vitest
+"$(git rev-parse --show-toplevel)/docs/screens/<задача>/<экран>-390.png"` (и `"1512, 982"`, `"1280, 900"`). axe Cabinet — в его vitest
 (`make check-cabinet`).
 
 ## Сквозной сценарий на реальных бэкендах
