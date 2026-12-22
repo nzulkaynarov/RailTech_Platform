@@ -242,11 +242,6 @@
 .pf-res-actions p {
   margin: 0;
 }
-.pf-res-secondary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
 .pf-res-close {
   min-height: 32px;
   padding: 0 12px;

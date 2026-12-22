@@ -12,7 +12,7 @@ import {
   useReturnLetter,
 } from "../../../shared/api/generated/platform-bff";
 import { DateField } from "../../../shared/ui/DateField";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { companyDate, fieldsOf, reasonOf, reasonText, useRefreshLetters } from "./api";
 import { type ResolutionDraft, type ZonePick, clearDraft, readDraft, writeDraft } from "./draft";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
@@ -391,19 +391,17 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
       <ErrorNote message={failureText} />
 
       <div className="pf-res-actions">
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={resolve.isPending}
-          disabled={busy || !directoryReady}
-        >
-          {t("form.submit")}
-        </Button>
-        <div className="pf-res-secondary">
+        <ActionRow long>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={resolve.isPending}
+            disabled={busy || !directoryReady}
+          >
+            {t("form.submit")}
+          </Button>
           {canReturn ? (
             <Button
-              block
               loading={sendBack.isPending}
               disabled={busy || comment === ""}
               aria-describedby={comment === "" ? id("disabled") : undefined}
@@ -416,7 +414,6 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
             </Button>
           ) : null}
           <Button
-            block
             danger
             loading={reject.isPending}
             disabled={busy || comment === ""}
@@ -436,7 +433,7 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
           >
             {t("form.other.reject")}
           </Button>
-        </div>
+        </ActionRow>
         {comment === "" ? (
           <p className="pf-hint" id={id("disabled")}>
             {t("form.other.disabled")}

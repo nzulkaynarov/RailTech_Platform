@@ -232,14 +232,6 @@
 .pf-dec-actions p {
   margin: 0;
 }
-.pf-dec-secondary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.pf-dec-secondary--single {
-  grid-template-columns: 1fr;
-}
 .pf-dec-close {
   min-height: 32px;
   padding: 0 12px;

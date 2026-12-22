@@ -273,31 +273,6 @@
       "path": "src/modules/admin/roles/RoleJournal.tsx",
       "count": 1,
       "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/approvals/AgreeForm.tsx",
-      "count": 3,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/drafts/ApprovalForm.tsx",
-      "count": 2,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/inbox/OfficeResolutionForm.tsx",
-      "count": 3,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/inbox/ResolutionForm.tsx",
-      "count": 3,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/payments/PayMemoForm.tsx",
-      "count": 1,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     }
   ],
   "css-button-row": [
@@ -388,7 +363,7 @@
     },
     {
       "path": "src/modules/eds/decision/decision.css",
-      "count": 4,
+      "count": 3,
       "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     },
     {
@@ -408,7 +383,7 @@
     },
     {
       "path": "src/modules/eds/inbox/inbox.css",
-      "count": 7,
+      "count": 6,
       "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     },
     {

@@ -13,7 +13,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
-import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { companyDate } from "../inbox/api";
 import { MAX_FILE_BYTES } from "../documents/fileSize";
 import { type MemoReason, isMemoStale, memoReason, useRefreshPayments } from "./api";
@@ -208,16 +208,17 @@ export function PayMemoForm({ memo, variant = "panel", onDone }: PayMemoFormProp
       <ErrorNote message={failureText} />
 
       <div className="pf-dec-actions">
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={pay.isPending}
-          disabled={invalid !== null || pay.isPending}
-          aria-describedby={invalid ? id("invalid") : undefined}
-        >
-          {t("memo.form.submit")}
-        </Button>
+        <ActionRow>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={pay.isPending}
+            disabled={invalid !== null || pay.isPending}
+            aria-describedby={invalid ? id("invalid") : undefined}
+          >
+            {t("memo.form.submit")}
+          </Button>
+        </ActionRow>
         {invalid ? (
           <p className="pf-hint" id={id("invalid")}>
             {t(`memo.form.${invalid}`)}
