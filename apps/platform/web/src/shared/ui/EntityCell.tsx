@@ -56,11 +56,13 @@ function Picture({
 
 function Title({ name, to }: { name: string; to?: string | null }) {
   return to ? (
-    <Link className="pf-entity__name" to={to}>
+    <Link className="pf-entity__name" to={to} title={name}>
       {name}
     </Link>
   ) : (
-    <span className="pf-entity__name">{name}</span>
+    <span className="pf-entity__name" title={name}>
+      {name}
+    </span>
   );
 }
 

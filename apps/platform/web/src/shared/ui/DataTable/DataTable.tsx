@@ -27,9 +27,11 @@ import { useTranslation } from "react-i18next";
 import { useInRouterContext, useSearchParams } from "react-router";
 
 import { AuthContext } from "../../../app/auth/useAuth";
+import { useViewport } from "../../../app/shell/useViewport";
 import { TableCols } from "../DataBlock";
 import { ScrollRegion } from "../FormParts";
 import { tableMinWidth } from "../tableWidth";
+import { CardRows, type TableTotals } from "./CardRows";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { useToolsTarget } from "./toolsContext";
 import {
@@ -69,6 +71,15 @@ export interface DataColumn<Row> {
    * можно в «Столбцах» нельзя только пока места нет.
    */
   priority?: number;
+  /**
+   * Уступивший место столбец (`priority`) не пропадает: его значение встаёт с подписью под первым столбцом (стандарт §7,
+   * связанные данные — в одной ячейке).
+   */
+  fold?: boolean;
+  /** Название позиции или компании переносится на две строки, а не обрезается в одну */
+  wrap?: boolean;
+  /** Общий для группы строк (`groupBy`): показан один раз, в первой строке группы */
+  group?: boolean;
   /** Ячейка в одну строку: длинный текст обрезается многоточием, полный — в подсказке при наведении */
   truncate?: boolean;
   cell: (row: Row) => ReactNode;
@@ -117,6 +128,12 @@ export interface DataTableProps<Row> {
   sortParam?: string;
   /** Скрывать столбцы с `priority`, когда таблица не помещается в рамку (по умолчанию да; выключить — `false`) */
   fitColumns?: boolean;
+  /** Строка итогов под таблицей: значения привязаны к столбцам по `id`, а не по счёту объединённых ячеек */
+  totals?: TableTotals;
+  /** Строки одного документа (приёмка и её позиции) идут подряд: столбцы `group` не повторяются, линии между ними нет */
+  groupBy?: (row: Row) => string;
+  /** На телефоне — карточки с подписями вместо таблицы; ни один столбец не пропадает */
+  cards?: boolean;
 }
 
 /** Порядок в адресе страницы: сырое значение и способ его записать (`null` — убрать параметр, номер страницы тоже). */
@@ -203,7 +220,11 @@ function TableView<Row extends RowData>({
   pageSize,
   toolsTarget: ownTarget,
   fitColumns = true,
+  totals,
+  groupBy,
+  cards = false,
 }: DataTableProps<Row> & { urlSort?: UrlSort }) {
+  const asCards = useViewport().mobile && cards;
   // Место «Столбцов»: своё (свойство) или объявленное экраном через `RegistryTools`.
   const slotTarget = useToolsTarget();
   const toolsTarget = ownTarget !== undefined ? ownTarget : slotTarget;
@@ -450,6 +471,35 @@ function TableView<Row extends RowData>({
       : undefined;
 
   const lastPinned = pinnedIds.at(-1);
+  /** Закрепление ячейки столбца — одно и то же в строках и в итогах. */
+  const pinned = (column: Column<typeof features, Row>) => ({
+    "data-pinned": column.id === lastPinned ? ("last" as const) : undefined,
+    style: stick(column),
+  });
+  // Уступившие место столбцы с `fold` показываются под первым — в порядке столбцов.
+  const folded = state.columnOrder
+    .filter((id) => state.autoHidden.includes(id))
+    .map((id) => byId.get(id))
+    .filter((def): def is DataColumn<Row> => def?.fold === true);
+  const labelAt = totals ? ordered.findIndex((column) => !(column.id in totals.cells)) : -1;
+
+  if (asCards) {
+    return (
+      <div className="pf-dt" ref={rootRef}>
+        <CardRows
+          caption={caption}
+          columns={state.columnOrder
+            .filter((id) => !(id in state.columnVisibility) || state.autoHidden.includes(id))
+            .map((id) => byId.get(id))
+            .filter((def): def is DataColumn<Row> => def !== undefined)}
+          rows={table.getRowModel().rows.map((row) => row.original)}
+          rowKey={rowKey}
+          groupBy={groupBy}
+          totals={totals}
+        />
+      </div>
+    );
+  }
 
   const columnsMenu = (
     <ColumnsMenu
@@ -547,16 +597,26 @@ function TableView<Row extends RowData>({
               </tr>
             </thead>
             <tbody>
-              {table.getRowModel().rows.map((row) => {
+              {table.getRowModel().rows.map((row, index, all) => {
                 const original = row.original;
+                const before = all[index - 1]?.original;
+                const continued =
+                  groupBy !== undefined &&
+                  before !== undefined &&
+                  groupBy(before) === groupBy(original);
                 return (
-                  <tr key={row.id} {...rowAttrs?.(original)}>
-                    {ordered.map((column) => {
+                  <tr
+                    key={row.id}
+                    {...rowAttrs?.(original)}
+                    data-continued={continued || undefined}
+                  >
+                    {ordered.map((column, cellIndex) => {
                       const def = byId.get(column.id);
                       if (!def) return null;
                       const classes = [
                         def.numeric ? "pf-col-num" : "",
                         def.truncate ? "pf-cell-clip" : "",
+                        def.wrap ? "pf-cell-wrap" : "",
                         def.cellClassName ?? "",
                       ]
                         .filter(Boolean)
@@ -569,10 +629,24 @@ function TableView<Row extends RowData>({
                           className={classes || undefined}
                           title={def.cellTitle?.(original)}
                           onMouseEnter={def.truncate ? showClipped : undefined}
-                          data-pinned={column.id === lastPinned ? "last" : undefined}
-                          style={stick(column)}
+                          {...pinned(column)}
                         >
-                          {def.cell(original)}
+                          {continued && def.group ? null : def.cell(original)}
+                          {cellIndex === 0 && folded.length > 0 ? (
+                            // одна сетка на все пары: подписи в одном столбце, значения — от одного левого края
+                            <div className="pf-dt-fold">
+                              {folded.map((extra) => (
+                                <div
+                                  key={extra.id}
+                                  className="pf-dt-fold-pair"
+                                  data-fold={extra.id}
+                                >
+                                  <span className="pf-hint">{extra.header}</span>
+                                  <div>{extra.cell(original)}</div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
                         </Cell>
                       );
                     })}
@@ -580,6 +654,29 @@ function TableView<Row extends RowData>({
                 );
               })}
             </tbody>
+            {totals ? (
+              <tfoot>
+                <tr className="pf-dt-totals">
+                  {ordered.map((column, index) => {
+                    const def = byId.get(column.id);
+                    if (!def) return null;
+                    const value = totals.cells[column.id];
+                    const Cell = index === labelAt ? "th" : "td";
+                    return (
+                      <Cell
+                        key={column.id}
+                        scope={index === labelAt ? "row" : undefined}
+                        data-col={column.id}
+                        className={def.numeric ? "pf-col-num" : undefined}
+                        {...pinned(column)}
+                      >
+                        {index === labelAt ? totals.label : value}
+                      </Cell>
+                    );
+                  })}
+                </tr>
+              </tfoot>
+            ) : null}
           </table>
           {edges.map((edge, index) => {
             const def = byId.get(edge.id);

@@ -182,9 +182,18 @@ for (const width of WIDTHS) {
     await expect(
       page.getByRole("heading", { level: 1, name: `Заказ партнёру ${SHORTAGE_ORDER}` }),
     ).toBeVisible();
-    const lines = page.getByRole("table");
+    // на телефоне строки заказа — карточки, на широком экране — таблица
+    const lines =
+      width === 390
+        ? page.getByRole("list", { name: `Состав заказа ${SHORTAGE_ORDER}` })
+        : page.getByRole("table");
     await expect(lines.getByText("Насос центробежный консольный, 15 кВт")).toBeVisible();
     await expect(lines.getByText("Кабель силовой медный 3×95, барабан")).toBeVisible();
+    // «Под заявку» не пропадает и на телефоне: подпись и ссылка на расчёт заявки
+    if (width === 390) {
+      await expect(lines.getByText("Под заявку").first()).toBeVisible();
+    }
+    await expect(lines.getByRole("link", { name: "ЗВ-2026-097" }).first()).toBeVisible();
     // цена есть у обеих строк (партнёр и расчёт), «Без цены» нет, монтаж (услуга) в заказ не попал
     await expect(page.getByText("90 000 000", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("12 500 000", { exact: false }).first()).toBeVisible();
