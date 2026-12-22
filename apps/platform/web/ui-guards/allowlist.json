@@ -227,5 +227,244 @@
       "count": 1,
       "reason": "existing warning or red colour chosen in the module; class 3 of the front program (wave 1): colour only for deviation, tone from statuses.ts"
     }
+  ],
+  "block-button": [
+    {
+      "path": "src/features/assign-deputy/EmployeeDeputy.tsx",
+      "count": 2,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/assign-role/DisableEmployee.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/invite-employee/InviteEmployeeForm.tsx",
+      "count": 2,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/invite-employee/ResendInvite.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/onboarding/TelegramStep.tsx",
+      "count": 4,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/reset-password/ResetPassword.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/reset-second-factor/ResetSecondFactor.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/temporary-password/TemporaryPasswordCard.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/roles/RoleEditor.tsx",
+      "count": 2,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/roles/RoleJournal.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/approvals/AgreeForm.tsx",
+      "count": 3,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/drafts/ApprovalForm.tsx",
+      "count": 2,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/inbox/OfficeResolutionForm.tsx",
+      "count": 3,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/inbox/ResolutionForm.tsx",
+      "count": 3,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/payments/PayMemoForm.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/projects/ActPanel.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/projects/ClientRecord.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/projects/ContractPanel.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/projects/ContractTemplateBlock.tsx",
+      "count": 2,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/projects/forms.tsx",
+      "count": 1,
+      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    }
+  ],
+  "css-button-row": [
+    {
+      "path": "src/features/assign-role/assign-role.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/capabilities/capabilities.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/first-run/first-run.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/help/help.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/features/profile/profile.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/articles/articles.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/bot/bot.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/company/company.css",
+      "count": 4,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/docflow/docflow.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/legal/legal.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/admin/signing/signing.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/chats/people/people.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/crm/clients/contact-editor.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/crm/clients/telegram-group.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/crm/crm.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/crm/kb/kb.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/crm/messages/messages.css",
+      "count": 3,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/decision/decision.css",
+      "count": 4,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/documents/documents.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/imports/imports.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/imports/review/review.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/inbox/inbox.css",
+      "count": 7,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/mail/mail.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/new/new.css",
+      "count": 3,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/eds/payments/payments.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/erp/calc/calc.css",
+      "count": 1,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    },
+    {
+      "path": "src/modules/erp/catalog/catalog.css",
+      "count": 2,
+      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
+    }
   ]
 }

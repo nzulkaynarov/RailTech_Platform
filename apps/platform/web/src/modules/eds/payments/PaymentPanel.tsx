@@ -147,7 +147,9 @@ function Body({
     );
   }
   return (
-    <div className="pf-dec-panel pf-dec-page">
+    <div
+      className={`pf-dec-panel pf-fp-blocks pf-pay-panel${brief ? "" : " pf-pay-panel--framed"}`}
+    >
       {brief ? <InvoiceBrief card={card} link /> : null}
       {/* OUTBOX: выставленный счёт клиенту отправляют (и повторно) только из окна «Отправка» */}
       {mayAct && card.status !== "draft" ? (

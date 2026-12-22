@@ -53,6 +53,61 @@ export function ScrollRegion({ label, children }: { label: string; children: Rea
   );
 }
 
+/**
+ * Действия блока (стандарт интерфейса §4): главная кнопка первой, затем вторичные; ширина по тексту, высота одна, зазор
+ * 8 px, перенос на новую строку; на телефоне — столбиком во всю ширину. Кнопки `block` и свои зазоры не нужны.
+ */
+export function ActionRow({
+  long = false,
+  children,
+}: {
+  /** Длинные подписи: в узком блоке (боковое окно) кнопки стоят столбиком и одной ширины, а не переносятся вразнобой */
+  long?: boolean;
+  children: ReactNode;
+}) {
+  const row = <div className="pf-fp-row pf-fp-actions">{children}</div>;
+  return long ? <div className="pf-fp-actions-long">{row}</div> : row;
+}
+
+export interface ToggleItem {
+  key: string;
+  label: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  content: ReactNode;
+}
+
+/** Несколько раскрывающихся действий в одном ряду кнопок; открытые формы стоят под рядом. */
+export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
+  const id = useId();
+  if (items.length === 0) return null;
+  return (
+    <div className="pf-fp-form">
+      <ActionRow long>
+        {items.map((item) => (
+          <Button
+            key={item.key}
+            aria-expanded={item.open}
+            aria-controls={item.open ? `${id}-${item.key}` : undefined}
+            onClick={() => {
+              item.onToggle(!item.open);
+            }}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </ActionRow>
+      {items.map((item) =>
+        item.open ? (
+          <div key={item.key} id={`${id}-${item.key}`}>
+            {item.content}
+          </div>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
 /** Кнопка, раскрывающая форму под собой: вторичные действия не превращают панель в стену полей. */
 export function ActionToggle({
   label,

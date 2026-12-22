@@ -27,6 +27,57 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Ряд действий (`ActionRow`): на телефоне кнопки столбиком и все одной ширины */
+.pf-fp-actions {
+  align-items: center;
+}
+/* Подпись длиннее блока переносится внутри кнопки, а не выходит за рамку */
+.pf-fp-actions > .ant-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--ant-control-height, 32px);
+  padding-block: 4px;
+  white-space: normal;
+}
+/* Ряд внутри строки документа: маленькие кнопки остаются 24 px */
+.pf-fp-actions > .ant-btn-sm {
+  min-height: var(--ant-control-height-sm, 24px);
+  padding-block: 0;
+}
+/* Причина неактивной кнопки (`DisabledReason`) — своей строкой под рядом */
+.pf-fp-actions > .pf-disabled-reason {
+  width: 100%;
+  margin: 0;
+}
+.pf-fp-actions-long {
+  container-type: inline-size;
+}
+@container (max-width: 460px) {
+  .pf-fp-actions-long > .pf-fp-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: max-content;
+    max-width: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .pf-fp-actions,
+  .pf-fp-actions-long > .pf-fp-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: auto;
+  }
+}
+/* Колонка формы: сам блок — во всю ширину, поля внутри не растягиваются (стандарт интерфейса §4, §8) */
+.pf-fp-column > * {
+  max-width: 480px;
+}
+/* Между блоками — 24 px; класс повторён, чтобы перекрыть зазор страницы и панели модуля */
+.pf-fp-blocks.pf-fp-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
 .pf-fp-stack {
   display: flex;
   flex-direction: column;

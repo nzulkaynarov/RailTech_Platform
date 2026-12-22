@@ -47,15 +47,6 @@
   border: 1px solid var(--rt-color-surface-split);
   border-radius: 8px;
 }
-.pf-pay-message {
-  width: 100%;
-  min-height: 96px;
-  padding: 8px 12px;
-  border: 1px solid var(--rt-color-surface-border);
-  border-radius: 6px;
-  font: inherit;
-  resize: vertical;
-}
 .pf-pay-overdue {
   color: var(--rt-color-error-text);
 }
@@ -76,6 +67,52 @@
 .pf-pay-table th:last-child,
 .pf-pay-table td:last-child {
   padding-right: 16px;
+}
+
+/* Карточка счёта: внутри блоков 20 px, левый край один у всех блоков (стандарт интерфейса §4) */
+.pf-pay-card .ant-card-small > .ant-card-head,
+.pf-pay-card .ant-card-small > .ant-card-body {
+  padding-inline: 20px;
+}
+.pf-pay-card .ant-card-small > .ant-card-body {
+  padding-block: 20px;
+}
+/* На странице отправка и оплата — такие же белые блоки, как состав и платёжки; в боковом окне рамок нет */
+.pf-pay-panel--framed > * {
+  padding: 20px;
+  border: 1px solid var(--rt-color-surface-border);
+  border-radius: 8px;
+  background: var(--rt-color-surface-background);
+}
+/* Зазоры дают блоки и формы — своих полей у абзацев нет */
+.pf-pay-card p.pf-hint,
+.pf-pay-panel p {
+  margin: 0;
+}
+.pf-dec-center:has(> .pf-pay-panel:empty) {
+  display: none;
+}
+/* Строки счёта и оплаты на телефоне — списком */
+.pf-pay-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-pay-rows li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rt-color-surface-split);
+  overflow-wrap: anywhere;
+}
+.pf-pay-rows li:first-child {
+  padding-top: 0;
+}
+/* Список — последний в блоке: черта под ним не нужна (под строками счёта она отделяет итоги) */
+.pf-pay-rows:last-child li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 /* Смена реквизитов контрагента (FX-4): одна колонка карточек, на телефоне тоже. */

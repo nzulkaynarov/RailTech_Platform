@@ -277,7 +277,9 @@ test.describe("Счета и оплаты: чтение и закрытые ро
     await settledScreenshot(page, "invoice-lines");
     await expectNoViolations(page, "карточка счёта: позиции");
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(lines.getByText("12,5\u00a0т", { exact: true })).toBeVisible();
+    // на телефоне строки списком: колонки «Цена» и «Сумма» не обрезаются
+    const rows = page.getByRole("list", { name: "Позиции счёта" });
+    await expect(rows.getByText("12,5\u00a0т", { exact: true })).toBeVisible();
     await settledScreenshot(page, "invoice-lines");
   });
 
