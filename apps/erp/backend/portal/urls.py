@@ -66,6 +66,7 @@ from portal.views import (
     UploadView,
 )
 from portal.views_doclinks import DocLinkActView, DocLinkCodeView, DocLinkOpenView, DocLinkPdfView, DocLinkVerifyView
+from portal.views_home import HomeView
 from portal.views_items import ItemThumbnailView
 from portal.views_legal import LegalAcceptView, LegalCurrentView, LegalPolicyView
 from portal.views_letters import LetterDetailView, LetterFileView, LetterListView
@@ -134,6 +135,9 @@ urlpatterns = [
     path("doc-links/verify/", DocLinkVerifyView.as_view(), name="portal-doc-link-verify-slash"),
     path("doc-links/act", DocLinkActView.as_view(), name="portal-doc-link-act"),
     path("doc-links/act/", DocLinkActView.as_view(), name="portal-doc-link-act-slash"),
+    # Главная кабинета «Что от вас нужно» (CAB-HOME-1)
+    path("home", HomeView.as_view(), name="portal-home"),
+    path("home/", HomeView.as_view(), name="portal-home-slash"),
     # Countries (Справочник стран и метаданных для онбординга, COUNTRY-MASK-1)
     path("operator", OperatorView.as_view(), name="portal-operator"),
     path("operator/", OperatorView.as_view(), name="portal-operator-slash"),

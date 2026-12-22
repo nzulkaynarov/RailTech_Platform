@@ -287,6 +287,7 @@ ANY_ROLE_PATHS = {
     "/auth/code",
     "/auth/logout",
     "/me",
+    "/home",  # CAB-HOME-1: главная открыта любой сессии; что в ней, определяют модули сессии (services/home.py)
     "/messages",
     "/messages/read",
 }

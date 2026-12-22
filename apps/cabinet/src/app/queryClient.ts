@@ -22,6 +22,10 @@ export function createQueryClient(): QueryClient {
       },
     }),
     mutationCache: new MutationCache({
+      // Любое решение клиента (принять, подписать, оплатить, ответить) меняет «Что от вас нужно» и бейджи меню (CAB-HOME-1)
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: ['home'] });
+      },
       onError: (error) => {
         if (isLegalRequired(error)) void client.invalidateQueries({ queryKey: ME_QUERY_KEY });
       },

@@ -1,7 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 
 import type { Schemas } from '@/api/portal';
-import { businessToday } from '@/lib/format';
+import { businessToday, subtractMoney } from '@/lib/format';
 import { crmFormHandlers, resetMockCrmForm } from './crmForm';
 import * as fixtures from './fixtures';
 import * as partner from './partnerMock';
@@ -222,6 +222,127 @@ function me(session: MockSession): Schemas['Me'] {
     notifications_unread: db.notifications.filter((item) => item.read_at === null).length,
     legal_pending: legalPending(),
   };
+}
+
+/**
+ * Главная «Что от вас нужно» (CAB-HOME-1): те же правила, что у ERP (`portal/services/home.py`) — по модулям сессии, только
+ * для контакта с правом действовать, срок и сумма только если они есть в данных мока, по сроку, без срока в конце.
+ */
+function homeOf(session: MockSession, db: Db): Schemas['Home'] {
+  const access = me(session);
+  const modules = access.modules as readonly string[];
+  const canAct = access.can_act;
+  const today = businessToday();
+  const actions: Schemas['HomeAction'][] = [];
+  const busy = new Set<number>(); // проекты, по которым уже есть строка: в «В работе у нас» второй раз их нет
+  const action = (
+    kind: Schemas['HomeActionKind'],
+    fields: Partial<Schemas['HomeAction']> & { deal_id?: number },
+  ): Schemas['HomeAction'] => {
+    const { deal_id: dealId, ...rest } = fields;
+    if (dealId != null) busy.add(dealId);
+    return { kind, id: null, number: null, subject: null, lines_count: null, amount: null, quantity: null, unit: null, due_date: null, count: null, ...rest };
+  };
+  const waiting: Schemas['HomeWork'][] = [];
+  if (canAct) {
+    if (modules.includes('quotes')) {
+      for (const quote of db.quotes) {
+        if (quote.status !== 'sent' && quote.status !== 'viewed' && quote.status !== 'expired') continue;
+        if (quote.status === 'expired' || (quote.valid_until && quote.valid_until < today)) {
+          waiting.push({ kind: 'quote', id: quote.id, number: quote.number, subject: quote.deal.title ?? null, step: 'quote_expired', next_date: null });
+          busy.add(quote.deal.id);
+          continue;
+        }
+        actions.push(action('quote_accept', { id: quote.id, number: quote.number, amount: quote.total, due_date: quote.valid_until ?? null, deal_id: quote.deal.id, subject: quote.deal.title }));
+      }
+    }
+    if (modules.includes('contracts')) {
+      for (const contract of db.contracts) {
+        if ((contract.status === 'sent' || contract.status === 'signed_by_company') && !contract.signed_by_client_at) {
+          actions.push(action('contract_accept', { id: contract.id, number: contract.number, deal_id: contract.deal.id, subject: contract.deal.title }));
+        }
+      }
+    }
+    if (modules.includes('invoices')) {
+      for (const invoice of db.invoices) {
+        if (invoice.status === 'paid' || invoice.status === 'cancelled') continue;
+        const remaining = (subtractMoney(invoice.total, invoice.paid) ?? invoice.total);
+        actions.push(action('invoice_pay', { id: invoice.id, number: invoice.number, amount: remaining, due_date: invoice.due_date, deal_id: invoice.deal.id, subject: invoice.deal.title }));
+      }
+    }
+    if (modules.includes('acts')) {
+      for (const act of db.acts) {
+        if (act.status === 'issued') actions.push(action('act_accept', { id: act.id, number: act.number, deal_id: act.deal.id, subject: act.deal.title }));
+      }
+    }
+    if (modules.includes('deliveries')) {
+      for (const line of db.deliveries) {
+        if (line.status === 'delivered') actions.push(action('delivery_accept', { id: line.id, number: line.deal.number, subject: line.title, quantity: line.quantity, unit: line.unit, deal_id: line.deal.id }));
+      }
+    }
+    if (modules.includes('my_products')) {
+      for (const rfq of db.partnerPriceRequests) {
+        if (rfq.status === 'sent') actions.push(action('price_request_answer', { id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, lines_count: rfq.lines.length }));
+      }
+      const offers = db.partnerProducts.flatMap((item) => (item.offer ? [item.offer] : []));
+      const attention = partner.attention(db.partnerProducts);
+      const flagged = attention.expired + attention.stale + attention.expiring;
+      if (flagged > 0) {
+        // срок — настоящий valid_until цены: просрочено — самая ранняя дата, иначе ближайшая из скоро истекающих
+        const dates = offers
+          .filter((offer) => offer.valid_until && (attention.expired > 0 ? offer.freshness === 'expired' : offer.freshness === 'expiring'))
+          .map((offer) => offer.valid_until as string)
+          .sort();
+        actions.push(action('prices_update', { count: flagged, due_date: dates[0] ?? null }));
+      }
+      for (const order of db.partnerOrders) {
+        if (order.status !== 'sent') continue;
+        const first = order.lines[0];
+        const total = order.lines.reduce((sum, line) => sum + Number(line.unit_price || 0) * line.quantity, 0);
+        actions.push(
+          action('order_confirm', {
+            id: order.id,
+            number: order.number,
+            subject: first?.name ?? null,
+            quantity: order.lines.length === 1 && first ? String(first.quantity) : null,
+            unit: order.lines.length === 1 && first ? first.unit : null,
+            lines_count: order.lines.length,
+            amount: order.currency && total > 0 ? { amount: total.toFixed(2), currency: order.currency } : null,
+            due_date: order.expected_date ?? null,
+          }),
+        );
+      }
+    }
+  }
+  if (canAct && db.partnerApplication?.status === 'contract_sent' && !modules.includes('my_products')) {
+    actions.push(action('partner_contract_accept', { id: db.partnerApplication.id }));
+  }
+  const unread = modules.includes('messages') ? unreadOf(db) : 0;
+  if (canAct && unread > 0) actions.push(action('messages_unread', { count: unread }));
+  actions.sort((a, b) => Number(b.kind === 'messages_unread') - Number(a.kind === 'messages_unread') || (a.due_date === null ? 1 : 0) - (b.due_date === null ? 1 : 0) || (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+  const inProgress: Schemas['HomeWork'][] = [...waiting];
+  if (modules.includes('catalog_requests')) {
+    for (const request of db.requests) {
+      if (request.deal && busy.has(request.deal.id)) continue;
+      if (request.status === 'new') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'received', next_date: null });
+      else if (request.status === 'in_progress') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'preparing', next_date: null });
+    }
+  }
+  if (modules.includes('my_products')) {
+    for (const order of db.partnerOrders) {
+      if (order.status !== 'confirmed') continue;
+      inProgress.push({
+        kind: 'order', id: order.id, number: order.number, subject: order.lines[0]?.name ?? null,
+        step: order.shipment_notices.length > 0 ? 'order_shipped' : 'order_confirmed', next_date: order.expected_date ?? null,
+      });
+    }
+    for (const rfq of db.partnerPriceRequests) {
+      if (rfq.status === 'answered') inProgress.push({ kind: 'price_request', id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, step: 'rfq_comparing', next_date: null });
+    }
+  }
+  inProgress.sort((a, b) => (a.next_date === null ? 1 : 0) - (b.next_date === null ? 1 : 0) || (a.next_date ?? '').localeCompare(b.next_date ?? ''));
+  const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
+  return { can_act: canAct, unread, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
 }
 
 function readSessionFlag(key: string): string | null {
@@ -808,6 +929,10 @@ export const handlers = [
   http.get(
     `${API}/me`,
     withSession(({ session }) => (session.guest ? error(401, 'UNAUTHORIZED') : json(me(session))), { legalExempt: true }),
+  ),
+  http.get(
+    `${API}/home`,
+    withSession(({ session, db }) => json(homeOf(session, db))),
   ),
   http.get(
     `${API}/me/telegram`,

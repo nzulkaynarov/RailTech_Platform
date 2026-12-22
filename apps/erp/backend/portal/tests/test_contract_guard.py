@@ -85,6 +85,7 @@ def _with_logo(world) -> str:
 
 GET_CASES = {
     "/me": lambda w: ["/me"],
+    "/home": lambda w: ["/home"],  # CAB-HOME-1: главная; ответ сверяется со схемой `Home` на мире сторожа
     "/notifications": lambda w: ["/notifications", "/notifications?limit=2"],
     "/notifications/settings": lambda w: ["/notifications/settings"],
     "/requests": lambda w: ["/requests"],

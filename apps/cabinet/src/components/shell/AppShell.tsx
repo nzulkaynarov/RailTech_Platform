@@ -84,7 +84,9 @@ export function AppShell() {
     const path = location.pathname;
     const segments: Array<{ label: string; href?: string }> = [];
 
-    if (path.startsWith('/my-products')) {
+    if (path === '/') {
+      segments.push({ label: t('nav.home') });
+    } else if (path.startsWith('/my-products')) {
       segments.push({ label: t('nav.myProducts') });
     } else if (path.startsWith('/partner/orders')) {
       segments.push({ label: t('nav.partnerOrders') });

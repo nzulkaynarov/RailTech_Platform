@@ -116,7 +116,7 @@ async function open(path: string): Promise<void> {
 
 /** После входа убеждаемся, что вошёл именно тот контакт: чужой кабинет (ссылка из соседнего письма) — немедленный отказ прогона. */
 async function expectSignedInAs(page: Page, address: string): Promise<void> {
-  await expect(page).toHaveURL(/\/requests/);
+  await expect(page).not.toHaveURL(/\/login|\/auth\//); // после входа — главная «Что от вас нужно»
   const me = await page.evaluate(async () => (await fetch('/api/portal/v1/me', { credentials: 'include' })).json() as Promise<{ contact: { email: string } }>);
   if (me.contact.email !== address) {
     await page.context().clearCookies();
@@ -369,11 +369,11 @@ test.describe('B. Бэк-офис готовит КП (подготовка да
   });
 });
 
-test.describe('C. КП: «Требует вашего решения», принять по коду', () => {
-  step('C1. «Запросы» и блок «Требует вашего решения»', async () => {
-    await open('/requests');
-    await expect(client.getByText('Требует вашего решения')).toBeVisible();
-    await expect(client.getByText('Посмотреть предложение')).toBeVisible();
+test.describe('C. КП: «Что от вас нужно», принять по коду', () => {
+  step('C1. главная и «Что от вас нужно»', async () => {
+    await open('/');
+    await expect(client.getByText('Что от вас нужно').first()).toBeVisible();
+    await expect(client.getByText('Примите предложение').first()).toBeVisible();
     await snap(client, 'requests-action-required');
   });
 
@@ -450,7 +450,7 @@ test.describe('D. Договор → счёт', () => {
     await expect(client.getByText('Оплачен частично')).toBeVisible();
     await expectTablesFit(client, 'Счета, 1440');
     await snap(client, 'invoices');
-    // в «Требует вашего решения» счёт попадает только просроченным (срок оплаты 14 дней) — на этом шаге его там нет
+    // в «Что от вас нужно» счёт попадает, как только передан клиенту через «Отправку» и не оплачен
   });
 });
 
