@@ -15,8 +15,9 @@ import datetime
 from decimal import Decimal
 from typing import Any, Optional
 
+from django.db.models import Max
 from django.utils import timezone
-from finance.models import PaymentConfirmation
+from finance.models import Payment, PaymentConfirmation
 from parties.models import (
     CompanyRelationship,
     PartnerApplication,
@@ -34,9 +35,16 @@ from sales.services.delivery_lines import sync_company_delivery_lines
 from supply.models import PriceRequest, SupplierOrderLine
 
 from catalog.models import SupplierOffer
-from crm.constants import ContractStatusCode
+from crm.constants import ContractStatusCode, DealStageCode
 from crm.models import Contract, Deal, QuoteItem
 
+# Проект закрыт или вернулся на расчёт: клиенту важнее его настоящий статус, чем истёкшая версия КП.
+_DEAL_NOT_WAITING_FOR_QUOTE = (
+    DealStageCode.CLOSED_WON,
+    DealStageCode.CLOSED_LOST,
+    DealStageCode.SOURCING,
+    DealStageCode.CALCULATING,
+)
 RFQ_COMPARING_DAYS = 30  # ответ на запрос цены считается «на сравнении» месяц, потом строка уходит
 IN_PROGRESS_LIMIT = 20
 SUBJECT_MAX = 120
@@ -100,19 +108,24 @@ def _quote_titles(quote_ids: list[int]) -> dict[int, list[str]]:
 
 
 def _quote_actions(company, today: datetime.date) -> tuple[list[dict], list[dict]]:
-    """КП на решении; истёкшее КП — не действие (принять нельзя), а строка «В работе у нас»: запрос не пропадает с главной."""
+    """КП на решении. Истёкшее КП — не действие (принять нельзя); оно остаётся строкой «В работе у нас» только пока оно
+    последняя из видимых клиенту версий проекта, а проект не закрыт и не вернулся на расчёт: иначе настоящий статус проекта
+    (поставка, расчёт новой версии, закрыто) не перекрывается устаревшей строкой."""
     from portal.views import _client_quotes
 
-    quotes = [
-        quote
-        for quote in _client_quotes(company).select_related("deal__portal_summary")
-        if projections.portal_quote_status(quote) in ("sent", "viewed", "expired")
-    ]
+    listed = projections.prefetch_replacements(_client_quotes(company).select_related("deal__portal_summary"))
+    latest: dict[int, int] = {}
+    for quote in listed:
+        latest[quote.deal_id] = max(latest.get(quote.deal_id, 0), quote.version)
+    quotes = [quote for quote in listed if projections.portal_quote_status(quote) in ("sent", "viewed", "expired")]
     titles = _quote_titles([quote.pk for quote in quotes])
     actions, expired = [], []
     for quote in quotes:
         names = titles.get(quote.pk, [])
         if projections.portal_quote_status(quote) == "expired" or (quote.valid_until and quote.valid_until < today):
+            stage = quote.deal.stage.code if quote.deal.stage_id else None
+            if quote.version < latest[quote.deal_id] or stage in _DEAL_NOT_WAITING_FOR_QUOTE:
+                continue
             expired.append(
                 {
                     "kind": "quote",
@@ -122,7 +135,6 @@ def _quote_actions(company, today: datetime.date) -> tuple[list[dict], list[dict
                     "step": "quote_expired",
                     "next_date": None,
                     "_created": quote.created_at,
-                    "_deal": quote.deal_id,
                 }
             )
             continue
@@ -197,9 +209,20 @@ def _invoice_actions(company) -> tuple[list[dict], list[dict]]:
     ]
     pending: dict[int, Decimal] = {}
     unknown_sum: set[int] = set()
-    for invoice_id, claimed in PaymentConfirmation.objects.filter(
-        invoice_id__in=[i.pk for i in invoices], status=PaymentConfirmation.Status.PENDING
-    ).values_list("invoice_id", "claimed_amount"):
+    ids = [i.pk for i in invoices]
+    # Платёж, записанный после платёжки без привязки к ней, уже вычтен из остатка (`amount_paid`): такую платёжку
+    # второй раз не вычитаем, иначе остаток занижен на её сумму.
+    last_payment = dict(
+        Payment.objects.filter(invoice_id__in=ids)
+        .values("invoice_id")
+        .annotate(at=Max("created_at"))
+        .values_list("invoice_id", "at")
+    )
+    for invoice_id, claimed, received in PaymentConfirmation.objects.filter(
+        invoice_id__in=ids, status=PaymentConfirmation.Status.PENDING
+    ).values_list("invoice_id", "claimed_amount", "received_at"):
+        if invoice_id in last_payment and last_payment[invoice_id] > received:
+            continue
         if claimed is None:
             unknown_sum.add(invoice_id)
         else:
@@ -526,7 +549,8 @@ def build_home(company, contact, modules: list[str]) -> dict:
     deals: list[Deal] = (
         list(_requests_queryset(company).order_by("-created_at")) if "catalog_requests" in allowed else []
     )
-    busy = {a["_deal"] for a in actions + waiting if a.get("_deal") is not None}
+    # Строка проекта скрыта только там, где уже есть действие по нему; «ждём» (платёжка, замечание) настоящий статус не заменяет
+    busy = {a["_deal"] for a in actions if a.get("_deal") is not None}
     work = _client_in_progress(company, deals, busy) if deals else []
     work += waiting
     if "my_products" in allowed:

@@ -12,7 +12,7 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-from finance.models import PaymentConfirmation
+from finance.models import Payment, PaymentConfirmation
 from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
 from portal.models import PortalMessage
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
@@ -186,6 +186,7 @@ def test_confirmed_proof_does_not_hide_an_unpaid_invoice(portal_client, isolatio
 
 def test_expired_quote_stays_on_the_home_as_work(portal_client, isolation_data):  # noqa: F811
     quote = isolation_data["quote_a"]
+    Quote.objects.filter(deal=isolation_data["deal_a"], version=2).delete()  # версия 1 — последняя из видимых
     assert actions_of(portal_client, "quote_accept")
     Quote.objects.filter(pk=quote.pk).update(valid_until=timezone.localdate() - datetime.timedelta(days=2))
     assert not actions_of(portal_client, "quote_accept")
@@ -295,3 +296,129 @@ def test_viewer_sees_the_counter_but_gets_no_message_action(
     manager_says(client_company)
     body = readonly_portal_client.get(URL).json()
     assert body["unread"] == 1 and body["actions"] == []
+
+
+# ── Истёкшее КП не заслоняет настоящий статус проекта ───────────────────────────────────────────────
+
+
+def expire(quote):
+    Quote.objects.filter(pk=quote.pk).update(valid_until=timezone.localdate() - datetime.timedelta(days=3))
+
+
+def set_stage(deal, code):
+    Deal.objects.filter(pk=deal.pk).update(stage=status_of(DealStage, code))
+
+
+def quiet(world, *, keep_invoice=False, approve_quote=False):
+    """Оставить проект без чужих действий (договор подписан, акт снят, счёт оплачен), чтобы видна была его собственная строка."""
+    deal = world["deal_a"]
+    Act.objects.filter(deal=deal).delete()
+    Contract.objects.filter(deal=deal).update(status=status_of(ContractStatus, ContractStatusCode.SIGNED))
+    if not keep_invoice:
+        Invoice.objects.filter(deal=deal).update(status=status_of(InvoiceStatus, InvoiceStatusCode.PAID))
+    if approve_quote:
+        Quote.objects.filter(deal=deal).update(status=status_of(QuoteStatus, QuoteStatusCode.APPROVED))
+
+
+def request_row(client, deal):
+    return [w for w in work_of(client, "request") if w["id"] == deal.pk]
+
+
+def test_expired_quote_of_a_closed_deal_has_no_row(portal_client, isolation_data):  # noqa: F811
+    """(a) Проект закрыт без продажи: истёкшее КП — не «ждём вас»."""
+    expire(isolation_data["quote_a"])
+    set_stage(isolation_data["deal_a"], DealStageCode.CLOSED_LOST)
+    assert not work_of(portal_client, "quote")
+    assert not actions_of(portal_client, "quote_accept")
+
+
+def test_old_expired_version_does_not_hide_goods_on_the_way(portal_client, isolation_data):  # noqa: F811
+    """(b) Продано по версии 2, груз в пути, версия 1 истекла: строка проекта — «В пути», а не «КП истекло»."""
+    deal = isolation_data["deal_a"]
+    quiet(isolation_data)
+    expire(isolation_data["quote_a"])  # версия 1; версия 2 одобрена (мир сторожа)
+    set_stage(deal, DealStageCode.CLOSED_WON)
+    Fulfillment.objects.filter(deal=deal).update(status=status_of(FulfillmentStatus, "IN_TRANSIT"))
+    assert not work_of(portal_client, "quote")
+    row = request_row(portal_client, deal)[0]
+    assert row["step"] == "delivery"
+
+
+def test_old_expired_version_is_silent_while_the_new_one_waits_for_an_answer(
+    portal_client, isolation_data  # noqa: F811
+):  # noqa: F811
+    """(c) Версия 1 истекла, версия 2 ждёт ответа: только действие по версии 2."""
+    deal, old = isolation_data["deal_a"], isolation_data["quote_a"]
+    expire(old)
+    Quote.objects.filter(deal=deal, version=2).update(
+        status=status_of(QuoteStatus, QuoteStatusCode.SENT),
+        valid_until=timezone.localdate() + datetime.timedelta(days=9),
+    )
+    assert not work_of(portal_client, "quote")
+    assert [a["number"] for a in actions_of(portal_client, "quote_accept")] != []
+    assert old.pk not in {a["id"] for a in actions_of(portal_client, "quote_accept")}
+
+
+def test_expired_quote_of_a_deal_back_in_calculation_shows_the_calculation(portal_client, isolation_data):  # noqa: F811
+    """(d) Версия 1 истекла, проект вернулся на расчёт: «Считаем цену», а не «КП истекло»."""
+    deal = isolation_data["deal_a"]
+    quiet(isolation_data)
+    Fulfillment.objects.filter(deal=deal).delete()  # на новом расчёте поставки ещё нет
+    DeliveryLine.objects.filter(deal=deal).delete()
+    Contract.objects.filter(deal=deal).update(status=status_of(ContractStatus, ContractStatusCode.DRAFT))
+    expire(isolation_data["quote_a"])
+    set_stage(deal, DealStageCode.CALCULATING)
+    assert not work_of(portal_client, "quote")
+    assert request_row(portal_client, deal)[0]["step"] == "preparing"
+
+
+def test_delivery_on_the_way_stays_visible_while_an_invoice_proof_is_checked(
+    portal_client, isolation_data  # noqa: F811
+):  # noqa: F811
+    deal = isolation_data["deal_a"]
+    quiet(isolation_data, keep_invoice=True, approve_quote=True)
+    set_stage(deal, DealStageCode.CLOSED_WON)
+    Fulfillment.objects.filter(deal=deal).update(status=status_of(FulfillmentStatus, "IN_TRANSIT"))
+    PaymentConfirmation.objects.create(
+        invoice=isolation_data["invoice_a"], source=PaymentConfirmation.Source.CABINET, file="p.pdf"
+    )
+    assert work_of(portal_client, "invoice")
+    assert request_row(portal_client, deal)[0]["step"] == "delivery"
+
+
+# ── Мелочи правил ───────────────────────────────────────────────────────────────────────────────────
+
+
+def test_unread_is_zero_and_no_action_when_the_messages_section_is_closed(
+    isolation_data, client_company, client_contact  # noqa: F811
+):  # noqa: F811
+    from portal.services.home import build_home
+
+    manager_says(client_company)
+    modules = ["quotes", "invoices"]  # без «Сообщений»
+    body = build_home(client_company, client_contact, modules)
+    assert body["unread"] == 0
+    assert all(a["kind"] != "messages_unread" for a in body["actions"])
+    assert build_home(client_company, client_contact, [*modules, "messages"])["unread"] == 1
+
+
+def test_contract_signed_by_client_is_not_an_action_even_without_the_signature_time(
+    portal_client, isolation_data  # noqa: F811
+):  # noqa: F811
+    contract = isolation_data["contract_a"]
+    Contract.objects.filter(pk=contract.pk).update(
+        status=status_of(ContractStatus, ContractStatusCode.SIGNED), client_signed_at=None
+    )
+    assert not actions_of(portal_client, "contract_accept")
+
+
+def test_payment_recorded_after_a_proof_is_not_subtracted_twice(portal_client, isolation_data):  # noqa: F811
+    """Менеджер записал платёж, не выбрав платёжку клиента: сумма уже в `amount_paid`, платёжка её второй раз не вычитает."""
+    invoice = isolation_data["invoice_a"]
+    PaymentConfirmation.objects.create(
+        invoice=invoice, source=PaymentConfirmation.Source.CABINET, claimed_amount=Decimal("400000.00"), file="p.pdf"
+    )
+    Payment.objects.create(invoice=invoice, amount=Decimal("400000.00"), paid_at=datetime.date.today())
+    Invoice.objects.filter(pk=invoice.pk).update(amount_paid=Decimal("400000.00"))
+    action = actions_of(portal_client, "invoice_pay")[0]
+    assert action["amount"]["amount"] == "600000.00"
