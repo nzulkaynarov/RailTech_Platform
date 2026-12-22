@@ -145,30 +145,33 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
           <span className="pf-fp-label" id={id("proof")}>
             {t("confirm.proof.label")}
           </span>
-          <Radio.Group
+          <div
             role="radiogroup"
             aria-labelledby={id("proof")}
             {...(unanswered ? { "aria-describedby": id("choose") } : {})}
-            value={choice}
-            onChange={(event) => {
-              setPicked(event.target.value as number | "other");
-              forget();
-            }}
           >
-            <div className="pf-pay-options">
-              {pending.map((proof) => (
-                <Radio key={proof.id} value={proof.id}>
-                  {/* Выбирают по сумме и дню клиента, а не только по имени файла */}
-                  {[
-                    proof.original_name,
-                    proof.claimed_amount ? fmt(proof.claimed_amount) : t("confirm.proof.noSum"),
-                    day(proof.claimed_date ?? proof.received_at),
-                  ].join(" · ")}
-                </Radio>
-              ))}
-              <Radio value="other">{t("confirm.proof.none")}</Radio>
-            </div>
-          </Radio.Group>
+            <Radio.Group
+              value={choice}
+              onChange={(event) => {
+                setPicked(event.target.value as number | "other");
+                forget();
+              }}
+            >
+              <div className="pf-pay-options">
+                {pending.map((proof) => (
+                  <Radio key={proof.id} value={proof.id}>
+                    {/* Выбирают по сумме и дню клиента, а не только по имени файла */}
+                    {[
+                      proof.original_name,
+                      proof.claimed_amount ? fmt(proof.claimed_amount) : t("confirm.proof.noSum"),
+                      day(proof.claimed_date ?? proof.received_at),
+                    ].join(" · ")}
+                  </Radio>
+                ))}
+                <Radio value="other">{t("confirm.proof.none")}</Radio>
+              </div>
+            </Radio.Group>
+          </div>
           {unanswered ? (
             <span className="pf-hint" id={id("choose")}>
               {t("confirm.chooseProof")}
