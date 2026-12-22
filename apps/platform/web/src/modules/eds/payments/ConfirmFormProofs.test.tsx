@@ -2,7 +2,12 @@ import { focusManager } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { findInvoice, readInvoices, writeInvoices } from "../../../mocks/fixtures/payments";
+import {
+  companyToday,
+  findInvoice,
+  readInvoices,
+  writeInvoices,
+} from "../../../mocks/fixtures/payments";
 import type { PaymentProof } from "../../../shared/api/generated/model";
 import { confirmDialog } from "../../../test/confirmDialog";
 import { renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
@@ -55,6 +60,14 @@ async function arrives(form: HTMLElement, next: PaymentProof) {
   focusManager.setFocused(true);
   await within(form).findByRole("radio", { name: new RegExp(next.original_name) });
 }
+
+/** Строки окна подтверждения, пробелы разрядов — обычные. */
+const windowLines = () =>
+  Array.from(document.querySelectorAll(".ant-modal-confirm-content div[data-line]")).map((line) =>
+    line.textContent.replace(/\s/g, " "),
+  );
+
+const today = companyToday().split("-").reverse().join(".");
 
 const submitButton = (form: HTMLElement) =>
   within(form).getByRole("button", { name: /^Подтвердить (частичную )?оплату$/ });
@@ -211,18 +224,96 @@ describe("Подтвердить оплату: платёжка клиента �
     expect(submitButton(form)).toBeDisabled();
   });
 
-  it.each([
-    ["поручение", /a\.pdf/, "a.pdf · 112 000 000 сум"],
-    ["другой платёж", /Другой платёж/, "Другой платёж"],
-  ])("окно подтверждения называет выбор: %s", async (_what, name, said) => {
-    withProofs(proof(1, "a.pdf", "112000000.00"));
-    const form = await openForm();
-    fireEvent.click(radio(form, name));
-    fireEvent.click(submitButton(form));
+  describe("окно подтверждения", () => {
+    const recorded = (amount: string) => `${amount} сум · поступление ${today}`;
 
-    await waitFor(() => {
-      const content = document.querySelector(".ant-modal-confirm-content");
-      expect(content?.textContent.replace(/\s/g, " ")).toBe(said);
+    async function press(form: HTMLElement, amount?: string) {
+      if (amount !== undefined) {
+        fireEvent.change(within(form).getByLabelText(/Сумма по выписке/), {
+          target: { value: amount },
+        });
+      }
+      fireEvent.click(submitButton(form));
+      await waitFor(() => {
+        expect(windowLines()).not.toEqual([]);
+      });
+    }
+
+    it("сумма поручения не та, что записывается: названы обе, нажать можно", async () => {
+      const bodies = sentBodies();
+      withProofs(proof(1, "a.pdf", "100000.00"));
+      const form = await openForm();
+      fireEvent.click(radio(form, /a\.pdf/));
+      await press(form, "448000");
+
+      expect(windowLines()).toEqual([
+        recorded("448 000"),
+        "Поручение: a.pdf",
+        "В поручении 100 000 сум, а записывается 448 000 сум.",
+      ]);
+      await confirmDialog();
+      await waitFor(() => {
+        expect(bodies).toHaveLength(1);
+      });
+      expect(await bodies[0]).toMatchObject({ amount: "448000.00", proof_id: 1 });
+    });
+
+    it.each([
+      ["сумма совпадает", "112000000.00"],
+      ["сумма в поручении не названа", null],
+    ])("%s: сумма, дата и поручение без предупреждения", async (_what, claimed) => {
+      withProofs(proof(1, "a.pdf", claimed));
+      const form = await openForm();
+      await press(form);
+
+      expect(windowLines()).toEqual([recorded("112 000 000"), "Поручение: a.pdf"]);
+    });
+
+    it("«Другой платёж»", async () => {
+      withProofs(proof(1, "a.pdf", "100000.00"));
+      const form = await openForm();
+      fireEvent.click(radio(form, /Другой платёж/));
+      await press(form);
+
+      expect(windowLines()).toEqual([recorded("112 000 000"), "Другой платёж"]);
+    });
+
+    it("поручений нет: сумма и дата", async () => {
+      const form = await openForm();
+      await press(form);
+
+      expect(windowLines()).toEqual([recorded("112 000 000")]);
+    });
+
+    it("частичная оплата", async () => {
+      const form = await openForm();
+      await press(form, "1 000 000,50");
+
+      expect(windowLines()).toEqual([recorded("1 000 000,50")]);
+    });
+
+    it("карточку перечитали, пока окно открыто: окно и запрос — прежние", async () => {
+      const bodies = sentBodies();
+      withProofs(proof(1, "a.pdf", "112000000.00"));
+      const form = await openForm();
+      await press(form);
+      const before = windowLines();
+
+      writeInvoices(
+        readInvoices().map((card) =>
+          card.id === 142 ? { ...card, proofs: [proof(1, "renamed.pdf", "5.00")] } : card,
+        ),
+      );
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      await within(form).findByRole("radio", { name: /renamed\.pdf/ });
+
+      expect(windowLines()).toEqual(before);
+      await confirmDialog();
+      await waitFor(() => {
+        expect(bodies).toHaveLength(1);
+      });
+      expect(await bodies[0]).toMatchObject({ amount: "112000000.00", proof_id: 1 });
     });
   });
 });
