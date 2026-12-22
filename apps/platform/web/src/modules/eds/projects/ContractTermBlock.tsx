@@ -11,7 +11,7 @@ import type {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { ActionRow, ToggleRow } from "../../../shared/ui/FormParts";
+import { ToggleRow } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
 import { RecordRenewalForm } from "./ClientRecordForms";
@@ -148,54 +148,58 @@ export function ContractTermBlock({
           </Button>
         </form>
       ) : null}
-      <ActionRow long>
-        {may("restore_renewal") ? (
-          <Button
-            loading={pending === "restore_renewal"}
-            disabled={busy}
-            onClick={() => {
-              send("restore_renewal");
-            }}
-          >
-            {t("contract.term.action.restore_renewal")}
-          </Button>
-        ) : null}
-        {may("send_new_edition") ? (
-          <Button
-            loading={pending === "send_new_edition"}
-            disabled={busy}
-            onClick={() => {
-              send("send_new_edition");
-            }}
-          >
-            {t("contract.term.action.send_new_edition")}
-          </Button>
-        ) : null}
-        {may("decline_renewal") ? (
-          <Button
-            loading={pending === "decline_renewal"}
-            disabled={busy}
-            onClick={() => {
-              confirmAction({
-                action: t("contract.term.action.decline_renewal"),
-                irreversible: "отказ от продления договора",
-                object: "",
-                danger: true,
-                summary: t("contract.term.declineConfirm", {
-                  until: term.valid_until ? date(term.valid_until) : "",
-                }),
-                onConfirm: () => {
-                  send("decline_renewal");
-                },
-              });
-            }}
-          >
-            {t("contract.term.action.decline_renewal")}
-          </Button>
-        ) : null}
-      </ActionRow>
       <ToggleRow
         key={stamp}
+        before={
+          may("restore_renewal") || may("send_new_edition") || may("decline_renewal") ? (
+            <>
+              {may("restore_renewal") ? (
+                <Button
+                  loading={pending === "restore_renewal"}
+                  disabled={busy}
+                  onClick={() => {
+                    send("restore_renewal");
+                  }}
+                >
+                  {t("contract.term.action.restore_renewal")}
+                </Button>
+              ) : null}
+              {may("send_new_edition") ? (
+                <Button
+                  loading={pending === "send_new_edition"}
+                  disabled={busy}
+                  onClick={() => {
+                    send("send_new_edition");
+                  }}
+                >
+                  {t("contract.term.action.send_new_edition")}
+                </Button>
+              ) : null}
+              {may("decline_renewal") ? (
+                <Button
+                  loading={pending === "decline_renewal"}
+                  disabled={busy}
+                  onClick={() => {
+                    confirmAction({
+                      action: t("contract.term.action.decline_renewal"),
+                      irreversible: "отказ от продления договора",
+                      object: "",
+                      danger: true,
+                      summary: t("contract.term.declineConfirm", {
+                        until: term.valid_until ? date(term.valid_until) : "",
+                      }),
+                      onConfirm: () => {
+                        send("decline_renewal");
+                      },
+                    });
+                  }}
+                >
+                  {t("contract.term.action.decline_renewal")}
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
         items={recordActions.map((action) => ({
           key: action,
           label: t(`contract.record.${action}.open`),

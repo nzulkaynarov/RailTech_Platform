@@ -464,8 +464,24 @@ function ContractBody({
       <PaperOriginalBlock objectId={objectId} contract={contract} />
 
       {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
+      {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
       <ToggleRow
         key={contract.id}
+        after={
+          contract.status !== "signed" &&
+          contract.status !== "rejected" &&
+          contract.status !== "cancelled" &&
+          !requestOpen ? (
+            <SigningButton
+              objectId={objectId}
+              kind="contract"
+              documentId={contract.id}
+              holders={card.who_can.request_signing}
+              canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
+              size="middle"
+            />
+          ) : undefined
+        }
         items={[
           ...(canReject
             ? [
@@ -535,22 +551,6 @@ function ContractBody({
             : []),
         ]}
       />
-
-      {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
-      {contract.status !== "signed" &&
-      contract.status !== "rejected" &&
-      contract.status !== "cancelled" &&
-      !requestOpen ? (
-        <ActionRow>
-          <SigningButton
-            objectId={objectId}
-            kind="contract"
-            documentId={contract.id}
-            holders={card.who_can.request_signing}
-            canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
-          />
-        </ActionRow>
-      ) : null}
     </div>
   );
 }

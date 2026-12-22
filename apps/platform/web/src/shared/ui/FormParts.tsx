@@ -1,5 +1,5 @@
 import { Alert, Button, Skeleton } from "antd";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { ApiError } from "../api/errors";
 import { useShownKey } from "../lib/useShownKey";
@@ -76,12 +76,52 @@ export function ActionRow({
   long = false,
   children,
 }: {
-  /** Длинные подписи: в узком блоке (боковое окно) кнопки стоят столбиком и одной ширины, а не переносятся вразнобой */
+  /** Кнопки, не входящие в блок одной строкой, стоят столбиком и одной ширины, а не переносятся вразнобой */
   long?: boolean;
   children: ReactNode;
 }) {
   const row = <div className="pf-fp-row pf-fp-actions">{children}</div>;
-  return long ? <div className="pf-fp-actions-long">{row}</div> : row;
+  return long ? <StackWhenWrapped>{row}</StackWhenWrapped> : row;
+}
+
+/** Строки под кнопками (причина отказа): в счёт переноса не идут */
+const ROW_NOTES = ".pf-disabled-reason, .pf-hint";
+
+function stackIfWrapped(box: HTMLDivElement | null) {
+  if (!box) return;
+  box.classList.remove("pf-fp-stacked");
+  const items = [...(box.firstElementChild?.children ?? [])].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && !el.matches(ROW_NOTES),
+  );
+  const first = items[0];
+  const last = items.at(-1);
+  if (first && last && last.offsetTop >= first.offsetTop + first.offsetHeight) {
+    box.classList.add("pf-fp-stacked");
+  }
+}
+
+/** Ряд переносится — значит, не помещается: тогда столбик одной ширины. Одним CSS это не выразить: ширину задают подписи. */
+function StackWhenWrapped({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    stackIfWrapped(ref.current);
+  });
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => {
+      stackIfWrapped(box);
+    });
+    observer.observe(box);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={ref} className="pf-fp-actions-long">
+      {children}
+    </div>
+  );
 }
 
 export interface ToggleItem {
@@ -92,16 +132,32 @@ export interface ToggleItem {
   content: ReactNode;
   danger?: boolean;
   disabled?: boolean;
+  /** Полное имя кнопки для скринридера, когда одинаковых кнопок несколько */
+  ariaLabel?: string;
 }
 
 /**
  * Несколько раскрывающихся действий в одном ряду кнопок; открыта одна форма, она стоит под рядом. Раз открытая форма
  * только прячется: введённое переживает переключение. Для другой записи задайте ряду другой `key`.
  */
-export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
+export function ToggleRow({
+  items,
+  before,
+  after,
+  long = true,
+  size,
+}: {
+  items: readonly ToggleItem[];
+  /** Обычные кнопки того же ряда: перед раскрывающими и после них */
+  before?: ReactNode;
+  after?: ReactNode;
+  /** `false` — ряд не складывается в столбик (маленькие кнопки строки документа) */
+  long?: boolean;
+  size?: "small";
+}) {
   const id = useId();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  if (items.length === 0) return null;
+  if (items.length === 0 && !before && !after) return null;
   const toggle = (item: ToggleItem) => {
     const others = items.filter((other) => other.key !== item.key && other.open);
     setOpened((seen) => new Set([...seen, item.key, ...others.map((other) => other.key)]));
@@ -112,12 +168,15 @@ export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
   };
   return (
     <div className="pf-fp-form">
-      <ActionRow long>
+      <ActionRow long={long}>
+        {before}
         {items.map((item) => (
           <Button
             key={item.key}
             danger={item.danger ?? false}
             disabled={item.disabled ?? false}
+            size={size ?? "middle"}
+            aria-label={item.ariaLabel}
             className={item.open ? "pf-fp-toggle-open" : ""}
             aria-expanded={item.open}
             aria-controls={item.open ? `${id}-${item.key}` : undefined}
@@ -128,6 +187,7 @@ export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
             {item.label}
           </Button>
         ))}
+        {after}
       </ActionRow>
       {items.map((item) =>
         item.open || opened.has(item.key) ? (
@@ -166,7 +226,7 @@ export function ActionToggle({
   return (
     <div className="pf-fp-form">
       {hideWhenOpen && open ? null : (
-        <div className="pf-fp-row">
+        <div className="pf-fp-row pf-fp-actions">
           <Button
             danger={danger}
             disabled={disabled}

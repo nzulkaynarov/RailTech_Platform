@@ -27,7 +27,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { DocList, DocRow } from "../../../shared/ui/DocRow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { ActionRow, QueryState } from "../../../shared/ui/FormParts";
+import { QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
@@ -178,7 +178,7 @@ function InvoiceList({
   const noteId = useId();
   const note = deniedText === null ? undefined : { id: noteId, text: deniedText };
   const action = (invoice: ProjectInvoice) => (
-    <ActionRow>
+    <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
       {maySend && issued(invoice) ? (
         <Button
           size="small"
@@ -210,7 +210,7 @@ function InvoiceList({
         </LinkButton>
       ) : null}
       <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
-    </ActionRow>
+    </InvoiceCancelBlock>
   );
   // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
   // остаток без НДС здесь точно не посчитать — поле остаётся пустым (QUOTE-V2-CLIENT)
@@ -278,7 +278,6 @@ function InvoiceList({
             }
             action={action(invoice)}
           />
-          <InvoiceCancelBlock objectId={objectId} invoice={invoice} />
           <DocumentClientLink objectId={objectId} kind="invoice" documentId={invoice.id} />
         </Fragment>
       ))}

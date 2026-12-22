@@ -184,8 +184,14 @@ function ActBody({
       ) : null}
 
       {/* DOC-CANCEL: аннулировать акт до согласования обеими сторонами; причина уходит заказчику */}
+      {/* План 0.7 (FR-30): подписанный или отменённый акт на подпись не отправляют */}
       <ToggleRow
         key={act.id}
+        after={
+          act.status !== "signed" && act.status !== "cancelled" ? (
+            <SigningButton objectId={objectId} kind="act" documentId={act.id} size="middle" />
+          ) : undefined
+        }
         items={[
           ...(may("return")
             ? [
@@ -271,13 +277,6 @@ function ActBody({
             : []),
         ]}
       />
-
-      {/* План 0.7 (FR-30): подписанный или отменённый акт на подпись не отправляют */}
-      {act.status !== "signed" && act.status !== "cancelled" ? (
-        <ActionRow>
-          <SigningButton objectId={objectId} kind="act" documentId={act.id} />
-        </ActionRow>
-      ) : null}
     </div>
   );
 }

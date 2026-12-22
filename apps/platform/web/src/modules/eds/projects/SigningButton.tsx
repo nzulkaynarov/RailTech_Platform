@@ -19,6 +19,7 @@ export function SigningButton({
   holders = [],
   canRecordOriginal = false,
   note,
+  size = "small",
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
@@ -29,6 +30,8 @@ export function SigningButton({
   canRecordOriginal?: boolean;
   /** Причина отказа уже названа один раз над строками (`id` — её абзац): под кнопкой не повторяется */
   note?: { id: string; text: string } | undefined;
+  /** `middle` — в ряду кнопок блока (договор, акт), `small` — в строке документа */
+  size?: "small" | "middle";
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -78,7 +81,7 @@ export function SigningButton({
             aria-label={reason}
             aria-describedby={note?.id}
           >
-            <Button size="small" disabled>
+            <Button size={size} disabled>
               {t("signing.action")}
             </Button>
           </span>
@@ -113,7 +116,7 @@ export function SigningButton({
   return (
     <>
       <Button
-        size="small"
+        size={size}
         loading={request.isPending}
         onClick={() => {
           send();

@@ -454,12 +454,12 @@ tr > td.pf-col-num {
   white-space: normal;
 }
 /* Маленькие кнопки строки и на телефоне стоят рядом с переносом: столбик из них разной ширины */
-.pf-doc-action > .pf-fp-actions {
+.pf-doc-action .pf-fp-actions {
   flex-direction: row;
   align-items: center;
 }
 /* Несколько действий строки — своим рядом под статусом, иначе колонка кнопок сжимает пометку */
-.pf-doc-action:has(> .pf-fp-actions) {
+.pf-doc-action:has(.pf-fp-actions) {
   grid-column: 2 / -1;
 }
 /* Отменённый документ остаётся в списке: номер зачёркнут, строка приглушена (DOC-CANCEL) */
@@ -474,8 +474,11 @@ tr > td.pf-col-num {
     gap: 8px;
     padding: 14px 16px;
   }
+  .pf-docs > .pf-card-head {
+    padding-inline: var(--ant-padding);
+  }
   .pf-doc-action,
-  .pf-doc-action:has(> .pf-fp-actions) {
+  .pf-doc-action:has(.pf-fp-actions) {
     grid-column: auto;
     justify-self: start;
   }
@@ -970,8 +973,18 @@ tr > td.pf-col-num {
   padding-top: 8px;
   border-top: 1px solid var(--rt-color-border-secondary, var(--ant-color-split));
 }
-.pf-doc-link-row > .pf-hint {
-  margin: 0 0 2px;
+/* Строки одного получателя через 4, до кнопки отзыва — 12: одинаково при одном и нескольких */
+.pf-link-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xxs);
+  margin-top: var(--ant-margin-xs);
+}
+.pf-link-lines > .pf-hint {
+  margin: 0;
+}
+.pf-link-lines + .pf-dec-row {
+  margin-top: var(--ant-margin-sm);
 }
 
 /* Полоса статуса (НАСТ-П1): слово, что проверено и когда, «Проверить» */
