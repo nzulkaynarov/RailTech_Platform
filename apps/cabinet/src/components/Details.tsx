@@ -36,14 +36,11 @@ export function DealLink({
   deal,
   showTitle = false,
   stackTitle = false,
-  keepNumber = false,
   numberOnly = false,
 }: {
   deal: DealRef | null | undefined;
   showTitle?: boolean;
   stackTitle?: boolean;
-  /** Номер проекта не рвётся по дефису: в узкой ячейке переносится только слово перед ним. */
-  keepNumber?: boolean;
   /** Узкая колонка таблицы: виден только номер одной строкой, полная подпись — имя ссылки и подсказка. */
   numberOnly?: boolean;
 }) {
@@ -52,15 +49,8 @@ export function DealLink({
   const canOpen = useHasModule('quotes');
   if (!deal) return <>{EMPTY_VALUE}</>;
   const full = numberOnly ? t(dealLabelKey(deal.stage), { number: deal.number }) : undefined;
-  const label = numberOnly ? (
-    <span className="whitespace-nowrap">{deal.number}</span>
-  ) : keepNumber ? (
-    t(dealLabelKey(deal.stage), { number: '\u0001' })
-      .split('\u0001')
-      .flatMap((part, index) => (index === 0 ? [part] : [<span key="n" className="whitespace-nowrap">{deal.number}</span>, part]))
-  ) : (
-    t(dealLabelKey(deal.stage), { number: deal.number })
-  );
+  // one line always: a number broken at its hyphen reads as two numbers
+  const label = <span className="whitespace-nowrap">{numberOnly ? deal.number : t(dealLabelKey(deal.stage), { number: deal.number })}</span>;
   return (
     <>
       {canOpen ? (

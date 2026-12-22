@@ -752,8 +752,8 @@
       },
       "remarks": {
         "open": "I have remarks",
-        "openNamed": "Remarks on contract {{number}}",
-        "title": "Remarks on contract {{number}}",
+        "openNamed": "I have remarks on contract {{number}}",
+        "title": "I have remarks on contract {{number}}",
         "text": "Say what to change. You can attach your own edition: download ours as Word, edit it and upload.",
         "comment": "What to change",
         "file": "Your edition (optional)",
@@ -1372,7 +1372,7 @@
       "tabsLabel": "Order and price request statuses",
       "ordersListLabel": "Purchase orders list",
       "rfqListLabel": "Price requests list",
-      "searchPlaceholder": "Search by number or subject…",
+      "searchPlaceholder": "Number or subject…",
       "emptyTitle": "Nothing found",
       "notFoundText": "Try adjusting your search query or switching tabs.",
       "emptyOrdersText": "No purchase orders yet.",
@@ -1651,7 +1651,7 @@
       "published": "Published",
       "matched": "Matched"
     },
-    "search": "Search by name, brand or part number",
+    "search": "Name, brand, part number",
     "searchLabel": "Search",
     "uploadPrice": "Upload price list",
     "downloadTemplate": "Download template",

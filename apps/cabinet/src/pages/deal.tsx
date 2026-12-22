@@ -109,7 +109,7 @@ export function DealPage() {
         subtitle={subtitle}
         icon={Briefcase}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             {dealRequests.length > 0 ? (
               <CanAct>
                 <Button asChild variant="outline">
@@ -135,7 +135,7 @@ export function DealPage() {
               context={dealContext(dealRef)}
               label={dealRef ? t(aboutDealKey(dealRef.stage), { number: dealRef.number }) : undefined}
             />
-          </div>
+          </>
         }
       />
 

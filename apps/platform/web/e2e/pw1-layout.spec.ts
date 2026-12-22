@@ -112,9 +112,16 @@ test.describe("Polish pw1 · раскладка", () => {
       await expect(tabs).toHaveCount(1);
       // `toHaveCount` проходит и до раскладки: без видимости `boundingBox` давал null → y = 0 (ложное падение).
       await expect(tabs).toBeVisible();
-      const [h, t] = await Promise.all([heading.boundingBox(), tabs.boundingBox()]);
-      expect(t, `${path}: вкладки раздела на экране`).not.toBeNull();
-      expect(t?.y ?? 0, `${path}: вкладки раздела под заголовком`).toBeGreaterThan(h?.y ?? 0);
+      // Видимости мало: шапка перерисовывается после данных раздела, и бокс, взятый следом, бывал null — ждём оба.
+      await expect
+        .poll(
+          async () => {
+            const [h, t] = await Promise.all([heading.boundingBox(), tabs.boundingBox()]);
+            return h !== null && t !== null && t.y > h.y;
+          },
+          { message: `${path}: вкладки раздела на экране и под заголовком` },
+        )
+        .toBe(true);
     }
     // лиды и документы: вкладки над строкой фильтров, а не между фильтрами и списком
     for (const path of ["/crm/leads", "/eds/documents?scope=all"]) {

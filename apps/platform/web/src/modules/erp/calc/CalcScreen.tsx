@@ -453,7 +453,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
 
   return (
     <PageFrame layout="registry">
-      <div className="pf-calc">
+      <div className="pf-calc pf-overlay-aware">
         <PageHeader
           title={t("sheet.title", { number: sheet.request_number ?? sheet.number })}
           subtitle={subtitle}
