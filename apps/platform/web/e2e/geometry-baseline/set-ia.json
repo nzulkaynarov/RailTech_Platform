@@ -1,0 +1,7 @@
+{
+  "chromium › Настройки: порядок и навигация (SET-IA) › администратор на 390: «Состояние», две страницы настроек в общей рамке, страницы групп, axe 0": [
+    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
+    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
+    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
+  ]
+}

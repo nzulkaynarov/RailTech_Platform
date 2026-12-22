@@ -1,0 +1,12 @@
+{
+  "chromium › Выставить счёт со своим сроком › введённый срок доходит до карточки, отменённый — одно слово «Отменён»": [
+    "/eds/projects/:id@1512 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@1512 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1512 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1512 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1512 | button-widths | full width button «Отметить: согласован клиенто»",
+    "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Отправить клиенту счёт СЧ-#/»",
+    "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1512 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ]
+}

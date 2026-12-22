@@ -1,0 +1,11 @@
+{
+  "mobile › Гигиена телефона @mobile › @mobile 1024: главные экраны без горизонтальной прокрутки": [
+    "/erp/requests@1024 | row-height | ant-input-affix-wrapper «Номер, клиент или текст заяв» + button in pf-filter-field"
+  ],
+  "mobile › Гигиена телефона @mobile › @mobile 390: главные экраны без горизонтальной прокрутки": [
+    "/erp/requests@390 | row-height | ant-input-affix-wrapper «Номер, клиент или текст заяв» + button in pf-filter-field"
+  ],
+  "mobile › Гигиена телефона @mobile › @mobile 768: главные экраны без горизонтальной прокрутки": [
+    "/erp/requests@768 | row-height | ant-input-affix-wrapper «Номер, клиент или текст заяв» + button in pf-filter-field"
+  ]
+}

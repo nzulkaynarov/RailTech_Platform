@@ -1,0 +1,445 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+// Browser side of the geometry check (ui-standard.md §4, §5, §11). `collectGeometry` is serialized into the page by
+// `page.evaluate`, so it must stay self-contained: no imports, no references to anything outside its own body.
+
+export type GeometryRule =
+  | "buttons-stuck"
+  | "row-height"
+  | "button-widths"
+  | "cut-text"
+  | "overlap"
+  | "page-overflow"
+  | "left-edge";
+
+export interface Violation {
+  rule: GeometryRule;
+  /** short element description: no pixel values, digits and month names replaced by `#` */
+  element: string;
+  /** measured values, for the failure message only (not part of the key) */
+  detail: string;
+}
+
+export interface Geometry {
+  /** normalized route, plus the heading of the open drawer or dialog, plus the viewport width */
+  screen: string;
+  violations: Violation[];
+  /** how many elements are on the screen: a screen still being drawn is not settled yet */
+  size: number;
+}
+
+export interface Exclusion {
+  selector: string;
+  reason: string;
+}
+
+export function collectGeometry(groups: readonly Exclusion[]): Geometry {
+  const TRANSIENT =
+    ".ant-message, .ant-notification, .ant-tooltip, .ant-popover, .ant-dropdown, .ant-select-dropdown, " +
+    ".ant-picker-dropdown, .ant-table-measure-row, [aria-hidden='true'], svg, canvas, .textLayer";
+  const GROUPS = groups.map((group) => group.selector).join(", ");
+  const FIELDS =
+    ".ant-select-selector, .ant-input-affix-wrapper, input.ant-input, .ant-picker, .ant-input-number, " +
+    ".ant-segmented, [data-slot='input'], [data-slot='select-trigger']";
+  const vw = document.documentElement.clientWidth;
+  const found = new Map<string, Violation>();
+
+  const visible = (el: Element): boolean => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 1 || r.height <= 1) return false;
+    // parked above or left of the document: a skip link waiting for focus, screen-reader text
+    if (r.bottom + window.scrollY <= 0 || r.right + window.scrollX <= 0) return false;
+    return el.checkVisibility({
+      opacityProperty: true,
+      visibilityProperty: true,
+    });
+  };
+
+  // The open drawer or dialog is the screen: what lies under its mask cannot be used and is checked elsewhere.
+  const overlays = Array.from(
+    document.querySelectorAll(
+      ".ant-drawer-open .ant-drawer-content, .ant-modal-wrap .ant-modal-content, [role='dialog'][aria-modal='true']",
+    ),
+  ).filter(visible);
+  const overlay = overlays.at(-1) ?? null;
+  const root: Element = overlay ?? document.body;
+
+  const transient = (el: Element): boolean => {
+    const hit = el.closest(TRANSIENT);
+    return hit !== null && root.contains(hit) && hit !== root;
+  };
+
+  const clean = (text: string): string =>
+    text
+      .replace(/\s+/g, " ")
+      .trim()
+      // a month name after a number is a date: it changes with the calendar
+      .replace(
+        /(?<=\d\s?)(янв|февр?|мар|апр|ма[йя]|июн|июл|авг|сент?|окт|нояб?|дек)[а-яё]*\.?(?![а-яё])/gi,
+        "#",
+      )
+      .replace(/\d+([\s.,:]\d+)*/g, "#")
+      .slice(0, 28)
+      .trim();
+
+  const describe = (el: Element): string => {
+    const classes = Array.from(el.classList);
+    const own =
+      classes.find((c) => c.startsWith("pf-")) ?? classes.find((c) => c.startsWith("ant-"));
+    const tag = el.matches("button, .ant-btn, [data-slot='button']")
+      ? "button"
+      : (own ?? el.tagName.toLowerCase());
+    const text =
+      el.getAttribute("aria-label") ??
+      (el as Partial<HTMLElement>).innerText?.split("\n").find((line) => line.trim() !== "") ??
+      el.getAttribute("placeholder") ??
+      "";
+    const label = clean(text || el.querySelector("input")?.getAttribute("placeholder") || "");
+    if (label) return `${tag} «${label}»`;
+    let parent = el.parentElement;
+    while (parent && !Array.from(parent.classList).some((c) => c.startsWith("pf-"))) {
+      parent = parent.parentElement;
+    }
+    const inside = parent ? Array.from(parent.classList).find((c) => c.startsWith("pf-")) : null;
+    return inside ? `${tag} in ${inside}` : tag;
+  };
+
+  const report = (rule: GeometryRule, element: string, detail: string): void => {
+    const key = `${rule}|${element}`;
+    if (!found.has(key)) found.set(key, { rule, element, detail });
+  };
+
+  const all = Array.from(root.querySelectorAll<HTMLElement>("*")).filter((el) => !transient(el));
+  const shown = all.filter(visible);
+
+  const framed = (el: Element): boolean => {
+    const cs = getComputedStyle(el);
+    const solid = (color: string): boolean => color !== "transparent" && !/,\s*0\)$/.test(color);
+    const border =
+      parseFloat(cs.borderTopWidth) > 0 &&
+      parseFloat(cs.borderLeftWidth) > 0 &&
+      cs.borderTopStyle !== "none" &&
+      solid(cs.borderTopColor);
+    return border || solid(cs.backgroundColor);
+  };
+  const buttons = shown.filter((el) => {
+    if (!el.matches("button, a.ant-btn, [data-slot='button']")) return false;
+    if (el.matches("[role='switch'], [role='checkbox'], [role='tab']")) return false;
+    const r = el.getBoundingClientRect();
+    return r.height >= 16 && r.height <= 48 && framed(el);
+  });
+  const grouped = (el: Element): boolean =>
+    el.closest(GROUPS) !== null ||
+    // icon actions of a table row stand tight on purpose
+    (el.closest("td") !== null && (el as HTMLElement).innerText.trim() === "");
+  const loose = buttons.filter((el) => !grouped(el));
+
+  const commonAncestor = (a: Element, b: Element, depth: number): Element | null => {
+    let node: Element | null = a.parentElement;
+    for (let up = 0; node && up < depth; up += 1, node = node.parentElement) {
+      if (node.contains(b)) {
+        let other = b.parentElement;
+        for (let step = 0; other && step < depth; step += 1, other = other.parentElement) {
+          if (other === node) return node;
+        }
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const pair = (a: Element, b: Element): string => [describe(a), describe(b)].sort().join(" + ");
+
+  const alone = (el: Element): boolean => {
+    const r = el.getBoundingClientRect();
+    return loose.every((other) => {
+      if (other === el) return true;
+      const o = other.getBoundingClientRect();
+      const sameLine = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 2;
+      return !sameLine || !commonAncestor(el, other, 3);
+    });
+  };
+
+  // 1. buttons-stuck, 3. button-widths
+  for (let i = 0; i < loose.length; i += 1) {
+    for (let j = i + 1; j < loose.length; j += 1) {
+      const a = loose[i];
+      const b = loose[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const box = commonAncestor(a, b, 3);
+      if (!box) continue;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const high = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      const wide = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const gapX = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
+      const gapY = Math.max(ra.top, rb.top) - Math.min(ra.bottom, rb.bottom);
+      if (high > Math.min(ra.height, rb.height) / 2 && gapX > -1 && gapX < 7.5) {
+        report("buttons-stuck", pair(a, b), `gap ${gapX.toFixed(0)}`);
+      }
+      if (wide > 2 && gapY > -1 && gapY < 7.5) {
+        report("buttons-stuck", pair(a, b), `gap ${gapY.toFixed(0)}`);
+      }
+      const style = getComputedStyle(box);
+      const column =
+        box.matches(".ant-space-vertical") ||
+        (style.display.includes("flex") && style.flexDirection === "column");
+      // a one-character mark («×») beside a button is not a second button of a stack
+      const texts = a.innerText.trim().length > 1 && b.innerText.trim().length > 1;
+      // a button that shares its line with another one is a wrapped toolbar or a grid, not a stack
+      if (column && texts && wide > 2 && gapY >= -1 && gapY <= 24 && alone(a) && alone(b)) {
+        if (Math.abs(ra.width - rb.width) > 2) {
+          report("button-widths", pair(a, b), `${ra.width.toFixed(0)} vs ${rb.width.toFixed(0)}`);
+        }
+      }
+    }
+  }
+  if (vw >= 1280) {
+    for (const el of loose) {
+      const r = el.getBoundingClientRect();
+      const parent = el.parentElement;
+      if (!parent || r.width <= 320 || el.innerText.trim() === "") continue;
+      const cs = getComputedStyle(parent);
+      const inner = parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (el.matches(".ant-btn-block") || (el.matches(".ant-btn") && r.width >= inner - 2)) {
+        report("button-widths", `full width ${describe(el)}`, r.width.toFixed(0));
+      }
+    }
+  }
+
+  // 2. row-height
+  const fields = shown.filter((el) => {
+    if (!el.matches(FIELDS)) return false;
+    if (el.closest(".ant-select-multiple, textarea, .ant-input-textarea-affix-wrapper"))
+      return false;
+    // the framed wrapper is the control, what it contains is not
+    return (
+      el.parentElement?.closest(".ant-input-affix-wrapper, .ant-input-number, .ant-picker") === null
+    );
+  });
+  const controls = [
+    ...fields,
+    ...buttons.filter(
+      (el) => !el.closest(FIELDS) && !el.closest(".ant-input-number, .ant-picker, .ant-table"),
+    ),
+  ].filter((el) => !el.closest(".ant-pagination, .ant-tabs-nav, .fc-button-group"));
+  for (let i = 0; i < controls.length; i += 1) {
+    for (let j = i + 1; j < controls.length; j += 1) {
+      const a = controls[i];
+      const b = controls[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const gapX = Math.max(ra.left, rb.left) - Math.min(ra.right, rb.right);
+      const high = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (gapX < -1 || gapX > 24 || high <= Math.min(ra.height, rb.height) / 2) continue;
+      if (Math.abs(ra.height - rb.height) <= 1.5 || !commonAncestor(a, b, 6)) continue;
+      report("row-height", pair(a, b), `${ra.height.toFixed(0)} vs ${rb.height.toFixed(0)}`);
+    }
+  }
+
+  // Text of the screen, with the part of it that is actually painted
+  interface Box {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }
+  const painted = (el: Element, rect: Box): Box | null => {
+    const out = {
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+    };
+    for (
+      let node: Element | null = el;
+      node && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      const cs = getComputedStyle(node);
+      if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+      const r = node.getBoundingClientRect();
+      if (cs.overflowX !== "visible") {
+        out.left = Math.max(out.left, r.left);
+        out.right = Math.min(out.right, r.right);
+      }
+      if (cs.overflowY !== "visible") {
+        out.top = Math.max(out.top, r.top);
+        out.bottom = Math.min(out.bottom, r.bottom);
+      }
+    }
+    return out.right - out.left > 1 && out.bottom - out.top > 1 ? out : null;
+  };
+  const texts: { el: HTMLElement; rect: Box }[] = [];
+  for (const el of shown) {
+    // the body of a folded `details` is not painted
+    if (el.closest("details:not([open])") && !el.closest("summary")) continue;
+    for (const node of el.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? "").trim() === "") continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 1 && rect.height > 1) texts.push({ el, rect });
+      }
+    }
+  }
+
+  // 4. cut-text
+  const hinted = (el: Element): boolean => el.closest("[title]:not([title=''])") !== null;
+  const ellipsis = (cs: CSSStyleDeclaration): boolean =>
+    cs.textOverflow === "ellipsis" ||
+    !["", "none"].includes(cs.getPropertyValue("-webkit-line-clamp"));
+  const CUT_SKIP =
+    ".ant-tabs-nav, .ant-select, .ant-picker, .ant-input-number, .fc, .ant-table-sticky-holder, .ant-carousel";
+  const inspectCut = (el: HTMLElement, rect: Box): void => {
+    if (el.closest(CUT_SKIP) || hinted(el)) return;
+    for (
+      let node: HTMLElement | null = el;
+      node && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      const cs = getComputedStyle(node);
+      if (ellipsis(cs)) return;
+      const r = node.getBoundingClientRect();
+      // a box collapsed to nothing hides its content on purpose (closed panel, screen-reader text)
+      if (r.width <= 4 || r.height <= 4) return;
+      const overX = rect.right - r.right > 2 || r.left - rect.left > 2;
+      if (overX) {
+        if (cs.overflowX === "auto" || cs.overflowX === "scroll") return;
+        if (cs.overflowX === "hidden" || cs.overflowX === "clip") {
+          report("cut-text", describe(el), `cut at the side by ${describe(node)}`);
+          return;
+        }
+      }
+      const overY = rect.bottom - r.bottom > 4 || r.top - rect.top > 4;
+      if (overY) {
+        if (cs.overflowY === "auto" || cs.overflowY === "scroll") return;
+        if (cs.overflowY === "hidden" || cs.overflowY === "clip") {
+          report("cut-text", describe(el), `cut at the bottom by ${describe(node)}`);
+          return;
+        }
+      }
+    }
+  };
+  for (const { el, rect } of texts) inspectCut(el, rect);
+  for (const el of loose) inspectCut(el, el.getBoundingClientRect());
+
+  // 5. overlap
+  const CONTROL =
+    "button, a.ant-btn, .ant-select, .ant-input-affix-wrapper, .ant-input-number, .ant-picker, input";
+  const layer = (el: Element): Element | null => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const cs = getComputedStyle(node);
+      if (cs.position === "fixed" || cs.position === "sticky") return node;
+      // a drop-down of its own (search results, hints) lies over the page on purpose
+      if (cs.position === "absolute" && cs.zIndex !== "auto" && Number(cs.zIndex) > 0) return node;
+    }
+    return null;
+  };
+  const items: {
+    el: Element;
+    owner: Element;
+    rect: Box;
+    layer: Element | null;
+  }[] = [];
+  const push = (el: Element, rect: Box): void => {
+    if (el.closest(".ant-badge, .ant-float-btn, .ant-ribbon, .fc-event, .ant-avatar-group")) return;
+    const part = painted(el, rect);
+    if (part)
+      items.push({
+        el,
+        owner: el.closest(CONTROL) ?? el,
+        rect: part,
+        layer: layer(el),
+      });
+  };
+  for (const { el, rect } of texts) push(el, rect);
+  for (const el of [...buttons, ...fields]) push(el, el.getBoundingClientRect());
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      const a = items[i];
+      const b = items[j];
+      const wide = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+      const high = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+      if (wide <= 3 || high <= 4 || a.layer !== b.layer) continue;
+      if (a.owner === b.owner || a.owner.contains(b.owner) || b.owner.contains(a.owner)) continue;
+      report("overlap", pair(a.owner, b.owner), `${wide.toFixed(0)} x ${high.toFixed(0)}`);
+    }
+  }
+
+  // 6. page-overflow
+  const page = document.documentElement;
+  if (!overlay && page.scrollWidth - page.clientWidth > 1) {
+    report("page-overflow", "page", `+${String(page.scrollWidth - page.clientWidth)}`);
+  }
+
+  // 7. left-edge
+  const columns = [root, ...shown].filter((el) => {
+    if (
+      el.matches(
+        "form, .ant-form, main, .ant-drawer-body, .ant-modal-body, .ant-card-body, .ant-space-vertical",
+      )
+    ) {
+      return true;
+    }
+    const cs = getComputedStyle(el);
+    return cs.display === "flex" && cs.flexDirection === "column";
+  });
+  for (const column of columns) {
+    const cs = getComputedStyle(column);
+    // centred and right-hand columns (own messages in a chat) have no common left edge by design
+    if (/center|end/.test(cs.alignItems) || cs.textAlign === "center") continue;
+    if (
+      column.closest(
+        ".ant-menu, .ant-picker, .fc, .ant-table, .ant-select, .ant-tree, .ant-timeline, .ant-steps",
+      )
+    ) {
+      continue;
+    }
+    const blocks = Array.from(column.children)
+      .filter((child) => visible(child) && !transient(child))
+      .filter((child) => {
+        const own = getComputedStyle(child);
+        return ["static", "relative"].includes(own.position) && !/center|end/.test(own.alignSelf);
+      })
+      .map((child) => ({ child, r: child.getBoundingClientRect() }))
+      .filter(({ r }) => r.width > 40)
+      .sort((a, b) => a.r.top - b.r.top);
+    for (let i = 1; i < blocks.length; i += 1) {
+      const upper = blocks[i - 1];
+      const lower = blocks[i];
+      if (lower.r.top < upper.r.bottom - 1) continue;
+      const drift = Math.abs(lower.r.left - upper.r.left);
+      // blocks held by their right edge (own messages in a chat, a right column) are not a drift
+      const start = column.getBoundingClientRect().left + parseFloat(cs.paddingLeft) + 8;
+      const heldRight = Math.abs(lower.r.right - upper.r.right) < 1.5;
+      if (heldRight && lower.r.left > start && upper.r.left > start) continue;
+      if (drift >= 1.5 && drift <= 7.5) {
+        report("left-edge", pair(upper.child, lower.child), `drift ${drift.toFixed(0)}`);
+      }
+    }
+  }
+
+  let path = window.location.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // a malformed address stays as it is
+  }
+  path = path
+    .split("/")
+    .map((part) => (/\d/.test(part) ? ":id" : part))
+    .join("/");
+  const title = overlay?.querySelector(
+    ".ant-drawer-title, .ant-modal-title, .ant-modal-confirm-title, h2, h3",
+  );
+  const heading = overlay
+    ? ` [${clean((title as HTMLElement | null)?.innerText ?? "window")}]`
+    : "";
+  return {
+    screen: `${path}${heading}@${String(vw)}`,
+    violations: Array.from(found.values()),
+    size: shown.length,
+  };
+}

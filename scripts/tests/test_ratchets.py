@@ -319,6 +319,11 @@ class GrowthTurnsRed(unittest.TestCase):
         self.assertRed(grow("antd-message-imports", {tsx: "const { message } = App.useApp();\n"}))
         self.assertRed(grow("cabinet-text-sizes", {"apps/cabinet/src/zz_probe/X.tsx": '<p className="text-[13px]" />\n'}))
 
+    def test_geometry_violations(self) -> None:
+        path = "apps/platform/web/e2e/geometry-baseline/zz_probe.json"
+        body = '{"chromium › zz": ["/zz@1512 | overlap | button «Zz»"]}\n'
+        self.assertRed(grow("ui-geometry-violations", {path: body}))
+
     def test_shared_css_and_notify_layer_do_not_count(self) -> None:
         self.assertEqual(grow("css-lines-outside-shared", {"apps/platform/web/src/shared/zz/x.css": ".a {}\n" * 50}), [])
         self.assertEqual(grow("antd-message-imports", {"apps/platform/web/src/shared/notify/Zz.tsx": 'import { message } from "antd";\n'}), [])

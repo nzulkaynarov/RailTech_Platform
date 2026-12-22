@@ -1,0 +1,7 @@
+{
+  "chromium › UX-2b: суммы, статусы, телефон › Расчёт: строки с суммами — числа вправо, итог «сум» — 1440": [
+    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
+    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input in pf-col-num"
+  ]
+}

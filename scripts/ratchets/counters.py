@@ -303,6 +303,20 @@ def _outbox_bypass() -> Result:
 
 
 # ---------------------------------------------------------------- UI-STANDARD
+def _geometry_violations() -> Result:
+    """Разные ключи списка нарушений раскладки (e2e/geometry-baseline), элементы — «правило -> число»."""
+    keys: set[str] = set()
+    for p in tracked():
+        if re.match(r"apps/platform/web/e2e/geometry-baseline/[^/]+\.json$", p):
+            for found in json.loads(read(p)).values():
+                keys.update(found)
+    items: dict[str, int] = {}
+    for key in keys:
+        rule = key.split(" | ")[1]
+        items[rule] = items.get(rule, 0) + 1
+    return len(keys), items
+
+
 def _css(scope: str) -> list[str]:
     return files(rf"^{scope}.*\.css$")
 
@@ -530,6 +544,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("outbox-bypass", "OUTBOX", "места отправки контрагенту мимо общего окна: письмо с документом (`email_document`, `send_document_link_email`), уведомление Кабинета о документе (`notice_sources`), старые окна подтверждения во фронте — в файлах, где нет проверки окна «Отправка» (`outbox`, `OutboxWindow`)",
             "отправка идёт через общее окно «Отправка» (ADR OUTBOX, DECISIONS 2026-12-15): ERP — под `outbox.permit` после `outbox.confirmed`, фронт — `OutboxWindow` / `DocumentOutbox`",
             _outbox_bypass, "мест отправки мимо общего окна"),
+    Counter("ui-geometry-violations", "UI-STANDARD", "разные нарушения раскладки на экранах Платформы: ключи «экран@ширина | правило | элемент» в apps/platform/web/e2e/geometry-baseline (проверяет каждый `settledScreenshot`)",
+            "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_violations,
+            "нарушений раскладки"),
     Counter("px-literals", "UI-STANDARD", "значения `px` литералами в CSS Платформы (apps/platform/web/src)",
             "размер и отступ — из токенов (var(--rt-*)), не литералом px", _px_in_platform_css, "значений px литералами"),
     Counter("css-lines-outside-shared", "UI-STANDARD", "строк в CSS Платформы вне src/shared",

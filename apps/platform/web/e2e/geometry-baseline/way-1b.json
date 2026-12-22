@@ -1,0 +1,13 @@
+{
+  "chromium › Тупики пути сделки называют, кто может › договор: визировать некому — роль и кто может её назначить, 1440 px": [
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»"
+  ],
+  "chromium › Тупики пути сделки называют, кто может › договор: визировать некому — роль и кто может её назначить, 390 px": [
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+  ],
+  "chromium › Тупики пути сделки называют, кто может › поставка: отгрузку оформляет другой, названо кто, 390 px": [
+    "/erp/stock@390 | row-height | ant-input «Номер проекта» + button «Найти резервы»"
+  ]
+}

@@ -1,6 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+import { checkGeometry, trackRequests } from "./geometry";
+
 export const DEMO_PASSWORD = "demo-pass-1";
 
 /**
@@ -69,6 +71,7 @@ async function startClockAtCompanyNoon(page: Page): Promise<void> {
 
 /** Вход через экран «Вход» (MSW принимает любой непустой пароль кроме `wrong-password`). */
 export async function login(page: Page, email: string): Promise<void> {
+  trackRequests(page);
   if (!CLOCK_HELD.has(page)) {
     await startClockAtCompanyNoon(page);
     CLOCK_HELD.add(page);
@@ -105,8 +108,12 @@ export async function screenshot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png` });
 }
 
-/** Скриншот после того, как закончились переходы antd (200–300 мс), чтобы кадр не ловил анимацию. */
+/**
+ * Точка снимка экрана. Всегда проверяет геометрию видимого (UI-GEOM-1, `support/geometry.ts`); файл пишет только с
+ * E2E_SCREENSHOT_DIR — после переходов antd (200–300 мс), чтобы кадр не ловил анимацию.
+ */
 export async function settledScreenshot(page: Page, name: string): Promise<void> {
+  await checkGeometry(page, name);
   if (!process.env["E2E_SCREENSHOT_DIR"]) return;
   await page.waitForTimeout(500);
   await screenshot(page, name);

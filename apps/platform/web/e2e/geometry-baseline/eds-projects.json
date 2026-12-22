@@ -1,0 +1,66 @@
+{
+  "chromium › Проекты: бухгалтер › ЕД-7: «Сведения» и «История» в окне, документы и действия — в центре": [
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Прикрепить скан»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › Проекты: бухгалтер › акт принят клиентом в кабинете, файла нет: «Принят клиентом», без «скан» (СЦ-8)": [
+    "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › Проекты: бухгалтер › список → договор от проекта до «Подписан» → акт → «Выполнено»": [
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На согласование клиенту»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Прикрепить скан»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › Проекты: бухгалтер › счёт оплачен, товар не доставлен: «Акт — после доставки», кнопки нет (СЦ-9)": [
+    "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › Проекты: чтение и доступ › ПОДПИСЬ-1: отказ 403 по «На подпись» — сообщение с причиной (1512)": [
+    "/eds/projects/:id@1512 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@1512 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1512 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1512 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1512 | button-widths | full width button «Отметить: согласован клиенто»"
+  ],
+  "chromium › Проекты: чтение и доступ › ПОДПИСЬ-1: отказ 403 по «На подпись» — сообщение с причиной (390)": [
+    "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+  ],
+  "mobile › Проекты: телефон › список — карточки; договор и акт — действия в строках документов, «Сведения» и «История» — в окне": [
+    "/eds/projects/:id@390 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
+    "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»",
+    "/eds/projects@390 | row-height | ant-input-affix-wrapper «Номер проекта, клиент, догов» + button in pf-filter-field"
+  ]
+}

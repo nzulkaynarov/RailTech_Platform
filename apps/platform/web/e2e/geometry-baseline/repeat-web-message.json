@@ -1,0 +1,13 @@
+{
+  "mobile › 1512: повтор с сайта — сообщение с меткой «Сайт», один раз @mobile": [
+    "/crm/leads@1512 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in pf-filter-field",
+    "/crm/leads@1512 | row-height | ant-select-selector «Любой статус» + button in pf-filter-field"
+  ],
+  "mobile › 1512: строка лида в «Ждут ответа» с «Новое» @mobile": [
+    "/crm/leads@1512 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in pf-filter-field",
+    "/crm/leads@1512 | row-height | ant-select-selector «Любой статус» + button in pf-filter-field"
+  ],
+  "mobile › 390: строка лида в «Ждут ответа» с «Новое» @mobile": [
+    "/crm/leads@390 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in pf-filter-field"
+  ]
+}

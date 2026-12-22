@@ -1,0 +1,9 @@
+{
+  "chromium › Входящие письма: директор › Входящие → письмо в боковом окне → резолюция → «Утвердить» → задание ушло": [
+    "/eds/inbox/:id/:id@1440 | button-widths | full width button «Утвердить резолюцию»",
+    "/eds/inbox@1440 | button-widths | full width button «Утвердить резолюцию»"
+  ],
+  "chromium › Входящие письма: директор › ошибка резолюции словами; введённое в форме не теряется": [
+    "/eds/inbox/:id/:id@1440 | button-widths | full width button «Утвердить резолюцию»"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "chromium › 1440 px › проект: договор по шаблону, путь и заявка на отступление": [
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Запросить отступление»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Подписать от компании»"
+  ],
+  "chromium › 390 px › проект: договор по шаблону, путь и заявка на отступление": [
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+  ]
+}

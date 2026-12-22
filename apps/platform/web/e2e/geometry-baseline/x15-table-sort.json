@@ -1,0 +1,8 @@
+{
+  "mobile › Сортировка по шапке: телефон › лиды карточками: порядок из адреса держится, без прокрутки вбок, axe": [
+    "/crm/leads@390 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in pf-filter-field"
+  ],
+  "mobile › Сортировка по шапке: телефон › проекты карточками: порядок из адреса держится, без прокрутки вбок, axe": [
+    "/eds/projects@390 | row-height | ant-input-affix-wrapper «Номер проекта, клиент, догов» + button in pf-filter-field"
+  ]
+}

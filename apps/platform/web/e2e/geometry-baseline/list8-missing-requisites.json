@@ -1,0 +1,15 @@
+{
+  "chromium › счёт без реквизитов компании: список недостающего (1440)": [
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Прикрепить скан»"
+  ],
+  "chromium › счёт без реквизитов компании: список недостающего (390)": [
+    "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@390 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»"
+  ]
+}

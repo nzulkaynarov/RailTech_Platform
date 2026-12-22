@@ -1,0 +1,13 @@
+{
+  "chromium › цена из ответа партнёра подписана в строке: партнёр и дата": [
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Автомати» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Датчик д» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Комплект» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Контакто» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Манометр» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Подшипни» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Преобраз» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Редуктор» + pf-calc-input in pf-col-num",
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Фильтр с» + pf-calc-input in pf-col-num"
+  ]
+}

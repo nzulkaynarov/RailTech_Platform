@@ -1,0 +1,25 @@
+{
+  "chromium › ЕД-7: карточки решений, 1440 px › КП: «Сведения», «Маршрут», «Обсуждение»; форма одобрения в центре": [
+    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
+    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить КП»",
+    "/eds/drafts/:id/:id@1440 | buttons-stuck | button «Клиент отклонил» + button «Отозвать и исправить»",
+    "/eds/drafts/:id/:id@1440 | buttons-stuck | button «Клиент принял» + button «Отозвать и исправить»"
+  ],
+  "chromium › ЕД-7: карточки решений, 1440 px › входящее письмо: «Сведения» и «История», форма резолюции в центре": [
+    "/eds/inbox/:id/:id@1440 | button-widths | full width button «Утвердить резолюцию»"
+  ],
+  "chromium › ЕД-7: карточки решений, 1440 px › согласование: форма в центре, «Маршрут» — одна лента": [
+    "/eds/approvals/:id/:id@1440 | button-widths | full width button «Согласовать»"
+  ],
+  "chromium › ЕД-7: карточки решений, 1440 px › счёт: форма оплаты в центре, «Сведения» и «История» в окне": [
+    "/eds/payments/:id@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
+    "/eds/payments/:id@1440 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
+    "/eds/payments/:id@1440 | button-widths | full width button «Отправить клиенту»",
+    "/eds/payments/:id@1440 | button-widths | full width button «Отправить повторно»",
+    "/eds/payments/:id@1440 | button-widths | full width button «Подтвердить оплату»"
+  ],
+  "chromium › ЕД-7: карточки решений, 390 px › счёт: форма оплаты в центре, «Сведения» и «История» в окне": [
+    "/eds/payments/:id@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
+    "/eds/payments/:id@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
+  ]
+}

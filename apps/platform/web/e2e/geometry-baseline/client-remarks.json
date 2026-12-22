@@ -1,0 +1,37 @@
+{
+  "chromium › замечания клиента к договору записывает сотрудник, 1440 px": [
+    "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отметить: согласован клиенто»"
+  ],
+  "chromium › замечания клиента к договору записывает сотрудник, 390 px": [
+    "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+  ],
+  "chromium › новый счёт клиента со слов уходит бухгалтеру, 1440 px": [
+    "/crm/clients/:id@1440 | button-widths | full width button «Новый счёт со слов клиента»"
+  ],
+  "chromium › отказ клиента от продления записывает сотрудник, 1440 px": [
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@1440 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Клиент принял»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Прикрепить скан»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › отказ клиента от продления записывает сотрудник, 390 px": [
+    "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
+    "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «На подпись»",
+    "/eds/projects/:id@390 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
+    "/eds/projects/:id@390 | button-widths | button «Записать: клиент вернул прод» + button «Продлить»",
+    "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
+    "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Финансы»",
+    "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ]
+}

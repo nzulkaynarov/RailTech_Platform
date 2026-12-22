@@ -1,0 +1,16 @@
+{
+  "chromium › «Ждём»: двенадцать имён — три и «и ещё 9», список раскрывается, 1440 px": [
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На согласование клиенту»"
+  ],
+  "chromium › сравнение замечаний: номера пунктов и перенос текста, 1440 px": [
+    "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
+    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»"
+  ],
+  "chromium › сравнение замечаний: номера пунктов и перенос текста, 390 px": [
+    "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+  ]
+}

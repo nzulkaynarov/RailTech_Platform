@@ -1,0 +1,10 @@
+{
+  "chromium › окно «Платформа обновлена» уходит само, 390 @mobile": [
+    "/admin/integrations@390 | button-widths | button «Обновить: Расходы» + button «Открыть: Расходы»",
+    "/admin/integrations@390 | button-widths | button «Обновить: Состояние системы» + button «Открыть: Состояние системы»"
+  ],
+  "mobile › окно «Платформа обновлена» уходит само, 390 @mobile": [
+    "/admin/integrations@390 | button-widths | button «Обновить: Расходы» + button «Открыть: Расходы»",
+    "/admin/integrations@390 | button-widths | button «Обновить: Состояние системы» + button «Открыть: Состояние системы»"
+  ]
+}

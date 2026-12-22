@@ -1,0 +1,15 @@
+{
+  "chromium › UX-2a: поля даты, файла и выбора › подтверждение оплаты: дата по выписке — 1440": [
+    "/eds/payments@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
+    "/eds/payments@1440 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
+    "/eds/payments@1440 | button-widths | full width button «Отправить клиенту»",
+    "/eds/payments@1440 | button-widths | full width button «Подтвердить оплату»"
+  ],
+  "chromium › UX-2a: поля даты, файла и выбора › подтверждение оплаты: дата по выписке — 390": [
+    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
+    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
+  ],
+  "chromium › UX-2a: поля даты, файла и выбора › резолюция: исполнитель из списка и срок — 1440": [
+    "/eds/inbox/:id/:id@1440 | button-widths | full width button «Утвердить резолюцию»"
+  ]
+}
