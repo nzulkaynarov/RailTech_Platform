@@ -1,5 +1,7 @@
 """SIG-1: the rule «which signature set for whom» - one function over the facts of a letter."""
 
+from collections.abc import Mapping
+
 import pytest
 from pydantic import ValidationError
 
@@ -73,8 +75,9 @@ FACTS_OF_CASE = {
 }
 
 
-def _resolved(rules: dict[str, object]) -> dict[str, SigSet]:
-    return MailSignatureSettings.model_validate({"rules": rules}).rule_map()
+def _resolved(rules: Mapping[str, object]) -> dict[str, SigSet]:
+    settings = MailSignatureSettings.model_validate({"rules": rules})
+    return {str(case): value for case, value in settings.rule_map().items()}
 
 
 @pytest.mark.parametrize("case", [c for c in FACTS_OF_CASE if c != "other"])
