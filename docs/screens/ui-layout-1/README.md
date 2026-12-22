@@ -7,4 +7,6 @@
 - состояние: draft, not-sent, sent, one-proof, two-proofs, partial, paid, cancelled, read-only;
 - ширина: 1512, 1280, 390 (настольные снимки уменьшены до 3/4).
 
+Только в `after/`: `list-all-<ширина>.png` (список счетов) и `lang-{uz,en}-{page,panel}-two-proofs-1280.png` (длинные подписи).
+
 Снимки `after` прошли axe без нарушений.

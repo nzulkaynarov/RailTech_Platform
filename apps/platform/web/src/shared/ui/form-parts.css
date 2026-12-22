@@ -43,7 +43,8 @@
 .pf-fp-actions > .ant-btn.pf-fp-toggle-open {
   border-color: var(--ant-color-primary);
   color: var(--ant-color-primary);
-  background: var(--ant-color-primary-bg);
+  /* Заливка тенью, а не фоном: наведение antd фон перекрывает, тень — нет; так открытая отличается и от наведённой */
+  box-shadow: inset 0 0 0 100vmax var(--ant-color-fill-secondary);
 }
 /* Ряд внутри строки документа: маленькие кнопки остаются 24 px */
 .pf-fp-actions > .ant-btn-sm {
