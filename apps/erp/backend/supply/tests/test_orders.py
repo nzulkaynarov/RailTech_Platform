@@ -535,7 +535,8 @@ def test_order_for_a_project_shortage(world):
     again = api(world["supply"]).post(
         f"{STOCK}orders/from-deal/", {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}, format="json"
     )
-    assert again.status_code == 409 and again.json() == {"detail": "NO_SHORTAGE"}, "уже заказано в живом ЗП"
+    covering = [{"number": response.json()["number"], "status": "draft"}]
+    assert again.status_code == 409 and again.json() == {"detail": "NO_SHORTAGE", "orders": covering}
 
 
 def _archive(card):

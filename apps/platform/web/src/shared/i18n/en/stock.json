@@ -183,6 +183,7 @@
     }
   },
   "create": {
+    "openOrder": "Open {{number}}",
     "title": "New partner order",
     "crumb": "New order",
     "supplier": "Partner",

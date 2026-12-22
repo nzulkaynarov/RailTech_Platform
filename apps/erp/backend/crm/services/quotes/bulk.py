@@ -402,7 +402,10 @@ def reassign_quote_item_product(
     if product_id:
         from catalog.scope import scope_products
 
-        product = scope_products(Product.objects.select_related("status").filter(pk=product_id), actor).first()
+        cards = Product.objects.select_related("status").filter(pk=product_id)
+        if product_id != item.product_id:  # карточка, уже стоящая в строке, проходит и вне области сотрудника
+            cards = scope_products(cards, actor)
+        product = cards.first()
         if not product:
             return None, "PRODUCT_NOT_FOUND"
         if product.status.code == "ARCHIVED" and product.pk != item.product_id:

@@ -1005,6 +1005,44 @@ describe("Склад · приёмка и отгрузки", () => {
     });
   });
 
+  it("PO-DRAFT-1: «Дефицита нет» называет заказы этой заявки ссылками; смена партнёра убирает отказ", async () => {
+    signIn("supply@demo.example");
+    renderAt("/erp/stock/new?mode=shortage&request=ПР-2026-099");
+    await screen.findByRole("heading", { level: 1, name: "Новый заказ партнёру" });
+    server.use(
+      http.post("*/erp/stock/orders/from-request", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "Дефицита нет: всё удержано резервом или уже заказано.",
+            source: "erp",
+            details: {
+              reason: "no_shortage",
+              orders: ["007", "008", "009"].map((n) => ({
+                number: `PO-2026-${n}`,
+                status: "draft",
+              })),
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const partner = await screen.findByRole("combobox", { name: "Партнёр" });
+    await pickCompany(partner, "Сталь", "ООО «Вымышленная Сталь»");
+    fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Дефицита нет");
+    const link = screen.getByRole("link", { name: "Открыть PO-2026-007" });
+    expect(link).toHaveAttribute("href", "/erp/stock/PO-2026-007");
+    for (const other of ["PO-2026-008", "PO-2026-009"]) {
+      expect(screen.getByRole("link", { name: `Открыть ${other}` })).toBeVisible();
+    }
+    await pickCompany(partner, "Демо-Путь", "АО «Демо-Путь»");
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "Открыть PO-2026-007" })).not.toBeInTheDocument();
+    });
+  });
+
   it("Х-18: шаг «Строки» без количества не получает галочку; с количеством — получает", async () => {
     signIn("supply@demo.example");
     renderAt("/erp/stock/new");

@@ -111,6 +111,8 @@ async function openList(page: Page, path: string, width: number): Promise<void> 
   await page.setViewportSize({ width, height: 900 });
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // the list itself, not only the heading: on a loaded machine the data may still be on its way after a fixed pause
+  await expect(page.locator('tbody tr').first()).toBeVisible();
   await page.waitForTimeout(600);
 }
 

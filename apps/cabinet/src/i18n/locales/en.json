@@ -112,7 +112,9 @@
     "collapseSidebar": "Collapse menu",
     "unread": "Unread messages: {{count}}",
     "myProducts": "My products",
+    "myProductsShort": "Products",
     "partnerOrders": "Purchase orders",
+    "partnerOrdersShort": "Orders",
     "groups": {
       "buy": "I buy",
       "sell": "I sell",
@@ -456,7 +458,7 @@
       "revokeOthers": "Sign out other devices",
       "revoked": "Signed out of other sessions: {{count}}",
       "noOther": "No other active sessions",
-      "device": "Device",
+      "unknownDevice": "Unknown device",
       "ip": "IP address",
       "lastUsed": "Active: {{date}}",
       "created": "Created: {{date}}"
@@ -804,7 +806,7 @@
         "file": "Payment order",
         "fileHint": "PDF or image, up to 10 MB",
         "paidOn": "Payment date",
-        "amount": "Amount paid, {{currency}}",
+        "amount": "Amount, {{currency}}",
         "amountHint": "For example, 1500000 or 1500000.50",
         "comment": "Comment",
         "commentPlaceholder": "For example: paying in instalments, the second part by the end of the month",
