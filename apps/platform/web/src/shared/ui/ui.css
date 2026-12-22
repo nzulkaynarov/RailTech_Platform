@@ -33,12 +33,13 @@ tr > td.pf-col-num {
 }
 
 /* Окно по центру (`Dialog`): заголовок не заходит под крестик (переносится), а длинное содержимое прокручивает тело окна —
-   подвал с кнопками остаётся на виду. 300px — шапка, подвал и отступы окна. */
+   подвал с кнопками остаётся на виду. 300px — шапка, подвал и отступы окна; `--pf-dialog-extra` — вторая и следующие
+   строки подвала там, где кнопки стоят столбиком (`form-parts.css`). */
 .pf-dialog-header.ant-modal-header {
   padding-inline-end: 32px;
 }
 .pf-dialog-body.ant-modal-body {
-  max-height: max(160px, calc(100dvh - 300px));
+  max-height: max(160px, calc(100dvh - 300px - var(--pf-dialog-extra, 0rem)));
   overflow-y: auto;
   /* рамка фокуса и ошибки полей на краю не обрезается */
   margin-inline: -4px;

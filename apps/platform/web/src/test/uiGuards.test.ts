@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   ALL_KINDS,
   CSS_KIND,
+  detectActionsCss,
   detectCss,
   detectTs,
   loadAllowlist,
@@ -111,6 +112,29 @@ describe("ui-guards: hostile inputs", () => {
       .pf-z tr[data-selected="true"] > td { color: red }
       .pf-dt-tables-list { color: red }`;
     expect(detectCss(css).map((hit) => hit.line)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("ui-guards: actions of a block (UI-LAYOUT-1)", () => {
+  const kinds = (source: string) => detectTs(source).map((hit) => hit.kind);
+
+  it("finds a `block` button, aliased or conditional, but not `block={false}` or other components", () => {
+    expect(
+      kinds(`import { Button as B } from "antd";
+        const a = <Button type="primary" block>x</Button>;
+        const b = <B block={mobile}>x</B>;
+        const c = <Button block={false}>x</Button>;
+        const d = <Segmented block />;`),
+    ).toEqual(["block-button", "block-button"]);
+  });
+
+  it("finds own button-row spacing in module CSS but not other rows", () => {
+    const css = `.pf-x-actions { display: flex; }
+      .pf-x-secondary { gap: 8px; }
+      .pf-x .ant-btn { width: 100%; }
+      .pf-x-actions p { color: red; }
+      .pf-x-row { display: flex; gap: 8px; }`;
+    expect(detectActionsCss(css).map((hit) => hit.line)).toEqual([1, 2, 3]);
   });
 });
 

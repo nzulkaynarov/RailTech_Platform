@@ -1,4 +1,4 @@
-import { Alert, Button } from "antd";
+import { Alert, Button, Input, type InputRef } from "antd";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -21,7 +21,7 @@ export interface TemporaryPasswordCardProps {
 export function TemporaryPasswordCard({ employee, password, onDone }: TemporaryPasswordCardProps) {
   const { t } = useTranslation("modules");
   const labelId = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<InputRef>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
 
@@ -62,10 +62,9 @@ export function TemporaryPasswordCard({ employee, password, onDone }: TemporaryP
           {t("admin.org.password.label")}
         </label>
         <div className="pf-password-box" style={{ marginTop: 4 }}>
-          <input
+          <Input
             id={`${labelId}-input`}
             ref={input}
-            className="ant-input"
             readOnly
             value={password}
             autoComplete="off"

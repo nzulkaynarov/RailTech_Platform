@@ -1,4 +1,4 @@
-import { App, Button, Select } from "antd";
+import { App, Button, Input, Select } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -16,7 +16,13 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { FileField } from "../../../shared/ui/FileField";
-import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import {
+  ActionRow,
+  ErrorNote,
+  FormField,
+  type ToggleItem,
+  ToggleRow,
+} from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { MAX_FILE_BYTES } from "../documents/fileSize";
 import { useRefreshPayments } from "./api";
@@ -37,7 +43,11 @@ function attachReason(error: unknown): string {
 export function ProofList({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const { date, money } = useFormat();
-  if (card.proofs.length === 0) return <p className="pf-hint">{t("proofs.none")}</p>;
+  if (card.proofs.length === 0) {
+    // Просить клиента или прикладывать файл советуем, только когда это действительно можно
+    const actionable = card.can_attach_proof || card.can_request_proof;
+    return <p className="pf-hint">{t(actionable ? "proofs.none" : "proofs.noneClosed")}</p>;
+  }
   return (
     <ul className="pf-pay-proofs" aria-label={t("proofs.title")}>
       {card.proofs.map((proof: PaymentProof) => (
@@ -132,7 +142,7 @@ function AttachForm({ card }: { card: PaymentCard }) {
 
   return (
     <form
-      className="pf-pay-form"
+      className="pf-pay-form pf-fp-column"
       aria-label={t("attach.form")}
       noValidate
       onSubmit={(event) => {
@@ -162,9 +172,8 @@ function AttachForm({ card }: { card: PaymentCard }) {
         />
       </FormField>
       <FormField id={id("note")} label={t("attach.note.label")} hint={t("attach.note.hint")}>
-        <input
+        <Input
           id={id("note")}
-          className="ant-input"
           value={note}
           maxLength={500}
           aria-describedby={`${id("note")}-hint`}
@@ -174,9 +183,11 @@ function AttachForm({ card }: { card: PaymentCard }) {
         />
       </FormField>
       <ErrorNote message={error} />
-      <Button htmlType="submit" loading={attach.isPending}>
-        {t("attach.submit")}
-      </Button>
+      <ActionRow>
+        <Button htmlType="submit" loading={attach.isPending}>
+          {t("attach.submit")}
+        </Button>
+      </ActionRow>
     </form>
   );
 }
@@ -218,11 +229,11 @@ function RequestForm({ card }: { card: PaymentCard }) {
     }
   };
   return (
-    <div className="pf-pay-form">
+    <div className="pf-pay-form pf-fp-column">
       <FormField id={`${ids}-text`} label={t("request.label")}>
-        <textarea
+        <Input.TextArea
           id={`${ids}-text`}
-          className="pf-pay-message"
+          autoSize
           readOnly
           value={text}
           aria-describedby={`${ids}-note`}
@@ -232,7 +243,7 @@ function RequestForm({ card }: { card: PaymentCard }) {
         {t("request.note")}
       </p>
       <ErrorNote message={error} />
-      <div className="pf-dec-row">
+      <ActionRow long>
         <Button
           onClick={() => {
             void copy();
@@ -248,7 +259,7 @@ function RequestForm({ card }: { card: PaymentCard }) {
         >
           {t("request.mark")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -266,6 +277,23 @@ export function ProofsBlock({
   const { date } = useFormat();
   const [attach, setAttach] = useState(false);
   const [request, setRequest] = useState(false);
+  const actions: ToggleItem[] = [];
+  if (card.can_attach_proof)
+    actions.push({
+      key: "attach",
+      label: t("attach.toggle"),
+      open: attach,
+      onToggle: setAttach,
+      content: <AttachForm card={card} />,
+    });
+  if (card.can_request_proof)
+    actions.push({
+      key: "request",
+      label: t("request.toggle"),
+      open: request,
+      onToggle: setRequest,
+      content: <RequestForm card={card} />,
+    });
   return (
     <section className="pf-dec-page" aria-label={t("proofs.title")}>
       {heading ? <h4 className="pf-dec-subhead">{t("proofs.title")}</h4> : null}
@@ -275,16 +303,7 @@ export function ProofsBlock({
           {t("request.requestedAt", { date: date(card.payment_doc_requested_at, "datetime") })}
         </p>
       ) : null}
-      {card.can_attach_proof ? (
-        <ActionToggle label={t("attach.toggle")} open={attach} onToggle={setAttach}>
-          <AttachForm card={card} />
-        </ActionToggle>
-      ) : null}
-      {card.can_request_proof ? (
-        <ActionToggle label={t("request.toggle")} open={request} onToggle={setRequest}>
-          <RequestForm card={card} />
-        </ActionToggle>
-      ) : null}
+      <ToggleRow key={card.id} items={actions} />
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 
+import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { listPayments, useGetPayment } from "../../../shared/api/generated/platform-bff";
@@ -27,12 +28,18 @@ import { useStateLabels } from "./labels";
 import { invoicePath, moneyProps } from "./model";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
+import "./payments.css";
+
 type Line = PaymentCard["items"][number];
 type Paid = PaymentCard["payments"][number];
 
-/** Строки счёта — общая таблица без «Столбцов» (стандарт §7), итоги — списком под ней, как в КП. */
+/**
+ * Строки счёта — общая таблица без «Столбцов» (стандарт §7), на телефоне строки списком (правые колонки не обрезаются);
+ * итоги — списком под ними, как в КП.
+ */
 function Items({ card }: { card: PaymentCard }) {
   const { t, i18n } = useTranslation("payments");
+  const { mobile } = useViewport();
   // ADR-0027 п. 9, 10: дробное количество и единица строки — «12,5 т».
   const quantity = (item: Line) =>
     [formatQuantity(item.quantity, { language: i18n.language }), item.unit]
@@ -43,44 +50,62 @@ function Items({ card }: { card: PaymentCard }) {
   );
   return (
     <>
-      <DataTable<Line>
-        tableId="eds.payment.items"
-        caption={t("items.caption")}
-        scrollLabel={t("items.caption")}
-        className="pf-dec-table pf-dec-lines"
-        rows={card.items}
-        rowKey={(item) => String(card.items.indexOf(item))}
-        toolsTarget={null}
-        columns={[
-          {
-            id: "name",
-            header: t("items.columns.name"),
-            width: null,
-            cell: (item) => item.description,
-          },
-          {
-            id: "quantity",
-            header: t("items.columns.quantity"),
-            width: 96,
-            numeric: true,
-            cell: quantity,
-          },
-          {
-            id: "price",
-            header: t("items.columns.price"),
-            width: 160,
-            numeric: true,
-            cell: (item) => money(item.unit_price),
-          },
-          {
-            id: "total",
-            header: t("items.columns.total"),
-            width: 160,
-            numeric: true,
-            cell: (item) => money(item.total),
-          },
-        ]}
-      />
+      {mobile ? (
+        <ul className="pf-fp-rows" aria-label={t("items.caption")}>
+          {card.items.map((item, index) => (
+            <li key={index}>
+              <span>{item.description}</span>
+              <DefinitionList
+                className="pf-dl-pairs"
+                items={[
+                  { label: t("items.columns.quantity"), value: quantity(item) },
+                  { label: t("items.columns.price"), value: money(item.unit_price) },
+                  { label: t("items.columns.total"), value: money(item.total) },
+                ]}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <DataTable<Line>
+          tableId="eds.payment.items"
+          caption={t("items.caption")}
+          scrollLabel={t("items.caption")}
+          className="pf-dec-table pf-dec-lines"
+          rows={card.items}
+          rowKey={(item) => String(card.items.indexOf(item))}
+          toolsTarget={null}
+          columns={[
+            {
+              id: "name",
+              header: t("items.columns.name"),
+              width: null,
+              cell: (item) => item.description,
+            },
+            {
+              id: "quantity",
+              header: t("items.columns.quantity"),
+              width: 96,
+              numeric: true,
+              cell: quantity,
+            },
+            {
+              id: "price",
+              header: t("items.columns.price"),
+              width: 160,
+              numeric: true,
+              cell: (item) => money(item.unit_price),
+            },
+            {
+              id: "total",
+              header: t("items.columns.total"),
+              width: 160,
+              numeric: true,
+              cell: (item) => money(item.total),
+            },
+          ]}
+        />
+      )}
       <div className="pf-table-totals">
         <DefinitionList
           items={[
@@ -100,7 +125,30 @@ function Items({ card }: { card: PaymentCard }) {
 function Payments({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const { date } = useFormat();
+  const { mobile } = useViewport();
   if (card.payments.length === 0) return <p className="pf-hint">{t("payments.none")}</p>;
+  const amount = (payment: Paid) => (
+    <MoneyText {...moneyProps({ amount: payment.amount, currency: card.amount.currency })} />
+  );
+  if (mobile) {
+    return (
+      <ul className="pf-fp-rows" aria-label={t("payments.caption")}>
+        {card.payments.map((payment) => (
+          <li key={payment.id}>
+            <DefinitionList
+              className="pf-dl-pairs"
+              items={[
+                { label: t("payments.columns.date"), value: date(payment.paid_at) },
+                { label: t("payments.columns.amount"), value: amount(payment) },
+                { label: t("payments.columns.reference"), value: payment.reference },
+                { label: t("payments.columns.by"), value: payment.recorded_by },
+              ]}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <DataTable<Paid>
       tableId="eds.payment.payments"
@@ -123,11 +171,7 @@ function Payments({ card }: { card: PaymentCard }) {
           header: t("payments.columns.amount"),
           width: 160,
           numeric: true,
-          cell: (payment) => (
-            <MoneyText
-              {...moneyProps({ amount: payment.amount, currency: card.amount.currency })}
-            />
-          ),
+          cell: amount,
         },
         {
           id: "reference",
@@ -159,7 +203,7 @@ function Content({ card }: { card: PaymentCard }) {
   });
   return (
     <PageFrame layout="object">
-      <div className="pf-dec-page pf-overlay-aware">
+      <div className="pf-dec-page pf-fp-blocks pf-fp-cards pf-fp-quiet pf-overlay-aware">
         <PageHeader
           title={card.number}
           extra={

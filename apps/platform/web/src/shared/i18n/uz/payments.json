@@ -132,7 +132,7 @@
     "closed": {
       "paid": {
         "title": "Hisob tölangan",
-        "text": "Pul olingan va yozilgan. Tölovlar tarixi quyida."
+        "text": "Pul olingan va yozilgan."
       },
       "draft": {
         "title": "Hisob hali rasmiylaştirilmagan",
@@ -147,6 +147,7 @@
   "proofs": {
     "title": "Mijozning tölov topşiriqnomalari",
     "none": "Tölov topşiriqnomasi hali yöq. Mijozdan yuborişini sörang yoki poçta orqali kelgan bölsa, faylni biriktiring.",
+    "noneClosed": "Tölov topşiriqnomalari yöq.",
     "received": "Olingan sana: {{date}}",
     "byStaff": "{{name}} biriktirgan",
     "claimed": "Mijoz {{date}} sanasida {{amount}} körsatgan",

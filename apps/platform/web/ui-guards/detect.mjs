@@ -23,12 +23,18 @@ export const KINDS = {
     'useConfirmAction without `irreversible: "<why it cannot be undone>"` is forbidden: a reversible action runs at once and offers «Undo»; a question is only for money, signature, sending out, deletion (ui-standard §15 п. 9).',
   "warn-tone":
     "A warning or red colour chosen in module code is forbidden: colour means deviation only and a status gets its tone from shared/lib/statuses.ts; information, a draft or the source of a record is a neutral label (ui-standard §17 п. 2, 6).",
+  "block-button":
+    "A `block` button is forbidden in module code: actions go in ActionRow (shared/ui/FormParts) — content width, one height, 8 px gap, full width only on a phone (ui-standard §4).",
 };
 /** CSS kind: table styling in a module stylesheet. */
 export const CSS_KIND = "css-table";
 export const CSS_MESSAGE =
   "Table styling in module CSS is forbidden: the look of a list is given by DataTable / RegistryTable (shared/ui).";
-export const ALL_KINDS = [...Object.keys(KINDS), CSS_KIND];
+/** CSS kind: a module's own spacing of a row of buttons. */
+export const ACTIONS_CSS_KIND = "css-button-row";
+export const ACTIONS_CSS_MESSAGE =
+  "Own button-row spacing in module CSS is forbidden: the row is ActionRow / ToggleRow (shared/ui/FormParts) (ui-standard §4).";
+export const ALL_KINDS = [...Object.keys(KINDS), CSS_KIND, ACTIONS_CSS_KIND];
 
 const IMPORT_KIND = {
   Drawer: "drawer",
@@ -139,7 +145,9 @@ export function detectTs(source, fileName = "file.tsx") {
   const confirmAliases = new Set(); // `const confirm = useConfirmAction()`, `const d = confirm`
   const toneTags = new Map(); // local tag name -> guarded name: `import { Tag as T } from "antd"`
   hookNames = new Set(["useConfirmAction"]);
+  const buttonTags = new Set(["Button"]); // `import { Button as B } from "antd"`
   const bindTag = (local, imported) => {
+    if (imported === "Button") buttonTags.add(local);
     if (TONE_TAGS.has(imported) || imported === "Alert") toneTags.set(local, imported);
   };
   // pass 1: aliases
@@ -275,6 +283,27 @@ export function detectTs(source, fileName = "file.tsx") {
     ) {
       at(node, "confirm-unmarked");
     }
+    // `<Button block>` (also `block={cond}`; `block={false}` is not a block button)
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const name = node.tagName;
+      const isButton = ts.isIdentifier(name)
+        ? buttonTags.has(name.text)
+        : ts.isPropertyAccessExpression(name) &&
+          ts.isIdentifier(name.expression) &&
+          namespaces.has(name.expression.text) &&
+          name.name.text === "Button";
+      if (isButton) {
+        for (const attr of node.attributes.properties) {
+          if (!ts.isJsxAttribute(attr) || attr.name.getText(file) !== "block") continue;
+          const value = attr.initializer;
+          const off =
+            value !== undefined &&
+            ts.isJsxExpression(value) &&
+            value.expression?.kind === ts.SyntaxKind.FalseKeyword;
+          if (!off) at(attr, "block-button");
+        }
+      }
+    }
     // a loud colour of a label or an Alert chosen in the module
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       // `<Tag>`, `<T>` for an aliased import, `<antd.Tag>` / `<A.Tag>` through a namespace
@@ -345,6 +374,36 @@ export function detectCss(source) {
   return found;
 }
 
+/** A class that names a row of buttons, and the declarations that lay such a row out. */
+const ACTIONS_SELECTOR = /\.[\w-]*(?:actions|buttons|btns|secondary)(?![\w])/;
+const ACTIONS_LAYOUT =
+  /(?:^|[;\s])(?:(?:row-|column-)?gap|margin[\w-]*)\s*:|display\s*:\s*(?:inline-)?(?:flex|grid)/;
+/** Stretching or spacing antd buttons themselves. */
+const BUTTON_LAYOUT = /(?:^|[;\s])(?:width\s*:\s*100%|margin[\w-]*\s*:)/;
+
+/** Own button-row spacing in one stylesheet: `{ kind: "css-button-row", line, column, selector }` per rule. */
+export function detectActionsCss(source) {
+  const found = [];
+  const blank = source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  const rule = /([^{}]+)\{([^{}]*)\}/g;
+  let match;
+  while ((match = rule.exec(blank)) !== null) {
+    const prelude = match[1];
+    const start = match.index + (prelude.length - prelude.trimStart().length);
+    const text = prelude.trim();
+    const body = match[2];
+    if (
+      (ACTIONS_SELECTOR.test(text) && ACTIONS_LAYOUT.test(body)) ||
+      (text.includes(".ant-btn") && BUTTON_LAYOUT.test(body))
+    ) {
+      const line = blank.slice(0, start).split("\n").length;
+      const selector = text.replace(/\s+/g, " ");
+      found.push({ kind: ACTIONS_CSS_KIND, line, column: 0, selector });
+    }
+  }
+  return found;
+}
+
 /** Repo-relative POSIX path from the web root, e.g. `src/modules/admin/org/OrgPage.tsx`. */
 export function webPath(absolute) {
   return relative(WEB_ROOT, absolute).split(sep).join("/");
@@ -379,7 +438,10 @@ export function scanTree() {
       const path = webPath(full);
       let hits = [];
       if (isGuardedTs(path)) hits = detectTs(readFileSync(full, "utf8"), full);
-      else if (isGuardedCss(path)) hits = detectCss(readFileSync(full, "utf8"));
+      else if (isGuardedCss(path)) {
+        const css = readFileSync(full, "utf8");
+        hits = [...detectCss(css), ...detectActionsCss(css)];
+      }
       for (const hit of hits) {
         const byPath = result.get(hit.kind);
         byPath.set(path, (byPath.get(path) ?? 0) + 1);

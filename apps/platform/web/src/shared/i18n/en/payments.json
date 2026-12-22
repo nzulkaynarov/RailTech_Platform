@@ -132,7 +132,7 @@
     "closed": {
       "paid": {
         "title": "Invoice paid",
-        "text": "The money is received and recorded. Payment history is below."
+        "text": "The money is received and recorded."
       },
       "draft": {
         "title": "Invoice not issued yet",
@@ -147,6 +147,7 @@
   "proofs": {
     "title": "Customer payment orders",
     "none": "No payment order yet. Ask the customer to send it or attach the file if it came by email.",
+    "noneClosed": "No payment orders.",
     "received": "Received {{date}}",
     "byStaff": "attached by {{name}}",
     "claimed": "Customer stated {{amount}} dated {{date}}",
