@@ -109,6 +109,88 @@
 .pf-dt-table > tbody > tr[data-selected="true"] > [style*="sticky"] {
   background: var(--rt-color-primary-bg);
 }
+/* Итоги (`totals`): каждое значение стоит в своём столбце */
+:where(table.pf-dt-table) > tfoot > tr > :is(td, th) {
+  padding-block: calc(var(--rt-density-spacing-unit) * 2.5);
+  background: var(--rt-color-surface-subtle);
+  border-top: 1px solid var(--rt-color-surface-border);
+  text-align: left;
+  vertical-align: bottom;
+}
+.pf-dt-table.pf-dt-table > tfoot > tr > :is(td, th) {
+  background: var(--rt-color-surface-subtle);
+  font-weight: 600;
+}
+/* Строки одной группы (`groupBy`) — без линии и плотнее */
+.pf-dt-table > tbody > tr:has(+ tr[data-continued]) > :is(td, th) {
+  border-bottom: 0;
+  padding-bottom: calc(var(--rt-density-spacing-unit) * 0.5);
+}
+/* Значение, которому можно перенестись внутри числовой колонки (количество с ячейкой склада) */
+.pf-dt-table .pf-cell-break {
+  white-space: normal;
+}
+/* Название (`wrap`): две строки, дальше многоточие */
+.pf-dt-table .pf-cell-wrap .pf-entity__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+/* Значение уступившего место столбца (`fold`) — с подписью под первым столбцом */
+.pf-dt-fold {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  justify-items: start;
+  align-items: baseline;
+  gap: calc(var(--rt-density-spacing-unit) * 1) calc(var(--rt-density-spacing-unit) * 2);
+  margin-top: calc(var(--rt-density-spacing-unit) * 1);
+}
+/* Карточки строк на телефоне (`cards`) */
+.pf-dt-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-dt-cards > li {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rt-density-spacing-unit) * 3);
+  padding: calc(var(--rt-density-spacing-unit) * 3) calc(var(--rt-density-spacing-unit) * 4);
+}
+.pf-dt-cards > li + li {
+  border-top: 1px solid var(--rt-color-surface-split);
+}
+.pf-dt-card-fields {
+  display: grid;
+  /* подписи одной ширины: значения в соседних блоках карточки стоят по одному левому краю */
+  grid-template-columns: minmax(calc(var(--rt-density-spacing-unit) * 24), max-content) minmax(
+      0,
+      1fr
+    );
+  gap: calc(var(--rt-density-spacing-unit) * 1) calc(var(--rt-density-spacing-unit) * 3);
+  align-items: baseline;
+  margin: 0;
+}
+.pf-dt-card-fields > dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
+}
+.pf-dt-card-fields > dd.pf-dt-card-wide {
+  grid-column: 1 / -1;
+}
+.pf-dt-card-fields .pf-entity__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pf-dt-card-totals {
+  background: var(--rt-color-surface-subtle);
+  font-weight: 600;
+}
+
 /* Сортировка по шапке (Х-15): кнопка во всю ячейку заголовка, одна стрелка у столбца, по которому идёт порядок */
 .pf-dt-sort {
   display: inline-flex;

@@ -271,7 +271,9 @@
     "receipts": {
       "empty": "Qabul hali bölmagan.",
       "label": "Buyurtma böyiça qabullar",
-      "doc": "yuk xati {{doc}}"
+      "doc": "yuk xati {{doc}}",
+      "scroll": "Qabullar jadvali",
+      "columns": { "date": "Qaçon", "who": "Kim qabul qildi" }
     },
     "log": {
       "label": "Buyurtma jurnali",

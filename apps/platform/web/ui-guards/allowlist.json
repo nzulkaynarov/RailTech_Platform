@@ -83,11 +83,6 @@
       "path": "src/modules/admin/roles/RoleMatrix.tsx",
       "count": 1,
       "reason": "documented exception (archive UI-6): role matrix is a grid, not a list"
-    },
-    {
-      "path": "src/modules/erp/calc/LinesTable.tsx",
-      "count": 1,
-      "reason": "documented exception (archive UI-6): editable lines grid with inputs in cells"
     }
   ],
   "spin": [
@@ -192,8 +187,8 @@
     },
     {
       "path": "src/modules/erp/calc/calc.css",
-      "count": 7,
-      "reason": "pf-calc-table and the lines grid; the list part goes to RegistryTable, the lines grid stays (documented exception)"
+      "count": 4,
+      "reason": "pf-calc-table of the other calc and stock lists; goes when they move to the shared frame"
     },
     {
       "path": "src/modules/erp/catalog/catalog.css",

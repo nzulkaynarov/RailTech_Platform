@@ -22,7 +22,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { OrderPriceRequests } from "../calc/PriceRequests";
 import { useStateLabels, withUnit } from "./api";
-import { ReceiptLines } from "./ReceiptLines";
+import { ReceiptTable } from "./ReceiptLines";
 import { OrderStatusTag } from "./OrdersTab";
 import { OrderPartnerLinks } from "./PartnerLinks";
 import {
@@ -96,6 +96,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       id: "position",
       header: t("order.lines.position"),
       width: null,
+      wrap: true,
       cell: (l) => (
         <>
           <ItemRefCell item={l.item} name={l.name} />
@@ -106,7 +107,10 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
     {
       id: "request",
       header: t("order.lines.request"),
-      width: 140,
+      width: 132,
+      // при нехватке ширины (окно поверх карточки) заявка встаёт под позицией
+      priority: 1,
+      fold: true,
       cell: (l) =>
         l.request ? (
           <Link className="pf-focusable" to={l.request.path}>
@@ -119,14 +123,14 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
     {
       id: "quantity",
       header: t("order.lines.quantity"),
-      width: 120,
+      width: 96,
       numeric: true,
       cell: (l) => withUnit(qty(l.quantity), l.unit),
     },
     {
       id: "received",
       header: t("order.lines.received"),
-      width: 110,
+      width: 96,
       numeric: true,
       cell: (l) => withUnit(qty(l.received_quantity), l.unit),
     },
@@ -135,7 +139,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "price",
             header: t("order.lines.price"),
-            width: 140,
+            width: 136,
             numeric: true,
             cell: (l: Line) => (
               <>
@@ -149,7 +153,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "total",
             header: t("order.lines.total"),
-            width: 150,
+            width: 148,
             numeric: true,
             cell: (l: Line) => <MoneyText value={l.line_total} currency={order.currency} />,
           },
@@ -157,58 +161,42 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       : []),
   ];
   return (
-    <>
-      <DataTable<Line>
-        tableId="erp.stock.orderLines"
-        caption={t("order.lines.caption", { number: order.number })}
-        scrollLabel={t("order.lines.scroll")}
-        className="pf-calc-table"
-        rows={order.lines}
-        rowKey={(l) => l.id}
-        columns={columns}
-        toolsTarget={null}
-      />
-      {order.total ? (
-        <div className="pf-table-totals">
-          <DefinitionList
-            items={[
-              {
-                label: t("order.lines.totals"),
-                value: <MoneyText value={order.total} currency={order.currency} strong />,
+    <DataTable<Line>
+      tableId="erp.stock.orderLines"
+      caption={t("order.lines.caption", { number: order.number })}
+      scrollLabel={t("order.lines.scroll")}
+      flexMin={200}
+      rows={order.lines}
+      rowKey={(l) => l.id}
+      columns={columns}
+      toolsTarget={null}
+      cards
+      {...(order.total
+        ? {
+            totals: {
+              label: t("order.lines.totals"),
+              cells: {
+                total: <MoneyText value={order.total} currency={order.currency} strong />,
               },
-            ]}
-          />
-        </div>
-      ) : null}
-    </>
+            },
+          }
+        : {})}
+    />
   );
 }
 
 function Receipts({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
-  const { activity } = useFormat();
   if (order.receipts.length === 0)
     return <p className="pf-hint pf-calc-empty">{t("order.receipts.empty")}</p>;
   return (
-    <ul className="pf-stock-list pf-stock-list--padded" aria-label={t("order.receipts.label")}>
-      {order.receipts.map((r) => (
-        <li key={r.id}>
-          <div className="pf-stock-receipt">
-            <ReceiptLines
-              lines={r.lines}
-              unitOf={(l) => order.lines.find((x) => x.id === l.order_line_id)?.unit}
-            />
-            {r.supplier_doc ? (
-              <span className="pf-hint"> · {t("order.receipts.doc", { doc: r.supplier_doc })}</span>
-            ) : null}
-          </div>
-          <span className="pf-stock-by">
-            <span className="pf-hint">{activity(r.received_at)}</span>
-            {r.received_by ? <PersonRefCell person={r.received_by} caption={null} /> : null}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <ReceiptTable
+      tableId="erp.stock.orderReceipts"
+      caption={t("order.receipts.label")}
+      scrollLabel={t("order.receipts.scroll")}
+      receipts={order.receipts}
+      unitOf={(l) => order.lines.find((x) => x.id === l.order_line_id)?.unit}
+    />
   );
 }
 

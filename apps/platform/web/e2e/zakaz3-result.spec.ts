@@ -182,7 +182,11 @@ for (const width of WIDTHS) {
     await expect(
       page.getByRole("heading", { level: 1, name: `Заказ партнёру ${SHORTAGE_ORDER}` }),
     ).toBeVisible();
-    const lines = page.getByRole("table");
+    // на телефоне строки заказа — карточки, на широком экране — таблица
+    const lines =
+      width === 390
+        ? page.getByRole("list", { name: `Состав заказа ${SHORTAGE_ORDER}` })
+        : page.getByRole("table");
     await expect(lines.getByText("Насос центробежный консольный, 15 кВт")).toBeVisible();
     await expect(lines.getByText("Кабель силовой медный 3×95, барабан")).toBeVisible();
     // цена есть у обеих строк (партнёр и расчёт), «Без цены» нет, монтаж (услуга) в заказ не попал

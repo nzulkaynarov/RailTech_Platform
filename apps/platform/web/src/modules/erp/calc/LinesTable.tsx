@@ -13,7 +13,7 @@ import {
   useUpdateCalcLine,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { ScrollRegion } from "../../../shared/ui/FormParts";
+import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { CrossIcon } from "../../../shared/ui/icons";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { calcRef, useApplySheet } from "./api";
@@ -43,6 +43,7 @@ function useCurrencyCodes(): string[] {
 function NumberCell({
   value,
   label,
+  readOnly = false,
   disabled,
   onCommit,
   decimals = 2,
@@ -51,6 +52,8 @@ function NumberCell({
 }: {
   value: string | number | null;
   label: string;
+  /** Строку править нельзя: число текстом, а не серое поле ввода */
+  readOnly?: boolean;
   disabled: boolean;
   onCommit: (next: string) => void;
   decimals?: number;
@@ -59,6 +62,7 @@ function NumberCell({
   percent?: boolean;
 }) {
   const { i18n } = useTranslation();
+  const { qty } = useFormat();
   const [draft, setDraft] = useState<string | null>(null);
   const current = value === null ? "" : String(value);
   const commit = () => {
@@ -68,6 +72,14 @@ function NumberCell({
     if (next === "" || Number(next) === Number(current)) return;
     onCommit(decimals ? Number(next).toFixed(decimals) : String(Math.round(Number(next))));
   };
+  if (readOnly) {
+    if (value === null) return <span className="pf-hint">—</span>;
+    return decimals === 2 && !percent ? (
+      <MoneyText value={current} currency={false} />
+    ) : (
+      <span className="pf-num">{qty(Number(current))}</span>
+    );
+  }
   return (
     <InputNumber<string>
       aria-label={label}
@@ -511,7 +523,8 @@ function Purchase({
       <NumberCell
         value={line.purchase_price}
         label={t("lines.purchaseLabel", { name: line.name })}
-        disabled={!line.can_edit || actions.pending}
+        readOnly={!line.can_edit}
+        disabled={actions.pending}
         onCommit={(next) => {
           actions.patch(line, { purchase_price: next });
         }}
@@ -618,7 +631,8 @@ function ClientPrice({ line, actions }: { line: CalcLine; actions: Actions }) {
       <NumberCell
         value={line.client_price}
         label={t("lines.clientLabel", { name: line.name })}
-        disabled={!line.can_edit || actions.pending}
+        readOnly={!line.can_edit}
+        disabled={actions.pending}
         onCommit={(next) => {
           actions.patch(line, { client_price: next });
         }}
@@ -707,12 +721,13 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
   const { t } = useTranslation("calc");
   const units = useUnits();
   return (
-    <span className="pf-calc-qty">
+    <span className={line.can_edit ? "pf-calc-qty" : undefined}>
       {/* ADR-0027 п. 9: количество дробное — до трёх знаков после запятой (12,5 т). */}
       <NumberCell
         value={line.quantity}
         label={t("lines.quantityLabel", { name: line.name })}
-        disabled={!line.can_edit || actions.pending}
+        readOnly={!line.can_edit}
+        disabled={actions.pending}
         decimals={3}
         min={0.001}
         onCommit={(next) => {
@@ -736,16 +751,15 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
           className="pf-calc-unit"
         />
       ) : line.unit ? (
-        <span className="pf-hint">{line.unit}</span>
+        <span className="pf-hint">{line.can_edit ? line.unit : ` ${line.unit}`}</span>
       ) : null}
     </span>
   );
 }
 
-function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
-  const { t, i18n } = useTranslation("calc");
+function useTotals(sheet: CalcSheet) {
+  const { i18n } = useTranslation("calc");
   const totals = sheet.totals;
-  const purchase = totals.purchase;
   // РАСЧ-3 (3): итоговая маржа — сделки после всех расходов, с ней сравнивается порог.
   const dealMargin = totals.deal_margin_pct
     ? `${percentText(totals.deal_margin_pct, i18n.language, 2)} %`
@@ -753,48 +767,164 @@ function Totals({ sheet, mobile }: { sheet: CalcSheet; mobile: boolean }) {
   const margin =
     dealMargin ??
     (totals.margin_pct ? `${percentText(totals.margin_pct, i18n.language, 2)} %` : null);
-  if (mobile) {
-    return (
-      <div className="pf-calc-totals-mobile">
-        <strong>
-          {t("lines.totals")} ({t("lines.noVat")})
-        </strong>
-        {purchase !== undefined ? (
-          <span>
-            {t("lines.columns.purchase")}: <MoneyText value={purchase} />
-          </span>
-        ) : null}
-        <span>
-          {t("lines.columns.client")}: <MoneyText value={totals.client} />
-        </span>
-        {margin !== null ? (
-          <span>
-            {t(dealMargin ? "lines.dealMargin" : "lines.columns.margin")}:{" "}
-            <span className="pf-num">{margin}</span>
-          </span>
-        ) : null}
-      </div>
-    );
-  }
+  return { purchase: totals.purchase, client: totals.client, margin, deal: dealMargin !== null };
+}
+
+function MobileTotals({ sheet }: { sheet: CalcSheet }) {
+  const { t } = useTranslation("calc");
+  const { purchase, client, margin, deal } = useTotals(sheet);
   return (
-    <tr className="pf-calc-totals">
-      <th scope="row" colSpan={4}>
-        {t("lines.totals")} <span className="pf-hint">· {t("lines.noVat")}</span>
-      </th>
-      <td className="pf-col-num">
-        {purchase !== undefined ? <MoneyText value={purchase} currency={false} /> : "—"}
-      </td>
-      <td className="pf-col-num">
-        <MoneyText value={totals.client} currency={false} strong />
-      </td>
-      <td className="pf-col-num">
-        {dealMargin ? (
-          <span className="pf-hint pf-calc-deal-caption">{t("lines.dealMargin")}</span>
-        ) : null}
-        {margin ?? "—"}
-      </td>
-      <td colSpan={2} />
-    </tr>
+    <div className="pf-calc-totals-mobile">
+      <strong>
+        {t("lines.totals")} ({t("lines.noVat")})
+      </strong>
+      {purchase !== undefined ? (
+        <span>
+          {t("lines.columns.purchase")}: <MoneyText value={purchase} />
+        </span>
+      ) : null}
+      <span>
+        {t("lines.columns.client")}: <MoneyText value={client} />
+      </span>
+      {margin !== null ? (
+        <span>
+          {t(deal ? "lines.dealMargin" : "lines.columns.margin")}:{" "}
+          <span className="pf-num">{margin}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Строки расчёта на рабочем экране: общий `DataTable`; итоги привязаны к столбцам по ключу. */
+function DesktopLines({
+  sheet,
+  actions,
+  onMatch,
+  onRequestPrice,
+}: {
+  sheet: CalcSheet;
+  actions: Actions;
+  onMatch: (line: CalcLine, query?: string) => void;
+  onRequestPrice?: () => void;
+}) {
+  const { t } = useTranslation("calc");
+  const { purchase, client, margin, deal } = useTotals(sheet);
+  const showMarkup = sheet.rights.cost;
+  const canStock = sheet.rights.stock === true;
+  // Ширины по содержимому: поле суммы 120 px и отступы; при нехватке под «Позицию» уходят «Склад», «Виза», затем «Кол-во».
+  const columns: DataColumn<CalcLine>[] = [
+    {
+      id: "position",
+      header: t("lines.columns.position"),
+      width: null,
+      wrap: true,
+      cell: (line) => (
+        <Position
+          line={line}
+          actions={actions}
+          onMatch={(query) => {
+            onMatch(line, query);
+          }}
+        />
+      ),
+    },
+    {
+      id: "quantity",
+      header: t("lines.columns.quantity"),
+      width: 96,
+      numeric: true,
+      priority: 1,
+      fold: true,
+      cell: (line) => <Quantity line={line} actions={actions} />,
+    },
+    {
+      id: "stock",
+      header: t("lines.columns.stock"),
+      width: 184,
+      priority: 3,
+      fold: true,
+      cell: (line) => <Stock line={line} canStock={canStock} actions={actions} />,
+    },
+    {
+      id: "purchase",
+      header: t("lines.columns.purchase"),
+      width: 144,
+      numeric: true,
+      cell: (line) => <Purchase line={line} actions={actions} onRequestPrice={onRequestPrice} />,
+    },
+    {
+      id: "client",
+      header: t("lines.columns.client"),
+      width: 144,
+      numeric: true,
+      cell: (line) => <ClientPrice line={line} actions={actions} />,
+    },
+    {
+      id: "margin",
+      header: t("lines.columns.margin"),
+      width: 108,
+      numeric: true,
+      cell: (line) =>
+        showMarkup ? (
+          <span className="pf-calc-margin">
+            <Margin line={line} actions={actions} threshold={sheet.totals.threshold_pct} />
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      id: "visa",
+      header: t("lines.columns.visa"),
+      width: 152,
+      priority: 2,
+      fold: true,
+      cell: (line) => <Visa line={line} actions={actions} />,
+    },
+    ...(sheet.lines.some((line) => line.can_edit)
+      ? [
+          {
+            id: "action",
+            header: t("lines.columns.action"),
+            headerHidden: true,
+            width: 48,
+            cell: (line: CalcLine) => <Remove line={line} actions={actions} />,
+          },
+        ]
+      : []),
+  ];
+  return (
+    <DataTable<CalcLine>
+      tableId="erp.calc.lines"
+      caption={t("lines.caption", { number: sheet.request_number ?? sheet.number })}
+      scrollLabel={t("lines.scroll")}
+      className="pf-calc-lines"
+      flexMin={210}
+      columns={columns}
+      rows={sheet.lines}
+      rowKey={(line) => line.id}
+      toolsTarget={null}
+      totals={{
+        label: (
+          <>
+            {t("lines.totals")} <span className="pf-hint">· {t("lines.noVat")}</span>
+          </>
+        ),
+        cells: {
+          purchase: purchase !== undefined ? <MoneyText value={purchase} currency={false} /> : "—",
+          client: <MoneyText value={client} currency={false} strong />,
+          margin: (
+            <>
+              {deal ? (
+                <span className="pf-hint pf-calc-deal-caption">{t("lines.dealMargin")}</span>
+              ) : null}
+              {margin ?? "—"}
+            </>
+          ),
+        },
+      }}
+    />
   );
 }
 
@@ -902,7 +1032,7 @@ export function LinesTable({
             </li>
           ))}
         </ul>
-        <Totals sheet={sheet} mobile />
+        <MobileTotals sheet={sheet} />
         <PriceRule sheet={sheet} />
         {matchModal}
       </>
@@ -911,78 +1041,14 @@ export function LinesTable({
 
   return (
     <>
-      <ScrollRegion label={t("lines.scroll")}>
-        <table className="pf-calc-table pf-calc-lines">
-          <caption className="pf-sr-only">
-            {t("lines.caption", { number: sheet.request_number ?? sheet.number })}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("lines.columns.position")}</th>
-              <th scope="col" className="pf-col-num">
-                {t("lines.columns.quantity")}
-              </th>
-              <th scope="col">{t("lines.columns.stock")}</th>
-              <th scope="col" className="pf-col-num">
-                {t("lines.columns.purchase")}
-              </th>
-              <th scope="col" className="pf-col-num">
-                {t("lines.columns.client")}
-              </th>
-              <th scope="col" className="pf-col-num">
-                {t("lines.columns.margin")}
-              </th>
-              <th scope="col">{t("lines.columns.visa")}</th>
-              <th scope="col">
-                <span className="pf-sr-only">{t("lines.columns.action")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {sheet.lines.map((line) => (
-              <tr key={line.id}>
-                <td>
-                  <Position
-                    line={line}
-                    actions={actions}
-                    onMatch={(query) => {
-                      setMatching({ line, query });
-                    }}
-                  />
-                </td>
-                <td className="pf-col-num">
-                  <Quantity line={line} actions={actions} />
-                </td>
-                <td>
-                  <Stock line={line} canStock={canStock} actions={actions} />
-                </td>
-                <td className="pf-col-num">
-                  <Purchase line={line} actions={actions} onRequestPrice={onRequestPrice} />
-                </td>
-                <td className="pf-col-num">
-                  <ClientPrice line={line} actions={actions} />
-                </td>
-                <td className="pf-col-num">
-                  {showMarkup ? (
-                    <Margin line={line} actions={actions} threshold={sheet.totals.threshold_pct} />
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td>
-                  <Visa line={line} actions={actions} />
-                </td>
-                <td>
-                  <Remove line={line} actions={actions} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <Totals sheet={sheet} mobile={false} />
-          </tfoot>
-        </table>
-      </ScrollRegion>
+      <DesktopLines
+        sheet={sheet}
+        actions={actions}
+        onMatch={(line, query) => {
+          setMatching({ line, query });
+        }}
+        onRequestPrice={onRequestPrice}
+      />
       <PriceRule sheet={sheet} />
       {matchModal}
     </>

@@ -271,7 +271,9 @@
     "receipts": {
       "empty": "No receipts yet.",
       "label": "Order receipts",
-      "doc": "waybill {{doc}}"
+      "doc": "waybill {{doc}}",
+      "scroll": "Order receipts: scroll",
+      "columns": { "date": "Received", "who": "Received by" }
     },
     "log": {
       "label": "Order log",
