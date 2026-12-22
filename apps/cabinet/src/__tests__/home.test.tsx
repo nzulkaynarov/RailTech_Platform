@@ -24,7 +24,6 @@ const action = (patch: Partial<Home['actions'][number]>): Home['actions'][number
   quantity: null,
   unit: null,
   due_date: null,
-  deal_id: null,
   count: null,
   ...patch,
 });
@@ -32,7 +31,7 @@ const action = (patch: Partial<Home['actions'][number]>): Home['actions'][number
 function mockHome(body: Partial<Home>) {
   portalServer.use(
     http.get('*/api/portal/v1/home', () =>
-      HttpResponse.json({ can_act: true, actions: [], in_progress: [], contact: null, ...body }),
+      HttpResponse.json({ can_act: true, unread: 0, actions: [], in_progress: [], contact: null, ...body }),
     ),
   );
 }
@@ -196,5 +195,63 @@ describe('партнёр: что и сколько в строке, свои з�
     const rfq = within(block).getByText('RFQ-8502').closest('li') as HTMLElement;
     expect(within(rfq).getByText('Сравниваем ответы')).toBeInTheDocument();
     expect(within(rfq).getByRole('link')).toHaveAttribute('href', '/partner/orders?view=rfq&rfqId=8502');
+  });
+});
+
+
+describe('дела, по которым от клиента ничего не нужно, и непрочитанное от менеджера', () => {
+  const work = (patch: Partial<Home['in_progress'][number]>): Home['in_progress'][number] => ({
+    kind: 'quote', id: 7, number: 'KP-7', subject: 'Насосы', step: 'quote_expired', next_date: null, ...patch,
+  });
+
+  it('КП с истёкшим сроком остаётся на главной строкой «В работе у нас» со ссылкой на предложение', async () => {
+    signedIn();
+    mockHome({ in_progress: [work({})] });
+    renderApp('/');
+    const block = await screen.findByRole('region', { name: 'В работе у нас' });
+    const row = within(block).getByText('KP-7').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Срок предложения истёк');
+    expect(within(row).getByRole('link', { name: 'Насосы' })).toHaveAttribute('href', '/quotes/7');
+  });
+
+  it('договор с замечанием и счёт с платёжкой на проверке — в «В работе у нас», с их ссылками', async () => {
+    signedIn();
+    mockHome({
+      in_progress: [
+        work({ kind: 'contract', id: 3, number: 'D-3', step: 'contract_remark' }),
+        work({ kind: 'invoice', id: 4, number: 'S-4', step: 'proof_checking' }),
+      ],
+    });
+    renderApp('/');
+    const block = await screen.findByRole('region', { name: 'В работе у нас' });
+    expect(within(block).getByText('D-3').closest('li')).toHaveTextContent('Замечания к договору на рассмотрении у нас');
+    expect(within(block).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/contracts?focus=3', '/invoices?focus=4']);
+    expect(within(block).getByText('S-4').closest('li')).toHaveTextContent('Оплату проверяем');
+  });
+
+  it('непрочитанное от менеджера: строка действия, счётчик на «Написать», «ничего не нужно» нет', async () => {
+    signedIn();
+    mockHome({
+      unread: 2,
+      contact: { name: 'Анна Тестова', phone: null },
+      actions: [action({ kind: 'messages_unread', id: null, number: null, count: 2 })],
+    });
+    renderApp('/');
+    const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+    const row = within(list).getAllByRole('listitem')[0];
+    expect(row).toHaveTextContent('Новых сообщений от менеджера: 2');
+    expect(within(row).getByRole('link', { name: /^Ответить/ })).toHaveAttribute('href', '/messages');
+    expect(screen.queryByText('Сейчас от вас ничего не нужно')).not.toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'Ваш менеджер' });
+    expect(within(card).getByRole('link', { name: 'Написать, новых: 2' })).toHaveAttribute('href', '/messages');
+  });
+
+  it('наблюдатель с непрочитанным: счётчик есть, действия нет, объяснение — общий текст «кто может»', async () => {
+    signedIn('viewer');
+    mockHome({ can_act: false, unread: 1, contact: { name: 'Анна Тестова', phone: null } });
+    renderApp('/');
+    await screen.findByText(i18n.getFixedT('uz')('home.viewer.title'));
+    expect(screen.queryByRole('list', { name: i18n.getFixedT('uz')('home.actionsLabel') })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: i18n.getFixedT('uz')('home.contact.writeUnread', { count: 1 }) })).toHaveAttribute('href', '/messages');
   });
 });

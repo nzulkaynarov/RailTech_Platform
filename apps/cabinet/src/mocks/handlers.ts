@@ -234,14 +234,25 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
   const canAct = access.can_act;
   const today = businessToday();
   const actions: Schemas['HomeAction'][] = [];
-  const action = (kind: Schemas['HomeActionKind'], fields: Partial<Schemas['HomeAction']>): Schemas['HomeAction'] => ({
-    kind, id: null, number: null, subject: null, lines_count: null, amount: null, quantity: null, unit: null,
-    due_date: null, deal_id: null, count: null, ...fields,
-  });
+  const busy = new Set<number>(); // проекты, по которым уже есть строка: в «В работе у нас» второй раз их нет
+  const action = (
+    kind: Schemas['HomeActionKind'],
+    fields: Partial<Schemas['HomeAction']> & { deal_id?: number },
+  ): Schemas['HomeAction'] => {
+    const { deal_id: dealId, ...rest } = fields;
+    if (dealId != null) busy.add(dealId);
+    return { kind, id: null, number: null, subject: null, lines_count: null, amount: null, quantity: null, unit: null, due_date: null, count: null, ...rest };
+  };
+  const waiting: Schemas['HomeWork'][] = [];
   if (canAct) {
     if (modules.includes('quotes')) {
       for (const quote of db.quotes) {
-        if ((quote.status !== 'sent' && quote.status !== 'viewed') || (quote.valid_until && quote.valid_until < today)) continue;
+        if (quote.status !== 'sent' && quote.status !== 'viewed' && quote.status !== 'expired') continue;
+        if (quote.status === 'expired' || (quote.valid_until && quote.valid_until < today)) {
+          waiting.push({ kind: 'quote', id: quote.id, number: quote.number, subject: quote.deal.title ?? null, step: 'quote_expired', next_date: null });
+          busy.add(quote.deal.id);
+          continue;
+        }
         actions.push(action('quote_accept', { id: quote.id, number: quote.number, amount: quote.total, due_date: quote.valid_until ?? null, deal_id: quote.deal.id, subject: quote.deal.title }));
       }
     }
@@ -306,12 +317,13 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
   if (canAct && db.partnerApplication?.status === 'contract_sent' && !modules.includes('my_products')) {
     actions.push(action('partner_contract_accept', { id: db.partnerApplication.id }));
   }
-  actions.sort((a, b) => (a.due_date === null ? 1 : 0) - (b.due_date === null ? 1 : 0) || (a.due_date ?? '').localeCompare(b.due_date ?? ''));
-  const inProgress: Schemas['HomeWork'][] = [];
+  const unread = modules.includes('messages') ? unreadOf(db) : 0;
+  if (canAct && unread > 0) actions.push(action('messages_unread', { count: unread }));
+  actions.sort((a, b) => Number(b.kind === 'messages_unread') - Number(a.kind === 'messages_unread') || (a.due_date === null ? 1 : 0) - (b.due_date === null ? 1 : 0) || (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+  const inProgress: Schemas['HomeWork'][] = [...waiting];
   if (modules.includes('catalog_requests')) {
-    const withAction = new Set(actions.map((item) => item.deal_id));
     for (const request of db.requests) {
-      if (request.deal && withAction.has(request.deal.id)) continue;
+      if (request.deal && busy.has(request.deal.id)) continue;
       if (request.status === 'new') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'received', next_date: null });
       else if (request.status === 'in_progress') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'preparing', next_date: null });
     }
@@ -330,7 +342,7 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
   }
   inProgress.sort((a, b) => (a.next_date === null ? 1 : 0) - (b.next_date === null ? 1 : 0) || (a.next_date ?? '').localeCompare(b.next_date ?? ''));
   const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
-  return { can_act: canAct, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
+  return { can_act: canAct, unread, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
 }
 
 function readSessionFlag(key: string): string | null {

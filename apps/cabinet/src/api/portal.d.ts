@@ -2888,7 +2888,7 @@ export interface components {
          *     ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
          * @enum {string}
          */
-        HomeActionKind: "quote_accept" | "contract_accept" | "act_accept" | "delivery_accept" | "invoice_pay" | "partner_contract_accept" | "price_request_answer" | "order_confirm" | "prices_update" | "products_fix";
+        HomeActionKind: "quote_accept" | "contract_accept" | "act_accept" | "delivery_accept" | "invoice_pay" | "partner_contract_accept" | "price_request_answer" | "order_confirm" | "prices_update" | "products_fix" | "messages_unread";
         HomeAction: {
             kind: components["schemas"]["HomeActionKind"];
             /**
@@ -2911,23 +2911,22 @@ export interface components {
              * @description Срок: действие КП, срок оплаты счёта, срок цен; `null` — срока нет, его не выдумывают
              */
             due_date: string | null;
-            /** Format: int64 */
-            deal_id: number | null;
             /** @description Для `prices_update` и `products_fix` — сколько цен или карточек; иначе `null` */
             count: number | null;
         };
         /**
          * @description Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
-         *     заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем.
+         *     заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем; срок КП истёк; на замечания к договору ждём ответ компании; платёжка клиента на проверке.
          * @enum {string}
          */
-        HomeWorkStep: "received" | "preparing" | "contract_signing" | "executing" | "assembling" | "delivery" | "order_confirmed" | "order_shipped" | "rfq_comparing";
+        HomeWorkStep: "received" | "preparing" | "contract_signing" | "executing" | "assembling" | "delivery" | "order_confirmed" | "order_shipped" | "rfq_comparing" | "quote_expired" | "contract_remark" | "proof_checking";
         HomeWork: {
             /**
-             * @description `request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр ответил
+             * @description `request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр
+             *     ответил; `quote`, `contract`, `invoice` — документ, по которому от клиента сейчас ничего не нужно
              * @enum {string}
              */
-            kind: "request" | "order" | "price_request";
+            kind: "request" | "order" | "price_request" | "quote" | "contract" | "invoice";
             /** Format: int64 */
             id: number;
             number: string;
@@ -2940,13 +2939,18 @@ export interface components {
             next_date: string | null;
         };
         HomeContact: {
-            /** @description Имя ответственного сотрудника (по сделке или отношению с партнёром) */
+            /**
+             * @description Имя ведущего сотрудника: у партнёра — ответственный по отношению, иначе ответственный по последней сделке
+             *     компании, затем её менеджер (как на карточке запроса). Служебные и отключённые учётные записи не показываются.
+             */
             name: string;
-            /** @description Рабочий телефон сотрудника, если он есть в данных; иначе `null` */
+            /** @description Телефон из профиля этого сотрудника (рабочий или мобильный — поле одно), если он заполнен; иначе `null` */
             phone: string | null;
         };
         Home: {
             can_act: boolean;
+            /** @description Непрочитанные ответы менеджера в чате компании (0, если у сессии нет раздела сообщений) */
+            unread: number;
             /** @description Что нужно от компании, по сроку (без срока — в конце) */
             actions: components["schemas"]["HomeAction"][];
             in_progress: components["schemas"]["HomeWork"][];

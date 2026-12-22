@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useNow } from '@/hooks/useNow';
 import { formatDate } from '@/lib/format';
 import { workPath } from '@/lib/home';
-import { CanAct } from '@/session/CanAct';
+import { CanAct, NoRightText } from '@/session/CanAct';
 import { useHasModule } from '@/session/useMe';
 
 /**
@@ -59,7 +59,7 @@ export function HomePage() {
             <InProgress items={home.data.in_progress} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            <ContactCard contact={home.data.contact} />
+            <ContactCard contact={home.data.contact} unread={home.data.unread} />
             <OnboardingChecklist />
           </div>
         </div>
@@ -90,7 +90,7 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
       <section className="flex flex-col items-start gap-2 rounded-lg border border-dashed bg-card/60 p-5">
         <Eye className="size-5 text-muted-foreground" aria-hidden="true" />
         <h2 className="text-base font-semibold">{t('home.viewer.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('home.viewer.text')}</p>
+        <NoRightText className="text-sm text-muted-foreground" />
       </section>
     );
   }
@@ -111,20 +111,22 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
             </Button>
           </CanAct>
         ) : null}
-        <WriteButton label={t('home.writeUs')} />
+        <WriteButton label={t('home.writeUs')} unread={data.unread} />
       </div>
     </section>
   );
 }
 
-function WriteButton({ label }: { label: string }) {
+function WriteButton({ label, unread }: { label: string; unread: number }) {
+  const { t } = useTranslation();
   const hasMessages = useHasModule('messages');
   if (!hasMessages) return null;
   return (
     <Button asChild variant="outline">
-      <Link to="/messages">
+      <Link to="/messages" aria-label={unread > 0 ? t('home.contact.writeUnread', { count: unread }) : undefined}>
         <MessageSquare aria-hidden="true" />
         {label}
+        {unread > 0 ? <ToneBadge tone="warning">{unread}</ToneBadge> : null}
       </Link>
     </Button>
   );
@@ -164,7 +166,7 @@ function InProgress({ items }: { items: HomeWork[] }) {
   );
 }
 
-function ContactCard({ contact }: { contact: Home['contact'] }) {
+function ContactCard({ contact, unread }: { contact: Home['contact']; unread: number }) {
   const { t } = useTranslation();
   const initials = contact?.name
     .split(/\s+/)
@@ -199,7 +201,7 @@ function ContactCard({ contact }: { contact: Home['contact'] }) {
           <p className="text-sm text-muted-foreground">{t('home.contact.none')}</p>
         )}
       </div>
-      <WriteButton label={t('home.contact.write')} />
+      <WriteButton label={t('home.contact.write')} unread={unread} />
     </section>
   );
 }

@@ -372,7 +372,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     },
     summary: {
       ru: 'Какие решения ждут вашу компанию и куда ведёт кнопка в строке.',
-      uz: 'Kompaniyangiz qaysi qarorlarni kütmoqda va qatordagi tugma qayerga olib boradi.',
+      uz: 'Kompaniyangiz qaysi qarorlarni kutmoqda va qatordagi tugma qayerga olib boradi.',
       en: 'Which decisions are waiting for your company and where the button in each row takes you.',
     },
     content: {
@@ -384,7 +384,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         'Если вы можете только смотреть, действий в списке нет: решения принимают коллеги с правом действовать.',
       ],
       uz: [
-        'Boş sahifada faqat sizning qaroringizni kütayotgan narsalar bor: taklifni, şartnomani, dalolatnomani yoki yetkazib berişni qabul qiliş, hisobni tölaş; hamkorda — narx sörovga javob beriş, buyurtmani tasdiqlaş, narxlarni yangilaş.',
+        'Boş sahifada faqat sizning qaroringizni kutayotgan narsalar bor: taklifni, şartnomani, dalolatnomani yoki yetkazib berişni qabul qiliş, hisobni tölaş; hamkorda — narx sörovga javob beriş, buyurtmani tasdiqlaş, narxlarni yangilaş.',
         'Qatorda: nima qiliş kerak, raqam, nima va qança summada, muddat va necha kun qolgani. Muddat yoki summa bölmasa, qatorda ular yöq.',
         'Bitta tugma bevosita harakatga olib boradi. Qatorlar muddat böyiça tartiblangan, eng yaqini yuqorida.',
         '«Bizda işda» — hozir sizdan heç narsa kerak bölmagan sörovlar va buyurtmalar, joriy qadam va eng yaqin sana bilan. «Sizning menejeringiz» — kompaniyangizni yurituvçi xodim; «Yozing» çatni oçadi.',

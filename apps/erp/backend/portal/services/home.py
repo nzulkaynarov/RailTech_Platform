@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from django.utils import timezone
+from finance.models import PaymentConfirmation
 from parties.models import (
     CompanyRelationship,
     PartnerApplication,
@@ -26,14 +27,15 @@ from parties.models import (
 from portal import projections
 from portal.services import partner_orders as orders
 from portal.services import partner_products
-from sales.models import DeliveryLine
+from portal.services.messages import unread_count
+from sales.models import ContractRemark, DeliveryLine
 from sales.models.delivery import DeliveryLineStatus
 from sales.services.delivery_lines import sync_company_delivery_lines
 from supply.models import PriceRequest, SupplierOrderLine
 
 from catalog.models import SupplierOffer
 from crm.constants import ContractStatusCode
-from crm.models import Contract, Deal
+from crm.models import Contract, Deal, QuoteItem
 
 RFQ_COMPARING_DAYS = 30  # ответ на запрос цены считается «на сравнении» месяц, потом строка уходит
 IN_PROGRESS_LIMIT = 20
@@ -66,7 +68,6 @@ def _action(kind: str, **fields: Any) -> dict:
         "quantity": None,
         "unit": None,
         "due_date": None,
-        "deal_id": None,
         "count": None,
     }
     base.update(fields)
@@ -80,76 +81,162 @@ def _deal_subject(deal) -> Optional[str]:
 
 def _sort_key(action: dict) -> tuple:
     due = action["due_date"]
-    return (due is None, due or datetime.date.max)
+    return (action["kind"] != "messages_unread", due is None, due or datetime.date.max)  # вопрос менеджера — первым
 
 
-def _quote_actions(company, today: datetime.date) -> list[dict]:
+def _quote_titles(quote_ids: list[int]) -> dict[int, list[str]]:
+    """Названия позиций КП одним запросом на все КП: как в проекции клиента — карточка каталога, иначе строка клиента."""
+    titles: dict[int, list[str]] = {}
+    items = (
+        QuoteItem.objects.filter(quote_id__in=quote_ids, display_type=QuoteItem.DisplayType.ITEM, is_optional=False)
+        .select_related("product")
+        .order_by("quote_id", "position", "id")
+    )
+    for item in items:
+        title = (item.product.name if item.product_id else "") or item.imported_raw_name or ""
+        if title:
+            titles.setdefault(item.quote_id, []).append(title)
+    return titles
+
+
+def _quote_actions(company, today: datetime.date) -> tuple[list[dict], list[dict]]:
+    """КП на решении; истёкшее КП — не действие (принять нельзя), а строка «В работе у нас»: запрос не пропадает с главной."""
     from portal.views import _client_quotes
 
-    result = []
-    for quote in _client_quotes(company).select_related("deal__portal_summary"):
-        if projections.portal_quote_status(quote) not in ("sent", "viewed"):
+    quotes = [
+        quote
+        for quote in _client_quotes(company).select_related("deal__portal_summary")
+        if projections.portal_quote_status(quote) in ("sent", "viewed", "expired")
+    ]
+    titles = _quote_titles([quote.pk for quote in quotes])
+    actions, expired = [], []
+    for quote in quotes:
+        names = titles.get(quote.pk, [])
+        if projections.portal_quote_status(quote) == "expired" or (quote.valid_until and quote.valid_until < today):
+            expired.append(
+                {
+                    "kind": "quote",
+                    "id": quote.pk,
+                    "number": projections.quote_number(quote),
+                    "subject": _short(names[0]) if names else _deal_subject(quote.deal),
+                    "step": "quote_expired",
+                    "next_date": None,
+                    "_created": quote.created_at,
+                    "_deal": quote.deal_id,
+                }
+            )
             continue
-        if quote.valid_until and quote.valid_until < today:
-            continue
-        titles = [line["title"] for line in projections.quote_lines(quote) if line["kind"] == "item" and line["title"]]
-        result.append(
+        actions.append(
             _action(
                 "quote_accept",
                 id=quote.pk,
                 number=f"{projections.quote_number(quote)}",
-                subject=_short(titles[0]) if titles else _deal_subject(quote.deal),
-                lines_count=len(titles) or None,
+                subject=_short(names[0]) if names else _deal_subject(quote.deal),
+                lines_count=len(names) or None,
                 amount=projections.money(quote.total_incl_vat, projections.currency_code(quote.quote_currency)),
                 due_date=quote.valid_until,
-                deal_id=quote.deal_id,
+                _deal=quote.deal_id,
             )
         )
-    return result
+    return actions, expired
 
 
-def _contract_actions(company) -> list[dict]:
+def _contract_actions(company) -> tuple[list[dict], list[dict]]:
+    """Договор к принятию. Если по нему есть замечание без ответа компании, принять его нельзя (409 `REMARK_OPEN`):
+    это строка «В работе у нас» («ждём ответ на ваши замечания»), а не действие."""
     from portal.views import _client_contracts
 
-    result = []
-    for contract in _client_contracts(company).select_related("deal__portal_summary"):
-        if projections.contract_status(contract) not in ("sent", "signed_by_company") or contract.client_signed_at:
+    contracts = [
+        contract
+        for contract in _client_contracts(company).select_related("deal__portal_summary")
+        if projections.contract_status(contract) in ("sent", "signed_by_company") and not contract.client_signed_at
+    ]
+    open_remarks = set(
+        ContractRemark.objects.filter(contract_id__in=[c.pk for c in contracts], resolution="").values_list(
+            "contract_id", flat=True
+        )
+    )
+    actions, waiting = [], []
+    for contract in contracts:
+        if contract.pk in open_remarks:
+            waiting.append(
+                {
+                    "kind": "contract",
+                    "id": contract.pk,
+                    "number": contract.number,
+                    "subject": _deal_subject(contract.deal),
+                    "step": "contract_remark",
+                    "next_date": None,
+                    "_created": contract.created_at,
+                    "_deal": contract.deal_id,
+                }
+            )
             continue
-        result.append(
+        actions.append(
             _action(
                 "contract_accept",
                 id=contract.pk,
                 number=contract.number,
                 subject=_deal_subject(contract.deal),
-                deal_id=contract.deal_id,
+                _deal=contract.deal_id,
             )
         )
-    return result
+    return actions, waiting
 
 
-def _invoice_actions(company) -> list[dict]:
+def _invoice_actions(company) -> tuple[list[dict], list[dict]]:
+    """Счёт к оплате на остаток. Платёжка клиента на проверке закрывает свою сумму: за неё «Оплатите» не просим, счёт
+    уходит в «В работе у нас» («платёжка на проверке»); при частичной платёжке действие показывает остаток."""
     from portal.views import _client_invoices
 
     days_by_seller: dict = {}
-    result = []
-    for invoice in _client_invoices(company).select_related("deal__portal_summary"):
-        if projections.invoice_status(invoice, days_by_seller) not in ("issued", "partially_paid", "overdue"):
-            continue
+    invoices = [
+        invoice
+        for invoice in _client_invoices(company).select_related("deal__portal_summary")
+        if projections.invoice_status(invoice, days_by_seller) in ("issued", "partially_paid", "overdue")
+    ]
+    pending: dict[int, Decimal] = {}
+    unknown_sum: set[int] = set()
+    for invoice_id, claimed in PaymentConfirmation.objects.filter(
+        invoice_id__in=[i.pk for i in invoices], status=PaymentConfirmation.Status.PENDING
+    ).values_list("invoice_id", "claimed_amount"):
+        if claimed is None:
+            unknown_sum.add(invoice_id)
+        else:
+            pending[invoice_id] = pending.get(invoice_id, Decimal("0")) + Decimal(claimed)
+    actions, checking = [], []
+    for invoice in invoices:
         remaining = Decimal(invoice.total_incl_vat or 0) - Decimal(invoice.amount_paid or 0)
         if remaining <= 0:
             continue
-        result.append(
+        due = projections.invoice_due_date(invoice, days_by_seller)
+        if invoice.pk in unknown_sum or remaining - pending.get(invoice.pk, Decimal("0")) <= 0:
+            checking.append(
+                {
+                    "kind": "invoice",
+                    "id": invoice.pk,
+                    "number": invoice.number,
+                    "subject": _deal_subject(invoice.deal),
+                    "step": "proof_checking",
+                    "next_date": None,
+                    "_created": invoice.created_at,
+                    "_deal": invoice.deal_id,
+                }
+            )
+            continue
+        remaining -= pending.get(invoice.pk, Decimal("0"))
+        actions.append(
             _action(
                 "invoice_pay",
                 id=invoice.pk,
                 number=invoice.number,
                 subject=_deal_subject(invoice.deal),
                 amount=projections.money(remaining, projections.currency_code(invoice.currency)),
-                due_date=projections.invoice_due_date(invoice, days_by_seller),
-                deal_id=invoice.deal_id,
+                due_date=due,
+                _deal=invoice.deal_id,
             )
         )
-    return result
+    return actions, checking
 
 
 def _act_actions(company) -> list[dict]:
@@ -161,7 +248,7 @@ def _act_actions(company) -> list[dict]:
             id=act.pk,
             number=act.number,
             subject=_deal_subject(act.deal),
-            deal_id=act.deal_id,
+            _deal=act.deal_id,
         )
         for act in _client_acts(company).select_related("deal__portal_summary")
         if projections.act_status(act) == "issued"
@@ -198,7 +285,7 @@ def _delivery_actions(company) -> list[dict]:
             quantity=_qty(line.quantity),
             unit=projections.blank_to_none(line.unit),
             due_date=None,
-            deal_id=line.deal_id,
+            _deal=line.deal_id,
         )
         for line in lines
         if line.deal_id not in done
@@ -257,7 +344,7 @@ def _partner_actions(company) -> list[dict]:
                     if order["currency"] and Decimal(order["total_amount"]) > 0
                     else None
                 ),
-                due_date=order["expected_date"],
+                due_date=None,  # срока подтверждения в данных нет; `expected_date` — дата поставки, не срок ответа
             )
         )
     attention = partner_products.offers_attention(company)
@@ -280,29 +367,34 @@ def _partner_actions(company) -> list[dict]:
     return result
 
 
-def _contact(company, deals: list) -> Optional[dict]:
-    """Ответственный: по отношению с партнёром, иначе менеджер последней сделки (как «Reply-To» писем кабинета)."""
-
-    def name_of(user) -> Optional[str]:
-        if user is not None and user.is_active:
-            return (user.get_full_name() or user.email or "").strip() or None
+def _manager_card(user) -> Optional[dict]:
+    """Карточка сотрудника для клиента: живая учётная запись, не служебная; имя и рабочий телефон из данных (`None`, если нет)."""
+    if user is None or not user.is_active or user.is_service:
         return None
+    name = (user.get_full_name() or user.email or "").strip()
+    if not name:
+        return None
+    return {"name": name, "phone": (user.phone or "").strip() or None}
 
-    def card(user) -> dict:
-        return {"name": name_of(user), "phone": (user.phone or "").strip() or None}
 
+def _contact(company, deals: list) -> Optional[dict]:
+    """Ответственный: по отношению с партнёром, иначе ведущий последней сделки компании — в том же порядке, что на карточке
+    запроса: ответственный по сделке (`assigned_to`), затем менеджер. Служебные и отключённые сотрудники не показываются.
+    """
     relation = (
         CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
         .select_related("responsible")
         .first()
     )
     if relation is not None:
-        if name_of(relation.responsible):
-            return card(relation.responsible)
+        card = _manager_card(relation.responsible)
+        if card:
+            return card
     for deal in sorted(deals, key=lambda d: (d.created_at, d.pk), reverse=True):
-        for user in (deal.manager, deal.assigned_to):
-            if name_of(user):
-                return card(user)
+        for user in (deal.assigned_to, deal.manager):
+            card = _manager_card(user)
+            if card:
+                return card
     return None
 
 
@@ -396,6 +488,10 @@ def _partner_in_progress(company) -> list[dict]:
     return items
 
 
+def _public(item: dict) -> dict:
+    return {k: v for k, v in item.items() if not k.startswith("_")}
+
+
 def build_home(company, contact, modules: list[str]) -> dict:
     """Тело ответа `Home` для компании сессии."""
     from portal.views import _requests_queryset
@@ -404,13 +500,17 @@ def build_home(company, contact, modules: list[str]) -> dict:
     can_act = bool(contact.can_act)
     today = timezone.localdate()
     actions: list[dict] = []
+    waiting: list[dict] = []  # дела, где от клиента сейчас ничего не нужно, но пропадать с экрана им нельзя
+    for module, build in (
+        ("quotes", lambda: _quote_actions(company, today)),
+        ("contracts", lambda: _contract_actions(company)),
+        ("invoices", lambda: _invoice_actions(company)),
+    ):
+        if module in allowed:
+            found, held = build()
+            actions += found if can_act else []
+            waiting += held
     if can_act:
-        if "quotes" in allowed:
-            actions += _quote_actions(company, today)
-        if "contracts" in allowed:
-            actions += _contract_actions(company)
-        if "invoices" in allowed:
-            actions += _invoice_actions(company)
         if "acts" in allowed:
             actions += _act_actions(company)
         if "deliveries" in allowed:
@@ -418,22 +518,26 @@ def build_home(company, contact, modules: list[str]) -> dict:
         if "my_products" in allowed:
             actions += _partner_actions(company)
         actions += _partner_application_actions(company)
+    unread = unread_count(company.pk, contact.pk) if "messages" in allowed else 0
+    if can_act and unread:
+        actions.append(_action("messages_unread", count=unread))
     actions.sort(key=_sort_key)
 
     deals: list[Deal] = (
         list(_requests_queryset(company).order_by("-created_at")) if "catalog_requests" in allowed else []
     )
-    with_action = {a["deal_id"] for a in actions if a["deal_id"] is not None}
-    work = _client_in_progress(company, deals, with_action) if deals else []
+    busy = {a["_deal"] for a in actions + waiting if a.get("_deal") is not None}
+    work = _client_in_progress(company, deals, busy) if deals else []
+    work += waiting
     if "my_products" in allowed:
         work += _partner_in_progress(company)
     work.sort(key=lambda w: (w["next_date"] is None, w["next_date"] or datetime.date.max, -w["_created"].timestamp()))
-    in_progress = [{k: v for k, v in w.items() if not k.startswith("_")} for w in work[:IN_PROGRESS_LIMIT]]
 
     contact_deals = list(Deal.objects.filter(company=company).select_related("manager", "assigned_to"))
     return {
         "can_act": can_act,
-        "actions": actions,
-        "in_progress": in_progress,
+        "unread": unread,
+        "actions": [_public(a) for a in actions],
+        "in_progress": [_public(w) for w in work[:IN_PROGRESS_LIMIT]],
         "contact": _contact(company, contact_deals),
     }

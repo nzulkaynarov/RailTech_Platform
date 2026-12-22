@@ -1,0 +1,297 @@
+"""CAB-HOME-1: правила «Что от вас нужно», которые не должны врать клиенту, и постоянное число запросов `GET /home`.
+
+Каждое правило проверено так, чтобы тест краснел, если убрать правило (ревью #1311). Компании и номера вымышленные."""
+
+import datetime
+import itertools
+import re
+import uuid
+from decimal import Decimal
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+from finance.models import PaymentConfirmation
+from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
+from portal.models import PortalMessage
+from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
+from sales.models import ContractRemark, DeliveryLine
+
+from accounts.models import CustomUser
+from crm.constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
+from crm.models import (
+    Act,
+    ActStatus,
+    Contract,
+    ContractStatus,
+    Deal,
+    DealStage,
+    Fulfillment,
+    FulfillmentStatus,
+    Invoice,
+    InvoiceStatus,
+    Quote,
+    QuoteItem,
+    QuoteStatus,
+)
+
+pytestmark = pytest.mark.django_db
+
+URL = "/api/portal/v1/home"
+SENT_ON = datetime.date(2026, 1, 1)
+_seq = itertools.count(1)
+
+
+def status_of(model, code, name="x"):
+    return model.objects.get_or_create(code=code, defaults={"name": name})[0]
+
+
+def make_world_deals(company, contact, count: int) -> None:
+    """`count` проектов компании: КП на решении, договор на подписи, счёт, акт и поставка к приёмке в каждом."""
+    stage = status_of(DealStage, DealStageCode.DRAFT)
+    sent = status_of(QuoteStatus, QuoteStatusCode.SENT)
+    approved = status_of(QuoteStatus, QuoteStatusCode.APPROVED)
+    pending = status_of(ContractStatus, ContractStatusCode.PENDING_CLIENT)
+    issued_invoice = status_of(InvoiceStatus, InvoiceStatusCode.ISSUED)
+    issued_act = status_of(ActStatus, ActStatusCode.ISSUED)
+    for _ in range(count):
+        i = next(_seq)
+        deal = Deal.objects.create(company=company, contact=contact, title=f"Проект {i}", stage=stage)
+        quote = Quote.objects.create(
+            public_access_token=uuid.uuid4().hex, deal=deal, version=1, status=sent, total_incl_vat=Decimal("1000")
+        )
+        QuoteItem.objects.create(quote=quote, imported_raw_name=f"Позиция {i}", quantity=2, unit="шт")
+        contract = Contract.objects.create(
+            deal=deal, quote=quote, number=f"CT-Q-{i}", status=pending, total_amount=Decimal("1000")
+        )
+        invoice = Invoice.objects.create(
+            deal=deal,
+            contract=contract,
+            number=f"INV-Q-{i}",
+            status=issued_invoice,
+            sent_to_client_at=SENT_ON,
+            issued_at=datetime.date.today(),
+            total_incl_vat=Decimal("1000"),
+        )
+        Act.objects.create(
+            deal=deal,
+            contract=contract,
+            invoice=invoice,
+            number=f"ACT-Q-{i}",
+            status=issued_act,
+            total_amount=Decimal("1"),
+        )
+        won = Quote.objects.create(public_access_token=uuid.uuid4().hex, deal=deal, version=2, status=approved)
+        item = QuoteItem.objects.create(quote=won, imported_raw_name=f"Поставка {i}", quantity=3, unit="м")
+        DeliveryLine.objects.create(
+            deal=deal, quote_item=item, line_no=1, title=f"Поставка {i}", quantity=3, unit="м", status="delivered"
+        )
+
+
+def count_queries(client) -> tuple[int, dict[str, int]]:
+    with CaptureQueriesContext(connection) as ctx:
+        response = client.get(URL)
+    assert response.status_code == 200
+    shapes: dict[str, int] = {}
+    for query in ctx.captured_queries:
+        shape = re.sub(r"\d+", "N", query["sql"])[:160]
+        shapes[shape] = shapes.get(shape, 0) + 1
+    return len(ctx), shapes
+
+
+def test_number_of_queries_does_not_grow_with_the_number_of_projects(
+    portal_client, client_company, client_contact, isolation_data  # noqa: F811
+):
+    """`GET /home` идёт при каждом показе меню: запросов столько же при 2 проектах и при 12."""
+    make_world_deals(client_company, client_contact, 2)
+    count_queries(portal_client)  # первый запрос прогревает кэши (сессия, справочники): считаем со второго
+    few, _ = count_queries(portal_client)
+    make_world_deals(client_company, client_contact, 10)
+    many, shapes = count_queries(portal_client)
+    repeated = "\n".join(f"{n}x {sql}" for sql, n in sorted(shapes.items(), key=lambda x: -x[1]) if n > 3)
+    assert many == few, f"{few} запросов при 2 проектах, {many} при 12; повторяются:\n{repeated}"
+
+
+# ── Правила строк ───────────────────────────────────────────────────────────────────────────────────
+
+
+def actions_of(client, kind=None):
+    body = client.get(URL).json()
+    return [a for a in body["actions"] if kind is None or a["kind"] == kind]
+
+
+def work_of(client, kind=None):
+    return [w for w in client.get(URL).json()["in_progress"] if kind is None or w["kind"] == kind]
+
+
+def test_response_has_no_internal_deal_id(portal_client, isolation_data):  # noqa: F811
+    body = portal_client.get(URL).json()
+    assert body["actions"]
+    assert all("deal_id" not in a for a in body["actions"])
+
+
+def test_already_signed_contract_is_not_an_action(portal_client, isolation_data):  # noqa: F811
+    contract = isolation_data["contract_a"]
+    assert actions_of(portal_client, "contract_accept")
+    Contract.objects.filter(pk=contract.pk).update(client_signed_at=timezone.now())
+    assert not actions_of(portal_client, "contract_accept")
+
+
+def test_contract_with_open_remark_waits_in_work_not_in_actions(portal_client, isolation_data):  # noqa: F811
+    contract = isolation_data["contract_a"]
+    remark = ContractRemark.objects.create(contract=contract, comment="Уточните срок оплаты", author_name="Тест")
+    assert not actions_of(portal_client, "contract_accept")
+    row = work_of(portal_client, "contract")[0]
+    assert (row["id"], row["step"]) == (contract.pk, "contract_remark")
+
+    ContractRemark.objects.filter(pk=remark.pk).update(resolution=ContractRemark.ACCEPTED)  # компания ответила
+    assert actions_of(portal_client, "contract_accept")
+    assert not work_of(portal_client, "contract")
+
+
+@pytest.mark.parametrize("claimed", [None, "1000000.00"])
+def test_invoice_with_proof_on_check_is_not_asked_again(portal_client, isolation_data, claimed):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    PaymentConfirmation.objects.create(
+        invoice=invoice, source=PaymentConfirmation.Source.CABINET, claimed_amount=claimed, file="proof.pdf"
+    )
+    assert not actions_of(portal_client, "invoice_pay")
+    row = work_of(portal_client, "invoice")[0]
+    assert (row["id"], row["step"]) == (invoice.pk, "proof_checking")
+
+
+def test_partial_proof_leaves_the_rest_to_pay(portal_client, isolation_data):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    PaymentConfirmation.objects.create(
+        invoice=invoice, source=PaymentConfirmation.Source.CABINET, claimed_amount=Decimal("400000.00"), file="p.pdf"
+    )
+    action = actions_of(portal_client, "invoice_pay")[0]
+    assert action["amount"]["amount"] == "600000.00"
+    assert not work_of(portal_client, "invoice")
+
+
+def test_confirmed_proof_does_not_hide_an_unpaid_invoice(portal_client, isolation_data):  # noqa: F811
+    """Платёжка уже разобрана (не `PENDING`): деньги учёл счёт, на проверке ничего нет — остаток платит клиент."""
+    invoice = isolation_data["invoice_a"]
+    PaymentConfirmation.objects.create(
+        invoice=invoice,
+        source=PaymentConfirmation.Source.CABINET,
+        claimed_amount=Decimal("1000000.00"),
+        file="p.pdf",
+        status=PaymentConfirmation.Status.CONFIRMED,
+    )
+    assert actions_of(portal_client, "invoice_pay")
+
+
+def test_expired_quote_stays_on_the_home_as_work(portal_client, isolation_data):  # noqa: F811
+    quote = isolation_data["quote_a"]
+    assert actions_of(portal_client, "quote_accept")
+    Quote.objects.filter(pk=quote.pk).update(valid_until=timezone.localdate() - datetime.timedelta(days=2))
+    assert not actions_of(portal_client, "quote_accept")
+    row = work_of(portal_client, "quote")[0]
+    assert (row["id"], row["step"]) == (quote.pk, "quote_expired")
+
+
+@pytest.mark.parametrize("code", [ActStatusCode.SIGNED, ActStatusCode.DRAFT])
+def test_accepted_or_returned_act_is_not_an_action(portal_client, isolation_data, code):  # noqa: F811
+    act = isolation_data["act_a"]
+    assert actions_of(portal_client, "act_accept")
+    Act.objects.filter(pk=act.pk).update(status=status_of(ActStatus, code), rejection_reason="Не те позиции")
+    assert not actions_of(portal_client, "act_accept")
+
+
+def test_delivered_line_is_an_action_and_a_finished_project_is_not(portal_client, isolation_data):  # noqa: F811
+    deal = isolation_data["deal_a"]
+    Fulfillment.objects.filter(deal=deal).update(status=status_of(FulfillmentStatus, "DELIVERED"))  # склад отдал
+    portal_client.get(URL)  # строки поставки рождаются и обновляются при чтении
+    line = DeliveryLine.objects.filter(deal=deal).first()
+    action = actions_of(portal_client, "delivery_accept")[0]
+    assert (action["id"], action["subject"]) == (line.pk, line.title or action["subject"])
+    assert action["quantity"] and "deal_id" not in action
+
+    # проект выполнен: счёт оплачен, акт принят — приёмка строк ему не нужна
+    Invoice.objects.filter(deal=deal).update(status=status_of(InvoiceStatus, InvoiceStatusCode.PAID))
+    Act.objects.filter(deal=deal).update(status=status_of(ActStatus, ActStatusCode.SIGNED))
+    Deal.objects.filter(pk=deal.pk).update(stage=status_of(DealStage, DealStageCode.CLOSED_WON))
+    assert not actions_of(portal_client, "delivery_accept")
+
+
+def test_partner_contract_is_not_asked_of_an_active_partner(
+    portal_client, isolation_data, client_company  # noqa: F811
+):  # noqa: F811
+    PartnerApplication.objects.create(
+        company=client_company,
+        company_name=client_company.name,
+        country=client_company.country,
+        kind="supplier",
+        categories_description="Клапаны",
+        contact_name="Тест",
+        email="cand@example.test",
+        phone="+998900000000",
+        consent=True,
+        status=PartnerApplicationStatus.CONTRACT_SENT,
+    )
+    assert actions_of(portal_client, "partner_contract_accept")
+    CompanyRelationship.objects.update_or_create(
+        company=client_company, role=RelationshipRole.PARTNER, defaults={"status": "active"}
+    )
+    assert not actions_of(portal_client, "partner_contract_accept")
+
+
+# ── «Ваш менеджер» ──────────────────────────────────────────────────────────────────────────────────
+
+
+def user(email, **extra):
+    return CustomUser.objects.create_user(
+        email=email, username=email.split("@")[0], password="x", first_name=extra.pop("first", "Имя"), **extra
+    )
+
+
+def test_contact_is_taken_from_this_company_only(portal_client, isolation_data):  # noqa: F811
+    foreign = user("alien@staff.example", first="Чужой")
+    Deal.objects.filter(pk=isolation_data["deal_b"].pk).update(manager=foreign, assigned_to=foreign)
+    assert portal_client.get(URL).json()["contact"] is None
+
+
+def test_contact_order_is_assigned_to_then_manager_like_the_request_card(portal_client, isolation_data):  # noqa: F811
+    manager, owner = user("mgr@staff.example", first="Менеджер"), user("own@staff.example", first="Ответственный")
+    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(manager=manager, assigned_to=owner)
+    assert portal_client.get(URL).json()["contact"]["name"].startswith("Ответственный")
+
+
+@pytest.mark.parametrize("extra", [{"is_active": False}, {"is_service": True}])
+def test_dismissed_and_service_accounts_are_never_the_contact(portal_client, isolation_data, extra):  # noqa: F811
+    bad = user("bad@staff.example", first="Уволенный", **extra)
+    good = user("good@staff.example", first="Живой")
+    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(assigned_to=bad, manager=good)
+    assert portal_client.get(URL).json()["contact"]["name"].startswith("Живой")
+    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(manager=None)
+    assert portal_client.get(URL).json()["contact"] is None
+
+
+# ── Непрочитанное от менеджера ──────────────────────────────────────────────────────────────────────
+
+
+def manager_says(company, text="Уточните, пожалуйста, размер"):
+    return PortalMessage.objects.create(company=company, direction=PortalMessage.DIRECTION_MANAGER, text=text)
+
+
+def test_unread_manager_message_is_the_first_action_and_a_counter(
+    portal_client, isolation_data, client_company  # noqa: F811
+):  # noqa: F811
+    body = portal_client.get(URL).json()
+    assert body["unread"] == 0 and not actions_of(portal_client, "messages_unread")
+    manager_says(client_company)
+    manager_says(client_company, "И ещё вопрос")
+    body = portal_client.get(URL).json()
+    assert body["unread"] == 2
+    assert body["actions"][0]["kind"] == "messages_unread" and body["actions"][0]["count"] == 2
+
+
+def test_viewer_sees_the_counter_but_gets_no_message_action(
+    readonly_portal_client, isolation_data, client_company  # noqa: F811
+):  # noqa: F811
+    manager_says(client_company)
+    body = readonly_portal_client.get(URL).json()
+    assert body["unread"] == 1 and body["actions"] == []

@@ -149,7 +149,8 @@ def test_partner_actions_order_and_rfq(partner_world):
     confirm = by_kind["order_confirm"]
     assert (confirm["subject"], confirm["quantity"], confirm["unit"], confirm["lines_count"]) == ("Болт", "10", "шт", 1)
     assert confirm["amount"] == {"amount": "50.00", "currency": "UZS"}
-    assert by_kind["order_confirm"]["due_date"] == (timezone.localdate() + datetime.timedelta(days=4)).isoformat()
+    # `expected_date` — дата поставки, а не срок подтверждения: срока ответа партнёру в данных нет
+    assert by_kind["order_confirm"]["due_date"] is None
     assert by_kind["price_request_answer"]["id"] == rfq.pk
     assert by_kind["price_request_answer"]["due_date"] is None  # у запроса цены срока в данных нет
     assert other_order.pk not in {a["id"] for a in body["actions"] if a["kind"] == "order_confirm"}

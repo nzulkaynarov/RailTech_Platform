@@ -20,7 +20,6 @@
   },
   "home": {
     "title": "What we need from you",
-    "count": "Actions: {{count}}",
     "newRequest": "New request",
     "writeUs": "Write to us",
     "actionsLabel": "What we need from you",
@@ -28,8 +27,7 @@
       "title": "Nothing is needed from you right now"
     },
     "viewer": {
-      "title": "Colleagues with the right to act make the decisions",
-      "text": "You have view-only access: you cannot accept or sign on behalf of the company."
+      "title": "Colleagues with the right to act make the decisions"
     },
     "kind": {
       "partner_contract_accept": "Agree the partner contract draft",
@@ -43,7 +41,8 @@
       "prices_update_one": "Update the price of {{count}} product",
       "prices_update_other": "Update prices of {{count}} products",
       "products_fix_one": "Fix {{count}} product card",
-      "products_fix_other": "Fix {{count}} product cards"
+      "products_fix_other": "Fix {{count}} product cards",
+      "messages_unread": "New messages from your manager: {{count}}"
     },
     "button": {
       "partner_contract_accept": "Open draft",
@@ -55,7 +54,8 @@
       "price_request_answer": "Answer",
       "order_confirm": "Open order",
       "prices_update": "Update prices",
-      "products_fix": "Fix"
+      "products_fix": "Fix",
+      "messages_unread": "Reply"
     },
     "lines_one": "{{count}} item",
     "lines_other": "{{count}} items",
@@ -67,7 +67,6 @@
     "overdue_other": "{{count}} days overdue",
     "inProgress": {
       "title": "In progress with us",
-      "open": "Open",
       "step": {
         "received": "Received, preparing the estimate",
         "preparing": "Calculating the price",
@@ -77,15 +76,18 @@
         "delivery": "On the way",
         "order_confirmed": "Order confirmed",
         "order_shipped": "Shipped, awaiting receipt",
-        "rfq_comparing": "Comparing the answers"
+        "rfq_comparing": "Comparing the answers",
+        "quote_expired": "The quote has expired, ask for a new one",
+        "contract_remark": "Your remarks on the contract are with us",
+        "proof_checking": "Payment proof is being checked"
       }
     },
     "contact": {
       "title": "Your contact",
       "write": "Write",
-      "none": "No one is assigned yet"
-    },
-    "loadError": "Could not load the home page"
+      "none": "No one is assigned yet",
+      "writeUnread": "Write, new: {{count}}"
+    }
   },
   "nav": {
     "home": "Home",

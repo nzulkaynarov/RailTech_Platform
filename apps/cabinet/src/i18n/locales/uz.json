@@ -20,7 +20,6 @@
   },
   "home": {
     "title": "Sizdan nima kerak",
-    "count": "Harakatlar: {{count}}",
     "newRequest": "Yangi ariza",
     "writeUs": "Bizga yozing",
     "actionsLabel": "Sizdan nima kerak",
@@ -28,8 +27,7 @@
       "title": "Hozir sizdan heç narsa kerak emas"
     },
     "viewer": {
-      "title": "Qarorlarni harakat qilış huquqi bor hamkasblar qabul qiladi",
-      "text": "Sizda faqat körişga ruxsat bor: kompaniya nomidan qabul qilib yoki imzölay olmaysiz."
+      "title": "Qarorlarni harakat qilış huquqi bor hamkasblar qabul qiladi"
     },
     "kind": {
       "partner_contract_accept": "Hamkorlik şartnomasi loyihasini kelişing",
@@ -43,7 +41,8 @@
       "prices_update_one": "{{count}} ta tovar narxini yangilang",
       "prices_update_other": "{{count}} ta tovar narxlarini yangilang",
       "products_fix_one": "{{count}} ta tovar kartoçkasini töğrilang",
-      "products_fix_other": "{{count}} ta tovar kartoçkasini töğrilang"
+      "products_fix_other": "{{count}} ta tovar kartoçkasini töğrilang",
+      "messages_unread": "Menejerdan yangi xabarlar: {{count}}"
     },
     "button": {
       "partner_contract_accept": "Loyihani oçiş",
@@ -55,7 +54,8 @@
       "price_request_answer": "Javob beriş",
       "order_confirm": "Buyurtmani oçiş",
       "prices_update": "Narxlarni yangilaş",
-      "products_fix": "Töğrilaş"
+      "products_fix": "Töğrilaş",
+      "messages_unread": "Javob beriş"
     },
     "lines_one": "{{count}} ta pozitsiya",
     "lines_other": "{{count}} ta pozitsiya",
@@ -67,25 +67,27 @@
     "overdue_other": "{{count}} kun kecikkan",
     "inProgress": {
       "title": "Bizda işda",
-      "open": "Açiş",
       "step": {
         "received": "Qabul qildik, hisob-kitob tayyorlanmoqda",
         "preparing": "Narx hisoblanmoqda",
         "contract_signing": "Şartnoma bizda imzolaş uçun",
         "executing": "Buyurtma bajarilmoqda",
         "assembling": "Buyurtma yiğilmoqda",
-        "delivery": "Yolda",
+        "delivery": "Yölda",
         "order_confirmed": "Buyurtma tasdiqlandi",
         "order_shipped": "Yuborildi, qabul qilişni kutmoqdamiz",
-        "rfq_comparing": "Javoblarni soliştiramiz"
+        "rfq_comparing": "Javoblarni soliştiramiz",
+        "quote_expired": "Taklif muddati tugadi, yangilaşni sörang",
+        "contract_remark": "Şartnoma böyiça izohlaringiz körib çiqilmoqda",
+        "proof_checking": "Tölov hujjati tekşirilmoqda"
       }
     },
     "contact": {
       "title": "Sizning kontaktingiz",
       "write": "Yozing",
-      "none": "Mesul xodim hali tayinlanmagan"
-    },
-    "loadError": "Boş sahifani yuklab bölmadi"
+      "none": "Menejer hali tayinlanmagan",
+      "writeUnread": "Yozing, yangi: {{count}}"
+    }
   },
   "nav": {
     "home": "Boş sahifa",
@@ -1430,7 +1432,7 @@
         "draft": "Qoralama",
         "sent": "Tasdiqlaş kutilmoqda",
         "confirmed": "Tasdiqlangan",
-        "shipped": "Yuborildi, qabul qilinişi kütilmoqda",
+        "shipped": "Yuborildi, qabul qilinişi kutilmoqda",
         "received": "Omborga qabul qilingan",
         "cancelled": "Bekor qilingan"
       },

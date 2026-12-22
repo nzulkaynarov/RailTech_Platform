@@ -6028,13 +6028,14 @@ components:
         - order_confirm
         - prices_update
         - products_fix
+        - messages_unread
       description: |
         Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —
         ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
 
     HomeAction:
       type: object
-      required: [kind, id, number, subject, lines_count, amount, quantity, unit, due_date, deal_id, count]
+      required: [kind, id, number, subject, lines_count, amount, quantity, unit, due_date, count]
       properties:
         kind:
           $ref: '#/components/schemas/HomeActionKind'
@@ -6065,9 +6066,6 @@ components:
           type: [string, 'null']
           format: date
           description: 'Срок: действие КП, срок оплаты счёта, срок цен; `null` — срока нет, его не выдумывают'
-        deal_id:
-          type: [integer, 'null']
-          format: int64
         count:
           type: [integer, 'null']
           minimum: 1
@@ -6075,10 +6073,10 @@ components:
 
     HomeWorkStep:
       type: string
-      enum: [received, preparing, contract_signing, executing, assembling, delivery, order_confirmed, order_shipped, rfq_comparing]
+      enum: [received, preparing, contract_signing, executing, assembling, delivery, order_confirmed, order_shipped, rfq_comparing, quote_expired, contract_remark, proof_checking]
       description: |
         Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
-        заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем.
+        заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем; срок КП истёк; на замечания к договору ждём ответ компании; платёжка клиента на проверке.
 
     HomeWork:
       type: object
@@ -6086,8 +6084,10 @@ components:
       properties:
         kind:
           type: string
-          enum: [request, order, price_request]
-          description: '`request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр ответил'
+          enum: [request, order, price_request, quote, contract, invoice]
+          description: |
+            `request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр
+            ответил; `quote`, `contract`, `invoice` — документ, по которому от клиента сейчас ничего не нужно
         id:
           type: integer
           format: int64
@@ -6108,17 +6108,23 @@ components:
       properties:
         name:
           type: string
-          description: Имя ответственного сотрудника (по сделке или отношению с партнёром)
+          description: |
+            Имя ведущего сотрудника: у партнёра — ответственный по отношению, иначе ответственный по последней сделке
+            компании, затем её менеджер (как на карточке запроса). Служебные и отключённые учётные записи не показываются.
         phone:
           type: [string, 'null']
-          description: Рабочий телефон сотрудника, если он есть в данных; иначе `null`
+          description: Телефон из профиля этого сотрудника (рабочий или мобильный — поле одно), если он заполнен; иначе `null`
 
     Home:
       type: object
-      required: [can_act, actions, in_progress, contact]
+      required: [can_act, unread, actions, in_progress, contact]
       properties:
         can_act:
           type: boolean
+        unread:
+          type: integer
+          minimum: 0
+          description: Непрочитанные ответы менеджера в чате компании (0, если у сессии нет раздела сообщений)
         actions:
           type: array
           description: Что нужно от компании, по сроку (без срока — в конце)

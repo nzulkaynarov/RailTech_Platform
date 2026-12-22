@@ -13,7 +13,6 @@ class HomeActionSerializer(serializers.Serializer):
     quantity = serializers.CharField(allow_null=True)
     unit = serializers.CharField(allow_null=True)
     due_date = serializers.DateField(allow_null=True)
-    deal_id = serializers.IntegerField(allow_null=True)
     count = serializers.IntegerField(allow_null=True)
 
 
@@ -33,6 +32,7 @@ class HomeContactSerializer(serializers.Serializer):
 
 class HomeSerializer(serializers.Serializer):
     can_act = serializers.BooleanField()
+    unread = serializers.IntegerField()
     actions = HomeActionSerializer(many=True)
     in_progress = HomeWorkSerializer(many=True)
     contact = HomeContactSerializer(allow_null=True)

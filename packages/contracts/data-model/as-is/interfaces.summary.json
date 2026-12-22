@@ -7,7 +7,7 @@
         "actual_cost": 2,
         "actual_margin_percent": 1,
         "allocated_cost": 3,
-        "amount": 69,
+        "amount": 70,
         "amount_paid": 3,
         "amount_tiyins": 1,
         "amount_usd": 1,
@@ -122,7 +122,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 502,
+      "occurrences": 503,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -287,7 +287,7 @@
         "no_delete": 1,
         "no_offer": 2,
         "no_progress_turns": 2,
-        "number": 206,
+        "number": 208,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -306,7 +306,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 393,
+      "occurrences": 395,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -320,7 +320,7 @@
         "author_ref": 3,
         "client_contact": 1,
         "client_contact_id": 1,
-        "contact": 21,
+        "contact": 22,
         "contact_id": 24,
         "contact_name": 19,
         "deputy": 8,
@@ -346,7 +346,7 @@
         "user_name": 2,
         "username": 15
       },
-      "occurrences": 294,
+      "occurrences": 295,
       "pattern": "(person|employee|user|manager|owner|author|assignee|contact|client_contact|responsible|signer|signatory|deputy|member|staff|worker)(_?(id|ids|uuid|ref|name))?"
     },
     "phone": {
@@ -354,7 +354,7 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 75,
+        "phone": 76,
         "phone_code": 1,
         "phone_e164": 5,
         "phone_mask": 1,
@@ -363,7 +363,7 @@
         "require_phone_for_human_request": 2,
         "take_asks_phone": 6
       },
-      "occurrences": 96,
+      "occurrences": 97,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -392,14 +392,14 @@
         "active_offers_count": 1,
         "attachments_count": 4,
         "chunk_count": 2,
-        "count": 58,
+        "count": 59,
         "demand_count": 4,
         "docs_count": 4,
         "error_count": 1,
         "expired_count": 5,
         "expiring_count": 5,
         "files_count": 2,
-        "lines_count": 6,
+        "lines_count": 7,
         "lost_count": 1,
         "member_count": 1,
         "messages_count": 4,
@@ -413,7 +413,7 @@
         "products_count": 2,
         "proposal_count": 1,
         "proposals_count": 5,
-        "quantity": 71,
+        "quantity": 72,
         "quantity_left": 2,
         "quota_qty": 6,
         "receipts_count": 1,
@@ -431,7 +431,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 249,
+      "occurrences": 252,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -481,7 +481,7 @@
         "mxik_unit": 3,
         "product_uom": 1,
         "rate_unit": 4,
-        "unit": 59,
+        "unit": 60,
         "unit_code": 11,
         "unit_id": 6,
         "unit_name": 6,
@@ -493,7 +493,7 @@
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 136,
+      "occurrences": 137,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -519,12 +519,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2761,
-    "operations": 1804,
-    "operations_with_operation_id": 1804,
-    "properties_all_nested": 15303,
+    "openapi_schemas": 2767,
+    "operations": 1805,
+    "operations_with_operation_id": 1805,
+    "properties_all_nested": 15326,
     "properties_all_nested_events": 789,
-    "properties_with_description": 5165,
+    "properties_with_description": 5179,
     "properties_with_extension": 19,
     "properties_with_max_length": 1477,
     "properties_with_pattern": 423
@@ -532,7 +532,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 957,
+      "lower": 960,
       "mixed": 10,
       "other": 5
     },
@@ -555,7 +555,7 @@
         "other": 1
       },
       "erp-portal": {
-        "lower": 62
+        "lower": 65
       },
       "events": {
         "UPPER": 1,
@@ -572,7 +572,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3649,
+      "lower": 3678,
       "other": 60
     }
   },
@@ -584,7 +584,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3856,
+        "Error": 3858,
         "ErrorDetail": 1573,
         "ErrorOut": 285,
         "Health": 2,
@@ -632,7 +632,7 @@
         "ref:CounterpartyPriceTerms": 1,
         "ref:DecimalString": 21,
         "ref:EdsMoney": 9,
-        "ref:Money": 24,
+        "ref:Money": 25,
         "ref:PaymentMoney": 7,
         "ref:ProjectMoney": 8,
         "ref:SupplierOrderPriceRequestState": 1,
@@ -703,6 +703,7 @@
         "ref:DeskLegalAcceptanceContact": 1,
         "ref:EdsPerson": 8,
         "ref:Employee": 1,
+        "ref:HomeContact": 1,
         "ref:ImportAuthor": 1,
         "ref:InboundMailPerson": 8,
         "ref:Person": 1,
@@ -794,11 +795,11 @@
     "erp-portal": {
       "extensions": 5,
       "openapi": "3.1.0",
-      "operations": 106,
-      "operations_with_operation_id": 106,
-      "properties_all_nested": 824,
-      "properties_top_level": 800,
-      "schemas": 174
+      "operations": 107,
+      "operations_with_operation_id": 107,
+      "properties_all_nested": 847,
+      "properties_top_level": 823,
+      "schemas": 180
     },
     "platform-bff": {
       "extensions": 12,

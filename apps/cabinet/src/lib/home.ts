@@ -3,6 +3,7 @@ import {
   FileSignature,
   FileText,
   ListChecks,
+  MessageSquare,
   PackageOpen,
   Receipt,
   Tag,
@@ -26,6 +27,7 @@ export const ACTION_ICONS: Record<HomeAction['kind'], LucideIcon> = {
   order_confirm: ListChecks,
   prices_update: PackageOpen,
   products_fix: PackageOpen,
+  messages_unread: MessageSquare,
 };
 
 /**
@@ -47,6 +49,8 @@ export function actionPath(action: HomeAction): string {
       return `/deliveries?focus=${encodeURIComponent(String(action.id))}`;
     case 'partner_contract_accept':
       return '/company';
+    case 'messages_unread':
+      return '/messages';
     case 'price_request_answer':
       return id != null ? `/partner/orders?view=rfq&rfqId=${id}` : '/partner/orders?view=rfq';
     case 'order_confirm':
@@ -62,6 +66,9 @@ export function actionPath(action: HomeAction): string {
 export function workPath(work: HomeWork): string {
   if (work.kind === 'order') return `/partner/orders?orderId=${work.id}`;
   if (work.kind === 'price_request') return `/partner/orders?view=rfq&rfqId=${work.id}`;
+  if (work.kind === 'quote') return `/quotes/${work.id}`;
+  if (work.kind === 'contract') return recordPath('contract', work.id);
+  if (work.kind === 'invoice') return recordPath('invoice', work.id);
   return `/requests/${work.id}`;
 }
 
