@@ -17,7 +17,7 @@ model: sonnet
   `git rev-parse --show-toplevel` и `git branch --show-current`. Чужие файлы и зоны не трогаешь.
 - Доменная логика — тест-first. Во время работы — только затронутые тесты (команды — `CLAUDE.md` корня).
 - Скиллы проекта по ситуации: `contract-change` (контракт, если задача это говорит), `db-migration`, `bus-event`,
-  `ui-evidence` (любой UI), `help-article` (экран или поведение для сотрудника); перед PR — `pre-pr`.
+  `screen-assembly` (любой UI — до первой строки вёрстки) и `ui-evidence` (снимки), `help-article` (экран или поведение для сотрудника); перед PR — `pre-pr`.
 - Тяжёлые проверки (тесты, tsc, eslint по приложению, ci_local, docker-стеки) вызывай напрямую: `make`, `scripts/ci_local.sh`,
   `pnpm`/`npm run`. Предел «два на машину» встроен (`scripts/heavy-lock.sh`); внешние обёртки команд не нужны и запрещены.
 - Тест блокировки, гонки или параллельных сессий — с мутационной проверкой (ORCHESTRATOR §4.1): покажи, что он краснеет без
