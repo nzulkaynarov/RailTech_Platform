@@ -1985,6 +1985,34 @@
                 }
             }
         },
+        "/api/portal/v1/home": {
+            "get": {
+                "operationId": "api_portal_v1_home_retrieve",
+                "description": "GET /home — что нужно от компании, что в работе, кто ответственный. Разделы — по модулям сессии.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/portal/v1/home/": {
+            "get": {
+                "operationId": "api_portal_v1_home_retrieve_2",
+                "description": "GET /home — что нужно от компании, что в работе, кто ответственный. Разделы — по модулям сессии.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/portal/v1/invoices": {
             "get": {
                 "operationId": "api_portal_v1_invoices_retrieve",

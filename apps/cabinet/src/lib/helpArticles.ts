@@ -361,6 +361,44 @@ export const HELP_ARTICLES: HelpArticle[] = [
       ],
     },
   },
+  {
+    id: 'home-what-we-need',
+    category: 'general',
+    routePatterns: ['/'],
+    title: {
+      ru: 'Главная: что от вас нужно',
+      uz: 'Boş sahifa: sizdan nima kerak',
+      en: 'Home: what we need from you',
+    },
+    summary: {
+      ru: 'Какие решения ждут вашу компанию и куда ведёт кнопка в строке.',
+      uz: 'Kompaniyangiz qaysi qarorlarni kutmoqda va qatordagi tugma qayerga olib boradi.',
+      en: 'Which decisions are waiting for your company and where the button in each row takes you.',
+    },
+    content: {
+      ru: [
+        'На главной — только то, что ждёт вашего решения: принять предложение, договор, акт или поставку, оплатить счёт; у партнёра — ответить на запрос цены, подтвердить заказ, обновить цены.',
+        'В строке: что сделать, номер, что и на какую сумму, срок и сколько дней осталось. Если срока или суммы нет, их в строке нет.',
+        'Одна кнопка ведёт прямо к действию. Строки идут по сроку, ближайший сверху.',
+        '«В работе у нас» — заявки и заказы, по которым от вас сейчас ничего не нужно, с текущим шагом и ближайшей датой. «Ваш менеджер» — сотрудник, который ведёт вашу компанию; «Написать» открывает сообщения.',
+        'Если вы можете только смотреть, действий в списке нет: решения принимают коллеги с правом действовать.',
+      ],
+      uz: [
+        'Boş sahifada faqat sizning qaroringizni kutayotgan narsalar bor: taklifni, şartnomani, dalolatnomani yoki yetkazib berişni qabul qiliş, hisobni tölaş; hamkorda — narx sörovga javob beriş, buyurtmani tasdiqlaş, narxlarni yangilaş.',
+        'Qatorda: nima qiliş kerak, raqam, nima va qança summada, muddat va necha kun qolgani. Muddat yoki summa bölmasa, qatorda ular yöq.',
+        'Bitta tugma bevosita harakatga olib boradi. Qatorlar muddat böyiça tartiblangan, eng yaqini yuqorida.',
+        '«Bizda işda» — hozir sizdan heç narsa kerak bölmagan sörovlar va buyurtmalar, joriy qadam va eng yaqin sana bilan. «Sizning menejeringiz» — kompaniyangizni yurituvçi xodim; «Yozing» çatni oçadi.',
+        'Faqat körişga ruxsat bölsa, röyxatda harakatlar bölmaydi: qarorlarni harakat qilış huquqi bor hamkasblar qabul qiladi.',
+      ],
+      en: [
+        'The home page shows only what waits for your decision: accept a quote, contract, act or delivery, pay an invoice; for a partner — answer a price request, confirm an order, update prices.',
+        'Each row shows what to do, the number, what and how much, the deadline and the days left. If there is no deadline or amount, the row shows none.',
+        'One button leads straight to the action. Rows are sorted by deadline, the nearest first.',
+        '“In progress with us” lists requests and orders where nothing is needed from you now, with the current step and the next date. “Your contact” is the employee who looks after your company; “Write” opens the chat.',
+        'If you can only view, the list has no actions: colleagues with the right to act make the decisions.',
+      ],
+    },
+  },
 ];
 
 export function getArticlesForRoute(pathname: string): HelpArticle[] {

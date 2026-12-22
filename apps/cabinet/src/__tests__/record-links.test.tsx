@@ -29,16 +29,18 @@ describe('ФРОНТ-1.9: ссылка открывает запись, а не 
   });
 
   it.each([
-    ['S-2026-0124', '/invoices', 'Счета'],
-    ['D-2026-0048', '/contracts', 'Договоры'],
-    ['A-2026-0090', '/acts', 'Акты'],
-  ])('«Требует вашего решения» → %s: открыт раздел, выделена строка этой записи', async (number, path, title) => {
+    ['S-2026-0124', 'Оплатить', '/invoices', 'Счета'],
+    ['D-2026-0048', 'Открыть договор', '/contracts', 'Договоры'],
+    ['A-2026-0090', 'Открыть акт', '/acts', 'Акты'],
+  ])('«Что от вас нужно» → %s: кнопка открывает раздел, выделена строка этой записи', async (number, button, path, title) => {
     signedIn();
     const user = userEvent.setup();
-    const { router } = renderApp('/requests');
-    await heading('Заявки');
-    const widget = await showAllDecisions(await screen.findByRole('region', { name: 'Требует вашего решения' }));
-    await user.click(within(widget).getByRole('link', { name: number }));
+    const { router } = renderApp('/');
+    await heading('Что от вас нужно');
+    const list = (await screen.findByRole('list', { name: 'Что от вас нужно' })).parentElement as HTMLElement;
+    await showAllDecisions(list);
+    const row = within(list).getByText(number).closest('li') as HTMLElement;
+    await user.click(within(row).getByRole('link', { name: new RegExp(`^${button}`) }));
     await waitFor(() => expect(router.state.location.pathname).toBe(path));
     expect(router.state.location.search).toMatch(/^\?focus=\d+$/);
     await heading(title);

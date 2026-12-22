@@ -44,15 +44,15 @@ test('F5: личный шаг Telegram не выполнен — «Первые 
 
 test('F5: всё выполнено к первому показу — блока «Первые шаги» нет', async ({ page }) => {
   await prepare(page, true);
-  // Telegram привязываем через профиль (мок привязывает после трёх опросов) и возвращаемся в «Заявки» без перезагрузки:
+  // Telegram привязываем через профиль (мок привязывает после трёх опросов) и возвращаемся на главную без перезагрузки:
   // чек-лист монтируется заново, когда все четыре шага уже выполнены.
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Подключить Telegram' }).click();
   await expect(page.getByText(/Telegram подключён/).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('link', { name: 'Заявки' }).first().click();
-  await expect(page).toHaveURL(/\/requests$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Заявки' })).toBeVisible();
-  await expect(page.getByRole('table').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Главная' }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Что от вас нужно' })).toBeVisible();
   await page.waitForTimeout(1500); // данные чек-листа пришли — блок так и не появился
   await expect(page.getByText('Первые шаги в кабинете')).toHaveCount(0);
   await snap(page, 'steps-all-done-no-block');

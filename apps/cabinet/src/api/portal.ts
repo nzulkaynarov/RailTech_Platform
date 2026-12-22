@@ -269,6 +269,9 @@ export function revokeOtherSessions(): Promise<{ revoked_count: number }> {
   return portalRequest<{ revoked_count: number }>('/auth/sessions/revoke-others', { method: 'POST' });
 }
 
+/** Главная «Что от вас нужно»: действия, дела в работе и ответственный одним ответом (CAB-HOME-1). */
+export const getHome = () => portalRequest<Home>('/home');
+
 export function getMe(): Promise<Me> {
   return portalRequest<Me>('/me');
 }
@@ -297,6 +300,9 @@ type QueryOf<Op> = Op extends { parameters: { query?: infer Q } } ? NonNullable<
 
 export type Money = Schemas['Money'];
 export type ClientRequest = Schemas['ClientRequest'];
+export type Home = Schemas['Home'];
+export type HomeAction = Schemas['HomeAction'];
+export type HomeWork = Schemas['HomeWork'];
 export type ClientRequestCreate = Schemas['ClientRequestCreate'];
 export type RequestLineIn = Schemas['RequestLineIn'];
 export type QuoteListItem = Schemas['QuoteListItem'];

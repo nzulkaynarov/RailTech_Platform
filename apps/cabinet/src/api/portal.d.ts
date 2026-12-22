@@ -306,6 +306,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Главная кабинета «Что от вас нужно» — действия, дела в работе, ответственный сотрудник
+         * @description Один ответ на главную страницу (CAB-HOME-1). Сервер отдаёт только то, что есть: срок, сумма и количество — `null`,
+         *     если данных нет (ничего не выдумывается). Разделы — по модулям сессии: нет модуля `quotes` — нет КП в действиях.
+         *     Счёт появляется только после передачи клиенту через окно «Отправка» (`sent_to_client_at`). Контакт без права
+         *     «действовать» (`can_act: false`) получает пустой список `actions`: принимать и подписывать за компанию он не может.
+         *     Другая компания в ответ не попадает никогда.
+         */
+        get: operations["getHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/telegram": {
         parameters: {
             query?: never;
@@ -2859,6 +2883,80 @@ export interface components {
         LegalPolicy: {
             policy: components["schemas"]["LegalEdition"] | null;
         };
+        /**
+         * @description Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —
+         *     ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
+         * @enum {string}
+         */
+        HomeActionKind: "quote_accept" | "contract_accept" | "act_accept" | "delivery_accept" | "invoice_pay" | "partner_contract_accept" | "price_request_answer" | "order_confirm" | "prices_update" | "products_fix" | "messages_unread";
+        HomeAction: {
+            kind: components["schemas"]["HomeActionKind"];
+            /**
+             * Format: int64
+             * @description Объект действия (КП, договор, акт, строка поставки, счёт, запрос цены, заказ); `null` у `prices_update` и `products_fix` — это сводка по компании; у `partner_contract_accept` — заявка компании
+             */
+            id: number | null;
+            number: string | null;
+            /** @description Что именно: первая позиция КП, название поставки, тема запроса цены, суть запроса клиента; `null` — нет данных */
+            subject: string | null;
+            /** @description Сколько позиций в объекте; `null` — неизвестно */
+            lines_count: number | null;
+            /** @description Сумма: итог КП, остаток к оплате по счёту, сумма заказа; `null` — суммы нет */
+            amount: components["schemas"]["Money"] | null;
+            /** @description Количество поставки */
+            quantity: string | null;
+            unit: string | null;
+            /**
+             * Format: date
+             * @description Срок: действие КП, срок оплаты счёта, срок цен; `null` — срока нет, его не выдумывают
+             */
+            due_date: string | null;
+            /** @description Для `prices_update` и `products_fix` — сколько цен или карточек; иначе `null` */
+            count: number | null;
+        };
+        /**
+         * @description Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
+         *     заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем; срок КП истёк; на замечания к договору ждём ответ компании; платёжка клиента на проверке.
+         * @enum {string}
+         */
+        HomeWorkStep: "received" | "preparing" | "contract_signing" | "executing" | "assembling" | "delivery" | "order_confirmed" | "order_shipped" | "rfq_comparing" | "quote_expired" | "contract_remark" | "proof_checking";
+        HomeWork: {
+            /**
+             * @description `request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр
+             *     ответил; `quote`, `contract`, `invoice` — документ, по которому от клиента сейчас ничего не нужно
+             * @enum {string}
+             */
+            kind: "request" | "order" | "price_request" | "quote" | "contract" | "invoice";
+            /** Format: int64 */
+            id: number;
+            number: string;
+            subject: string | null;
+            step: components["schemas"]["HomeWorkStep"];
+            /**
+             * Format: date
+             * @description Ближайшая дата по делу: ожидаемая поставка, срок заказа; `null` — даты нет
+             */
+            next_date: string | null;
+        };
+        HomeContact: {
+            /**
+             * @description Имя ведущего сотрудника: у партнёра — ответственный по отношению, иначе ответственный по последней сделке
+             *     компании, затем её менеджер (как на карточке запроса). Служебные и отключённые учётные записи не показываются.
+             */
+            name: string;
+            /** @description Телефон из профиля этого сотрудника (рабочий или мобильный — поле одно), если он заполнен; иначе `null` */
+            phone: string | null;
+        };
+        Home: {
+            can_act: boolean;
+            /** @description Непрочитанные ответы менеджера в чате компании (0, если у сессии нет раздела сообщений) */
+            unread: number;
+            /** @description Что нужно от компании, по сроку (без срока — в конце) */
+            actions: components["schemas"]["HomeAction"][];
+            in_progress: components["schemas"]["HomeWork"][];
+            /** @description `null` — ответственный ещё не назначен */
+            contact: components["schemas"]["HomeContact"] | null;
+        };
         Me: {
             contact: components["schemas"]["TeamMember"];
             company: components["schemas"]["Company"];
@@ -4549,6 +4647,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Главная */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Home"];
                 };
             };
             401: components["responses"]["Unauthorized"];

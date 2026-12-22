@@ -43,7 +43,7 @@ describe('вход по коду из письма', () => {
     ]);
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
     expect(body.current).toEqual({ email: 'a.karimov@toshlog.example', code: '429173' });
   });
 
@@ -184,7 +184,7 @@ describe('вход по коду из письма', () => {
     expect(screen.getByRole('button', { name: 'Отправить код ещё раз' })).toBeEnabled();
     await user.type(within(codeForm()).getByLabelText('Цифра 1'), '734002');
     await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
     expect(letters).toBe(0);
   });
 

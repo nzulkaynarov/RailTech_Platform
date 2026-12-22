@@ -7,7 +7,7 @@ import { PanelLeftClose, PanelLeft } from 'lucide-react';
 
 import { type NavItem } from '@/app/nav';
 import { Button } from '@/components/ui/button';
-import { useNavBadges } from '@/hooks/useActionRequired';
+import { useNavBadges } from '@/hooks/useNavBadges';
 import { useUnreadText } from '@/hooks/useUnread';
 import { cn } from '@/lib/utils';
 import { useCanAct, useMe } from '@/session/useMe';
@@ -36,7 +36,7 @@ export function SideNav({ companyName, companyLogoUrl, collapsed = false, onTogg
   const appName = useAppName();
   const me = useMe().data;
   const canAct = useCanAct();
-  const { groups } = useNav();
+  const { groups, home } = useNav();
 
   return (
     <aside
@@ -105,6 +105,7 @@ export function SideNav({ companyName, companyLogoUrl, collapsed = false, onTogg
       </div>
 
       <nav aria-label={t('app.sideNav')} className="flex-1 overflow-y-auto px-2 py-3">
+        {home ? <NavList items={[home]} collapsed={collapsed} className="mb-3" /> : null}
         {groups.map((group, index) => (
           // Блоки «Покупаю · Продаю · Документы · Компания» (план §3d ЛИД-1): у любой роли одна структура
           <div role="group" key={group.key} aria-labelledby={`nav-group-${group.key}`} className={cn(index > 0 && (collapsed ? 'mt-2 border-t border-border/60 pt-2' : 'mt-4'))}>
@@ -138,6 +139,7 @@ function NavList({ items, collapsed, className }: { items: NavItem[]; collapsed:
           <li key={item.to}>
             <NavLink
               to={item.to}
+              end={item.to === '/'}
               // свёрнутый с бейджем: имя — скрытым текстом, а не aria-label (видимое «2» не входит в aria-label, axe)
               aria-label={collapsed && badge === 0 ? label : undefined}
               aria-describedby={isMessages && badge > 0 && unreadText ? noteId : undefined}

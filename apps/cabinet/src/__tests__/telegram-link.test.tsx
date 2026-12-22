@@ -220,8 +220,8 @@ describe('Профиль → «Уведомления»', () => {
     portalServer.use(http.get('*/api/portal/v1/team', () => HttpResponse.json([])));
     const user = userEvent.setup();
     const calls = recordTelegramCalls();
-    renderApp('/requests');
-    await screen.findByRole('heading', { level: 1, name: 'Заявки' });
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
     await user.click(await screen.findByRole('button', { name: 'Показать' })); // 2 из 3 — строка, раскрываем шаги
     expect(await screen.findByText('Пригласить коллег')).toBeInTheDocument();
     await vi.waitFor(() => expect(calls).toContain('GET /me/telegram'));
@@ -354,6 +354,6 @@ describe('ссылка из письма на Профиль → «Уведом�
     expect(router.state.location.hash).toBe('#notifications');
 
     await router.navigate('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
   });
 });

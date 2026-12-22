@@ -14,6 +14,7 @@ import { renderApp, signedIn } from '@/test/render';
 /** Меню строится из `/me.modules` (ADR-0022, PART-1): клиент — прежнее меню, партнёр — по включённым модулям. */
 
 const CLIENT_LINKS = [
+  'Главная',
   'Заявки',
   'Предложения',
   'Каталог',
@@ -46,8 +47,8 @@ describe('меню по блокам «Покупаю · Продаю · Док�
   it('две роли: четыре блока, а не четырнадцать пунктов подряд', async () => {
     signedIn('actor', 'demo', DUAL);
     const { router } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Заявки' }); // корень — первый раздел «Покупаю»
-    expect(router.state.location.pathname).toBe('/requests');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' }); // корень — главная (CAB-HOME-1)
+    expect(router.state.location.pathname).toBe('/');
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
     expect(within(side).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Покупаю', 'Продаю', 'Документы', 'Компания']);
     const groups = within(side).getAllByRole('group');
@@ -71,7 +72,7 @@ describe('меню по блокам «Покупаю · Продаю · Док�
       within(bottom)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Заявки', 'Цены', 'Каталог', 'Мои товары']);
+    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Мои товары']);
     await user.click(within(bottom).getByRole('button', { name: 'Ещё' }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Покупаю', 'Продаю', 'Документы', 'Компания']);
@@ -118,7 +119,7 @@ describe('меню из /me.modules', () => {
   it('клиент: меню — 12 пунктов в том же порядке (+ «Сообщения», CHAT-1), нижняя навигация с «Ещё»', async () => {
     signedIn();
     renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Заявки' });
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
 
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
     expect(
@@ -131,7 +132,7 @@ describe('меню из /me.modules', () => {
       within(bottom)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Заявки', 'Цены', 'Каталог', 'Все документы']);
+    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Все документы']);
     expect(within(bottom).getByRole('button', { name: 'Ещё' })).toBeInTheDocument();
   });
 
@@ -176,32 +177,31 @@ describe('меню из /me.modules', () => {
     ]);
   });
 
-  it('партнёр с обоими модулями: «Мои товары», «Запросы», «Каталог» и «Профиль»; корень ведёт в «Мои товары»', async () => {
+  it('партнёр с обоими модулями: «Мои товары», «Запросы», «Каталог» и «Профиль»; корень — главная', async () => {
     signedIn('actor', 'demo', PARTNER_DEFAULT);
     const { router } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Мои товары' });
-    expect(router.state.location.pathname).toBe('/my-products');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
+    expect(router.state.location.pathname).toBe('/');
 
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
     expect(
       within(side)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Мои товары', 'Заказы на поставку', 'Заявки', 'Каталог', 'Письма', 'Сообщения', 'Профиль']);
+    ).toEqual(['Главная', 'Мои товары', 'Заказы на поставку', 'Заявки', 'Каталог', 'Письма', 'Сообщения', 'Профиль']);
     // партнёр: первым «Продаю»; в «Документах» пока только «Письма» (ADR-0026), договор и оплаты — план §3d ЛИД-6
     expect(within(side).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Продаю', 'Покупаю', 'Документы', 'Компания']);
     const bottom = screen.getByRole('navigation', { name: 'Основные разделы' });
     expect(within(bottom).getByRole('button', { name: 'Ещё' })).toBeInTheDocument(); // в «Ещё» — «Сообщения», «Профиль»
   });
 
-  it('партнёр: «Запросы» без виджета решений (КП, счетов, актов у него нет); «Новый запрос» — по can_act, как у клиента', async () => {
+  it('партнёр: «Запросы» без блока решений (КП, счетов, актов у него нет); «Новый запрос» — по can_act, как у клиента', async () => {
     // Мок: контакт «actor» с правом действовать, «viewer» — без права (и с узбекским языком): тексты берём из словаря
     signedIn('actor', 'demo', PARTNER_DEFAULT);
     const actor = renderApp('/requests');
     await screen.findByText('ЗВ-2026-061');
     expect(screen.getByRole('link', { name: i18n.t('pages.requests.new') })).toBeInTheDocument();
-    expect(screen.queryByText(i18n.t('widgets.actionRequired.title'))).not.toBeInTheDocument();
-    expect(screen.queryByTestId('action-required-error')).not.toBeInTheDocument();
+    expect(screen.queryByText('Примите предложение')).not.toBeInTheDocument(); // КП, счетов, актов у партнёра нет
     // «Проект …» — просто текст: страница проекта собирает КП, договоры и счета
     const actorList = screen.getByRole('list', { name: 'Заявки' });
     expect(within(actorList).queryByRole('link', { name: /Проект ПР-2026-057/ })).not.toBeInTheDocument();
@@ -257,26 +257,26 @@ describe('меню из /me.modules', () => {
     }
   });
 
-  it('партнёр только с «Мои товары»: два пункта, корень ведёт в «Заказы на поставку», клиентские разделы закрыты', async () => {
+  it('партнёр только с «Мои товары»: «Главная» и два раздела, корень — главная, клиентские разделы закрыты', async () => {
     signedIn('actor', 'demo', PARTNER_PRODUCTS_ONLY);
     const { router } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Заказы на поставку' });
-    expect(router.state.location.pathname).toBe('/partner/orders');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
+    expect(router.state.location.pathname).toBe('/');
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
     expect(
       within(side)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Мои товары', 'Заказы на поставку', 'Профиль']);
+    ).toEqual(['Главная', 'Мои товары', 'Заказы на поставку', 'Профиль']);
     await router.navigate('/requests');
     await waitFor(() => expect(router.state.location.pathname).toBe('/my-products'));
   });
 
-  it('новый партнёр (шаблон сервера): раздела покупателя в меню нет, вход ведёт в «Заказы на поставку» (ДК-5)', async () => {
+  it('новый партнёр (шаблон сервера): раздела покупателя в меню нет, вход — главная (ДК-5)', async () => {
     signedIn('actor', 'demo', PARTNER_SELLER);
     const { router } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Заказы на поставку' });
-    expect(router.state.location.pathname).toBe('/partner/orders');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
+    expect(router.state.location.pathname).toBe('/');
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
     const names = within(side)
       .getAllByRole('link')
@@ -347,11 +347,12 @@ describe('меню из /me.modules', () => {
       expect(router.state.location.pathname).toBe('/');
     });
 
-    it('без заявки — обычный первый раздел', async () => {
+    it('без заявки — главная', async () => {
       signedIn('actor', 'demo', CANDIDATE);
       setMockPartnerApplication(null);
       const { router } = renderApp('/');
-      await waitFor(() => expect(router.state.location.pathname).toBe('/messages'));
+      await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
+      expect(router.state.location.pathname).toBe('/');
     });
   });
 

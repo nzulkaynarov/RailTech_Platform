@@ -146,7 +146,7 @@ export function LoginPage() {
                   'cabinet.mock.session',
                   JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'demo' }),
                 );
-                window.location.href = '/requests';
+                window.location.href = '/';
               }}
             >
               <UserCheck className="size-4 shrink-0" aria-hidden="true" />
@@ -161,7 +161,7 @@ export function LoginPage() {
                   'cabinet.mock.session',
                   JSON.stringify({ role: 'viewer', auth_method: 'magic_link', dataset: 'demo' }),
                 );
-                window.location.href = '/requests';
+                window.location.href = '/';
               }}
             >
               <Eye className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

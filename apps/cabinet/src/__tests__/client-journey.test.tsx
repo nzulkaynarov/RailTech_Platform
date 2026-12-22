@@ -5,25 +5,20 @@ import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading, showAllDecisions } from '@/test/screens';
 
 describe('Путь клиента M2-CAB-04', () => {
-  it('виджет «Требует вашего решения» на /requests отображает ожидающие документы', async () => {
+  it('главная «Что от вас нужно» показывает ожидающие документы одной кнопкой к каждому', async () => {
     signedIn();
-    renderApp('/requests');
-    await heading('Заявки');
+    renderApp('/');
+    await heading('Что от вас нужно');
 
-    const widget = await showAllDecisions(await screen.findByRole('region', { name: 'Требует вашего решения' }));
-    expect(widget).toBeInTheDocument();
-    expect(within(widget).getAllByText('Счёт').length).toBeGreaterThan(0);
-    expect(within(widget).getAllByText('Договор').length).toBeGreaterThan(0);
-    expect(within(widget).getAllByText('Акт').length).toBeGreaterThan(0);
-
-    const invoiceLink = within(widget).getByRole('link', { name: 'S-2026-0124' });
-    expect(invoiceLink).toHaveAttribute('href', expect.stringMatching(/^\/invoices\?focus=/));
-
-    const contractLink = within(widget).getByRole('link', { name: 'D-2026-0048' });
-    expect(contractLink).toHaveAttribute('href', expect.stringMatching(/^\/contracts\?focus=/));
-
-    const actLink = within(widget).getByRole('link', { name: 'A-2026-0090' });
-    expect(actLink).toHaveAttribute('href', expect.stringMatching(/^\/acts\?focus=/));
+    const list = (await screen.findByRole('list', { name: 'Что от вас нужно' })).parentElement as HTMLElement;
+    await showAllDecisions(list);
+    const open = (number: string) => (within(list).getByText(number).closest('li') as HTMLElement);
+    expect(within(open('S-2026-0124')).getByText('Оплатите счёт')).toBeInTheDocument();
+    expect(within(open('D-2026-0048')).getByText('Примите редакцию договора')).toBeInTheDocument();
+    expect(within(open('A-2026-0090')).getByText('Примите акт')).toBeInTheDocument();
+    expect(within(open('S-2026-0124')).getByRole('link', { name: /^Оплатить/ })).toHaveAttribute('href', expect.stringMatching(/^\/invoices\?focus=/));
+    expect(within(open('D-2026-0048')).getByRole('link', { name: /^Открыть договор/ })).toHaveAttribute('href', expect.stringMatching(/^\/contracts\?focus=/));
+    expect(within(open('A-2026-0090')).getByRole('link', { name: /^Открыть акт/ })).toHaveAttribute('href', expect.stringMatching(/^\/acts\?focus=/));
 
     await expectNoAxeViolations();
   });

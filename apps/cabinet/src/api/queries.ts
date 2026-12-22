@@ -8,6 +8,7 @@ import * as portal from './portal';
  * в кэш и инвалидирует связанные списки: ERP — источник правды, Cabinet ничего не досчитывает.
  */
 export const keys = {
+  home: ['home'] as const,
   requests: ['requests'] as const,
   requestsList: (params: portal.RequestsQuery = {}) =>
     Object.keys(params).length > 0 ? (['requests', params] as const) : (['requests'] as const),
@@ -92,6 +93,9 @@ export const useDeliveries = ({ enabled = true }: ListOptions = {}) =>
   useQuery({ queryKey: keys.deliveries, queryFn: portal.listDeliveries, enabled });
 export const useDocuments = (params: portal.DocumentsQuery = {}) =>
   useQuery({ queryKey: keys.documents(params), queryFn: () => portal.listDocuments(params) });
+/** Главная: действия, дела в работе, ответственный. Каждый заход на «/» перечитывает ответ — решение могло быть принято на другом экране. */
+export const useHome = () =>
+  useQuery({ queryKey: keys.home, queryFn: portal.getHome, refetchOnMount: 'always' });
 export const useLetters = (params: portal.LettersQuery = {}) =>
   useQuery({ queryKey: keys.letters(params), queryFn: () => portal.listLetters(params) });
 export const useCatalogCategories = () =>

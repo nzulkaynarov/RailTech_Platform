@@ -7,21 +7,21 @@ import i18n from '@/i18n';
 import { renderApp, signedIn } from '@/test/render';
 
 describe('оболочка кабинета', () => {
-  it('корень ведёт в «Запросы»: заголовок, title, нижняя и боковая навигация', async () => {
+  it('корень — главная: заголовок, title, нижняя и боковая навигация', async () => {
     signedIn();
     const { router } = renderApp('/');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/requests');
-    await waitFor(() => expect(document.title).toBe('Заявки · Кабинет RailTech'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => expect(document.title).toBe('Что от вас нужно · Кабинет RailTech'));
 
     const bottom = screen.getByRole('navigation', { name: 'Основные разделы' });
-    for (const name of ['Заявки', 'Цены', 'Каталог', 'Все документы', 'Ещё']) {
+    for (const name of ['Главная', 'Заявки', 'Цены', 'Каталог', 'Все документы', 'Ещё']) {
       expect(within(bottom).getByText(name)).toBeInTheDocument();
     }
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });
-    expect(within(side).getAllByRole('link')).toHaveLength(NAV_ITEMS.filter((item) => item.group !== 'sell').length); // «Мои товары» — только у партнёра
-    expect(within(side).getByRole('link', { name: 'Заявки' })).toHaveAttribute('aria-current', 'page');
+    expect(within(side).getAllByRole('link')).toHaveLength(NAV_ITEMS.filter((item) => item.group !== 'sell').length + 1); // + «Главная» // «Мои товары» — только у партнёра
+    expect(within(side).getByRole('link', { name: 'Главная' })).toHaveAttribute('aria-current', 'page');
     // Веб: компания в шапке, ссылка на профиль с подписью.
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Профиль' })).toHaveAttribute('href', '/profile');
   });
