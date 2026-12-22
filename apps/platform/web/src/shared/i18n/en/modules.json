@@ -277,7 +277,9 @@
       "refused_one": "Not handed over: {{count}} (the receiver may not take it)",
       "refused_few": "Not handed over: {{count}}",
       "refused_many": "Not handed over: {{count}}",
-      "refused_other": "Not handed over: {{count}} (the receiver may not take them)"
+      "refused_other": "Not handed over: {{count}} (the receiver may not take them)",
+      "closeReason": "Reason for closing (optional)",
+      "cancel": "Cancel"
     }
   },
   "crm": {

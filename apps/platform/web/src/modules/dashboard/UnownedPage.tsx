@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Card, Flex, Segmented, Typography } from "antd";
+import { Alert, Button, Card, Flex, Input, Segmented, Typography } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -20,6 +20,8 @@ import { useStaffOptions } from "../../shared/ui/pickers/useStaffOptions";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { groupByFormer, UNOWNED_KINDS } from "./unownedModel";
+
+const PORTION = 200;
 
 type KindFilter = "all" | UnownedItemKind;
 
@@ -42,6 +44,7 @@ export function UnownedPage() {
   const [picked, setPicked] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState<unknown>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const [closing, setClosing] = useState<{ key: string; reason: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const baseId = useId();
 
@@ -60,23 +63,33 @@ export function UnownedPage() {
     setBusy(scope);
     setError(null);
     setRefused(0);
+    let notMoved = 0;
     try {
-      const done = await handOver.mutateAsync({
-        data: { keys: items.map((item) => item.key), to_user_id: to },
-      });
-      setRefused(done.refused.length);
-    } catch (reason) {
-      setError(reason);
+      // сервер берёт до 200 строк за вызов: длинную группу страница отправляет порциями и показывает, что не ушло
+      for (let at = 0; at < items.length; at += PORTION) {
+        const part = items.slice(at, at + PORTION);
+        try {
+          const done = await handOver.mutateAsync({
+            data: { keys: part.map((item) => item.key), to_user_id: to },
+          });
+          notMoved += done.refused.length;
+        } catch (reason) {
+          notMoved += part.length;
+          setError(reason);
+        }
+      }
+    } finally {
+      setRefused(notMoved);
+      setBusy(null);
+      refresh();
     }
-    setBusy(null);
-    refresh();
   };
 
-  const closeOne = async (item: UnownedItem) => {
+  const closeOne = async (item: UnownedItem, why: string) => {
     setBusy(item.key);
     setError(null);
     try {
-      await close.mutateAsync({ data: { key: item.key } });
+      await close.mutateAsync({ data: { key: item.key, reason: why.trim() || undefined } });
     } catch (reason) {
       setError(reason);
     }
@@ -179,7 +192,38 @@ export function UnownedPage() {
             header: t("modules:dashboard.unowned.col.to"),
             width: 280,
             cell: (item) =>
-              openRow === item.key ? (
+              closing?.key === item.key ? (
+                <Flex gap={4} wrap align="center">
+                  <Input
+                    size="small"
+                    aria-label={t("modules:dashboard.unowned.closeReason")}
+                    placeholder={t("modules:dashboard.unowned.closeReason")}
+                    value={closing.reason}
+                    onChange={(event) => {
+                      setClosing({ key: item.key, reason: event.target.value });
+                    }}
+                  />
+                  <Button
+                    danger
+                    size="small"
+                    loading={busy === item.key}
+                    onClick={() => {
+                      void closeOne(item, closing.reason);
+                      setClosing(null);
+                    }}
+                  >
+                    {t("modules:dashboard.unowned.close")}
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setClosing(null);
+                    }}
+                  >
+                    {t("modules:dashboard.unowned.cancel")}
+                  </Button>
+                </Flex>
+              ) : openRow === item.key ? (
                 <EmployeePicker
                   id={`${pickerId}-${item.key}`}
                   value={undefined}
@@ -215,7 +259,7 @@ export function UnownedPage() {
                       loading={busy === item.key}
                       aria-label={t("modules:dashboard.unowned.closeRow", { name: item.title })}
                       onClick={() => {
-                        void closeOne(item);
+                        setClosing({ key: item.key, reason: "" });
                       }}
                     >
                       {t("modules:dashboard.unowned.close")}
@@ -244,7 +288,7 @@ export function UnownedPage() {
                     <EmployeePicker
                       id={pickerId}
                       value={target}
-                      options={colleagues.filter((c) => c.name !== group.former)}
+                      options={colleagues.filter((c) => c.id !== group.key)}
                       loading={loadingStaff}
                       placeholder={t("modules:dashboard.unowned.to")}
                       allowClear={false}

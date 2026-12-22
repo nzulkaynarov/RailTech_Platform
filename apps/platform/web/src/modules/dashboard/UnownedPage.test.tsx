@@ -93,8 +93,44 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     signInAs("director@demo.example");
     renderApp("/dashboard/unowned");
     fireEvent.click(await screen.findByRole("button", { name: /^Закрыть: ВХ-14/ }));
+    // закрытие необратимо: сначала причина и отдельное подтверждение в строке
+    const reason = await screen.findByRole("textbox", { name: /Причина закрытия/ });
+    fireEvent.change(reason, { target: { value: "Исполнитель ушёл" } });
+    const row = reason.closest("tr") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Закрыть" }));
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: /ВХ-14/ })).not.toBeInTheDocument();
+    });
+  });
+
+  it("группа длиннее порции уходит несколькими вызовами по 200 строк", async () => {
+    const many = Array.from({ length: 450 }, (_, n) => ({
+      key: `crm:lead:${String(n + 1)}`,
+      system: "crm",
+      kind: "lead",
+      id: String(n + 1),
+      title: `Лид ${String(n + 1)}`,
+      former: "Рустам Ушедший",
+      former_id: "101",
+      proposed: { id: "u-demo-manager", name: "Демо Менеджеров" },
+      path: `/crm/leads/${String(n + 1)}`,
+    }));
+    server.use(
+      http.get("*/unowned", () => HttpResponse.json({ items: many, total: 450, partial: false })),
+    );
+    const sizes: number[] = [];
+    server.use(
+      http.post("*/unowned/hand-over", async ({ request }) => {
+        const body = (await request.json()) as { keys: string[] };
+        sizes.push(body.keys.length);
+        return HttpResponse.json({ handed: body.keys.length, refused: [] });
+      }),
+    );
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    fireEvent.click(await screen.findByRole("button", { name: "Передать всё" }));
+    await waitFor(() => {
+      expect(sizes).toEqual([200, 200, 50]);
     });
   });
 
