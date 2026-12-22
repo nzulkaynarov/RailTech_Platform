@@ -16,7 +16,7 @@ describe('оболочка кабинета', () => {
     await waitFor(() => expect(document.title).toBe('Что от вас нужно · Кабинет RailTech'));
 
     const bottom = screen.getByRole('navigation', { name: 'Основные разделы' });
-    for (const name of ['Главная', 'Заявки', 'Цены', 'Каталог', 'Все документы', 'Ещё']) {
+    for (const name of ['Главная', 'Заявки', 'Цены', 'Каталог', 'Документы', 'Ещё']) {
       expect(within(bottom).getByText(name)).toBeInTheDocument();
     }
     const side = screen.getByRole('navigation', { name: 'Разделы кабинета' });

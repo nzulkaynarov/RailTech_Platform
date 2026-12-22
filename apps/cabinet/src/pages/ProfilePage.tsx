@@ -6,6 +6,7 @@ import { toast } from '@/lib/toast';
 
 import { apiErrorKey } from '@/api/errors';
 import { useRevokeOtherSessions, useSessions } from '@/api/queries';
+import { CompactList } from '@/components/list/CompactList';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PageHeader } from '@/components/PageHeader';
 import { ToneBadge } from '@/components/StatusBadge';
@@ -14,6 +15,7 @@ import { TelegramNotifications } from '@/components/TelegramNotifications';
 import { NotificationSettingsCard } from '@/components/NotificationSettingsCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { deviceName } from '@/lib/device';
 import { formatDateTime } from '@/lib/format';
 import { useAppMode } from '@/session/mode';
 import { useLogout, useMe } from '@/session/useMe';
@@ -60,7 +62,7 @@ export function ProfilePage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-3 text-sm">
+            <dl className="grid grid-cols-1 gap-3 text-sm">
               <div>
                 <dt className="text-muted-foreground">{t('profile.name')}</dt>
                 <dd className="font-medium break-words">{contact.name}</dd>
@@ -74,7 +76,7 @@ export function ProfilePage() {
               {contact.phone ? (
                 <div>
                   <dt className="text-muted-foreground">{t('profile.phone')}</dt>
-                  <dd>{contact.phone}</dd>
+                  <dd className="break-words">{contact.phone}</dd>
                 </div>
               ) : null}
               <div>
@@ -119,6 +121,9 @@ export function ProfilePage() {
   );
 }
 
+/** How many sessions are visible before «Show all». */
+const SESSIONS_LIMIT = 5;
+
 function SessionsCard() {
   const { t } = useTranslation();
   const sessions = useSessions();
@@ -162,7 +167,7 @@ function SessionsCard() {
           </Button>
         ) : null}
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-2">
         {sessions.isPending ? (
           <p className="text-xs text-muted-foreground">{t('app.loading')}</p>
         ) : sessions.isError ? (
@@ -170,29 +175,33 @@ function SessionsCard() {
         ) : sessions.data.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t('profile.sessions.noOther')}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-            {sessions.data.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+          <CompactList
+            label={t('profile.sessions.title')}
+            limit={SESSIONS_LIMIT}
+            className="divide-y divide-border rounded-lg border border-border"
+            // this device first, so that it is never hidden under «Show all»
+            items={[...sessions.data]
+              .sort((a, b) => Number(b.is_current) - Number(a.is_current))
+              .map((s) => (
+                <li key={s.id} className="flex items-start gap-3 p-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <Laptop className="size-4" aria-hidden="true" />
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{s.user_agent || t('profile.sessions.device')}</span>
-                      {s.is_current ? (
-                        <ToneBadge tone="success">{t('profile.sessions.current')}</ToneBadge>
-                      ) : null}
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 text-sm font-medium wrap-break-word">
+                        {deviceName(s.user_agent) ?? t('profile.sessions.unknownDevice')}
+                      </span>
+                      {s.is_current ? <ToneBadge tone="success">{t('profile.sessions.current')}</ToneBadge> : null}
                     </div>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs wrap-anywhere text-muted-foreground">
                       {s.ip_address ? `${s.ip_address} • ` : ''}
                       {t('profile.sessions.lastUsed', { date: formatDateTime(s.last_used_at) })}
                     </span>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+          />
         )}
       </CardContent>
     </Card>

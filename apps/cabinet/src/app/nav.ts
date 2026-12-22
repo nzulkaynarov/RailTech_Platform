@@ -30,6 +30,8 @@ import {
 export interface NavItem {
   to: string;
   labelKey: string;
+  /** Short whole word for the phone tab bar, where the full label would be cut. */
+  shortLabelKey?: string;
   icon: LucideIcon;
   module: string;
   group: NavGroupKey;
@@ -48,6 +50,7 @@ export const NAV_ITEMS: NavItem[] = [
     // «Мои товары» партнёра (PART-2): первым — главное рабочее место партнёра; у клиента модуля нет, его меню не меняется
     to: '/my-products',
     labelKey: 'nav.myProducts',
+    shortLabelKey: 'nav.myProductsShort',
     icon: PackageOpen,
     module: 'my_products',
     group: 'sell',
@@ -55,6 +58,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/partner/orders',
     labelKey: 'nav.partnerOrders',
+    shortLabelKey: 'nav.partnerOrdersShort',
     icon: ClipboardList,
     module: 'my_products',
     group: 'sell',
@@ -69,6 +73,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/quotes',
     labelKey: 'nav.quotes',
+    shortLabelKey: 'nav.quotesShort',
     icon: FileText,
     module: 'quotes',
     group: 'buy',
@@ -99,6 +104,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     to: '/documents',
     labelKey: 'nav.allDocuments',
+    shortLabelKey: 'nav.documents',
     icon: FolderOpen,
     module: 'documents',
     group: 'documents',

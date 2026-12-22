@@ -13,6 +13,7 @@ import { DealLink, SummaryNote } from '@/components/Details';
 import { DocumentMenuItem } from '@/components/DocumentButton';
 import { downloadContractDocx } from '@/lib/download';
 import { EmptyState } from '@/components/EmptyState';
+import { Field, FieldPair } from '@/components/FieldPair';
 import { FileField } from '@/components/FileField';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
@@ -394,13 +395,13 @@ export function InvoicesPage() {
                   <span className="font-medium whitespace-nowrap">{row.number}</span>
                   {/* проект — под номером, а не отдельной колонкой: таблица помещается на 1280 без прокрутки (СЦ-7, N9) */}
                   <span className="text-xs font-normal">
-                    <DealLink deal={row.deal} />
+                    <DealLink deal={row.deal} keepNumber />
                   </span>
-                  <ProofList invoice={row} />
                 </span>
               ),
               className: 'min-w-0 max-w-52',
             }}
+            detail={(row) => (row.proofs.length ? <ProofList invoice={row} /> : null)}
             columns={[
               {
                 id: 'status',
@@ -425,8 +426,8 @@ export function InvoicesPage() {
                   if (row.status === 'cancelled') return null;
                   const days = views.get(row.id)?.overdueDays;
                   return (
-                    <span className="inline-flex flex-wrap items-center justify-end gap-1">
-                      {formatDate(row.due_date)}
+                    <span className="inline-flex flex-wrap items-center justify-end gap-1 lg:flex-col lg:items-start lg:gap-0">
+                      <span className="whitespace-nowrap">{formatDate(row.due_date)}</span>
                       {days ? <span className="text-xs font-medium text-destructive">{t('pages.invoices.lateDays', { count: days })}</span> : null}
                       {!days && invoiceOpen(row) ? <TimeLeft date={row.due_date} now={now} /> : null}
                     </span>
@@ -461,29 +462,26 @@ export function InvoicesPage() {
   );
 }
 
-/** Платёжки счёта со статусом проверки (`Invoice.proofs`): что клиент отправил и что с ней сделал менеджер. */
+/**
+ * Платёжки счёта со статусом проверки (`Invoice.proofs`): что клиент отправил и что с ней сделал менеджер. Блок во всю
+ * ширину под строкой счёта, одна платёжка — одна строка; на узком экране части строки переносятся целиком.
+ */
 function ProofList({ invoice }: { invoice: Invoice }) {
   const { t } = useTranslation();
-  if (!invoice.proofs.length) return null;
   return (
-    <div className="flex flex-col gap-1.5 text-xs font-normal">
+    <div className="flex flex-col gap-1 text-xs font-normal">
       <CompactList
-        className="gap-1.5"
+        className="gap-2 lg:gap-1"
         limit={2}
         label={t('pages.invoices.proofsLabel', { number: invoice.number })}
         items={invoice.proofs.map((proof) => (
-          <li key={proof.id} className="flex min-w-0 flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge entity="proof" code={proof.status} nowrap />
-              <span className="text-muted-foreground">{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
-            </span>
-            {/* имя файла отдельной строкой: слова подписи не рвутся посреди слова, длинное имя обрезается (СЦ-7, N9) */}
-            <span className="block max-w-full truncate text-muted-foreground" title={proof.file_name}>
-              {proof.file_name}
-            </span>
+          <li key={proof.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
+            <StatusBadge entity="proof" code={proof.status} nowrap />
+            <span>{t('pages.invoices.proofLine', { date: formatDateTime(proof.submitted_at) })}</span>
+            <span className="min-w-0 wrap-anywhere">{proof.file_name}</span>
             <ProofClaim proof={proof} />
             {proof.status === 'rejected' && proof.reject_reason ? (
-              <span className="text-muted-foreground">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
+              <span className="min-w-0 wrap-anywhere">{t('pages.invoices.proofRejected', { reason: proof.reject_reason })}</span>
             ) : null}
           </li>
         ))}
@@ -499,9 +497,9 @@ function ProofClaim({ proof }: { proof: PaymentProof }) {
     const text = proof.paid_on
       ? t('pages.invoices.proofClaimedDate', { amount, date: formatDate(proof.paid_on) })
       : t('pages.invoices.proofClaimed', { amount });
-    return <span className="text-muted-foreground">{text}</span>;
+    return <span>{text}</span>;
   }
-  if (proof.paid_on) return <span className="text-muted-foreground">{t('pages.invoices.proofPaidOn', { date: formatDate(proof.paid_on) })}</span>;
+  if (proof.paid_on) return <span>{t('pages.invoices.proofPaidOn', { date: formatDate(proof.paid_on) })}</span>;
   return null;
 }
 
@@ -601,8 +599,8 @@ function PaymentProofDialog({
             {t('pages.invoices.proofDialog.fileHint')}
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
+        <FieldPair>
+          <Field>
             <Label htmlFor={`${id}-date`}>
               {t('pages.invoices.proofDialog.paidOn')} {optional}
             </Label>
@@ -616,8 +614,8 @@ function PaymentProofDialog({
             <p id={`${id}-date-hint`} className="text-xs text-muted-foreground">
               {t('pages.invoices.proofDialog.paidOnHint')}
             </p>
-          </div>
-          <div className="flex flex-col gap-2">
+          </Field>
+          <Field>
             <Label htmlFor={`${id}-amount`}>
               {t('pages.invoices.proofDialog.amount', { currency: invoice ? currencyLabel(invoice.total.currency) : '' })} {optional}
             </Label>
@@ -633,8 +631,8 @@ function PaymentProofDialog({
             <p id={`${id}-amount-hint`} className="text-xs text-muted-foreground">
               {t('pages.invoices.proofDialog.amountHint')}
             </p>
-          </div>
-        </div>
+          </Field>
+        </FieldPair>
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-comment`}>
             {t('pages.invoices.proofDialog.comment')} {optional}

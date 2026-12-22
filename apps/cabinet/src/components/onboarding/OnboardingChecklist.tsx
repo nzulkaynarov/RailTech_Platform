@@ -206,38 +206,33 @@ export function OnboardingChecklist() {
   // Почти готово (выполнена половина и больше) — одна компактная строка, чтобы таблица под ней не уезжала за экран.
   if (completedCount * 2 >= totalCount && !expanded) {
     return (
-      <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-card/80 py-1.5 pr-1.5 pl-3 text-sm">
-        <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0">
-            <span className="font-medium text-foreground">{t('onboarding.title')}</span>
-            <span className="text-muted-foreground">
-              {' · '}
-              {allCompleted ? t('onboarding.allDoneShort') : t('onboarding.progress', { done: completedCount, total: totalCount })}
-            </span>
+      <div className="mb-4 flex items-start gap-2 rounded-lg border border-border/60 bg-card/80 py-1.5 pr-1.5 pl-3 text-sm">
+        <Sparkles className="mt-1.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 flex-col items-start py-1">
+          <span className="font-medium text-foreground">{t('onboarding.title')}</span>
+          <span className="text-muted-foreground">
+            {allCompleted ? t('onboarding.allDoneShort') : t('onboarding.progress', { done: completedCount, total: totalCount })}
           </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button type="button" variant="ghost" size="sm" aria-expanded={false} onClick={() => setExpanded(true)}>
+          <Button type="button" variant="ghost" size="sm" className="-ml-3" aria-expanded={false} onClick={() => setExpanded(true)}>
             {t('onboarding.expand')}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-            onClick={handleDismiss}
-            aria-label={t('onboarding.dismiss')}
-            title={t('onboarding.dismiss')}
-          >
-            <X className="size-4" aria-hidden="true" />
-          </Button>
         </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="shrink-0 text-muted-foreground hover:text-foreground"
+          onClick={handleDismiss}
+          aria-label={t('onboarding.dismiss')}
+          title={t('onboarding.dismiss')}
+        >
+          <X className="size-4" aria-hidden="true" />
+        </Button>
       </div>
     );
   }
 
   return (
-    <Card className="portal-card group relative mb-6 border-border/80 bg-card/80 backdrop-blur-xs transition-colors hover:border-border">
+    <Card className="portal-card group relative mb-6 py-0 border-border/80 bg-card/80 backdrop-blur-xs transition-colors hover:border-border">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2.5">
