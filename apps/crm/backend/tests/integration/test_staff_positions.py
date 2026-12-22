@@ -302,7 +302,7 @@ async def test_bind_sends_the_new_code_to_erp_for_people_with_erp_access(
         user.platform_access = ["crm", "erp"]
     queued: list[tuple[str, int]] = []
 
-    async def enqueue(action: str, user_id: int) -> None:
+    async def enqueue(action: str, user_id: int, transfer_to: int | None = None) -> None:
         queued.append((action, user_id))
 
     service = UserPositionService(sessions, FakePositions(), erp_sync=enqueue)
