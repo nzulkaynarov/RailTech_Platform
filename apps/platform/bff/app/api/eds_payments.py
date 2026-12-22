@@ -175,6 +175,7 @@ async def confirm_payment(
         "paid_at": body.date.isoformat(),
         "reference": body.reference or "",
         "confirmation_id": body.proof_id,
+        "other_payment": body.other_payment,
     }
     return await card_out(authed, await Receivables(authed).confirm(id, payload, idempotency_key))
 

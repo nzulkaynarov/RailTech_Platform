@@ -337,6 +337,7 @@ def record_payment(
     reference: str = "",
     proof_file=None,
     manual: bool = True,
+    other_payment: bool = False,
 ) -> Tuple[Optional[object], Optional[str]]:
     """Record payment against an invoice.
 
@@ -358,6 +359,7 @@ def record_payment(
         reference = pd.reference
         proof_file = pd.proof_file
         manual = pd.manual
+        other_payment = pd.other_payment
     else:
         invoice_id = payment_data_or_invoice_id
 
@@ -415,6 +417,12 @@ def record_payment(
     balance_due = (invoice.total_incl_vat or D("0")) - (invoice.amount_paid or D("0"))
     if amount_d > balance_due:
         return None, "PAYMENT_EXCEEDS_BALANCE_DUE"
+    # PAY-LINK-1: пока платёжка клиента ждёт подтверждения, деньги записывают только с ответом о ней — какую платёжку
+    # подтверждает платёж (`finance.services.receivables.confirm_payment`) или что это другой платёж. Молчаливая запись
+    # оставляла платёжку `PENDING` навсегда при уже уменьшенном остатке. Счёт заблокирован строкой выше, а платёжки
+    # создаются под той же блокировкой — между проверкой и записью новая не появится.
+    if not other_payment and invoice.confirmations.filter(status="PENDING").exists():
+        return None, "PAYMENT_PROOF_PENDING"
 
     if proof_file:
         from core.validators import validate_document_upload

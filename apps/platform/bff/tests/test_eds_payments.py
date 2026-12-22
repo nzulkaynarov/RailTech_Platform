@@ -345,8 +345,8 @@ async def test_confirm_full_payment_closes_the_invoice(
     assert sent.headers["idempotency-key"] == "attempt-0001"
     assert sent.headers["authorization"].startswith("Bearer ey")  # токен ERP из сессии сотрудника
     assert sent.read() == (
-        b'{"amount":"112000000.00","paid_at":"%s","reference":"BANK-1","confirmation_id":null}'
-        % TODAY.encode()
+        b'{"amount":"112000000.00","paid_at":"%s","reference":"BANK-1","confirmation_id":null,'
+        b'"other_payment":false}' % TODAY.encode()
     )
 
 
@@ -380,6 +380,24 @@ async def test_amount_above_the_remainder_is_a_409_in_words_and_nothing_is_writt
     assert body["details"]["reason"] == "exceeds_balance"
     assert body["details"]["fields"] == ["amount"]
     assert fake.invoices[142]["payments"] == []
+
+
+async def test_pending_proof_refuses_a_silent_payment_and_takes_another_one_said_aloud(
+    web: Web, fake: PaymentsFake, check: ContractChecker
+) -> None:
+    await web.login(["ACCOUNTANT"])
+    silent = {"amount": "1000000.00", "date": TODAY}
+
+    refused = await confirm(web, 145, silent, key="attempt-0001")
+    check(refused, "/eds/payments/{id}/confirm", "post")
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "proof_pending"
+    assert fake.invoices[145]["payments"] == []
+
+    said = await confirm(web, 145, {**silent, "other_payment": True}, key="attempt-0002")
+    check(said, "/eds/payments/{id}/confirm", "post")
+    assert said.status_code == 200
+    assert [p["status"] for p in said.json()["proofs"]] == ["PENDING"]
 
 
 async def test_repeat_with_the_same_key_is_idempotent(web: Web, fake: PaymentsFake) -> None:

@@ -900,12 +900,14 @@ class InvoiceViewSet(
         tags=["CRM"],
         description=(
             "Идемпотентность по `reference`: повтор с тем же референсом, суммой и датой возвращает существующий "
-            "платёж (200); тот же референс с другой суммой или датой — 409 `PAYMENT_REFERENCE_CONFLICT`."
+            "платёж (200); тот же референс с другой суммой или датой — 409 `PAYMENT_REFERENCE_CONFLICT`. Пока платёжка "
+            "клиента ждёт подтверждения, платёж записывается только с `other_payment` (иначе 409 `PAYMENT_PROOF_PENDING`; "
+            "саму платёжку подтверждает `finance/receivables/{id}/confirm-payment/`)."
         ),
         responses={
             200: OpenApiResponse(description="Повтор: существующий платёж с тем же референсом, суммой и датой"),
             201: PaymentSerializer,
-            409: OpenApiResponse(description="PAYMENT_REFERENCE_CONFLICT"),
+            409: OpenApiResponse(description="PAYMENT_REFERENCE_CONFLICT / PAYMENT_PROOF_PENDING"),
         },
         request=inline_serializer(
             "RecordPayment",
@@ -914,6 +916,7 @@ class InvoiceViewSet(
                 "paid_at": drf_serializers.DateField(),
                 "method": drf_serializers.CharField(required=False, default="BANK_TRANSFER"),
                 "reference": drf_serializers.CharField(required=False, default=""),
+                "other_payment": drf_serializers.BooleanField(required=False, default=False),
             },
         ),
     )
@@ -927,11 +930,12 @@ class InvoiceViewSet(
             method=request.data.get("method", "BANK_TRANSFER"),
             reference=request.data.get("reference", ""),
             proof_file=request.FILES.get("proof_file"),
+            other_payment=drf_serializers.BooleanField().run_validation(request.data.get("other_payment", False)),
         )
         if err:
             if err in ("MEMBER_REQUIRED_FOR_ACTION", "ROLE_NOT_PERMITTED"):
                 return Response({"detail": err}, status=403)
-            if err == "PAYMENT_REFERENCE_CONFLICT":
+            if err in ("PAYMENT_REFERENCE_CONFLICT", "PAYMENT_PROOF_PENDING"):
                 return Response({"detail": err}, status=409)
             return Response({"detail": err}, status=(404 if err == "NOT_FOUND" else 400))
         # Повтор с тем же референсом, суммой и датой — тот же платёж, 200 (не новая запись).

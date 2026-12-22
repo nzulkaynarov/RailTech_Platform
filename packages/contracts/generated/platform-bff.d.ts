@@ -2965,7 +2965,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Подтвердить оплату (полную или частичную) по выписке
-     * @description ERP `POST /finance/receivables/{id}/confirm-payment/` (право `finance.payment`). `amount` и `date` — по выписке банка; сумма меньше остатка — счёт «Частично оплачен» и виден остаток, равная остатку — «Оплачен» (событие шины `invoice.paid`, стадия проекта «Оплата выполнена» выводится из оплаченных счетов проекта); больше остатка — 409 `CONFLICT` (`details.reason = exceeds_balance`), ничего не записывается. `proof_id` — подтверждаемая платёжка клиента. Повтор идемпотентен: `Idempotency-Key` (ERP отдаёт прежний ответ), тот же `proof_id` или тот же номер операции `reference` возвращают прежний платёж (`replayed = true`), по уже оплаченному счёту та же сумма и дата — тоже. Сумма не больше нуля и дата в будущем — 422 в BFF. Раздел `eds.payments` — полный.
+     * @description ERP `POST /finance/receivables/{id}/confirm-payment/` (право `finance.payment`). `amount` и `date` — по выписке банка; сумма меньше остатка — счёт «Частично оплачен» и виден остаток, равная остатку — «Оплачен» (событие шины `invoice.paid`, стадия проекта «Оплата выполнена» выводится из оплаченных счетов проекта); больше остатка — 409 `CONFLICT` (`details.reason = exceeds_balance`), ничего не записывается. `proof_id` — подтверждаемая платёжка клиента. Пока у счёта есть ожидающая платёжка, нужен `proof_id` или явный `other_payment` («другой платёж»), иначе 409 `CONFLICT` (`details.reason = proof_pending`), ничего не записывается. Повтор идемпотентен: `Idempotency-Key` (ERP отдаёт прежний ответ), тот же `proof_id` или тот же номер операции `reference` возвращают прежний платёж (`replayed = true`), по уже оплаченному счёту та же сумма и дата — тоже. Сумма не больше нуля и дата в будущем — 422 в BFF. Раздел `eds.payments` — полный.
      */
     post: operations["confirmPayment"];
     delete?: never;
@@ -16239,6 +16239,11 @@ export interface components {
       reference?: string | null;
       /** @description Подтверждаемая платёжка клиента */
       proof_id?: number | null;
+      /**
+       * @description Платёж — не по ожидающей платёжке клиента. Пока платёжка ждёт подтверждения, без `proof_id` и без этого признака — 409 `CONFLICT` (`details.reason = proof_pending`).
+       * @default false
+       */
+      other_payment: boolean;
     };
     PaymentProofUpload: {
       /** Format: binary */
@@ -24734,7 +24739,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — состояние счёта не позволяет действие: `details.reason` — `exceeds_balance` (сумма больше остатка), `already_paid`, `not_issued`, `not_open`, `cancelled`, `reference_conflict` (номер операции уже записан с другой суммой или датой), `already_issued` (счёт уже выставлен), `bank_details_required` (у компании не заполнены расчётный счёт и МФО — выставить счёт нельзя); обновите карточку */
+    /** @description 409 `CONFLICT` — состояние счёта не позволяет действие: `details.reason` — `exceeds_balance` (сумма больше остатка), `already_paid`, `not_issued`, `not_open`, `cancelled`, `proof_pending` (ждёт платёжка клиента, а платёж о ней молчит), `reference_conflict` (номер операции уже записан с другой суммой или датой), `already_issued` (счёт уже выставлен), `bank_details_required` (у компании не заполнены расчётный счёт и МФО — выставить счёт нельзя); обновите карточку */
     PaymentConflict: {
       headers: {
         [name: string]: unknown;

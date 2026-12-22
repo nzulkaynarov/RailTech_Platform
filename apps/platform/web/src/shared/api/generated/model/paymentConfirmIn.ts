@@ -23,4 +23,6 @@ export interface PaymentConfirmIn {
    * @nullable
    */
   proof_id?: number | null;
+  /** Платёж — не по ожидающей платёжке клиента. Пока платёжка ждёт подтверждения, без `proof_id` и без этого признака — 409 `CONFLICT` (`details.reason = proof_pending`). */
+  other_payment?: boolean;
 }

@@ -159,6 +159,7 @@ class PaymentConfirmIn(BaseModel):
     date: Day
     reference: str | None = Field(default=None, max_length=255)
     proof_id: int | None = Field(default=None, ge=1)
+    other_payment: bool = False
 
     @field_validator("amount")
     @classmethod

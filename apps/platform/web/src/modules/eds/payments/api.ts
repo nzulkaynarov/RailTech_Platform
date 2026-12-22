@@ -49,6 +49,7 @@ export function fieldMessage(error: unknown): string | undefined {
 
 export type InvoiceReason =
   | "exceeds_balance"
+  | "proof_pending"
   | "already_paid"
   | "not_issued"
   | "not_open"
@@ -62,6 +63,7 @@ export type InvoiceReason =
 
 const INVOICE_KNOWN: ReadonlySet<string> = new Set([
   "exceeds_balance",
+  "proof_pending",
   "already_paid",
   "not_issued",
   "not_open",
@@ -81,7 +83,14 @@ export function invoiceReason(error: unknown): InvoiceReason {
 
 /** Отказ означает «карточка устарела»: введённое бесполезно, нужно обновить данные. */
 export function isStale(reason: InvoiceReason): boolean {
-  return ["already_paid", "not_open", "not_issued", "cancelled", "not_found"].includes(reason);
+  return [
+    "proof_pending",
+    "already_paid",
+    "not_open",
+    "not_issued",
+    "cancelled",
+    "not_found",
+  ].includes(reason);
 }
 
 export type MemoReason =

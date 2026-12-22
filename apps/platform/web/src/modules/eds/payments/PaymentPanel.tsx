@@ -113,10 +113,15 @@ function Body({
       />
     );
   } else if (card.can_confirm && mayAct) {
-    // Форма начинается заново, когда карточка изменилась по существу (остаток, число платёжек на подтверждении).
-    const formKey = `${card.balance.amount}:${String(card.proofs.filter((p) => p.status === "PENDING").length)}`;
+    // Форма начинается заново, когда изменился остаток. Новая платёжка клиента появляется в той же форме: введённое и
+    // отказ «по счёту есть платёжка» не теряются.
     action = (
-      <ConfirmForm key={formKey} card={card} variant={variant} {...(onDone ? { onDone } : {})} />
+      <ConfirmForm
+        key={card.balance.amount}
+        card={card}
+        variant={variant}
+        {...(onDone ? { onDone } : {})}
+      />
     );
   } else {
     action = (

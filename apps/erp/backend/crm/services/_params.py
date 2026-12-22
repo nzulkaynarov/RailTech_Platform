@@ -17,3 +17,4 @@ class PaymentData:
     reference: str = ""
     proof_file: Optional[object] = None
     manual: bool = True
+    other_payment: bool = False

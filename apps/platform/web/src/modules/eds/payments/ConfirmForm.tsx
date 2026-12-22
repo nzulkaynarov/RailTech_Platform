@@ -31,7 +31,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   const { t } = useTranslation("payments");
   const confirmAction = useConfirmAction();
   const { message } = App.useApp();
-  const { money, currency: currencyText } = useFormat();
+  const { date: day, money, currency: currencyText } = useFormat();
   const refresh = useRefreshPayments();
   const ids = useId();
   const id = (name: string) => `${ids}-${name}`;
@@ -42,17 +42,39 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   const [amount, setAmount] = useState(amountForField(card.balance.amount));
   const [date, setDate] = useState(today);
   const [reference, setReference] = useState("");
-  const [proofId, setProofId] = useState<number | null>(pending[0]?.id ?? null);
+  const [picked, setPicked] = useState<number | "other" | null>(null);
   const [partialMode, setPartialMode] = useState(false);
   const [failure, setFailure] = useState<{ reason: InvoiceReason } | null>(null);
   const key = useRef<{ signature: string; value: string } | null>(null);
 
   const normalized = normalizeAmount(amount);
+  // Пока платёжка ждёт, платёж обязан ответить о ней. Подставляется сама только однозначная: единственная или одна с
+  // этой суммой; «Другой платёж» — всегда выбор человека.
+  const sameAmount = pending.filter(
+    (p) =>
+      p.claimed_amount && normalized !== null && toCents(p.claimed_amount) === toCents(normalized),
+  );
+  const only = pending.length === 1 ? pending : sameAmount;
+  const choice =
+    picked === "other" || pending.some((p) => p.id === picked)
+      ? picked
+      : only.length === 1
+        ? (only[0]?.id ?? null)
+        : null;
+  const proofId = typeof choice === "number" ? choice : null;
+  const unanswered = pending.length > 0 && choice === null;
   const dateValid = date !== "" && date <= today;
   const partial = normalized !== null && toCents(normalized) < toCents(card.balance.amount);
   const currency = card.balance.currency;
   const fmt = (value: string) => money(value, { currency });
-  const invalid = normalized === null ? "invalidAmount" : !dateValid ? "invalidDate" : null;
+  const invalid =
+    normalized === null
+      ? "invalidAmount"
+      : !dateValid
+        ? "invalidDate"
+        : unanswered
+          ? "chooseProof"
+          : null;
 
   const confirm = useMutation({
     mutationFn: (variables: { apiKey: string }) =>
@@ -63,6 +85,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
           date,
           ...(reference.trim() ? { reference: reference.trim() } : {}),
           ...(proofId !== null ? { proof_id: proofId } : {}),
+          ...(pending.length > 0 && choice === "other" ? { other_payment: true } : {}),
         },
         { headers: { "Idempotency-Key": variables.apiKey } },
       ),
@@ -89,7 +112,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
 
   const send = () => {
     if (invalid || confirm.isPending) return;
-    const signature = JSON.stringify([normalized, date, reference.trim(), proofId]);
+    const signature = JSON.stringify([normalized, date, reference.trim(), choice]);
     if (key.current?.signature !== signature) key.current = { signature, value: newKey() };
     const apiKey = key.current.value;
     confirmAction({
@@ -131,22 +154,31 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
               <input
                 type="radio"
                 name={id("proof")}
-                checked={proofId === proof.id}
+                checked={choice === proof.id}
                 onChange={() => {
-                  setProofId(proof.id);
+                  setPicked(proof.id);
                   forget();
                 }}
               />
-              <span>{proof.original_name}</span>
+              <span>
+                {proof.original_name}
+                {/* Из нескольких выбирают по сумме и дню, а не по имени файла */}
+                {pending.length > 1 ? (
+                  <span className="pf-hint">
+                    {" · "}
+                    {proof.claimed_amount ? fmt(proof.claimed_amount) : day(proof.received_at)}
+                  </span>
+                ) : null}
+              </span>
             </label>
           ))}
           <label>
             <input
               type="radio"
               name={id("proof")}
-              checked={proofId === null}
+              checked={choice === "other"}
               onChange={() => {
-                setProofId(null);
+                setPicked("other");
                 forget();
               }}
             />

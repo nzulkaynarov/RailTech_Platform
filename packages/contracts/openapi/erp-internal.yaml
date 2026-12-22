@@ -16397,7 +16397,8 @@ paths:
     post:
       operationId: crm_invoices_record_payment_create
       description: 'Идемпотентность по `reference`: повтор с тем же референсом, суммой и датой возвращает существующий платёж
-        (200); тот же референс с другой суммой или датой — 409 `PAYMENT_REFERENCE_CONFLICT`.'
+        (200); тот же референс с другой суммой или датой — 409 `PAYMENT_REFERENCE_CONFLICT`. Пока платёжка клиента ждёт подтверждения,
+        платёж записывается только с `other_payment` (иначе 409 `PAYMENT_PROOF_PENDING`; саму платёжку подтверждает `finance/receivables/{id}/confirm-payment/`).'
       summary: Record a payment against this invoice
       parameters:
       - in: path
@@ -16432,7 +16433,7 @@ paths:
                 $ref: '#/components/schemas/Payment'
           description: ''
         '409':
-          description: PAYMENT_REFERENCE_CONFLICT
+          description: PAYMENT_REFERENCE_CONFLICT / PAYMENT_PROOF_PENDING
           content:
             application/json:
               schema:
@@ -20270,7 +20271,7 @@ paths:
         '400':
           description: NOT_FOUND / CONFIRMATION_NOT_FOUND (404); ROLE_NOT_PERMITTED / MEMBER_REQUIRED_FOR_ACTION (403); PAYMENT_EXCEEDS_BALANCE_DUE
             / INVOICE_NOT_ISSUED / INVOICE_NOT_OPEN / INVOICE_CANCELLED / INVOICE_ALREADY_PAID / PAYMENT_REFERENCE_CONFLICT
-            (409); PAYMENT_DATE_IN_FUTURE / PAYMENT_AMOUNT_MUST_BE_POSITIVE (400)
+            / PAYMENT_PROOF_PENDING (409); PAYMENT_DATE_IN_FUTURE / PAYMENT_AMOUNT_MUST_BE_POSITIVE (400)
           content:
             application/json:
               schema:
@@ -20288,7 +20289,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
-          description: PAYMENT_EXCEEDS_BALANCE_DUE / INVOICE_ALREADY_PAID / ...
+          description: PAYMENT_EXCEEDS_BALANCE_DUE / INVOICE_ALREADY_PAID / PAYMENT_PROOF_PENDING / ...
           content:
             application/json:
               schema:
@@ -30983,6 +30984,11 @@ components:
           type: integer
           nullable: true
           description: Платёжка клиента, которую подтверждает платёж.
+        other_payment:
+          type: boolean
+          default: false
+          description: Платёж — не по ожидающей платёжке клиента. Без него и без `confirmation_id`, пока платёжка ждёт подтверждения,
+            — 409 `PAYMENT_PROOF_PENDING`.
       required:
       - amount
       - paid_at
@@ -48495,6 +48501,9 @@ components:
           type: string
           minLength: 1
           default: ''
+        other_payment:
+          type: boolean
+          default: false
       required:
       - amount
       - paid_at

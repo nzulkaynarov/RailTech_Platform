@@ -233,12 +233,14 @@ def confirm_payment(
     paid_at: date,
     reference: str = "",
     confirmation_id: Optional[int] = None,
+    other_payment: bool = False,
 ) -> Tuple[Optional[Confirmed], Optional[str]]:
     """«Подтвердить оплату» (SPEC-v3 §3.1 шаг 8): сумма и дата — по выписке банка, платёжка клиента — по желанию.
 
     Полная оплата закрывает счёт (`PAID`, событие шины `invoice.paid`, стадия проекта «Оплата выполнена» выводится из
     оплаченных счетов — `integration.services.stages`), неполная — `PARTIAL` с видимым остатком. Сумма больше остатка —
-    `PAYMENT_EXCEEDS_BALANCE_DUE`, ничего не записывается. Повтор идемпотентен: тот же `confirmation_id` с той же суммой и датой
+    `PAYMENT_EXCEEDS_BALANCE_DUE`, ничего не записывается. Есть платёжка `PENDING` — нужен `confirmation_id` или явное
+    `other_payment` («другой платёж»), иначе `PAYMENT_PROOF_PENDING`. Повтор идемпотентен: тот же `confirmation_id` с той же суммой и датой
     (платёжка уже подтверждена; другая сумма или дата — 409 `PAYMENT_REFERENCE_CONFLICT`), тот же `reference`, а по уже оплаченному счёту — та же сумма и дата возвращают прежний платёж.
     """
     from crm.services.billing import record_payment
@@ -273,11 +275,22 @@ def confirm_payment(
         if paid_at > today():
             return None, "PAYMENT_DATE_IN_FUTURE"
         ref = reference.strip() or (f"conf-{confirmation.pk}" if confirmation is not None else "")
-        payment, err = record_payment(invoice.pk, actor, amount=amount, paid_at=paid_at, reference=ref)
+        payment, err = record_payment(
+            invoice.pk,
+            actor,
+            amount=amount,
+            paid_at=paid_at,
+            reference=ref,
+            other_payment=other_payment or confirmation is not None,
+        )
         if err:
             return None, err
         assert payment is not None
         replayed = bool(getattr(payment, "idempotent_replay", False))
+        # Тот же номер операции вернул платёж, который уже подтвердил другую платёжку: один платёж — одна платёжка.
+        if replayed and confirmation is not None:
+            if PaymentConfirmation.objects.filter(payment=payment).exclude(pk=confirmation.pk).exists():
+                return None, "PAYMENT_REFERENCE_CONFLICT"
         if confirmation is not None:
             confirmation.status = PaymentConfirmation.Status.CONFIRMED
             confirmation.payment = payment

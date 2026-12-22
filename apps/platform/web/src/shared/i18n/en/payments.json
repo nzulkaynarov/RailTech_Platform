@@ -196,7 +196,7 @@
     "name": "Payment confirmation",
     "proof": {
       "label": "Customer payment order",
-      "none": "No payment order (by bank statement)"
+      "none": "Another payment"
     },
     "amount": {
       "label": "Amount per bank statement",
@@ -231,9 +231,11 @@
     },
     "invalidAmount": "Enter an amount above zero, for example 1500000.00.",
     "invalidDate": "Enter a received date not later than today.",
+    "chooseProof": "Choose the payment order or “Another payment”.",
     "failed": "Not saved: {{reason}}",
     "reasons": {
       "exceeds_balance": "the amount is above the invoice balance ({{balance}}), nothing was recorded",
+      "proof_pending": "the client has sent a payment order: choose it or “Another payment”, nothing was recorded",
       "already_paid": "the invoice is already paid in full, the card is refreshed",
       "not_issued": "the invoice is not issued yet",
       "not_open": "the invoice no longer awaits payment, the card is refreshed",

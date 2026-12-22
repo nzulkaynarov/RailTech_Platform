@@ -1399,6 +1399,7 @@ schemas:
       "paid_at": {"description": "Дата поступления по выписке; не позже сегодняшней.", "format": "date", "required": true, "type": "string"}
       "reference": {"default": "", "description": "Номер операции банка.", "max_length": 255, "required": false, "type": "string"}
       "confirmation_id": {"description": "Платёжка клиента, которую подтверждает платёж.", "nullable": true, "required": false, "type": "integer"}
+      "other_payment": {"default": false, "description": "Платёж — не по ожидающей платёжке клиента. Без него и без `confirmation_id`, пока платёжка ждёт подтверждения, — 409 `PAYMENT_PROOF_PENDING`.", "required": false, "type": "boolean"}
   "Contact":
     used_by: {"request": [], "response": ["accounts_contacts_create", "accounts_contacts_list", "accounts_contacts_partial_update", "accounts_contacts_retrieve"]}
     meta: {"type": "object"}
@@ -6736,6 +6737,7 @@ schemas:
       "paid_at": {"format": "date", "required": true, "type": "string"}
       "method": {"default": "BANK_TRANSFER", "min_length": 1, "required": false, "type": "string"}
       "reference": {"default": "", "min_length": 1, "required": false, "type": "string"}
+      "other_payment": {"default": false, "required": false, "type": "boolean"}
   "ReferenceQuote":
     used_by: {"request": [], "response": ["finance_deals_margin_deviation_retrieve", "finance_deals_purchase_actuals_create", "finance_deals_purchase_actuals_destroy"]}
     meta: {"type": "object"}

@@ -378,6 +378,17 @@ export const edsPaymentsHandlers = [
       });
     }
     const balance = dec(card.balance.amount);
+    if (
+      !proof &&
+      !body.other_payment &&
+      cents <= balance &&
+      card.proofs.some((p) => p.status === "PENDING")
+    ) {
+      return failure(409, "CONFLICT", "По счёту есть платёжка клиента на проверке.", "erp", {
+        backend_status: 409,
+        reason: "proof_pending",
+      });
+    }
     if (cents > balance) {
       return failure(409, "CONFLICT", "Сумма больше остатка по счёту.", "erp", {
         backend_status: 409,
