@@ -1,10 +1,9 @@
-import { App, Button, Card, Flex, Form, Input, InputNumber, Radio, Select, Space } from "antd";
+import { App, Button, Card, Flex, Form, Input, InputNumber, Radio, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { ApiError } from "../../../shared/api/errors";
-import type { SupplierOrderStatus } from "../../../shared/api/generated/model";
 import {
   useCreateSupplierOrder,
   useCreateSupplierOrderFromRequest,
@@ -22,7 +21,6 @@ import { StepSections } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
 import { clean, orderPath, useErrorText, useRefreshStock } from "./api";
 import { MIN_QUANTITY, orderRequirements } from "./orderModel";
-import { OrderStatusTag } from "./OrdersTab";
 import { PageFrame } from "../../../shared/ui/PageFrame";
 
 interface LineValues {
@@ -90,7 +88,6 @@ type SectionKey = "supplier" | "lines";
 
 interface CoveringOrder {
   number: string;
-  status: SupplierOrderStatus;
 }
 
 /** `details.orders` отказа `no_shortage`; у остальных отказов их нет */
@@ -239,17 +236,17 @@ export function OrderCreatePage() {
           >
             {refusal ? (
               <div className="pf-stock-refusal">
-                <Flex vertical gap="small" align="start">
-                  <ErrorNote message={refusal} />
-                  {covering.map((order) => (
-                    <Space key={order.number} wrap>
-                      <LinkButton size="small" to={orderPath(order.number)}>
-                        {t("create.openOrder", { number: order.number })}
-                      </LinkButton>
-                      <OrderStatusTag status={order.status} />
-                    </Space>
-                  ))}
-                </Flex>
+                <ErrorNote message={refusal}>
+                  {covering.length > 0 ? (
+                    <Flex vertical gap="small" align="start">
+                      {covering.map(({ number }) => (
+                        <LinkButton key={number} size="small" to={orderPath(number)}>
+                          {t("create.openOrder", { number })}
+                        </LinkButton>
+                      ))}
+                    </Flex>
+                  ) : null}
+                </ErrorNote>
               </div>
             ) : null}
             <StepSections

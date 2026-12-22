@@ -14,9 +14,9 @@ async function createFromRequest(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Создать черновик" }).click();
 }
 
-for (const width of [1440, 390]) {
+for (const width of [1512, 1280, 390]) {
   test(`отказ «Дефицита нет» ведёт к заказу, ${String(width)} px`, async ({ page, isMobile }) => {
-    test.skip(isMobile, "обе ширины задаёт сам сценарий");
+    test.skip(isMobile, "ширины задаёт сам сценарий");
     await page.setViewportSize({ width, height: 900 });
     await loginAndWait(page, "supply@demo.example");
     await createFromRequest(page);
@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
     await expect(link).toBeVisible();
     const dir = process.env["E2E_SCREENSHOT_DIR"];
     if (dir) {
-      await page.waitForTimeout(500);
+      await expect(page.getByText(`Создан черновик ${number}`)).toHaveCount(0);
       await page.screenshot({ path: `${dir}/no-shortage-${String(width)}.png`, fullPage: true });
     }
     await expectNoViolations(page, `отказ с заказом, ${String(width)} px`);
