@@ -236,11 +236,15 @@ SUPPLY_PERMISSIONS = (
                 "data.export",
             ),
         ),
-        ("ADMIN", "admin", GRANTING_PERMISSIONS),
+        (
+            "ADMIN",
+            "backoffice",
+            None,
+        ),  # владелец: роль и права по наборам + флаг суперпользователя (RESP-3)
     ],
 )
 async def test_provision_by_platform_role_sends_computed_permissions_and_no_role_codes(
-    wired: dict[str, Any], platform_role: str, role: str, permissions: tuple[str, ...]
+    wired: dict[str, Any], platform_role: str, role: str, permissions: tuple[str, ...] | None
 ) -> None:
     """R-1: права ERP — вычисленный набор роли-данных, `role_codes` пусты (ручные игнорируются)."""
     wired["user"] = _user(erp_roles=["CALCULATION"])
@@ -251,6 +255,12 @@ async def test_provision_by_platform_role_sends_computed_permissions_and_no_role
     await _service(client).provision(5)
 
     (payload,) = client.provisioned
+    if permissions is None:  # владелец: суперпользователь для настроек, не «все права» (RESP-3)
+        assert payload.superuser is True
+        assert payload.permissions != tuple(GRANTING_PERMISSIONS)
+        permissions = payload.permissions
+    else:
+        assert payload.superuser is False
     assert (payload.role, payload.role_codes, payload.permissions) == (role, (), permissions)
 
 

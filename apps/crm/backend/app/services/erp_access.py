@@ -73,8 +73,10 @@ class ErpAccessService:
                 # вычисляются при каждом провижининге; системные роли ERP (`role_codes`) пусты.
                 access = erp_access_for(grants_of(held), is_owner=bool(user.is_platform_owner))
                 role_codes: tuple[str, ...] = ()
+                superuser: bool | None = access.superuser
             else:
                 access = erp_access(await repo.roles_of(session, user_id))
+                superuser = None
                 role_codes = tuple(normalize_erp_roles(user.erp_role_codes or []))
             return ProvisionPayload(
                 crm_user_id=user.id,
@@ -87,6 +89,7 @@ class ErpAccessService:
                 is_service=bool(user.is_service),
                 position=(user.position or "").strip(),
                 position_code=user.position_code or None,
+                superuser=superuser,
             )
 
     async def revoke(self, user_id: int) -> Outcome:

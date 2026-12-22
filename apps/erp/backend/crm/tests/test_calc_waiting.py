@@ -72,10 +72,11 @@ def test_second_remind_within_an_hour_is_429_and_after_an_hour_goes(world):  # n
     assert Notification.objects.filter(event_code="calc.waiting_reminded").count() == 2
 
 
-def test_only_the_request_owner_may_remind(world):  # noqa: F811
+def test_only_those_who_act_on_the_request_may_remind(world):  # noqa: F811
     _started(world)
-    assert _remind(world, "engineer").status_code == 403
-    assert _sheet(world, world["engineer"])["waiting"]["remindable"] is False
+    # RESP-3: напомнить может ведущий и держатель `deal.manage` (инженер); читатель заявки — нет
+    assert _remind(world, "accountant").status_code == 403
+    assert _sheet(world, world["accountant"])["waiting"]["remindable"] is False
 
 
 def test_request_without_a_task_waits_for_the_resolution_and_nobody_is_named(world):  # noqa: F811

@@ -264,9 +264,14 @@ async def update(
                 reason=Reason.DEAL_OWNED_BY_ERP,
                 fields=owned,
             )
-    if not may_edit(DealStage(deal.stage), is_admin=who.is_admin):
-        # Выигранная сделка — финал: сумму, валюту, владельца меняет только админ (аудит P0-3).
-        raise ConflictError("won deal is final", reason=Reason.DEAL_WON_FINAL)
+    from app.services import team as team_service
+    from app.services.lead_acting import OVERRIDE
+
+    may_override = await team_service.holds(session, who.user_id, *OVERRIDE, by_role=True)
+    if not may_edit(DealStage(deal.stage), may_override=may_override):
+        # Выигранная сделка — финал: сумму, валюту, владельца меняет держатель возможности
+        # «распоряжаться чужими обращениями» (аудит P0-3, RESP-3).
+        raise await _won_final(session, who)
     before = snapshot(deal)
     if "owner_user_id" in fields:
         await _check_owner(session, fields["owner_user_id"])
@@ -278,8 +283,8 @@ async def update(
         setattr(deal, key, value.strip() if key == "title" else value)
     if stage is not None and stage != deal.stage:
         target = DealStage(stage)
-        if not may_transition(DealStage(deal.stage), target, is_admin=who.is_admin):
-            raise ConflictError("won deal is final", reason=Reason.DEAL_WON_FINAL)
+        if not may_transition(DealStage(deal.stage), target, may_override=may_override):
+            raise await _won_final(session, who)
         _set_stage(deal, target, pick_lead_reason(reason, reasons), datetime.now(UTC))
     elif reason is not None and deal.stage == DealStage.LOST:
         picked = pick_lead_reason(reason, reasons)
@@ -287,6 +292,23 @@ async def update(
     await session.flush()
     await audit.record(
         session, who.actor, "deal.update", "deal", deal.id, before=before, after=snapshot(deal)
+    )
+
+
+async def _won_final(session: AsyncSession, who: Principal) -> ConflictError:
+    """Отказ по выигранной сделке с выходом (WAY-OUT): называет держателей «распоряжаться чужими
+    обращениями» (по роли, без служебных и без вызывающего), а не просто «нельзя»."""
+    from app.schemas.leads import PersonRefOut
+    from app.services import team as team_service
+    from app.services.lead_acting import OVERRIDE, WHO_CAN_LIMIT
+
+    people = [
+        PersonRefOut(id=m.id, name=m.full_name).model_dump()
+        for m in await team_service.by_section(session, *OVERRIDE, skip_service=True)
+        if m.id != who.user_id
+    ]
+    return ConflictError(
+        "won deal is final", reason=Reason.DEAL_WON_FINAL, who_can=people[:WHO_CAN_LIMIT]
     )
 
 

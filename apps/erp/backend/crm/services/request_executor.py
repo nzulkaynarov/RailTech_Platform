@@ -1,6 +1,7 @@
 """Исполнитель заявки — наш человек, чьи имя, телефон и почта печатаются в документах (`deal.manager`).
 
-Передать заявку коллеге может тот, кто может её закрыть (ответственный или держатель `deal.manage`, `can_close_request`);
+Передать заявку коллеге может тот, кто может её закрыть (ведущий, держатель `deal.manage` или, пока ведущего нет, любой, кто
+отправляет КП, `can_close_request`);
 принять — активный сотрудник своей компании с правом `quote.send` (отправка КП клиенту: «Клиенты» Платформы — полный
 доступ). Поле то же, что и у заявки из CRM (`manager_for`), новой таблицы нет; журнал — `ActivityLog` сделки.
 Уже отправленные КП не меняются: у них замороженный PDF, новый исполнитель виден только следующим документам."""
@@ -57,7 +58,7 @@ def reply_to_for(deal) -> list[str]:
 
 
 def can_hand_over(deal, user) -> bool:
-    """Тот же круг, что у правки заявки («Закрыть заявку»): ответственный, держатель зоны продаж, администратор."""
+    """Тот же круг, что у правки заявки («Закрыть заявку»): общее правило `calc.may_act_on_request` (RESP-3)."""
     return calc.can_close_request(deal, user)
 
 
@@ -95,7 +96,7 @@ def hand_over(deal_id: int, user, executor_id: int) -> dict:
     calc._require_staff(user)
     deal = calc._locked_deal_or_404(deal_id)
     if not can_hand_over(deal, user):
-        raise calc.CalcError("ROLE_NOT_PERMITTED", 403)
+        raise calc.request_refusal()
     if not _is_open(deal):
         raise calc.CalcError("REQUEST_NOT_EDITABLE", 409)
     target = CustomUser.objects.filter(pk=executor_id).first()

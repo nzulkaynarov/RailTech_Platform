@@ -32,9 +32,11 @@ from .members import (
 )
 from .permissions import (
     can_edit_quote_pricing,
+    holds_by_role,
     is_member_of,
     is_seller,
     member_has_permission,
+    member_holds_by_role,
     primary_seller_company_id,
     sees_all_deals,
     staff_permissions,
@@ -80,6 +82,8 @@ __all__ = [
     "create_offline_client",
     "find_client_company",
     "can_edit_quote_pricing",
+    "holds_by_role",
+    "member_holds_by_role",
     "member_has_permission",
     "set_member_roles",
     "ensure_default_company_roles",

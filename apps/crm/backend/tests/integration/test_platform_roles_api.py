@@ -548,12 +548,13 @@ async def test_provisioning_after_a_role_change_sends_the_recomputed_permissions
     )
 
 
-async def test_only_the_system_admin_is_the_erp_superuser(
+async def test_the_owner_is_the_erp_superuser_for_settings_with_the_rights_of_his_sets(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     """Q-R1c-1 п. 5 (архитектор, 2026-10-26): пользовательская роль с `admin: full` — администратор
-    CRM (базовая роль `admin`), но в ERP — `backoffice` с правами разделов; суперпользователь ERP —
-    только системная «Администратор»."""
+    CRM (базовая роль `admin`), но в ERP — `backoffice` с правами разделов. Владелец платформы
+    (RESP-3, решение 2026-12-21) — тоже `backoffice` с правами своих наборов, плюс `superuser=True`
+    для настроек; «все права» ему не уходят."""
     employee, boss = await setup_staff(client, sessions)
     custom = _create(client, boss, access={"admin": "full"})
     (system_admin,) = legacy_ids(client, boss, ["ADMIN"])
@@ -574,7 +575,11 @@ async def test_only_the_system_admin_is_the_erp_superuser(
     assert await crm_roles(sessions, employee) == ["admin"]
     custom_only, with_system = erp.payloads
     assert (custom_only.role, custom_only.permissions) == ("backoffice", ("team.manage",))
-    assert (with_system.role, with_system.permissions) == ("admin", GRANTING_PERMISSIONS)
+    assert custom_only.superuser is False
+    # набор ADMIN ставит пометку владельца: суперпользователь для настроек, права — по наборам
+    assert (with_system.role, with_system.superuser) == ("backoffice", True)
+    assert set(with_system.permissions) >= set(custom_only.permissions)
+    assert with_system.permissions != GRANTING_PERMISSIONS
 
 
 async def test_changing_a_role_recomputes_the_crm_role_of_holders(

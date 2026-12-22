@@ -41,7 +41,7 @@ from sales.services import deal_numbers
 
 from accounts.constants import Permission
 from accounts.models import CustomUser
-from accounts.services.permissions import is_seller, member_has_permission
+from accounts.services.permissions import holds_by_role, is_seller, member_has_permission
 from catalog.item_ref import item_ref, main_photos
 from catalog.match_check import mismatches
 from core.currency import BASE_CURRENCY, line_amount
@@ -53,6 +53,7 @@ from ..models import ActivityLog, CalcLine, CalcLineKind, CalcPriceBasis, CalcTa
 from ..models import CalcZone as Zone
 from ..models import Deal, Quote, QuoteItem
 from . import calc_partner_price, zone_access
+from .assignment import leader_can_act
 
 logger = logging.getLogger(__name__)
 
@@ -2614,11 +2615,39 @@ def _is_request_owner(deal: Deal, user) -> bool:
     return user.pk in (deal.manager_id, deal.assigned_to_id)
 
 
-def can_close_request(deal: Deal, user) -> bool:
-    """Закрыть заявку может её ответственный и держатель зоны продаж (`deal.manage`); администратор — всегда."""
-    if not (getattr(user, "is_superuser", False) or is_seller(user)):
+def request_is_free(deal: Deal) -> bool:
+    """Заявка свободна: нет ведущего (менеджера и взявшего), который может действовать, — служебная, отключённая или
+    неактивная запись, вышедший из компании (RESP-3, DECISIONS 2026-12-16)."""
+    leaders = [deal.manager if deal.manager_id else None, deal.assigned_to if deal.assigned_to_id else None]
+    return not any(leader_can_act(person) for person in leaders if person is not None)
+
+
+def may_act_on_request(deal: Deal, user) -> bool:
+    """Одно правило «кто действует с заявкой» (RESP-3): ведущий; держатель `deal.manage` по роли; пока ведущий не может
+    действовать — любой, кто полноценно работает с заявками (отправляет КП по роли). Администратора платформы в правиле нет:
+    суперпользователь без роли не проходит, отказ называет тех, кто может."""
+    if not user or not getattr(user, "is_authenticated", False) or not user.is_active or not is_seller(user):
         return False
-    return has_perm(user, Permission.DEAL_MANAGE.value) or _is_request_owner(deal, user)
+    if _is_request_owner(deal, user):
+        return True
+    if holds_by_role(user, Permission.DEAL_MANAGE.value):
+        return True
+    return request_is_free(deal) and holds_by_role(user, Permission.QUOTE_SEND.value)
+
+
+def request_refusal() -> CalcError:
+    """Отказ «с заявкой действует не он»: называет тех, кто может (ведущий и держатели `deal.manage`, без почты и телефона)."""
+    return CalcError(
+        "ROLE_NOT_PERMITTED",
+        403,
+        reason="role_not_permitted",
+        who_can=zone_access.who_can(Permission.DEAL_MANAGE.value),
+    )
+
+
+def can_close_request(deal: Deal, user) -> bool:
+    """Закрыть заявку (и передать её) может тот, кто действует с ней по общему правилу `may_act_on_request`."""
+    return may_act_on_request(deal, user)
 
 
 def close_state(deal: Deal, user) -> dict:
@@ -2682,7 +2711,7 @@ def set_request_contact(deal_id: int, user, contact_id: int) -> dict:
     _require_staff(user)
     deal = _locked_deal_or_404(deal_id)
     if not can_close_request(deal, user):
-        raise CalcError("ROLE_NOT_PERMITTED", 403)
+        raise request_refusal()
     if deal.stage_id and deal.stage.code == DealStageCode.CLOSED_LOST:
         # Закрытая (проигранная) заявка: адресата менять некому и незачем. Выигранная и проект — можно: договор и счёт идут.
         raise CalcError("REQUEST_CLOSED", 409)
@@ -2768,7 +2797,7 @@ def close_request(deal_id: int, user, reason_code: str, comment: str = "") -> di
     deal = _locked_deal_or_404(deal_id)
     task = latest_task(deal.id)  # заявка без задания расчёта (черновик из передачи) закрывается так же
     if not can_close_request(deal, user):
-        raise CalcError("ROLE_NOT_PERMITTED", 403)
+        raise request_refusal()
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
     if stage not in CLOSABLE_STAGES or deal.is_project:
         raise CalcError("REQUEST_NOT_CLOSABLE", 409)

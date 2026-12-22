@@ -72,13 +72,19 @@ async def by_section(
     return members
 
 
-async def holds(session: AsyncSession, user_id: int, section: str, level: Level) -> bool:
-    """Держит ли сотрудник раздел на уровне (объединение матриц ролей); владелец платформы — всё.
-    Служебная учётная запись прав не держит: набор ролей на ней ничего не открывает (RESP-1)."""
+async def holds(
+    session: AsyncSession, user_id: int, section: str, level: Level, *, by_role: bool = False
+) -> bool:
+    """Держит ли сотрудник раздел на уровне (объединение матриц ролей).
+
+    Владелец платформы по умолчанию — всё: так отвечают настройки, разделы и выдача возможностей
+    (`grantors_of`). В правилах объекта (кто действует по чужой заявке, сделке, лиду, КП) он обычный
+    человек со своими наборами — они вызывают `by_role=True` (RESP-3, решение 2026-12-21;
+    то же правило в ERP — `holds_by_role`). Служебная учётная запись прав не держит (RESP-1)."""
     user = await users_repo.get(session, user_id)
     if user is None or not user.is_active or user.is_service:
         return False
-    if user.is_platform_owner:
+    if user.is_platform_owner and not by_role:
         return True
     held = await prepo.roles_by_user(session)
     access = merge_access(RoleGrant(ref.access) for ref in role_refs(held.get(user_id, [])))

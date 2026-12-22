@@ -18,7 +18,7 @@ OP, W, L = DealStage.OPEN, DealStage.WON, DealStage.LOST
 
 
 @pytest.mark.parametrize(
-    ("current", "target", "is_admin", "allowed"),
+    ("current", "target", "may_override", "allowed"),
     [
         (OP, W, False, True),
         (OP, L, False, True),
@@ -33,9 +33,9 @@ OP, W, L = DealStage.OPEN, DealStage.WON, DealStage.LOST
     ],
 )
 def test_may_transition(
-    current: DealStage, target: DealStage, is_admin: bool, allowed: bool
+    current: DealStage, target: DealStage, may_override: bool, allowed: bool
 ) -> None:
-    assert may_transition(current, target, is_admin=is_admin) is allowed
+    assert may_transition(current, target, may_override=may_override) is allowed
 
 
 PRICE = LostReason(code="PRICE", text="Дорого")
@@ -69,11 +69,11 @@ def test_plan_lead_outcome(
 
 
 @pytest.mark.parametrize(
-    ("stage", "is_admin", "allowed"),
+    ("stage", "may_override", "allowed"),
     [(OP, False, True), (L, False, True), (W, False, False), (W, True, True), (OP, True, True)],
 )
-def test_may_edit(stage: DealStage, is_admin: bool, allowed: bool) -> None:
-    assert may_edit(stage, is_admin=is_admin) is allowed
+def test_may_edit(stage: DealStage, may_override: bool, allowed: bool) -> None:
+    assert may_edit(stage, may_override=may_override) is allowed
 
 
 @pytest.mark.parametrize(

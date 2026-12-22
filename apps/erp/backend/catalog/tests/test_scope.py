@@ -474,3 +474,18 @@ class TestEntryPoints:
         response = world["limited_client"].post("/api/v1/catalog/offers/", body, format="json")
         assert response.status_code in (400, 403, 404), response.content[:200]
         assert "PRODUCT_NOT_FOUND" in response.content.decode() or response.status_code in (403, 404)
+
+
+def test_the_role_decides_not_the_superuser_flag(world):
+    """RESP-3: суперпользователь с ролью `catalog.own_only` ограничен, как все; без роли — не ограничен (права роли нет)."""
+    limited = world["limited"]
+    limited.is_superuser = True
+    limited.save(update_fields=["is_superuser"])
+    assert is_own_only(limited) is True
+    assert "Карточка коллеги" not in names(world, limited)
+    from catalog.tests.desk_world import make_staff
+
+    outsider = make_staff(world["own"], "manager", ["catalog.read"], label="plain")
+    outsider.is_superuser = True
+    outsider.save(update_fields=["is_superuser"])
+    assert is_own_only(outsider) is False

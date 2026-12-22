@@ -325,6 +325,8 @@ class ProvisionUserRequestSerializer(serializers.Serializer):
     # ТЕСТ-2: «Показывать тестовые» из профиля CRM; поля нет — не трогаем (старый CRM)
     show_test = serializers.BooleanField(required=False)
     is_service = serializers.BooleanField(required=False)  # RESP-2: служебная запись CRM
+    # RESP-3: суперпользователь ERP для настроек при `role=backoffice`; поля нет — по `role == "admin"` (старый CRM)
+    superuser = serializers.BooleanField(required=False)
     # Должность сотрудника ведёт CRM («Сотрудники»): код из справочника (`StaffPosition`) и русское название как снимок.
     # Полей нет — прежние значения не меняются (старый CRM); `null` / пустая строка — должность снята.
     position_code = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=50)

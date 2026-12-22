@@ -2,14 +2,16 @@
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.v1.deals import deal_rows, filtered
 from app.domain.close_reasons import CloseReason
 from app.domain.errors import ConflictError
+from app.models.auth import User
 from app.models.deals import Deal
 from app.models.leads import Lead
 from app.schemas.deals import DealCreate, DealUpdate
@@ -120,12 +122,30 @@ async def test_patch_stage_lost_without_a_reason_is_code_other(
     assert deal.lost_reason == ("Другое — комментарий" if reasons else "OTHER")
 
 
-async def test_won_deal_is_final_for_manager_but_not_admin(
+def _ids(error: ConflictError) -> list[int]:
+    people: Any = error.details["who_can"]
+    return [p["id"] for p in people]
+
+
+async def test_won_deal_is_final_for_manager_but_not_for_the_override_holder(
     service: tuple[ConversationService, ReplayModel, list[str]],
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
+    from app.repositories import platform_roles as prepo
+    from app.security.audit import Actor
+    from app.services.user_views import UserPatch
+    from app.services.users import UserService
+    from tests.integration.crm_helpers import make_user
+
     who, _ = await manager(sessions)
-    admin = Principal(who.user_id, "Админ", ("admin",))
+    # RESP-3: выигранную сделку правит держатель «чужих обращений», а не роль «админ»
+    boss, _ = await make_user(sessions, "boss-deal@railtech.uz", ["viewer"])
+    async with sessions() as session:
+        ids = [r.id for r in await prepo.by_codes(session, ["DIRECTOR"])]
+    await UserService(sessions).update(Actor.system(), boss.id, UserPatch(platform_role_ids=ids))
+    admin = Principal(boss.id, "Директор", ("viewer",), platform_role_ids=tuple(ids))
+    base_admin, _ = await make_user(sessions, "base-admin-deal@railtech.uz", ["admin"])
+    nobody = Principal(base_admin.id, "Админ", ("admin",))
     async with sessions() as session, session.begin():
         deal_id = await deals.create(session, who, DealCreate(title="Ремонт"), CFG)
         await deals.update(session, who, deal_id, DealUpdate(stage="won"), CFG)
@@ -133,9 +153,27 @@ async def test_won_deal_is_final_for_manager_but_not_admin(
     async with sessions() as session:
         report = await deals.summary(session, 30, datetime.now(UTC))
     assert (report.won_count, report.won_without_amount) == (1, 1)
-    with pytest.raises(ConflictError):
+    with pytest.raises(ConflictError) as manager_refusal:
         async with sessions() as session, session.begin():
             await deals.update(session, who, deal_id, DealUpdate(stage="open"), CFG)
+    # отказ с выходом (WAY-OUT): называет держателя возможности, а не только «нельзя»
+    assert _ids(manager_refusal.value) == [boss.id]
+    with pytest.raises(
+        ConflictError
+    ) as base_refusal:  # базовая роль «админ» без возможности — не держатель
+        async with sessions() as session, session.begin():
+            await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
+    assert _ids(base_refusal.value) == [boss.id]
+    # владелец без набора директора — обычный человек: пометка прав не даёт (решение 2026-12-21)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User).where(User.id == base_admin.id).values(is_platform_owner=True)
+        )
+    with pytest.raises(ConflictError) as owner_refusal:
+        async with sessions() as session, session.begin():
+            await deals.update(session, nobody, deal_id, DealUpdate(stage="open"), CFG)
+    assert owner_refusal.value.details["reason"] == "deal_won_final"
+    assert _ids(owner_refusal.value) == [boss.id]
     async with sessions() as session, session.begin():
         await deals.update(session, admin, deal_id, DealUpdate(stage="open"), CFG)
     [deal] = await all_deals(sessions)

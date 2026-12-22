@@ -167,7 +167,7 @@ class PageStatsView(APIView):
 
         stats = CustomUser.objects.filter(is_active=True).aggregate(
             total=Count("id"),
-            admins=Count("id", filter=Q(role__code="ADMIN")),
+            admins=Count("id", filter=Q(is_superuser=True)),
         )
         stats["managers"] = 0
         stats["employees"] = stats["total"] - stats["admins"]
@@ -256,7 +256,7 @@ class PlatformDashboardView(APIView):
             total=Count("id"),
             active=Count("id", filter=Q(is_active=True)),
             new_7d=Count("id", filter=Q(date_joined__gte=week_ago)),
-            admins=Count("id", filter=Q(role__code="ADMIN")),
+            admins=Count("id", filter=Q(is_superuser=True)),
         )
 
     @staticmethod

@@ -104,7 +104,7 @@ def _compute_dashboard_payload() -> dict:
     sourcing_backlog = (
         test_companies.hide(QuoteItem.objects.all(), "quote__deal__company").filter(product__isnull=True).count()
     )
-    managers_count = CustomUser.objects.filter(role__code="ADMIN").count()
+    managers_count = CustomUser.objects.filter(is_superuser=True).count()
     productivity = round(total_quotes / managers_count, 1) if managers_count > 0 else 0
 
     # ─── Charts ───
