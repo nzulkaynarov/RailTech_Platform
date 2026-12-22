@@ -2549,6 +2549,8 @@ schemas:
       "balance_due": {"nullable": true, "ref": "ProjectMoney", "required": true}
       "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "due_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
+      "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит", "required": true, "type": "boolean"}
+      "sent_to_client_on": {"description": "Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "has_pdf": {"required": true, "type": "boolean"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто", "items": {"enum": ["cancel"], "type": "string"}, "required": false, "type": "array"}
   "ProjectCancelledDocument":
@@ -3463,6 +3465,8 @@ schemas:
       "days_overdue": {"minimum": 1, "nullable": true, "required": true, "type": "integer"}
       "has_pending_proof": {"required": true, "type": "boolean"}
       "proof_received_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит", "required": true, "type": "boolean"}
+      "sent_to_client_on": {"description": "Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)", "format": "date", "nullable": true, "required": true, "type": "string"}
       "subtotal": {"description": "Без НДС", "required": true, "type": "string"}
       "vat": {"required": true, "type": "string"}
       "notes": {"required": true, "type": "string"}
