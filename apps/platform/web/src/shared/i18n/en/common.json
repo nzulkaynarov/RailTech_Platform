@@ -89,7 +89,8 @@
     "stage_code_required": "The deal stage is not given.",
     "unknown_channel": "There is no such sending channel. Choose another.",
     "valid_until_in_past": "The quote validity has already passed: choose a future date.",
-    "waybill_too_long": "The waybill number must be no longer than 128 characters."
+    "waybill_too_long": "The waybill number must be no longer than 128 characters.",
+    "bad_key": "The row could not be read: reload the page."
   },
   "testHidden": {
     "hint": "Test companies are hidden; turn them on in your profile."
