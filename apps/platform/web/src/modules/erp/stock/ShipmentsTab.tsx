@@ -293,7 +293,7 @@ function Rows({ items }: { items: readonly StockShipment[] }) {
     {
       id: "when",
       header: t("shipments.columns.when"),
-      width: 188,
+      width: 212,
       group: true,
       priority: 2,
       fold: true,

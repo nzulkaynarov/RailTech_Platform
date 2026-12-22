@@ -80,8 +80,8 @@ export interface DataColumn<Row> {
   wrap?: boolean;
   /** Общий для группы строк (`groupBy`): показан один раз, в первой строке группы */
   group?: boolean;
-  /** Заголовок карточки на телефоне вместо первого столбца (в таблице перед названием стоит номер строки) */
-  cardLead?: boolean;
+  /** Главный столбец вместо первого, когда перед названием стоит номер строки: под ним свёрнутые, в карточке — заголовок */
+  lead?: boolean;
   /** Ячейка в одну строку: длинный текст обрезается многоточием, полный — в подсказке при наведении */
   truncate?: boolean;
   cell: (row: Row) => ReactNode;
@@ -491,6 +491,11 @@ function TableView<Row extends RowData>({
     .filter((id) => state.autoHidden.includes(id))
     .map((id) => byId.get(id))
     .filter((def): def is DataColumn<Row> => def?.fold === true);
+  // свёрнутые встают под главным столбцом: под узким «№» им негде стоять
+  const foldAt = Math.max(
+    0,
+    ordered.findIndex((column) => byId.get(column.id)?.lead),
+  );
   const labelAt = totals ? ordered.findIndex((column) => !(column.id in totals.cells)) : -1;
 
   if (asCards) {
@@ -643,7 +648,7 @@ function TableView<Row extends RowData>({
                           {...pinned(column)}
                         >
                           {continued && def.group ? null : def.cell(original)}
-                          {cellIndex === 0 && folded.length > 0 ? (
+                          {cellIndex === foldAt && folded.length > 0 ? (
                             // одна сетка на все пары: подписи в одном столбце, значения — от одного левого края
                             <div className="pf-dt-fold">
                               {folded.map((extra) =>

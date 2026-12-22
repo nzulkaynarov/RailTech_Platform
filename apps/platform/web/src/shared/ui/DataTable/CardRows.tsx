@@ -54,7 +54,7 @@ export function CardRows<Row>({
   const shared = columns.filter((column) => column.group);
   const own = columns
     .filter((column) => !column.group)
-    .sort((a, b) => Number(b.cardLead ?? false) - Number(a.cardLead ?? false));
+    .sort((a, b) => Number(b.lead ?? false) - Number(a.lead ?? false));
   return (
     <ul className="pf-dt-cards" aria-label={caption}>
       {groups.map((group) => (

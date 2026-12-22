@@ -395,9 +395,34 @@ describe("DataTable: итоги, уступающие колонки, групп
     width.mockRestore();
   });
 
-  it("puts the card lead first on a phone", () => {
-    renderExtended({ cardLead: true }, true);
+  it("puts the lead column first on a phone", () => {
+    renderExtended({ lead: true }, true);
     const fields = screen.getByRole("list", { name: "Документы" }).querySelectorAll("li dl");
     expect(fields[1]?.querySelector("dd")).toHaveTextContent("Закупка мебели");
+  });
+
+  it("folds columns under the lead column when a number stands before it", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    setViewportWidth(1512);
+    render(
+      <DataTable
+        tableId="test.lead"
+        caption="Документы"
+        scrollLabel="Таблица документов"
+        columns={COLUMNS.map((c) =>
+          c.id === "subject"
+            ? { ...c, lead: true }
+            : c.id === "amount"
+              ? { ...c, priority: 1, fold: true }
+              : c,
+        )}
+        rows={ROWS}
+        rowKey={(row) => row.id}
+      />,
+    );
+    expect(screen.getByText("Командировка").closest("td")).toHaveTextContent("Сумма750 000");
+    width.mockRestore();
   });
 });
