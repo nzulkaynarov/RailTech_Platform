@@ -99,6 +99,7 @@ from portal.services.messages import unread_count
 from portal.services.requests import create_client_request
 from portal.services.team import deactivate_member, update_member_rights
 from portal.services.telegram_auth import authenticate_telegram_user
+from portal.services.who_can import who_can_act
 from portal.throttles import (
     PortalAcceptRateThrottle,
     PortalLoginRateThrottle,
@@ -194,6 +195,8 @@ def _me_data(
         "unread": unread_count(session.company_id, session.contact_id) if "messages" in modules else 0,
         # ДВ-5: есть действующая оферта или политика без акцепта контакта — кабинет закрыт до принятия
         "legal_pending": legal.needs_acceptance(session.contact_id) if legal_pending is None else legal_pending,
+        # WAY-2: коллеги, у которых есть право действовать (без права — чтобы кнопка называла, к кому обратиться)
+        "who_can": who_can_act(session.company, exclude_contact_id=session.contact_id),
     }
 
 

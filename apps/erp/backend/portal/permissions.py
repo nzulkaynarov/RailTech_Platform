@@ -2,6 +2,8 @@
 
 from rest_framework import exceptions, permissions
 
+from portal.services.who_can import who_can_act
+
 #: Код отказа кабинета без акцепта действующей редакции оферты и политики (ДВ-5); есть в `ErrorCode` контракта.
 LEGAL_ACCEPTANCE_REQUIRED = "LEGAL_ACCEPTANCE_REQUIRED"
 
@@ -48,6 +50,14 @@ class HasPortalModule(permissions.BasePermission):
         return True
 
 
+class ActionForbidden(exceptions.PermissionDenied):
+    """Отказ `FORBIDDEN` действию без права «действовать»: обработчик ошибок портала добавляет в ответ `who_can` (WAY-2)."""
+
+    def __init__(self, who_can: dict):
+        super().__init__("FORBIDDEN")
+        self.who_can = who_can
+
+
 class CanAct(permissions.BasePermission):
     """Требует права «действовать» (can_act=True) у контакта клиента.
 
@@ -65,5 +75,8 @@ class CanAct(permissions.BasePermission):
             return True
         contact = getattr(request, "portal_contact", None)
         if not contact or not contact.can_act:
+            company = getattr(request, "portal_company", None)
+            if contact and company:
+                raise ActionForbidden(who_can_act(company, exclude_contact_id=contact.pk))
             raise exceptions.PermissionDenied(self.message)
         return True

@@ -235,6 +235,15 @@ class CompanyUpdateSerializer(serializers.Serializer):
     language = serializers.ChoiceField(choices=["ru", "uz", "en"], required=False)
 
 
+class WhoCanPersonSerializer(serializers.Serializer):
+    name = serializers.CharField()
+
+
+class WhoCanSerializer(serializers.Serializer):
+    holders = WhoCanPersonSerializer(many=True)  # коллеги с правом действовать
+    grantors = WhoCanPersonSerializer(many=True)  # администраторы, которые выдадут право (если держателей нет)
+
+
 class MeSerializer(serializers.Serializer):
     contact = TeamMemberSerializer()
     company = CompanySerializer()
@@ -246,6 +255,7 @@ class MeSerializer(serializers.Serializer):
     modules = serializers.ListField(child=serializers.CharField())
     unread = serializers.IntegerField(min_value=0)  # непрочитанные ответы менеджера в чате кабинета (CHAT-1)
     legal_pending = serializers.BooleanField(default=False)  # ДВ-5: нужно принять действующую оферту или политику
+    who_can = WhoCanSerializer()  # WAY-2: коллеги с правом действовать (имена)
 
 
 class TelegramAuthSerializer(serializers.Serializer):
