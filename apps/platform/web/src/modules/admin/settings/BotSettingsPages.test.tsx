@@ -89,6 +89,9 @@ describe("Настройки · Telegram и разделы бота по гру�
     // Разделы других групп сюда не попали; переключатель ИИ — на странице «ИИ»
     expect(screen.queryByRole("region", { name: "Валюта сделок" })).toBeNull();
     expect(screen.queryByText(/ИИ-помощь менеджеру при ответе/)).toBeNull();
+    // Подпись письма правится только в «Шаблоны → Подпись»: сырой формы раздела здесь нет
+    expect(screen.queryByRole("region", { name: /mail_signature|Подпись/ })).toBeNull();
+    expect(screen.queryByText(/mail_signature|company_rows/)).toBeNull();
   });
 
   // По тесту на страницу: восемь открытий подряд в одном тесте под полной нагрузкой не укладывались в 20 с.
