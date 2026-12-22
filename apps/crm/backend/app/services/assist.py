@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
 import structlog
+from rt_ai.passport import PromptRef, RecordRef
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents import prompts
@@ -26,6 +27,7 @@ from app.domain.errors import (
     ValidationFailedError,
 )
 from app.domain.lead_acting import Action
+from app.integrations.ai_scope import ai_scope, employee
 from app.integrations.llm_usage import lead_scope
 from app.repositories import leads as repo
 from app.schemas.settings import AppSettings
@@ -97,7 +99,10 @@ class AssistService:
         lead = _check_access(await self._store.load(who, lead_id, cfg.bot.history_messages))
         if await self._over_limit():
             raise ConflictError("model spend limit reached", reason=Reason.ASSIST_BUDGET)
-        with lead_scope(lead_id):
+        with (
+            lead_scope(lead_id),
+            ai_scope(author=employee(who.user_id), record=RecordRef("lead", str(lead_id))),
+        ):
             if mode == "draft":
                 result = await self._draft(cfg, lead)
             else:
@@ -159,8 +164,10 @@ class AssistService:
             {"role": "system", "content": system},
             {"role": "user", "content": user},
         ]
+        name = f"assist_{mode}"
         try:
-            result = await self._models[mode].complete(messages, name=f"assist_{mode}")
+            with ai_scope(prompt=PromptRef(name, prompts.version(name))):
+                result = await self._models[mode].complete(messages, name=name)
         except LlmUnavailableError as exc:
             raise UpstreamUnavailableError(
                 "model unavailable", reason=Reason.ASSIST_UNAVAILABLE

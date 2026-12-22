@@ -13,10 +13,8 @@
       "value": 4
     },
     "ai-clients": {
-      "value": 1,
-      "items": {
-        "apps/crm/backend/app/integrations/litellm.py": 1
-      }
+      "value": 0,
+      "items": {}
     },
     "allowlist-contracts": {
       "value": 83
@@ -414,9 +412,8 @@
       }
     },
     "pii-masks": {
-      "value": 2,
+      "value": 1,
       "items": {
-        "apps/crm/backend/app/security/pii.py": 3,
         "infra/ai/litellm/rt_ai/masking.py": 3
       }
     },

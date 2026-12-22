@@ -11,6 +11,7 @@ from typing import Any
 
 import structlog
 from pydantic import BaseModel, ValidationError
+from rt_ai.masking import DEFAULT_POLICY
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -22,7 +23,6 @@ from app.models.leads import Setting
 from app.schemas.settings import SETTINGS_MODELS, AppSettings
 from app.security import audit
 from app.security.audit import Actor
-from app.security.pii import DEFAULT_POLICY
 from app.services import company_letterhead
 
 logger = structlog.get_logger(__name__)

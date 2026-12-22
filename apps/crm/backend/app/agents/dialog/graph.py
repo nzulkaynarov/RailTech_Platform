@@ -10,6 +10,7 @@ from typing import Any
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Checkpointer
+from rt_ai.passport import PromptRef
 
 from app.agents import prompts
 from app.agents.dialog.nodes import DialogNodes, prompt_for
@@ -20,6 +21,7 @@ from app.agents.mcp_client import ToolCaller
 from app.domain.dialog_policy import Action
 from app.domain.pricing import price_quoted
 from app.integrations import langfuse as lf
+from app.integrations.ai_scope import ai_scope
 from app.schemas.settings import AppSettings
 from app.security.erp_agent_context import ErpScope
 
@@ -112,7 +114,11 @@ class DialogAgent:
             "erp_used": False,
         }
         config = {"configurable": {"thread_id": _thread_id(lead_id)}}
-        with lf.trace("dialog.turn", lead_id=lead_id, mode=mode, stage=stage, input=text):
+        prompt = prompt_for(mode)
+        with (
+            ai_scope(prompt=PromptRef(prompt, prompts.version(prompt))),
+            lf.trace("dialog.turn", lead_id=lead_id, mode=mode, stage=stage, input=text),
+        ):
             state = await graph.ainvoke(initial, config=config)
             trace_id = lf.current_trace_id()
         return _result(state, trace_id)

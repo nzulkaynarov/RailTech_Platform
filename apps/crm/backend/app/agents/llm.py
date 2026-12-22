@@ -1,7 +1,7 @@
 """Вызов чат-моделей через LiteLLM по алиасам (SPEC §7.1, ADR-0004).
 
-Таймаут 20 с, один ретрай (клиент OpenAI), затем `fallback-model`. Все вызовы
-трассируются в Langfuse как generation (если Langfuse настроен).
+Таймаут 20 с и один ретрай на попытку (общий клиент шлюза `rt-ai`), затем `fallback-model`.
+Каждый вызов несёт паспорт (`integrations/ai_scope.py`); generation в журнал пишет шлюз.
 """
 
 import json
@@ -11,22 +11,14 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import structlog
-from openai import APIError, AsyncOpenAI
+from rt_ai.chat import ChatReply
 
-from app.integrations.litellm import Alias
-from app.integrations.llm_usage import (
-    COST_HEADER,
-    Purpose,
-    UsageEvent,
-    UsageSink,
-    gateway_body,
-    parse_cost,
-)
+from app.integrations.litellm import Alias, GatewayError, LlmGateway
+from app.integrations.llm_usage import Purpose, UsageEvent, UsageSink
 
 logger = structlog.get_logger(__name__)
 
 FALLBACK: Alias = "fallback-model"
-# Стоимость вызова, которую LiteLLM Proxy возвращает заголовком ответа.
 
 
 class LlmUnavailableError(Exception):
@@ -76,7 +68,7 @@ PURPOSE_BY_ALIAS: dict[str, Purpose] = {
 class ChatModel:
     def __init__(
         self,
-        client: AsyncOpenAI,
+        client: LlmGateway,
         alias: Alias,
         max_tokens: int = 1024,
         *,
@@ -104,15 +96,15 @@ class ChatModel:
         for alias in (self._alias, FALLBACK):
             try:
                 return await self._call(alias, messages, tools, response_format, name)
-            except APIError as exc:
+            except GatewayError as exc:
                 # Код и текст ответа провайдера («credit balance is too low», квота) — без них
                 # сбой ключей не отличить от сбоя кода; текст короткий, PII маскирует логгер.
                 logger.warning(
                     "llm_call_failed",
                     alias=alias,
                     error=type(exc).__name__,
-                    status=getattr(exc, "status_code", None),
-                    detail=_provider_message(str(exc.message)),
+                    status=exc.status_code,
+                    detail=_provider_message(exc.message),
                 )
         raise LlmUnavailableError(self._alias)
 
@@ -124,29 +116,19 @@ class ChatModel:
         response_format: dict[str, Any] | None,
         name: str,
     ) -> ChatResult:
-        kwargs: dict[str, Any] = {
-            "model": alias,
-            "messages": list(messages),
-            "max_tokens": self._max_tokens,
-        }
-        if tools:
-            kwargs["tools"] = list(tools)
-        if response_format:
-            kwargs["response_format"] = response_format
         started = time.monotonic()
-        # Запись вызова модели в журнал ИИ — у шлюза (ADR-0035, ИИ-1): дубль здесь не пишем,
+        # Запись вызова модели в журнал ИИ — у шлюза (ADR-0035): дубль здесь не пишем,
         # а шлюз не отключает вызов целиком (`no-log` убрал бы и учёт расхода).
-        # Трасса хода (`lf.trace`) остаётся до ИИ-3.
-        raw = await self._client.chat.completions.with_raw_response.create(
-            **kwargs, extra_body=gateway_body(self._purpose, alias)
-        )
-        result = _to_result(
-            raw.parse(),
+        reply = await self._client.chat(
             alias,
-            started,
-            used_fallback=alias == FALLBACK,
-            cost_usd=parse_cost(raw.headers.get(COST_HEADER)),
+            messages,
+            purpose=self._purpose,
+            max_tokens=self._max_tokens,
+            step=name,
+            tools=tools,
+            response_format=response_format,
         )
+        result = _to_result(reply, alias, started, used_fallback=alias == FALLBACK)
         if self._usage is not None:
             await self._usage.record(
                 UsageEvent(
@@ -162,25 +144,22 @@ class ChatModel:
 
 
 def _to_result(
-    response: Any, alias: Alias, started: float, *, used_fallback: bool, cost_usd: float | None
+    reply: ChatReply, alias: Alias, started: float, *, used_fallback: bool
 ) -> ChatResult:
-    choice = response.choices[0]
-    message = choice.message
-    calls = [
-        ToolCall(id=c.id, name=c.function.name, arguments=_parse_args(c.function.arguments))
-        for c in (message.tool_calls or [])
-    ]
-    usage = response.usage
+    cost = reply.usage.cost_usd
     return ChatResult(
-        text=(message.content or "").strip(),
-        model=getattr(response, "model", None) or alias,
-        tokens_in=getattr(usage, "prompt_tokens", 0) or 0,
-        tokens_out=getattr(usage, "completion_tokens", 0) or 0,
+        text=reply.text.strip(),
+        model=reply.model or alias,
+        tokens_in=reply.usage.input_tokens,
+        tokens_out=reply.usage.output_tokens,
         latency_ms=int((time.monotonic() - started) * 1000),
-        tool_calls=calls,
+        tool_calls=[
+            ToolCall(id=c.id, name=c.name, arguments=_parse_args(c.arguments))
+            for c in reply.tool_calls
+        ],
         used_fallback=used_fallback,
-        cost_usd=cost_usd,
-        finish_reason=getattr(choice, "finish_reason", None),
+        cost_usd=float(cost) if cost is not None else None,
+        finish_reason=reply.finish_reason,
     )
 
 

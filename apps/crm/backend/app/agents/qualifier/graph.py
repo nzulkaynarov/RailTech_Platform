@@ -11,12 +11,14 @@ from typing import Any, Final, TypedDict
 import structlog
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
+from rt_ai.passport import PromptRef, RecordRef
 
 from app.agents import prompts
 from app.agents.llm import ChatCompleter
 from app.agents.schema import response_format
 from app.domain.qualification import QualifierOutput
 from app.integrations import langfuse as lf
+from app.integrations.ai_scope import ai_scope
 
 logger = structlog.get_logger(__name__)
 
@@ -80,8 +82,14 @@ class QualifierAgent:
             "cost_usd": 0.0,
         }
         stage = str(data.card.get("stage", ""))
-        with lf.trace(
-            "qualifier.run", lead_id=data.lead_id, mode="qualifier", stage=stage, input=None
+        with (
+            ai_scope(
+                record=RecordRef("lead", str(data.lead_id)),
+                prompt=PromptRef(PROMPT, prompts.version(PROMPT)),
+            ),
+            lf.trace(
+                "qualifier.run", lead_id=data.lead_id, mode="qualifier", stage=stage, input=None
+            ),
         ):
             final = await self._graph.ainvoke(state)
             trace_id = lf.current_trace_id()

@@ -235,8 +235,8 @@ cmd_build() {
   fi
   # EDS и ERP: письма и документы на бланке (P4) — пакет rt-docs отдельным контекстом.
   [[ "$name" != "rt-eds" && "$name" != "rt-erp-backend" ]] || args+=(--build-context "rtdocs=$ROOT/packages/rt-docs")
-  # EDS и ERP: клиент шлюза ИИ (ADR-0035) — пакет rt-ai отдельным контекстом.
-  [[ "$name" != "rt-eds" && "$name" != "rt-erp-backend" ]] || args+=(--build-context "rtai=$ROOT/packages/rt-ai")
+  # CRM, EDS и ERP: клиент шлюза ИИ (ADR-0035) — пакет rt-ai отдельным контекстом.
+  [[ "$name" != "rt-crm-backend" && "$name" != "rt-eds" && "$name" != "rt-erp-backend" ]] || args+=(--build-context "rtai=$ROOT/packages/rt-ai")
   say "сборка $name (linux/amd64, $ctx) → $CHECK_REPO/$name:amd64"
   docker build --platform linux/amd64 "${args[@]+"${args[@]}"}" -t "$CHECK_REPO/$name:amd64" "$ROOT/$ctx"
 }

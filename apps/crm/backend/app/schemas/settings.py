@@ -10,6 +10,7 @@ from typing import Any, Final, Literal
 
 import structlog
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from rt_ai.masking import DEFAULT_POLICY, PiiPolicy
 
 from app.domain.business_hours import is_business_time
 from app.domain.qualification import DecisionRole, Timeline
@@ -23,7 +24,6 @@ from app.schemas.settings_deals import DealsSettings
 from app.schemas.settings_hours import BusinessHoursSettings
 from app.schemas.settings_profile import BotProfileSettings
 from app.schemas.settings_signature import MailSignatureSettings
-from app.security.pii import DEFAULT_POLICY, PiiPolicy
 
 __all__ = ["AppSettings", "BusinessHoursSettings", "Language", "LocalizedText"]
 

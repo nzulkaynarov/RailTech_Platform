@@ -95,6 +95,8 @@ jobs:
             crm:
               - 'apps/crm/**'
               - 'packages/rt-bus/**'
+              # AI-CLIENT (ADR-0035): клиент шлюза ИИ вшит в образ CRM.
+              - 'packages/rt-ai/**'
               - 'packages/contracts/openapi/crm.yaml'
               - 'packages/contracts/openapi/erp-integration.yaml'
               - 'packages/contracts/openapi/eds.yaml'
@@ -379,6 +381,7 @@ jobs:
             contexts: |
               rtbus=packages/rt-bus
               contracts=packages/contracts
+              rtai=packages/rt-ai
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4

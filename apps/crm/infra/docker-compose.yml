@@ -13,6 +13,7 @@ x-backend: &backend
     additional_contexts:
       rtbus: ../../../packages/rt-bus
       contracts: ../../../packages/contracts
+      rtai: ../../../packages/rt-ai
   # Только нужные backend переменные, без env_file: ключи провайдеров и
   # секреты инфраструктуры в api/worker не попадают (SPEC §11).
   environment: &backend-env

@@ -12,6 +12,7 @@ from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.agents.llm import ChatModel
 from app.config import Settings
 from app.domain.errors import ConflictError
 from app.main import create_app
@@ -21,6 +22,7 @@ from app.models.mail_types import MailType
 from app.services.inbound_mail import InboundMailService
 from app.services.inbound_mail_assist import InboundMailAssist
 from tests.fake_imap import FakeImapServer
+from tests.gateway_proxy import Proxy, refusal
 from tests.integration.test_inbound_mail import (
     BUCKET,
     SECRETS_KEY,
@@ -179,6 +181,22 @@ async def test_assist_type_is_taken_from_renamed_dictionary_value(stand: Stand) 
     row = await _row(stand, mail_id)
     assert (row.type_code, row.type_source) == ("client_request", "ai")
     assert row.assist_action == "supplier_price", "действие — из данных справочника, не из кода"
+
+
+async def test_gateway_refusal_leaves_the_letter_in_work(stand: Stand) -> None:
+    mail_id = await _one_mail(stand)
+    before = (await _row(stand, mail_id)).status
+    proxy = Proxy(lambda _path, _body: refusal(422))
+    model = ChatModel(proxy.client(), "qualifier-model", purpose="mail_assist")
+    who = await stand.principal()
+    out = await InboundMailAssist(stand.sessions, stand.settings, model).suggest(who, mail_id)
+    assert out.status == "unavailable"
+    row = await _row(stand, mail_id)
+    assert (row.status, row.type_code) == (before, None)
+    passport = proxy.bodies[0]["metadata"]["passport"]
+    assert passport["record"] == {"kind": "letter", "id": str(mail_id)}
+    assert passport["author"] == {"kind": "employee", "id": str(who.user_id)}
+    assert passport["prompt"]["name"] == "mail_assist"
 
 
 # --- правило отправителя побеждает ИИ --------------------------------------------------------

@@ -3,17 +3,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from rt_ai.masking import DEFAULT_POLICY, PiiPolicy, mask_business, mask_for_model, mask_text
 
-from app.security.pii import (
-    DEFAULT_POLICY,
-    PiiPolicy,
-    langfuse_mask,
-    mask_business,
-    mask_for_model,
-    mask_text,
-    mask_value,
-    structlog_processor,
-)
+from app.security.pii import langfuse_mask, mask_value, structlog_processor
 
 
 @pytest.mark.parametrize(

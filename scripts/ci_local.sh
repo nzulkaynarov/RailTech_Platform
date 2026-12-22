@@ -212,8 +212,9 @@ stage_crm-integration() {
 }
 
 stage_crm-build() {
-  # Шина событий rt_bus (L14): пакет и контракт — именованные контексты Dockerfile CRM.
-  local bus_contexts=(--build-context "rtbus=$ROOT/packages/rt-bus" --build-context "contracts=$ROOT/packages/contracts")
+  # Шина событий rt_bus (L14) и клиент шлюза ИИ (ADR-0035): пакеты и контракт — именованные контексты Dockerfile CRM.
+  local bus_contexts=(--build-context "rtbus=$ROOT/packages/rt-bus" --build-context "contracts=$ROOT/packages/contracts"
+    --build-context "rtai=$ROOT/packages/rt-ai")
   docker build -q --target prod "${bus_contexts[@]}" -t rt-platform-crm-backend:ci "$ROOT/apps/crm/backend" >/dev/null
   docker build -q --target backup "${bus_contexts[@]}" -t rt-platform-crm-backup:ci "$ROOT/apps/crm/backend" >/dev/null
   docker run --rm rt-platform-crm-backup:ci /usr/lib/postgresql/17/bin/pg_dump --version \
