@@ -190,7 +190,7 @@ describe("Одобрение КП: форма", () => {
     });
   });
 
-  it("EDS недоступен: «Не сохранено: …», комментарий и выбранные каналы остаются, черновик сохранён", async () => {
+  it("EDS недоступен: «Ответ не получен, КП могло уйти», комментарий и выбранные каналы остаются, черновик сохранён", async () => {
     server.use(
       http.post("*/eds/quotes/:id/decision", () =>
         HttpResponse.json(
@@ -209,11 +209,8 @@ describe("Одобрение КП: форма", () => {
 
     await confirmSend();
 
-    expect(
-      await within(form).findByText(
-        "Не сохранено: сервис документов не отвечает, введённое осталось в форме",
-      ),
-    ).toBeVisible();
+    // одобрение с отправкой и без ответа: не «не сохранено» — КП могло уйти
+    expect(await within(form).findByText(/^Ответ не получен, КП могло уйти\./)).toBeVisible();
     expect(within(form).getByLabelText("Комментарий")).toHaveValue("Подтверждаю по звонку");
     expect(within(form).getByRole("checkbox", { name: "Почта" })).not.toBeChecked();
     expect(draftKeys()).toHaveLength(1);

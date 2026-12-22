@@ -209,7 +209,8 @@
         "line": "Handed to client: {{how}}, {{to}}, {{date}}",
         "by": "Saved by {{name}}",
         "fileLink": "File: {{name}}"
-      }
+      },
+      "answerLost": "No answer received, the quote may have gone. Refresh the card: it shows whether it was sent."
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",

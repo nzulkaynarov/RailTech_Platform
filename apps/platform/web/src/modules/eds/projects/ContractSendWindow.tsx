@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { statusReason } from "../../../shared/api/actionError";
 import { isDocumentChanged } from "../../../shared/api/documentChanged";
 import type { ProjectContract } from "../../../shared/api/generated/model";
 import {
@@ -78,7 +79,8 @@ export function ContractSendWindow({
         }
         // ответ мог потеряться после отправки: карточка за окном должна это показать
         void refresh();
-        failedText(e, setError);
+        if (statusReason(e) === "unavailable") setError(t("contract.sendFact.answerLost"));
+        else failedText(e, setError);
       },
     },
   });

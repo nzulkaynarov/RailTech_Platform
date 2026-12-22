@@ -1,4 +1,3 @@
-from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from drf_spectacular.types import OpenApiTypes
@@ -778,21 +777,13 @@ class InvoiceViewSet(
     )
     @action(detail=True, methods=["post"], url_path="issue", permission_classes=[IsAuthenticated])
     def issue(self, request, pk=None):
-        from crm.services import outbox
-        from crm.services.invoice_lifecycle import lock_invoice
+        from crm.services.invoice_lifecycle import issue_invoice_from_window
 
+        target = self.get_object()
         token = str(request.data.get("send_token") or "") or None
-        # Проверка подписи, выставление и отправка — под одним замком: два нажатия идут по очереди
-        with transaction.atomic():
-            target = lock_invoice(self.get_object())
-            if token is not None:
-                if refusal := outbox.confirmed("invoice", target, token):
-                    return Response({"detail": refusal}, status=409)
-                if outbox.reaches_nobody("invoice", target):
-                    return Response({"detail": outbox.NO_RECIPIENTS}, status=409)
-            invoice, err = crm_services.issue_invoice(target, request.user)
-            if not err and token is not None:
-                invoice, err = crm_services.send_invoice(invoice, request.user, token, confirmed=True)
+        invoice, err = issue_invoice_from_window(target, request.user, token)
+        if err and err.startswith("SEND_"):
+            return Response({"detail": err}, status=409)
         if err == "SELLER_BANK_DETAILS_REQUIRED":
             # Не общий отказ: клиент называет сотруднику, чего именно не хватает (ИНН, адрес, расчётный счёт).
             from crm.services.invoice_lifecycle import invoice_missing_requisites

@@ -595,7 +595,8 @@
     "sendFact": {
       "cancelled": "The contract is cancelled.",
       "sentOn": "Already sent to the client on {{date}}.",
-      "sent": "Already sent to the client."
+      "sent": "Already sent to the client.",
+      "answerLost": "No answer received, the contract may have gone. Refresh the card: it shows whether it was sent."
     }
   },
   "act": {

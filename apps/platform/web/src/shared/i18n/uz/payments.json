@@ -530,6 +530,7 @@
     "notSent": "Mijoz bu hisobni hali körmayapti.",
     "alreadySentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
     "alreadySent": "Mijozga allaqaçon yuborilgan.",
-    "cancelledFact": "Hisob bekor qilingan."
+    "cancelledFact": "Hisob bekor qilingan.",
+    "answerLost": "Javob olinmadi, hisob yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
   }
 }

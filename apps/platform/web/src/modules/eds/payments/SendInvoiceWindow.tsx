@@ -74,7 +74,9 @@ export function SendInvoiceWindow({
           ? t(`issue.reasons.${reason}`)
           : statusReason(error) === "forbidden"
             ? [t("issue.reasons.forbidden"), whoCanSentence(tc, error)].filter(Boolean).join(" ")
-            : t("send.failed"),
+            : statusReason(error) === "unavailable"
+              ? t("send.answerLost")
+              : t("send.failed"),
       );
     },
   });

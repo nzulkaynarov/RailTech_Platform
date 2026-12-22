@@ -209,7 +209,8 @@
         "line": "Mijozga topşirildi: {{how}}, {{to}}, {{date}}",
         "by": "Yozdi: {{name}}",
         "fileLink": "Fayl: {{name}}"
-      }
+      },
+      "answerLost": "Javob olinmadi, TT yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",

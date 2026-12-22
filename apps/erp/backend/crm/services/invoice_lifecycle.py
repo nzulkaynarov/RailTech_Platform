@@ -269,10 +269,28 @@ def client_sending(invoice) -> Tuple[bool, Optional[date]]:
     return True, sent_on if exact else None
 
 
-def lock_invoice(invoice):
+def _locked_invoice(invoice):
     """Строка счёта под замком транзакции и перечитанная: две отправки с одной подписи идут по очереди, и вторая видит
     счёт уже после первой. Без `select_related`: после ожидания замка соединённые строки остались бы прежними."""
     return type(invoice).objects.select_for_update().get(pk=invoice.pk)
+
+
+@transaction.atomic
+def issue_invoice_from_window(invoice, user, token) -> Tuple[Optional[object], Optional[str]]:
+    """«Выставить» с подписью окна «Отправка» или без неё («Только выставить»): проверка подписи, выставление и отправка
+    под одним замком — два нажатия идут по очереди. Отказ окна (`SEND_*`) ничего не выставляет."""
+    from . import outbox
+
+    invoice = _locked_invoice(invoice)
+    if token is not None:
+        if refusal := outbox.confirmed("invoice", invoice, token):
+            return None, refusal
+        if outbox.reaches_nobody("invoice", invoice):
+            return None, outbox.NO_RECIPIENTS
+    issued, error = issue_invoice(invoice, user)
+    if error or token is None:
+        return issued, error
+    return send_invoice(issued, user, token, confirmed=True)
 
 
 @transaction.atomic
@@ -285,7 +303,7 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
 
     if gate_err := _assert_seller_may_act_on_invoice(invoice, user):
         return None, gate_err
-    invoice = lock_invoice(invoice)
+    invoice = _locked_invoice(invoice)
     if invoice.status_code in {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}:
         return None, outbox.NOT_SENDABLE
     if not confirmed and (refusal := outbox.confirmed("invoice", invoice, token)):

@@ -530,6 +530,7 @@
     "notSent": "The client does not see this invoice yet.",
     "alreadySentOn": "Already sent to the client on {{date}}.",
     "alreadySent": "Already sent to the client.",
-    "cancelledFact": "The invoice is cancelled."
+    "cancelledFact": "The invoice is cancelled.",
+    "answerLost": "No answer received, the invoice may have gone. Refresh the card: it shows whether it was sent."
   }
 }

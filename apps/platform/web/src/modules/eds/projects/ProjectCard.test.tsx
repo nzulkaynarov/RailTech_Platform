@@ -1563,6 +1563,22 @@ describe("Проект: окно «Отправка» и признак «кли
     expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
   });
 
+  it("ответ не получен: «договор мог уйти» и где проверить", async () => {
+    server.use(
+      http.post("*/eds/projects/:ref/contract", () =>
+        HttpResponse.json(
+          { code: "BACKEND_UNAVAILABLE", message: "x", source: "erp", details: {} },
+          { status: 502 },
+        ),
+      ),
+    );
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await confirmWindow();
+
+    expect(await screen.findByText(/^Ответ не получен, договор мог уйти\./)).toBeInTheDocument();
+  });
+
   it("договор перерисовали под открытым окном: старая подпись не проходит, «Открыть заново» показывает новый", async () => {
     const { panel } = await openCard("accountant@demo.example", 111);
     await click(panel, "На согласование клиенту");

@@ -13,6 +13,7 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
+import { statusReason } from "../../../shared/api/actionError";
 import { isDocumentChanged } from "../../../shared/api/documentChanged";
 import { QuoteOutbox } from "./QuoteOutbox";
 
@@ -54,7 +55,9 @@ export function ApprovalForm({
   const states = channelStates(quote.channels);
   const [saved] = useState(() => readDraft(me.id, quote.id));
   const [state, setState] = useState<ApprovalDraft>(() => saved ?? { comment: "", channels: null });
-  const [failure, setFailure] = useState<{ action: Action; error: unknown } | null>(null);
+  const [failure, setFailure] = useState<{ action: Action; error: unknown; lost: boolean } | null>(
+    null,
+  );
   const [pendingAction, setPendingAction] = useState<Action | null>(null);
   const [sendOpen, setSendOpen] = useState(initialSendOpen);
 
@@ -101,7 +104,12 @@ export function ApprovalForm({
           void message.error(failureText(action, error));
         }
         void refresh();
-        setFailure({ action, error });
+        // одобрение с отправкой и без ответа: КП могло уйти
+        setFailure({
+          action,
+          error,
+          lost: (variables.data.channels?.length ?? 0) > 0 && statusReason(error) === "unavailable",
+        });
       },
     },
   });
@@ -237,7 +245,15 @@ export function ApprovalForm({
         </FormField>
       </fieldset>
 
-      <ErrorNote message={failure ? failureText(failure.action, failure.error) : null} />
+      <ErrorNote
+        message={
+          failure
+            ? failure.lost
+              ? t("card.delivery.answerLost")
+              : failureText(failure.action, failure.error)
+            : null
+        }
+      />
 
       <div className="pf-dec-actions">
         <Button

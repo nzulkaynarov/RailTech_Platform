@@ -190,4 +190,22 @@ describe("Отправка клиенту: отчёт по каналам", () =
     if (!changed) throw new Error("нет окна");
     expect(within(changed).getByRole("button", { name: "Открыть заново" })).toBeInTheDocument();
   });
+
+  it("ответ не получен: не «не удалось», а «КП могло уйти» и где проверить", async () => {
+    server.use(
+      http.post("*/eds/quotes/:id/send", () =>
+        HttpResponse.json(
+          { code: "BACKEND_UNAVAILABLE", message: "x", source: "erp", details: {} },
+          { status: 502 },
+        ),
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    const report = await screen.findByRole("list", { name: "Каналы отправки" });
+    fireEvent.click(within(report).getByRole("button", { name: "Отправить повторно: Почта" }));
+    await confirmSend();
+
+    expect(await screen.findByText(/^Ответ не получен, КП могло уйти\./)).toBeInTheDocument();
+  });
 });

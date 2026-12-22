@@ -82,6 +82,8 @@ export function IssueForm({
   const [confirming, setOpen] = useState(false);
   const [stale, setStale] = useState(false);
   const [who, setWho] = useState<string | null>(null);
+  // Ответ не получен на «выставить и отправить»: письмо могло уйти
+  const [lost, setLost] = useState(false);
   const invoiceFact = useInvoiceFact()(card);
   // Счёт выставили из другого места: говорим это и, если он ушёл, когда
   const fact =
@@ -110,7 +112,7 @@ export function IssueForm({
       );
       onDone?.();
     },
-    onError: async (error) => {
+    onError: async (error, token) => {
       if (isDocumentChanged(error)) {
         await refresh();
         setStale(true);
@@ -121,6 +123,7 @@ export function IssueForm({
       setConfirming(false);
       const reason = issueReason(error);
       setFailure(reason);
+      setLost(token !== null && statusReason(error) === "unavailable");
       setWho(reason === "forbidden" ? whoCanSentence(tc, error) : null);
       setMissing(reason === "bank_details_required" ? missingRequisites(error) : []);
     },
@@ -180,7 +183,13 @@ export function IssueForm({
         <MissingRequisites missing={missing} />
       ) : (
         <ErrorNote
-          message={failure ? [t(`issue.reasons.${failure}`), who].filter(Boolean).join(" ") : null}
+          message={
+            failure
+              ? lost
+                ? t("send.answerLost")
+                : [t(`issue.reasons.${failure}`), who].filter(Boolean).join(" ")
+              : null
+          }
         />
       )}
       <div className="pf-dec-actions">

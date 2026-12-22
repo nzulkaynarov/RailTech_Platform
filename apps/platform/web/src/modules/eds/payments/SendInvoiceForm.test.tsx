@@ -189,7 +189,7 @@ describe("Счёт: отправка клиенту только из окна �
     await confirmSend();
     // карточка за окном перечиталась, а окно подписывает прежнее
     expect(await within(panel).findByText(/^Отправлен клиенту /)).toBeInTheDocument();
-    expect(await screen.findByText("Не удалось отправить счёт. Повторите.")).toBeInTheDocument();
+    expect(await screen.findByText(/^Ответ не получен, счёт мог уйти\./)).toBeInTheDocument();
     // значок занятости ещё гаснет и входит в имя кнопки
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Отправить$/ }));
 

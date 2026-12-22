@@ -18,6 +18,7 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
 import { QuoteOutbox } from "./QuoteOutbox";
+import { statusReason } from "../../../shared/api/actionError";
 import { isDocumentChanged } from "../../../shared/api/documentChanged";
 import { DocumentChanged } from "../../../shared/ui/DocumentChanged";
 
@@ -89,6 +90,10 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         }
         void refresh();
         const reason = sendFailure(error);
+        if (statusReason(error) === "unavailable") {
+          setFailure(t("card.delivery.answerLost"));
+          return;
+        }
         setFailure(
           reason === "invalid_status"
             ? t("card.delivery.invalid")

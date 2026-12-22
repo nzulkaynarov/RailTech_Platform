@@ -17,6 +17,20 @@ from crm.tests.projects_world import api, collect_visas, contract_in, pw, send_t
 from crm.tests.test_post_contract_emails import _invoice, contacts, lookups, world  # noqa: F401
 
 
+@pytest.fixture(autouse=True)
+def dictionaries(db):
+    """Транзакционный тест после себя очищает таблицы: справочники (статусы договора и пр.) заводим заново."""
+    from core.seeds.accounts import seed_roles
+    from core.seeds.catalog import seed_catalog_lookups
+    from core.seeds.parties import seed_company_types
+    from core.seeds.sales import seed_sales_lookups
+
+    seed_sales_lookups()
+    seed_catalog_lookups()
+    seed_company_types()
+    seed_roles()
+
+
 def _in_parallel(call, times=2):
     """Одновременные вызовы: проверка подписи задержана, чтобы без замка оба прочли документ до записи."""
     barrier = threading.Barrier(times)

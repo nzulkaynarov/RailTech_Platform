@@ -595,7 +595,8 @@
     "sendFact": {
       "cancelled": "Şartnoma bekor qilingan.",
       "sentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
-      "sent": "Mijozga allaqaçon yuborilgan."
+      "sent": "Mijozga allaqaçon yuborilgan.",
+      "answerLost": "Javob olinmadi, şartnoma yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
     }
   },
   "act": {
