@@ -273,8 +273,8 @@ describe('длинная тема не прячет сумму, число по�
     const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
     const row = within(list).getByText('INV-9').closest('li') as HTMLElement;
     const subject = within(row).getByText(LONG);
-    expect(subject.className).toMatch(/line-clamp-2/); // на телефоне две строки
-    expect(subject.className).toMatch(/sm:line-clamp-1/); // на десктопе одна
+    expect(subject.className).toMatch(/line-clamp-3/); // на телефоне три строки
+    expect(subject.className).toMatch(/sm:line-clamp-2/); // на десктопе две
     const facts = within(row).getByText(/36\s?400/);
     expect(facts.className).not.toMatch(/line-clamp/); // сумма и позиции не обрезаются
     expect(facts).toHaveTextContent('3');

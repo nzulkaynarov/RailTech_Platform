@@ -63,30 +63,35 @@ export function ActionDialog({
   const problem = message || (error ? refusalText(error, t) : null);
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          {children}
-          {problem ? (
-            <Alert variant="destructive">
-              <AlertTriangle aria-hidden="true" />
-              <AlertDescription>{problem}</AlertDescription>
-            </Alert>
-          ) : null}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={pending}>
-                {cancelLabel ?? t('common.cancel')}
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0">
+        <form onSubmit={submit} className="flex min-h-0 flex-col" noValidate>
+          {/* the text and the fields scroll; the buttons (and the refusal next to them) never leave the screen */}
+          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 pb-4">
+            <DialogHeader className="px-4 sm:pr-8 sm:pl-0">
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+            {children}
+          </div>
+          <div className="flex shrink-0 flex-col gap-3 border-t px-6 py-4">
+            {problem ? (
+              <Alert variant="destructive">
+                <AlertTriangle aria-hidden="true" />
+                <AlertDescription>{problem}</AlertDescription>
+              </Alert>
+            ) : null}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline" disabled={pending}>
+                  {cancelLabel ?? t('common.cancel')}
+                </Button>
+              </DialogClose>
+              <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
+                {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
+                {confirmLabel}
               </Button>
-            </DialogClose>
-            <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
-              {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
-              {confirmLabel}
-            </Button>
-          </DialogFooter>
+            </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
