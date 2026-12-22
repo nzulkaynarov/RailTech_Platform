@@ -194,7 +194,7 @@ describe('«Сообщения»', () => {
     await within(page()).findByRole('list', { name: 'Menejer bilan yozişma' });
     expect(within(page()).queryByLabelText('Menejerga xabar')).not.toBeInTheDocument();
     expect(within(page()).queryByRole('button', { name: 'Yuboriş' })).not.toBeInTheDocument();
-    expect(within(page()).getAllByText(/Bajara oladi: Алишер Каримов, Нигора Рахимова/).length).toBeGreaterThan(0);
+    expect(within(page()).getAllByText(/Menejerga yoza oladi: Алишер Каримов, Нигора Рахимова/).length).toBeGreaterThan(0);
   });
 
   it('шапка: отвечает менеджер из последнего ответа, переписку видит вся компания, файл — к запросу', async () => {

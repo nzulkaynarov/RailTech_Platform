@@ -266,7 +266,7 @@ export function AppShell() {
                   <div className="flex items-center gap-2.5">
                     <Eye className="size-4 shrink-0 text-primary" aria-hidden="true" />
                     <span>
-                      <span className="font-medium">{t('common.viewOnly')}.</span> <NoRightText />
+                      <span className="font-medium">{t('common.viewOnly')}.</span> <NoRightText holdersKey="noRight.banner" />
                     </span>
                   </div>
                   {mode === 'web' ? (

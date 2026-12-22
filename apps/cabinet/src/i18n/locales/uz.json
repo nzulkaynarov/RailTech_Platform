@@ -796,6 +796,7 @@
       "etaUnknown": "Sana aniqlanmoqda",
       "shippedAt": "Jönatilgan: {{date}}",
       "tracking": "Kuzatuv raqami",
+      "projectDone": "Loyiha yakunlangan — qabul yopilgan.",
       "acceptLine": "Qabul qiliş",
       "acceptLineNamed": "{{name}} elementini qabul qiliş",
       "lineAcceptedToast": "«{{name}}» elementi qabul qilindi",
@@ -1277,7 +1278,6 @@
       "placeholder": "Savolingiz yoki aniqlik kiritiş",
       "hintWeb": "Enter — yuboriş, Shift+Enter — yangi qator",
       "hint": "Menejer şu yerda javob beradi",
-      "viewOnly": "Menejerga tasdiqlaş huquqi bor hamkasb yoza oladi.",
       "send": "Yuboriş",
       "infoLabel": "Yozişma haqida",
       "responder": "{{name}}, menejeringiz javob beradi",
@@ -1529,11 +1529,13 @@
     "NOT_IN_CONTRACT_SENT_STATUS": "Şartnoma hozir sizning qaroringizni kutmayapti — sahifani yangilang."
   },
   "noRight": {
-    "reason": "Bu amalni bajariş huquqingiz yöq.",
-    "holders": "Bajara oladi: {{names}}.",
+    "holders": "Kim bajara oladi: {{names}}",
     "nobody": "Kompaniyada amal qiliş huquqi hech kimda yöq.",
-    "grantors": "Huquq bera oladi: {{names}}.",
-    "self": "Uni özingizga «Jamoa» böliminda bering."
+    "grantors": "Tayinlay oladi: {{names}}",
+    "self": "Uni özingizga «Jamoa» böliminda tayinlang.",
+    "banner": "Qabul qila va tasdiqlay oladi: {{names}}",
+    "messages": "Menejerga yoza oladi: {{names}}",
+    "more": "yana {{count}} nafar"
   },
   "widgets": {
     "actionRequired": {

@@ -3,8 +3,10 @@
  * `E2E_SCREENS_DIR=../../../../docs/screens/way-2 E2E_SCREENS_SPEC=way-2-no-right ../../scripts/heavy-lock.sh playwright test -c playwright.screens.config.ts`.
  * Снимки 1440 и 390 px и axe — в docs/screens/way-2; данные — вымышленные фикстуры мока.
  */
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { snap } from './helpers/shots';
+import { SCREENS_DIR } from './helpers/env';
+import { snap, WIDTHS } from './helpers/shots';
 
 const FIXTURE_NOW = new Date('2026-10-14T12:00:00+05:00');
 
@@ -21,52 +23,56 @@ async function signInViewer(page: Page) {
   );
 }
 
-async function openReason(page: Page, name: string | RegExp) {
+/** Действие видно и недоступно; причина открывается нажатием. Снимок страницы — с закрытой причиной, затем отдельный снимок окна с открытой. */
+async function evidence(page: Page, screen: string, name: string | RegExp) {
   const button = page.getByRole('button', { name }).first();
   await expect(button).toHaveAttribute('aria-disabled', 'true');
-  await button.click();
-  const reason = page.getByTestId('no-right');
-  await expect(reason).toContainText('Может: Алишер Каримов, Нигора Рахимова.');
+  await snap(page, screen);
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await button.evaluate((el) => el.scrollIntoView({ block: 'center' })); // не под липкой шапкой и нижним меню
+    await button.dispatchEvent('click'); // aria-disabled: Playwright иначе ждёт «доступности» кнопки
+    const reason = page.getByTestId('no-right');
+    await expect(reason).toContainText('Кто может: Алишер Каримов, Нигора Рахимова');
+    await page.screenshot({ path: path.join(SCREENS_DIR, `${screen}-reason-${size.width}.png`) });
+    await page.keyboard.press('Escape');
+    await expect(reason).toHaveCount(0);
+  }
 }
 
 test('КП: принять и отклонить видны, причина называет коллег', async ({ page }) => {
   await signInViewer(page);
   await page.goto('/quotes/301');
   await expect(page.getByRole('heading', { level: 1, name: /KP-2026-0042/ })).toBeVisible();
-  await openReason(page, 'Принять');
-  await snap(page, 'quote-viewer');
+  await evidence(page, 'quote-viewer', 'Принять');
 });
 
 test('договор: принять редакцию', async ({ page }) => {
   await signInViewer(page);
   await page.goto('/contracts');
   await expect(page.getByRole('heading', { level: 1, name: 'Договоры' })).toBeVisible();
-  await openReason(page, /Принять редакцию договора/);
-  await snap(page, 'contract-viewer');
+  await evidence(page, 'contract-viewer', /Принять редакцию договора/);
 });
 
 test('счёт: «Я оплатил»', async ({ page }) => {
   await signInViewer(page);
   await page.goto('/invoices');
   await expect(page.getByRole('heading', { level: 1, name: 'Счета' })).toBeVisible();
-  await openReason(page, /Я оплатил/);
-  await snap(page, 'invoice-viewer');
+  await evidence(page, 'invoice-viewer', /Я оплатил/);
 });
 
 test('акт: принять', async ({ page }) => {
   await signInViewer(page);
   await page.goto('/acts');
   await expect(page.getByRole('heading', { level: 1, name: 'Акты' })).toBeVisible();
-  await openReason(page, /Принять акт/);
-  await snap(page, 'act-viewer');
+  await evidence(page, 'act-viewer', /Принять акт/);
 });
 
 test('поставка: принять позицию', async ({ page }) => {
   await signInViewer(page);
   await page.goto('/deliveries');
   await expect(page.getByRole('heading', { level: 1, name: 'Поставки' })).toBeVisible();
-  await openReason(page, /Принять позицию/);
-  await snap(page, 'delivery-viewer');
+  await evidence(page, 'delivery-viewer', /Принять позицию/);
 });
 
 test('сообщения: вместо выключенного поля — причина и коллеги', async ({ page }) => {

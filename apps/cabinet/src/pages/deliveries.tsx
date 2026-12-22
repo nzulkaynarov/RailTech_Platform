@@ -162,6 +162,9 @@ export function DeliveriesPage() {
                             {line.remark ? <span className="wrap-break-word">{t('pages.deliveries.remark', { remark: line.remark })}</span> : null}
                           </span>
                         ) : null}
+                        {line.status === 'delivered' && doneDealIds.has(group.deal.id) ? (
+                          <span className="text-muted-foreground">{t('pages.deliveries.projectDone')}</span>
+                        ) : null}
                         {line.status === 'delivered' && !doneDealIds.has(group.deal.id) ? (
                           <div className="mt-1 flex flex-wrap items-center gap-1 sm:justify-end">
                             <GatedAction>

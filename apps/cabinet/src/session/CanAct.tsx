@@ -12,11 +12,11 @@ export function CanAct({ children, fallback = null }: { children: ReactNode; fal
   return useCanAct() ? <>{children}</> : <>{fallback}</>;
 }
 
-/** Причина и выход одним текстом: «Нет права на это действие. Может: Анна К.» (WAY-OUT). */
-export function NoRightText({ className }: { className?: string }) {
+/** Выход одним текстом: «Кто может: Анна К.»; `holdersKey` — фраза для страницы или чата (WAY-OUT). */
+export function NoRightText({ className, holdersKey }: { className?: string; holdersKey?: string }) {
   const { t } = useTranslation();
   const { whoCan, isAdmin } = useWhoCan();
-  return <span className={className}>{noRightLines(whoCan, t, { isAdmin }).join(' ')}</span>;
+  return <span className={className}>{noRightLines(whoCan, t, { isAdmin, holdersKey }).join(' ')}</span>;
 }
 
 /**
@@ -38,7 +38,7 @@ export function GatedAction({ children }: { children: ReactElement<{ className?:
           className: cn(children.props.className, 'cursor-not-allowed opacity-50'),
         })}
       </PopoverTrigger>
-      <PopoverContent role="status" data-testid="no-right">
+      <PopoverContent role="status" data-testid="no-right" side="top" align="start" collisionPadding={16}>
         {lines.map((line) => (
           <p key={line}>{line}</p>
         ))}

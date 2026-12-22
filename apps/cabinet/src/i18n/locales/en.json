@@ -796,6 +796,7 @@
       "etaUnknown": "Date to be confirmed",
       "shippedAt": "Shipped {{date}}",
       "tracking": "Tracking",
+      "projectDone": "The project is completed — acceptance is closed.",
       "acceptLine": "Accept",
       "acceptLineNamed": "Accept item {{name}}",
       "lineAcceptedToast": "Item “{{name}}” accepted",
@@ -1282,7 +1283,6 @@
       "placeholder": "Your question or clarification",
       "hintWeb": "Enter to send, Shift+Enter for a new line",
       "hint": "The manager will reply here",
-      "viewOnly": "Only a colleague with approval rights can write to the manager.",
       "send": "Send",
       "infoLabel": "About this conversation",
       "responder": "{{name}}, your manager, replies here",
@@ -1534,11 +1534,13 @@
     "NOT_IN_CONTRACT_SENT_STATUS": "The contract is not waiting for your decision now — refresh the page."
   },
   "noRight": {
-    "reason": "You can't do this.",
-    "holders": "Can: {{names}}.",
+    "holders": "Who can: {{names}}",
     "nobody": "Nobody in the company can act.",
-    "grantors": "Can grant the right: {{names}}.",
-    "self": "Grant it to yourself in «Team»."
+    "grantors": "Can assign: {{names}}",
+    "self": "Assign it to yourself in «Team».",
+    "banner": "Can accept and confirm: {{names}}",
+    "messages": "Can write to the manager: {{names}}",
+    "more": "and {{count}} more"
   },
   "widgets": {
     "actionRequired": {
@@ -1554,7 +1556,7 @@
       "acceptAct": "Accept act",
       "titleViewer": "Awaiting your company’s decision",
       "viewerHint": "A colleague with approval rights decides",
-      "viewerHintNamed": "Decides: {{names}}",
+      "viewerHintNamed": "Decide: {{names}}",
       "deliveryBadge": "Delivery",
       "acceptDelivery": "Confirm delivery",
       "partnerContractBadge": "Agreement",

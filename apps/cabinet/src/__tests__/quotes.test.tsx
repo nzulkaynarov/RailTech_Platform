@@ -477,8 +477,7 @@ describe("КП", () => {
     await user.click(accept);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // действие не начинается
     const reason = await screen.findByTestId("no-right");
-    expect(reason).toHaveTextContent("Нет права на это действие.");
-    expect(reason).toHaveTextContent("Может: Алишер Каримов, Нигора Рахимова.");
+    expect(reason).toHaveTextContent("Кто может: Алишер Каримов, Нигора Рахимова");
     expect(reason).not.toHaveTextContent(/@|\+998/); // только имена
     expect(
       screen.queryByRole("button", { name: "Получить код" }),

@@ -103,7 +103,7 @@ describe('Договоры', () => {
     expect(sign).toHaveAttribute('aria-disabled', 'true');
     await user.click(sign);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByTestId('no-right')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Кто может: Алишер Каримов, Нигора Рахимова');
     await user.keyboard('{Escape}');
     await openRowMenu(user, card('Договоры', 'D-2026-0048'), 'D-2026-0048');
     expect(await screen.findByRole('menuitem', { name: 'Скачать' })).toBeInTheDocument();
@@ -315,7 +315,7 @@ describe('Счета', () => {
     expect(pay).toHaveAttribute('aria-disabled', 'true');
     await user.click(pay);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByTestId('no-right')).toHaveTextContent('Нет права на это действие.');
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Кто может: Алишер Каримов, Нигора Рахимова');
     expect(within(card('Счета', 'S-2026-0130')).getByText('На проверке')).toBeInTheDocument();
   });
 });
@@ -459,7 +459,7 @@ describe('Акты', () => {
     expect(accept).toHaveAttribute('aria-disabled', 'true');
     await user.click(accept);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByTestId('no-right')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Кто может: Алишер Каримов, Нигора Рахимова');
     await expectNoAxeViolations();
   });
 

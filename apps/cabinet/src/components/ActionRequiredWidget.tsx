@@ -22,6 +22,7 @@ import { useActionRequired } from '@/hooks/useActionRequired';
 import { formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
 import { recordPath } from '@/lib/recordLinks';
 import { cn } from '@/lib/utils';
+import { nameList } from '@/lib/noRight';
 import { useCanAct, useHasModule, useWhoCan } from '@/session/useMe';
 
 /**
@@ -107,7 +108,7 @@ export function ActionRequiredWidget({
   }
 
   const title = canAct ? t('widgets.actionRequired.title') : t('widgets.actionRequired.titleViewer');
-  const holders = (whoCan?.holders ?? []).map((person) => person.name).join(', ');
+  const holders = nameList(whoCan?.holders, t);
   const viewerHint = holders ? t('widgets.actionRequired.viewerHintNamed', { names: holders }) : t('widgets.actionRequired.viewerHint');
   const hint = (key: string) => (canAct ? t(`widgets.actionRequired.${key}`) : viewerHint);
 

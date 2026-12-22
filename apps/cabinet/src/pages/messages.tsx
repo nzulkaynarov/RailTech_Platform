@@ -300,9 +300,7 @@ function Composer({ onSend }: { onSend: (text: string, context: MessageContext |
     return (
       <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
         <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          {t('pages.messages.viewOnly')} <NoRightText />
-        </span>
+        <NoRightText holdersKey="noRight.messages" />
       </p>
     );
   }

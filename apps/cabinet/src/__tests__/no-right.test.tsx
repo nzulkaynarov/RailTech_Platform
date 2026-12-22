@@ -16,19 +16,24 @@ const person = (name: string) => ({ name });
 describe('noRightLines: причина и выход (WAY-OUT)', () => {
   it('есть держатели права — называет их', () => {
     const who: WhoCan = { holders: [person('Анна Каримова'), person('Ольга Петрова')], grantors: [] };
-    expect(noRightLines(who, t)).toEqual(['Нет права на это действие.', 'Может: Анна Каримова, Ольга Петрова.']);
+    expect(noRightLines(who, t)).toEqual(['Кто может: Анна Каримова, Ольга Петрова']);
   });
 
   it('держателей нет — называет, кто выдаст право', () => {
     const who: WhoCan = { holders: [], grantors: [person('Фёдор Низов')] };
-    expect(noRightLines(who, t)).toEqual(['Права действовать нет ни у кого в компании.', 'Выдать право может: Фёдор Низов.']);
+    expect(noRightLines(who, t)).toEqual(['Права действовать нет ни у кого в компании.', 'Назначить может: Фёдор Низов']);
   });
 
   it('держателей нет, а контакт сам администратор — право выдают себе в «Команде»', () => {
     expect(noRightLines({ holders: [], grantors: [] }, t, { isAdmin: true })).toEqual([
       'Права действовать нет ни у кого в компании.',
-      'Выдайте его себе в разделе «Команда».',
+      'Назначьте его себе в разделе «Команда».',
     ]);
+  });
+
+  it('длинный список — три имени и «и ещё N»', () => {
+    const who: WhoCan = { holders: ['А', 'Б', 'В', 'Г', 'Д'].map(person), grantors: [] };
+    expect(noRightLines(who, t)).toEqual(['Кто может: А, Б, В и ещё 2']);
   });
 
   it('никого не назвать нельзя — одна причина без выдумок', () => {
@@ -39,7 +44,7 @@ describe('noRightLines: причина и выход (WAY-OUT)', () => {
 describe('refusalText: один переводчик отказа', () => {
   it('403 FORBIDDEN с who_can называет коллегу', () => {
     const error = new PortalApiError(403, 'FORBIDDEN', null, { holders: [person('Анна Каримова')], grantors: [] });
-    expect(refusalText(error, t)).toBe('Нет права на это действие. Может: Анна Каримова.');
+    expect(refusalText(error, t)).toBe('Кто может: Анна Каримова');
   });
 
   it('403 без who_can и другие коды — текст по коду', () => {
@@ -66,7 +71,7 @@ describe('отказ сервера в диалоге действия', () => {
     await user.click(screen.getByRole('button', { name: 'Принять' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Получить код' }));
-    expect(await within(dialog).findByText('Нет права на это действие. Может: Нигора Рахимова.')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Кто может: Нигора Рахимова')).toBeInTheDocument();
   });
 });
 

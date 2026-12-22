@@ -812,6 +812,7 @@
       "etaUnknown": "Дата уточняется",
       "shippedAt": "Отгружено {{date}}",
       "tracking": "Трек",
+      "projectDone": "Проект завершён — приёмка закрыта.",
       "acceptLine": "Принять",
       "acceptLineNamed": "Принять позицию {{name}}",
       "lineAcceptedToast": "Позиция «{{name}}» принята",
@@ -1298,7 +1299,6 @@
       "placeholder": "Ваш вопрос или уточнение",
       "hintWeb": "Enter — отправить, Shift+Enter — новая строка",
       "hint": "Менеджер ответит здесь",
-      "viewOnly": "Писать менеджеру может коллега с правом подтверждать.",
       "send": "Отправить",
       "infoLabel": "О переписке",
       "responder": "Отвечает {{name}}, ваш менеджер",
@@ -1552,11 +1552,13 @@
     "NOT_IN_CONTRACT_SENT_STATUS": "Договор сейчас не ждёт вашего решения — обновите страницу."
   },
   "noRight": {
-    "reason": "Нет права на это действие.",
-    "holders": "Может: {{names}}.",
+    "holders": "Кто может: {{names}}",
     "nobody": "Права действовать нет ни у кого в компании.",
-    "grantors": "Выдать право может: {{names}}.",
-    "self": "Выдайте его себе в разделе «Команда»."
+    "grantors": "Назначить может: {{names}}",
+    "self": "Назначьте его себе в разделе «Команда».",
+    "banner": "Принимать и подтверждать могут: {{names}}",
+    "messages": "Написать менеджеру могут: {{names}}",
+    "more": "и ещё {{count}}"
   },
   "widgets": {
     "actionRequired": {
@@ -1572,7 +1574,7 @@
       "acceptAct": "Принять акт",
       "titleViewer": "Ждут решения компании",
       "viewerHint": "Решает коллега с правом подтверждать",
-      "viewerHintNamed": "Решает: {{names}}",
+      "viewerHintNamed": "Решают: {{names}}",
       "deliveryBadge": "Поставка",
       "acceptDelivery": "Подтвердить приёмку",
       "partnerContractBadge": "Договор",

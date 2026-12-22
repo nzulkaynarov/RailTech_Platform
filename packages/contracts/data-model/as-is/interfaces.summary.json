@@ -518,12 +518,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2751,
+    "openapi_schemas": 2753,
     "operations": 1798,
     "operations_with_operation_id": 1798,
-    "properties_all_nested": 15253,
+    "properties_all_nested": 15258,
     "properties_all_nested_events": 789,
-    "properties_with_description": 5125,
+    "properties_with_description": 5130,
     "properties_with_extension": 19,
     "properties_with_max_length": 1475,
     "properties_with_pattern": 423
@@ -602,12 +602,13 @@
         "code,id": 1,
         "code,sections,severity": 2,
         "current,detail,expected,fields,free,given,max,missing_date,missing_prices,number,on_hand,reserved,shipped,target,who_can": 1,
-        "detail": 2,
+        "detail": 1,
         "detail,details": 1,
         "detail,existing,existing_id,message,who_can": 1,
         "detail,fields": 1,
         "detail,missing_blocks": 1,
         "detail,used": 1,
+        "detail,who_can": 1,
         "errors,field,reason": 1,
         "field,reason": 1,
         "is_two_factor_required,maintenance_mode,support_email,vat_rate": 1
@@ -793,9 +794,9 @@
       "openapi": "3.1.0",
       "operations": 106,
       "operations_with_operation_id": 106,
-      "properties_all_nested": 816,
-      "properties_top_level": 792,
-      "schemas": 171
+      "properties_all_nested": 821,
+      "properties_top_level": 797,
+      "schemas": 173
     },
     "platform-bff": {
       "extensions": 12,

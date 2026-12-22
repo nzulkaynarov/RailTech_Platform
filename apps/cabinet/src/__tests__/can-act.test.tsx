@@ -18,6 +18,6 @@ describe('can_act', () => {
     await screen.findByRole('heading', { level: 1, name: 'Заявки' });
     expect(screen.queryByRole('link', { name: 'Новая заявка' })).not.toBeInTheDocument();
     const banner = await screen.findByText(/Только просмотр\./);
-    expect(banner.closest('[role="status"]')).toHaveTextContent('Может: Алишер Каримов, Нигора Рахимова.');
+    expect(banner.closest('[role="status"]')).toHaveTextContent('Принимать и подтверждать могут: Алишер Каримов, Нигора Рахимова');
   });
 });
