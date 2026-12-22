@@ -4,1913 +4,1847 @@
  */
 
 export interface paths {
-  "/clients/handoff": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/clients/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Передача клиента из CRM в бэк-офис
+         * @description Создаёт (или находит по `crm_client_id`) компанию-контрагента и контакты, при `create_request: true` —
+         *     заявку с резюме потребности, отправляет приглашение в Cabinet по указанным каналам.
+         *     Идемпотентно по `crm_client_id`: повторный вызов возвращает те же идентификаторы и не создаёт дублей.
+         *     Сопоставление компании создаётся до сделки, поэтому события `request.created(source=crm)` и `invite.sent` доходят
+         *     до CRM. Компания ищется по `crm_client_id`, затем по ИНН; ИНН, уже связанный с другим `crm_client_id`, — 409.
+         *     Согласие (`consent`) ERP сохраняет на компании как есть (дата и версия), без подстановок.
+         */
+        post: operations["handoffClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Передача клиента из CRM в бэк-офис
-     * @description Создаёт (или находит по `crm_client_id`) компанию-контрагента и контакты, при `create_request: true` —
-     *     заявку с резюме потребности, отправляет приглашение в Cabinet по указанным каналам.
-     *     Идемпотентно по `crm_client_id`: повторный вызов возвращает те же идентификаторы и не создаёт дублей.
-     *     Сопоставление компании создаётся до сделки, поэтому события `request.created(source=crm)` и `invite.sent` доходят
-     *     до CRM. Компания ищется по `crm_client_id`, затем по ИНН; ИНН, уже связанный с другим `crm_client_id`, — 409.
-     *     Согласие (`consent`) ERP сохраняет на компании как есть (дата и версия), без подстановок.
-     */
-    post: operations["handoffClient"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/clients/{crm_client_id}/invite": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/clients/{crm_client_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Повторное приглашение контакта клиента в Cabinet выбранным каналом
+         * @description Менеджер CRM нажимает «Отправить повторно другим каналом» в карточке клиента. `email` — ERP готовит письмо
+         *     (`portal_invitation`) и передаёт его почтовому сервису CRM событием `uz.railtech.erp.mail.requested.v1` (W18A-P1:
+         *     один отправитель; `EMAIL_DELIVERY_FAILED` — письмо не удалось передать); `telegram` — ERP публикует `uz.railtech.erp.invite.requested.v1`, доставляет бот CRM;
+         *     `both` — оба канала. Контакт — по `crm_contact_id`, без него — основной контакт компании. Ответ всегда 200:
+         *     `error` называет причину, по которой приглашение не ушло ни одним из каналов
+         *     (`CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`,
+         *     `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: отметка «Не работать»), `COMPANY_NOT_CLIENT` (у компании нет типа CLIENT — в кабинет входят только клиенты, K0), `CONTACT_ARCHIVED`, `CONTACT_NOT_FOUND` — в компании нет такого контакта
+         *     или он не сопоставлен с контактом CRM); CRM переводит её в слова для менеджера. 404 — неизвестен сам клиент.
+         *     Не идемпотентно по смыслу (каждое нажатие — новое приглашение), `Idempotency-Key` защищает только от
+         *     повтора одного запроса.
+         */
+        post: operations["inviteClientContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Повторное приглашение контакта клиента в Cabinet выбранным каналом
-     * @description Менеджер CRM нажимает «Отправить повторно другим каналом» в карточке клиента. `email` — ERP готовит письмо
-     *     (`portal_invitation`) и передаёт его почтовому сервису CRM событием `uz.railtech.erp.mail.requested.v1` (W18A-P1:
-     *     один отправитель; `EMAIL_DELIVERY_FAILED` — письмо не удалось передать); `telegram` — ERP публикует `uz.railtech.erp.invite.requested.v1`, доставляет бот CRM;
-     *     `both` — оба канала. Контакт — по `crm_contact_id`, без него — основной контакт компании. Ответ всегда 200:
-     *     `error` называет причину, по которой приглашение не ушло ни одним из каналов
-     *     (`CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`,
-     *     `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: отметка «Не работать»), `COMPANY_NOT_CLIENT` (у компании нет типа CLIENT — в кабинет входят только клиенты, K0), `CONTACT_ARCHIVED`, `CONTACT_NOT_FOUND` — в компании нет такого контакта
-     *     или он не сопоставлен с контактом CRM); CRM переводит её в слова для менеджера. 404 — неизвестен сам клиент.
-     *     Не идемпотентно по смыслу (каждое нажатие — новое приглашение), `Idempotency-Key` защищает только от
-     *     повтора одного запроса.
-     */
-    post: operations["inviteClientContact"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/clients/{crm_client_id}/invite/revoke": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/clients/{crm_client_id}/invite/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Отзыв неиспользованного приглашения контакта клиента
+         * @description Менеджер CRM нажимает «Отозвать приглашение» в карточке клиента. Ссылка и код приглашения контакта (`purpose=invite`)
+         *     гасятся так же, как при новом приглашении: вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Контакт — по
+         *     `crm_contact_id`, без него — основной. В журнал действий ERP пишется запись («Приглашение в Кабинет отозвано») с `requested_by`.
+         *     409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа), 409 `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет
+         *     (не отправлялась, истекла или уже отозвана). 404 — неизвестен клиент или контакт.
+         */
+        post: operations["revokeClientInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Отзыв неиспользованного приглашения контакта клиента
-     * @description Менеджер CRM нажимает «Отозвать приглашение» в карточке клиента. Ссылка и код приглашения контакта (`purpose=invite`)
-     *     гасятся так же, как при новом приглашении: вход по ним отказан; ссылка входа, запрошенная клиентом, остаётся. Контакт — по
-     *     `crm_contact_id`, без него — основной. В журнал действий ERP пишется запись («Приглашение в Кабинет отозвано») с `requested_by`.
-     *     409 `INVITE_USED` — человек уже вошёл (есть приостановка доступа), 409 `INVITE_NOT_ACTIVE` — неиспользованной ссылки нет
-     *     (не отправлялась, истекла или уже отозвана). 404 — неизвестен клиент или контакт.
-     */
-    post: operations["revokeClientInvite"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/contacts/{crm_contact_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/contacts/{crm_contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Обновление контакта или его Telegram-привязки */
+        put: operations["upsertContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    /** Обновление контакта или его Telegram-привязки */
-    put: operations["upsertContact"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/companies/{erp_company_id}/summary": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/companies/{erp_company_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Карточка клиента для CRM */
+        get: operations["getCompanySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Карточка клиента для CRM */
-    get: operations["getCompanySummary"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/companies/{erp_company_id}/deals": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/companies/{erp_company_id}/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список сделок компании */
+        get: operations["listCompanyDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Список сделок компании */
-    get: operations["listCompanyDeals"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/deals/{erp_deal_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/deals/{erp_deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сделка (проекция для CRM) */
+        get: operations["getDeal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Сделка (проекция для CRM) */
-    get: operations["getDeal"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/deals/{erp_deal_id}/documents": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/deals/{erp_deal_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Документы сделки */
+        get: operations["listDealDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Документы сделки */
-    get: operations["listDealDocuments"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/clients/{crm_client_id}/requests": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/clients/{crm_client_id}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Новая заявка клиента, переданного в ERP («Создать заявку» CRM, CRM-03)
+         * @description Менеджер CRM создаёт заявку из лида или из карточки клиента (SPEC-v3 §3.1 шаг 2). Клиент уже передан
+         *     (`POST /clients/handoff` создал сопоставление `crm_client_id`); иначе — 404 `CLIENT_NOT_FOUND`, и CRM сначала
+         *     передаёт клиента. ERP создаёт сделку в стадии FSM `DRAFT` с номером `ЗВ-ГГГГ-NNN` (ERP-09, нумерация без пропусков),
+         *     процессом `v3` (ERP-07), срочностью и менеджером заявки — сотрудником ERP, сопоставленным с `owner.crm_user_id`
+         *     (владелец сделки, B-008; сопоставления нет — сделка без менеджера), и публикует `request.created(source=crm)` с
+         *     `request_number`, `urgency`, `letter_file_id`, `crm_request_id`, `process` в той же транзакции: EDS регистрирует
+         *     входящее письмо директору со срочностью и файлом письма. Контакт заявки — по `contact.crm_contact_id`; контакт, которого
+         *     ERP ещё не знает, создаётся в компании и сопоставляется (как в передаче). Идемпотентно по `crm_request_id`: повтор
+         *     (с любым `Idempotency-Key`) — 200 с той же заявкой, без второй сделки и второго события. E-mail контакта не обязателен.
+         */
+        post: operations["createClientRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Новая заявка клиента, переданного в ERP («Создать заявку» CRM, CRM-03)
-     * @description Менеджер CRM создаёт заявку из лида или из карточки клиента (SPEC-v3 §3.1 шаг 2). Клиент уже передан
-     *     (`POST /clients/handoff` создал сопоставление `crm_client_id`); иначе — 404 `CLIENT_NOT_FOUND`, и CRM сначала
-     *     передаёт клиента. ERP создаёт сделку в стадии FSM `DRAFT` с номером `ЗВ-ГГГГ-NNN` (ERP-09, нумерация без пропусков),
-     *     процессом `v3` (ERP-07), срочностью и менеджером заявки — сотрудником ERP, сопоставленным с `owner.crm_user_id`
-     *     (владелец сделки, B-008; сопоставления нет — сделка без менеджера), и публикует `request.created(source=crm)` с
-     *     `request_number`, `urgency`, `letter_file_id`, `crm_request_id`, `process` в той же транзакции: EDS регистрирует
-     *     входящее письмо директору со срочностью и файлом письма. Контакт заявки — по `contact.crm_contact_id`; контакт, которого
-     *     ERP ещё не знает, создаётся в компании и сопоставляется (как в передаче). Идемпотентно по `crm_request_id`: повтор
-     *     (с любым `Idempotency-Key`) — 200 с той же заявкой, без второй сделки и второго события. E-mail контакта не обязателен.
-     */
-    post: operations["createClientRequest"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/partner-applications": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/partner-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Заявка кандидата в партнёры из карточки лида CRM («Партнёр», ЛП-1)
+         * @description Менеджер CRM отвечает на вопрос «Кто это?» в карточке лида словом «Партнёр»: ERP заводит заявку кандидата в
+         *     очередь «Заявки партнёров» (`source = lead`, `source_ref` = номер лида `lead_number`). Согласия кандидата ещё нет —
+         *     дальше обычный договорный шлюз; компания создаётся при одобрении, а не здесь. Идемпотентно по `lead_number`:
+         *     повтор и параллельный повтор (с любым `Idempotency-Key`) — 200 с той же заявкой, без второй строки в очереди;
+         *     отклонённая заявка повтор не блокирует. Почта не обязательна (ПК-1): хватает телефона или Telegram лида, приглашение
+         *     в Кабинет уйдёт, когда адрес появится.
+         */
+        post: operations["createPartnerApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Заявка кандидата в партнёры из карточки лида CRM («Партнёр», ЛП-1)
-     * @description Менеджер CRM отвечает на вопрос «Кто это?» в карточке лида словом «Партнёр»: ERP заводит заявку кандидата в
-     *     очередь «Заявки партнёров» (`source = lead`, `source_ref` = номер лида `lead_number`). Согласия кандидата ещё нет —
-     *     дальше обычный договорный шлюз; компания создаётся при одобрении, а не здесь. Идемпотентно по `lead_number`:
-     *     повтор и параллельный повтор (с любым `Idempotency-Key`) — 200 с той же заявкой, без второй строки в очереди;
-     *     отклонённая заявка повтор не блокирует. Почта не обязательна (ПК-1): хватает телефона или Telegram лида, приглашение
-     *     в Кабинет уйдёт, когда адрес появится.
-     */
-    post: operations["createPartnerApplication"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/documents/{erp_document_id}/link": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/documents/{erp_document_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Подписанная ссылка на файл документа
+         * @description Ссылка живёт 10 минут и ведёт на публичный маршрут ERP с подписанным токеном (FIX-32): токен проверяется во
+         *     вьюхе, файл отдаётся потоком, выдача и скачивание пишутся в журнал ERP с `crm_*`-контекстом из заголовка.
+         *     Документ компании без сопоставления с CRM, черновик или внутренний документ — 404. `size_bytes` — настоящий
+         *     размер файла; не известен — поля нет.
+         */
+        get: operations["getDocumentLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Подписанная ссылка на файл документа
-     * @description Ссылка живёт 10 минут и ведёт на публичный маршрут ERP с подписанным токеном (FIX-32): токен проверяется во
-     *     вьюхе, файл отдаётся потоком, выдача и скачивание пишутся в журнал ERP с `crm_*`-контекстом из заголовка.
-     *     Документ компании без сопоставления с CRM, черновик или внутренний документ — 404. `size_bytes` — настоящий
-     *     размер файла; не известен — поля нет.
-     */
-    get: operations["getDocumentLink"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/catalog/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/catalog/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Поиск по опубликованному слою каталога
+         * @description В режиме `lead` — без цен и остатков (бот лиду называет перечень, но не цены). В режиме `client` —
+         *     с ценой и статусом наличия (решение владельца 2026-10-13: цены и наличие только клиенту).
+         */
+        get: operations["searchCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Поиск по опубликованному слою каталога
-     * @description В режиме `lead` — без цен и остатков (бот лиду называет перечень, но не цены). В режиме `client` —
-     *     с ценой и статусом наличия (решение владельца 2026-10-13: цены и наличие только клиенту).
-     */
-    get: operations["searchCatalog"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/dictionaries/close-reasons": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/dictionaries/close-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Причины закрытия заявки и лида (справочник ERP, только чтение)
+         * @description Все значения справочника, в том числе выключенные (`is_active: false`) — CRM показывает подпись по коду и у
+         *     прежних записей. Предлагать для выбора — только `is_active` и подходящие по `applies_to_lead`.
+         */
+        get: operations["listCloseReasons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Причины закрытия заявки и лида (справочник ERP, только чтение)
-     * @description Все значения справочника, в том числе выключенные (`is_active: false`) — CRM показывает подпись по коду и у
-     *     прежних записей. Предлагать для выбора — только `is_active` и подходящие по `applies_to_lead`.
-     */
-    get: operations["listCloseReasons"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/dictionaries/staff-positions": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/dictionaries/staff-positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Должности сотрудников (справочник ERP, только чтение)
+         * @description Все значения справочника, в том числе выключенные (`is_active: false`): выключенная должность остаётся у тех,
+         *     у кого выбрана, но новым не предлагается. Названия — на трёх языках; пустое `uz` или `en` — показывать `ru`.
+         */
+        get: operations["listStaffPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /**
-     * Должности сотрудников (справочник ERP, только чтение)
-     * @description Все значения справочника, в том числе выключенные (`is_active: false`): выключенная должность остаётся у тех,
-     *     у кого выбрана, но новым не предлагается. Названия — на трёх языках; пустое `uz` или `en` — показывать `ru`.
-     */
-    get: operations["listStaffPositions"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/users/provision": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/users/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сотрудник из CRM (источник истины по людям — CRM, ADR-0003) */
+        post: operations["provisionUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /** Сотрудник из CRM (источник истины по людям — CRM, ADR-0003) */
-    post: operations["provisionUser"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/users/{crm_user_id}/sessions": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/users/{crm_user_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Отзыв всех сессий сотрудника в ERP (при снятии доступа в CRM)
+         * @description Гасит всё, чем сотрудник входит в ERP: refresh-токены (чёрный список), уже выданные access-токены
+         *     (версия токенов пользователя растёт, прежний access → 401) и вход (`is_active=false` — локальный
+         *     пароль и сброс пароля не возвращают доступ). Повторный `POST /users/provision` включает пользователя
+         *     заново. Операция идемпотентна; в аудит ERP пишется `sso.revoke`.
+         */
+        delete: operations["revokeUserSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Отзыв всех сессий сотрудника в ERP (при снятии доступа в CRM)
-     * @description Гасит всё, чем сотрудник входит в ERP: refresh-токены (чёрный список), уже выданные access-токены
-     *     (версия токенов пользователя растёт, прежний access → 401) и вход (`is_active=false` — локальный
-     *     пароль и сброс пароля не возвращают доступ). Повторный `POST /users/provision` включает пользователя
-     *     заново. Операция идемпотентна; в аудит ERP пишется `sso.revoke`.
-     */
-    delete: operations["revokeUserSessions"];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ai-usage": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/ai-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Расходы ERP на модели по дням (дашборд «Расходы» в CRM, M3-CRM-09) */
+        get: operations["getAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Расходы ERP на модели по дням (дашборд «Расходы» в CRM, M3-CRM-09) */
-    get: operations["getAiUsage"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/health": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Здоровье ERP для страницы «Состояние системы» CRM */
+        get: operations["getIntegrationHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    /** Здоровье ERP для страницы «Состояние системы» CRM */
-    get: operations["getIntegrationHealth"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/pairing/accept": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/pairing/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Сопряжение по одноразовому коду (CRM передаёт ERP ключи шва)
+         * @description ERP выпускает одноразовый код сопряжения (суперпользователь в настройках «Интеграция с CRM» либо команда
+         *     `manage.py pairing_code`; срок жизни по умолчанию 15 минут, действует один выпуск — новый код гасит прежний
+         *     неиспользованный). Админ вводит в CRM адрес ERP и этот код; CRM САМА генерирует три секрета — токен
+         *     направления CRM→ERP, токен направления ERP→CRM и секрет подписи вебхуков — и передаёт их этой операцией.
+         *     ERP сохраняет их шифрованно в своей базе; с этого момента аутентификация integration и подпись вебхуков
+         *     берут секреты оттуда, а значения из `.env` остаются запасным путём только пока в базе пусто.
+         *
+         *     Аутентификация — НЕ сервисный токен, а сам код: `Authorization: Bearer <код>`. Код сверяется по хешу, одноразов
+         *     (успешный приём гасит его) и ограничен по сроку. Повторное сопряжение (новый код при уже сопряжённой ERP)
+         *     заменяет все три секрета целиком, прежние токены перестают действовать сразу.
+         *
+         *     **Первое сопряжение без кода (bootstrap, второй способ аутентификации).** Пока окно не закрыто, вместо кода CRM
+         *     присылает заголовок `X-Pairing-Proof` — доказательство владения общим для обеих систем `PLATFORM_SSO_SECRET`
+         *     (на проде оба сервиса читают один `.env`): `v1.<unix-время>.<jti>.<hex>`, где ключ = `HKDF-SHA256(PLATFORM_SSO_SECRET, info="rt-pairing-v1")`
+         *     (32 байта; сам SSO-секрет напрямую не используется), подпись = `HMAC-SHA256(ключ,
+         *     "<unix-время>.<jti>.<sha256-hex тела>")`. Метка времени — окно 300 с, `jti` (16–64 символа `[A-Za-z0-9_-]`) одноразов
+         *     (ERP помнит 10 минут), хеш тела привязывает доказательство к конкретной тройке секретов. Окно bootstrap закрывается
+         *     НАВСЕГДА после первого успешного сопряжения любым способом (постоянный флаг в БД ERP, переживает очистку токенов):
+         *     дальше — 409 `BOOTSTRAP_CLOSED`, и сопрягаться можно только кодом из ERP; код остаётся запасным путём (ERP на другой
+         *     инфраструктуре или без общего секрета). Тест-вектор — `examples/pairing-bootstrap.json`.
+         *
+         *     Операция не принимает `Idempotency-Key`: идемпотентность даёт одноразовость кода. Повтор того же кода после
+         *     успеха — 401 `PAIRING_CODE_USED`; CRM в этом случае просит у админа новый код. Тело запроса и коды в журналы
+         *     не пишутся.
+         */
+        post: operations["acceptPairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Сопряжение по одноразовому коду (CRM передаёт ERP ключи шва)
-     * @description ERP выпускает одноразовый код сопряжения (суперпользователь в настройках «Интеграция с CRM» либо команда
-     *     `manage.py pairing_code`; срок жизни по умолчанию 15 минут, действует один выпуск — новый код гасит прежний
-     *     неиспользованный). Админ вводит в CRM адрес ERP и этот код; CRM САМА генерирует три секрета — токен
-     *     направления CRM→ERP, токен направления ERP→CRM и секрет подписи вебхуков — и передаёт их этой операцией.
-     *     ERP сохраняет их шифрованно в своей базе; с этого момента аутентификация integration и подпись вебхуков
-     *     берут секреты оттуда, а значения из `.env` остаются запасным путём только пока в базе пусто.
-     *
-     *     Аутентификация — НЕ сервисный токен, а сам код: `Authorization: Bearer <код>`. Код сверяется по хешу, одноразов
-     *     (успешный приём гасит его) и ограничен по сроку. Повторное сопряжение (новый код при уже сопряжённой ERP)
-     *     заменяет все три секрета целиком, прежние токены перестают действовать сразу.
-     *
-     *     **Первое сопряжение без кода (bootstrap, второй способ аутентификации).** Пока окно не закрыто, вместо кода CRM
-     *     присылает заголовок `X-Pairing-Proof` — доказательство владения общим для обеих систем `PLATFORM_SSO_SECRET`
-     *     (на проде оба сервиса читают один `.env`): `v1.<unix-время>.<jti>.<hex>`, где ключ = `HKDF-SHA256(PLATFORM_SSO_SECRET, info="rt-pairing-v1")`
-     *     (32 байта; сам SSO-секрет напрямую не используется), подпись = `HMAC-SHA256(ключ,
-     *     "<unix-время>.<jti>.<sha256-hex тела>")`. Метка времени — окно 300 с, `jti` (16–64 символа `[A-Za-z0-9_-]`) одноразов
-     *     (ERP помнит 10 минут), хеш тела привязывает доказательство к конкретной тройке секретов. Окно bootstrap закрывается
-     *     НАВСЕГДА после первого успешного сопряжения любым способом (постоянный флаг в БД ERP, переживает очистку токенов):
-     *     дальше — 409 `BOOTSTRAP_CLOSED`, и сопрягаться можно только кодом из ERP; код остаётся запасным путём (ERP на другой
-     *     инфраструктуре или без общего секрета). Тест-вектор — `examples/pairing-bootstrap.json`.
-     *
-     *     Операция не принимает `Idempotency-Key`: идемпотентность даёт одноразовость кода. Повтор того же кода после
-     *     успеха — 401 `PAIRING_CODE_USED`; CRM в этом случае просит у админа новый код. Тело запроса и коды в журналы
-     *     не пишутся.
-     */
-    post: operations["acceptPairing"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/pairing/rotate": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/pairing/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ротация ключей без простоя (два активных токена)
+         * @description CRM генерирует новую тройку секретов и передаёт её под ДЕЙСТВУЮЩИМ токеном CRM→ERP. ERP принимает новые
+         *     значения, а токен, которым вызвана операция, остаётся активным на переходный период
+         *     (`previous_token_valid_until`, по умолчанию 1 час) — одновременно действуют два токена CRM→ERP; затем старый
+         *     гаснет сам, и вызов с ним даёт 401. Секрет подписи вебхуков ERP переключает сразу (подписывает новым);
+         *     CRM принимает оба секрета (текущий и предыдущий, CONTRACTS §3). Повтор той же тройки под тем же токеном —
+         *     200 (операция идемпотентна по значениям).
+         *
+         *     Если сопряжения нет (ERP работает на токенах из `.env`), операция тоже годится: секреты уходят в базу ERP,
+         *     а использованный `.env`-токен получает тот же переходный срок.
+         */
+        post: operations["rotatePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    /**
-     * Ротация ключей без простоя (два активных токена)
-     * @description CRM генерирует новую тройку секретов и передаёт её под ДЕЙСТВУЮЩИМ токеном CRM→ERP. ERP принимает новые
-     *     значения, а токен, которым вызвана операция, остаётся активным на переходный период
-     *     (`previous_token_valid_until`, по умолчанию 1 час) — одновременно действуют два токена CRM→ERP; затем старый
-     *     гаснет сам, и вызов с ним даёт 401. Секрет подписи вебхуков ERP переключает сразу (подписывает новым);
-     *     CRM принимает оба секрета (текущий и предыдущий, CONTRACTS §3). Повтор той же тройки под тем же токеном —
-     *     200 (операция идемпотентна по значениям).
-     *
-     *     Если сопряжения нет (ERP работает на токенах из `.env`), операция тоже годится: секреты уходят в базу ERP,
-     *     а использованный `.env`-токен получает тот же переходный срок.
-     */
-    post: operations["rotatePairing"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/externals/{code}/switch": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/externals/{code}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Выключатель внешнего сервиса ERP (центр внешних сервисов CRM)
+         * @description Выключенный сервис ERP перестаёт вызываться: курсы ЦБ и синхронизация ТН ВЭД пропускают прогон, вызовы моделей возвращают нейтральный отказ, файлы не пишутся в S3. `mail` принимается, но ни на что не влияет (W18A-P1): письма ERP отправляет почтовый сервис CRM, паузу держит выключатель «Почта» CRM. Состояние хранится в ERP и переживает перезапуск; операция идемпотентна (повтор того же состояния — 200). Sentry выключить нельзя (`switchable: false` → 409 `NOT_SWITCHABLE`).
+         */
+        put: operations["setExternalSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    /**
-     * Выключатель внешнего сервиса ERP (центр внешних сервисов CRM)
-     * @description Выключенный сервис ERP перестаёт вызываться: курсы ЦБ и синхронизация ТН ВЭД пропускают прогон, вызовы моделей возвращают нейтральный отказ, файлы не пишутся в S3. `mail` принимается, но ни на что не влияет (W18A-P1): письма ERP отправляет почтовый сервис CRM, паузу держит выключатель «Почта» CRM. Состояние хранится в ERP и переживает перезапуск; операция идемпотентна (повтор того же состояния — 200). Sentry выключить нельзя (`switchable: false` → 409 `NOT_SWITCHABLE`).
-     */
-    put: operations["setExternalSwitch"];
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** @description Формат ошибки ERP: `{"detail": "<CODE>"}`. */
-    Error: {
-      /**
-       * @example NOT_FOUND
-       * @example IDEMPOTENCY_CONFLICT
-       * @example EMAIL_CONFLICT
-       * @example VALIDATION_ERROR
-       * @example TOO_MANY_REQUESTS
-       * @example PAIRING_CODE_INVALID
-       * @example PAIRING_CODE_EXPIRED
-       * @example PAIRING_CODE_USED
-       * @example PAIRING_PROOF_INVALID
-       * @example PAIRING_PROOF_EXPIRED
-       * @example PAIRING_PROOF_REPLAYED
-       * @example BOOTSTRAP_CLOSED
-       * @example PAIRING_PARTIAL_REPEAT
-       * @example INVITE_NOT_ACTIVE
-       * @example INVITE_USED
-       */
-      detail: string;
-    };
-    /** @enum {string} */
-    Language: "ru" | "uz" | "en";
-    /**
-     * @description Предпочитаемый канал контакта (ARCHITECTURE §18)
-     * @enum {string}
-     */
-    PreferredChannel: "telegram" | "email" | "both";
-    /**
-     * @description Код валюты ISO-4217
-     * @example UZS
-     * @example USD
-     */
-    Currency: string;
-    /**
-     * @description Денежная сумма — строка с двумя знаками после точки
-     * @example 1250000.00
-     */
-    Amount: string;
-    Money: {
-      amount: components["schemas"]["Amount"];
-      currency: components["schemas"]["Currency"];
-    };
-    /** @description Поля контакта без замыкания — основа `ContactIn` и `Contact` (Q-FIX35-3) */
-    ContactFields: {
-      /** Format: int64 */
-      crm_contact_id: number;
-      name: string;
-      phone?: string;
-      /** Format: email */
-      email?: string;
-      /** Format: int64 */
-      telegram_user_id?: number;
-      language: components["schemas"]["Language"];
-      is_primary: boolean;
-      preferred_channel: components["schemas"]["PreferredChannel"];
-    };
-    /** @description Контакт из CRM (запрос); лишние поля — 422 */
-    ContactIn: components["schemas"]["ContactFields"];
-    Contact: components["schemas"]["ContactFields"] & {
-      /** Format: int64 */
-      erp_contact_id: number;
-      /** Format: int64 */
-      erp_company_id: number;
-      /** Format: date-time */
-      cabinet_invited_at?: string | null;
-    };
-    /** @description Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе */
-    Attachment: {
-      name: string;
-      /** Format: uri */
-      url: string;
-      content_type?: string;
-      size_bytes?: number;
-    };
-    HandoffRequest: {
-      /** Format: int64 */
-      crm_client_id: number;
-      /** Format: int64 */
-      crm_lead_id?: number;
-      company: {
-        name: string;
-        inn?: string;
-        segment?: string;
-        language: components["schemas"]["Language"];
-      };
-      contacts: components["schemas"]["ContactIn"][];
-      need: {
-        summary: string;
-        product_interest?: string[];
-        attachments?: components["schemas"]["Attachment"][];
-      };
-      /** @description Ответственный фронт-офиса */
-      owner: {
-        /** Format: int64 */
-        crm_user_id: number;
-        name: string;
-      };
-      consent: {
-        /** Format: date-time */
-        given_at: string;
-        version: string;
-      };
-      /** @description Создать заявку из резюме потребности (false — кабинет по приглашению без запроса, ARCHITECTURE §17) */
-      create_request: boolean;
-      invite: {
-        channels: ("telegram" | "email")[];
+    schemas: {
+        /** @description Формат ошибки ERP: `{"detail": "<CODE>"}`. */
+        Error: {
+            /**
+             * @example NOT_FOUND
+             * @example IDEMPOTENCY_CONFLICT
+             * @example EMAIL_CONFLICT
+             * @example VALIDATION_ERROR
+             * @example TOO_MANY_REQUESTS
+             * @example PAIRING_CODE_INVALID
+             * @example PAIRING_CODE_EXPIRED
+             * @example PAIRING_CODE_USED
+             * @example PAIRING_PROOF_INVALID
+             * @example PAIRING_PROOF_EXPIRED
+             * @example PAIRING_PROOF_REPLAYED
+             * @example BOOTSTRAP_CLOSED
+             * @example PAIRING_PARTIAL_REPEAT
+             * @example INVITE_NOT_ACTIVE
+             * @example INVITE_USED
+             */
+            detail: string;
+        };
+        /** @enum {string} */
+        Language: "ru" | "uz" | "en";
         /**
-         * @description PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно; в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`.
-         * @default true
+         * @description Предпочитаемый канал контакта (ARCHITECTURE §18)
+         * @enum {string}
          */
-        send: boolean;
-      };
+        PreferredChannel: "telegram" | "email" | "both";
+        /**
+         * @description Код валюты ISO-4217
+         * @example UZS
+         * @example USD
+         */
+        Currency: string;
+        /**
+         * @description Денежная сумма — строка с двумя знаками после точки
+         * @example 1250000.00
+         */
+        Amount: string;
+        Money: {
+            amount: components["schemas"]["Amount"];
+            currency: components["schemas"]["Currency"];
+        };
+        /** @description Поля контакта без замыкания — основа `ContactIn` и `Contact` (Q-FIX35-3) */
+        ContactFields: {
+            /** Format: int64 */
+            crm_contact_id: number;
+            name: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            /** Format: int64 */
+            telegram_user_id?: number;
+            language: components["schemas"]["Language"];
+            is_primary: boolean;
+            preferred_channel: components["schemas"]["PreferredChannel"];
+        };
+        /** @description Контакт из CRM (запрос); лишние поля — 422 */
+        ContactIn: components["schemas"]["ContactFields"];
+        Contact: components["schemas"]["ContactFields"] & {
+            /** Format: int64 */
+            erp_contact_id: number;
+            /** Format: int64 */
+            erp_company_id: number;
+            /** Format: date-time */
+            cabinet_invited_at?: string | null;
+        };
+        /** @description Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе */
+        Attachment: {
+            name: string;
+            /** Format: uri */
+            url: string;
+            content_type?: string;
+            size_bytes?: number;
+        };
+        HandoffRequest: {
+            /** Format: int64 */
+            crm_client_id: number;
+            /** Format: int64 */
+            crm_lead_id?: number;
+            company: {
+                name: string;
+                inn?: string;
+                segment?: string;
+                language: components["schemas"]["Language"];
+            };
+            contacts: components["schemas"]["ContactIn"][];
+            need: {
+                summary: string;
+                product_interest?: string[];
+                attachments?: components["schemas"]["Attachment"][];
+            };
+            /** @description Ответственный фронт-офиса */
+            owner: {
+                /** Format: int64 */
+                crm_user_id: number;
+                name: string;
+            };
+            consent: {
+                /** Format: date-time */
+                given_at: string;
+                version: string;
+            };
+            /** @description Создать заявку из резюме потребности (false — кабинет по приглашению без запроса, ARCHITECTURE §17) */
+            create_request: boolean;
+            invite: {
+                channels: ("telegram" | "email")[];
+                /**
+                 * @description PARTNER-GUARD: `false` — приглашение в кабинет не отправлять (сотрудник выключил переключатель «Пригласить в кабинет»; компания, по которой уже идёт заявка партнёра). Передача, контакты и заявка — как обычно; в ответе `invite.sent_via: []` и `invite.error: INVITE_NOT_REQUESTED`. Нет поля — как `true`.
+                 * @default true
+                 */
+                send: boolean;
+            };
+        };
+        HandoffResponse: {
+            /** Format: int64 */
+            erp_company_id: number;
+            /** Format: int64 */
+            erp_request_id?: number | null;
+            invite: {
+                sent_via: ("telegram" | "email")[];
+                /** Format: uri */
+                cabinet_url: string;
+                /** @description Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `INVITE_NOT_REQUESTED` (приглашение выключено в запросе, `invite.send: false`); `null` — ушло или приглашение не запрашивалось. Терпимый читатель: незнакомый код CRM показывает как «причина не определена». */
+                error?: string | null;
+                /** @description Ключ письма-приглашения в почтовом сервисе CRM (`request_key` события `uz.railtech.erp.mail.requested.v1`, B-MAIL-1): по нему CRM берёт итог доставки из своего журнала почты (в очереди · отправлено · не отправлено с причиной) и показывает менеджеру в карточке клиента. `null` — письмо не уходило. */
+                email_request_key?: string | null;
+            };
+        };
+        InviteRequest: {
+            /** @enum {string} */
+            channel: "email" | "telegram" | "both";
+            /**
+             * Format: int64
+             * @description Контакт, которого приглашают; без него — основной контакт компании
+             */
+            crm_contact_id?: number | null;
+        };
+        InviteResponse: {
+            /** @description Каналы, по которым приглашение реально ушло (`telegram` — передано боту CRM) */
+            sent_via: ("telegram" | "email")[];
+            /** Format: uri */
+            cabinet_url: string;
+            /** @description Код причины, если приглашение не ушло ни одним каналом (перечень — в описании операции) */
+            error?: string | null;
+            /** @description Ключ письма-приглашения в почтовом сервисе CRM (как в `HandoffResponse.invite.email_request_key`, B-MAIL-1); `null` — письмо не уходило */
+            email_request_key?: string | null;
+        };
+        /**
+         * @description Стадия сделки глазами CRM — стабильные коды контракта, не коды FSM ERP. ERP вычисляет её одной функцией
+         *     сопоставления (`integration/services/stages.py`, FIX-30) из стадии FSM и документов сделки:
+         *     `request` (запрос), `quoting` (КП готовится), `quote_sent` (КП у клиента), `accepted` (КП принято), `contract`
+         *     (договор), `invoiced` (счёт выставлен), `paid` (оплачен), `fulfilment` (поставка/исполнение), `closing` (акт),
+         *     `won` (проект выполнен: акт принят клиентом в Кабинете или скан подписанного акта и все выставленные счета оплачены;
+         *     приёмка строк поставки не нужна — решение владельца 2026-11-22; событие `deal.won` уходит в этот же момент, а не при
+         *     подписании договора) / `lost` (сделка проиграна). Одна функция во всех ответах integration, в событиях и в инструментах MCP.
+         * @enum {string}
+         */
+        DealStage: "request" | "quoting" | "quote_sent" | "accepted" | "contract" | "invoiced" | "paid" | "fulfilment" | "closing" | "won" | "lost";
+        DealListItem: {
+            /** Format: int64 */
+            erp_deal_id: number;
+            number: string;
+            title: string;
+            stage: components["schemas"]["DealStage"];
+            /** @description Сумма последней версии КП, отправленной клиенту (с НДС); `null` — КП клиенту ещё не отправлялось. Черновики и КП на согласовании в сумму не попадают (хвост FIX-12). */
+            amount: components["schemas"]["Amount"] | null;
+            currency: components["schemas"]["Currency"];
+            next_step?: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Заявка кандидата в партнёры из карточки лида CRM (ЛП-1) */
+        PartnerApplicationIn: {
+            /** Format: int64 */
+            crm_lead_id: number;
+            /** @description Номер лида (`L-0123`) — `source_ref` заявки и ключ идемпотентности */
+            lead_number: string;
+            company_name: string;
+            /**
+             * @description ISO 3166-1 alpha-2
+             * @default UZ
+             */
+            country: string;
+            /** @default  */
+            inn: string;
+            /**
+             * @default supplier
+             * @enum {string}
+             */
+            kind: "manufacturer" | "supplier" | "principal" | "other";
+            /** @description Что предлагает кандидат (из запроса лида) */
+            categories_description: string;
+            contact_name: string;
+            /**
+             * Format: email
+             * @description Почта кандидата (необязательна, ПК-1) — по ней ERP приглашает его в Кабинет; нет почты — приглашение позже
+             */
+            email?: string;
+            /** @default  */
+            phone: string;
+            /**
+             * @default ru
+             * @enum {string}
+             */
+            language: "ru" | "uz" | "en";
+        };
+        PartnerApplicationOut: {
+            /** Format: int64 */
+            erp_application_id: number;
+            /** @enum {string} */
+            status: "submitted" | "contract_sent" | "candidate_agreed" | "approved" | "rejected";
+            /** @description `false` — заявка по этому лиду уже была */
+            created: boolean;
+        };
+        /** @description Заявка из «Создать заявку» CRM (CRM-03); лишние поля — 422 */
+        ClientRequestIn: {
+            /**
+             * Format: int64
+             * @description Заявка на стороне CRM (зеркало сделки) — ключ идемпотентности и связь события `request.created`
+             */
+            crm_request_id: number;
+            /**
+             * Format: int64
+             * @description Лид, из которого создана заявка; из карточки клиента — `null`
+             */
+            crm_lead_id?: number | null;
+            /** @description Контакт заявки с каналом (телефон, Telegram или e-mail; e-mail не обязателен); нет — основной контакт компании */
+            contact?: components["schemas"]["ContactIn"] | null;
+            /**
+             * @description Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по
+             *     сопоставлению `crm_contact_id`, иначе по e-mail в компании. `existing` с `erp_contact_id` — заявка привязывается к
+             *     этому контакту, если он активный контакт той же компании; чужой, архивный или неизвестный номер — новый контакт
+             *     (запись в журнал), слияния нет; e-mail, телефон и имя выбранного контакта проекцией не перезаписываются.
+             *     `new_person` — новый контакт без поиска по e-mail. Телефон для поиска ERP не использует.
+             */
+            contact_decision?: components["schemas"]["ContactDecision"] | null;
+            need: {
+                summary: string;
+                product_interest?: string[];
+            };
+            /** @description Менеджер заявки (сотрудник CRM) — владелец сделки ERP (B-008) и отправитель КП (`quote.send`) */
+            owner: {
+                /** Format: int64 */
+                crm_user_id: number;
+                name: string;
+            };
+            /** @enum {string} */
+            urgency: "normal" | "urgent";
+            /**
+             * Format: uuid
+             * @description Файл письма на имя директора, загруженный менеджером в EDS (`POST /files`); ERP его не читает, а передаёт в `request.created`
+             */
+            letter_file_id?: string | null;
+            /**
+             * @description Процесс заявки (ERP-07); из CRM — только `v3`
+             * @enum {string}
+             */
+            process: "v3";
+        };
+        ContactDecision: {
+            /** @enum {string} */
+            kind: "existing" | "new_person";
+            /**
+             * Format: int64
+             * @description Контакт ERP, выбранный менеджером (только для `existing`); `null` — CRM номер ERP не знает
+             */
+            erp_contact_id?: number | null;
+        };
+        ClientRequestOut: {
+            /** Format: int64 */
+            erp_company_id: number;
+            /** Format: int64 */
+            erp_request_id: number;
+            /** @description Номер заявки `ЗВ-ГГГГ-NNN` (ERP-09) */
+            number: string;
+        };
+        CompanySummary: {
+            /** Format: int64 */
+            erp_company_id: number;
+            /** Format: int64 */
+            crm_client_id: number;
+            name: string;
+            open_deals: components["schemas"]["DealListItem"][];
+            last_document?: components["schemas"]["Document"] | null;
+            /** @description Долг клиента в одной валюте (UZS, если есть, иначе первая по коду); остальное — `receivables_by_currency` */
+            receivables: components["schemas"]["Money"];
+            /** @description Долг клиента по каждой валюте отдельно, без пересчёта по курсу (Q-FIX30-2); пусто — долга нет */
+            receivables_by_currency: components["schemas"]["Money"][];
+            next_delivery?: components["schemas"]["DeliveryLine"] | null;
+        };
+        /** @enum {string} */
+        QuoteStatus: "draft" | "approval" | "sent" | "viewed" | "accepted" | "rejected" | "expired";
+        QuoteSummary: {
+            /** Format: int64 */
+            erp_quote_id: number;
+            version: number;
+            status: components["schemas"]["QuoteStatus"];
+            /** Format: uri */
+            public_url?: string | null;
+            /** Format: date */
+            valid_until?: string | null;
+            total?: components["schemas"]["Money"];
+        };
+        /**
+         * @description `signed_by_client` — клиент согласовал редакцию в кабинете («Согласован клиентом»), это не подпись; `signed` — договор подписан (скан). Значения не переименованы ради совместимости.
+         * @enum {string}
+         */
+        ContractStatus: "draft" | "sent" | "signed_by_client" | "signed_by_company" | "signed" | "cancelled";
+        ContractSummary: {
+            /** Format: int64 */
+            erp_contract_id: number;
+            number: string;
+            status: components["schemas"]["ContractStatus"];
+            /** Format: date-time */
+            signed_at?: string | null;
+        };
+        /** @enum {string} */
+        InvoiceStatus: "issued" | "partially_paid" | "paid" | "overdue" | "cancelled";
+        InvoiceSummary: {
+            /** Format: int64 */
+            erp_invoice_id: number;
+            number: string;
+            status: components["schemas"]["InvoiceStatus"];
+            total: components["schemas"]["Money"];
+            paid?: components["schemas"]["Money"];
+            /** Format: date */
+            due_date: string;
+        };
+        /**
+         * @description Проекция для клиента (BUSINESS §9): комплектуем / в пути к нам / готово к отгрузке / отгружено / доставлено;
+         *     `accepted` и `disputed` ставит клиент в Cabinet по строке (FIX-22), остальное — ERP.
+         * @enum {string}
+         */
+        DeliveryStatus: "assembling" | "in_transit" | "ready_to_ship" | "shipped" | "delivered" | "accepted" | "disputed";
+        /** @description Строка поставки в проекции клиента — без поставщика, цен и себестоимости */
+        DeliveryLine: {
+            /** Format: int64 */
+            erp_deal_id: number;
+            line_no: number;
+            title: string;
+            /** @description Количество как десятичная строка; null — ERP не хранит количество поставки (не выдумывается) */
+            quantity?: string | null;
+            /** @description Единица; null — нет данных */
+            unit?: string | null;
+            status: components["schemas"]["DeliveryStatus"];
+            /** Format: date */
+            eta?: string | null;
+            tracking?: string | null;
+            /**
+             * Format: date-time
+             * @description Когда клиент принял или оспорил строку
+             */
+            accepted_at?: string | null;
+            /** @description Замечание клиента при `disputed` */
+            remark?: string | null;
+        };
+        /** @enum {string} */
+        ActStatus: "issued" | "accepted" | "returned";
+        ActSummary: {
+            /** Format: int64 */
+            erp_act_id: number;
+            number: string;
+            status: components["schemas"]["ActStatus"];
+            /** Format: date-time */
+            issued_at?: string;
+        };
+        Deal: components["schemas"]["DealListItem"] & {
+            /** Format: int64 */
+            erp_company_id: number;
+            /** Format: int64 */
+            crm_client_id: number;
+            quotes: components["schemas"]["QuoteSummary"][];
+            contracts: components["schemas"]["ContractSummary"][];
+            invoices: components["schemas"]["InvoiceSummary"][];
+            deliveries: components["schemas"]["DeliveryLine"][];
+            acts: components["schemas"]["ActSummary"][];
+        };
+        /** @enum {string} */
+        DocumentKind: "quote" | "contract" | "invoice" | "act" | "waybill" | "receipt" | "other";
+        Document: {
+            /**
+             * Format: int64
+             * @description Идентификатор документа портала (FIX-38) — им же открывается `GET /documents/{erp_document_id}/link`
+             */
+            erp_document_id: number;
+            /** Format: int64 */
+            erp_deal_id?: number | null;
+            kind: components["schemas"]["DocumentKind"];
+            number: string;
+            /** Format: date */
+            date: string;
+            title: string;
+            /** @description Статус из словаря соответствующего вида документа */
+            status: string;
+        };
+        DocumentLink: {
+            /** Format: uri */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+            file_name: string;
+            content_type: string;
+            size_bytes?: number;
+        };
+        /**
+         * @description `lead` — без цен и остатков; `client` — с ценой и наличием
+         * @enum {string}
+         */
+        CatalogMode: "lead" | "client";
+        /**
+         * @description Наличие как статус (BUSINESS §10.1): в наличии / под заказ / ожидается
+         * @enum {string}
+         */
+        Availability: "in_stock" | "on_order" | "expected";
+        /** @description Позиция опубликованного слоя. Поля `price`, `availability`, `lead_time_days` присутствуют только в режиме `client` и только если политика карточки — `cabinet` */
+        CatalogItem: {
+            /** Format: int64 */
+            erp_product_id: number;
+            /** @enum {string} */
+            kind: "goods" | "service";
+            name: string;
+            description?: string;
+            unit: string;
+            /** @description `null` — «цена по запросу» (политика `on_request`) */
+            price?: components["schemas"]["Money"] | null;
+            availability?: components["schemas"]["Availability"] | null;
+            lead_time_days?: number | null;
+            /** @description Изготовитель (бренд) карточки; `null` — не указан (CAT-CARD-2). Присутствует в обоих режимах */
+            manufacturer?: {
+                name: string;
+                /** @description Название страны изготовителя */
+                country: string | null;
+            } | null;
+            /** @description Артикул изготовителя (MPN); `null` — не указан. Артикул продавца и поставщика не отдаётся (CAT-CARD-2) */
+            manufacturer_part_number?: string | null;
+            /** @description Название страны происхождения (своя у карточки, иначе страна изготовителя); `null` — не указана (CAT-CARD-2) */
+            country_of_origin?: string | null;
+        };
+        ProvisionUserRequest: {
+            /** Format: int64 */
+            crm_user_id: number;
+            /** Format: email */
+            email: string;
+            name: string;
+            /**
+             * @description `admin` в CRM = суперпользователь ERP; `backoffice` — роли по `permissions`
+             * @enum {string}
+             */
+            role: "admin" | "backoffice";
+            /** @description Коды из каталога прав ERP (`ErpPermission`). Для `role: backoffice` складываются в роль сотрудника; для `role: admin` игнорируются (суперпользователь ERP имеет все права). Код вне каталога — 422. Карту «роль CRM → коды» ведёт CRM (`app/domain/erp_permissions.py`), идентификаторы ролей и прав от модели не приходят. */
+            permissions: components["schemas"]["ErpPermission"][];
+            /** @description Системные роли бэк-офиса ERP, выданные из CRM (FIX-63, Q-FIX50-1 (1)). Необязательное: поля нет — ERP не трогает системные роли сотрудника (старый CRM); пустой список — снимает все системные роли, ранее выданные из CRM. ERP добавляет только пришедшие и снимает только те системные роли, что сама выдала по `role_codes` раньше (пометка «выдана из CRM»); роли, назначенные в ERP вручную («Настройки → Команда»), и роль «CRM Sync: <e-mail>» (права по `permissions`) этим не затрагиваются. Для `role: admin` игнорируется (суперпользователь имеет все права), ранее выданные роли снимаются. Код вне `SystemRoleCode` — 422. Читатель терпим: старый ERP поле игнорирует. Перечень ролей и их названия ведёт CRM; идентификаторы ролей от модели не приходят. */
+            role_codes?: components["schemas"]["SystemRoleCode"][];
+            /** @description ТЕСТ-2. «Показывать тестовые» из профиля сотрудника в CRM: только такому сотруднику ERP шлёт уведомления и письма по записям тестовых компаний. Необязательное: поля нет — прежнее значение не меняется. */
+            show_test?: boolean;
+            /** @description RESP-2. Служебная учётная запись (`users.is_service` CRM): ERP не предлагает её в списках выбора и «кто может», не назначает ответственным или исполнителем и не шлёт ей уведомления; входить под ней можно. Необязательное: поля нет — прежнее значение не меняется (старый CRM). */
+            is_service?: boolean;
+            /** @description RESP-3. Суперпользователь ERP только для настроек, разделов и выдачи возможностей (владелец платформы, до C2); права по заявке, сделке, лиду и КП он не даёт — их определяют роль «CRM Sync» и `permissions`, как у `backoffice`. Необязательное: поля нет — суперпользователь выводится из `role: admin` (старый CRM). */
+            superuser?: boolean;
+            /** @description SIGN-POS (программа RESPONSIBLE). Код должности сотрудника из справочника должностей ERP (`StaffPosition`, PTY-15): его хранит CRM («Сотрудники»), она владелец сведения. По коду документы и письма ERP печатают должность исполнителя заявки на языке документа (ru, uz, en). Необязательное: поля нет — прежнее значение не меняется (старый CRM); `null` или пусто — должность без кода (текст в `position`) либо снята. */
+            position_code?: string | null;
+            /** @description SIGN-POS. Русское название должности — снимок CRM; ERP хранит его копией (`user.position`), в ERP оно не правится. Печатается, когда кода нет или он не найден в справочнике. Необязательное: поля нет — прежнее значение не меняется; пустая строка или `null` — должность снята. */
+            position?: string | null;
+            /** @default true */
+            is_active: boolean;
+        };
+        /**
+         * @description Код системной роли бэк-офиса ERP (`accounts.constants.BackofficeRoleCode`, docs/systems/erp/CONVENTIONS.md §6): CALCULATION «Расчёт», CATALOG_SUPPLY «Каталог и закупки», FULFILLMENT «Исполнение и логистика», FINANCE «Финансы», HEAD «Руководитель», VIEWER «Наблюдатель». Новый код появляется в ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом CRM, тест ERP — с `BackofficeRoleCode`.
+         * @enum {string}
+         */
+        SystemRoleCode: "CALCULATION" | "CATALOG_SUPPLY" | "FULFILLMENT" | "FINANCE" | "HEAD" | "VIEWER";
+        /**
+         * @description Снимок каталога прав бэк-офиса ERP (`accounts.constants.Permission`, docs/systems/erp/CONVENTIONS.md §6). Новый код появляется в каталоге ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом и с картой прав CRM.
+         * @enum {string}
+         */
+        ErpPermission: "deal.read" | "people.read" | "deal.manage" | "deal.assign" | "quote.build" | "quote.edit_pricing" | "quote.view_cost_margin" | "quote.send" | "quote.review" | "quote.visa_goods" | "quote.visa_services" | "contract.manage" | "contract.sign" | "contract.approve_template" | "catalog.read" | "catalog.manage" | "catalog.publish" | "catalog.own_only" | "supply.manage" | "fulfillment.manage" | "fulfillment.act" | "finance.view" | "finance.invoice" | "finance.payment" | "finance.rates" | "settings.edit" | "settings.charge_templates" | "team.manage" | "data.export";
+        ProvisionUserResponse: {
+            /** Format: int64 */
+            erp_user_id: number;
+            /** Format: int64 */
+            crm_user_id: number;
+        };
+        AiUsageRow: {
+            /** Format: date */
+            date: string;
+            /** @constant */
+            system: "erp";
+            /** @description Функция ERP: intake, match, draft, enrich, pricelist */
+            feature: string;
+            /** @description Алиас модели в LiteLLM */
+            model: string;
+            calls: number;
+            input_tokens?: number;
+            output_tokens?: number;
+            cost_usd: string;
+        };
+        Health: {
+            /** @enum {string} */
+            status: "ok" | "degraded";
+            /** @description Версия ERP (git sha или тег образа) */
+            version: string;
+            migrations_applied: boolean;
+            /** @description Celery-воркер отвечает на ping */
+            queue_alive: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            /** @description Внешние сервисы ERP (M3-ERP-06): курсы ЦБ, ТН ВЭД/тариф, справочник банков ЦБ, почта, модели (LiteLLM), S3, Sentry. Поле необязательное: нет его — ERP старше M3-ERP-06, CRM показывает «нет данных». Строится без обращений к самим сервисам (по журналам и счётчикам ERP), ответ `/health` остаётся быстрым. */
+            externals?: components["schemas"]["ExternalService"][];
+        };
+        /**
+         * @description `cbu_rates` — курсы ЦБ РУз; `customs_tariff` — классификатор ТН ВЭД и тариф (tarif.customs.uz); `cbu_banks` — справочник банков из файла ЦБ (раз в месяц); `mail` — бывшая почта ERP (W18A-P1: ERP его больше не передаёт — письма отправляет почтовый сервис CRM); `litellm` — вызовы моделей через шлюз; `s3` — файловое хранилище; `sentry` — сбор ошибок. Читатель пропускает неизвестный код.
+         * @enum {string}
+         */
+        ExternalServiceCode: "cbu_rates" | "customs_tariff" | "cbu_banks" | "mail" | "litellm" | "s3" | "sentry";
+        ExternalService: {
+            code: components["schemas"]["ExternalServiceCode"];
+            /**
+             * @description `ok` — работает; `degraded` — последняя операция неудачна, но в последние 24 ч были успешные, либо плановая задача давно не выполнялась; `fail` — последняя операция неудачна и успешных за 24 ч нет; `unknown` — данных нет (операций ещё не было); `disabled` — не настроен или выключен из CRM (`enabled` различает).
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "fail" | "unknown" | "disabled";
+            /** @description `false` — сервис выключен из CRM (`PUT /externals/{code}/switch`). Не настроенный сервис — `enabled: true` и `status: disabled`. */
+            enabled: boolean;
+            /** @description Сервис можно выключить из CRM. */
+            switchable: boolean;
+            /** Format: date-time */
+            last_success_at: string | null;
+            /** Format: date-time */
+            last_error_at: string | null;
+            /** @description Короткий текст последней ошибки (класс ошибки или код) без адресов с учётными данными, ключей и тел ответов. */
+            last_error: string | null;
+            /** @description Успешных операций за последние 24 часа. */
+            ok_24h: number;
+            /** @description Неудачных операций за последние 24 часа. */
+            errors_24h: number;
+        };
+        ExternalSwitchIn: {
+            enabled: boolean;
+            /** @description Причина выключения (для журнала ERP); при включении не нужна. */
+            reason?: string | null;
+        };
+        CloseReason: {
+            /** @description Код значения — его хранит CRM (DIC-close_reason) */
+            code: string;
+            name: {
+                ru: string;
+                uz: string;
+                en: string;
+            };
+            sort_order: number;
+            is_active: boolean;
+            applies_to_request: boolean;
+            applies_to_lead: boolean;
+            requires_comment: boolean;
+        };
+        StaffPosition: {
+            /** @description Код должности (латиница, не меняется) — его хранит CRM у сотрудника (DIC-staff_position) */
+            code: string;
+            name: {
+                ru: string;
+                uz: string;
+                en: string;
+            };
+            sort_order: number;
+            is_active: boolean;
+        };
+        ExternalSwitchState: {
+            code: components["schemas"]["ExternalServiceCode"];
+            enabled: boolean;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        /** @description Секрет, сгенерированный CRM (не короче 32 символов, URL-безопасные символы) */
+        PairingSecret: string;
+        /** @description Три секрета, которые CRM сгенерировала сама. Значения должны различаться между собой (иначе 422). */
+        PairingAcceptRequest: {
+            /** @description Токен направления CRM→ERP (заголовок Authorization: Bearer для всех операций этого API) */
+            crm_to_erp_token: components["schemas"]["PairingSecret"];
+            /** @description Токен направления ERP→CRM (ERP предъявляет его CRM; приёмники — M3-CRM-11) */
+            erp_to_crm_token: components["schemas"]["PairingSecret"];
+            /** @description Секрет подписи вебхуков ERP→CRM (CONTRACTS §3) */
+            webhook_secret: components["schemas"]["PairingSecret"];
+        };
+        PairingAccepted: {
+            /** @constant */
+            paired: true;
+            /** Format: date-time */
+            paired_at: string;
+            /** @description Версия ERP (как в `Health.version`) */
+            erp_version: string;
+        };
+        /** @description Новая тройка секретов; значения различаются между собой и от действовавших до первого применения этой тройки. Точный повтор последней применённой тройки — идемпотентный 200. Частичное совпадение (хотя бы одно значение совпадает с действующим, но тройка не совпадает с последней применённой целиком) — 422 `PAIRING_PARTIAL_REPEAT`. */
+        PairingRotateRequest: {
+            crm_to_erp_token: components["schemas"]["PairingSecret"];
+            erp_to_crm_token: components["schemas"]["PairingSecret"];
+            webhook_secret: components["schemas"]["PairingSecret"];
+        };
+        PairingRotated: {
+            /** @constant */
+            rotated: true;
+            /** Format: date-time */
+            rotated_at: string;
+            /**
+             * Format: date-time
+             * @description До какого момента ещё действует токен, которым вызвана ротация
+             */
+            previous_token_valid_until: string;
+        };
     };
-    HandoffResponse: {
-      /** Format: int64 */
-      erp_company_id: number;
-      /** Format: int64 */
-      erp_request_id?: number | null;
-      invite: {
-        sent_via: ("telegram" | "email")[];
-        /** Format: uri */
-        cabinet_url: string;
-        /** @description Код причины, по которой приглашение не ушло ни одним каналом (0.8.0): `CONTACT_EMAIL_REQUIRED`, `CONTACT_TELEGRAM_REQUIRED`, `EMAIL_DELIVERY_FAILED`, `INVALID_CHANNEL`, `CONTACT_WITHOUT_COMPANY`, `COMPANY_ARCHIVED`, `COMPANY_DO_NOT_WORK` (Х-8: у компании отметка «Не работать»), `COMPANY_NOT_CLIENT`, `CONTACT_ARCHIVED`, `CONTACT_CHANNEL_REQUIRED`, `CONTACT_NOT_FOUND`, `COMPANY_LINKED_BY_INN` (передача нашла компанию по ИНН — приглашение не отправлено до проверки контактов); `INVITE_NOT_REQUESTED` (приглашение выключено в запросе, `invite.send: false`); `null` — ушло или приглашение не запрашивалось. Терпимый читатель: незнакомый код CRM показывает как «причина не определена». */
-        error?: string | null;
-        /** @description Ключ письма-приглашения в почтовом сервисе CRM (`request_key` события `uz.railtech.erp.mail.requested.v1`, B-MAIL-1): по нему CRM берёт итог доставки из своего журнала почты (в очереди · отправлено · не отправлено с причиной) и показывает менеджеру в карточке клиента. `null` — письмо не уходило. */
-        email_request_key?: string | null;
-      };
+    responses: {
+        /** @description Сервисный токен отсутствует или недействителен */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Объект не найден */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Тело запроса не прошло проверку */
+        ValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Лимит запросов сервисного токена (по умолчанию 300 в минуту на токен, настройка ERP `INTEGRATION_RATE`); `{"detail": "TOO_MANY_REQUESTS"}`, повторить через `Retry-After` секунд */
+        TooManyRequests: {
+            headers: {
+                /** @description Через сколько секунд можно повторить */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
-    InviteRequest: {
-      /** @enum {string} */
-      channel: "email" | "telegram" | "both";
-      /**
-       * Format: int64
-       * @description Контакт, которого приглашают; без него — основной контакт компании
-       */
-      crm_contact_id?: number | null;
+    parameters: {
+        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+        IdempotencyKey: string;
+        CrmClientId: number;
+        CrmContactId: number;
+        ErpCompanyId: number;
+        ErpDealId: number;
+        /** @description Идентификатор документа портала (тот же, что `GET /documents` Cabinet, FIX-38) — непрозрачен для CRM */
+        ErpDocumentId: number;
     };
-    InviteResponse: {
-      /** @description Каналы, по которым приглашение реально ушло (`telegram` — передано боту CRM) */
-      sent_via: ("telegram" | "email")[];
-      /** Format: uri */
-      cabinet_url: string;
-      /** @description Код причины, если приглашение не ушло ни одним каналом (перечень — в описании операции) */
-      error?: string | null;
-      /** @description Ключ письма-приглашения в почтовом сервисе CRM (как в `HandoffResponse.invite.email_request_key`, B-MAIL-1); `null` — письмо не уходило */
-      email_request_key?: string | null;
-    };
-    /**
-     * @description Стадия сделки глазами CRM — стабильные коды контракта, не коды FSM ERP. ERP вычисляет её одной функцией
-     *     сопоставления (`integration/services/stages.py`, FIX-30) из стадии FSM и документов сделки:
-     *     `request` (запрос), `quoting` (КП готовится), `quote_sent` (КП у клиента), `accepted` (КП принято), `contract`
-     *     (договор), `invoiced` (счёт выставлен), `paid` (оплачен), `fulfilment` (поставка/исполнение), `closing` (акт),
-     *     `won` (проект выполнен: акт принят клиентом в Кабинете или скан подписанного акта и все выставленные счета оплачены;
-     *     приёмка строк поставки не нужна — решение владельца 2026-11-22; событие `deal.won` уходит в этот же момент, а не при
-     *     подписании договора) / `lost` (сделка проиграна). Одна функция во всех ответах integration, в событиях и в инструментах MCP.
-     * @enum {string}
-     */
-    DealStage:
-      | "request"
-      | "quoting"
-      | "quote_sent"
-      | "accepted"
-      | "contract"
-      | "invoiced"
-      | "paid"
-      | "fulfilment"
-      | "closing"
-      | "won"
-      | "lost";
-    DealListItem: {
-      /** Format: int64 */
-      erp_deal_id: number;
-      number: string;
-      title: string;
-      stage: components["schemas"]["DealStage"];
-      /** @description Сумма последней версии КП, отправленной клиенту (с НДС); `null` — КП клиенту ещё не отправлялось. Черновики и КП на согласовании в сумму не попадают (хвост FIX-12). */
-      amount: components["schemas"]["Amount"] | null;
-      currency: components["schemas"]["Currency"];
-      next_step?: string | null;
-      /** Format: date-time */
-      updated_at: string;
-    };
-    /** @description Заявка кандидата в партнёры из карточки лида CRM (ЛП-1) */
-    PartnerApplicationIn: {
-      /** Format: int64 */
-      crm_lead_id: number;
-      /** @description Номер лида (`L-0123`) — `source_ref` заявки и ключ идемпотентности */
-      lead_number: string;
-      company_name: string;
-      /**
-       * @description ISO 3166-1 alpha-2
-       * @default UZ
-       */
-      country: string;
-      /** @default  */
-      inn: string;
-      /**
-       * @default supplier
-       * @enum {string}
-       */
-      kind: "manufacturer" | "supplier" | "principal" | "other";
-      /** @description Что предлагает кандидат (из запроса лида) */
-      categories_description: string;
-      contact_name: string;
-      /**
-       * Format: email
-       * @description Почта кандидата (необязательна, ПК-1) — по ней ERP приглашает его в Кабинет; нет почты — приглашение позже
-       */
-      email?: string;
-      /** @default  */
-      phone: string;
-      /**
-       * @default ru
-       * @enum {string}
-       */
-      language: "ru" | "uz" | "en";
-    };
-    PartnerApplicationOut: {
-      /** Format: int64 */
-      erp_application_id: number;
-      /** @enum {string} */
-      status: "submitted" | "contract_sent" | "candidate_agreed" | "approved" | "rejected";
-      /** @description `false` — заявка по этому лиду уже была */
-      created: boolean;
-    };
-    /** @description Заявка из «Создать заявку» CRM (CRM-03); лишние поля — 422 */
-    ClientRequestIn: {
-      /**
-       * Format: int64
-       * @description Заявка на стороне CRM (зеркало сделки) — ключ идемпотентности и связь события `request.created`
-       */
-      crm_request_id: number;
-      /**
-       * Format: int64
-       * @description Лид, из которого создана заявка; из карточки клиента — `null`
-       */
-      crm_lead_id?: number | null;
-      /** @description Контакт заявки с каналом (телефон, Telegram или e-mail; e-mail не обязателен); нет — основной контакт компании */
-      contact?: components["schemas"]["ContactIn"] | null;
-      /**
-       * @description Явное решение менеджера о контакте заявки (CRM-DECISION). Нет поля (старые отправители) — как прежде: контакт по
-       *     сопоставлению `crm_contact_id`, иначе по e-mail в компании. `existing` с `erp_contact_id` — заявка привязывается к
-       *     этому контакту, если он активный контакт той же компании; чужой, архивный или неизвестный номер — новый контакт
-       *     (запись в журнал), слияния нет; e-mail, телефон и имя выбранного контакта проекцией не перезаписываются.
-       *     `new_person` — новый контакт без поиска по e-mail. Телефон для поиска ERP не использует.
-       */
-      contact_decision?: components["schemas"]["ContactDecision"] | null;
-      need: {
-        summary: string;
-        product_interest?: string[];
-      };
-      /** @description Менеджер заявки (сотрудник CRM) — владелец сделки ERP (B-008) и отправитель КП (`quote.send`) */
-      owner: {
-        /** Format: int64 */
-        crm_user_id: number;
-        name: string;
-      };
-      /** @enum {string} */
-      urgency: "normal" | "urgent";
-      /**
-       * Format: uuid
-       * @description Файл письма на имя директора, загруженный менеджером в EDS (`POST /files`); ERP его не читает, а передаёт в `request.created`
-       */
-      letter_file_id?: string | null;
-      /**
-       * @description Процесс заявки (ERP-07); из CRM — только `v3`
-       * @enum {string}
-       */
-      process: "v3";
-    };
-    ContactDecision: {
-      /** @enum {string} */
-      kind: "existing" | "new_person";
-      /**
-       * Format: int64
-       * @description Контакт ERP, выбранный менеджером (только для `existing`); `null` — CRM номер ERP не знает
-       */
-      erp_contact_id?: number | null;
-    };
-    ClientRequestOut: {
-      /** Format: int64 */
-      erp_company_id: number;
-      /** Format: int64 */
-      erp_request_id: number;
-      /** @description Номер заявки `ЗВ-ГГГГ-NNN` (ERP-09) */
-      number: string;
-    };
-    CompanySummary: {
-      /** Format: int64 */
-      erp_company_id: number;
-      /** Format: int64 */
-      crm_client_id: number;
-      name: string;
-      open_deals: components["schemas"]["DealListItem"][];
-      last_document?: components["schemas"]["Document"] | null;
-      /** @description Долг клиента в одной валюте (UZS, если есть, иначе первая по коду); остальное — `receivables_by_currency` */
-      receivables: components["schemas"]["Money"];
-      /** @description Долг клиента по каждой валюте отдельно, без пересчёта по курсу (Q-FIX30-2); пусто — долга нет */
-      receivables_by_currency: components["schemas"]["Money"][];
-      next_delivery?: components["schemas"]["DeliveryLine"] | null;
-    };
-    /** @enum {string} */
-    QuoteStatus: "draft" | "approval" | "sent" | "viewed" | "accepted" | "rejected" | "expired";
-    QuoteSummary: {
-      /** Format: int64 */
-      erp_quote_id: number;
-      version: number;
-      status: components["schemas"]["QuoteStatus"];
-      /** Format: uri */
-      public_url?: string | null;
-      /** Format: date */
-      valid_until?: string | null;
-      total?: components["schemas"]["Money"];
-    };
-    /**
-     * @description `signed_by_client` — клиент согласовал редакцию в кабинете («Согласован клиентом»), это не подпись; `signed` — договор подписан (скан). Значения не переименованы ради совместимости.
-     * @enum {string}
-     */
-    ContractStatus:
-      | "draft"
-      | "sent"
-      | "signed_by_client"
-      | "signed_by_company"
-      | "signed"
-      | "cancelled";
-    ContractSummary: {
-      /** Format: int64 */
-      erp_contract_id: number;
-      number: string;
-      status: components["schemas"]["ContractStatus"];
-      /** Format: date-time */
-      signed_at?: string | null;
-    };
-    /** @enum {string} */
-    InvoiceStatus: "issued" | "partially_paid" | "paid" | "overdue" | "cancelled";
-    InvoiceSummary: {
-      /** Format: int64 */
-      erp_invoice_id: number;
-      number: string;
-      status: components["schemas"]["InvoiceStatus"];
-      total: components["schemas"]["Money"];
-      paid?: components["schemas"]["Money"];
-      /** Format: date */
-      due_date: string;
-    };
-    /**
-     * @description Проекция для клиента (BUSINESS §9): комплектуем / в пути к нам / готово к отгрузке / отгружено / доставлено;
-     *     `accepted` и `disputed` ставит клиент в Cabinet по строке (FIX-22), остальное — ERP.
-     * @enum {string}
-     */
-    DeliveryStatus:
-      | "assembling"
-      | "in_transit"
-      | "ready_to_ship"
-      | "shipped"
-      | "delivered"
-      | "accepted"
-      | "disputed";
-    /** @description Строка поставки в проекции клиента — без поставщика, цен и себестоимости */
-    DeliveryLine: {
-      /** Format: int64 */
-      erp_deal_id: number;
-      line_no: number;
-      title: string;
-      /** @description Количество как десятичная строка; null — ERP не хранит количество поставки (не выдумывается) */
-      quantity?: string | null;
-      /** @description Единица; null — нет данных */
-      unit?: string | null;
-      status: components["schemas"]["DeliveryStatus"];
-      /** Format: date */
-      eta?: string | null;
-      tracking?: string | null;
-      /**
-       * Format: date-time
-       * @description Когда клиент принял или оспорил строку
-       */
-      accepted_at?: string | null;
-      /** @description Замечание клиента при `disputed` */
-      remark?: string | null;
-    };
-    /** @enum {string} */
-    ActStatus: "issued" | "accepted" | "returned";
-    ActSummary: {
-      /** Format: int64 */
-      erp_act_id: number;
-      number: string;
-      status: components["schemas"]["ActStatus"];
-      /** Format: date-time */
-      issued_at?: string;
-    };
-    Deal: components["schemas"]["DealListItem"] & {
-      /** Format: int64 */
-      erp_company_id: number;
-      /** Format: int64 */
-      crm_client_id: number;
-      quotes: components["schemas"]["QuoteSummary"][];
-      contracts: components["schemas"]["ContractSummary"][];
-      invoices: components["schemas"]["InvoiceSummary"][];
-      deliveries: components["schemas"]["DeliveryLine"][];
-      acts: components["schemas"]["ActSummary"][];
-    };
-    /** @enum {string} */
-    DocumentKind: "quote" | "contract" | "invoice" | "act" | "waybill" | "receipt" | "other";
-    Document: {
-      /**
-       * Format: int64
-       * @description Идентификатор документа портала (FIX-38) — им же открывается `GET /documents/{erp_document_id}/link`
-       */
-      erp_document_id: number;
-      /** Format: int64 */
-      erp_deal_id?: number | null;
-      kind: components["schemas"]["DocumentKind"];
-      number: string;
-      /** Format: date */
-      date: string;
-      title: string;
-      /** @description Статус из словаря соответствующего вида документа */
-      status: string;
-    };
-    DocumentLink: {
-      /** Format: uri */
-      url: string;
-      /** Format: date-time */
-      expires_at: string;
-      file_name: string;
-      content_type: string;
-      size_bytes?: number;
-    };
-    /**
-     * @description `lead` — без цен и остатков; `client` — с ценой и наличием
-     * @enum {string}
-     */
-    CatalogMode: "lead" | "client";
-    /**
-     * @description Наличие как статус (BUSINESS §10.1): в наличии / под заказ / ожидается
-     * @enum {string}
-     */
-    Availability: "in_stock" | "on_order" | "expected";
-    /** @description Позиция опубликованного слоя. Поля `price`, `availability`, `lead_time_days` присутствуют только в режиме `client` и только если политика карточки — `cabinet` */
-    CatalogItem: {
-      /** Format: int64 */
-      erp_product_id: number;
-      /** @enum {string} */
-      kind: "goods" | "service";
-      name: string;
-      description?: string;
-      unit: string;
-      /** @description `null` — «цена по запросу» (политика `on_request`) */
-      price?: components["schemas"]["Money"] | null;
-      availability?: components["schemas"]["Availability"] | null;
-      lead_time_days?: number | null;
-      /** @description Изготовитель (бренд) карточки; `null` — не указан (CAT-CARD-2). Присутствует в обоих режимах */
-      manufacturer?: {
-        name: string;
-        /** @description Название страны изготовителя */
-        country: string | null;
-      } | null;
-      /** @description Артикул изготовителя (MPN); `null` — не указан. Артикул продавца и поставщика не отдаётся (CAT-CARD-2) */
-      manufacturer_part_number?: string | null;
-      /** @description Название страны происхождения (своя у карточки, иначе страна изготовителя); `null` — не указана (CAT-CARD-2) */
-      country_of_origin?: string | null;
-    };
-    ProvisionUserRequest: {
-      /** Format: int64 */
-      crm_user_id: number;
-      /** Format: email */
-      email: string;
-      name: string;
-      /**
-       * @description `admin` в CRM = суперпользователь ERP; `backoffice` — роли по `permissions`
-       * @enum {string}
-       */
-      role: "admin" | "backoffice";
-      /** @description Коды из каталога прав ERP (`ErpPermission`). Для `role: backoffice` складываются в роль сотрудника; для `role: admin` игнорируются (суперпользователь ERP имеет все права). Код вне каталога — 422. Карту «роль CRM → коды» ведёт CRM (`app/domain/erp_permissions.py`), идентификаторы ролей и прав от модели не приходят. */
-      permissions: components["schemas"]["ErpPermission"][];
-      /** @description Системные роли бэк-офиса ERP, выданные из CRM (FIX-63, Q-FIX50-1 (1)). Необязательное: поля нет — ERP не трогает системные роли сотрудника (старый CRM); пустой список — снимает все системные роли, ранее выданные из CRM. ERP добавляет только пришедшие и снимает только те системные роли, что сама выдала по `role_codes` раньше (пометка «выдана из CRM»); роли, назначенные в ERP вручную («Настройки → Команда»), и роль «CRM Sync: <e-mail>» (права по `permissions`) этим не затрагиваются. Для `role: admin` игнорируется (суперпользователь имеет все права), ранее выданные роли снимаются. Код вне `SystemRoleCode` — 422. Читатель терпим: старый ERP поле игнорирует. Перечень ролей и их названия ведёт CRM; идентификаторы ролей от модели не приходят. */
-      role_codes?: components["schemas"]["SystemRoleCode"][];
-      /** @description ТЕСТ-2. «Показывать тестовые» из профиля сотрудника в CRM: только такому сотруднику ERP шлёт уведомления и письма по записям тестовых компаний. Необязательное: поля нет — прежнее значение не меняется. */
-      show_test?: boolean;
-      /** @description RESP-2. Служебная учётная запись (`users.is_service` CRM): ERP не предлагает её в списках выбора и «кто может», не назначает ответственным или исполнителем и не шлёт ей уведомления; входить под ней можно. Необязательное: поля нет — прежнее значение не меняется (старый CRM). */
-      is_service?: boolean;
-      /** @description RESP-3. Суперпользователь ERP только для настроек, разделов и выдачи возможностей (владелец платформы, до C2); права по заявке, сделке, лиду и КП он не даёт — их определяют роль «CRM Sync» и `permissions`, как у `backoffice`. Необязательное: поля нет — суперпользователь выводится из `role: admin` (старый CRM). */
-      superuser?: boolean;
-      /** @description SIGN-POS (программа RESPONSIBLE). Код должности сотрудника из справочника должностей ERP (`StaffPosition`, PTY-15): его хранит CRM («Сотрудники»), она владелец сведения. По коду документы и письма ERP печатают должность исполнителя заявки на языке документа (ru, uz, en). Необязательное: поля нет — прежнее значение не меняется (старый CRM); `null` или пусто — должность без кода (текст в `position`) либо снята. */
-      position_code?: string | null;
-      /** @description SIGN-POS. Русское название должности — снимок CRM; ERP хранит его копией (`user.position`), в ERP оно не правится. Печатается, когда кода нет или он не найден в справочнике. Необязательное: поля нет — прежнее значение не меняется; пустая строка или `null` — должность снята. */
-      position?: string | null;
-      /** @default true */
-      is_active: boolean;
-    };
-    /**
-     * @description Код системной роли бэк-офиса ERP (`accounts.constants.BackofficeRoleCode`, docs/systems/erp/CONVENTIONS.md §6): CALCULATION «Расчёт», CATALOG_SUPPLY «Каталог и закупки», FULFILLMENT «Исполнение и логистика», FINANCE «Финансы», HEAD «Руководитель», VIEWER «Наблюдатель». Новый код появляется в ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом CRM, тест ERP — с `BackofficeRoleCode`.
-     * @enum {string}
-     */
-    SystemRoleCode:
-      | "CALCULATION"
-      | "CATALOG_SUPPLY"
-      | "FULFILLMENT"
-      | "FINANCE"
-      | "HEAD"
-      | "VIEWER";
-    /**
-     * @description Снимок каталога прав бэк-офиса ERP (`accounts.constants.Permission`, docs/systems/erp/CONVENTIONS.md §6). Новый код появляется в каталоге ERP и здесь в одном PR; тест CRM сверяет этот список с каталогом и с картой прав CRM.
-     * @enum {string}
-     */
-    ErpPermission:
-      | "deal.read"
-      | "people.read"
-      | "deal.manage"
-      | "deal.assign"
-      | "quote.build"
-      | "quote.edit_pricing"
-      | "quote.view_cost_margin"
-      | "quote.send"
-      | "quote.review"
-      | "quote.visa_goods"
-      | "quote.visa_services"
-      | "contract.manage"
-      | "contract.sign"
-      | "contract.approve_template"
-      | "catalog.read"
-      | "catalog.manage"
-      | "catalog.publish"
-      | "catalog.own_only"
-      | "supply.manage"
-      | "fulfillment.manage"
-      | "fulfillment.act"
-      | "finance.view"
-      | "finance.invoice"
-      | "finance.payment"
-      | "finance.rates"
-      | "settings.edit"
-      | "settings.charge_templates"
-      | "team.manage"
-      | "data.export";
-    ProvisionUserResponse: {
-      /** Format: int64 */
-      erp_user_id: number;
-      /** Format: int64 */
-      crm_user_id: number;
-    };
-    AiUsageRow: {
-      /** Format: date */
-      date: string;
-      /** @constant */
-      system: "erp";
-      /** @description Функция ERP: intake, match, draft, enrich, pricelist */
-      feature: string;
-      /** @description Алиас модели в LiteLLM */
-      model: string;
-      calls: number;
-      input_tokens?: number;
-      output_tokens?: number;
-      cost_usd: string;
-    };
-    Health: {
-      /** @enum {string} */
-      status: "ok" | "degraded";
-      /** @description Версия ERP (git sha или тег образа) */
-      version: string;
-      migrations_applied: boolean;
-      /** @description Celery-воркер отвечает на ping */
-      queue_alive: boolean;
-      /** Format: date-time */
-      checked_at: string;
-      /** @description Внешние сервисы ERP (M3-ERP-06): курсы ЦБ, ТН ВЭД/тариф, справочник банков ЦБ, почта, модели (LiteLLM), S3, Sentry. Поле необязательное: нет его — ERP старше M3-ERP-06, CRM показывает «нет данных». Строится без обращений к самим сервисам (по журналам и счётчикам ERP), ответ `/health` остаётся быстрым. */
-      externals?: components["schemas"]["ExternalService"][];
-    };
-    /**
-     * @description `cbu_rates` — курсы ЦБ РУз; `customs_tariff` — классификатор ТН ВЭД и тариф (tarif.customs.uz); `cbu_banks` — справочник банков из файла ЦБ (раз в месяц); `mail` — бывшая почта ERP (W18A-P1: ERP его больше не передаёт — письма отправляет почтовый сервис CRM); `litellm` — вызовы моделей через шлюз; `s3` — файловое хранилище; `sentry` — сбор ошибок. Читатель пропускает неизвестный код.
-     * @enum {string}
-     */
-    ExternalServiceCode:
-      | "cbu_rates"
-      | "customs_tariff"
-      | "cbu_banks"
-      | "mail"
-      | "litellm"
-      | "s3"
-      | "sentry";
-    ExternalService: {
-      code: components["schemas"]["ExternalServiceCode"];
-      /**
-       * @description `ok` — работает; `degraded` — последняя операция неудачна, но в последние 24 ч были успешные, либо плановая задача давно не выполнялась; `fail` — последняя операция неудачна и успешных за 24 ч нет; `unknown` — данных нет (операций ещё не было); `disabled` — не настроен или выключен из CRM (`enabled` различает).
-       * @enum {string}
-       */
-      status: "ok" | "degraded" | "fail" | "unknown" | "disabled";
-      /** @description `false` — сервис выключен из CRM (`PUT /externals/{code}/switch`). Не настроенный сервис — `enabled: true` и `status: disabled`. */
-      enabled: boolean;
-      /** @description Сервис можно выключить из CRM. */
-      switchable: boolean;
-      /** Format: date-time */
-      last_success_at: string | null;
-      /** Format: date-time */
-      last_error_at: string | null;
-      /** @description Короткий текст последней ошибки (класс ошибки или код) без адресов с учётными данными, ключей и тел ответов. */
-      last_error: string | null;
-      /** @description Успешных операций за последние 24 часа. */
-      ok_24h: number;
-      /** @description Неудачных операций за последние 24 часа. */
-      errors_24h: number;
-    };
-    ExternalSwitchIn: {
-      enabled: boolean;
-      /** @description Причина выключения (для журнала ERP); при включении не нужна. */
-      reason?: string | null;
-    };
-    CloseReason: {
-      /** @description Код значения — его хранит CRM (DIC-close_reason) */
-      code: string;
-      name: {
-        ru: string;
-        uz: string;
-        en: string;
-      };
-      sort_order: number;
-      is_active: boolean;
-      applies_to_request: boolean;
-      applies_to_lead: boolean;
-      requires_comment: boolean;
-    };
-    StaffPosition: {
-      /** @description Код должности (латиница, не меняется) — его хранит CRM у сотрудника (DIC-staff_position) */
-      code: string;
-      name: {
-        ru: string;
-        uz: string;
-        en: string;
-      };
-      sort_order: number;
-      is_active: boolean;
-    };
-    ExternalSwitchState: {
-      code: components["schemas"]["ExternalServiceCode"];
-      enabled: boolean;
-      /** Format: date-time */
-      changed_at: string;
-    };
-    /** @description Секрет, сгенерированный CRM (не короче 32 символов, URL-безопасные символы) */
-    PairingSecret: string;
-    /** @description Три секрета, которые CRM сгенерировала сама. Значения должны различаться между собой (иначе 422). */
-    PairingAcceptRequest: {
-      /** @description Токен направления CRM→ERP (заголовок Authorization: Bearer для всех операций этого API) */
-      crm_to_erp_token: components["schemas"]["PairingSecret"];
-      /** @description Токен направления ERP→CRM (ERP предъявляет его CRM; приёмники — M3-CRM-11) */
-      erp_to_crm_token: components["schemas"]["PairingSecret"];
-      /** @description Секрет подписи вебхуков ERP→CRM (CONTRACTS §3) */
-      webhook_secret: components["schemas"]["PairingSecret"];
-    };
-    PairingAccepted: {
-      /** @constant */
-      paired: true;
-      /** Format: date-time */
-      paired_at: string;
-      /** @description Версия ERP (как в `Health.version`) */
-      erp_version: string;
-    };
-    /** @description Новая тройка секретов; значения различаются между собой и от действовавших до первого применения этой тройки. Точный повтор последней применённой тройки — идемпотентный 200. Частичное совпадение (хотя бы одно значение совпадает с действующим, но тройка не совпадает с последней применённой целиком) — 422 `PAIRING_PARTIAL_REPEAT`. */
-    PairingRotateRequest: {
-      crm_to_erp_token: components["schemas"]["PairingSecret"];
-      erp_to_crm_token: components["schemas"]["PairingSecret"];
-      webhook_secret: components["schemas"]["PairingSecret"];
-    };
-    PairingRotated: {
-      /** @constant */
-      rotated: true;
-      /** Format: date-time */
-      rotated_at: string;
-      /**
-       * Format: date-time
-       * @description До какого момента ещё действует токен, которым вызвана ротация
-       */
-      previous_token_valid_until: string;
-    };
-  };
-  responses: {
-    /** @description Сервисный токен отсутствует или недействителен */
-    Unauthorized: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["Error"];
-      };
-    };
-    /** @description Объект не найден */
-    NotFound: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["Error"];
-      };
-    };
-    /** @description Тело запроса не прошло проверку */
-    ValidationError: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["Error"];
-      };
-    };
-    /** @description Лимит запросов сервисного токена (по умолчанию 300 в минуту на токен, настройка ERP `INTEGRATION_RATE`); `{"detail": "TOO_MANY_REQUESTS"}`, повторить через `Retry-After` секунд */
-    TooManyRequests: {
-      headers: {
-        /** @description Через сколько секунд можно повторить */
-        "Retry-After"?: number;
-        [name: string]: unknown;
-      };
-      content: {
-        "application/json": components["schemas"]["Error"];
-      };
-    };
-  };
-  parameters: {
-    /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-    IdempotencyKey: string;
-    CrmClientId: number;
-    CrmContactId: number;
-    ErpCompanyId: number;
-    ErpDealId: number;
-    /** @description Идентификатор документа портала (тот же, что `GET /documents` Cabinet, FIX-38) — непрозрачен для CRM */
-    ErpDocumentId: number;
-  };
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  handoffClient: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-      };
-      path?: never;
-      cookie?: never;
+    handoffClient: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Клиент уже передавался — возвращены существующие идентификаторы */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            /** @description Компания создана (и заявка, если запрошена) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `INN_CONFLICT` — ИНН принадлежит компании ERP, связанной с другим `crm_client_id`; ничего не создаётся и не переписывается. CRM показывает менеджеру ошибку и не повторяет передачу автоматически. `PARTNER_VERIFICATION_REQUIRED` (PART-CRM) — компания, найденная по ИНН, — партнёр кабинета без подтверждённой связи с этим клиентом: сопоставление не создаётся, заявки партнёра не выпускаются, сотруднику бэк-офиса уходит уведомление «сверьте ИНН». Подтверждает связь менеджер CRM после повторного приглашения партнёра; повтор передачи сам ничего не изменит. `COMPANY_DO_NOT_WORK` (Х-8) — у компании, найденной по ИНН, отметка «Не работать»: ничего не создаётся; CRM показывает менеджеру причину `erp_company_do_not_work`. После снятия отметки в ERP передачу можно повторить. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["HandoffRequest"];
-      };
+    inviteClientContact: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                crm_client_id: components["parameters"]["CrmClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Приглашение обработано (в `error` — почему не ушло) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    responses: {
-      /** @description Клиент уже передавался — возвращены существующие идентификаторы */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    revokeClientInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crm_client_id: components["parameters"]["CrmClientId"];
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["HandoffResponse"];
+        requestBody: {
+            content: {
+                "application/json": {
+                    crm_contact_id?: number | null;
+                    /** @description Кто отозвал в CRM — текст для журнала ERP */
+                    requested_by?: string;
+                    /**
+                     * Format: date-time
+                     * @description Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся
+                     */
+                    issued_before?: string | null;
+                };
+            };
         };
-      };
-      /** @description Компания создана (и заявка, если запрошена) */
-      201: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Приглашение отозвано */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Сколько ссылок погашено */
+                        revoked: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `INVITE_USED` или `INVITE_NOT_ACTIVE` (в `detail`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
-        content: {
-          "application/json": components["schemas"]["HandoffResponse"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      /** @description `INN_CONFLICT` — ИНН принадлежит компании ERP, связанной с другим `crm_client_id`; ничего не создаётся и не переписывается. CRM показывает менеджеру ошибку и не повторяет передачу автоматически. `PARTNER_VERIFICATION_REQUIRED` (PART-CRM) — компания, найденная по ИНН, — партнёр кабинета без подтверждённой связи с этим клиентом: сопоставление не создаётся, заявки партнёра не выпускаются, сотруднику бэк-офиса уходит уведомление «сверьте ИНН». Подтверждает связь менеджер CRM после повторного приглашения партнёра; повтор передачи сам ничего не изменит. `COMPANY_DO_NOT_WORK` (Х-8) — у компании, найденной по ИНН, отметка «Не работать»: ничего не создаётся; CRM показывает менеджеру причину `erp_company_do_not_work`. После снятия отметки в ERP передачу можно повторить. */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  inviteClientContact: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        crm_client_id: components["parameters"]["CrmClientId"];
-      };
-      cookie?: never;
+    upsertContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crm_contact_id: components["parameters"]["CrmContactId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactIn"];
+            };
+        };
+        responses: {
+            /** @description Контакт обновлён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["InviteRequest"];
-      };
+    getCompanySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erp_company_id: components["parameters"]["ErpCompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Открытые сделки, последний документ, дебиторка, ближайшая поставка */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    responses: {
-      /** @description Приглашение обработано (в `error` — почему не ушло) */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listCompanyDeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erp_company_id: components["parameters"]["ErpCompanyId"];
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["InviteResponse"];
+        requestBody?: never;
+        responses: {
+            /** @description Сделки компании */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealListItem"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  revokeClientInvite: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        crm_client_id: components["parameters"]["CrmClientId"];
-      };
-      cookie?: never;
+    getDeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erp_deal_id: components["parameters"]["ErpDealId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Стадия, КП, договор, счета, поставки (проекция клиента), акты */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deal"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": {
-          crm_contact_id?: number | null;
-          /** @description Кто отозвал в CRM — текст для журнала ERP */
-          requested_by?: string;
-          /**
-           * Format: date-time
-           * @description Гасятся только ссылки, выпущенные не позже этого момента (время записи CRM, которую отзывают): приглашение, отправленное параллельно, остаётся
-           */
-          issued_before?: string | null;
+    listDealDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                erp_deal_id: components["parameters"]["ErpDealId"];
+            };
+            cookie?: never;
         };
-      };
+        requestBody?: never;
+        responses: {
+            /** @description Документы без файлов (файл — через `/documents/{id}/link`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    responses: {
-      /** @description Приглашение отозвано */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    createClientRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                crm_client_id: components["parameters"]["CrmClientId"];
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": {
-            /** @description Сколько ссылок погашено */
-            revoked: number;
-          };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientRequestIn"];
+            };
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      /** @description `INVITE_USED` или `INVITE_NOT_ACTIVE` (в `detail`) */
-      409: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Заявка с этим `crm_request_id` уже создана — возвращена она же */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientRequestOut"];
+                };
+            };
+            /** @description Заявка создана */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientRequestOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `CLIENT_NOT_FOUND` — клиент CRM не передан в ERP (нет сопоставления `crm_client_id`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `IDEMPOTENCY_CONFLICT` — тот же `Idempotency-Key` пришёл с другим телом (данные заявки изменились после первой отправки): ничего не создано и не перезаписано. CRM повтор не делает — заявка `failed` с причиной `erp_request_conflict`, менеджер создаёт заявку заново. `COMPANY_DO_NOT_WORK` — у компании отметка «Не работать» (Х-8): новая заявка не создана; CRM помечает заявку `failed` с причиной `erp_company_do_not_work`, повтор — после снятия отметки в ERP. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  upsertContact: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        crm_contact_id: components["parameters"]["CrmContactId"];
-      };
-      cookie?: never;
+    createPartnerApplication: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartnerApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Заявка по этому лиду уже есть — возвращена она же (`created: false`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerApplicationOut"];
+                };
+            };
+            /** @description Заявка создана */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerApplicationOut"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `IDEMPOTENCY_CONFLICT` — тот же `Idempotency-Key` пришёл с другим телом */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ContactIn"];
-      };
+    getDocumentLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Контекст выдачи для аудита: JSON `{"crm_client_id": …, "crm_user_id"?: …, "channel": "bot|crm"}`. */
+                "X-CRM-Context"?: string;
+            };
+            path: {
+                /** @description Идентификатор документа портала (тот же, что `GET /documents` Cabinet, FIX-38) — непрозрачен для CRM */
+                erp_document_id: components["parameters"]["ErpDocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ссылка выдана */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    responses: {
-      /** @description Контакт обновлён */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    searchCatalog: {
+        parameters: {
+            query: {
+                q: string;
+                mode: components["schemas"]["CatalogMode"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Contact"];
+        requestBody?: never;
+        responses: {
+            /** @description Найденные позиции опубликованного слоя */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogItem"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  getCompanySummary: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        erp_company_id: components["parameters"]["ErpCompanyId"];
-      };
-      cookie?: never;
+    listCloseReasons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Значения справочника по порядку показа */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseReason"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Открытые сделки, последний документ, дебиторка, ближайшая поставка */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    listStaffPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["CompanySummary"];
+        requestBody?: never;
+        responses: {
+            /** @description Значения справочника по порядку показа */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPosition"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  listCompanyDeals: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        erp_company_id: components["parameters"]["ErpCompanyId"];
-      };
-      cookie?: never;
+    provisionUser: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Пользователь уже существовал — обновлён */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionUserResponse"];
+                };
+            };
+            /** @description Пользователь создан */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionUserResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `EMAIL_CONFLICT` — e-mail занят пользователем ERP с другим `crm_user_id` или без сопоставления с CRM; пользователь не переписывается (docs/architecture/sso-token.md, FIX-10). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Сделки компании */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    revokeUserSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                crm_user_id: number;
+            };
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["DealListItem"][];
+        requestBody?: never;
+        responses: {
+            /** @description Сессии отозваны (в том числе если их не было) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  getDeal: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        erp_deal_id: components["parameters"]["ErpDealId"];
-      };
-      cookie?: never;
+    getAiUsage: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Расходы по дням, функциям и моделям */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageRow"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Стадия, КП, договор, счета, поставки (проекция клиента), акты */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    getIntegrationHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Deal"];
+        requestBody?: never;
+        responses: {
+            /** @description ERP жива */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description ERP деградировала (миграции не применены или очередь мертва) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
     };
-  };
-  listDealDocuments: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        erp_deal_id: components["parameters"]["ErpDealId"];
-      };
-      cookie?: never;
+    acceptPairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Сопряжено — секреты сохранены, код погашен */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingAccepted"];
+                };
+            };
+            /** @description Код не принят: `PAIRING_CODE_INVALID` (такого кода нет), `PAIRING_CODE_EXPIRED` (срок вышел), `PAIRING_CODE_USED` (уже использован или заменён новым). Доказательство bootstrap не принято: `PAIRING_PROOF_INVALID` (формат, подпись, хеш тела или общего секрета нет), `PAIRING_PROOF_EXPIRED` (метка времени вне окна 300 с), `PAIRING_PROOF_REPLAYED` (этот `jti` уже был). Тело — `{"detail": "<CODE>"}`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `BOOTSTRAP_CLOSED` — первое сопряжение уже состоялось, bootstrap без кода закрыт навсегда; сопрягаться — кодом из ERP, ключи обновлять — `POST /pairing/rotate`. Доказательство при этом проверено (подделка — 401, не 409). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description Документы без файлов (файл — через `/documents/{id}/link`) */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    rotatePairing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          "application/json": components["schemas"]["Document"][];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingRotateRequest"];
+            };
         };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
+        responses: {
+            /** @description Новые секреты приняты, прежний токен действует до `previous_token_valid_until` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingRotated"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-  };
-  createClientRequest: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-      };
-      path: {
-        crm_client_id: components["parameters"]["CrmClientId"];
-      };
-      cookie?: never;
+    setExternalSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: components["schemas"]["ExternalServiceCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalSwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Состояние выключателя после операции */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalSwitchState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description Сервис нельзя выключать (`NOT_SWITCHABLE`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ClientRequestIn"];
-      };
-    };
-    responses: {
-      /** @description Заявка с этим `crm_request_id` уже создана — возвращена она же */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ClientRequestOut"];
-        };
-      };
-      /** @description Заявка создана */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ClientRequestOut"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      /** @description `CLIENT_NOT_FOUND` — клиент CRM не передан в ERP (нет сопоставления `crm_client_id`) */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description `IDEMPOTENCY_CONFLICT` — тот же `Idempotency-Key` пришёл с другим телом (данные заявки изменились после первой отправки): ничего не создано и не перезаписано. CRM повтор не делает — заявка `failed` с причиной `erp_request_conflict`, менеджер создаёт заявку заново. `COMPANY_DO_NOT_WORK` — у компании отметка «Не работать» (Х-8): новая заявка не создана; CRM помечает заявку `failed` с причиной `erp_company_do_not_work`, повтор — после снятия отметки в ERP. */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  createPartnerApplication: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PartnerApplicationIn"];
-      };
-    };
-    responses: {
-      /** @description Заявка по этому лиду уже есть — возвращена она же (`created: false`) */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PartnerApplicationOut"];
-        };
-      };
-      /** @description Заявка создана */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PartnerApplicationOut"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      /** @description `IDEMPOTENCY_CONFLICT` — тот же `Idempotency-Key` пришёл с другим телом */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  getDocumentLink: {
-    parameters: {
-      query?: never;
-      header?: {
-        /** @description Контекст выдачи для аудита: JSON `{"crm_client_id": …, "crm_user_id"?: …, "channel": "bot|crm"}`. */
-        "X-CRM-Context"?: string;
-      };
-      path: {
-        /** @description Идентификатор документа портала (тот же, что `GET /documents` Cabinet, FIX-38) — непрозрачен для CRM */
-        erp_document_id: components["parameters"]["ErpDocumentId"];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Ссылка выдана */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["DocumentLink"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  searchCatalog: {
-    parameters: {
-      query: {
-        q: string;
-        mode: components["schemas"]["CatalogMode"];
-        limit?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Найденные позиции опубликованного слоя */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CatalogItem"][];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  listCloseReasons: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Значения справочника по порядку показа */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["CloseReason"][];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  listStaffPositions: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Значения справочника по порядку показа */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["StaffPosition"][];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  provisionUser: {
-    parameters: {
-      query?: never;
-      header: {
-        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
-        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-      };
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ProvisionUserRequest"];
-      };
-    };
-    responses: {
-      /** @description Пользователь уже существовал — обновлён */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProvisionUserResponse"];
-        };
-      };
-      /** @description Пользователь создан */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ProvisionUserResponse"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      /** @description `EMAIL_CONFLICT` — e-mail занят пользователем ERP с другим `crm_user_id` или без сопоставления с CRM; пользователь не переписывается (docs/architecture/sso-token.md, FIX-10). */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  revokeUserSessions: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        crm_user_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Сессии отозваны (в том числе если их не было) */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  getAiUsage: {
-    parameters: {
-      query: {
-        date_from: string;
-        date_to: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Расходы по дням, функциям и моделям */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["AiUsageRow"][];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  getIntegrationHealth: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description ERP жива */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Health"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      429: components["responses"]["TooManyRequests"];
-      /** @description ERP деградировала (миграции не применены или очередь мертва) */
-      503: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Health"];
-        };
-      };
-    };
-  };
-  acceptPairing: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PairingAcceptRequest"];
-      };
-    };
-    responses: {
-      /** @description Сопряжено — секреты сохранены, код погашен */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PairingAccepted"];
-        };
-      };
-      /** @description Код не принят: `PAIRING_CODE_INVALID` (такого кода нет), `PAIRING_CODE_EXPIRED` (срок вышел), `PAIRING_CODE_USED` (уже использован или заменён новым). Доказательство bootstrap не принято: `PAIRING_PROOF_INVALID` (формат, подпись, хеш тела или общего секрета нет), `PAIRING_PROOF_EXPIRED` (метка времени вне окна 300 с), `PAIRING_PROOF_REPLAYED` (этот `jti` уже был). Тело — `{"detail": "<CODE>"}`. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description `BOOTSTRAP_CLOSED` — первое сопряжение уже состоялось, bootstrap без кода закрыт навсегда; сопрягаться — кодом из ERP, ключи обновлять — `POST /pairing/rotate`. Доказательство при этом проверено (подделка — 401, не 409). */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  rotatePairing: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["PairingRotateRequest"];
-      };
-    };
-    responses: {
-      /** @description Новые секреты приняты, прежний токен действует до `previous_token_valid_until` */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["PairingRotated"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
-  setExternalSwitch: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        code: components["schemas"]["ExternalServiceCode"];
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ExternalSwitchIn"];
-      };
-    };
-    responses: {
-      /** @description Состояние выключателя после операции */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["ExternalSwitchState"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
-      /** @description Сервис нельзя выключать (`NOT_SWITCHABLE`) */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      422: components["responses"]["ValidationError"];
-      429: components["responses"]["TooManyRequests"];
-    };
-  };
 }
