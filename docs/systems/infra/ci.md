@@ -51,6 +51,7 @@ compose). Задание `packages · contracts` идёт на любую пра
 | `apps/platform/web/src/modules/*/module.ts`, `…/modules/*/settingsRegistry.ts` | + CRM (реестр маршрутов и настроек Платформы читает `test_platform_links`) |
 | `apps/eds/**` | EDS |
 | `packages/rt-bus/**` | rt-bus, contracts, CRM, ERP, EDS, Platform (библиотека вшита в образы) |
+| `packages/rt-ai/**` | CRM, ERP, EDS (клиент шлюза ИИ вшит в образы; тесты пакета — в задании EDS) |
 | `packages/rt-docs/**` | rt-docs\*, contracts (пакет пока не вшит в образы; EDS и ERP подключат его в D-DOC2, D-DOC3 — тогда их фильтры получат путь) |
 | `packages/ui-tokens/**` | contracts (там же `make -C packages/ui-tokens check`), Cabinet, Platform |
 | `packages/contracts/openapi/crm.yaml` | contracts, CRM, Cabinet (типы формы лида), Platform (модели CRM в BFF). **ERP не запускается** |

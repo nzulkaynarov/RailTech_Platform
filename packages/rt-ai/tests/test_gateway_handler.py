@@ -54,3 +54,21 @@ def test_every_eds_function_is_in_the_contract_list(function: str) -> None:
 
 def test_function_outside_the_contract_list_is_a_gateway_violation() -> None:
     assert passport_problems(body(function="invented")["metadata"]) == ["function"]
+
+
+def test_step_is_named_and_the_callers_own_trace_is_not_overwritten() -> None:
+    request = body()
+    request["metadata"] |= {"step": "dialog.answer", "caller_trace": True}
+    meta = asyncio.run(RtAiHandler({}).async_pre_call_hook({}, None, request, "acompletion"))["metadata"]
+    assert meta["generation_name"] == "eds.letter_draft:dialog.answer"
+    assert meta["existing_trace_id"] == "s-1"
+    assert "trace_id" not in meta
+    assert "trace_name" not in meta
+
+
+def test_call_without_an_open_trace_keeps_the_journal_trace() -> None:
+    request = body()
+    request["metadata"]["step"] = "probe"
+    meta = asyncio.run(RtAiHandler({}).async_pre_call_hook({}, None, request, "acompletion"))["metadata"]
+    assert (meta["trace_id"], meta["trace_name"]) == ("s-1", "eds.letter_draft")
+    assert "existing_trace_id" not in meta

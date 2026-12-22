@@ -11,7 +11,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.dialog.graph import DialogAgent
-from app.agents.llm import ToolCall
+from app.agents.llm import ChatModel, ToolCall
 from app.agents.mcp_client import McpToolClient
 from app.config import Settings
 from app.container import Container
@@ -27,6 +27,7 @@ from app.services.conversation import ConversationService, Incoming
 from app.services.settings import SettingsService
 from app.services.start_links import StartLinkService
 from tests.fakes import FakeEmbedder
+from tests.gateway_proxy import Proxy, refusal
 from tests.integration.crm_helpers import make_user
 from tests.integration.kb_seed import hash_threshold, seed_kb
 from tests.integration.servers import free_port, running
@@ -392,6 +393,25 @@ async def test_second_agent_failure_in_a_row_hands_off_without_repeating_the_apo
     escalation = await only_escalation(stack.sessions)
     assert escalation.priority == "warm"
     assert (await lead_row(stack.sessions)).owner_mode == "paused"
+
+
+async def test_gateway_refusal_answers_with_words_and_keeps_the_lead(stack: Stack) -> None:
+    """Отказ шлюза (паспорт, ADR-0035) — клиент читает человеческий текст, лид и вопрос целы."""
+    await consented(stack)
+    proxy = Proxy(lambda _path, _body: refusal(422))
+    stack.model.complete = ChatModel(proxy.client(), "dialog-model").complete  # type: ignore[method-assign]
+    out = await stack.service.handle_message(msg("Что входит в тариф Старт для кассы RT-POS?"))
+    assert "менеджер его увидит" in out[-1].text
+    assert "422" not in out[-1].text
+    lead = await lead_row(stack.sessions)
+    assert (await only_escalation(stack.sessions)).reason_codes == ["agent_unavailable"]
+    passport = proxy.bodies[0]["metadata"]["passport"]
+    assert passport["record"] == {"kind": "lead", "id": str(lead.id)}
+    assert passport["author"] == {"kind": "external_sender", "id": f"lead-{lead.id}"}
+    assert passport["prompt"]["name"] == "dialog_prospect"
+    async with stack.sessions() as session:
+        texts = (await session.scalars(select(Message.text).where(Message.role == "lead"))).all()
+    assert "Что входит в тариф Старт для кассы RT-POS?" in texts
 
 
 KEY = b"integration-start-link-key-0123456789"

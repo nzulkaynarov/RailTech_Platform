@@ -8,9 +8,11 @@ from typing import Any, Final
 
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import BaseModel, Field
+from rt_ai.passport import Author, RecordRef
 
 from app.config import get_settings
 from app.container import Container, get_container
+from app.integrations.ai_scope import ai_scope
 from app.mcp.common import build_app, require_context, serve
 from app.repositories import kb as repo
 from app.services.kb.search import DEFAULT_MIN_SCORE, KbSearchService
@@ -54,12 +56,16 @@ def create_server(container: Container | None = None) -> MCPServer[Any]:
         query: str, ctx: Context[Any, Any], product_key: str | None = None, top_k: int = 6
     ) -> KbSearchResponse:
         agent = require_context(ctx, c.settings)
-        result = await search_service.search(
-            query[:2000],
-            product_key=product_key,
-            top_k=max(1, min(top_k, MAX_TOP_K)),
-            language=agent.language,
-        )
+        lead = str(agent.lead_id)  # из подписанного контекста, не из аргументов модели
+        with ai_scope(
+            author=Author("external_sender", id=f"lead-{lead}"), record=RecordRef("lead", lead)
+        ):
+            result = await search_service.search(
+                query[:2000],
+                product_key=product_key,
+                top_k=max(1, min(top_k, MAX_TOP_K)),
+                language=agent.language,
+            )
         hits = [
             KbHit(
                 chunk_id=h.chunk_id,

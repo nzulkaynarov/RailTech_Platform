@@ -3,7 +3,7 @@
 Решение юриста 2026-11-02: модель зовётся только по кнопке «Подсказать» в карточке письма (без неё
 карточка работает вручную). В модель уходят домен отправителя (без имени и адреса), тема и текст —
 после маскирования персональных данных кодом по политике из настройки `ai.pii_policy`
-(`security/pii.mask_for_model`; PD-BIZ, решение владельца 2026-11-03): «Деловая» (по умолчанию)
+(`rt_ai.masking.mask_for_model`; PD-BIZ, решение владельца 2026-11-03): «Деловая» (по умолчанию)
 скрывает паспорт, ПИНФЛ, номера карт и даты рождения, «Строгая» — ещё e-mail, телефоны, ИНН и счета;
 политика читается при каждом вызове, перезапуск не нужен; вложения — никогда. Модель — существующий
 алиас `qualifier-model` под BudgetGuard, без резерва; текст письма — внутри XML-блока промпта
@@ -21,6 +21,8 @@
 from typing import Literal
 
 import structlog
+from rt_ai.masking import DEFAULT_POLICY, PiiPolicy, mask_for_model
+from rt_ai.passport import PromptRef, RecordRef
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents import prompts
@@ -28,12 +30,12 @@ from app.agents.llm import ChatCompleter, LlmUnavailableError
 from app.domain.errors import ConflictError, NotFoundError, Reason
 from app.domain.mail_types import ActiveType, TypeVerdict, parse_verdict, types_block
 from app.integrations import langfuse as lf
+from app.integrations.ai_scope import ai_scope, employee
 from app.models.inbound_mail import InboundMail
 from app.repositories import inbound_mail as repo
 from app.repositories import mail_types as types_repo
 from app.schemas.inbound_mail import InboundMailAssist as AssistOut
 from app.security import audit
-from app.security.pii import DEFAULT_POLICY, PiiPolicy, mask_for_model
 from app.security.principal import Principal
 from app.services import mail_types as types_service
 from app.services.settings import SettingsService
@@ -143,9 +145,15 @@ class InboundMailAssist:
         version = prompts.version(PROMPT)
         async with self._sessions() as session:
             types = await types_service.active_types(session)
-        verdict, trace_id = await self._ask(
-            who, cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
-        )
+        with ai_scope(
+            author=employee(who.user_id),
+            record=RecordRef("letter", str(mail_id)),
+            prompt=PromptRef(PROMPT, version),
+            pii_policy=cfg.ai.pii_policy,
+        ):
+            verdict, trace_id = await self._ask(
+                who, cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
+            )
         return await self._save(who, mail_id, verdict, trace_id, version)
 
     async def _ask(

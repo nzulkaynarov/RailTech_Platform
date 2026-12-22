@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {image: rt-crm-backend, context: apps/crm/backend, target: prod, scope: crm-backend, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts"}
+          - {image: rt-crm-backend, context: apps/crm/backend, target: prod, scope: crm-backend, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts\nrtai=packages/rt-ai"}
           - {image: rt-erp-backend, context: apps/erp/backend, target: "", scope: erp-backend, contexts: "rtbus=packages/rt-bus\ncontracts=packages/contracts\nrtdocs=packages/rt-docs\nrtai=packages/rt-ai"}
           - {image: rt-cabinet, context: apps/cabinet, target: "", scope: cabinet, contexts: ""}
           - {image: rt-litellm, context: infra/ai/litellm, target: "", scope: litellm, contexts: ""}

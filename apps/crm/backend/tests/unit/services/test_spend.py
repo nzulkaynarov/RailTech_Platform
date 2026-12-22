@@ -1,12 +1,10 @@
 """«Расходы» и «Модели ИИ»: сборка отчёта, каталог LiteLLM, статусы, проверка, запись учёта."""
 
 from datetime import UTC, date, datetime
-from types import SimpleNamespace
 from typing import Any, cast
 
-import httpx2
+import httpx
 import pytest
-from openai import APIConnectionError
 
 from app.integrations.litellm_catalog import ModelEntry, parse_model_info
 from app.integrations.llm_usage import UsageEvent
@@ -15,6 +13,7 @@ from app.schemas.settings import ModelKeyMask
 from app.services import models_status
 from app.services.llm_usage import DbUsageRecorder
 from app.services.spend import provider_rows, series
+from tests.gateway_proxy import Proxy
 
 MODEL_INFO = {
     "data": [
@@ -97,29 +96,19 @@ def test_health_detail_from_monitor_is_masked() -> None:
     assert "401" in row.health_detail
 
 
-class Raw:
-    def __init__(self, parsed: Any) -> None:
-        self._parsed = parsed
-        self.headers = {"x-litellm-response-cost": "0.00001"}
+def llm(fail: bool = False) -> Proxy:
+    def answer(path: str, body: dict[str, Any]) -> httpx.Response:
+        if fail:
+            raise httpx.ConnectError("down")
+        headers = {"x-litellm-response-cost": "0.00001"}
+        if path.endswith("/embeddings"):
+            data = [{"index": 0, "embedding": [1.0]}]
+            return httpx.Response(200, json={"model": "served", "data": data}, headers=headers)
+        choice = {"message": {"content": "ok"}}
+        payload = {"model": "served", "choices": [choice]}
+        return httpx.Response(200, json=payload, headers=headers)
 
-    def parse(self) -> Any:
-        return self._parsed
-
-
-class FakeLlm:
-    def __init__(self, fail: bool = False) -> None:
-        self.fail = fail
-        self.kwargs: list[dict[str, Any]] = []
-        create = SimpleNamespace(create=self.create)
-        self.chat = SimpleNamespace(completions=SimpleNamespace(with_raw_response=create))
-        self.embeddings = SimpleNamespace(with_raw_response=create)
-
-    async def create(self, **kwargs: Any) -> Raw:
-        self.kwargs.append(kwargs)
-        if self.fail:
-            raise APIConnectionError(request=httpx2.Request("POST", "http://litellm"))
-        usage = SimpleNamespace(prompt_tokens=1, completion_tokens=1)
-        return Raw(SimpleNamespace(model="served", usage=usage))
+    return Proxy(answer)
 
 
 class Sink:
@@ -132,25 +121,25 @@ class Sink:
 
 @pytest.mark.parametrize("alias", ["dialog-model", "embed-model"])
 async def test_probe_is_minimal_and_recorded(alias: str) -> None:
-    client, sink = FakeLlm(), Sink()
-    result = await models_status.probe(cast(Any, client), alias, sink)
+    proxy, sink = llm(), Sink()
+    result = await models_status.probe(proxy.client(), alias, sink)
     assert result.ok is True
     assert result.cost_usd == pytest.approx(0.00001)
-    sent = client.kwargs[0]
-    tags = {"tags": ["system=crm", "feature=probe", f"model={alias}"]}
+    sent = proxy.bodies[0]
+    assert sent["metadata"]["tags"] == ["system=crm", "feature=probe", f"model={alias}"]
     if alias == "embed-model":
-        assert (sent["input"], sent["extra_body"]) == (["ping"], {"metadata": tags})
+        assert sent["input"] == ["ping"]
+        assert "disable_fallbacks" not in sent
     else:
-        extra = {"metadata": tags, "disable_fallbacks": True}
-        assert (sent["max_tokens"], sent["extra_body"]) == (1, extra)
+        assert (sent["max_tokens"], sent["disable_fallbacks"]) == (1, True)
     assert [(e.purpose, e.alias) for e in sink.events] == [("probe", alias)]
 
 
 async def test_probe_failure_is_reported_not_raised() -> None:
     sink = Sink()
-    result = await models_status.probe(cast(Any, FakeLlm(fail=True)), "dialog-model", sink)
+    result = await models_status.probe(llm(fail=True).client(), "dialog-model", sink)
     assert result.ok is False
-    assert result.detail
+    assert result.detail == "GatewayConnectionError: Connection error."
     assert sink.events == []
 
 
