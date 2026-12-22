@@ -57,7 +57,7 @@ describe('Договоры', () => {
 
     const signed = card('Договоры', 'D-2026-0035');
     expect(within(signed).getByText('Подписан')).toBeInTheDocument();
-    expect(within(signed).getByText('20 авг. 2026 г., 15:30')).toBeInTheDocument();
+    expect(within(signed).getByText('15:30')).toBeInTheDocument(); // date and time are two lines in the table and two spans on the phone
     expect(within(signed).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
 
     const pending = card('Договоры', 'D-2026-0029');

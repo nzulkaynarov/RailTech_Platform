@@ -1,0 +1,242 @@
+[
+  {
+    "screen": "client-contracts",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-contracts",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-contracts",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-contracts",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-contracts",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-contracts",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-request",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-request",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-request",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-deal",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-deal",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-deal",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-documents",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-documents",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-documents",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-company",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-company",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-company",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-letters",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-letters",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-letters",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-orders",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-prices",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-prices",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-prices",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-order",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-order",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-order",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  }
+]

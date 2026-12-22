@@ -21,6 +21,8 @@ export interface ListColumn<T> {
   cell: (row: T) => ReactNode;
   /** Классы ячейки и заголовка таблицы (`text-right`, ширина). */
   className?: string;
+  /** Значение не обрезается ни на одной ступени сжатия (пилюля статуса): колонка не отдаёт ширину. */
+  whole?: boolean;
   /** Не показывать в карточке телефона (например, повтор заголовка). */
   mobileHidden?: boolean;
   /** Строка, у которой колонка не имеет смысла (остаток отменённого счёта): в карточке нет и подписи. */
@@ -196,7 +198,7 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
                   const nowrapColumn = /whitespace-nowrap/.test(column.className ?? '');
                   const wrap = level === 1 || !nowrapColumn;
                   return (
-                    <TableCell key={column.id} className={cn(column.className, wrap && 'whitespace-normal', shrink)}>
+                    <TableCell key={column.id} className={cn(column.className, wrap && 'whitespace-normal', !column.whole && shrink)}>
                       <Clip wrap={wrap}>{column.cell(row)}</Clip>
                     </TableCell>
                   );
@@ -259,7 +261,10 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
               ))}
             {detailNode ? <div className="relative z-10 min-w-0 border-t pt-3">{detailNode}</div> : null}
             {actionNodes ? (
-              <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3">{actionNodes}</div>
+              // two or more buttons with a menu do not fit one line of a phone: a column of one width, the menu beside it
+              <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3 has-[>:nth-child(3)]:grid has-[>:nth-child(3)]:grid-cols-[minmax(0,1fr)_2rem] has-[>:nth-child(3)]:*:col-start-1 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:col-start-2 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:row-start-1">
+                {actionNodes}
+              </div>
             ) : null}
           </li>
         );

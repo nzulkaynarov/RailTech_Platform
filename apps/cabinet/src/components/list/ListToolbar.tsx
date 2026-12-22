@@ -46,7 +46,13 @@ export function ListToolbar<V extends string>({
   return (
     <div className={cn('mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center', className)} data-testid="list-toolbar">
       {options && asPills ? (
-        <div role="group" aria-label={filterLabel} className="flex flex-wrap gap-2">
+        // on the phone the chips are two equal columns, not lines of random widths
+        <div role="group" aria-label={filterLabel} className={cn(
+            'flex flex-wrap gap-2 max-sm:grid',
+            // three chips stay in one row; more are two columns, an odd last one spans both
+            options.length === 3 ? 'max-sm:grid-cols-3' : 'max-sm:grid-cols-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2',
+          )}
+        >
           {options.map((option) => (
             <Button
               key={option.value}
@@ -54,7 +60,7 @@ export function ListToolbar<V extends string>({
               size="sm"
               variant={option.value === value ? 'default' : 'outline'}
               aria-pressed={option.value === value}
-              className="rounded-full"
+              className="rounded-full max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal"
               onClick={() => onChange?.(option.value)}
             >
               {option.label}

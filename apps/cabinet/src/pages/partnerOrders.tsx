@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -381,7 +381,7 @@ export function PartnerOrdersPage() {
   const totalPages = pageCount(total, PAGE_SIZE);
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-6">
+    <div>
       <PageHeader
         title={t('pages.partnerOrders.title')}
         icon={ClipboardList}
@@ -401,7 +401,7 @@ export function PartnerOrdersPage() {
         {view !== 'finance' ? (
           <>
             <Select value={tab} onValueChange={(next) => update({ tab: next === 'all' ? null : next, page: null })}>
-              <SelectTrigger aria-label={t('pages.partnerOrders.tabsLabel')} className="w-full sm:w-56">
+              <SelectTrigger aria-label={t('pages.partnerOrders.tabsLabel')} className="w-full sm:w-44">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -641,7 +641,7 @@ export function PartnerOrdersPage() {
                             setExpectedDate(row.expected_date ?? '');
                           }}
                         >
-                          <CheckCircle2 className="mr-1 size-3.5 text-success" />
+                          <CheckCircle2 className="size-3.5 text-success" />
                           {t('pages.partnerOrders.actions.confirm')}
                         </Button>
                       ) : null}
@@ -658,7 +658,7 @@ export function PartnerOrdersPage() {
                             setShipNote('');
                           }}
                         >
-                          <Truck className="mr-1 size-3.5 text-info" />
+                          <Truck className="size-3.5 text-info" />
                           {t('pages.partnerOrders.actions.ship')}
                         </Button>
                       ) : null}
@@ -1091,7 +1091,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (val: st
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+    <form onSubmit={handleSubmit} className="flex w-full gap-2 sm:ml-auto sm:max-w-sm sm:flex-1 sm:basis-56">
       <div className="relative min-w-0 flex-1">
         <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <Input
@@ -1099,13 +1099,23 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (val: st
           placeholder={t('pages.partnerOrders.searchPlaceholder')}
           value={val}
           onChange={(e) => setVal(e.target.value)}
-          className="w-full pl-9 text-sm sm:w-64"
+          className="w-full pl-9 text-sm"
         />
       </div>
       <Button type="submit" variant="outline">
         {t('partner.searchLabel')}
       </Button>
     </form>
+  );
+}
+
+/** A labelled value of an order line in the side panel. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col wrap-anywhere">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums">{children}</dd>
+    </div>
   );
 }
 
@@ -1199,51 +1209,36 @@ function OrderDetailDialog({
             {/* Lines table */}
             <div>
               <h3 className="mb-2 font-semibold">{t('pages.partnerOrders.linesTitle')}</h3>
-              <div
-                className="overflow-x-auto rounded-md border border-border"
-                tabIndex={0}
-                role="region"
-                aria-label={t('pages.partnerOrders.linesTitle')}
-              >
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/60 text-xs text-muted-foreground">
-                    <tr>
-                      <th className="p-2.5">#</th>
-                      <th className="p-2.5">{t('pages.partnerOrders.columns.name')}</th>
-                      <th className="p-2.5">{t('pages.partnerOrders.columns.article')}</th>
-                      <th className="p-2.5 text-right">{t('pages.partnerOrders.columns.qty')}</th>
-                      <th className="p-2.5 text-right">{t('pages.partnerOrders.columns.receivedQty')}</th>
-                      <th className="p-2.5 text-right">{t('pages.partnerOrders.columns.unitPrice')}</th>
-                      <th className="p-2.5 text-right">{t('pages.partnerOrders.columns.totalPrice')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {order.lines.map((l) => (
-                      <tr key={l.id}>
-                        <td className="p-2.5 text-muted-foreground">{l.position}</td>
-                        <td className="p-2.5 font-medium">{l.name}</td>
-                        <td className="p-2.5 text-muted-foreground">{l.article || '—'}</td>
-                        <td className="p-2.5 text-right">
-                          {formatQuantity(String(l.quantity), l.unit)}
-                        </td>
-                        <td className="p-2.5 text-right">
-                          <span
-                            className={
-                              l.received_quantity < l.quantity && order.status === 'received'
-                                ? 'font-semibold text-warning'
-                                : ''
-                            }
-                          >
-                            {formatQuantity(String(l.received_quantity ?? 0), l.unit)}
+              {/* a list, not a table: seven columns are wider than the panel at every screen width */}
+              <ul aria-label={t('pages.partnerOrders.linesTitle')} className="divide-y divide-border rounded-md border border-border text-sm">
+                {order.lines.map((l) => (
+                  <li key={l.id} className="flex flex-col gap-2 p-3">
+                    <div className="flex min-w-0 gap-2">
+                      <span className="shrink-0 text-muted-foreground tabular-nums">{l.position}.</span>
+                      <div className="flex min-w-0 flex-col wrap-anywhere">
+                        <span className="font-medium">{l.name}</span>
+                        {l.article ? (
+                          <span className="text-xs text-muted-foreground">
+                            {t('pages.partnerOrders.columns.article')}: {l.article}
                           </span>
-                        </td>
-                        <td className="p-2.5 text-right">{orderAmount(l.unit_price, order.currency)}</td>
-                        <td className="p-2.5 text-right font-medium">{orderAmount(l.total_price, order.currency)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+                      <Fact label={t('pages.partnerOrders.columns.qty')}>{formatQuantity(String(l.quantity), l.unit)}</Fact>
+                      <Fact label={t('pages.partnerOrders.columns.receivedQty')}>
+                        <span className={l.received_quantity < l.quantity && order.status === 'received' ? 'font-semibold text-warning' : ''}>
+                          {formatQuantity(String(l.received_quantity ?? 0), l.unit)}
+                        </span>
+                      </Fact>
+                      <Fact label={t('pages.partnerOrders.columns.unitPrice')}>{orderAmount(l.unit_price, order.currency)}</Fact>
+                      <Fact label={t('pages.partnerOrders.columns.totalPrice')}>
+                        <span className="font-medium">{orderAmount(l.total_price, order.currency)}</span>
+                      </Fact>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Warehouse Receipts */}
@@ -1269,46 +1264,24 @@ function OrderDetailDialog({
                         </div>
                         <div className="text-xs text-muted-foreground">{formatDateTime(rcpt.received_at)}</div>
                       </div>
-                      <div
-                        className="mt-2 overflow-x-auto"
-                        tabIndex={0}
-                        role="region"
-                        aria-label={t('pages.partnerOrders.receiptsTitle')}
-                      >
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-muted/40 text-muted-foreground">
-                            <tr>
-                              <th className="p-1.5">{t('pages.partnerOrders.columns.name')}</th>
-                              <th className="p-1.5 text-right">{t('pages.partnerOrders.columns.receivedQty')}</th>
-                              <th className="p-1.5">{t('pages.partnerOrders.columns.warehouse')}</th>
-                              <th className="p-1.5">{t('pages.partnerOrders.columns.conformityDoc')}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border/40">
-                            {rcpt.lines.map((rline) => (
-                              <tr key={rline.id}>
-                                <td className="p-1.5 font-medium">{rline.name}</td>
-                                <td className="p-1.5 text-right font-semibold">
-                                  {formatQuantity(String(rline.quantity), rline.unit)}
-                                </td>
-                                <td className="p-1.5 text-muted-foreground">{rline.warehouse_name || '—'}</td>
-                                <td className="p-1.5 text-muted-foreground">
-                                  {rline.conformity_doc_number ? (
-                                    <span>
-                                      {rline.conformity_doc_number}
-                                      {rline.conformity_doc_valid_until
-                                        ? ` (${formatDate(rline.conformity_doc_valid_until)})`
-                                        : ''}
-                                    </span>
-                                  ) : (
-                                    '—'
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                      <ul className="divide-y divide-border/40 text-xs">
+                        {rcpt.lines.map((rline) => (
+                          <li key={rline.id} className="flex flex-col gap-1 pt-2 pb-2 last:pb-0">
+                            <span className="font-medium wrap-anywhere">{rline.name}</span>
+                            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+                              <Fact label={t('pages.partnerOrders.columns.receivedQty')}>
+                                <span className="font-semibold">{formatQuantity(String(rline.quantity), rline.unit)}</span>
+                              </Fact>
+                              <Fact label={t('pages.partnerOrders.columns.warehouse')}>{rline.warehouse_name || '—'}</Fact>
+                              <Fact label={t('pages.partnerOrders.columns.conformityDoc')}>
+                                {rline.conformity_doc_number
+                                  ? `${rline.conformity_doc_number}${rline.conformity_doc_valid_until ? ` (${formatDate(rline.conformity_doc_valid_until)})` : ''}`
+                                  : '—'}
+                              </Fact>
+                            </dl>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   ))}
                 </div>
@@ -1363,8 +1336,8 @@ function OrderDetailDialog({
         )}
 
         </div>
-        <SheetFooter className="gap-2 sm:justify-between">
-          <div className="flex gap-2">
+        <SheetFooter className="sticky bottom-0 gap-2 border-t bg-background sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <CanAct>
               {order && order.status === 'sent' ? (
                 <Button
@@ -1374,7 +1347,7 @@ function OrderDetailDialog({
                     onConfirmClick(order.id, order.expected_date);
                   }}
                 >
-                  <CheckCircle2 className="mr-1.5 size-4" />
+                  <CheckCircle2 className="size-4" />
                   {t('pages.partnerOrders.actions.confirm')}
                 </Button>
               ) : null}
@@ -1388,7 +1361,7 @@ function OrderDetailDialog({
                       onShipClick(order.id);
                     }}
                   >
-                    <Truck className="mr-1.5 size-4" />
+                    <Truck className="size-4" />
                     {t('pages.partnerOrders.actions.ship')}
                   </Button>
                   <Button

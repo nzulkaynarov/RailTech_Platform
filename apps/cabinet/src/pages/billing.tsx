@@ -29,9 +29,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
+import { DESKTOP_QUERY, WIDE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
-import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatMoney, sumByCurrency } from '@/lib/format';
+import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatTime, formatMoney, sumByCurrency } from '@/lib/format';
 import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/invoice';
 import { dealContext } from '@/lib/messages';
 import { contractAwaitsClient } from '@/lib/status';
@@ -72,12 +72,26 @@ function ContractTermLine({ term }: { term: Contract['term'] }) {
   );
 }
 
+/** Moment of a signature in a narrow column: the date and the time are two whole lines, not three broken ones. */
+function SignedAt({ value }: { value: string | null | undefined }) {
+  if (!value) return <>{EMPTY_VALUE}</>;
+  return (
+    <span className="inline-flex flex-wrap justify-end gap-x-1 lg:flex-col lg:justify-start">
+      <span className="whitespace-nowrap">{formatDate(value)}</span>
+      <span className="whitespace-nowrap text-muted-foreground">{formatTime(value)}</span>
+    </span>
+  );
+}
+
 export function ContractsPage() {
   const { t } = useTranslation();
   const contracts = useContracts();
   const sign = useSignContract();
   const decline = useDeclineContractRenewal();
   const restore = useRestoreContractRenewal();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  // from 1280 the status pill is one line; a narrower table has no width for it and the pill wraps
+  const wide = useMediaQuery(WIDE_QUERY);
   const [target, setTarget] = useState<Contract | null>(null);
   const [remarking, setRemarking] = useState<Contract | null>(null);
   const [declining, setDeclining] = useState<Contract | null>(null);
@@ -107,9 +121,15 @@ export function ContractsPage() {
             getRowId={(row) => row.id}
             title={{
               header: t('pages.contracts.columns.contract'),
+              className: 'min-w-32',
               cell: (row) => (
                 <span className="flex flex-col">
                   <span className="font-medium whitespace-nowrap">{row.number}</span>
+                  {row.deal ? (
+                    <span className="text-xs font-normal">
+                      <DealLink deal={row.deal} numberOnly={desktop} />
+                    </span>
+                  ) : null}
                   <ContractTermLine term={row.term} />
                 </span>
               ),
@@ -118,9 +138,10 @@ export function ContractsPage() {
               {
                 id: 'status',
                 header: t('pages.contracts.columns.status'),
+                whole: wide,
                 cell: (row) => (
                   <div className="flex flex-col items-start gap-1">
-                    <StatusBadge entity="contract" code={row.status} />
+                    <StatusBadge entity="contract" code={row.status} nowrap={wide} />
                     {row.remark ? (
                       <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">
                         {row.remark.state === 'review'
@@ -137,14 +158,13 @@ export function ContractsPage() {
               {
                 id: 'client',
                 header: t('pages.contracts.columns.client'),
-                cell: (row) => (row.signed_by_client_at ? formatDateTime(row.signed_by_client_at) : EMPTY_VALUE),
+                cell: (row) => <SignedAt value={row.signed_by_client_at} />,
               },
               {
                 id: 'company',
                 header: t('pages.contracts.columns.company'),
-                cell: (row) => (row.signed_by_company_at ? formatDateTime(row.signed_by_company_at) : EMPTY_VALUE),
+                cell: (row) => <SignedAt value={row.signed_by_company_at} />,
               },
-              { id: 'deal', header: t('pages.contracts.columns.deal'), cell: (row) => <DealLink deal={row.deal} /> },
             ]}
             actions={{
               header: t('common.actions'),
@@ -160,7 +180,6 @@ export function ContractsPage() {
                   {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
                     <GatedAction>
                       <Button size="sm" onClick={() => setTarget(row)} aria-label={t('pages.contracts.signNamed', { number: row.number })}>
-                        <PenLine aria-hidden="true" />
                         {t('pages.contracts.sign')}
                       </Button>
                     </GatedAction>
@@ -397,7 +416,7 @@ export function InvoicesPage() {
                   <span className="font-medium whitespace-nowrap">{row.number}</span>
                   {/* проект — под номером, а не отдельной колонкой: таблица помещается на 1280 без прокрутки (СЦ-7, N9) */}
                   <span className="text-xs font-normal">
-                    <DealLink deal={row.deal} keepNumber numberOnly={desktop} />
+                    <DealLink deal={row.deal} numberOnly={desktop} />
                   </span>
                 </span>
               ),
