@@ -112,11 +112,26 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
       ...(pending.length > 0 && choice === "other" ? { other_payment: true } : {}),
     };
     const proof = pending.find((p) => p.id === proofId);
-    const summary = proof
-      ? `${proof.original_name} · ${claimed(proof.claimed_amount)}`
-      : body.other_payment
-        ? t("confirm.proof.none")
-        : undefined;
+    // Окно называет то, что будет записано (из того же тела), и отдельно — поручение; расхождение сумм только сообщается.
+    const lines = [
+      t("confirm.window.amount", { amount: fmt(body.amount), date: day(body.date) }),
+      proof
+        ? t("confirm.window.proof", { name: proof.original_name })
+        : body.other_payment
+          ? t("confirm.proof.none")
+          : null,
+      proof?.claimed_amount && toCents(proof.claimed_amount) !== toCents(body.amount)
+        ? t("confirm.window.mismatch", {
+            claimed: fmt(proof.claimed_amount),
+            amount: fmt(body.amount),
+          })
+        : null,
+    ].filter((line) => line !== null);
+    const summary = lines.map((line) => (
+      <div key={line} data-line>
+        {line}
+      </div>
+    ));
     const signature = JSON.stringify([normalized, date, reference.trim(), choice]);
     if (key.current?.signature !== signature) key.current = { signature, value: newKey() };
     const apiKey = key.current.value;

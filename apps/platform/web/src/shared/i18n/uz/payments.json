@@ -233,6 +233,11 @@
     "invalidAmount": "Noldan katta summa kiriting, masalan 1500000.00.",
     "invalidDate": "Bugundan keç bölmagan tuşgan sanani kiriting.",
     "chooseProof": "Tölov topşiriqnomasini yoki «Boşqa tölov»ni tanlang.",
+    "window": {
+      "amount": "{{amount}} · tuşgan sana {{date}}",
+      "proof": "Topşiriqnoma: {{name}}",
+      "mismatch": "Topşiriqnomada {{claimed}}, yozilayotgani esa {{amount}}."
+    },
     "failed": "Saqlanmadi: {{reason}}",
     "reasons": {
       "exceeds_balance": "summa hisob qoldiğidan katta ({{balance}}), heç narsa yozilmadi",

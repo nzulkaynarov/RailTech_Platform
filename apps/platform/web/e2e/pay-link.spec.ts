@@ -35,7 +35,8 @@ for (const width of WIDTHS) {
     // окно подтверждения называет платёжку
     await submit.click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText(/платёжка-0127\.pdf · 28\s000\s000\sсум/)).toBeVisible();
+    await expect(dialog.getByText(/^28\s000\s000\sсум · поступление/)).toBeVisible();
+    await expect(dialog.getByText("Поручение: платёжка-0127.pdf")).toBeVisible();
     await settledScreenshot(page, "confirm-window");
     await expectNoViolations(page, `окно подтверждения ${String(width)}`);
     await dialog.getByRole("button", { name: "Отмена" }).click();
@@ -89,5 +90,33 @@ for (const width of WIDTHS) {
     await expect(form.getByRole("radio", { name: "Другой платёж" })).toBeVisible();
     await settledScreenshot(page, "sheet-payment");
     await expectNoViolations(page, `лист «Оплата» ${String(width)}`);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`окно подтверждения: сумма не как в поручении, ${String(width)} px`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "обе ширины задаются здесь");
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "accountant@demo.example");
+    await openCard(page);
+
+    const form = page.getByRole("form", { name: "Подтверждение оплаты" });
+    await form.getByLabel(/Сумма по выписке/).fill("448000");
+    await form.getByRole("radio", { name: /платёжка-0127\.pdf/ }).check();
+    await form.getByRole("button", { name: "Подтвердить частичную оплату" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/^448\s000\sсум · поступление/)).toBeVisible();
+    await expect(
+      dialog.getByText(/^В поручении 28\s000\s000\sсум, а записывается 448\s000\sсум\.$/),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Подтвердить частичную оплату" }),
+    ).toBeEnabled();
+    await settledScreenshot(page, "window-mismatch");
+    await expectNoViolations(page, `окно: суммы расходятся ${String(width)}`);
   });
 }
