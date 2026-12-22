@@ -43,7 +43,11 @@ function attachReason(error: unknown): string {
 export function ProofList({ card }: { card: PaymentCard }) {
   const { t } = useTranslation("payments");
   const { date, money } = useFormat();
-  if (card.proofs.length === 0) return <p className="pf-hint">{t("proofs.none")}</p>;
+  if (card.proofs.length === 0) {
+    // Просить клиента или прикладывать файл советуем, только когда это действительно можно
+    const actionable = card.can_attach_proof || card.can_request_proof;
+    return <p className="pf-hint">{t(actionable ? "proofs.none" : "proofs.noneClosed")}</p>;
+  }
   return (
     <ul className="pf-pay-proofs" aria-label={t("proofs.title")}>
       {card.proofs.map((proof: PaymentProof) => (
@@ -299,7 +303,7 @@ export function ProofsBlock({
           {t("request.requestedAt", { date: date(card.payment_doc_requested_at, "datetime") })}
         </p>
       ) : null}
-      <ToggleRow items={actions} />
+      <ToggleRow key={card.id} items={actions} />
     </section>
   );
 }

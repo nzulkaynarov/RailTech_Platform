@@ -39,6 +39,12 @@
   padding-block: var(--ant-padding-xxs);
   white-space: normal;
 }
+/* Кнопка открытой формы отличается видом, а не только `aria-expanded` */
+.pf-fp-actions > .ant-btn.pf-fp-toggle-open {
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
 /* Ряд внутри строки документа: маленькие кнопки остаются 24 px */
 .pf-fp-actions > .ant-btn-sm {
   min-height: var(--ant-control-height-sm);

@@ -191,6 +191,12 @@ table.pf-fixed-table > * > tr > :is(th, td):last-child {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
+  /* Как у последней ячейки таблицы: числа итогов стоят в одну линию с числами столбца */
+  padding-inline-end: var(--ant-padding);
+}
+/* На телефоне вместо таблицы — список без боковых отступов */
+.pf-fp-rows + .pf-table-totals {
+  padding-inline-end: 0;
 }
 .pf-table-totals .pf-dl-wrap {
   width: max-content;

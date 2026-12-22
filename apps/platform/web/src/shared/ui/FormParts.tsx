@@ -1,5 +1,5 @@
 import { Alert, Button, Skeleton } from "antd";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { ApiError } from "../api/errors";
 import { useShownKey } from "../lib/useShownKey";
@@ -77,20 +77,33 @@ export interface ToggleItem {
   content: ReactNode;
 }
 
-/** Несколько раскрывающихся действий в одном ряду кнопок; открытые формы стоят под рядом. */
+/**
+ * Несколько раскрывающихся действий в одном ряду кнопок; открыта одна форма, она стоит под рядом. Раз открытая форма
+ * только прячется: введённое переживает переключение. Для другой записи задайте ряду другой `key`.
+ */
 export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
   const id = useId();
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   if (items.length === 0) return null;
+  const toggle = (item: ToggleItem) => {
+    const others = items.filter((other) => other.key !== item.key && other.open);
+    setOpened((seen) => new Set([...seen, item.key, ...others.map((other) => other.key)]));
+    if (!item.open) {
+      for (const other of others) other.onToggle(false);
+    }
+    item.onToggle(!item.open);
+  };
   return (
     <div className="pf-fp-form">
       <ActionRow long>
         {items.map((item) => (
           <Button
             key={item.key}
+            className={item.open ? "pf-fp-toggle-open" : ""}
             aria-expanded={item.open}
             aria-controls={item.open ? `${id}-${item.key}` : undefined}
             onClick={() => {
-              item.onToggle(!item.open);
+              toggle(item);
             }}
           >
             {item.label}
@@ -98,8 +111,8 @@ export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
         ))}
       </ActionRow>
       {items.map((item) =>
-        item.open ? (
-          <div key={item.key} id={`${id}-${item.key}`}>
+        item.open || opened.has(item.key) ? (
+          <div key={item.key} id={`${id}-${item.key}`} hidden={!item.open}>
             {item.content}
           </div>
         ) : null,

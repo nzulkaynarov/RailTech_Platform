@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import {
   loginAndWait,
@@ -30,6 +30,27 @@ async function expectNoViolations(page: Page, context: string): Promise<void> {
 async function openPayments(page: Page, query = ""): Promise<void> {
   await spaGoto(page, `/eds/payments${query}`);
   await expect(page.getByRole("heading", { level: 1, name: "Финансы" })).toBeVisible();
+}
+
+/** Левый и правый край самого текста (не ячейки с её отступами). */
+/** Что нужно от узла страницы: в типах e2e нет DOM. */
+interface TextNode {
+  ownerDocument: {
+    createRange(): {
+      selectNodeContents(node: unknown): void;
+      getBoundingClientRect(): { left: number; right: number };
+    };
+  };
+}
+
+function textEdges(target: Locator): Promise<{ left: number; right: number }> {
+  return target.evaluate((element) => {
+    const node = element as unknown as TextNode;
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    const { left, right } = range.getBoundingClientRect();
+    return { left, right };
+  });
 }
 
 function row(page: Page, label: string) {
@@ -204,7 +225,9 @@ test.describe("Счета и оплаты: бухгалтер", () => {
     await expect(panel.getByText(/Платёжное поручение запросили/)).toBeVisible();
     await settledScreenshot(page, "request-proof");
 
+    // открыта одна форма: вторая кнопка закрывает первую
     await panel.getByRole("button", { name: "Приложить платёжное поручение" }).click();
+    await expect(panel.getByLabel("Текст сообщения")).toBeHidden();
     await pickFiles(panel.getByLabel("Файл платёжного поручения"), {
       name: "pp-142.pdf",
       mimeType: "application/pdf",
@@ -266,6 +289,43 @@ test.describe("Счета и оплаты: бухгалтер", () => {
 
 test.describe("Счета и оплаты: чтение и закрытые роли", () => {
   test.skip(({ isMobile }) => isMobile, "сценарии на десктопе");
+
+  test("итоги стоят в одну линию со столбцом «Сумма»; остаток не выходит из своего столбца", async ({
+    page,
+  }) => {
+    await loginAndWait(page, "accountant@demo.example");
+    await spaGoto(page, "/eds/payments/144");
+    const amountRight = async (amount: Locator) =>
+      Math.abs(
+        (await textEdges(amount)).right -
+          (await textEdges(page.locator(".pf-table-totals dd").last())).right,
+      );
+    const cell = page
+      .getByRole("table", { name: "Позиции счёта" })
+      .locator("tbody tr")
+      .first()
+      .locator("td")
+      .last();
+    await expect(cell).toBeVisible();
+    expect(await amountRight(cell)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const listed = page.getByRole("list", { name: "Позиции счёта" }).locator("dd").last();
+    await expect(listed).toBeVisible();
+    expect(await amountRight(listed)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openPayments(page, "?show=all&payment=146&tab=payment&panel=open");
+    const balance = page
+      .getByRole("table")
+      .getByText(/^остаток/)
+      .first();
+    await expect(balance).toBeVisible();
+    const column = balance.locator("xpath=ancestor::td");
+    const box = (await column.boundingBox()) ?? { x: Number.NaN, width: Number.NaN };
+    const text = await textEdges(balance);
+    expect(text.left).toBeGreaterThanOrEqual(box.x);
+    expect(text.right).toBeLessThanOrEqual(box.x + box.width);
+  });
 
   test("строка счёта: дробное количество с единицей (ADR-0027)", async ({ page }) => {
     await loginAndWait(page, "accountant@demo.example");
