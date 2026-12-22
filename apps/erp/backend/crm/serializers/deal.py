@@ -63,18 +63,17 @@ def _viewer_can_release(obj, request):
     """Может ли зритель вернуть эту сделку в очередь.
 
     Считает СЕРВЕР тем же предикатом, что и `release_deal`: владелец записи ИЛИ сотрудник с
-    правом `team.manage` в своей компании (или администратор).
+    правом `deal.assign` по роли (RESP-3: администратора в правиле нет).
     """
-    from accounts.services import member_has_permission, primary_seller_company_id
+    from accounts.services import holds_by_role
 
     user = _authenticated_user(request)
     # Возвращать нечего, пока запись никем не взята.
     if user is None or not obj.assigned_to_id:
         return False
-    if obj.assigned_to_id == user.id or getattr(user, "is_superuser", False):
+    if obj.assigned_to_id == user.id:
         return True
-    company_id = primary_seller_company_id(user)
-    return bool(company_id) and member_has_permission(user, company_id, "deal.assign")
+    return holds_by_role(user, "deal.assign")  # RESP-3: по роли, администратора в правиле нет
 
 
 class DealListSerializer(serializers.ModelSerializer):

@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from app.domain.erp_permissions import ERP_PERMISSIONS, GRANTING_PERMISSIONS, ErpAccess
+from app.domain.erp_permissions import ERP_PERMISSIONS, ErpAccess
 from app.domain.platform_roles_generated import (
     CRM_BACKEND,
     CRM_BASE_ROLE_BY_ACCESS,
@@ -416,6 +416,12 @@ def eds_catalog_fingerprint(
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
+#: Версия формата провижининга ERP: растёт при смене состава или смысла полезной нагрузки — воркер
+#: при старте ставит провижининг всем с доступом к ERP (3: должность; 4: `is_service`; 5: RESP-3 —
+#: владелец уходит как `backoffice` с правами наборов и признаком `superuser`).
+ERP_PROVISION_VERSION = 5
+
+
 def erp_catalog_fingerprint() -> str:
     """Отпечаток части каталога, от которой зависят права ERP сотрудника (провижининг, D2-1).
 
@@ -423,7 +429,7 @@ def erp_catalog_fingerprint() -> str:
     ограничением (`FIELD_ERP_BACKEND`). Смена отпечатка = «провижинить заново всех с доступом к ERP»
     (`services/identity_catalog.py`). `v` растёт и при смене состава провижининга."""
     payload = {
-        "v": 4,  # SIGN-POS: должность (3); RESP-2: `is_service` (4) — все с ERP провижинятся заново
+        "v": ERP_PROVISION_VERSION,
         "backend": eds_catalog_fingerprint(ERP_BACKEND),
         "fields": {name: sorted(codes) for name, codes in sorted(FIELD_ERP_BACKEND.items())},
     }
@@ -479,16 +485,14 @@ def derive_access(grants: Iterable[RoleGrant]) -> DerivedAccess:
 
 
 def erp_access_for(grants: Iterable[RoleGrant], *, is_owner: bool = False) -> ErpAccess:
-    """Роль и права провижининга ERP: владелец платформы (пометка на человеке, ДОСТ-2; до среза
-    переноса — держатель системной роли `ADMIN`) — суперпользователь (до C2),
-    иначе `backoffice` с вычисленными `permissions` (`role_codes` пусты). Базовая роль CRM
-    `admin` у пользовательской роли с `admin: full` суперпользователя ERP не даёт (решение
-    архитектора по Q-R1c-1 п. 5, 2026-10-26)."""
+    """Роль и права провижининга ERP: `backoffice` с `permissions` из наборов человека (`role_codes`
+    пусты). Владелец платформы (пометка на человеке, ДОСТ-2) — тот же `backoffice` со своими правами
+    плюс `superuser` для настроек до C2 (RESP-3, решение архитектора 2026-12-21): права по заявке,
+    сделке, лиду и КП суперпользователь не даёт, их держит набор (например, DIRECTOR). Базовая роль
+    CRM `admin` у роли с `admin: full` суперпользователя ERP не даёт (Q-R1c-1 п.5)."""
     roles = list(grants)
     derived = derive_access(roles)
-    if is_owner:
-        return ErpAccess("admin", GRANTING_PERMISSIONS)
-    return ErpAccess("backoffice", derived.erp_permissions)
+    return ErpAccess("backoffice", derived.erp_permissions, superuser=is_owner)
 
 
 # --- последствия изменения (preview) -----------------------------------------------------------

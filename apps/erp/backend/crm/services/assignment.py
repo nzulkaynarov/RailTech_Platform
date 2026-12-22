@@ -3,7 +3,7 @@
 The seller of every deal is the own company (BUSINESS §3.3 — ERP is not a marketplace), so a deal
 has ONE owner: `Deal.assigned_to` (+ `assigned_at`, the time-to-first-touch SLA anchor). NULL =
 unclaimed, sitting in the team's shared queue; a staff member claims it, releases it back, or a
-team admin (`team.manage`) assigns it to a colleague. Each function returns the Deal (the viewset
+holder of `deal.assign` by role assigns it to a colleague. Each function returns the Deal (the viewset
 serializes it).
 
 Thin services (Rule 8); the viewset is a wrapper.
@@ -35,6 +35,16 @@ def assign_creator_as_owner(deal: Deal, actor: CustomUser) -> None:
     deal.save(update_fields=["assigned_to", "assigned_at"])
 
 
+def leader_can_act(person: Optional[CustomUser]) -> bool:
+    """Ведущий может действовать: учётная запись действует, не служебная, участник своей компании (RESP-3). Иначе его
+    заявка свободна — взять её может любой, кто полноценно работает с заявками."""
+    from accounts.services import is_seller
+
+    if person is None or not person.is_active or getattr(person, "is_service", False):
+        return False
+    return is_seller(person)
+
+
 def _locked_deal(deal_id: int) -> Optional[Deal]:
     """The deal row under select_for_update — serialises concurrent claims/releases."""
     return Deal.objects.select_for_update().filter(pk=deal_id).first()
@@ -51,8 +61,8 @@ def claim_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optiona
     deal = _locked_deal(deal_id)
     if deal is None:
         return None, "DEAL_NOT_FOUND"
-    if deal.assigned_to_id and deal.assigned_to_id != actor.id:
-        return None, "DEAL_ALREADY_CLAIMED"  # a teammate owns it — release first
+    if deal.assigned_to_id and deal.assigned_to_id != actor.id and leader_can_act(deal.assigned_to):
+        return None, "DEAL_ALREADY_CLAIMED"  # a teammate owns it — release first (a service/inactive owner is no owner)
     if deal.assigned_to_id == actor.id:
         return deal, None  # already owned by this member — no-op (keep the assigned_at SLA anchor)
     deal.assigned_to = actor
@@ -71,21 +81,18 @@ def claim_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optiona
 
 
 def _may_manage_queue(actor: CustomUser) -> bool:
-    """Administrator, or a staff member holding `team.manage` in the own company."""
-    from accounts.services import member_has_permission, primary_seller_company_id
+    """A staff member holding `deal.assign` by role in the own company (RESP-3: no administrator bypass)."""
+    from accounts.services import holds_by_role
 
-    if getattr(actor, "is_superuser", False):
-        return True
-    company_id = primary_seller_company_id(actor)
-    return bool(company_id) and member_has_permission(actor, company_id, "deal.assign")
+    return holds_by_role(actor, "deal.assign")
 
 
 @transaction.atomic
 def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optional[str]]:
-    """Return the deal to the shared queue — the current owner, or an admin with team.manage."""
+    """Return the deal to the shared queue — the current owner, or a holder of `deal.assign` by role (no administrator bypass, RESP-3)."""
     from accounts.services import is_seller
 
-    if not (getattr(actor, "is_superuser", False) or is_seller(actor)):
+    if not is_seller(actor):
         return None, "DEAL_NOT_FOUND"
     deal = _locked_deal(deal_id)
     if deal is None:
@@ -111,7 +118,7 @@ def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optio
 
 @transaction.atomic
 def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Optional[Deal], Optional[str]]:
-    """A team admin (team.manage in the own company) assigns the deal to a colleague — an active
+    """A holder of `deal.assign` by role in the own company assigns the deal to a colleague — an active
     member of the own company; never to an outsider (a client account or a foreign company)."""
     from accounts.services import is_seller
 

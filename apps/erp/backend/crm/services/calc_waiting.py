@@ -109,7 +109,7 @@ def current(deal: Deal, task: Optional[CalcTask], user) -> Optional[dict[str, An
 
 
 def _block(step, people, missing_zones, since, deal, user) -> dict[str, Any]:
-    owner = calc._is_request_owner(deal, user) or getattr(user, "is_superuser", False)
+    owner = calc.may_act_on_request(deal, user)
     last = _last_reminder(deal, step)
     until = last + REMIND_INTERVAL if last else None
     open_now = until is None or timezone.now() >= until
@@ -135,8 +135,8 @@ def remind(deal_id: int, user) -> dict[str, Any]:
     deal = calc._locked_deal_or_404(deal_id)
     deal = Deal.objects.select_related("stage", "manager").get(pk=deal.pk)
     task = calc.latest_task(deal.id)
-    if not (calc._is_request_owner(deal, user) or getattr(user, "is_superuser", False)):
-        raise calc.CalcError("ROLE_NOT_PERMITTED", 403)
+    if not calc.may_act_on_request(deal, user):
+        raise calc.request_refusal()
     block = current(deal, task, user)
     if block is None or not block["holders"]:
         raise calc.CalcError("NO_ONE_TO_REMIND", 409)

@@ -486,10 +486,10 @@ def test_every_system_role_and_template_derives_the_expected_rights(legacy: str)
     assert derived.platform_access == ("crm", "erp")
     assert derived.erp_role_codes == ()  # системные роли ERP больше не выдаются
     access = erp_access_for([make_grant(legacy)], is_owner=legacy == "ADMIN")
-    if legacy == "ADMIN":
-        assert (access.role, access.permissions) == ("admin", GRANTING_PERMISSIONS)
-    else:
-        assert (access.role, set(access.permissions)) == ("backoffice", ROLE_ERP[legacy])
+    assert (access.role, set(access.permissions)) == ("backoffice", ROLE_ERP[legacy])
+    assert access.superuser is (
+        legacy == "ADMIN"
+    )  # владелец — суперпользователь для настроек (RESP-3)
 
 
 def test_the_two_system_roles_are_fixed_by_the_catalog() -> None:
@@ -666,13 +666,18 @@ def test_manager_plus_accountant_is_the_union_of_their_rights() -> None:
     assert crm_policies(make_grant("MANAGER").access) <= derived.crm_permissions
 
 
-def test_the_senior_crm_role_wins_and_admin_is_the_erp_superuser() -> None:
+def test_the_senior_crm_role_wins_and_the_owner_is_the_erp_superuser_by_the_mark() -> None:
     assert derive_access([make_grant("DIRECTOR"), make_grant("SUPPLY")]).crm_role == "viewer"
     assert derive_access([make_grant("DIRECTOR"), make_grant("MANAGER")]).crm_role == "manager"
     both = [make_grant("ADMIN"), make_grant("DIRECTOR")]
     assert derive_access(both).crm_role == "admin"
     access = erp_access_for(both, is_owner=True)
-    assert (access.role, access.permissions) == ("admin", GRANTING_PERMISSIONS)
+    # RESP-3: суперпользователь ERP — для настроек; права объекта по наборам (директор их сохраняет)
+    assert (access.role, access.permissions, access.superuser) == (
+        "backoffice",
+        derive_access(both).erp_permissions,
+        True,
+    )
 
 
 def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
@@ -692,10 +697,13 @@ def test_a_custom_role_with_full_admin_is_not_the_erp_superuser() -> None:
         "settings.charge_templates",
     }
     assert erp_access_for([custom, make_grant("MANAGER")]).role == "backoffice"
-    # Владелец платформы — суперпользователь, в том числе с пользовательской строкой.
-    assert erp_access_for([custom, make_grant("ADMIN")], is_owner=True) == ErpAccess(
-        "admin", GRANTING_PERMISSIONS
+    # Владелец платформы — суперпользователь для настроек, права объекта у него по наборам (RESP-3):
+    # роль `backoffice` с вычисленными правами, а не «все права».
+    owner = erp_access_for([custom, make_grant("ADMIN")], is_owner=True)
+    assert owner == ErpAccess(
+        "backoffice", erp_access_for([custom, make_grant("ADMIN")]).permissions, superuser=True
     )
+    assert owner.permissions != tuple(GRANTING_PERMISSIONS)
     # Без пометки код роли суперпользователя не даёт.
     assert erp_access_for([make_grant("ADMIN")]).role == "backoffice"
 

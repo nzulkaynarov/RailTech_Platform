@@ -93,7 +93,13 @@ def test_bff_code_tables_equal_what_crm_grants(codes: tuple[str, ...]) -> None:
     bff = _bff_codes(codes)
     derived = derive_access(grants)
 
-    assert bff["erp"] == set(erp_access_for(grants, is_owner="ADMIN" in codes).permissions)
+    sent = set(erp_access_for(grants, is_owner="ADMIN" in codes).permissions)
+    if "ADMIN" in codes:
+        # Владелец (RESP-3): в ERP уходят права наборов (роль «CRM Sync»), BFF показывает ещё и
+        # суперпользователя для настроек; права объекта он не даёт (решение 2026-12-21).
+        assert sent <= bff["erp"] == set(DATA["erp_all"])
+    else:
+        assert bff["erp"] == sent
     assert bff["eds"] == set(eds_permissions_for(derived.access))
     assert bff["crm"] == {f"{r}:{a}" for r, a in derived.crm_permissions}
 

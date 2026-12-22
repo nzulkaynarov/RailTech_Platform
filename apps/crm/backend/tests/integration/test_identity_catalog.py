@@ -244,6 +244,54 @@ async def test_changed_erp_fingerprint_provisions_active_erp_staff_once(
     assert await _outbox_subjects(sessions) == [], "права ERP — провижинингом, не событиями"
 
 
+def test_provision_format_version_changes_the_fingerprint_and_requeues_everyone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RESP-3: смена версии формата провижининга меняет отпечаток (воркер переотправит всех)."""
+    from app.domain import platform_roles as roles
+
+    before = roles.erp_catalog_fingerprint()
+    assert roles.erp_catalog_fingerprint() == before
+    monkeypatch.setattr(roles, "ERP_PROVISION_VERSION", roles.ERP_PROVISION_VERSION + 1)
+    assert roles.erp_catalog_fingerprint() != before
+
+
+async def test_stored_fingerprint_of_the_previous_format_requeues_on_start(
+    sessions: async_sessionmaker[AsyncSession], bus: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.domain import platform_roles as roles
+    from app.services.identity_catalog import ensure_erp_rights_provisioned
+
+    ids = await _staff(sessions)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE users SET platform_access = CAST(:access AS jsonb) WHERE id = ANY(:ids)"),
+            {"access": '["crm", "erp"]', "ids": ids},
+        )
+    calls: list[tuple[str, int]] = []
+
+    async def enqueue(action: str, user_id: int) -> None:
+        calls.append((action, user_id))
+
+    monkeypatch.setattr(roles, "ERP_PROVISION_VERSION", roles.ERP_PROVISION_VERSION - 1)
+    await ensure_erp_rights_provisioned(
+        sessions, enqueue, fingerprint=roles.erp_catalog_fingerprint()
+    )
+    calls.clear()
+    monkeypatch.undo()
+    same = await ensure_erp_rights_provisioned(
+        sessions, enqueue, fingerprint=roles.erp_catalog_fingerprint()
+    )
+    assert same.republished is True  # новая версия формата — всем
+    assert sorted(u for _, u in calls) == sorted(ids)
+    calls.clear()
+    again = await ensure_erp_rights_provisioned(
+        sessions, enqueue, fingerprint=roles.erp_catalog_fingerprint()
+    )
+    assert again.republished is False  # версия не менялась — ничего
+    assert calls == []
+
+
 def test_erp_fingerprint_follows_erp_part_of_catalog() -> None:
     from app.domain.platform_roles import erp_catalog_fingerprint
 

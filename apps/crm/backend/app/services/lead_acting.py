@@ -32,7 +32,7 @@ async def owner_works(session: AsyncSession, user_id: int) -> bool:
     """An owner who can act as one: works leads, or holds the «other people's leads» capability
     (the Director reads leads but leads some himself — his lead is not free for everybody)."""
     return await team_service.works_leads(session, user_id) or await team_service.holds(
-        session, user_id, *OVERRIDE
+        session, user_id, *OVERRIDE, by_role=True
     )
 
 
@@ -57,7 +57,7 @@ async def facts_for(session: AsyncSession, lead: Lead, who: Principal) -> Facts:
         owner_id=owner_id,
         owner_free=owner_free,
         is_deputy=is_deputy,
-        holds_override=await team_service.holds(session, who.user_id, *OVERRIDE),
+        holds_override=await team_service.holds(session, who.user_id, *OVERRIDE, by_role=True),
         holds_zone=await lead_close_access.holds_lead_zone(session, who.user_id),
         owner_in_zone=await lead_close_access.holds_owner_zone(session, lead, who),
         works_leads=await team_service.works_leads(session, who.user_id),
@@ -85,7 +85,7 @@ async def row_access(
     """«Взять», «Разобрать» and «Создать заявку» of the rows of a list: the same `decide`, with
     the facts about the asker computed once and the facts about each owner cached."""
     works = await team_service.works_leads(session, who.user_id)
-    override = await team_service.holds(session, who.user_id, *OVERRIDE)
+    override = await team_service.holds(session, who.user_id, *OVERRIDE, by_role=True)
     owner_free: dict[int | None, bool] = {None: True}
     deputy: dict[int, bool] = {}
     rows: dict[int, RowAccess] = {}
@@ -135,9 +135,7 @@ async def who_can(session: AsyncSession, lead: Lead, who: Principal) -> list[Per
         if user is not None and user.is_active and not user.is_service:
             people.append(PersonRefOut(id=user.id, name=user.full_name))
     section, level = OVERRIDE
-    for member in await team_service.by_section(
-        session, section, level, skip_service=True, skip_owner=True
-    ):
+    for member in await team_service.by_section(session, section, level, skip_service=True):
         if member.id != who.user_id and all(p.id != member.id for p in people):
             people.append(PersonRefOut(id=member.id, name=member.full_name))
     return people[:WHO_CAN_LIMIT]

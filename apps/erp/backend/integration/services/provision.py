@@ -237,7 +237,10 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
     user.email = email
     user.is_active = is_active
 
-    if role == "admin":
+    # RESP-3: владелец платформы — суперпользователь для настроек, но роль «CRM Sync» с его правами ему выдаётся
+    # (`role=backoffice`); `superuser` не пришёл (старый CRM) — по `role == "admin"`.
+    superuser = bool(data["superuser"]) if "superuser" in data else role == "admin"
+    if superuser:
         user.is_superuser = True
         user.is_staff = True
     else:
@@ -268,6 +271,8 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
     )
     # Что пришло в последний раз — для привязки к своей компании, созданной позже (FIX-P1-2).
     mapping.provision_snapshot = {"role": role, "permissions": list(permissions), "role_codes": role_codes}
+    if "superuser" in data:
+        mapping.provision_snapshot["superuser"] = bool(data["superuser"])
     if "position_code" in data:
         mapping.provision_snapshot["position_code"] = (data["position_code"] or "").strip() or None
     elif "position_code" in previous:  # старый CRM код не прислал — прежний остаётся

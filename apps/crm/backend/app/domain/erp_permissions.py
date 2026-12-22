@@ -82,6 +82,9 @@ class ErpAccess:
 
     role: ErpRole
     permissions: tuple[str, ...]
+    #: Суперпользователь ERP только для настроек, разделов и выдачи возможностей (RESP-3): права по
+    #: правилам объекта он не даёт, их определяют роль «CRM Sync» и `permissions`.
+    superuser: bool = False
 
 
 def erp_access(roles: Iterable[str]) -> ErpAccess:

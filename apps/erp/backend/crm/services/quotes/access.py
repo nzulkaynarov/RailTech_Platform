@@ -184,8 +184,9 @@ def fill_revision_terms(quote: Quote, company: Optional[Company]) -> list[str]:
 def can_send_quote_to_client(actor, quote) -> bool:
     """Who may push an internally-approved КП out to the client.
 
-    The platform admin / superuser (escalation), or a member of the КП-owning company (the
-    preparer's company that ran the approval chain) who holds the quote.send permission. Mirrors
+    A member of the КП-owning company (the preparer's company that ran the approval chain) who holds the
+    quote.send permission by role. The superuser is not an exception (RESP-3: no administrator in the object
+    rules, the same rule as «who acts on the request»). Mirrors
     ADR-0002: the seller team builds AND sends its own quotes; sending is no longer
     platform-admin-only. The READY_TO_SEND status guard stays in send_to_client.
 
@@ -197,19 +198,17 @@ def can_send_quote_to_client(actor, quote) -> bool:
     «Создать заявку»), а чужое — только тот, у кого есть и `quote.review` (директор и роль с «КП на одобрение» full,
     `eds.drafts`; прежние роли ERP «Расчёт» и «Руководитель» — тоже).
     """
-    from accounts.services.permissions import member_has_permission
+    from accounts.services.permissions import member_holds_by_role
 
-    if getattr(actor, "is_superuser", False):
-        return True
     company_id = _quote_owner_company_id(quote)
     if not company_id:
         return False
-    if not member_has_permission(actor, company_id, "quote.send"):
+    if not member_holds_by_role(actor, company_id, "quote.send"):
         return False
     deal = getattr(quote, "deal", None)
     if deal is not None and deal.manager_id is not None and deal.manager_id == getattr(actor, "pk", None):
         return True
-    return member_has_permission(actor, company_id, "quote.review")
+    return member_holds_by_role(actor, company_id, "quote.review")
 
 
 def can_duplicate_quote(actor, quote) -> bool:
