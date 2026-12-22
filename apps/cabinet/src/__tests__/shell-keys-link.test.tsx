@@ -109,7 +109,7 @@ describe('«Копировать ссылку» (CAB-FIX-3, K15)', () => {
     asMiniApp({ initData: 'query_id=AAE&user=viewer&hash=signed' });
     window.localStorage.setItem('cabinet.language', 'ru');
     renderApp('/');
-    await heading('Заявки');
+    await heading('Что от вас нужно');
     expect(screen.getByText('Только просмотр: действия доступны коллеге с правом подтверждать')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Копировать ссылку' })).not.toBeInTheDocument();
   });

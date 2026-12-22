@@ -58,10 +58,10 @@ export function HomePage() {
             <Actions data={home.data} now={now} hasRequests={hasRequests} />
             <InProgress items={home.data.in_progress} />
           </div>
-          <aside className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <ContactCard contact={home.data.contact} />
             <OnboardingChecklist />
-          </aside>
+          </div>
         </div>
       )}
     </>
@@ -100,7 +100,6 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
         <CheckCircle2 className="size-5" />
       </span>
       <h2 className="text-base font-semibold">{t('home.empty.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('home.empty.text')}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {hasRequests ? (
           <CanAct>
@@ -142,9 +141,9 @@ function InProgress({ items }: { items: HomeWork[] }) {
       <ul className="mt-2 divide-y">
         {items.map((item) => (
           <li key={`${item.kind}-${item.id}`} className="relative flex items-center gap-3 py-3 hover:bg-accent/30">
-            <div className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+            <div className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:grid-cols-[7rem_minmax(0,1fr)_minmax(10rem,17rem)] sm:items-center">
               <span className="font-mono text-sm text-muted-foreground">{item.number}</span>
-              <span className="truncate text-sm font-medium">
+              <span className="line-clamp-2 text-sm font-medium wrap-break-word">
                 <Link
                   to={workPath(item)}
                   className="rounded-sm outline-none after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
@@ -152,7 +151,7 @@ function InProgress({ items }: { items: HomeWork[] }) {
                   {item.subject ?? item.number}
                 </Link>
               </span>
-              <span className="truncate text-sm text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {t(`home.inProgress.step.${item.step}`)}
                 {item.next_date ? ` · ${t('home.due', { date: formatDate(item.next_date) })}` : ''}
               </span>

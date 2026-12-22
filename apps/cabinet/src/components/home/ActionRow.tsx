@@ -8,7 +8,7 @@ import { formatDate, formatMoney, formatQuantity } from '@/lib/format';
 import { ACTION_ICONS, actionPath, daysLeft } from '@/lib/home';
 import { cn } from '@/lib/utils';
 
-/** Срок действия: «до 28.11 · 3 дня»; два дня и меньше — цветом предупреждения, просрочка — цветом ошибки. Нет срока — нет и строки. */
+/** Срок действия: «до 28.11 · 3 дня»; три дня и меньше — цветом предупреждения, просрочка — цветом ошибки. Нет срока — нет и строки. */
 function Due({ date, now }: { date: string; now: number }) {
   const { t } = useTranslation();
   const days = daysLeft(date, now);
@@ -20,7 +20,7 @@ function Due({ date, now }: { date: string; now: number }) {
         : days === 0
           ? t('home.dueToday')
           : t('home.dueDays', { count: days });
-  const tone = days != null && days < 0 ? 'text-destructive font-medium' : days != null && days <= 2 ? 'text-warning font-medium' : 'text-muted-foreground';
+  const tone = days != null && days < 0 ? 'text-destructive font-medium' : days != null && days <= 3 ? 'text-warning font-medium' : 'text-muted-foreground';
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-sm whitespace-nowrap', tone)}>
       <Clock className="size-4 shrink-0" aria-hidden="true" />

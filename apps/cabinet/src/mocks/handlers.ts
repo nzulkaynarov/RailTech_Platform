@@ -274,7 +274,21 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
         if (rfq.status === 'sent') actions.push(action('price_request_answer', { id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, lines_count: rfq.lines.length }));
       }
       for (const order of db.partnerOrders) {
-        if (order.status === 'sent') actions.push(action('order_confirm', { id: order.id, number: order.number, lines_count: order.lines.length, due_date: order.expected_date ?? null }));
+        if (order.status !== 'sent') continue;
+        const first = order.lines[0];
+        const total = order.lines.reduce((sum, line) => sum + Number(line.unit_price || 0) * line.quantity, 0);
+        actions.push(
+          action('order_confirm', {
+            id: order.id,
+            number: order.number,
+            subject: first?.name ?? null,
+            quantity: order.lines.length === 1 && first ? String(first.quantity) : null,
+            unit: order.lines.length === 1 && first ? first.unit : null,
+            lines_count: order.lines.length,
+            amount: order.currency && total > 0 ? { amount: total.toFixed(2), currency: order.currency } : null,
+            due_date: order.expected_date ?? null,
+          }),
+        );
       }
     }
   }
@@ -291,6 +305,19 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
       else if (request.status === 'in_progress') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'preparing', next_date: null });
     }
   }
+  if (modules.includes('my_products')) {
+    for (const order of db.partnerOrders) {
+      if (order.status !== 'confirmed') continue;
+      inProgress.push({
+        kind: 'order', id: order.id, number: order.number, subject: order.lines[0]?.name ?? null,
+        step: order.shipment_notices.length > 0 ? 'order_shipped' : 'order_confirmed', next_date: order.expected_date ?? null,
+      });
+    }
+    for (const rfq of db.partnerPriceRequests) {
+      if (rfq.status === 'answered') inProgress.push({ kind: 'price_request', id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, step: 'rfq_comparing', next_date: null });
+    }
+  }
+  inProgress.sort((a, b) => (a.next_date === null ? 1 : 0) - (b.next_date === null ? 1 : 0) || (a.next_date ?? '').localeCompare(b.next_date ?? ''));
   const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
   return { can_act: canAct, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
 }

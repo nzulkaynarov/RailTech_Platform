@@ -2893,16 +2893,16 @@ export interface components {
         };
         /**
          * @description Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
-         *     заказ подтверждён партнёром; партнёр отгрузил.
+         *     заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем.
          * @enum {string}
          */
-        HomeWorkStep: "received" | "preparing" | "contract_signing" | "executing" | "assembling" | "delivery" | "order_confirmed" | "order_shipped";
+        HomeWorkStep: "received" | "preparing" | "contract_signing" | "executing" | "assembling" | "delivery" | "order_confirmed" | "order_shipped" | "rfq_comparing";
         HomeWork: {
             /**
-             * @description `request` — запрос клиента (сделка), `order` — заказ партнёру
+             * @description `request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр ответил
              * @enum {string}
              */
-            kind: "request" | "order";
+            kind: "request" | "order" | "price_request";
             /** Format: int64 */
             id: number;
             number: string;

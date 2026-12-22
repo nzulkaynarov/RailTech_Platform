@@ -25,8 +25,7 @@
     "writeUs": "Write to us",
     "actionsLabel": "What we need from you",
     "empty": {
-      "title": "Nothing is needed from you right now",
-      "text": "When we need your decision, it will appear here."
+      "title": "Nothing is needed from you right now"
     },
     "viewer": {
       "title": "Colleagues with the right to act make the decisions",
@@ -77,7 +76,8 @@
         "assembling": "Assembling the order",
         "delivery": "On the way",
         "order_confirmed": "Order confirmed",
-        "order_shipped": "Shipped, awaiting receipt"
+        "order_shipped": "Shipped, awaiting receipt",
+        "rfq_comparing": "Comparing the answers"
       }
     },
     "contact": {

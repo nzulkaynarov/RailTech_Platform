@@ -164,7 +164,7 @@ describe('кнопка поставки открывает именно эту �
     const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
     const more = screen.queryByRole('button', { name: /^Показать все/ });
     if (more) await user.click(more);
-    const row = within(list).getByText('Редуктор червячный NMRV 063').closest('li') as HTMLElement;
+    const row = within(list).getByText(/Редуктор червячный NMRV 063/).closest('li') as HTMLElement;
     await user.click(within(row).getByRole('link', { name: /^Проверить поставку/ }));
     expect(router.state.location.pathname).toBe('/deliveries');
     const focused = await waitFor(() => {
@@ -173,5 +173,28 @@ describe('кнопка поставки открывает именно эту �
       return el as HTMLElement;
     });
     expect(focused).toHaveTextContent('Редуктор червячный NMRV 063');
+  });
+});
+
+describe('партнёр: что и сколько в строке, свои заказы и ответы на запросы цены в «В работе у нас»', () => {
+  it('«Подтвердите заказ»: первая позиция, количество и сумма из заказа', async () => {
+    signedIn('actor', 'demo', { roles: ['partner'], modules: ['my_products', 'catalog_requests', 'profile'] });
+    renderApp('/');
+    const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+    const row = within(list).getByText('PO-2026-0041').closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Муфта кабельная медная');
+    expect(row).toHaveTextContent(/10\s*шт/);
+    expect(row).toHaveTextContent(/1\s?505\s?000/);
+  });
+
+  it('«В работе у нас»: подтверждённый заказ и запрос цены «Сравниваем ответы»', async () => {
+    signedIn('actor', 'demo', { roles: ['partner'], modules: ['my_products', 'catalog_requests', 'profile'] });
+    renderApp('/');
+    const block = await screen.findByRole('region', { name: 'В работе у нас' });
+    const order = within(block).getByText('PO-2026-0042').closest('li') as HTMLElement;
+    expect(within(order).getByText(/Заказ подтверждён/)).toBeInTheDocument();
+    const rfq = within(block).getByText('RFQ-8502').closest('li') as HTMLElement;
+    expect(within(rfq).getByText('Сравниваем ответы')).toBeInTheDocument();
+    expect(within(rfq).getByRole('link')).toHaveAttribute('href', '/partner/orders?view=rfq&rfqId=8502');
   });
 });

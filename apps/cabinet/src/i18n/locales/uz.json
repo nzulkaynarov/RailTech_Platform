@@ -25,8 +25,7 @@
     "writeUs": "Bizga yozing",
     "actionsLabel": "Sizdan nima kerak",
     "empty": {
-      "title": "Hozir sizdan heç narsa kerak emas",
-      "text": "Qaroringiz kerak bölsa, u şu yerda çiqadi."
+      "title": "Hozir sizdan heç narsa kerak emas"
     },
     "viewer": {
       "title": "Qarorlarni harakat qilış huquqi bor hamkasblar qabul qiladi",
@@ -77,7 +76,8 @@
         "assembling": "Buyurtma yiğilmoqda",
         "delivery": "Yolda",
         "order_confirmed": "Buyurtma tasdiqlandi",
-        "order_shipped": "Yuborildi, qabul qilişni kutmoqdamiz"
+        "order_shipped": "Yuborildi, qabul qilişni kutmoqdamiz",
+        "rfq_comparing": "Javoblarni soliştiramiz"
       }
     },
     "contact": {

@@ -29,14 +29,23 @@ from portal.services import partner_products
 from sales.models import DeliveryLine
 from sales.models.delivery import DeliveryLineStatus
 from sales.services.delivery_lines import sync_company_delivery_lines
+from supply.models import PriceRequest, SupplierOrderLine
 
 from catalog.models import SupplierOffer
 from crm.constants import ContractStatusCode
 from crm.models import Contract, Deal
 
+RFQ_COMPARING_DAYS = 30  # ответ на запрос цены считается «на сравнении» месяц, потом строка уходит
 IN_PROGRESS_LIMIT = 20
 SUBJECT_MAX = 120
 _DELIVERY_MOVING = (DeliveryLineStatus.IN_TRANSIT, DeliveryLineStatus.READY_TO_SHIP, DeliveryLineStatus.SHIPPED)
+
+
+def _qty(value) -> Optional[str]:
+    """Количество без хвостовых нулей и без экспоненты: 10.000 → «10», 2.500 → «2.5»."""
+    if value is None:
+        return None
+    return format(value.normalize(), "f")
 
 
 def _short(text: Optional[str]) -> Optional[str]:
@@ -186,7 +195,7 @@ def _delivery_actions(company) -> list[dict]:
             id=line.pk,
             number=projections.deal_number(line.deal),
             subject=_short(line.title),
-            quantity=projections.blank_to_none(str(line.quantity.normalize()) if line.quantity is not None else ""),
+            quantity=_qty(line.quantity),
             unit=projections.blank_to_none(line.unit),
             due_date=None,
             deal_id=line.deal_id,
@@ -208,6 +217,14 @@ def _partner_application_actions(company) -> list[dict]:
     return [_action("partner_contract_accept", id=app.pk)]
 
 
+def _order_first_lines(order_ids: list[int]) -> dict[int, dict]:
+    """Первая позиция каждого заказа партнёру: что заказано (название, количество, единица) — для строки действия."""
+    first: dict[int, dict] = {}
+    for line in SupplierOrderLine.objects.filter(order_id__in=order_ids).order_by("order_id", "position", "id"):
+        first.setdefault(line.order_id, {"name": line.name, "quantity": line.quantity, "unit": line.unit})
+    return first
+
+
 def _partner_actions(company) -> list[dict]:
     result = []
     rfqs = orders.list_partner_price_requests(company, status="sent", page=1, page_size=50)["items"]
@@ -221,12 +238,19 @@ def _partner_actions(company) -> list[dict]:
                 lines_count=rfq["lines_count"],
             )
         )
-    for order in orders.list_partner_orders(company, status="sent", page=1, page_size=50)["items"]:
+    sent_orders = orders.list_partner_orders(company, status="sent", page=1, page_size=50)["items"]
+    first_lines = _order_first_lines([order["id"] for order in sent_orders])
+    for order in sent_orders:
+        first = first_lines.get(order["id"])
+        single = first is not None and order["lines_count"] == 1
         result.append(
             _action(
                 "order_confirm",
                 id=order["id"],
                 number=order["number"],
+                subject=_short(first["name"]) if first else None,
+                quantity=_qty(first["quantity"]) if single else None,
+                unit=projections.blank_to_none(first["unit"]) if single else None,
                 lines_count=order["lines_count"],
                 amount=(
                     {"amount": order["total_amount"], "currency": order["currency"] or projections.DEFAULT_CURRENCY}
@@ -334,20 +358,40 @@ def _client_in_progress(company, deals: list, skip_deal_ids: set[int]) -> list[d
 
 
 def _partner_in_progress(company) -> list[dict]:
+    """Свои заказы партнёра (подтверждены, отгружены) и запросы цены, на которые он ответил и ждёт решения."""
     items = []
-    for status, step in (("confirmed", "order_confirmed"),):
-        for order in orders.list_partner_orders(company, status=status, page=1, page_size=50)["items"]:
-            items.append(
-                {
-                    "kind": "order",
-                    "id": order["id"],
-                    "number": order["number"],
-                    "subject": None,
-                    "step": "order_shipped" if order["shipped"] else step,
-                    "next_date": order["expected_date"],
-                    "_created": order["created_at"],
-                }
-            )
+    confirmed = orders.list_partner_orders(company, status="confirmed", page=1, page_size=50)["items"]
+    first_lines = _order_first_lines([order["id"] for order in confirmed])
+    for order in confirmed:
+        first = first_lines.get(order["id"])
+        items.append(
+            {
+                "kind": "order",
+                "id": order["id"],
+                "number": order["number"],
+                "subject": _short(first["name"]) if first else None,
+                "step": "order_shipped" if order["shipped"] else "order_confirmed",
+                "next_date": order["expected_date"],
+                "_created": order["created_at"],
+            }
+        )
+    today = timezone.localdate()
+    since = timezone.now() - datetime.timedelta(days=RFQ_COMPARING_DAYS)
+    for req in PriceRequest.objects.filter(
+        supplier=company, answered_at__isnull=False, answered_at__gte=since, supplier_order__isnull=True
+    ).order_by("-answered_at")[:50]:
+        valid = req.answer_valid_until
+        items.append(
+            {
+                "kind": "price_request",
+                "id": req.pk,
+                "number": f"RFQ-{req.pk}",
+                "subject": _short(req.subject),
+                "step": "rfq_comparing",
+                "next_date": valid if valid and valid >= today else None,
+                "_created": req.answered_at,
+            }
+        )
     return items
 
 

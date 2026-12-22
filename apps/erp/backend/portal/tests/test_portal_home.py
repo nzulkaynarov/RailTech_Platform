@@ -10,7 +10,7 @@ from parties.models import CompanyRelationship, PartnerApplication, PartnerAppli
 from portal.tests.partner_world import client_for, make_partner
 from portal.tests.test_partner_orders_flow import make_order, make_rfq
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
-from supply.models import OrderStatus
+from supply.models import OrderStatus, PriceRequest
 
 from accounts.models import CustomUser
 from crm.models import Deal, DealStage, Invoice, InvoiceStatus, Quote, QuoteStatus
@@ -134,14 +134,20 @@ def test_only_sections_open_to_the_session(isolation_data):  # noqa: F811
 
 def test_partner_actions_order_and_rfq(partner_world):
     w = partner_world
-    Currency.objects.get_or_create(code="UZS", defaults={"name": "UZS"})
-    order = make_order(w["a"], OrderStatus.SENT, expected=timezone.localdate() + datetime.timedelta(days=4))
+    uzs, _ = Currency.objects.get_or_create(code="UZS", defaults={"name": "UZS"})
+    order = make_order(
+        w["a"], OrderStatus.SENT, expected=timezone.localdate() + datetime.timedelta(days=4), currency=uzs
+    )
     rfq = make_rfq(w["a"])
     other_order = make_order(w["b"], OrderStatus.SENT)
 
     body = w["client_a"].get(URL).json()
     by_kind = {a["kind"]: a for a in body["actions"]}
     assert by_kind["order_confirm"]["id"] == order.pk
+    # «что и сколько»: первая позиция, количество, сумма заказа (10 шт × 5.00)
+    confirm = by_kind["order_confirm"]
+    assert (confirm["subject"], confirm["quantity"], confirm["unit"], confirm["lines_count"]) == ("Болт", "10", "шт", 1)
+    assert confirm["amount"] == {"amount": "50.00", "currency": "UZS"}
     assert by_kind["order_confirm"]["due_date"] == (timezone.localdate() + datetime.timedelta(days=4)).isoformat()
     assert by_kind["price_request_answer"]["id"] == rfq.pk
     assert by_kind["price_request_answer"]["due_date"] is None  # у запроса цены срока в данных нет
@@ -213,3 +219,40 @@ def test_partner_contract_draft_waits_for_candidate_only(isolation_data, portal_
 
     PartnerApplication.objects.filter(pk=app.pk).update(status=PartnerApplicationStatus.REJECTED)
     assert "partner_contract_accept" not in {a["kind"] for a in portal_client.get(URL).json()["actions"]}
+
+
+def test_partner_in_progress_has_own_orders_and_answered_price_requests(partner_world):
+    """«В работе у нас» партнёра — его заказы (подтверждён, отгружен) и запросы цены, на которые он ответил."""
+    w = partner_world
+    confirmed = make_order(w["a"], OrderStatus.CONFIRMED, expected=timezone.localdate() + datetime.timedelta(days=9))
+    answered = make_rfq(w["a"], answered=True)
+    waiting = make_rfq(w["a"])  # ответа ещё нет — это действие, не «в работе»
+    foreign = make_rfq(w["b"], answered=True)
+
+    body = w["client_a"].get(URL).json()
+    work = {(item["kind"], item["id"]): item for item in body["in_progress"]}
+    assert work[("order", confirmed.pk)]["step"] == "order_confirmed"
+    assert work[("order", confirmed.pk)]["subject"] == "Болт"
+    assert work[("order", confirmed.pk)]["next_date"] == (timezone.localdate() + datetime.timedelta(days=9)).isoformat()
+    assert work[("price_request", answered.pk)]["step"] == "rfq_comparing"
+    assert work[("price_request", answered.pk)]["next_date"] is None  # срока действия ответа в данных нет
+    assert ("price_request", waiting.pk) not in work
+    assert ("price_request", foreign.pk) not in work
+
+
+def test_answered_price_request_with_validity_shows_the_date(partner_world):
+    w = partner_world
+    rfq = make_rfq(w["a"], answered=True)
+    valid = timezone.localdate() + datetime.timedelta(days=12)
+    PriceRequest.objects.filter(pk=rfq.pk).update(answer_valid_until=valid)
+
+    work = [i for i in w["client_a"].get(URL).json()["in_progress"] if i["kind"] == "price_request"]
+    assert work[0]["next_date"] == valid.isoformat()
+
+
+def test_price_request_action_has_no_deadline_field_in_data(partner_world):
+    """У запроса цены срока ответа в данных нет (`answer_valid_until` — срок действия ответа партнёра): не выдумываем."""
+    w = partner_world
+    make_rfq(w["a"])
+    actions = [a for a in w["client_a"].get(URL).json()["actions"] if a["kind"] == "price_request_answer"]
+    assert actions and all(a["due_date"] is None for a in actions)

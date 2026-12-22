@@ -60,7 +60,9 @@ export function actionPath(action: HomeAction): string {
 
 /** Куда ведёт строка «В работе у нас». */
 export function workPath(work: HomeWork): string {
-  return work.kind === 'order' ? `/partner/orders?orderId=${work.id}` : `/requests/${work.id}`;
+  if (work.kind === 'order') return `/partner/orders?orderId=${work.id}`;
+  if (work.kind === 'price_request') return `/partner/orders?view=rfq&rfqId=${work.id}`;
+  return `/requests/${work.id}`;
 }
 
 /** Сколько дней до срока по календарю Ташкента: меньше нуля — просрочено; `null` — срока нет. */

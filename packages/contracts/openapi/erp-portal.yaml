@@ -6027,10 +6027,10 @@ components:
 
     HomeWorkStep:
       type: string
-      enum: [received, preparing, contract_signing, executing, assembling, delivery, order_confirmed, order_shipped]
+      enum: [received, preparing, contract_signing, executing, assembling, delivery, order_confirmed, order_shipped, rfq_comparing]
       description: |
         Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
-        заказ подтверждён партнёром; партнёр отгрузил.
+        заказ подтверждён партнёром; партнёр отгрузил; ответ на запрос цены у нас, сравниваем.
 
     HomeWork:
       type: object
@@ -6038,8 +6038,8 @@ components:
       properties:
         kind:
           type: string
-          enum: [request, order]
-          description: '`request` — запрос клиента (сделка), `order` — заказ партнёру'
+          enum: [request, order, price_request]
+          description: '`request` — запрос клиента (сделка), `order` — заказ партнёру, `price_request` — запрос цены, на который партнёр ответил'
         id:
           type: integer
           format: int64
