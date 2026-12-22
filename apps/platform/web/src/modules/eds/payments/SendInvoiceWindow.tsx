@@ -18,6 +18,7 @@ import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { fileUrl } from "../projects/api";
 import { FileLinks } from "../projects/FileLinks";
 import { errorReason, useRefreshPayments } from "./api";
+import { type InvoiceNow, useInvoiceFact } from "./SentState";
 
 /**
  * Окно «Отправка» выставленного счёта — одно для листа счёта и карточки проекта. Держать его выше строки и формы: после
@@ -28,6 +29,7 @@ export function SendInvoiceWindow({
   number,
   projectRef,
   hasPdf,
+  invoice,
   onClose,
 }: {
   invoiceId: number;
@@ -35,6 +37,8 @@ export function SendInvoiceWindow({
   /** Проект для ссылки на PDF */
   projectRef: string;
   hasPdf: boolean;
+  /** Счёт из нынешней карточки; `null` — его там больше нет (отменён) */
+  invoice: InvoiceNow | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation("payments");
@@ -46,6 +50,7 @@ export function SendInvoiceWindow({
   const refresh = useRefreshPayments();
   const [failure, setFailure] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
+  const fact = useInvoiceFact()(invoice);
   const send = useMutation({
     mutationFn: (token: string) => sendPayment(invoiceId, { send_token: token }),
     onSuccess: (next) => {
@@ -54,16 +59,19 @@ export function SendInvoiceWindow({
       notify.success(t("send.done", { number: next.number }));
       onClose();
     },
-    onError: (error) => {
+    // промис: пока карточка перечитывается, окно занято — и факт в нём уже нынешний
+    onError: async (error) => {
       if (isDocumentChanged(error)) {
+        await refresh();
         setStale(true);
-        void refresh();
         return;
       }
+      // ответ мог потеряться после отправки: карточка за окном должна это показать
+      void refresh();
       const reason = error instanceof ApiError ? errorReason(error) : null;
       setFailure(
-        reason === "send_confirmation_required"
-          ? t("issue.reasons.send_confirmation_required")
+        reason === "send_confirmation_required" || reason === "send_no_recipients"
+          ? t(`issue.reasons.${reason}`)
           : statusReason(error) === "forbidden"
             ? [t("issue.reasons.forbidden"), whoCanSentence(tc, error)].filter(Boolean).join(" ")
             : t("send.failed"),
@@ -95,12 +103,19 @@ export function SendInvoiceWindow({
       loading={send.isPending}
       error={failure}
       stale={stale}
+      fact={fact}
       onStale={() => {
         void refresh();
       }}
-      onReopen={() => {
-        setStale(false);
-      }}
+      onReopen={
+        // уже у клиента или отменён — повторная отправка только кнопкой карточки, осознанно
+        fact === undefined
+          ? () => {
+              setStale(false);
+              setFailure(null);
+            }
+          : undefined
+      }
       onOk={(token) => {
         setFailure(null);
         send.mutate(token);

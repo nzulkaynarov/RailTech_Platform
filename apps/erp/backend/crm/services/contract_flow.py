@@ -402,11 +402,10 @@ def apply_transition(
     transition = TRANSITIONS.get(action)
     if transition is None:
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
+    # замок — отдельным запросом: с `select_related` строка, которую ждали, вернулась бы с прежним соединённым статусом
+    Contract.objects.select_for_update().filter(pk=contract_id).values_list("pk", flat=True).first()
     contract = (
-        Contract.objects.select_for_update(of=("self",))
-        .select_related("deal__company", "status", "currency", "quote")
-        .filter(pk=contract_id)
-        .first()
+        Contract.objects.select_related("deal__company", "status", "currency", "quote").filter(pk=contract_id).first()
     )
     if contract is None:
         return None, "CONTRACT_NOT_FOUND"

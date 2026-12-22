@@ -393,8 +393,9 @@
     },
     "changed": {
       "title": "The document has changed",
-      "text": "The document was changed or cancelled while this window was open. Nothing was sent to the client.",
-      "reopen": "Open again"
+      "text": "The document was changed or cancelled while this window was open. This click sent nothing.",
+      "reopen": "Open again",
+      "nothing": "This click sent nothing."
     }
   }
 }

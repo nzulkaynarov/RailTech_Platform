@@ -83,7 +83,8 @@ test.describe("OUT-B-2: окно «Отправка»", () => {
         expect(status).toBe(200);
         await confirmSend(page);
         const changed = page.getByRole("dialog", { name: "Документ изменился" });
-        await expect(changed.getByRole("button", { name: "Открыть заново" })).toBeVisible();
+        await expect(changed.getByText("Договор отменён.")).toBeVisible();
+        await expect(changed.getByRole("button", { name: "Открыть заново" })).toHaveCount(0);
         await check(page, "window-changed", width);
       });
 

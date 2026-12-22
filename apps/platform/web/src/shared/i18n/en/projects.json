@@ -591,6 +591,11 @@
         "hint": "A client without an account asked to withdraw their renewal refusal. It can be withdrawn until the refusal deadline passes.",
         "submit": "Record the restoration"
       }
+    },
+    "sendFact": {
+      "cancelled": "The contract is cancelled.",
+      "sentOn": "Already sent to the client on {{date}}.",
+      "sent": "Already sent to the client."
     }
   },
   "act": {
@@ -780,7 +785,7 @@
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
     "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
-    "document_changed": "The contract was changed or cancelled. Open the window again."
+    "document_changed": "The contract was changed or cancelled. Reload the page."
   },
   "state": {
     "retry": "Retry",

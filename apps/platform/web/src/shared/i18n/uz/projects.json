@@ -591,6 +591,11 @@
         "hint": "Kabinetsiz mijoz uzaytirişdan voz keçişini bekor qiliş söradi. Voz keçiş muddati çiqmaguça bekor qilinadi.",
         "submit": "Qaytarişni yozib qöyiş"
       }
+    },
+    "sendFact": {
+      "cancelled": "Şartnoma bekor qilingan.",
+      "sentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
+      "sent": "Mijozga allaqaçon yuborilgan."
     }
   },
   "act": {
@@ -780,7 +785,7 @@
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
     "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
     "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
-    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Oynani qayta oçing."
+    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang."
   },
   "state": {
     "retry": "Qayta uriniş",

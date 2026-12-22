@@ -3,12 +3,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isDocumentChanged } from "../../../shared/api/documentChanged";
+import type { ProjectContract } from "../../../shared/api/generated/model";
 import {
   getEdsProjectContractSendWindow,
   getGetEdsProjectContractSendWindowQueryKey,
   getGetEdsProjectQueryKey,
   useActEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
+import { useFormat } from "../../../shared/lib/useFormat";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { fileUrl, projectRef } from "./api";
@@ -22,11 +24,15 @@ import { useApplyCard } from "./useProjectMutations";
  */
 export function ContractSendWindow({
   objectId,
-  contract,
+  opened,
+  current,
   onClose,
 }: {
   objectId: string;
-  contract: { id: number; number: string; has_pdf: boolean };
+  /** Договор, у которого нажали кнопку */
+  opened: ProjectContract;
+  /** Договор нынешней карточки: мог быть перерисован; `null` — отменён */
+  current: ProjectContract | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation("projects");
@@ -36,11 +42,24 @@ export function ContractSendWindow({
   const apply = useApplyCard(objectId);
   const failedText = useFailedText();
   const ref = projectRef(objectId);
+  const { date } = useFormat();
+  // Номер и PDF — того договора, что есть сейчас
+  const contract = current ?? opened;
+  let fact: string | undefined;
+  if (current === null) fact = t("contract.sendFact.cancelled");
+  else if (current.sent_to_client) {
+    const sent = [...current.history]
+      .reverse()
+      .find((entry) => entry.code === "contract.sent_to_client");
+    fact = sent
+      ? t("contract.sendFact.sentOn", { date: date(sent.at) })
+      : t("contract.sendFact.sent");
+  }
+  const sendable = current !== null && current.status === "project" && !current.sent_to_client;
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: getGetEdsProjectQueryKey(ref), exact: true });
-  };
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: getGetEdsProjectQueryKey(ref), exact: true });
   const act = useActEdsProjectContract({
     mutation: {
       onSuccess: (next) => {
@@ -51,11 +70,15 @@ export function ContractSendWindow({
         } else notify.success(t("contract.done.send_to_client"));
         onClose();
       },
-      onError: (e) => {
+      onError: async (e) => {
         if (isDocumentChanged(e)) {
+          await refresh();
           setStale(true);
-          refresh();
-        } else failedText(e, setError);
+          return;
+        }
+        // ответ мог потеряться после отправки: карточка за окном должна это показать
+        void refresh();
+        failedText(e, setError);
       },
     },
   });
@@ -84,11 +107,18 @@ export function ContractSendWindow({
       loading={act.isPending}
       error={error}
       stale={stale}
-      onStale={refresh}
-      onReopen={() => {
-        setStale(false);
-        setError(null);
+      fact={fact}
+      onStale={() => {
+        void refresh();
       }}
+      onReopen={
+        sendable
+          ? () => {
+              setStale(false);
+              setError(null);
+            }
+          : undefined
+      }
       onOk={(token) => {
         setError(null);
         act.mutate({ ref, data: { action: "send_to_client", send_token: token } });

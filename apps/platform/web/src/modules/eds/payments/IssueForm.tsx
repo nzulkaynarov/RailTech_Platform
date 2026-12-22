@@ -19,6 +19,7 @@ import { errorReason, useRefreshPayments } from "./api";
 import { BankDetailsNotice } from "./BankDetailsNotice";
 import { MissingRequisites } from "./MissingRequisites";
 import { type Requisite, missingRequisites } from "./requisites";
+import { useInvoiceFact } from "./SentState";
 
 /** Причины отказа «Выставить счёт» словарным ключом (`payments:issue.reasons.*`). */
 type IssueReason =
@@ -27,6 +28,7 @@ type IssueReason =
   | "send_confirmation_required"
   | "send_window_stale"
   | "send_not_available"
+  | "send_no_recipients"
   | "forbidden"
   | "not_found"
   | "unavailable"
@@ -40,7 +42,8 @@ function issueReason(error: unknown): IssueReason {
       reason === "bank_details_required" ||
       reason === "send_confirmation_required" ||
       reason === "send_window_stale" ||
-      reason === "send_not_available"
+      reason === "send_not_available" ||
+      reason === "send_no_recipients"
     )
       return reason;
   }
@@ -79,6 +82,14 @@ export function IssueForm({
   const [confirming, setOpen] = useState(false);
   const [stale, setStale] = useState(false);
   const [who, setWho] = useState<string | null>(null);
+  const invoiceFact = useInvoiceFact()(card);
+  // Счёт выставили из другого места: говорим это и, если он ушёл, когда
+  const fact =
+    card.status === "draft"
+      ? undefined
+      : card.status === "cancelled"
+        ? invoiceFact
+        : [t("issue.alreadyIssued"), invoiceFact].filter(Boolean).join(" ");
   const setConfirming = (open: boolean) => {
     setStale(false);
     setOpen(open);
@@ -99,13 +110,14 @@ export function IssueForm({
       );
       onDone?.();
     },
-    onError: (error) => {
-      // 409: счёт мог выставиться, а отправка отказать, — карточка перечитывается и показывает, что есть на самом деле
-      if (error instanceof ApiError) void refresh();
+    onError: async (error) => {
       if (isDocumentChanged(error)) {
+        await refresh();
         setStale(true);
         return;
       }
+      // 409 или потерянный ответ: счёт мог выставиться — карточка показывает, что есть на самом деле
+      if (error instanceof ApiError) void refresh();
       setConfirming(false);
       const reason = issueReason(error);
       setFailure(reason);
@@ -128,6 +140,7 @@ export function IssueForm({
       pdf={tui("outbox.pdfOnIssue")}
       loading={issue.isPending}
       stale={stale}
+      fact={fact}
       onStale={() => {
         void refresh();
       }}

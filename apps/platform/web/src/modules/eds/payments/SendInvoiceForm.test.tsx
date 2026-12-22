@@ -81,7 +81,7 @@ describe("Счёт: отправка клиенту только из окна �
     await confirmSend();
 
     const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
-    expect(within(changed).getByText(/Клиенту ничего не отправлено/)).toBeInTheDocument();
+    expect(within(changed).getByText(/Этим нажатием ничего не отправлено/)).toBeInTheDocument();
     // «Открыть заново» — то же окно с нынешними получателями
     fireEvent.click(within(changed).getByRole("button", { name: "Открыть заново" }));
     expect(await screen.findByText("Азамат Тестов")).toBeInTheDocument();
@@ -159,5 +159,44 @@ describe("Счёт: отправка клиенту только из окна �
     const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
     expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
     expect(sentInvoices).toEqual([]);
+  });
+
+  it("ответ потерялся после отправки (502): второе нажатие не шлёт второго письма — «Уже отправлен клиенту»", async () => {
+    const panel = await openIssued();
+    // ERP отправил и пометил счёт, а до браузера ответ не дошёл
+    server.use(
+      http.post(
+        "*/eds/payments/:id/send",
+        async () => {
+          const shown = (await (await fetch("/api/v1/eds/payments/142/send-window")).json()) as {
+            token: string;
+          };
+          await fetch("/api/v1/eds/payments/142/send", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ send_token: shown.token }),
+          });
+          return HttpResponse.json(
+            { code: "BACKEND_UNAVAILABLE", message: "x", source: "erp", details: {} },
+            { status: 502 },
+          );
+        },
+        { once: true },
+      ),
+    );
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
+    // карточка за окном перечиталась, а окно подписывает прежнее
+    expect(await within(panel).findByText(/^Отправлен клиенту /)).toBeInTheDocument();
+    expect(await screen.findByText("Не удалось отправить счёт. Повторите.")).toBeInTheDocument();
+    // значок занятости ещё гаснет и входит в имя кнопки
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Отправить$/ }));
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(within(changed).getByText(/^Уже отправлен клиенту /)).toBeInTheDocument();
+    expect(within(changed).getByText("Этим нажатием ничего не отправлено.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+    expect(sentInvoices).toEqual([142]);
   });
 });

@@ -3,18 +3,19 @@ import { useTranslation } from "react-i18next";
 import { Dialog } from "./Dialog";
 
 /**
- * Документ изменился под открытым окном «Отправка»: клиенту ничего не ушло. «Открыть заново» — только когда есть что
- * открывать (`onReopen`); карточку за окном обновляет вызывающий.
+ * Документ изменился под открытым окном «Отправка». Окно говорит только о самом нажатии («этим нажатием ничего не
+ * отправлено»): документ мог уйти раньше — от коллеги или из другой вкладки; что с ним сейчас, называет `fact`.
+ * «Открыть заново» — только когда есть что отправлять (`onReopen`); карточку за окном обновляет вызывающий.
  */
 export function DocumentChanged({
   title,
-  text,
+  fact,
   onReopen,
   onClose,
 }: {
-  /** Что именно случилось, когда вызывающий это знает (КП решил другой директор); иначе общие слова */
   title?: string | undefined;
-  text?: string | undefined;
+  /** Что с документом сейчас: «Уже отправлен клиенту …», «КП уже одобрено …» */
+  fact?: string | undefined;
   onReopen?: (() => void) | undefined;
   onClose: () => void;
 }) {
@@ -26,7 +27,8 @@ export function DocumentChanged({
       cancelLabel={t("formSheet.close")}
       onCancel={onClose}
     >
-      <p>{text ?? t("outbox.changed.text")}</p>
+      {fact ? <p>{fact}</p> : null}
+      <p>{fact ? t("outbox.changed.nothing") : t("outbox.changed.text")}</p>
     </Dialog>
   );
 }

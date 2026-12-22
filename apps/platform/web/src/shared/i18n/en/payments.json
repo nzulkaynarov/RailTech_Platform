@@ -446,9 +446,11 @@
       "unknown": "Could not issue the invoice. Try again.",
       "send_confirmation_required": "Sending is confirmed in the window. Open it again.",
       "send_window_stale": "Recipients or channels changed: open the send window again.",
-      "send_not_available": "Only an issued invoice can be sent."
+      "send_not_available": "Only an issued invoice can be sent.",
+      "send_no_recipients": "No recipients: there is nobody to send to."
     },
-    "doneNotSent": "Invoice {{number}} issued. The client does not see it yet."
+    "doneNotSent": "Invoice {{number}} issued. The client does not see it yet.",
+    "alreadyIssued": "The invoice has already been issued."
   },
   "bankDetails": {
     "title": "Company details are missing (tax ID, legal address or bank account) — the invoice cannot be issued.",
@@ -525,6 +527,9 @@
     "openPdf": "Open PDF",
     "sentOn": "Sent to the client on {{date}}.",
     "sent": "Sent to the client.",
-    "notSent": "The client does not see this invoice yet."
+    "notSent": "The client does not see this invoice yet.",
+    "alreadySentOn": "Already sent to the client on {{date}}.",
+    "alreadySent": "Already sent to the client.",
+    "cancelledFact": "The invoice is cancelled."
   }
 }

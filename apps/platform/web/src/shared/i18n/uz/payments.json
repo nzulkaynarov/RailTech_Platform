@@ -446,9 +446,11 @@
       "unknown": "Hisobni çiqarib bölmadi. Qaytaring.",
       "send_confirmation_required": "Yuboriş oynada tasdiqlanadi. Oynani qaytadan oçing.",
       "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: yuboriş oynasini qaytadan oçing.",
-      "send_not_available": "Faqat çiqarilgan hisobni yuborib bölady."
+      "send_not_available": "Faqat çiqarilgan hisobni yuborib bölady.",
+      "send_no_recipients": "Qabul qiluvçilar yöq: yuboradigan odam yöq."
     },
-    "doneNotSent": "{{number}} hisobi rasmiylaştirildi. Mijoz uni hali körmayapti."
+    "doneNotSent": "{{number}} hisobi rasmiylaştirildi. Mijoz uni hali körmayapti.",
+    "alreadyIssued": "Hisob allaqaçon rasmiylaştirilgan."
   },
   "bankDetails": {
     "title": "Kompaniya rekvizitlari yöq (STIR, yuridik manzil yoki hisob raqam) — hisob çiqarib bölmaydi.",
@@ -525,6 +527,9 @@
     "openPdf": "PDFni oçiş",
     "sentOn": "Mijozga {{date}} yuborilgan.",
     "sent": "Mijozga yuborilgan.",
-    "notSent": "Mijoz bu hisobni hali körmayapti."
+    "notSent": "Mijoz bu hisobni hali körmayapti.",
+    "alreadySentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
+    "alreadySent": "Mijozga allaqaçon yuborilgan.",
+    "cancelledFact": "Hisob bekor qilingan."
   }
 }

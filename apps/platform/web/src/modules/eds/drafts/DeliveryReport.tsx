@@ -81,12 +81,13 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
             : t("card.delivery.done", { channel: t(`form.channels.${channel}.name`) }),
         );
       },
-      onError: (error, variables) => {
-        void refresh();
+      onError: async (error, variables) => {
         if (isDocumentChanged(error)) {
+          await refresh();
           setChanged(variables.data.channel);
           return;
         }
+        void refresh();
         const reason = sendFailure(error);
         setFailure(
           reason === "invalid_status"
@@ -102,10 +103,21 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   const open = (channel: QuoteSendInChannel) => {
     setConfirming({ channel, key: crypto.randomUUID() });
   };
+  let fact = t("card.delivery.invalid");
+  if (quote.superseded_by) fact = t("decided.superseded", { version: quote.superseded_by });
+  else if (quote.quote_state === "withdrawn") fact = t("decided.withdrawn");
+  else if (delivery?.state === "sent") fact = t("decided.sentToClient");
   const changedWindow =
     changed === null ? null : (
       <DocumentChanged
-        {...(delivery?.lines.some((line) => line.channel === changed && line.can_send)
+        fact={fact}
+        {...(delivery?.lines.some(
+          (line) =>
+            line.channel === changed &&
+            line.can_send &&
+            line.status !== "sent" &&
+            line.status !== "pending",
+        )
           ? {
               onReopen: () => {
                 setChanged(null);

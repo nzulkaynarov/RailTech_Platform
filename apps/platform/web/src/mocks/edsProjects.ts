@@ -760,6 +760,8 @@ export const edsProjectsHandlers = [
     const p = findProject(refOf(request));
     if (!p) return notFound();
     if (!p.contract) return conflict("document_changed", "Договор изменился.");
+    // Уже отправленный договор действующего окна не даёт (как ERP)
+    if (p.contract.sent_to_client) return conflict("send_not_available", "Договор уже отправлен.");
     const window: OutboxWindow = {
       kind: "contract",
       number: p.contract.number,

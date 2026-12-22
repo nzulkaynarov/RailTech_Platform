@@ -1531,11 +1531,36 @@ describe("Проект: окно «Отправка» и признак «кли
     await waitFor(() => {
       expect(within(panel).queryByText(contract.number)).toBeNull();
     });
-    fireEvent.click(within(changed).getByRole("button", { name: "Открыть заново" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Открыть заново" })).toBeNull();
-    });
-    expect(screen.getByRole("dialog", { name: "Документ изменился" })).toBeInTheDocument();
+    expect(within(changed).getByText("Договор отменён.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+  });
+
+  it("договор отправил коллега, пока окно открыто: когда ушёл, открывать заново нечего", async () => {
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await screen.findByText("Азамат Тестов");
+    const { contract } = contract111();
+    // коллега отправил тот же договор из своего окна
+    const colleague = await fetch(
+      `/api/v1/eds/projects/${encodeURIComponent("ПР-2026-111")}/contract`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "send_to_client",
+          send_token: `contract-${String(contract.id)}-azamat`,
+        }),
+      },
+    );
+    expect(colleague.status).toBe(200);
+    await confirmSend();
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(
+      within(changed).getByText(/^Уже отправлен клиенту \d\d\.\d\d\.\d{4}\.$/),
+    ).toBeInTheDocument();
+    expect(within(changed).getByText("Этим нажатием ничего не отправлено.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
   });
 
   it("договор перерисовали под открытым окном: старая подпись не проходит, «Открыть заново» показывает новый", async () => {
@@ -1549,8 +1574,23 @@ describe("Проект: окно «Отправка» и признак «кли
     const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
     expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
     fireEvent.click(within(changed).getByRole("button", { name: "Открыть заново" }));
-    expect(
-      await screen.findByRole("dialog", { name: "Отправить договор ДОГ-9 клиенту?" }),
-    ).toBeInTheDocument();
+    await screen.findByRole("dialog", {
+      name: "Отправить договор ДОГ-9 клиенту?",
+    });
+    // PDF — нынешнего договора, а не того, у которого нажали кнопку
+    await screen.findByText("Азамат Тестов");
+    const asked: string[] = [];
+    server.use(
+      http.get("*/eds/projects/:ref/files/contract/:docId", ({ params }) => {
+        asked.push(String(params["docId"]));
+        return new HttpResponse("pdf", { headers: { "content-type": "application/pdf" } });
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: /ДОГ-9/ })).getByRole("button", { name: /PDF/ }),
+    );
+    await waitFor(() => {
+      expect(asked).toEqual([String(contract.id + 900)]);
+    });
   });
 });

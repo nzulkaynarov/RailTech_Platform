@@ -42,6 +42,7 @@ export function SendInvoiceForm({ card }: { card: PaymentCard }) {
           number={card.number}
           projectRef={card.project_number}
           hasPdf={card.has_pdf}
+          invoice={card}
           onClose={() => {
             setOpen(false);
           }}

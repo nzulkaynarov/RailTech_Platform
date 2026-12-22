@@ -21,7 +21,9 @@ function useDecidedText(quote: QuoteApprovalCard): string {
   if (quote.status === "open") return t("decided.unknown");
   const name = [...quote.steps].reverse().find((step) => step.decided_by !== null)
     ?.decided_by?.full_name;
-  return t(`decided.${quote.status}`, { by: name ? `: ${name}` : "" });
+  const decided = t(`decided.${quote.status}`, { by: name ? `: ${name}` : "" });
+  // другой директор мог одобрить с отправкой: клиент уже получил
+  return quote.delivery?.state === "sent" ? `${decided} ${t("decided.sentToClient")}` : decided;
 }
 
 function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
@@ -70,7 +72,7 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
       {changed ? (
         <DocumentChanged
           title={t("decided.title")}
-          text={decidedText}
+          fact={decidedText}
           {...(decidable
             ? {
                 onReopen: () => {

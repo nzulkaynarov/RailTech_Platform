@@ -393,8 +393,9 @@
     },
     "changed": {
       "title": "Hujjat özgargan",
-      "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Mijozga heç narsa yuborilmadi.",
-      "reopen": "Qayta oçiş"
+      "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Bu bosişda heç narsa yuborilmadi.",
+      "reopen": "Qayta oçiş",
+      "nothing": "Bu bosişda heç narsa yuborilmadi."
     }
   }
 }

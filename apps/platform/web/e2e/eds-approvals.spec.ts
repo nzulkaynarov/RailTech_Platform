@@ -190,6 +190,7 @@ test.describe("КП на одобрение: директор", () => {
 
     const said = page.getByRole("dialog", { name: "Решение не сохранено" });
     await expect(said.getByText(/^КП уже вернули на доработку: .+\.$/)).toBeVisible();
+    await expect(said.getByText("Этим нажатием ничего не отправлено.")).toBeVisible();
     await expect(said.getByRole("button", { name: "Открыть заново" })).toHaveCount(0);
     await expect(quoteForm(page)).toHaveCount(0);
     await expectNoViolations(page, "КП уже решено другим директором");

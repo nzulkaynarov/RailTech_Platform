@@ -204,7 +204,7 @@ def contract_gone() -> PlatformError:
     """Проект есть, а договора уже нет: отменили, пока окно или карточка были открыты."""
     return PlatformError(
         "CONFLICT",
-        "Договор изменился. Откройте окно заново.",
+        "Договор изменился или отменён. Обновите страницу.",
         status_code=409,
         source="erp",
         details={"reason": "document_changed"},

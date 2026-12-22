@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spin } from "antd";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { isDocumentChanged } from "../api/documentChanged";
@@ -26,6 +26,7 @@ export function DocumentOutbox({
   onOk,
   onIssueOnly,
   stale = false,
+  fact,
   onStale,
   onReopen,
   onCancel,
@@ -46,6 +47,8 @@ export function DocumentOutbox({
   onIssueOnly?: () => void;
   /** Сервер отклонил отправку: документ изменился, пока окно было открыто */
   stale?: boolean;
+  /** Что с документом сейчас — строка окна «Документ изменился» */
+  fact?: string | undefined;
   /** Окно не открылось, потому что документа уже нет в этом виде: обновить карточку за окном */
   onStale?: () => void;
   /** «Открыть заново» после `stale`; нет — открывать нечего, только «Закрыть» */
@@ -66,15 +69,21 @@ export function DocumentOutbox({
     // один раз на отказ: колбэк пересоздаётся каждый рендер
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gone]);
-  const data = query.data;
+  // Человек подписывает то, что видит: фоновое перечитывание (карточка обновилась, вернулись на вкладку) не подменяет
+  // показанное и подпись — иначе второе нажатие после потерянного ответа отправило бы письмо ещё раз. Заново — только
+  // «Открыть заново».
+  const [data, setShown] = useState<OutboxWindowData>();
+  if (data === undefined && query.data !== undefined) setShown(query.data);
   const replyTo = useReplyToText(data?.reply_to ?? [], data?.reply_to_company_mailbox ?? false);
   if (gone || stale) {
     return (
       <DocumentChanged
+        fact={fact}
         {...(!gone && onReopen
           ? {
               onReopen: () => {
                 onReopen();
+                setShown(undefined);
                 void client.resetQueries({ queryKey });
               },
             }

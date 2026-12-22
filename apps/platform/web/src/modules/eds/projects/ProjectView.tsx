@@ -14,6 +14,7 @@ import { ApiError } from "../../../shared/api/errors";
 import type {
   ProjectCancelledDocument,
   ProjectCard,
+  ProjectContract,
   ProjectInvoice,
 } from "../../../shared/api/generated/model";
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
@@ -97,15 +98,18 @@ interface Sending {
 
 function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const [sending, setSending] = useState<Sending | null>(null);
+  // Всё о счёте — из нынешней карточки; отменённого среди живых уже нет
+  const current = card.invoices.find((invoice) => invoice.id === sending?.id) ?? null;
   return (
     <>
       <InvoiceList card={card} objectId={objectId} onSend={setSending} />
       {sending ? (
         <SendInvoiceWindow
           invoiceId={sending.id}
-          number={sending.number}
+          number={current?.number ?? sending.number}
           projectRef={objectId}
-          hasPdf={sending.has_pdf}
+          hasPdf={current?.has_pdf ?? sending.has_pdf}
+          invoice={current}
           onClose={() => {
             setSending(null);
           }}
@@ -299,9 +303,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const canCreate = card.can_create_contract;
   const canIssueAct = act === null && card.act_blocker === null;
   // OUTBOX: окно договора держится здесь — отменённый договор не уносит его вместе со строкой
-  const [sending, setSending] = useState<{ id: number; number: string; has_pdf: boolean } | null>(
-    null,
-  );
+  const [sending, setSending] = useState<ProjectContract | null>(null);
   // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
   // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
   const focus = useSearchParams()[0].get("focus");
@@ -311,7 +313,8 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
       {sending ? (
         <ContractSendWindow
           objectId={objectId}
-          contract={sending}
+          opened={sending}
+          current={contract}
           onClose={() => {
             setSending(null);
           }}

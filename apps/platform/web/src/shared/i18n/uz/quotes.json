@@ -426,6 +426,8 @@
     "returned": "TT allaqaçon qayta işlaşga qaytarilgan{{by}}.",
     "rejected": "TT allaqaçon rad etilgan{{by}}.",
     "superseded": "TT allaqaçon {{version}}-versiya bilan almaştirilgan.",
-    "unknown": "TT böyiça qaror qabul qilingan yoki u yangi versiya bilan almaştirilgan."
+    "unknown": "TT böyiça qaror qabul qilingan yoki u yangi versiya bilan almaştirilgan.",
+    "withdrawn": "TT allaqaçon qaytarib olingan.",
+    "sentToClient": "TT mijozga allaqaçon yuborilgan."
   }
 }

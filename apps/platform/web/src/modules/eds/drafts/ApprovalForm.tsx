@@ -86,12 +86,12 @@ export function ApprovalForm({
         );
         onDone?.();
       },
-      onError: (error, variables) => {
+      onError: async (error, variables) => {
         const action: Action = variables.data.decision === "approve" ? "approve" : "return";
         // OUT-B-2: шло из окна «Отправка», а КП уже не то — это говорит окно, а не строка под формой
         if ((variables.data.channels?.length ?? 0) > 0 && isDocumentChanged(error) && onChanged) {
           clearDraft(me.id, quote.id);
-          void refresh();
+          await refresh();
           onChanged();
           return;
         }

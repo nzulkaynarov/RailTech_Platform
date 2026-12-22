@@ -185,7 +185,7 @@ describe("Отправка клиенту: отчёт по каналам", () =
     await confirmSend();
 
     // по тексту, а не по имени окна: в тестах antd даёт всем окнам один id заголовка
-    const said = await screen.findByText(/Клиенту ничего не отправлено/);
+    const said = await screen.findByText("Этим нажатием ничего не отправлено.");
     const changed = said.closest<HTMLElement>('[role="dialog"]');
     if (!changed) throw new Error("нет окна");
     expect(within(changed).getByRole("button", { name: "Открыть заново" })).toBeInTheDocument();

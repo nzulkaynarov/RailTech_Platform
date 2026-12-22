@@ -61,7 +61,8 @@ function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
     reply_to_company_mailbox: true,
     language: "ru",
     attachment_pdf: true,
-    token: `invoice-${String(card.id)}-azamat`,
+    // Как на сервере: после любой отправки прежняя подпись окна не действует
+    token: `invoice-${String(card.id)}-azamat-${String(sentInvoices.filter((id) => id === card.id).length)}`,
   };
 }
 
