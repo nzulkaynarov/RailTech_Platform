@@ -184,7 +184,17 @@ function ContactCard({ contact }: { contact: Home['contact'] }) {
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-primary" aria-hidden="true">
               {initials}
             </span>
-            <p className="min-w-0 text-sm font-medium break-words">{contact.name}</p>
+            <div className="flex min-w-0 flex-col">
+              <p className="text-sm font-medium break-words">{contact.name}</p>
+              {contact.phone ? (
+                <a
+                  href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`}
+                  className="w-fit rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {contact.phone}
+                </a>
+              ) : null}
+            </div>
           </>
         ) : (
           <p className="text-sm text-muted-foreground">{t('home.contact.none')}</p>

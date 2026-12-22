@@ -292,7 +292,7 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
     }
   }
   const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
-  return { can_act: canAct, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName } : null };
+  return { can_act: canAct, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
 }
 
 function readSessionFlag(key: string): string | null {

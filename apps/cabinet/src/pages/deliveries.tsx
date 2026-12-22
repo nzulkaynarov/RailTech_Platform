@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { ResponsiveList } from '@/components/ResponsiveList';
+import { FOCUSED_ROW, useFocusedRow } from '@/lib/focusedRow';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ManagerButton } from '@/components/TelegramLinkButton';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import { aboutDealKey, dealLabelKey } from '@/lib/dealStage';
 import { DOCUMENT_KINDS, isDocumentKind } from '@/lib/documents';
 import { saveBlob } from '@/lib/download';
 import { formatDate, formatDateTime, formatFileSize, formatQuantity } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
 import { dealContext } from '@/lib/messages';
 
@@ -39,8 +41,10 @@ import { dealContext } from '@/lib/messages';
  * проекта (запрос `closed` с исходом `won` — акт принят или скан, счета оплачены) отдельная приёмка строк не нужна.
  */
 /** Строки, ждущие приёмки («доставлено»), — первыми: кнопки приёмки не прячутся за «Показать все». Порядок остальных прежний. */
-function awaitingFirst(lines: DeliveryLine[]): DeliveryLine[] {
-  return [...lines].sort((a, b) => Number(b.status === 'delivered') - Number(a.status === 'delivered'));
+function awaitingFirst(lines: DeliveryLine[], focus: string | null): DeliveryLine[] {
+  // строка из `?focus=` (кнопка на главной) — самая первая, чтобы не прятаться за «Показать все»
+  const rank = (line: DeliveryLine) => (String(line.id) === focus ? 2 : Number(line.status === 'delivered'));
+  return [...lines].sort((a, b) => rank(b) - rank(a));
 }
 
 /** Строк поставки в карточке проекта до «Показать все». */
@@ -49,6 +53,7 @@ const LINES_LIMIT = 5;
 export function DeliveriesPage() {
   const { t } = useTranslation();
   const deliveries = useDeliveries();
+  const focus = useFocusedRow();
   const accept = useAcceptDelivery();
   const dispute = useDisputeDelivery();
   const requests = useRequests();
@@ -102,8 +107,16 @@ export function DeliveriesPage() {
                   className="divide-y"
                   limit={LINES_LIMIT}
                   label={t(dealLabelKey(group.deal.stage), { number: group.deal.number })}
-                  items={awaitingFirst(group.lines).map((line) => (
-                    <li key={line.id} className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
+                  items={awaitingFirst(group.lines, focus).map((line) => (
+                    <li
+                      key={line.id}
+                      data-focused-row={focus === String(line.id) ? 'true' : undefined}
+                      aria-current={focus === String(line.id) ? 'true' : undefined}
+                      className={cn(
+                        'flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between',
+                        focus === String(line.id) && FOCUSED_ROW,
+                      )}
+                    >
                       <div className="flex min-w-0 flex-col gap-0.5">
                         {line.item ? (
                           // ЕД-4: позиция каталога — миниатюра и наш артикул; количество — под названием

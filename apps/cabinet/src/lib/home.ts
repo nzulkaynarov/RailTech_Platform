@@ -44,7 +44,7 @@ export function actionPath(action: HomeAction): string {
     case 'invoice_pay':
       return id != null ? recordPath('invoice', id) : '/invoices';
     case 'delivery_accept':
-      return '/deliveries';
+      return `/deliveries?focus=${encodeURIComponent(String(action.id))}`;
     case 'partner_contract_accept':
       return '/company';
     case 'price_request_answer':

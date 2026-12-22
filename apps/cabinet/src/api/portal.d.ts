@@ -2917,6 +2917,8 @@ export interface components {
         HomeContact: {
             /** @description Имя ответственного сотрудника (по сделке или отношению с партнёром) */
             name: string;
+            /** @description Рабочий телефон сотрудника, если он есть в данных; иначе `null` */
+            phone: string | null;
         };
         Home: {
             can_act: boolean;

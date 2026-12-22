@@ -125,7 +125,7 @@ describe('чек-лист «Первые шаги» и дела партнёра
       await showAllDecisions(list);
       const row = within(list).getByText('Редуктор червячный NMRV 063').closest('li') as HTMLElement;
       expect(within(row).getByText('Примите поставку')).toBeInTheDocument();
-      expect(within(row).getByRole('link', { name: /^Проверить поставку/ })).toHaveAttribute('href', '/deliveries');
+      expect(within(row).getByRole('link', { name: /^Проверить поставку/ })).toHaveAttribute('href', expect.stringMatching(/^\/deliveries\?focus=\d+$/));
       // Строка выполненного проекта ПР-2026-036 решения не требует
       expect(within(list).queryByText('Фильтр гидравлический HF-40')).not.toBeInTheDocument();
     });

@@ -28,6 +28,7 @@ class HomeWorkSerializer(serializers.Serializer):
 
 class HomeContactSerializer(serializers.Serializer):
     name = serializers.CharField()
+    phone = serializers.CharField(allow_null=True)
 
 
 class HomeSerializer(serializers.Serializer):

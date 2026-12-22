@@ -263,19 +263,21 @@ def _contact(company, deals: list) -> Optional[dict]:
             return (user.get_full_name() or user.email or "").strip() or None
         return None
 
+    def card(user) -> dict:
+        return {"name": name_of(user), "phone": (user.phone or "").strip() or None}
+
     relation = (
         CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
         .select_related("responsible")
         .first()
     )
     if relation is not None:
-        found = name_of(relation.responsible)
-        if found:
-            return {"name": found}
+        if name_of(relation.responsible):
+            return card(relation.responsible)
     for deal in sorted(deals, key=lambda d: (d.created_at, d.pk), reverse=True):
-        found = name_of(deal.manager) or name_of(deal.assigned_to)
-        if found:
-            return {"name": found}
+        for user in (deal.manager, deal.assigned_to):
+            if name_of(user):
+                return card(user)
     return None
 
 

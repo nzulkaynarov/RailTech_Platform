@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 from django.utils import timezone
-from parties.models import CompanyRelationship, RelationshipRole
+from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
 from portal.tests.partner_world import client_for, make_partner
 from portal.tests.test_partner_orders_flow import make_order, make_rfq
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
@@ -150,7 +150,12 @@ def test_partner_actions_order_and_rfq(partner_world):
 
 def test_in_progress_and_contact(portal_client, isolation_data, client_company, client_contact):  # noqa: F811
     manager = CustomUser.objects.create_user(
-        email="m1@staff.example", username="m1", password="x", first_name="Анна", last_name="Тестова"
+        email="m1@staff.example",
+        username="m1",
+        password="x",
+        first_name="Анна",
+        last_name="Тестова",
+        phone="+998712000000",
     )
     deal = Deal.objects.create(
         company=client_company,
@@ -163,7 +168,7 @@ def test_in_progress_and_contact(portal_client, isolation_data, client_company, 
     body = portal_client.get(URL).json()
     work = [w for w in body["in_progress"] if w["id"] == deal.pk]
     assert work and work[0]["step"] == "received" and work[0]["next_date"] is None
-    assert body["contact"] == {"name": "Анна Тестова"}
+    assert body["contact"] == {"name": "Анна Тестова", "phone": "+998712000000"}
     # дело, по которому уже есть действие (КП на решении), в «В работе» не дублируется
     assert isolation_data["deal_a"].pk not in {w["id"] for w in body["in_progress"]}
 
@@ -179,8 +184,32 @@ def test_partner_contact_is_the_responsible_of_the_relationship(partner_world):
     )
     CompanyRelationship.objects.filter(company=w["a"], role=RelationshipRole.PARTNER).update(responsible=staff)
 
-    assert w["client_a"].get(URL).json()["contact"] == {"name": "Борис Иванов"}
+    # телефона в данных нет — его не выдумываем
+    assert w["client_a"].get(URL).json()["contact"] == {"name": "Борис Иванов", "phone": None}
 
 
 def test_home_requires_a_session(anon_portal_client):
     assert anon_portal_client.get(URL).status_code == 401
+
+
+def test_partner_contract_draft_waits_for_candidate_only(isolation_data, portal_client, client_company):  # noqa: F811
+    """Проект партнёрского договора — действие кандидата (заявка в статусе contract_sent); у отклонённой заявки его нет."""
+    app = PartnerApplication.objects.create(
+        company=client_company,
+        company_name=client_company.name,
+        country=client_company.country,
+        kind="supplier",
+        categories_description="Клапаны",
+        contact_name="Тест",
+        email="cand@example.test",
+        phone="+998900000000",
+        consent=True,
+        status=PartnerApplicationStatus.CONTRACT_SENT,
+    )
+    actions = portal_client.get(URL).json()["actions"]
+    assert [(a["kind"], a["id"]) for a in actions if a["kind"] == "partner_contract_accept"] == [
+        ("partner_contract_accept", app.pk)
+    ]
+
+    PartnerApplication.objects.filter(pk=app.pk).update(status=PartnerApplicationStatus.REJECTED)
+    assert "partner_contract_accept" not in {a["kind"] for a in portal_client.get(URL).json()["actions"]}

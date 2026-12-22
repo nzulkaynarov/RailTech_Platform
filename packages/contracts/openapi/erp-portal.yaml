@@ -6056,11 +6056,14 @@ components:
 
     HomeContact:
       type: object
-      required: [name]
+      required: [name, phone]
       properties:
         name:
           type: string
           description: Имя ответственного сотрудника (по сделке или отношению с партнёром)
+        phone:
+          type: [string, 'null']
+          description: Рабочий телефон сотрудника, если он есть в данных; иначе `null`
 
     Home:
       type: object

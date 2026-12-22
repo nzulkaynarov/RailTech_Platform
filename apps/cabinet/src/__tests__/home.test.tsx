@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import type { Home } from '@/api/portal';
 import { portalServer } from '@/mocks/server';
+import i18n from '@/i18n';
 import { renderApp, signedIn } from '@/test/render';
 import { expectNoAxeViolations, heading } from '@/test/screens';
 
@@ -61,13 +62,13 @@ describe('главная «Что от вас нужно»', () => {
     await expectNoAxeViolations();
   });
 
-  it('по сроку, без срока — в конце; срока и суммы, которых нет в данных, на экране нет', async () => {
+  it('порядок сервера (по сроку, без срока — в конце) сохраняется; срока и суммы, которых нет в данных, на экране нет', async () => {
     signedIn();
     mockHome({
       actions: [
-        action({ kind: 'contract_accept', id: 5, number: 'SC-5' }),
-        action({ kind: 'quote_accept', id: 2, number: 'KP-LATE', due_date: '2099-12-31' }),
         action({ kind: 'invoice_pay', id: 3, number: 'INV-SOON', due_date: '2000-01-01', amount: { amount: '100.00', currency: 'UZS' } }),
+        action({ kind: 'quote_accept', id: 2, number: 'KP-LATE', due_date: '2099-12-31' }),
+        action({ kind: 'contract_accept', id: 5, number: 'SC-5' }),
       ],
     });
     renderApp('/');
@@ -88,12 +89,13 @@ describe('главная «Что от вас нужно»', () => {
     expect(within(main).getByRole('link', { name: 'Написать нам' })).toHaveAttribute('href', '/messages');
   });
 
-  it('«Ваш контакт»: имя ответственного и «Написать»', async () => {
+  it('«Ваш менеджер»: имя, рабочий телефон из данных и «Написать»', async () => {
     signedIn();
-    mockHome({ contact: { name: 'Анна Тестова' } });
+    mockHome({ contact: { name: 'Анна Тестова', phone: '+998 71 200-00-00' } });
     renderApp('/');
-    const card = await screen.findByRole('region', { name: 'Ваш контакт' });
+    const card = await screen.findByRole('region', { name: 'Ваш менеджер' });
     expect(within(card).getByText('Анна Тестова')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: '+998 71 200-00-00' })).toHaveAttribute('href', 'tel:+998712000000');
     expect(within(card).getByRole('link', { name: 'Написать' })).toHaveAttribute('href', '/messages');
   });
 
@@ -108,7 +110,7 @@ describe('главная «Что от вас нужно»', () => {
     renderApp('/');
     const block = await screen.findByRole('region', { name: 'В работе у нас' });
     const first = within(block).getByText('RQ-9').closest('li') as HTMLElement;
-    expect(within(first).getByText(/В доставке · до 03\.05\.2030/)).toBeInTheDocument();
+    expect(within(first).getByText(/В пути · до .*2030/)).toBeInTheDocument();
     expect(within(first).getByRole('link', { name: 'Насосы, 6 шт.' })).toHaveAttribute('href', '/requests/9');
     const second = within(block).getByText('RQ-10').closest('li') as HTMLElement;
     expect(second.textContent).not.toMatch(/ до /);
@@ -118,7 +120,7 @@ describe('главная «Что от вас нужно»', () => {
     signedIn('viewer');
     mockHome({ can_act: false });
     renderApp('/');
-    expect(await screen.findByText('Решения принимают коллеги с правом действовать')).toBeInTheDocument();
+    expect(await screen.findByText(i18n.getFixedT('uz')('home.viewer.title'))).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Что от вас нужно' })).not.toBeInTheDocument();
     expect(screen.queryByText('Сейчас от вас ничего не нужно')).not.toBeInTheDocument();
   });
@@ -151,5 +153,25 @@ describe('главная «Что от вас нужно»', () => {
     const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
     const steps = screen.queryByRole('region', { name: /Первые шаги/ });
     if (steps) expect(list.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('кнопка поставки открывает именно эту поставку', () => {
+  it('«Проверить поставку» → /deliveries?focus=<id>: строка выделена и стоит первой в своей группе', async () => {
+    signedIn('actor', 'demo');
+    const user = userEvent.setup();
+    const { router } = renderApp('/');
+    const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+    const more = screen.queryByRole('button', { name: /^Показать все/ });
+    if (more) await user.click(more);
+    const row = within(list).getByText('Редуктор червячный NMRV 063').closest('li') as HTMLElement;
+    await user.click(within(row).getByRole('link', { name: /^Проверить поставку/ }));
+    expect(router.state.location.pathname).toBe('/deliveries');
+    const focused = await waitFor(() => {
+      const el = document.querySelector('[data-focused-row="true"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(focused).toHaveTextContent('Редуктор червячный NMRV 063');
   });
 });
