@@ -65,4 +65,11 @@ export interface ProjectContractActionIn {
    * @nullable
    */
   signer_person_id?: number | null;
+  /**
+   * Только `send_to_client`, обязательно: `token` окна «Отправка» (`GET /eds/projects/{ref}/contract/send-window`); договор клиенту уходит только после подтверждения окна (OUTBOX)
+   * @minLength 8
+   * @maxLength 200
+   * @nullable
+   */
+  send_token?: string | null;
 }

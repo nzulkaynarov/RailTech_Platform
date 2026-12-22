@@ -28,7 +28,7 @@ import {
 import { downloadFile } from "../../../shared/api/download";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { InviteConfirm } from "../../../shared/ui/InviteConfirm";
+import { InviteWindow } from "../../../shared/ui/Outbox";
 import { catalogErrorText } from "./errors";
 import { DateField } from "../../../shared/ui/DateField";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -1155,7 +1155,7 @@ function InviteModal({
   const [confirming, setConfirming] = useState(false);
   if (confirming) {
     return (
-      <InviteConfirm
+      <InviteWindow
         name={item.company_name}
         email={email.trim()}
         via="email"

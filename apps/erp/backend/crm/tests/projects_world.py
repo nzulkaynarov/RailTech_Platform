@@ -95,6 +95,14 @@ VISAS_APPROVED = [
 ]
 
 
+def send_token(contract) -> str:
+    """Подпись окна «Отправка» договора: то, что браузер возвращает после подтверждения (OUTBOX)."""
+    from crm.services import outbox
+
+    contract.refresh_from_db()
+    return outbox.window("contract", contract)["token"]
+
+
 def collect_visas(contract, visas=None, *, status="pending", comment=""):
     """Х-1: договор отправлен «На подпись» и визы собраны (по умолчанию обе поставлены).
 

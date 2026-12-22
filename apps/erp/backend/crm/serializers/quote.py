@@ -107,6 +107,20 @@ class QuoteChannelAvailabilitySerializer(serializers.Serializer):
     contact_archived = serializers.BooleanField(
         default=False, help_text="Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
     )
+    from_name = serializers.CharField(
+        allow_blank=True, help_text="Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)"
+    )
+    language = serializers.CharField(help_text="Язык письма получателю: ru, uz, en (OUTBOX)")
+    contact_email = serializers.CharField(
+        allow_blank=True,
+        help_text="Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора (OUTBOX)",
+    )
+    reply_to = serializers.ListField(
+        child=serializers.CharField(), help_text="Адрес для ответа: почта исполнителя заявки (OUTBOX, DOC-REPLY-TO)"
+    )
+    reply_to_company_mailbox = serializers.BooleanField(
+        help_text="Входящий ящик компании добавляется к адресу для ответа почтовым сервисом CRM"
+    )
     channels = QuoteChannelStateSerializer(many=True)
 
 

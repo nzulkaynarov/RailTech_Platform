@@ -490,10 +490,23 @@ def publish_invoice_event(
     if erp_document_id:
         payload["erp_document_id"] = erp_document_id
 
-    event = publish_event(event_type, erp_company_id=company_id, payload=payload, deal=deal, actor=actor)
+    silent: Optional[List[int]] = None
     if event_type == "invoice.issued":
-        notice_sources.invoice_issued(invoice, bot_reaches=event is not None)
-    elif event_type == "invoice.overdue":
+        # OUTBOX: выставление не пишет контрагенту — бот молчит, уведомление и письмо уходят из окна «Отправка».
+        silent = list(
+            Contact.objects.filter(
+                active_contact_q(), company_id=company_id, telegram_user_id__isnull=False
+            ).values_list("telegram_user_id", flat=True)
+        )
+    event = publish_event(
+        event_type,
+        erp_company_id=company_id,
+        payload=payload,
+        deal=deal,
+        actor=actor,
+        extra_muted_telegram_user_ids=silent,
+    )
+    if event_type == "invoice.overdue":
         notice_sources.payment_overdue(invoice, bot_reaches=event is not None)
     return event
 

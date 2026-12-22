@@ -13,7 +13,7 @@ import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { type ApprovalDraft, clearDraft, readDraft, writeDraft } from "./draft";
 import { channelStates, checklistItems, defaultChannels, lateWarning, redBlockers } from "./model";
-import { SendQuoteDialog } from "./SendQuoteDialog";
+import { QuoteOutbox } from "./QuoteOutbox";
 
 type Action = "approve" | "return";
 
@@ -264,7 +264,7 @@ export function ApprovalForm({ quote, variant = "panel", onDone }: ApprovalFormP
           </p>
         ) : null}
       </div>
-      <SendQuoteDialog
+      <QuoteOutbox
         quote={quote}
         channels={chosen}
         open={sendOpen}

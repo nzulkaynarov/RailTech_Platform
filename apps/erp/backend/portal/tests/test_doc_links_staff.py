@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+from datetime import date as _date
+
 import pytest
 from portal.models import DocumentLink
 from portal.services import doc_links
@@ -28,6 +30,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
 from accounts.services.roles import ensure_default_company_roles
 from crm.models import ActivityLog
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
 
@@ -101,7 +105,9 @@ def test_revoke_kills_only_this_documents_links(kind, request, sender, contract,
 def test_revoke_does_not_touch_the_same_kind_of_another_document(sender, invoice, deal):
     from crm.models import Invoice
 
-    twin = Invoice.objects.create(deal=deal, contract=invoice.contract, number="INV-2", status=invoice.status)
+    twin = Invoice.objects.create(
+        deal=deal, contract=invoice.contract, number="INV-2", status=invoice.status, sent_to_client_at=_SENT_ON
+    )
     mint("invoice", invoice)
     mint("invoice", twin)
     sender.post(_url("invoice", invoice, "revoke-client-links"))

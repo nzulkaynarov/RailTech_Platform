@@ -185,3 +185,17 @@ async def test_nobody_holds_the_right_names_who_can_assign_it(web: Web, erp: Pro
         {"name": "Олег Снабженцев", "position": "Директор", "assign": True}
     ]
     assert "o@x.test" not in refused.text
+
+
+async def test_rights_refusal_wins_over_a_missing_window_token(web: Web, erp: ProjectsFake) -> None:
+    """OUTBOX: без права и без токена окна человек получает «кто может», а не ошибку окна."""
+    await _as(web, "ACCOUNTANT")
+    erp.cards[DEAL] = card(contract=contract_card(sent_to_client=False, actions=["send_to_client"]))
+    erp.answer(
+        "POST",
+        r"contracts/\d+/send-to-client/",
+        httpx.Response(403, json={"detail": "MEMBER_REQUIRED_FOR_ACTION", "who_can": PEOPLE}),
+    )
+    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"})
+    assert refused.status_code == 403
+    assert refused.json()["who_can"] == [{"name": "Дарья Директорова", "position": "Директор"}]

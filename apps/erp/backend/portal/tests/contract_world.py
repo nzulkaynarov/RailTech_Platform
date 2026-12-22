@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import uuid
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -45,6 +46,8 @@ from crm.models import (
     QuoteStatus,
 )
 from master_data.models import UnitOfMeasure
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 def today() -> datetime.date:
@@ -299,6 +302,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
         ("not_issued", InvoiceStatusCode.ISSUED, None, "0"),  # ни срока, ни даты выставления — клиенту не показывается
     ):
         invoices[key] = Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=main,
             contract=contracts["signed"],
             number=f"INV-GUARD-{key}",

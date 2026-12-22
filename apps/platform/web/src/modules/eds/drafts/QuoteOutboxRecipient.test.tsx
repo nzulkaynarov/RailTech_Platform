@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import type { QuoteChannels } from "../../../shared/api/generated/model";
-import { SendQuoteDialog } from "./SendQuoteDialog";
+import { QuoteOutbox } from "./QuoteOutbox";
 
 // Никаких подстановок получателя: нет контакта сделки — окно говорит «Получатель не выбран», «Отправить» недоступна.
 const CHANNELS: QuoteChannels = {
@@ -22,7 +22,7 @@ function open(channels: QuoteChannels, selected: ("telegram" | "email" | "cabine
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <SendQuoteDialog
+        <QuoteOutbox
           quote={{ id: "q1", number: "КП-2026/1", version: 1, channels }}
           channels={selected}
           open

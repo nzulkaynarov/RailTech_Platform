@@ -6,6 +6,7 @@ never leaking existence via 403 or other codes.
 
 import datetime
 import uuid
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -28,6 +29,8 @@ from crm.models import (
     QuoteItem,
     QuoteStatus,
 )
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 @pytest.fixture
@@ -65,6 +68,7 @@ def isolation_data(db, client_company, other_company, client_contact, other_cont
         total_amount=Decimal("1000000"),
     )
     invoice_a = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         issued_at=datetime.date.today(),
         deal=deal_a,
         contract=contract_a,
@@ -108,6 +112,7 @@ def isolation_data(db, client_company, other_company, client_contact, other_cont
         total_amount=Decimal("5000000"),
     )
     invoice_b = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         issued_at=datetime.date.today(),
         deal=deal_b,
         contract=contract_b,
