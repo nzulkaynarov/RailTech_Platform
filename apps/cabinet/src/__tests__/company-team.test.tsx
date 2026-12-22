@@ -293,14 +293,14 @@ describe('Профиль и сессии (J2)', () => {
 
     expect(await screen.findByText('Где выполнен вход')).toBeInTheDocument();
     expect(screen.getByText('Это устройство')).toBeInTheDocument();
-    expect(screen.getByText('Safari / iPhone')).toBeInTheDocument();
+    expect(screen.getByText('Safari · iPhone')).toBeInTheDocument();
 
     const revokeBtn = screen.getByRole('button', { name: 'Выйти на других устройствах' });
     await user.click(revokeBtn);
 
     expect(await screen.findByText(/Завершено других сессий: 1/)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByText('Safari / iPhone')).not.toBeInTheDocument();
+      expect(screen.queryByText('Safari · iPhone')).not.toBeInTheDocument();
     });
   });
 });

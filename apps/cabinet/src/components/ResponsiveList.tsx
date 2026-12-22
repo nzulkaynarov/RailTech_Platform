@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -42,6 +42,11 @@ export interface ResponsiveListProps<T> {
   columns: ListColumn<T>[];
   /** Действия строки (кнопки) — последняя колонка таблицы и низ карточки. */
   actions?: { header: string; cell: (row: T) => ReactNode };
+  /**
+   * Full-width block under the row (payment proofs of an invoice): a second table row over all columns, on the phone —
+   * a block of the card. `null` — the row has none.
+   */
+  detail?: (row: T) => ReactNode;
   rowClassName?: (row: T) => string | undefined;
 }
 
@@ -77,21 +82,24 @@ function TitleLink({ href, children, stretched }: { href?: string; children: Rea
  * КАБ-ДЕЙСТВИЯ · таблица всегда укладывается в ширину области (без прокрутки вбок), ничего не лежит под соседней
  * колонкой. Обычные ячейки переносятся по словам (не больше трёх строк, дальше — многоточие), ячейки с
  * `whitespace-nowrap` (даты, суммы) остаются в одну строку с потолком ширины и многоточием; полное значение обрезанной
- * ячейки — в подсказке при наведении (`title`). Заголовки колонок не обрезаются. Колонка «Действия» — обычная, кнопки
- * при нехватке места переносятся на вторую строку (ui-standard §16.3).
+ * ячейки — в подсказке при наведении (`title`). Заголовки колонок не обрезаются. Кнопки колонки «Действия» стоят в
+ * один ряд: место им уступают ячейки с текстом (ui-standard §16.3).
  */
-const ACTIONS_CELL = 'text-right whitespace-normal';
+const ACTIONS_CELL = 'text-right';
 const ACTIONS_CELL_HEAD = 'text-right';
+
+type Squeeze = 0 | 1 | 2 | 3;
 
 /**
  * Таблица сначала раскладывается по содержимому (демо и обычные данные видны целиком). Если она всё же шире области —
  * ступень 1: ячейки «в одну строку» (даты, суммы) переносятся по пробелам (число внутри не рвётся); если и этого мало — ступень 2:
- * все ячейки данных делят оставшуюся ширину (`max-w-0`), длинное уходит в многоточие (суммы и даты — тоже). Ступень сбрасывается при смене
- * ширины области и набора строк — и измеряется заново.
+ * все ячейки данных делят оставшуюся ширину (`max-w-0`), длинное уходит в многоточие (суммы и даты — тоже); ступень 3, последняя:
+ * кнопки действий встают в два ряда (до неё они всегда в одном). Ступень сбрасывается при смене ширины области и набора строк —
+ * и измеряется заново.
  */
-function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement>; level: 0 | 1 | 2 } {
+function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement>; level: Squeeze } {
   const ref = useRef<HTMLDivElement>(null);
-  const [level, setLevel] = useState<0 | 1 | 2>(0);
+  const [level, setLevel] = useState<Squeeze>(0);
   const width = useRef(0);
   const [tick, setTick] = useState(0);
   const [measure, setMeasure] = useState(0);
@@ -103,7 +111,7 @@ function useSqueeze(rows: unknown): { ref: RefObject<HTMLDivElement>; level: 0 |
   }
   useLayoutEffect(() => {
     const container = ref.current?.querySelector<HTMLElement>('[data-slot="table-container"]');
-    if (level < 2 && container && container.scrollWidth > container.clientWidth + 1) setLevel(level === 0 ? 1 : 2);
+    if (level < 3 && container && container.scrollWidth > container.clientWidth + 1) setLevel((level + 1) as Squeeze);
   }, [level, measure, seen]);
   useEffect(() => {
     const node = ref.current;
@@ -148,11 +156,11 @@ function Clip({ wrap, children }: { wrap: boolean; children: ReactNode }) {
   );
 }
 
-function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actions, rowClassName }: ResponsiveListProps<T>) {
+function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actions, detail, rowClassName }: ResponsiveListProps<T>) {
   const navigate = useNavigate();
   const focus = useFocusedRow();
   const { ref, level } = useSqueeze(rows);
-  const shrink = level === 2 ? 'max-w-0' : undefined;
+  const shrink = level >= 2 ? 'max-w-0' : undefined;
   return (
     <div ref={ref} className="rounded-lg border bg-card">
       <Table aria-label={label}>
@@ -170,12 +178,13 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
         <TableBody>
           {rows.map((row) => {
             const href = rowHref?.(row);
+            const detailNode = detail?.(row);
             return (
+              <Fragment key={getRowId(row)}>
               <TableRow
-                key={getRowId(row)}
                 data-focused-row={focus === String(getRowId(row)) ? 'true' : undefined}
                 aria-current={focus === String(getRowId(row)) ? 'true' : undefined}
-                className={cn(href && 'cursor-pointer', rowClassName?.(row), focus === String(getRowId(row)) && FOCUSED_ROW)}
+                className={cn(href && 'cursor-pointer', detailNode && 'border-b-0', rowClassName?.(row), focus === String(getRowId(row)) && FOCUSED_ROW)}
                 onClick={href ? (event) => !fromControl(event) && navigate(href) : undefined}
               >
                 <TableCell className={cn('min-w-40 whitespace-normal', title.className, shrink)}>
@@ -194,12 +203,20 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
                 })}
                 {actions ? (
                   <TableCell className={ACTIONS_CELL}>
-                    <div data-slot="row-actions" className="ml-auto flex max-w-80 flex-wrap items-center justify-end gap-2 [&>div]:flex-wrap [&>div]:justify-end">
+                    <div data-slot="row-actions" className={cn('flex items-center justify-end gap-2', level === 3 && 'ml-auto max-w-64 flex-wrap [&>div]:flex-wrap [&>div]:justify-end')}>
                       {actions.cell(row)}
                     </div>
                   </TableCell>
                 ) : null}
               </TableRow>
+              {detailNode ? (
+                <TableRow data-slot="row-detail" className={cn(rowClassName?.(row), focus === String(getRowId(row)) && 'bg-accent/60')}>
+                  <TableCell colSpan={1 + columns.length + (actions ? 1 : 0)} className="pt-0 pb-3 whitespace-normal">
+                    {detailNode}
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              </Fragment>
             );
           })}
         </TableBody>
@@ -208,13 +225,14 @@ function DesktopTable<T>({ label, rows, getRowId, title, rowHref, columns, actio
   );
 }
 
-function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, actions, rowClassName }: ResponsiveListProps<T>) {
+function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, actions, detail, rowClassName }: ResponsiveListProps<T>) {
   const focus = useFocusedRow();
   return (
     <ul aria-label={label} className="flex flex-col gap-3">
       {rows.map((row) => {
         const href = rowHref?.(row);
         const actionNodes = actions?.cell(row);
+        const detailNode = detail?.(row);
         return (
           <li
             key={getRowId(row)}
@@ -239,6 +257,7 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
                   <span className="min-w-0 text-right text-sm [overflow-wrap:anywhere] [&_*]:whitespace-normal">{column.cell(row)}</span>
                 </div>
               ))}
+            {detailNode ? <div className="relative z-10 min-w-0 border-t pt-3">{detailNode}</div> : null}
             {actionNodes ? (
               <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3">{actionNodes}</div>
             ) : null}

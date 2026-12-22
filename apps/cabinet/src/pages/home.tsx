@@ -75,14 +75,17 @@ function Actions({ data, now, hasRequests }: { data: Home; now: number; hasReque
   const { t } = useTranslation();
   if (data.actions.length > 0) {
     return (
-      <CompactList
-        label={t('home.actionsLabel')}
-        limit={ACTIONS_LIMIT}
-        className="gap-3"
-        items={data.actions.map((action, index) => (
-          <ActionRow key={`${action.kind}-${action.id ?? 'all'}`} action={action} primary={index === 0} now={now} />
-        ))}
-      />
+      // «Show all» belongs to this list: it sits next to it, not between two blocks of the page
+      <div className="flex flex-col gap-2">
+        <CompactList
+          label={t('home.actionsLabel')}
+          limit={ACTIONS_LIMIT}
+          className="gap-3"
+          items={data.actions.map((action, index) => (
+            <ActionRow key={`${action.kind}-${action.id ?? 'all'}`} action={action} primary={index === 0} now={now} />
+          ))}
+        />
+      </div>
     );
   }
   if (!data.can_act) {
@@ -145,12 +148,16 @@ function InProgress({ items }: { items: HomeWork[] }) {
       <h2 id="home-work" className="text-base font-semibold">
         {t('home.inProgress.title')}
       </h2>
-      <ul className="mt-2 divide-y">
+      {/* the columns are one grid for all rows: number and status take what their text needs, the subject — the rest */}
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] divide-y sm:grid-cols-[max-content_minmax(0,1fr)_fit-content(12rem)_auto]">
         {items.map((item) => (
-          <li key={`${item.kind}-${item.id}`} className="relative flex items-center gap-3 py-3 hover:bg-accent/30">
-            <div className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:grid-cols-[7rem_minmax(0,1fr)_minmax(10rem,17rem)] sm:items-center">
-              <span className="font-mono text-sm text-muted-foreground">{item.number}</span>
-              <span className="line-clamp-2 text-sm font-medium wrap-break-word">
+          <li
+            key={`${item.kind}-${item.id}`}
+            className="relative col-span-full grid grid-cols-subgrid items-center gap-x-4 py-3 hover:bg-accent/30"
+          >
+            <div className="grid min-w-0 gap-y-0.5 sm:contents">
+              <span className="font-mono text-sm whitespace-nowrap text-muted-foreground">{item.number}</span>
+              <span className="line-clamp-3 min-w-0 text-sm font-medium wrap-break-word">
                 <Link
                   to={workPath(item)}
                   className="rounded-sm outline-none after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"

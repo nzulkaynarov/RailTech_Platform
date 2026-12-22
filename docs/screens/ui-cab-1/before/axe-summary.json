@@ -1,0 +1,146 @@
+[
+  {
+    "screen": "client-profile",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-profile",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-profile",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-invoices",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-invoices",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-home",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-home",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "client-home",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-home",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-home",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "viewer-home",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-home",
+    "width": 1512,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-home",
+    "width": 1280,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "partner-home",
+    "width": 390,
+    "axe": false,
+    "rulesPassed": 0,
+    "overflowPx": 0,
+    "violations": []
+  }
+]

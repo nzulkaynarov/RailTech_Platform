@@ -13,7 +13,7 @@ import { useNav } from '@/session/useNav';
 import { UnreadBadge, UnreadNote } from './MessagesLink';
 
 const tabClass =
-  'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+  'flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /**
  * Нижняя навигация телефона (до `md`): четыре основных раздела и «Ещё» — лист снизу с остальными.
@@ -46,7 +46,8 @@ export function BottomNav() {
       <ul
         className="grid"
         style={{
-          gridTemplateColumns: `repeat(${primary.length + (secondary.length > 0 ? 1 : 0)}, minmax(0, 1fr))`,
+          // equal columns, but a longer label takes what it needs from the short ones instead of being cut
+          gridTemplateColumns: `repeat(${primary.length + (secondary.length > 0 ? 1 : 0)}, minmax(max-content, 1fr))`,
         }}
       >
         {primary.map((item) => {
@@ -62,8 +63,8 @@ export function BottomNav() {
                 }
               >
                 <item.icon className="size-5" aria-hidden="true" />
-                <UnreadBadge count={badgeOf(item)} className="absolute top-1 right-1/4" />
-                <span className="max-w-full truncate">{item.to === '/quotes' ? t('nav.quotesShort') : t(item.labelKey)}</span>
+                <UnreadBadge count={badgeOf(item)} className="absolute top-1 left-1/2 ml-1" />
+                <span className="max-w-full truncate">{t(item.shortLabelKey ?? item.labelKey)}</span>
               </NavLink>
               {isMessages && badgeOf(item) > 0 ? <UnreadNote id={tabNoteId} text={unreadText} /> : null}
             </li>
@@ -85,7 +86,7 @@ export function BottomNav() {
                 onClick={() => setMoreOpen(true)}
               >
                 <MoreHorizontal className="size-5" aria-hidden="true" />
-                <UnreadBadge count={moreBadge} className="absolute top-1 right-1/4" />
+                <UnreadBadge count={moreBadge} className="absolute top-1 left-1/2 ml-1" />
                 <span>{t('nav.more')}</span>
               </button>
               <UnreadNote id={moreUnreadId} text={moreBadge > 0 ? unreadText : null} />
