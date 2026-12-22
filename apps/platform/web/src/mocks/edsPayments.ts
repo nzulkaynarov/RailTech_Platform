@@ -384,7 +384,7 @@ export const edsPaymentsHandlers = [
       cents <= balance &&
       card.proofs.some((p) => p.status === "PENDING")
     ) {
-      return failure(409, "CONFLICT", "По счёту есть платёжка клиента на проверке.", "erp", {
+      return failure(409, "CONFLICT", "По счёту есть платёжное поручение клиента на проверке.", "erp", {
         backend_status: 409,
         reason: "proof_pending",
       });
