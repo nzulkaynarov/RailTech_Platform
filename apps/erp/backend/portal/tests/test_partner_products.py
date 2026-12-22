@@ -9,6 +9,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 from parties.models import CompanyRelationship
+from portal.tests.conftest import forbidden_json
 from portal.tests.partner_world import PREFIX, client_for, make_card, make_offer
 
 from catalog.models import Product, ProductReview, SupplierOffer
@@ -455,7 +456,7 @@ class TestAccess:
         w["a_contact"].can_act = False
         w["a_contact"].save(update_fields=["can_act"])
         denied = w["client_a"].post(PREFIX + path, body, format="json")
-        assert denied.status_code == 403 and denied.json() == {"detail": "FORBIDDEN"}
+        assert denied.status_code == 403 and forbidden_json(denied) == {"detail": "FORBIDDEN"}
         assert w["client_a"].get(f"{PREFIX}/products").status_code == 200
         assert w["client_a"].get(f"{PREFIX}/price-template").status_code == 200
         assert Product.objects.get(pk=w["cards"]["draft"].pk).status.code == "DRAFT"

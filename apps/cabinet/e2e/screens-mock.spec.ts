@@ -445,12 +445,12 @@ test('B-CABFIX-1: «Я оплатил» → платёжка на проверк
   await snap(page, 'cabinet-quote-comment');
 });
 
-test('B-CABFIX-1: наблюдатель — платёжки и комментарии видны, кнопок нет', async ({ page }) => {
+test('B-CABFIX-1: наблюдатель — платёжки и комментарии видны, «Я оплатил» видна и недоступна', async ({ page }) => {
   await signIn(page, 'viewer');
   await page.goto('/invoices');
   await heading(page, 'Счета');
   await expect(page.getByRole('list', { name: 'Платёжные поручения по счёту S-2026-0130' }).first()).toContainText('На проверке');
-  await expect(page.getByRole('button', { name: /Я оплатил/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Я оплатил/ }).first()).toHaveAttribute('aria-disabled', 'true'); // WAY-2: действие видно, причина по нажатию
   await snap(page, 'viewer-cabinet-invoices');
   await page.goto('/quotes/300');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

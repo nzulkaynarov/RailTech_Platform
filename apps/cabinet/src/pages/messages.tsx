@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Eye, MessagesSquare, Paperclip, Send, Tag, UserRound, X } from 'lucide-react';
+import { Eye, Lock, MessagesSquare, Paperclip, Send, Tag, UserRound, X } from 'lucide-react';
 
 import type { MessageContext, PortalMessage } from '@/api/portal';
 import { useBotLink } from '@/app/links';
@@ -25,6 +25,7 @@ import {
 } from '@/lib/messages';
 import { cn } from '@/lib/utils';
 import { useAppMode } from '@/session/mode';
+import { NoRightText } from '@/session/CanAct';
 import { useCanAct, useHasModule, useMe } from '@/session/useMe';
 
 /** Подпись контекста переписки: сделка до принятия КП — «Заявка ЗВ-…», после — «Проект ПР-…» (0.12, FR-37). */
@@ -294,6 +295,16 @@ function Composer({ onSend }: { onSend: (text: string, context: MessageContext |
     send();
   };
 
+  // Без права действовать писать нельзя: вместо выключенного поля — причина и коллега, который может (WAY-OUT).
+  if (!canAct) {
+    return (
+      <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+        <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <NoRightText holdersKey="noRight.messages" />
+      </p>
+    );
+  }
+
   return (
     <form
       className="flex flex-col gap-2"
@@ -338,16 +349,15 @@ function Composer({ onSend }: { onSend: (text: string, context: MessageContext |
         onKeyDown={onKeyDown}
         maxLength={MESSAGE_MAX_LENGTH}
         rows={3}
-        disabled={!canAct}
         placeholder={t('pages.messages.placeholder')}
         aria-describedby={hintId}
       />
       <AttachHint />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p id={hintId} className="text-xs text-muted-foreground">
-          {canAct ? t(mode === 'web' ? 'pages.messages.hintWeb' : 'pages.messages.hint') : t('pages.messages.viewOnly')}
+          {t(mode === 'web' ? 'pages.messages.hintWeb' : 'pages.messages.hint')}
         </p>
-        <Button type="submit" disabled={!canAct || !body}>
+        <Button type="submit" disabled={!body}>
           <Send aria-hidden="true" />
           {t('pages.messages.send')}
         </Button>

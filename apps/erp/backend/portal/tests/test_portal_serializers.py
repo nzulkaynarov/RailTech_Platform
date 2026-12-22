@@ -647,9 +647,29 @@ def test_me_form(client_contact, client_company):
             "roles": ["client", "partner"],
             "modules": ["catalog_requests", "my_products"],
             "unread": 0,
+            "who_can": {"holders": [{"name": "Dilnoza Holder"}], "pending": [], "manager": None},
         }
     ).data
     assert set(data) == set(component("Me")["properties"])
+    assert_matches_contract(data, "Me")
+    assert data["who_can"]["holders"] == [{"name": "Dilnoza Holder"}]
+
+
+def test_me_without_who_can_omits_the_key_not_a_crash(client_contact, client_company):
+    """Гость по ссылке на документ: `_me_data` не кладёт `who_can`, ключа в ответе нет (нет данных), а не KeyError и не «никого»."""
+    data = MeSerializer(
+        {
+            "contact": TeamMemberSerializer(client_contact).data,
+            "company": CompanySerializer(client_company).data,
+            "can_act": True,
+            "auth_method": "telegram",
+            "notifications_unread": 0,
+            "roles": ["client"],
+            "modules": ["catalog_requests"],
+            "unread": 0,
+        }
+    ).data
+    assert "who_can" not in data
     assert_matches_contract(data, "Me")
 
 
