@@ -13,7 +13,7 @@ const PARTNER_ACCESS = {
   modules: ['my_products', 'catalog_requests', 'profile'],
 };
 
-describe('чек-лист «Первые шаги» и расширенный виджет «Требует вашего решения» (волна J1)', () => {
+describe('чек-лист «Первые шаги» и дела партнёра на главной (волна J1, CAB-HOME-1)', () => {
   beforeEach(() => {
     try {
       localStorage.removeItem(ONBOARDING_DISMISSED_KEY);
@@ -25,8 +25,8 @@ describe('чек-лист «Первые шаги» и расширенный в
   describe('чек-лист «Первые шаги»', () => {
     it('отображает шаги онбординга для клиента и рассчитывает прогресс по данным портала', async () => {
       signedIn('actor', 'empty');
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
       expect(await screen.findByText('Первые шаги в кабинете')).toBeInTheDocument();
       expect(screen.getByText('Реквизиты компании')).toBeInTheDocument();
@@ -40,8 +40,8 @@ describe('чек-лист «Первые шаги» и расширенный в
     it('почти готово — одна компактная строка, «Показать» раскрывает шаги; в начале пути — полная карточка', async () => {
       signedIn('actor', 'demo');
       const user = userEvent.setup();
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
       // демо: выполнено 3 из 4 — только строка, шагов нет
       expect(await screen.findByText(/3 из 4 выполнено/)).toBeInTheDocument();
@@ -52,8 +52,8 @@ describe('чек-лист «Первые шаги» и расширенный в
 
     it('в начале пути (выполнено меньше половины) — полная карточка шагов', async () => {
       signedIn('actor', 'empty');
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
       expect(await screen.findByText('Реквизиты компании')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Показать' })).not.toBeInTheDocument();
     });
@@ -61,8 +61,8 @@ describe('чек-лист «Первые шаги» и расширенный в
     it('CLIENT-TRUTH F5: всё уже сделано коллегами к первому показу — блока «Первые шаги» нет', async () => {
       signedIn('actor', 'demo');
       setMockTelegram({ linked: true }); // демо: три шага из четырёх; четвёртый — личный — тоже закрыт
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
       await waitFor(() => expect(screen.queryByText(/Все шаги выполнены|Первые шаги/)).not.toBeInTheDocument());
       await new Promise((resolve) => setTimeout(resolve, 50)); // данные чек-листа пришли, блок так и не появился
@@ -72,8 +72,8 @@ describe('чек-лист «Первые шаги» и расширенный в
     it('позволяет скрыть чек-лист по кнопке закрытия', async () => {
       signedIn('actor', 'demo');
       const user = userEvent.setup();
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
       await screen.findByText(/выполнено/); // данные пришли, вид установился
       const dismissBtn = screen.getByRole('button', { name: 'Скрыть' });
@@ -108,113 +108,72 @@ describe('чек-лист «Первые шаги» и расширенный в
         ),
       );
 
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
       expect(await screen.findByText('Проект договора')).toBeInTheDocument();
     });
   });
 
-  describe('виджет «Требует вашего решения» (J1)', () => {
+  describe('главная «Что от вас нужно» — дела, которых не было у клиента раньше (J1)', () => {
     it('включает поставку со статусом delivered, ожидающую приёмки', async () => {
       signedIn('actor', 'demo');
-      renderApp('/requests');
-      await heading('Заявки');
+      renderApp('/');
+      await heading('Что от вас нужно');
 
-      const region = await showAllDecisions(await screen.findByRole('region', { name: 'Требует вашего решения' }));
-      expect(within(region).getByRole('link', { name: 'Редуктор червячный NMRV 063' })).toHaveAttribute(
-        'href',
-        '/deliveries',
-      );
-      expect(within(region).getByText('Поставка')).toBeInTheDocument();
-      // Строка выполненного проекта ПР-2026-036 решения не требует: кнопок приёмки у неё нет.
-      expect(within(region).queryByRole('link', { name: 'Фильтр гидравлический HF-40' })).not.toBeInTheDocument();
+      const list = (await screen.findByRole('list', { name: 'Что от вас нужно' })).parentElement as HTMLElement;
+      await showAllDecisions(list);
+      const row = within(list).getByText('Редуктор червячный NMRV 063').closest('li') as HTMLElement;
+      expect(within(row).getByText('Примите поставку')).toBeInTheDocument();
+      expect(within(row).getByRole('link', { name: /^Проверить поставку/ })).toHaveAttribute('href', '/deliveries');
+      // Строка выполненного проекта ПР-2026-036 решения не требует
+      expect(within(list).queryByText('Фильтр гидравлический HF-40')).not.toBeInTheDocument();
     });
 
-    it('включает проект партнёрского договора к согласованию при статусе contract_sent', async () => {
+    it('включает проект партнёрского договора к согласованию', async () => {
       signedIn('actor', 'empty');
       portalServer.use(
-        http.get('*/api/portal/v1/company/partner-application', () =>
+        http.get('*/api/portal/v1/home', () =>
           HttpResponse.json({
-            already_partner: false,
-            has_application: true,
-            application: {
-              id: 99,
-              status: 'contract_sent',
-              kind: 'supplier',
-              categories_description: 'Клапаны',
-              contact_name: 'Тест',
-              phone: '+998901234567',
-              email: 'partner@test.uz',
-              comment: '',
-              contract_draft_url: '/contract.pdf',
-              created_at: '2026-11-06T10:00:00Z',
-              decided_at: null,
-              rejection_reason: null,
-            },
+            can_act: true,
+            actions: [
+              {
+                kind: 'partner_contract_accept', id: 99, number: null, subject: null, lines_count: null, amount: null,
+                quantity: null, unit: null, due_date: null, deal_id: null, count: null,
+              },
+            ],
+            in_progress: [],
+            contact: null,
           }),
         ),
       );
-
-      renderApp('/requests');
-      await heading('Заявки');
-
-      const region = await showAllDecisions(await screen.findByRole('region', { name: 'Требует вашего решения' }));
-      expect(within(region).getByRole('link', { name: 'Проект партнёрского договора' })).toHaveAttribute(
-        'href',
-        '/company',
-      );
-      expect(within(region).getByText('Согласовать условия')).toBeInTheDocument();
+      renderApp('/');
+      const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+      expect(within(list).getByText('Согласуйте проект партнёрского договора')).toBeInTheDocument();
+      expect(within(list).getByRole('link', { name: /^Открыть проект/ })).toHaveAttribute('href', '/company');
     });
 
     it('включает товары партнёра с замечаниями снабжения (returned)', async () => {
       signedIn('actor', 'demo', PARTNER_ACCESS);
       portalServer.use(
-        http.get('*/api/portal/v1/partner/products', ({ request }) => {
-          const url = new URL(request.url);
-          if (url.searchParams.get('status') === 'returned') {
-            return HttpResponse.json({
-              items: [
-                {
-                  id: 501,
-                  name: 'Клапан предохранительный 17с28нж',
-                  manufacturer_part_number: 'V-17S',
-                  status: 'returned',
-                  return_reason: 'Уточните рабочее давление',
-                  brand: 'Тест',
-                  category: 'Арматура',
-                  can_submit: true,
-                  offer: null,
-                  completeness: { score: 80, missing: [] },
-                  created_at: '2026-11-06T10:00:00Z',
-                  updated_at: '2026-11-06T11:00:00Z',
-                },
-              ],
-              total: 1,
-              page: 1,
-              page_size: 20,
-            });
-          }
-          return HttpResponse.json({
-            items: [],
-            total: 0,
-            counts: { all: 0, draft: 0, review: 0, published: 0, returned: 1, matched: 0 },
-            attention: { stale: 0, expiring: 0, expired: 0 },
-            page: 1,
-            page_size: 20,
-          });
-        }),
+        http.get('*/api/portal/v1/home', () =>
+          HttpResponse.json({
+            can_act: true,
+            actions: [
+              {
+                kind: 'products_fix', id: null, number: null, subject: null, lines_count: null, amount: null,
+                quantity: null, unit: null, due_date: null, deal_id: null, count: 1,
+              },
+            ],
+            in_progress: [],
+            contact: null,
+          }),
+        ),
       );
-
-      renderApp('/my-products');
-      await heading('Мои товары');
-
-      const region = await showAllDecisions(await screen.findByRole('region', { name: 'Требует вашего решения' }));
-      expect(within(region).getByRole('link', { name: 'Клапан предохранительный 17с28нж' })).toHaveAttribute(
-        'href',
-        '/my-products?tab=returned',
-      );
-      expect(within(region).getByText('Исправить замечания')).toBeInTheDocument();
+      renderApp('/');
+      const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+      expect(within(list).getByText('Исправьте 1 карточку товара')).toBeInTheDocument();
+      expect(within(list).getByRole('link', { name: /^Исправить/ })).toHaveAttribute('href', '/my-products?tab=returned');
     });
   });
 });

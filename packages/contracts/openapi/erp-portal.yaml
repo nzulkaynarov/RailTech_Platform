@@ -75,6 +75,8 @@ tags:
   - name: auth
     description: Вход по Telegram initData или magic-link; регистрации «с улицы» нет
   - name: me
+  - name: home
+    description: Главная кабинета «Что от вас нужно» (CAB-HOME-1)
   - name: legal
     description: Оферта и политика Кабинета (ДВ-5) — акцепт при первом входе и при каждой новой редакции
   - name: requests
@@ -556,6 +558,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /home:
+    get:
+      tags: [home]
+      operationId: getHome
+      summary: Главная кабинета «Что от вас нужно» — действия, дела в работе, ответственный сотрудник
+      description: |
+        Один ответ на главную страницу (CAB-HOME-1). Сервер отдаёт только то, что есть: срок, сумма и количество — `null`,
+        если данных нет (ничего не выдумывается). Разделы — по модулям сессии: нет модуля `quotes` — нет КП в действиях.
+        Счёт появляется только после передачи клиенту через окно «Отправка» (`sent_to_client_at`). Контакт без права
+        «действовать» (`can_act: false`) получает пустой список `actions`: принимать и подписывать за компанию он не может.
+        Другая компания в ответ не попадает никогда.
+      responses:
+        '200':
+          description: Главная
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '429':
@@ -5941,6 +5966,123 @@ components:
             - $ref: '#/components/schemas/LegalEdition'
             - type: 'null'
       required: [policy]
+
+    HomeActionKind:
+      type: string
+      enum:
+        - quote_accept
+        - contract_accept
+        - act_accept
+        - delivery_accept
+        - invoice_pay
+        - partner_contract_accept
+        - price_request_answer
+        - order_confirm
+        - prices_update
+        - products_fix
+      description: |
+        Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —
+        ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
+
+    HomeAction:
+      type: object
+      required: [kind, id, number, subject, lines_count, amount, quantity, unit, due_date, deal_id, count]
+      properties:
+        kind:
+          $ref: '#/components/schemas/HomeActionKind'
+        id:
+          type: [integer, 'null']
+          format: int64
+          description: 'Объект действия (КП, договор, акт, строка поставки, счёт, запрос цены, заказ); `null` у `prices_update` и `products_fix` — это сводка по компании; у `partner_contract_accept` — заявка компании'
+        number:
+          type: [string, 'null']
+        subject:
+          type: [string, 'null']
+          description: 'Что именно: первая позиция КП, название поставки, тема запроса цены, суть запроса клиента; `null` — нет данных'
+        lines_count:
+          type: [integer, 'null']
+          minimum: 0
+          description: Сколько позиций в объекте; `null` — неизвестно
+        amount:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+          description: 'Сумма: итог КП, остаток к оплате по счёту, сумма заказа; `null` — суммы нет'
+        quantity:
+          type: [string, 'null']
+          description: Количество поставки
+        unit:
+          type: [string, 'null']
+        due_date:
+          type: [string, 'null']
+          format: date
+          description: 'Срок: действие КП, срок оплаты счёта, срок цен; `null` — срока нет, его не выдумывают'
+        deal_id:
+          type: [integer, 'null']
+          format: int64
+        count:
+          type: [integer, 'null']
+          minimum: 1
+          description: Для `prices_update` и `products_fix` — сколько цен или карточек; иначе `null`
+
+    HomeWorkStep:
+      type: string
+      enum: [received, preparing, contract_signing, executing, assembling, delivery, order_confirmed, order_shipped]
+      description: |
+        Текущий шаг: запрос принят; готовим расчёт; договор на подписи у нас; исполняем; собираем заказ; в доставке;
+        заказ подтверждён партнёром; партнёр отгрузил.
+
+    HomeWork:
+      type: object
+      required: [kind, id, number, subject, step, next_date]
+      properties:
+        kind:
+          type: string
+          enum: [request, order]
+          description: '`request` — запрос клиента (сделка), `order` — заказ партнёру'
+        id:
+          type: integer
+          format: int64
+        number:
+          type: string
+        subject:
+          type: [string, 'null']
+        step:
+          $ref: '#/components/schemas/HomeWorkStep'
+        next_date:
+          type: [string, 'null']
+          format: date
+          description: 'Ближайшая дата по делу: ожидаемая поставка, срок заказа; `null` — даты нет'
+
+    HomeContact:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Имя ответственного сотрудника (по сделке или отношению с партнёром)
+
+    Home:
+      type: object
+      required: [can_act, actions, in_progress, contact]
+      properties:
+        can_act:
+          type: boolean
+        actions:
+          type: array
+          description: Что нужно от компании, по сроку (без срока — в конце)
+          items:
+            $ref: '#/components/schemas/HomeAction'
+        in_progress:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/HomeWork'
+        contact:
+          oneOf:
+            - $ref: '#/components/schemas/HomeContact'
+            - type: 'null'
+          description: '`null` — ответственный ещё не назначен'
 
     Me:
       type: object

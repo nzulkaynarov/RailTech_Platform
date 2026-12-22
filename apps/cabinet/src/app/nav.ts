@@ -1,5 +1,6 @@
 import {
   Building2,
+  LayoutGrid,
   ClipboardCheck,
   ClipboardList,
   FileSignature,
@@ -34,7 +35,13 @@ export interface NavItem {
   group: NavGroupKey;
 }
 
-export type NavGroupKey = 'buy' | 'sell' | 'documents' | 'company';
+export type NavGroupKey = 'home' | 'buy' | 'sell' | 'documents' | 'company';
+
+/** Модуль-метка главной: у сессии нет такого кода, пункт добавляет `navFor`, когда есть хоть один рабочий раздел. */
+export const HOME_MODULE = 'home';
+
+/** «Главная» — первый пункт меню у любой роли (CAB-HOME-1); сама адресом `/` не вложена ни в один раздел. */
+export const HOME_ITEM: NavItem = { to: '/', labelKey: 'nav.home', icon: LayoutGrid, module: HOME_MODULE, group: 'home' };
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -147,7 +154,9 @@ export interface Nav {
   items: NavItem[];
   /** Рабочие разделы — без «Профиля»: нет ни одного, значит разделы компании ещё настраиваются. */
   work: NavItem[];
-  /** Нижняя навигация телефона: до четырёх главных разделов роли. */
+  /** «Главная» — первый пункт меню; `null`, пока рабочих разделов нет (тогда оболочка показывает «Доступ открыт»). */
+  home: NavItem | null;
+  /** Нижняя навигация телефона: «Главная» и до четырёх главных разделов роли. */
   primary: NavItem[];
   secondary: NavItem[];
   /** Блоки меню, только непустые; у любой роли одна структура, роль добавляет свой рабочий блок. */
@@ -155,6 +164,7 @@ export interface Nav {
 }
 
 const GROUP_LABELS: Record<NavGroupKey, string> = {
+  home: 'nav.home',
   buy: 'nav.groups.buy',
   sell: 'nav.groups.sell',
   documents: 'nav.groups.documents',
@@ -183,10 +193,13 @@ export function navFor(modules: readonly string[] | undefined, roles: readonly s
   const dual = roles.includes('client') && roles.includes('partner') && items.some((item) => item.group === 'sell');
   const wanted = dual ? PRIMARY_DUAL : client ? PRIMARY_CLIENT : PRIMARY_PARTNER;
   const primaryTo = new Set(wanted.filter((to) => items.some((item) => item.to === to)).slice(0, PRIMARY_LIMIT));
+  const work = items.filter((item) => item.module !== PROFILE_MODULE);
+  const home = work.length > 0 ? HOME_ITEM : null;
   return {
     items,
-    work: items.filter((item) => item.module !== PROFILE_MODULE),
-    primary: items.filter((item) => primaryTo.has(item.to)),
+    work,
+    home,
+    primary: [...(home ? [home] : []), ...items.filter((item) => primaryTo.has(item.to))],
     secondary: items.filter((item) => !primaryTo.has(item.to)),
     groups,
   };
@@ -205,5 +218,7 @@ export function isSectionRoot(pathname: string): boolean {
 }
 
 export function isWithin(pathname: string, to: string): boolean {
+  // `/` — только сама главная: иначе каждый адрес «лежал бы» внутри неё
+  if (to === '/') return pathname === '/';
   return pathname === to || pathname.startsWith(`${to}/`);
 }

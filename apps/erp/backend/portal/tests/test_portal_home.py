@@ -1,0 +1,186 @@
+"""CAB-HOME-1: `GET /home` — «Что от вас нужно». Только свои данные и открытые сессии разделы, счёт — только переданный клиенту,
+срок и сумма — только если они есть (ничего не выдумывается). Компании и номера вымышленные."""
+
+import datetime
+from decimal import Decimal
+
+import pytest
+from django.utils import timezone
+from parties.models import CompanyRelationship, RelationshipRole
+from portal.tests.partner_world import client_for, make_partner
+from portal.tests.test_partner_orders_flow import make_order, make_rfq
+from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
+from supply.models import OrderStatus
+
+from accounts.models import CustomUser
+from crm.models import Deal, DealStage, Invoice, InvoiceStatus, Quote, QuoteStatus
+from master_data.models import Currency
+
+pytestmark = pytest.mark.django_db
+
+URL = "/api/portal/v1/home"
+
+
+def kinds(body):
+    return sorted(action["kind"] for action in body["actions"])
+
+
+def test_client_sees_own_actions_and_never_the_other_company(portal_client, isolation_data):  # noqa: F811
+    body = portal_client.get(URL).json()
+
+    assert kinds(body) == ["act_accept", "contract_accept", "invoice_pay", "quote_accept"]
+    numbers = {action["number"] for action in body["actions"]}
+    assert "INV-TEST-A-001" in numbers and "CT-TEST-A-001" in numbers
+    assert not any("-B-" in (number or "") for number in numbers)  # чужие номера
+    ids = {(action["kind"], action["id"]) for action in body["actions"]}
+    assert ("quote_accept", isolation_data["quote_b"].pk) not in ids
+    assert ("invoice_pay", isolation_data["invoice_b"].pk) not in ids
+    assert body["can_act"] is True
+
+
+def test_invoice_not_sent_to_client_is_not_an_action(portal_client, isolation_data):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    invoice.sent_to_client_at = None
+    invoice.save(update_fields=["sent_to_client_at"])
+
+    assert "invoice_pay" not in kinds(portal_client.get(URL).json())
+
+    invoice.sent_to_client_at = datetime.date(2026, 1, 1)
+    invoice.save(update_fields=["sent_to_client_at"])
+    assert "invoice_pay" in kinds(portal_client.get(URL).json())
+
+
+def test_invoice_action_carries_remaining_amount_and_real_due_date(portal_client, isolation_data):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    invoice.amount_paid = Decimal("400000")
+    invoice.due_date = datetime.date(2030, 3, 15)
+    invoice.save(update_fields=["amount_paid", "due_date"])
+
+    action = next(a for a in portal_client.get(URL).json()["actions"] if a["kind"] == "invoice_pay")
+    assert action["amount"]["amount"] == "600000.00"
+    assert action["due_date"] == "2030-03-15"
+
+
+def test_paid_invoice_is_not_an_action(portal_client, isolation_data):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    invoice.status = InvoiceStatus.objects.get_or_create(code="PAID", defaults={"name": "Оплачен"})[0]
+    invoice.save(update_fields=["status"])
+
+    assert "invoice_pay" not in kinds(portal_client.get(URL).json())
+
+
+def test_no_deadline_or_amount_is_invented(portal_client, isolation_data):  # noqa: F811
+    actions = {a["kind"]: a for a in portal_client.get(URL).json()["actions"]}
+
+    # у КП без срока действия, договора и акта срока нет — `null`, а не «сегодня + N»
+    assert actions["quote_accept"]["due_date"] is None
+    assert actions["contract_accept"]["due_date"] is None and actions["contract_accept"]["amount"] is None
+    assert actions["act_accept"]["due_date"] is None and actions["act_accept"]["amount"] is None
+
+
+def test_actions_are_sorted_by_deadline_without_deadline_last(portal_client, isolation_data):  # noqa: F811
+    quote = isolation_data["quote_a"]
+    quote.valid_until = timezone.localdate() + datetime.timedelta(days=30)
+    quote.save(update_fields=["valid_until"])
+    invoice = isolation_data["invoice_a"]
+    invoice.due_date = timezone.localdate() + datetime.timedelta(days=3)
+    invoice.save(update_fields=["due_date"])
+
+    body = portal_client.get(URL).json()
+    assert [a["kind"] for a in body["actions"]][:2] == ["invoice_pay", "quote_accept"]
+    assert body["actions"][-1]["due_date"] is None
+
+
+def test_expired_quote_is_not_an_action(portal_client, isolation_data):  # noqa: F811
+    quote = isolation_data["quote_a"]
+    quote.valid_until = timezone.localdate() - datetime.timedelta(days=1)
+    quote.save(update_fields=["valid_until"])
+
+    assert "quote_accept" not in kinds(portal_client.get(URL).json())
+
+
+def test_contact_without_right_to_act_gets_no_actions(
+    readonly_portal_client,
+    isolation_data,  # noqa: F811
+    readonly_contact,
+):
+    readonly_contact.company = isolation_data["deal_a"].company
+    body = readonly_portal_client.get(URL).json()
+
+    assert body["can_act"] is False and body["actions"] == []
+
+
+def test_only_sections_open_to_the_session(isolation_data):  # noqa: F811
+    """Партнёр без клиентских модулей не видит КП, счетов и договоров, даже если у его компании они есть."""
+    company, contact = make_partner("Завод Север", "300000111", "north@plant-north.example")
+    deal = Deal.objects.create(
+        company=company, contact=contact, title="Сделка", stage=DealStage.objects.get(code="DRAFT")
+    )
+    sent = QuoteStatus.objects.get(code="SENT")
+    Quote.objects.create(deal=deal, version=1, status=sent, public_access_token="t" * 32, total_incl_vat=Decimal("10"))
+    invoice_status = InvoiceStatus.objects.get(code="ISSUED")
+    Invoice.objects.create(
+        deal=deal,
+        number="INV-P-1",
+        status=invoice_status,
+        sent_to_client_at=datetime.date(2026, 1, 1),
+        issued_at=datetime.date.today(),
+        total_incl_vat=Decimal("5"),
+    )
+
+    body = client_for(contact).get(URL).json()
+    assert body["actions"] == []
+
+
+def test_partner_actions_order_and_rfq(partner_world):
+    w = partner_world
+    Currency.objects.get_or_create(code="UZS", defaults={"name": "UZS"})
+    order = make_order(w["a"], OrderStatus.SENT, expected=timezone.localdate() + datetime.timedelta(days=4))
+    rfq = make_rfq(w["a"])
+    other_order = make_order(w["b"], OrderStatus.SENT)
+
+    body = w["client_a"].get(URL).json()
+    by_kind = {a["kind"]: a for a in body["actions"]}
+    assert by_kind["order_confirm"]["id"] == order.pk
+    assert by_kind["order_confirm"]["due_date"] == (timezone.localdate() + datetime.timedelta(days=4)).isoformat()
+    assert by_kind["price_request_answer"]["id"] == rfq.pk
+    assert by_kind["price_request_answer"]["due_date"] is None  # у запроса цены срока в данных нет
+    assert other_order.pk not in {a["id"] for a in body["actions"] if a["kind"] == "order_confirm"}
+
+
+def test_in_progress_and_contact(portal_client, isolation_data, client_company, client_contact):  # noqa: F811
+    manager = CustomUser.objects.create_user(
+        email="m1@staff.example", username="m1", password="x", first_name="Анна", last_name="Тестова"
+    )
+    deal = Deal.objects.create(
+        company=client_company,
+        contact=client_contact,
+        title="Насосы, 6 шт.",
+        stage=DealStage.objects.get(code="DRAFT"),
+        manager=manager,
+    )
+
+    body = portal_client.get(URL).json()
+    work = [w for w in body["in_progress"] if w["id"] == deal.pk]
+    assert work and work[0]["step"] == "received" and work[0]["next_date"] is None
+    assert body["contact"] == {"name": "Анна Тестова"}
+    # дело, по которому уже есть действие (КП на решении), в «В работе» не дублируется
+    assert isolation_data["deal_a"].pk not in {w["id"] for w in body["in_progress"]}
+
+
+def test_contact_is_null_when_nobody_is_assigned(portal_client, isolation_data):  # noqa: F811
+    assert portal_client.get(URL).json()["contact"] is None
+
+
+def test_partner_contact_is_the_responsible_of_the_relationship(partner_world):
+    w = partner_world
+    staff = CustomUser.objects.create_user(
+        email="resp@staff.example", username="resp", password="x", first_name="Борис", last_name="Иванов"
+    )
+    CompanyRelationship.objects.filter(company=w["a"], role=RelationshipRole.PARTNER).update(responsible=staff)
+
+    assert w["client_a"].get(URL).json()["contact"] == {"name": "Борис Иванов"}
+
+
+def test_home_requires_a_session(anon_portal_client):
+    assert anon_portal_client.get(URL).status_code == 401

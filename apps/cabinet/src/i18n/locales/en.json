@@ -18,7 +18,77 @@
     "footerHint": "Didn't find what you were looking for?",
     "contactManager": "Message your manager"
   },
+  "home": {
+    "title": "What we need from you",
+    "count": "Actions: {{count}}",
+    "newRequest": "New request",
+    "writeUs": "Write to us",
+    "actionsLabel": "What we need from you",
+    "empty": {
+      "title": "Nothing is needed from you right now",
+      "text": "When we need your decision, it will appear here."
+    },
+    "viewer": {
+      "title": "Colleagues with the right to act make the decisions",
+      "text": "You have view-only access: you cannot accept or sign on behalf of the company."
+    },
+    "kind": {
+      "partner_contract_accept": "Agree the partner contract draft",
+      "quote_accept": "Respond to the quote",
+      "contract_accept": "Accept the contract revision",
+      "act_accept": "Accept the act",
+      "delivery_accept": "Accept the delivery",
+      "invoice_pay": "Pay the invoice",
+      "price_request_answer": "Answer the price request",
+      "order_confirm": "Confirm the order",
+      "prices_update_one": "Update the price of {{count}} product",
+      "prices_update_other": "Update prices of {{count}} products",
+      "products_fix_one": "Fix {{count}} product card",
+      "products_fix_other": "Fix {{count}} product cards"
+    },
+    "button": {
+      "partner_contract_accept": "Open draft",
+      "quote_accept": "Respond",
+      "contract_accept": "Open contract",
+      "act_accept": "Open act",
+      "delivery_accept": "Check delivery",
+      "invoice_pay": "Pay",
+      "price_request_answer": "Answer",
+      "order_confirm": "Open order",
+      "prices_update": "Update prices",
+      "products_fix": "Fix"
+    },
+    "lines_one": "{{count}} item",
+    "lines_other": "{{count}} items",
+    "due": "by {{date}}",
+    "dueDays_one": "{{count}} day",
+    "dueDays_other": "{{count}} days",
+    "dueToday": "today",
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "inProgress": {
+      "title": "In progress with us",
+      "open": "Open",
+      "step": {
+        "received": "Received, preparing the estimate",
+        "preparing": "Calculating the price",
+        "contract_signing": "Contract awaiting our signature",
+        "executing": "Order in progress",
+        "assembling": "Assembling the order",
+        "delivery": "On the way",
+        "order_confirmed": "Order confirmed",
+        "order_shipped": "Shipped, awaiting receipt"
+      }
+    },
+    "contact": {
+      "title": "Your contact",
+      "write": "Write",
+      "none": "No one is assigned yet"
+    },
+    "loadError": "Could not load the home page"
+  },
   "nav": {
+    "home": "Home",
     "requests": "Requests",
     "quotes": "Quotes",
     "quotesShort": "Quotes",
@@ -1531,37 +1601,6 @@
     "REMARK_OPEN": "Your remarks are still being reviewed — wait for the reply.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Remarks can no longer be sent for this contract.",
     "COMMENT_REQUIRED": "Say what to change."
-  },
-  "widgets": {
-    "actionRequired": {
-      "title": "Action Required",
-      "allClear": "All documents processed — no action required right now.",
-      "quoteBadge": "Quote",
-      "reviewQuote": "Review quote",
-      "contractBadge": "Contract",
-      "signContract": "Accept the edition",
-      "invoiceBadge": "Invoice",
-      "payInvoice": "Pay invoice",
-      "actBadge": "Act",
-      "acceptAct": "Accept act",
-      "titleViewer": "Awaiting your company’s decision",
-      "viewerHint": "A colleague with approval rights decides",
-      "deliveryBadge": "Delivery",
-      "acceptDelivery": "Confirm delivery",
-      "partnerContractBadge": "Agreement",
-      "partnerContractLabel": "Partner agreement draft",
-      "agreePartnerContract": "Review & agree terms",
-      "partnerOrderBadge": "Order",
-      "confirmPartnerOrder": "Confirm order",
-      "partnerRfqBadge": "Price request",
-      "respondPartnerRfq": "Reply to price request",
-      "productRemarkBadge": "Product",
-      "fixProductRemarks": "Address supply remarks",
-      "remarks": "Remarks",
-      "messagesBadge": "Messages",
-      "unreadMessages": "Unread messages: {{count}}",
-      "replyManager": "Reply to manager"
-    }
   },
   "saveBar": {
     "label": "Unsaved changes",

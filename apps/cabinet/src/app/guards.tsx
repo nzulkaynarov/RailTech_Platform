@@ -7,6 +7,7 @@ import { isPortalApiError } from '@/api/portal';
 import { useCompanyPartnerApplication } from '@/api/queries';
 import { LegalAcceptancePage } from '@/pages/legal/LegalAcceptancePage';
 import { PartnerApplicationCard } from '@/pages/company';
+import { HomePage } from '@/pages/home';
 import { useBotLink } from './links';
 import { StatusScreen } from '@/components/StatusScreen';
 import { Button } from '@/components/ui/button';
@@ -91,12 +92,11 @@ export function WebOnly() {
 }
 
 /**
- * Корень `/` → адрес, с которого отправили на вход (ссылка из письма, `session/returnTo.ts`), иначе первый раздел сессии
- * (у клиента «Запросы»; deep-link Mini App разрешается раньше — `initialPath`).
+ * Корень `/` → адрес, с которого отправили на вход (ссылка из письма, `session/returnTo.ts`), иначе главная «Что от вас
+ * нужно» (deep-link Mini App разрешается раньше — `initialPath`).
  */
 export function HomeRedirect() {
   const { work } = useNav();
-  const roles = useMe().data?.roles ?? [];
   // Кандидат в партнёры (`invited`, модули — только обязательные): его рабочее место — заявка и договор (FX-1)
   const onlyChat = work.length > 0 && work.every((item) => item.module === 'messages' || item.module === 'letters');
   const application = useCompanyPartnerApplication({ enabled: onlyChat });
@@ -116,10 +116,8 @@ export function HomeRedirect() {
   }
   // Нет рабочих разделов — остаёмся на «/»: оболочка показывает «Доступ открыт» и «Профиль» в меню
   if (work.length === 0) return null;
-  // Партнёр, который только продаёт нам (нет клиентской роли и раздела покупателя, ДК-5): главное — заказы на поставку
-  const sellerOnly = roles.includes('partner') && !roles.includes('client') && !work.some((item) => item.group === 'buy');
-  const orders = sellerOnly ? work.find((item) => item.to === '/partner/orders') : undefined;
-  return <Navigate to={orders?.to ?? work[0]?.to ?? '/requests'} replace />;
+  // Любая роль, у которой есть рабочие разделы, начинает с главной «Что от вас нужно» (CAB-HOME-1, доски 72/73/75)
+  return <HomePage />;
 }
 
 /**

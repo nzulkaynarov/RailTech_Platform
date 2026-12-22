@@ -18,7 +18,87 @@
     "footerHint": "Не нашли ответ на вопрос?",
     "contactManager": "Написать менеджеру"
   },
+  "home": {
+    "title": "Что от вас нужно",
+    "count": "Действий: {{count}}",
+    "newRequest": "Новая заявка",
+    "writeUs": "Написать нам",
+    "actionsLabel": "Что от вас нужно",
+    "empty": {
+      "title": "Сейчас от вас ничего не нужно",
+      "text": "Когда понадобится ваше решение, оно появится здесь."
+    },
+    "viewer": {
+      "title": "Решения принимают коллеги с правом действовать",
+      "text": "У вас доступ на просмотр: принимать и подписывать от имени компании вы не можете."
+    },
+    "kind": {
+      "partner_contract_accept": "Согласуйте проект партнёрского договора",
+      "quote_accept": "Примите предложение",
+      "contract_accept": "Примите редакцию договора",
+      "act_accept": "Примите акт",
+      "delivery_accept": "Примите поставку",
+      "invoice_pay": "Оплатите счёт",
+      "price_request_answer": "Ответьте на запрос цены",
+      "order_confirm": "Подтвердите заказ",
+      "prices_update_one": "Обновите цену на {{count}} товар",
+      "prices_update_few": "Обновите цены на {{count}} товара",
+      "prices_update_many": "Обновите цены на {{count}} товаров",
+      "prices_update_other": "Обновите цены на {{count}} товара",
+      "products_fix_one": "Исправьте {{count}} карточку товара",
+      "products_fix_few": "Исправьте {{count}} карточки товаров",
+      "products_fix_many": "Исправьте {{count}} карточек товаров",
+      "products_fix_other": "Исправьте {{count}} карточки товаров"
+    },
+    "button": {
+      "partner_contract_accept": "Открыть проект",
+      "quote_accept": "Ответить",
+      "contract_accept": "Открыть договор",
+      "act_accept": "Открыть акт",
+      "delivery_accept": "Проверить поставку",
+      "invoice_pay": "Оплатить",
+      "price_request_answer": "Ответить",
+      "order_confirm": "Открыть заказ",
+      "prices_update": "Обновить цены",
+      "products_fix": "Исправить"
+    },
+    "lines_one": "{{count}} позиция",
+    "lines_few": "{{count}} позиции",
+    "lines_many": "{{count}} позиций",
+    "lines_other": "{{count}} позиции",
+    "due": "до {{date}}",
+    "dueDays_one": "{{count}} день",
+    "dueDays_few": "{{count}} дня",
+    "dueDays_many": "{{count}} дней",
+    "dueDays_other": "{{count}} дня",
+    "dueToday": "сегодня",
+    "overdue_one": "просрочено на {{count}} день",
+    "overdue_few": "просрочено на {{count}} дня",
+    "overdue_many": "просрочено на {{count}} дней",
+    "overdue_other": "просрочено на {{count}} дня",
+    "inProgress": {
+      "title": "В работе у нас",
+      "open": "Открыть",
+      "step": {
+        "received": "Приняли, готовим расчёт",
+        "preparing": "Считаем цену",
+        "contract_signing": "Договор на подписи у нас",
+        "executing": "Исполняем заказ",
+        "assembling": "Собираем заказ",
+        "delivery": "В доставке",
+        "order_confirmed": "Заказ подтверждён",
+        "order_shipped": "Отгружено, ждём приёмку"
+      }
+    },
+    "contact": {
+      "title": "Ваш контакт",
+      "write": "Написать",
+      "none": "Ответственный пока не назначен"
+    },
+    "loadError": "Не удалось загрузить главную"
+  },
   "nav": {
+    "home": "Главная",
     "requests": "Заявки",
     "quotes": "Предложения",
     "quotesShort": "Цены",
@@ -1549,37 +1629,6 @@
     "REMARK_OPEN": "Ваши замечания ещё на согласовании — дождитесь ответа.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Замечания к этому договору уже нельзя отправить.",
     "COMMENT_REQUIRED": "Напишите, что изменить."
-  },
-  "widgets": {
-    "actionRequired": {
-      "title": "Требует вашего решения",
-      "allClear": "Все документы обработаны — сейчас от вас ничего не требуется.",
-      "quoteBadge": "Предложение",
-      "reviewQuote": "Посмотреть предложение",
-      "contractBadge": "Договор",
-      "signContract": "Принять редакцию",
-      "invoiceBadge": "Счёт",
-      "payInvoice": "Оплатить",
-      "actBadge": "Акт",
-      "acceptAct": "Принять акт",
-      "titleViewer": "Ждут решения компании",
-      "viewerHint": "Решает коллега с правом подтверждать",
-      "deliveryBadge": "Поставка",
-      "acceptDelivery": "Подтвердить приёмку",
-      "partnerContractBadge": "Договор",
-      "partnerContractLabel": "Проект партнёрского договора",
-      "agreePartnerContract": "Согласовать условия",
-      "partnerOrderBadge": "Заказ",
-      "confirmPartnerOrder": "Подтвердить заказ",
-      "partnerRfqBadge": "Запрос цены",
-      "respondPartnerRfq": "Дать ответ",
-      "productRemarkBadge": "Товар",
-      "fixProductRemarks": "Исправить замечания",
-      "remarks": "Замечания",
-      "messagesBadge": "Сообщения",
-      "unreadMessages": "Непрочитанные сообщения: {{count}}",
-      "replyManager": "Ответить менеджеру"
-    }
   },
   "saveBar": {
     "label": "Несохранённые изменения",

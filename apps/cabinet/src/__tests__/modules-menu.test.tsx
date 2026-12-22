@@ -194,14 +194,13 @@ describe('меню из /me.modules', () => {
     expect(within(bottom).getByRole('button', { name: 'Ещё' })).toBeInTheDocument(); // в «Ещё» — «Сообщения», «Профиль»
   });
 
-  it('партнёр: «Запросы» без виджета решений (КП, счетов, актов у него нет); «Новый запрос» — по can_act, как у клиента', async () => {
+  it('партнёр: «Запросы» без блока решений (КП, счетов, актов у него нет); «Новый запрос» — по can_act, как у клиента', async () => {
     // Мок: контакт «actor» с правом действовать, «viewer» — без права (и с узбекским языком): тексты берём из словаря
     signedIn('actor', 'demo', PARTNER_DEFAULT);
     const actor = renderApp('/requests');
     await screen.findByText('ЗВ-2026-061');
     expect(screen.getByRole('link', { name: i18n.t('pages.requests.new') })).toBeInTheDocument();
-    expect(screen.queryByText(i18n.t('widgets.actionRequired.title'))).not.toBeInTheDocument();
-    expect(screen.queryByTestId('action-required-error')).not.toBeInTheDocument();
+    expect(screen.queryByText('Примите предложение')).not.toBeInTheDocument(); // КП, счетов, актов у партнёра нет
     // «Проект …» — просто текст: страница проекта собирает КП, договоры и счета
     const actorList = screen.getByRole('list', { name: 'Заявки' });
     expect(within(actorList).queryByRole('link', { name: /Проект ПР-2026-057/ })).not.toBeInTheDocument();

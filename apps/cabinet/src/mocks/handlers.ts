@@ -1,7 +1,7 @@
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 
 import type { Schemas } from '@/api/portal';
-import { businessToday } from '@/lib/format';
+import { businessToday, subtractMoney } from '@/lib/format';
 import { crmFormHandlers, resetMockCrmForm } from './crmForm';
 import * as fixtures from './fixtures';
 import * as partner from './partnerMock';
@@ -222,6 +222,77 @@ function me(session: MockSession): Schemas['Me'] {
     notifications_unread: db.notifications.filter((item) => item.read_at === null).length,
     legal_pending: legalPending(),
   };
+}
+
+/**
+ * Главная «Что от вас нужно» (CAB-HOME-1): те же правила, что у ERP (`portal/services/home.py`) — по модулям сессии, только
+ * для контакта с правом действовать, срок и сумма только если они есть в данных мока, по сроку, без срока в конце.
+ */
+function homeOf(session: MockSession, db: Db): Schemas['Home'] {
+  const access = me(session);
+  const modules = access.modules as readonly string[];
+  const canAct = access.can_act;
+  const today = businessToday();
+  const actions: Schemas['HomeAction'][] = [];
+  const action = (kind: Schemas['HomeActionKind'], fields: Partial<Schemas['HomeAction']>): Schemas['HomeAction'] => ({
+    kind, id: null, number: null, subject: null, lines_count: null, amount: null, quantity: null, unit: null,
+    due_date: null, deal_id: null, count: null, ...fields,
+  });
+  if (canAct) {
+    if (modules.includes('quotes')) {
+      for (const quote of db.quotes) {
+        if ((quote.status !== 'sent' && quote.status !== 'viewed') || (quote.valid_until && quote.valid_until < today)) continue;
+        actions.push(action('quote_accept', { id: quote.id, number: quote.number, amount: quote.total, due_date: quote.valid_until ?? null, deal_id: quote.deal.id, subject: quote.deal.title }));
+      }
+    }
+    if (modules.includes('contracts')) {
+      for (const contract of db.contracts) {
+        if ((contract.status === 'sent' || contract.status === 'signed_by_company') && !contract.signed_by_client_at) {
+          actions.push(action('contract_accept', { id: contract.id, number: contract.number, deal_id: contract.deal.id, subject: contract.deal.title }));
+        }
+      }
+    }
+    if (modules.includes('invoices')) {
+      for (const invoice of db.invoices) {
+        if (invoice.status === 'paid' || invoice.status === 'cancelled') continue;
+        const remaining = (subtractMoney(invoice.total, invoice.paid) ?? invoice.total);
+        actions.push(action('invoice_pay', { id: invoice.id, number: invoice.number, amount: remaining, due_date: invoice.due_date, deal_id: invoice.deal.id, subject: invoice.deal.title }));
+      }
+    }
+    if (modules.includes('acts')) {
+      for (const act of db.acts) {
+        if (act.status === 'issued') actions.push(action('act_accept', { id: act.id, number: act.number, deal_id: act.deal.id, subject: act.deal.title }));
+      }
+    }
+    if (modules.includes('deliveries')) {
+      for (const line of db.deliveries) {
+        if (line.status === 'delivered') actions.push(action('delivery_accept', { id: line.id, number: line.deal.number, subject: line.title, quantity: line.quantity, unit: line.unit, deal_id: line.deal.id }));
+      }
+    }
+    if (modules.includes('my_products')) {
+      for (const rfq of db.partnerPriceRequests) {
+        if (rfq.status === 'sent') actions.push(action('price_request_answer', { id: rfq.id, number: `RFQ-${rfq.id}`, subject: rfq.subject, lines_count: rfq.lines.length }));
+      }
+      for (const order of db.partnerOrders) {
+        if (order.status === 'sent') actions.push(action('order_confirm', { id: order.id, number: order.number, lines_count: order.lines.length, due_date: order.expected_date ?? null }));
+      }
+    }
+  }
+  if (canAct && db.partnerApplication?.status === 'contract_sent' && !modules.includes('my_products')) {
+    actions.push(action('partner_contract_accept', { id: db.partnerApplication.id }));
+  }
+  actions.sort((a, b) => (a.due_date === null ? 1 : 0) - (b.due_date === null ? 1 : 0) || (a.due_date ?? '').localeCompare(b.due_date ?? ''));
+  const inProgress: Schemas['HomeWork'][] = [];
+  if (modules.includes('catalog_requests')) {
+    const withAction = new Set(actions.map((item) => item.deal_id));
+    for (const request of db.requests) {
+      if (request.deal && withAction.has(request.deal.id)) continue;
+      if (request.status === 'new') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'received', next_date: null });
+      else if (request.status === 'in_progress') inProgress.push({ kind: 'request', id: request.id, number: request.number, subject: request.summary, step: 'preparing', next_date: null });
+    }
+  }
+  const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
+  return { can_act: canAct, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName } : null };
 }
 
 function readSessionFlag(key: string): string | null {
@@ -805,6 +876,10 @@ export const handlers = [
   http.get(
     `${API}/me`,
     withSession(({ session }) => (session.guest ? error(401, 'UNAUTHORIZED') : json(me(session))), { legalExempt: true }),
+  ),
+  http.get(
+    `${API}/home`,
+    withSession(({ session, db }) => json(homeOf(session, db))),
   ),
   http.get(
     `${API}/me/telegram`,
