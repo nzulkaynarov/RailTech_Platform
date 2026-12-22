@@ -43,8 +43,8 @@ export function ActionRow({ action, primary, now }: { action: HomeAction; primar
     action.count != null
       ? t(`home.kind.${action.kind}`, { count: action.count })
       : t(`home.kind.${action.kind}`);
-  const details = [
-    action.subject,
+  // Сумма, число позиций и количество — отдельной строкой: они не обрезаются никогда; обрезается только тема
+  const facts = [
     action.lines_count != null && action.lines_count > 1 ? t('home.lines', { count: action.lines_count }) : null,
     action.quantity ? formatQuantity(action.quantity, action.unit) : null,
     action.amount ? formatMoney(action.amount) : null,
@@ -60,7 +60,10 @@ export function ActionRow({ action, primary, now }: { action: HomeAction; primar
           {title}
           {action.number ? <span className="ml-2 font-mono text-sm font-medium text-muted-foreground">{action.number}</span> : null}
         </p>
-        {details.length > 0 ? <p className="line-clamp-2 text-sm text-muted-foreground">{details.join(' · ')}</p> : null}
+        {action.subject ? (
+          <p className="line-clamp-2 text-sm text-muted-foreground wrap-break-word sm:line-clamp-1">{action.subject}</p>
+        ) : null}
+        {facts.length > 0 ? <p className="text-sm text-muted-foreground">{facts.join(' · ')}</p> : null}
         {action.due_date ? <Due date={action.due_date} now={now} /> : null}
       </div>
       <Button
