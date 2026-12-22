@@ -419,5 +419,13 @@
     "submitFor": "Одобрить КП за {{name}}",
     "submitForNoChannels": "Одобрить без отправки за {{name}}"
   },
-  "superseded": "Заменена версией {{version}}"
+  "superseded": "Заменена версией {{version}}",
+  "decided": {
+    "title": "Решение не сохранено",
+    "approved": "КП уже одобрено{{by}}.",
+    "returned": "КП уже вернули на доработку{{by}}.",
+    "rejected": "КП уже отклонено{{by}}.",
+    "superseded": "КП уже заменено версией {{version}}.",
+    "unknown": "КП уже решено или заменено новой версией."
+  }
 }

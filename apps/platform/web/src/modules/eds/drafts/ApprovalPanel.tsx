@@ -14,6 +14,16 @@ import { ApprovalForm } from "./ApprovalForm";
 import { clearDraft } from "./draft";
 import { useStateLabels } from "./labels";
 
+/** Что стало с КП, пока директор держал окно «Отправка»: кто и как решил или какой версией заменено. */
+function useDecidedText(quote: QuoteApprovalCard): string {
+  const { t } = useTranslation("quotes");
+  if (quote.superseded_by) return t("decided.superseded", { version: quote.superseded_by });
+  if (quote.status === "open") return t("decided.unknown");
+  const name = [...quote.steps].reverse().find((step) => step.decided_by !== null)
+    ?.decided_by?.full_name;
+  return t(`decided.${quote.status}`, { by: name ? `: ${name}` : "" });
+}
+
 function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
   const { t } = useTranslation("quotes");
   const { me } = useAuth();
@@ -26,6 +36,7 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
   // OUT-B-2: окно «Отправка» одобрения не прошло — сообщение живёт здесь, форма может исчезнуть
   const [changed, setChanged] = useState(false);
   const [reopened, setReopened] = useState(0);
+  const decidedText = useDecidedText(quote);
   const decidable = quote.status === "open" && quote.can_decide && mayDecide;
   let body: ReactNode;
   if (decidable) {
@@ -58,6 +69,8 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
       {body}
       {changed ? (
         <DocumentChanged
+          title={t("decided.title")}
+          text={decidedText}
           {...(decidable
             ? {
                 onReopen: () => {

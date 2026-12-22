@@ -419,5 +419,13 @@
     "submitFor": "{{name}} uçun TTni tasdiqlaş",
     "submitForNoChannels": "{{name}} uçun yubormasdan tasdiqlaş"
   },
-  "superseded": "{{version}}-versiya bilan almaştirildi"
+  "superseded": "{{version}}-versiya bilan almaştirildi",
+  "decided": {
+    "title": "Qaror saqlanmadi",
+    "approved": "TT allaqaçon tasdiqlangan{{by}}.",
+    "returned": "TT allaqaçon qayta işlaşga qaytarilgan{{by}}.",
+    "rejected": "TT allaqaçon rad etilgan{{by}}.",
+    "superseded": "TT allaqaçon {{version}}-versiya bilan almaştirilgan.",
+    "unknown": "TT böyiça qaror qabul qilingan yoki u yangi versiya bilan almaştirilgan."
+  }
 }

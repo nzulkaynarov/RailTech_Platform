@@ -270,8 +270,11 @@ describe("Одобрение КП: форма", () => {
 
     await confirmSend();
 
-    // OUT-B-2: говорит окно; КП уже решено — открывать заново нечего
-    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    // OUT-B-2: говорит окно — что решено и кем; открывать заново нечего
+    const changed = await screen.findByRole("dialog", { name: "Решение не сохранено" });
+    expect(
+      await within(changed).findByText(/^КП уже вернули на доработку: .+\.$/),
+    ).toBeInTheDocument();
     expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
     await waitFor(() => {
       expect(within(panel).queryByRole("form", { name: "Одобрение КП" })).toBeNull();
