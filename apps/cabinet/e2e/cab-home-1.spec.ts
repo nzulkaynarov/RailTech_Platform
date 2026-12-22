@@ -85,3 +85,58 @@ for (const language of ['uz', 'en'] as const) {
     await snap(page, `home-client-${language}`);
   });
 }
+
+/** CAB-HOME-3: «Первые шаги» — шаги только для открытых разделов, одна колонка с полными названиями, консоль и сеть без лишнего. */
+async function firstSteps(
+  page: Page,
+  role: 'actor' | 'viewer',
+  access?: { roles: string[]; modules: string[] },
+  dataset: 'demo' | 'empty' = 'demo',
+) {
+  const errors: string[] = [];
+  const closed: string[] = [];
+  const failed: string[] = [];
+  page.on('response', (response) => {
+    // /maintenance.json — проверка окна работ, её на dev-сервере нет (404 не про главную)
+    if (response.status() >= 400 && !response.url().endsWith('/maintenance.json')) failed.push(`${response.status()} ${response.url()}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('404')) errors.push(message.text());
+  });
+  page.on('request', (request) => {
+    if (/\/api\/portal\/v1\/(company|team)(\?|$)/.test(request.url())) closed.push(request.url());
+  });
+  await signIn(page, role, dataset, access);
+  await page.addInitScript(() => window.localStorage.removeItem('rt-cab-onboarding-dismissed'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  return { errors, closed, failed };
+}
+
+test('партнёр: «Первые шаги» без «Реквизитов» и «Команды», один столбец, консоль пустая', async ({ page }) => {
+  const seen = await firstSteps(page, 'actor', PARTNER);
+  await expect(page.getByText('Первые шаги в кабинете')).toBeVisible();
+  await expect(page.getByText('Реквизиты компании')).toHaveCount(0);
+  await expect(page.getByText('Пригласить коллег')).toHaveCount(0);
+  expect(seen.closed).toEqual([]); // запросов к закрытым разделам нет
+  expect(seen.failed).toEqual([]);
+  expect(seen.errors).toEqual([]);
+  await snap(page, 'home-partner-first-steps');
+});
+
+test('клиент: «Первые шаги» — реквизиты и команда с полными названиями, консоль пустая', async ({ page }) => {
+  const seen = await firstSteps(page, 'actor', undefined, 'empty');
+  await expect(page.getByText('Реквизиты компании')).toBeVisible();
+  await expect(page.getByText('Пригласить коллег')).toBeVisible();
+  expect(seen.errors).toEqual([]);
+  await snap(page, 'home-client-first-steps-full');
+});
+
+test('наблюдатель: шагов, которые он не может сделать, нет', async ({ page }) => {
+  const seen = await firstSteps(page, 'viewer');
+  await expect(page.getByText('Реквизиты компании')).toHaveCount(0);
+  await expect(page.getByText('Пригласить коллег')).toHaveCount(0);
+  expect(seen.closed).toEqual([]);
+  expect(seen.errors).toEqual([]);
+  await snap(page, 'home-viewer-first-steps');
+});
