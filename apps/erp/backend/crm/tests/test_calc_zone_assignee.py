@@ -65,7 +65,9 @@ def test_responsible_with_one_right_gets_only_that_zone(world):  # noqa: F811
     assert _rows(task) == [("goods", "buyer@demo.test")]
 
 
-def test_a_superuser_with_a_role_is_a_holder_like_any_other_but_a_bare_one_and_a_service_account_are_not(world):  # noqa: F811
+def test_a_superuser_with_a_role_is_a_holder_like_any_other_but_a_bare_one_and_a_service_account_are_not(
+    world,  # noqa: F811
+):
     """RESP-3b (DECISIONS 2026-12-21): владелец-директор — суперпользователь с ролью из своих наборов; в «кто может» и среди
     исполнителей он стоит, как любой держатель права. Суперпользователь без роли и служебная запись — нет."""
     owner = _staff(world["seller"], "owner@demo.test", [*MANAGER, "quote.visa_goods"], 23)

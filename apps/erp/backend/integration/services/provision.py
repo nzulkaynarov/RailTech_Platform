@@ -331,7 +331,13 @@ def revoke_crm_user_sessions(crm_user_id: int, transfer_to: int | None = None) -
         user=mapping.user,
         action="sso.revoke",
         event_code="sso.revoke",
-        event_params={"crm_user_id": crm_user_id, "erp_user_id": user_id, "refresh_tokens": blacklisted, "transfer_to": transfer_to, **handed},
+        event_params={
+            "crm_user_id": crm_user_id,
+            "erp_user_id": user_id,
+            "refresh_tokens": blacklisted,
+            "transfer_to": transfer_to,
+            **handed,
+        },
         detail=f"Access revoked by CRM for crm_user #{crm_user_id} (ERP user #{user_id})",
     )
     logger.info("Revoked ERP access of CRM user %s (ERP user %s)", crm_user_id, user_id)

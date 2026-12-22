@@ -1502,12 +1502,12 @@ _UNOWNED_WORDS = {
     ),
     "request": (
         ("заявка", "заявки", "заявок"),
-        ("soʻrov", "soʻrov", "soʻrov"),
+        ("sörov", "sörov", "sörov"),
         ("request", "requests", "requests"),
     ),
     "instruction": (
         ("поручение", "поручения", "поручений"),
-        ("topshiriq", "topshiriq", "topshiriq"),
+        ("topşiriq", "topşiriq", "topşiriq"),
         ("assignment", "assignments", "assignments"),
     ),
 }

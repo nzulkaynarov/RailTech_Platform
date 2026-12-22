@@ -8,12 +8,12 @@
 from __future__ import annotations
 
 import pytest
+from integration.services.provision import revoke_crm_user_sessions
 from rest_framework.test import APIClient
 
 from crm.models import ActivityLog, CalcTaskAssignee
 from crm.services import calc_tasks
 from crm.tests.test_calc import _staff, world  # noqa: F401 — фикстура world
-from integration.services.provision import revoke_crm_user_sessions
 
 pytestmark = pytest.mark.django_db
 
@@ -91,7 +91,9 @@ def test_the_revoke_endpoint_takes_transfer_to_and_rejects_garbage(world, settin
     assert world["deal"].manager.crm_user_mapping.crm_user_id == 46
 
 
-def test_orphan_list_names_requests_whose_executor_cannot_act_and_only_for_those_who_may_hand_them_over(world):  # noqa: F811
+def test_orphan_list_names_requests_whose_executor_cannot_act_and_only_for_those_who_may_hand_them_over(
+    world,  # noqa: F811
+):
     from crm.tests.test_calc import _api
 
     seller = _staff(world["seller"], "seller@demo.test", SELLER, 47)
@@ -103,5 +105,8 @@ def test_orphan_list_names_requests_whose_executor_cannot_act_and_only_for_those
     assert row["id"] == world["deal"].pk and row["former"] == "Supply"
     assert _api(viewer).get("/api/v1/calc/orphans/").json()["results"] == []  # заявки не ведёт — списка нет
     # передать из списка — тем же «Передать коллеге», одним запросом
-    assert _api(seller).post(f"/api/v1/calc/{row['id']}/executor/", {"executor": seller.pk}, format="json").status_code == 200
+    assert (
+        _api(seller).post(f"/api/v1/calc/{row['id']}/executor/", {"executor": seller.pk}, format="json").status_code
+        == 200
+    )
     assert _api(seller).get("/api/v1/calc/orphans/").json()["results"] == []

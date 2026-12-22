@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { employeeErrorText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
+import { companyToday } from "../../shared/lib/dates";
 import { accountAboveId, isAboveYou } from "./aboveYou";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
@@ -37,7 +38,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
   const lastAdmin = !disabled && employee.is_owner === true && otherActiveAdmins === 0;
   const leads = update.isError && hasActiveLeads(update.error);
   // RESP-3b: отключение передаёт всё, что у человека в работе; коллега по умолчанию — заместитель на сегодня
-  const today = new Date().toISOString().slice(0, 10);
+  const today = companyToday();
   const deputy = employee.deputy;
   const proposed =
     deputy && deputy.date_from <= today && today <= deputy.date_to ? deputy.user_id : null;

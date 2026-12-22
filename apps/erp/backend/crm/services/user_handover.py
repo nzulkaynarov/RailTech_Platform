@@ -21,8 +21,9 @@ from django.db.models import Q
 
 from accounts.models import CustomUser
 
-from ..models import CalcTaskAssignee, Deal
+from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
+from ..models import Deal
 from . import calculation as calc
 from . import request_executor, zone_access
 
@@ -92,9 +93,12 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         keeps = receiver is not None and (
             row.zone == Zone.PAYMENT_TERMS or zone_access.holds_zone(receiver.pk, row.zone)
         )
-        twin = keeps and CalcTaskAssignee.objects.filter(
-            task=row.task, zone=row.zone, crm_user_id=transfer_to_crm_user_id
-        ).exists()
+        twin = (
+            keeps
+            and CalcTaskAssignee.objects.filter(
+                task=row.task, zone=row.zone, crm_user_id=transfer_to_crm_user_id
+            ).exists()
+        )
         if keeps and not twin:
             row.crm_user_id, row.user = transfer_to_crm_user_id, receiver
             row.save(update_fields=["crm_user_id", "user"])
@@ -108,7 +112,8 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
 def list_orphans(user, limit: int = 200) -> list[dict]:
     """«Без ответственного» в ERP: открытые заявки, чей исполнитель или ведущий не может действовать (отключён, служебная
     запись, вышел из компании). Видит тот, кто вправе их передать (`calc.may_act_on_request`): держатель `deal.manage` по
-    роли или любой, кто отправляет КП, раз заявка свободна. Заявка «в общей очереди» (никого не назначено) — не сирота."""
+    роли или любой, кто отправляет КП, раз заявка свободна. Заявка «в общей очереди» (никого не назначено) — не сирота.
+    """
     if not calc.is_seller(user):
         return []
     deals = (

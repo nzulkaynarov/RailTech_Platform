@@ -230,8 +230,8 @@
       }
     },
     "unowned": {
-      "subtitle": "Obyektlarni hamkasbga topshiring: bir kishi, bir amal",
-      "partial": "Maʼlumotning bir qismi yuklanmadi: roʻyxat toʻliq emas",
+      "subtitle": "Obyektlarni hamkasbga topşiring: bir kişi, bir amal",
+      "partial": "Maʼlumotning bir qismi yuklanmadi: röyxat töliq emas",
       "filter": "Turi",
       "allKinds": "Hammasi",
       "nobody": "Masʼul nomaʼlum",
@@ -239,22 +239,22 @@
       "count_few": "{{count}} obyekt",
       "count_many": "{{count}} obyekt",
       "count_other": "{{count}} obyekt",
-      "to": "Kimga topshirish",
-      "rowTo": "Kimga topshirish: {{name}}",
-      "other": "Boshqasiga",
-      "all": "Hammasini topshirish",
-      "one": "Topshirish",
+      "to": "Kimga topşiriş",
+      "rowTo": "Kimga topşiriş: {{name}}",
+      "other": "Boşqasiga",
+      "all": "Hammasini topşiriş",
+      "one": "Topşiriş",
       "empty": {
-        "title": "Masʼulsiz hech narsa yoʻq",
-        "text": "Xodim oʻchirilib, obyektni oluvchi boʻlmasa, ular shu yerda chiqadi."
+        "title": "Masʼulsiz heç narsa yöq",
+        "text": "Xodim öçirilib, obyektni oluvçi bölmasa, ular şu yerda çiqadi."
       },
       "kind": {
         "lead": "Lid",
         "client": "Mijoz",
         "deal": "Bitim",
-        "request": "Soʻrov",
+        "request": "Sörov",
         "mail": "Xat",
-        "instruction": "Topshiriq"
+        "instruction": "Topşiriq"
       }
     }
   },
@@ -825,11 +825,11 @@
         "line": "{{name}}: {{from}} dan {{to}} gaça"
       },
       "transfer": {
-        "label": "Ishlarni kimga topshirish",
+        "label": "Işlarni kimga topşiriş",
         "placeholder": "Hamkasbni tanlang",
         "save": "Lidlarni topşirib saqlaş",
-        "noteTo": "Xodimning barcha ishlari — soʻrovlar, xatlar, topshiriqlar, vizalar, lidlar — tanlangan hamkasbga oʻtadi.",
-        "noteNone": "Hamkasb tanlanmadi: obyektlar oʻrinbosarga, u boʻlmasa «Masʼulsiz» boʻlimiga oʻtadi."
+        "noteTo": "Xodimning barça işlari — sörovlar, xatlar, topşiriqlar, vizalar, lidlar — tanlangan hamkasbga ötadi.",
+        "noteNone": "Hamkasb tanlanmadi: obyektlar örinbosarga, u bölmasa Masʼulsizlar bölimiga ötadi."
       },
       "resetFactor": {
         "button": "Ikkinci omilni tiklaş",
