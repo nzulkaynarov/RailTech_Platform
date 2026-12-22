@@ -1030,3 +1030,9 @@ tr > td.pf-col-num {
   color: var(--rt-color-text-secondary);
   text-decoration: line-through;
 }
+
+.pf-outbox-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

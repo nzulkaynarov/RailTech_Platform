@@ -1,0 +1,144 @@
+"""Окно «Отправка» на стороне ERP: счёт и договор уходят контрагенту только после подтверждения человеком (OUTBOX,
+DECISIONS 2026-12-15 п. 3).
+
+Что здесь:
+
+* `window(kind, doc)` — то, что окно показывает до нажатия: кому (люди контрагента с адресом и каналами), как, от кого
+  (исполнитель сделки), адрес для ответа, язык, файл. Получателей и каналы выбирает тот же код, которым документ уходит
+  на самом деле (`auto_messages.describe_*`), правила у экрана нет. Вместе с описанием окно выдаёт `token` — подпись
+  показанного (версия документа, получатели, каналы, язык, исполнитель и адрес для ответа).
+* `confirmed(kind, doc, token)` — «нажато в окне»: запрос отправки без токена или с токеном, не совпавшим с тем, что
+  сейчас ушло бы (получатели или каналы изменились после того, как окно открыли), отклоняется
+  (`SEND_CONFIRMATION_REQUIRED`, `SEND_WINDOW_STALE`).
+* `permit(kind, doc_id)` — единственное разрешение на письмо с документом: `document_letters.email_document` для счёта и
+  договора без него ничего не отправляет. Выдаёт разрешение только код, прошедший `confirmed`.
+
+Письма-напоминания по таймеру (`reminder=True`) — отдельное сообщение реестра автосообщений, выключено настройкой.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Iterator, Optional
+
+from django.utils.crypto import constant_time_compare, salted_hmac
+
+logger = logging.getLogger(__name__)
+
+#: Виды документов, чья отправка контрагенту идёт только через окно (акт — отдельным срезом программы).
+WINDOW_KINDS = ("invoice", "contract")
+
+CONFIRMATION_REQUIRED = "SEND_CONFIRMATION_REQUIRED"
+WINDOW_STALE = "SEND_WINDOW_STALE"
+NOT_SENDABLE = "SEND_NOT_AVAILABLE"
+
+_permits: ContextVar[frozenset] = ContextVar("outbox_permits", default=frozenset())
+
+
+@contextmanager
+def permit(kind: str, doc_id: int) -> Iterator[None]:
+    """Разрешение письма с документом на время блока: выдаётся только после подтверждения окна."""
+    token = _permits.set(_permits.get() | {(kind, int(doc_id))})
+    try:
+        yield
+    finally:
+        _permits.reset(token)
+
+
+def permitted(kind: str, doc_id: int) -> bool:
+    return (kind, int(doc_id)) in _permits.get()
+
+
+def _description(kind: str, doc) -> dict:
+    from portal.services import auto_messages
+
+    return auto_messages.describe_issue_invoice(doc) if kind == "invoice" else auto_messages.describe_send_contract(doc)
+
+
+def _language(kind: str, doc, recipients: list[dict]) -> str:
+    from portal.services import doc_links
+
+    deal = doc.deal
+    for person in recipients:
+        contact = doc_links.deal_recipient_contact(deal, person["address"], "") if person["address"] else None
+        if contact is not None and contact.language:
+            return contact.language
+    return "ru"
+
+
+def sender_of(deal) -> dict:
+    from crm.services import calculation as calc
+    from crm.services.request_executor import executor_of, reply_to_for
+
+    person = executor_of(deal)
+    active = person is not None and person.is_active
+    return {
+        "from_name": calc.person_name(person) if active else "",
+        "reply_to": reply_to_for(deal),
+    }
+
+
+def _signature(kind: str, doc, recipients: list[dict], description: dict) -> str:
+    """Что подтверждает человек в окне: документ в его нынешней версии, кому, как, от кого, на каком языке."""
+    sender = sender_of(doc.deal)
+    updated = getattr(doc, "updated_at", None)
+    payload = {
+        "kind": kind,
+        "version": updated.isoformat() if updated else "",
+        "recipients": sorted((p["address"], tuple(sorted(p["channels"]))) for p in recipients),
+        "title": description.get("title", ""),
+        "language": _language(kind, doc, recipients),
+        "from_name": sender["from_name"],
+        "reply_to": sorted(sender["reply_to"] or []),
+    }
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+
+
+def _token(doc, recipients: list[dict], description: dict, kind: str) -> str:
+    return salted_hmac("outbox.send-window", f"{doc.pk}:{_signature(kind, doc, recipients, description)}").hexdigest()
+
+
+def token_for(kind: str, doc) -> str:
+    description = _description(kind, doc)
+    return _token(doc, description["recipients"], description, kind)
+
+
+def window(kind: str, doc) -> dict[str, Any]:
+    """Описание окна «Отправка» для счёта или договора (то, что покажет экран)."""
+    description = _description(kind, doc)
+    recipients = description["recipients"]
+    channels: list[str] = []
+    for person in recipients:
+        for channel in person["channels"]:
+            if channel not in channels:
+                channels.append(channel)
+    from portal.services.doc_link_kinds import spec_of
+
+    sender = sender_of(doc.deal)
+    return {
+        "kind": kind,
+        "number": spec_of(kind).number(doc) or "",
+        "title": description["title"],
+        "recipients": recipients,
+        "channels": channels,
+        "reaches_nobody": description["reaches_nobody"],
+        "from_name": sender["from_name"],
+        "reply_to": sender["reply_to"],
+        # Входящий ящик компании добавляет почтовый сервис CRM к каждому письму документа (`merge_reply_to`).
+        "reply_to_company_mailbox": True,
+        "language": _language(kind, doc, recipients),
+        "attachment_pdf": bool(description["attachment_pdf"]),
+        "token": _token(doc, recipients, description, kind),
+    }
+
+
+def confirmed(kind: str, doc, token: Optional[str]) -> Optional[str]:
+    """`None` — окно подтверждено и показанное совпадает с тем, что уйдёт; иначе код отказа."""
+    if not token:
+        return CONFIRMATION_REQUIRED
+    if not constant_time_compare(token, token_for(kind, doc)):
+        return WINDOW_STALE
+    return None

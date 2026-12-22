@@ -3,6 +3,7 @@
 `eds.payments` полный (каталог: ERP `finance.invoice`), права ERP проверяет сам ERP.
 """
 
+import json
 import re
 from typing import Any
 
@@ -16,6 +17,22 @@ from tests.eds_payments_support import PaymentsFake
 
 BASE = "/api/v1/eds"
 ISSUE = re.compile(rf"^{re.escape(ERP_URL)}/api/v1/crm/invoices/(\d+)/issue/$")
+WINDOW = re.compile(rf"^{re.escape(ERP_URL)}/api/v1/crm/invoices/(\d+)/send-window/$")
+SEND = re.compile(rf"^{re.escape(ERP_URL)}/api/v1/crm/invoices/(\d+)/send/$")
+ERP_WINDOW: dict[str, Any] = {
+    "kind": "invoice",
+    "number": "СЧ-2026/143",
+    "title": "Счёт № СЧ-2026/143 на оплату",
+    "recipients": [{"name": "Азамат Тестов", "address": "a@client.example", "channels": ["email"]}],
+    "channels": ["email"],
+    "reaches_nobody": False,
+    "from_name": "Менеджер",
+    "reply_to": ["manager@own.example"],
+    "reply_to_company_mailbox": True,
+    "language": "ru",
+    "attachment_pdf": True,
+    "token": "window-token-test",
+}
 
 
 class IssueFake(PaymentsFake):
@@ -25,13 +42,25 @@ class IssueFake(PaymentsFake):
         super().__init__(be)
         self.issue_reply: tuple[int, dict[str, Any]] | None = None
         self.issue_calls: list[int] = []
+        self.issue_bodies: list[dict[str, Any]] = []
+        self.send_bodies: list[dict[str, Any]] = []
+        self.send_reply: tuple[int, dict[str, Any]] | None = None
         be.router.post(url__regex=ISSUE).mock(side_effect=self._issue)
+        be.router.get(url__regex=WINDOW).mock(return_value=httpx.Response(200, json=ERP_WINDOW))
+        be.router.post(url__regex=SEND).mock(side_effect=self._send)
+
+    def _send(self, request: httpx.Request) -> httpx.Response:
+        self.send_bodies.append(json.loads(request.content))
+        if self.send_reply is not None:
+            return httpx.Response(self.send_reply[0], json=self.send_reply[1])
+        return httpx.Response(200, json={"id": 143, "status": "ISSUED"})
 
     def _issue(self, request: httpx.Request) -> httpx.Response:
         match = ISSUE.match(str(request.url))
         assert match is not None
         invoice_id = int(match[1])
         self.issue_calls.append(invoice_id)
+        self.issue_bodies.append(json.loads(request.content or b"{}"))
         if self.issue_reply is not None:
             status, body = self.issue_reply
             return httpx.Response(status, json=body)
@@ -169,3 +198,73 @@ async def test_missing_requisites_are_passed_to_the_client(web: Web, fake: Issue
 
     assert response.status_code == 409
     assert response.json()["details"]["missing"] == ["legal_address", "bank_account"]
+
+
+async def test_issue_without_the_window_token_sends_nothing(web: Web, fake: IssueFake) -> None:
+    """OUTBOX: выставление — состояние документа; без подписи окна клиенту ничего не уходит."""
+    await web.login(["ACCOUNTANT"])
+    response = await web.send("POST", f"{BASE}/payments/143/issue")
+    assert response.status_code == 200
+    assert fake.issue_bodies == [{}]
+    assert fake.send_bodies == []
+
+
+async def test_issue_with_the_window_token_hands_it_to_erp(web: Web, fake: IssueFake) -> None:
+    await web.login(["ACCOUNTANT"])
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/issue", json={"send_token": "window-token-test"}
+    )
+    assert response.status_code == 200, response.json()
+    assert fake.issue_bodies == [{"send_token": "window-token-test"}]
+
+
+async def test_send_window_is_what_erp_decides(
+    web: Web, fake: IssueFake, check: ContractChecker
+) -> None:
+    await web.login(["ACCOUNTANT"])
+    response = await web.client.get(f"{BASE}/payments/143/send-window")
+    assert response.status_code == 200, response.json()
+    check(response, "/eds/payments/{id}/send-window", "get")
+    assert response.json()["token"] == "window-token-test"
+    assert response.json()["recipients"][0]["address"] == "a@client.example"
+
+
+async def test_send_hands_the_token_to_erp_and_needs_the_full_section(
+    web: Web, fake: IssueFake, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    denied = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
+    assert denied.status_code == 403
+    assert fake.send_bodies == []
+    await web.login(["ACCOUNTANT"])
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
+    assert response.status_code == 200, response.json()
+    check(response, "/eds/payments/{id}/send", "post")
+    assert fake.send_bodies == [{"send_token": "window-token-test"}]
+
+
+async def test_send_without_a_token_is_refused_before_erp(web: Web, fake: IssueFake) -> None:
+    await web.login(["ACCOUNTANT"])
+    response = await web.send("POST", f"{BASE}/payments/143/send", json={})
+    assert response.status_code == 422
+    assert fake.send_bodies == []
+
+
+@pytest.mark.parametrize(
+    ("code", "reason"),
+    [("SEND_WINDOW_STALE", "send_window_stale"), ("SEND_NOT_AVAILABLE", "send_not_available")],
+)
+async def test_erp_send_refusal_is_a_conflict_with_a_reason(
+    web: Web, fake: IssueFake, code: str, reason: str
+) -> None:
+    fake.send_reply = (409, {"detail": code})
+    await web.login(["ACCOUNTANT"])
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == reason

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
+import { loginAndWait, spaGoto, waitForMotionEnd, confirmSend } from "./support/app";
 import { chooseOption, pickFiles } from "./support/fields";
 
 // A1 и A2 волны 18a «Отметить за контрагента» на MSW, 1440 и 390 px, axe WCAG 2.1 AA:
@@ -104,6 +104,7 @@ test.describe("A2: «Согласован клиентом» с каналом �
       await spaGoto(page, project);
       const panel = page.getByRole("region", { name: "Документы проекта" });
       await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+      await confirmSend(page);
       await expect(panel.getByLabel("Как клиент сообщил")).toBeVisible();
 
       await chooseOption(panel.getByLabel("Как клиент сообщил"), "бумага");

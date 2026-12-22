@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot as shot,
+  spaGoto,
+  waitForMotionEnd,
+  confirmSend,
+} from "./support/app";
 import { enterClientScan } from "./support/clientScan";
 import { chooseOption } from "./support/fields";
 
@@ -94,6 +100,7 @@ test.describe("Договор: любой порядок подписи и со�
     await openProject(page, 111); // визы собраны, не отправлен
     const panel = page.getByRole(DOCS.role, { name: DOCS.name });
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+    await confirmSend(page);
     await expect(panel.getByText(/Договор у контрагента\./)).toBeVisible();
     await agree(page, 111);
 
@@ -131,6 +138,7 @@ test.describe("Договор: любой порядок подписи и со�
 
     // отправили клиенту: не хватает его согласования
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+    await confirmSend(page);
     await expect(panel.getByText(/Подписан нами\. Ждёт согласования клиента\./)).toBeVisible();
     await expect(panel.locator("dd", { hasText: "Рахимов А., директор" })).toContainText(
       "21.11.2026",

@@ -352,5 +352,43 @@
     "cabinet": "Account",
     "nobody": "Nothing will reach the client: no recipient.",
     "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}."
+  },
+  "outbox": {
+    "to": "To",
+    "how": "How",
+    "from": "From",
+    "language": "Language",
+    "what": "What is sent",
+    "file": "File",
+    "replyTo": "Replies go to",
+    "send": "Send",
+    "fromCompany": "the company",
+    "replyMailbox": "the company inbox",
+    "noRecipients": "No recipients: there is nobody to send to.",
+    "issueOnly": "Issue only",
+    "loading": "Preparing the send window…",
+    "loadFailed": "Could not open the send window. Try again.",
+    "pdfOnIssue": "The PDF is made on issue and attached to the letter.",
+    "pdfAttached": "The PDF is attached to the letter.",
+    "title": {
+      "invoice": "Send invoice {{number}} to the client?",
+      "invoiceDraft": "Issue the invoice and send it to the client?",
+      "contract": "Send contract {{number}} to the client?"
+    },
+    "channels": {
+      "email": "Email",
+      "telegram": "Telegram bot",
+      "cabinet": "Account"
+    },
+    "languages": {
+      "ru": "Russian",
+      "uz": "Uzbek",
+      "en": "English"
+    },
+    "reasons": {
+      "send_confirmation_required": "Sending is confirmed in the window.",
+      "send_window_stale": "Recipients or channels changed: open the window again.",
+      "send_not_available": "Only an issued invoice can be sent."
+    }
   }
 }

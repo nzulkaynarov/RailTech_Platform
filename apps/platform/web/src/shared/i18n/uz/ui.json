@@ -352,5 +352,43 @@
     "cabinet": "Kabinet",
     "nobody": "Mijozga heç narsa yuborilmaydi: qabul qiluvçi yöq.",
     "leadIfChanged": "Yetkazib beriş muddati özgarsa, mijoz oladi: «{{title}}» — {{who}}."
+  },
+  "outbox": {
+    "to": "Kimga",
+    "how": "Qanday",
+    "from": "Kimdan",
+    "language": "Til",
+    "what": "Nima yuboriladi",
+    "file": "Fayl",
+    "replyTo": "Javob keladi",
+    "send": "Yuboriş",
+    "fromCompany": "kompaniya",
+    "replyMailbox": "kompaniyaning kiruvçi qutisi",
+    "noRecipients": "Qabul qiluvçi yöq: yuboradigan kimsa yöq.",
+    "issueOnly": "Faqat çiqariş",
+    "loading": "Yuboriş oynasi tayyorlanmoqda…",
+    "loadFailed": "Yuboriş oynasini oçib bölmadi. Qayta urining.",
+    "pdfOnIssue": "PDF rasmiylaştirilganda tayyorlanadi va xatga ilova qilinadi.",
+    "pdfAttached": "PDF xatga ilova qilinadi.",
+    "title": {
+      "invoice": "{{number}} hisobi mijozga yuborilsinmi?",
+      "invoiceDraft": "Hisob rasmiylaştirilib mijozga yuborilsinmi?",
+      "contract": "{{number}} şartnomasi mijozga yuborilsinmi?"
+    },
+    "channels": {
+      "email": "Poçta",
+      "telegram": "Telegram-bot",
+      "cabinet": "Kabinet"
+    },
+    "languages": {
+      "ru": "Rusça",
+      "uz": "Özbekça",
+      "en": "Inglizça"
+    },
+    "reasons": {
+      "send_confirmation_required": "Yuboriş oynada tasdiqlanadi.",
+      "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: oynani qaytadan oçing.",
+      "send_not_available": "Faqat rasmiylaştirilgan hisobni yuborib bölady."
+    }
   }
 }

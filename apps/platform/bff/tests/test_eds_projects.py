@@ -374,7 +374,7 @@ async def test_read_access_follows_the_catalog(web: Web, erp: ProjectsFake, role
 
 ACTIONS: list[tuple[str, dict[str, Any]]] = [
     (f"{BASE}/{NUMBER}/contract/draft", {}),
-    (f"{BASE}/{NUMBER}/contract", {"action": "send_to_client"}),
+    (f"{BASE}/{NUMBER}/contract", {"action": "send_to_client", "send_token": "window-token-1"}),
     (f"{BASE}/{NUMBER}/contract", {"action": "mark_issued"}),
     (f"{BASE}/{NUMBER}/act", {"action": "issue"}),
     (f"{BASE}/{NUMBER}/act", {"action": "return", "reason": "Опечатка"}),
@@ -415,7 +415,7 @@ async def test_actions_need_the_csrf_token(web: Web, erp: ProjectsFake) -> None:
     await _as(web, "ACCOUNTANT")
     response = await web.client.post(
         f"{BASE}/{NUMBER}/contract",
-        json={"action": "send_to_client"},
+        json={"action": "send_to_client", "send_token": "window-token-1"},
         headers={"X-CSRF-Token": "wrong"},
     )
     assert response.status_code == 403
@@ -449,6 +449,8 @@ async def test_contract_action_calls_the_erp_operation_of_the_contract_from_the_
     # A2: согласие клиента — с каналом и лицом со стороны клиента.
     agreed = {"channel": "phone", "counterparty_person": " Каримов А. "}
     extra = agreed if action == "client_agreed" else {}
+    if action == "send_to_client":  # OUTBOX: клиенту — только с подписью окна «Отправка»
+        extra = {"send_token": "window-token-1"}
     response = await web.send(
         "POST",
         f"{BASE}/{NUMBER}/contract",
@@ -459,8 +461,62 @@ async def test_contract_action_calls_the_erp_operation_of_the_contract_from_the_
     expected = {"note": "Didox, № 77"}
     if action == "client_agreed":
         expected |= {"channel": "phone", "counterparty_person": "Каримов А."}
+    if action == "send_to_client":
+        expected |= {"send_token": "window-token-1"}
     assert erp.body("POST", rf"contracts/{CONTRACT_ID}/{slug}/") == expected
     assert len(erp.posts()) == 1
+
+
+async def test_contract_without_the_window_token_is_refused_by_erp_after_the_rights(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """OUTBOX: без подписи окна BFF не отсекает сам, решает ERP: права раньше токена, затем 409."""
+    await _as(web, "ACCOUNTANT")
+    erp.answer(
+        "POST",
+        r"contracts/\d+/send-to-client/",
+        httpx.Response(409, json={"detail": "SEND_CONFIRMATION_REQUIRED"}),
+    )
+    response = await web.send(
+        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"}
+    )
+    assert response.status_code == 409
+    assert erp.posts()
+
+
+async def test_contract_send_window_is_what_erp_decides(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    erp.answer(
+        "GET",
+        rf"contracts/{CONTRACT_ID}/send-window/",
+        httpx.Response(
+            200,
+            json={
+                "kind": "contract",
+                "number": "ДГ-1",
+                "title": "Договор № ДГ-1 на подпись",
+                "recipients": [
+                    {"name": "Азамат", "address": "a@client.example", "channels": ["email"]}
+                ],
+                "channels": ["email"],
+                "reaches_nobody": False,
+                "from_name": "Менеджер",
+                "reply_to": [],
+                "reply_to_company_mailbox": True,
+                "language": "uz",
+                "attachment_pdf": True,
+                "token": "window-token-1",
+            },
+        ),
+    )
+    await _as(web, "ACCOUNTANT")
+    response = await web.client.get(f"{BASE}/{NUMBER}/contract/send-window")
+    assert response.status_code == 200, response.json()
+    check(response, "/eds/projects/{ref}/contract/send-window", "get")
+    assert response.json()["token"] == "window-token-1"
+    assert response.json()["language"] == "uz"
+    assert not erp.posts()
 
 
 # ДП-1: «Подписан» заметкой и замечания контрагента — BFF лишь переводит тело в вызов ERP
@@ -569,7 +625,9 @@ async def test_action_on_a_project_without_a_contract_is_not_found(
     await _as(web, "ACCOUNTANT")
     erp.cards[DEAL] = card(contract=None)
     response = await web.send(
-        "POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"}
+        "POST",
+        f"{BASE}/{NUMBER}/contract",
+        json={"action": "send_to_client", "send_token": "window-token-1"},
     )
     assert response.status_code == 404
     assert erp.posts() == []
@@ -630,7 +688,11 @@ async def test_send_before_visas_is_refused_with_the_missing_visas_in_words(
             },
         ),
     )
-    refused = await web.send("POST", f"{BASE}/{NUMBER}/contract", json={"action": "send_to_client"})
+    refused = await web.send(
+        "POST",
+        f"{BASE}/{NUMBER}/contract",
+        json={"action": "send_to_client", "send_token": "window-token-1"},
+    )
     assert refused.status_code == 409
     assert refused.json()["code"] == "CONFLICT"
     assert refused.json()["message"] == "Нужны визы: бухгалтер, юрист"

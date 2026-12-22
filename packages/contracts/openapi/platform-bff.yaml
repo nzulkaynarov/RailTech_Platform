@@ -3579,6 +3579,35 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/projects/{ref}/contract/send-window:
+    get:
+      tags: [eds-projects]
+      operationId: getEdsProjectContractSendWindow
+      summary: 'EDS · Проект: окно «Отправка» договора'
+      description: >-
+        ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки),
+        адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409
+        `send_window_stale`. Раздел `eds.projects` — полный.
+      parameters:
+        - $ref: '#/components/parameters/ProjectRefPath'
+      responses:
+        '200':
+          description: Окно отправки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxWindow'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/projects/{ref}/contract/scan:
     post:
       tags: [eds-projects]
@@ -5860,13 +5889,20 @@ paths:
       summary: 'EDS · Выставить счёт (черновик → «Выставлен»)'
       description: >-
         ERP `POST /crm/invoices/{id}/issue/` (право ERP `finance.invoice`): дата выставления — сегодня, срок оплаты отсчитывается
-        от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF, клиент видит счёт в кабинете,
-        получает сообщение бота и письмо (события `invoice.issued`). Ответ — карточка счёта после выставления. Счёт уже
-        выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`.
+        от неё (если не задан вручную), реквизиты продавца фиксируются в счёте, ERP формирует PDF. Выставление — состояние
+        документа: клиенту ничего не уходит (OUTBOX). С `send_token` окна «Отправка» (`GET /eds/payments/{id}/send-window`) счёт
+        сразу и отправляется; токен проверяется до выставления: без совпадения — 409 `send_window_stale`. Ответ — карточка счёта.
+        Счёт уже выставлен — 409 `already_issued`; у компании не заполнены расчётный счёт и МФО — 409 `bank_details_required`.
         Раздел `eds.payments` — полный.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/PaymentInvoiceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboxSendIn'
       responses:
         '200':
           description: Счёт выставлен
@@ -5882,6 +5918,75 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/PaymentConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/payments/{id}/send-window:
+    get:
+      tags: [eds-payments]
+      operationId: getPaymentSendWindow
+      summary: 'EDS · Окно «Отправка» счёта: что уходит, кому, как, от кого, на каком языке'
+      description: >-
+        ERP `GET /crm/invoices/{id}/send-window/`. Получателей и каналы выбирает тот же код ERP, которым счёт уходит на самом деле;
+        `token` — подпись показанного, возвращается в запросе отправки. Работает и для черновика (окно перед «Выставить и отправить»).
+        Раздел `eds.payments` — полный.
+      parameters:
+        - $ref: '#/components/parameters/PaymentInvoiceId'
+      responses:
+        '200':
+          description: Окно отправки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxWindow'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/payments/{id}/send:
+    post:
+      tags: [eds-payments]
+      operationId: sendPayment
+      summary: 'EDS · Отправить выставленный счёт клиенту (только из подтверждённого окна «Отправка»)'
+      description: >-
+        ERP `POST /crm/invoices/{id}/send/`: письмо со счётом (PDF) и личной ссылкой, ссылка в мессенджер, уведомление Кабинета.
+        Без `send_token` — 409 `send_confirmation_required`, с устаревшим (получатели или каналы изменились) — 409
+        `send_window_stale`, черновик — 409 `send_not_available`. Раздел `eds.payments` — полный. Ответ — карточка счёта.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/PaymentInvoiceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboxSendIn'
+      responses:
+        '200':
+          description: Счёт отправлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentCard'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PaymentConflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -26957,6 +27062,11 @@ components:
           minimum: 1
           maximum: 2147483647
           description: 'Только `sign_ours`: подписант без учётной записи (ключ человека PTY-16) из того же списка'
+        send_token:
+          type: [string, 'null']
+          minLength: 8
+          maxLength: 200
+          description: 'Только `send_to_client`, обязательно: `token` окна «Отправка» (`GET /eds/projects/{ref}/contract/send-window`); договор клиенту уходит только после подтверждения окна (OUTBOX)'
       required: [action]
     OnBehalfNote:
       type: object
@@ -27648,12 +27758,21 @@ components:
       required: [contact_name, telegram, cabinet, email, reasons]
       description: >-
         Доступность каналов отправки по фактическим контактам клиента — ERP `channel_availability` (те же проверки, что у
-        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; адреса почты и телефоны наружу не отдаются
+        автоотправки ERP-11, D17G-2) и CRM «почта настроена»; телефоны наружу не отдаются, адрес получателя — только строкой
+        «Кому» окна «Отправка» (как у счёта и договора)
       properties:
         contact_name: {type: [string, 'null'], description: Кому уйдёт КП — контакт заявки или основной контакт клиента}
         company_id: {type: [integer, 'null'], description: 'КОНТ-1. Компания клиента — адрес карточки, где добавить e-mail контакту'}
         contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
         contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
+        from_name: {type: [string, 'null'], description: 'OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания'}
+        language: {type: [string, 'null'], description: 'OUTBOX. Язык письма получателю: ru, uz, en'}
+        contact_email: {type: [string, 'null'], description: 'OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора'}
+        reply_to:
+          type: array
+          items: {type: string}
+          description: 'OUTBOX. «Ответ придёт»: почта исполнителя заявки; пусто — только входящий ящик компании'
+        reply_to_company_mailbox: {type: boolean, description: 'OUTBOX. К адресу для ответа добавляется входящий ящик компании'}
         telegram: {type: boolean, description: Контакт подключён к боту и клиент известен CRM}
         cabinet: {type: boolean, description: Клиент уже входил в кабинет или ему доставлено приглашение — письмо ушло и не стоит в очереди}
         email: {type: boolean, description: У контакта есть e-mail и почта настроена}
@@ -28216,6 +28335,37 @@ components:
         channels:
           type: array
           items: {$ref: '#/components/schemas/ClientChannel'}
+    OutboxWindow:
+      type: object
+      additionalProperties: false
+      description: 'Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит'
+      required: [kind, title, recipients, channels, reaches_nobody, from_name, reply_to, reply_to_company_mailbox, language, attachment_pdf, token]
+      properties:
+        kind: {type: string, enum: [invoice, contract]}
+        number: {type: string}
+        title: {type: string, description: 'Тема письма — ровно та, что увидит получатель'}
+        recipients:
+          type: array
+          items: {$ref: '#/components/schemas/ClientReceivesPerson'}
+        channels:
+          type: array
+          items: {type: string}
+        reaches_nobody: {type: boolean, description: 'Получателей нет: отправлять некому'}
+        from_name: {type: string, description: 'Исполнитель сделки; пусто — подпишет компания'}
+        reply_to:
+          type: array
+          items: {type: string}
+          description: 'Почта исполнителя сделки; нет — только ящик компании'
+        reply_to_company_mailbox: {type: boolean, description: 'Ответы получает ещё и входящий ящик компании'}
+        language: {type: string, description: 'Язык письма: ru, uz, en'}
+        attachment_pdf: {type: boolean}
+        token: {type: string, description: 'Подпись показанного; возвращается в запросе отправки'}
+    OutboxSendIn:
+      type: object
+      additionalProperties: false
+      required: [send_token]
+      properties:
+        send_token: {type: string, minLength: 8, maxLength: 200, description: '`token` окна «Отправка»'}
     ClientReceives:
       type: object
       additionalProperties: false

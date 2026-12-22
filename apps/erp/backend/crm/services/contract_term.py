@@ -865,7 +865,7 @@ def send_new_edition(contract_id: int, actor) -> Tuple[Optional[Contract], Optio
     _journal(
         old,
         "contract.new_edition_sent",
-        "Новая редакция шаблона отправлена на подпись",
+        "Новая редакция шаблона подготовлена: клиенту её отправляют через окно «Отправка»",
         actor=actor,
         new_number=new.number,
         edition=newer.edition,

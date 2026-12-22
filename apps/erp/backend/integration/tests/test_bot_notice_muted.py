@@ -65,5 +65,12 @@ def test_event_passes_the_schema_and_carries_the_list(company):
 
 def test_event_is_unchanged_when_nobody_opted_out(company):
     contact(company, 1002)
+    publish_invoice_event("invoice.paid", _invoice(company))
+    assert "telegram_muted_user_ids" not in bus_support.only("invoice.paid")["data"]
+
+
+def test_the_bot_stays_silent_on_issue_because_the_client_gets_it_from_the_send_window(company):
+    """OUTBOX: клиенту счёт уходит из окна «Отправка», бот при выставлении молчит для всех контактов с Telegram."""
+    contact(company, 1002)
     publish_invoice_event("invoice.issued", _invoice(company))
-    assert "telegram_muted_user_ids" not in bus_support.only("invoice.issued")["data"]
+    assert bus_support.only("invoice.issued")["data"]["telegram_muted_user_ids"] == [1002]
