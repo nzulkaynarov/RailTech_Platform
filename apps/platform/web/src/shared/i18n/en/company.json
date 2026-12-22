@@ -909,5 +909,68 @@
   "sample": {
     "language": "Document language",
     "failed": "The sample was not built"
+  },
+  "signature": {
+    "tab": "Signature",
+    "title": "Letter signature",
+    "hint": "Pick the lines with checkboxes; no text is typed by hand. The company phone and site are in Details.",
+    "readOnly": "Only holders of the Settings right can change the signature.",
+    "saved": "Signature saved",
+    "unsaved": "Unsaved changes",
+    "allSaved": "No changes",
+    "discard": "Discard changes",
+    "count": "{{n}} of {{total}}",
+    "staffPhoneNote": "empty means the company phone",
+    "personalRefused": "A personal phone and e-mail belong only to Direct contact",
+    "sets": {
+      "company": "Company face",
+      "direct": "Direct contact"
+    },
+    "rows": {
+      "name": "Name",
+      "position": "Position",
+      "company": "Company",
+      "company_phone": "Company phone",
+      "staff_phone": "Staff phone",
+      "company_email": "Company mailbox",
+      "staff_email": "Staff e-mail",
+      "site": "Site",
+      "country": "Country",
+      "cabinet": "Client portal"
+    },
+    "source": {
+      "staff": "staff",
+      "details": "details",
+      "mail": "mail",
+      "site": "site and portal"
+    },
+    "cases": {
+      "lead_plain": "Lead without a request or deal",
+      "lead_active": "Client with a request or deal",
+      "document": "Letter with a document",
+      "inbound_known": "Reply to a letter from a known counterparty",
+      "other": "All other letters"
+    },
+    "rules": {
+      "title": "Who gets which set",
+      "who": "Recipient or letter",
+      "set": "Set",
+      "pick": "Choose",
+      "remove": "Remove row",
+      "add": "row",
+      "fixed": "this row cannot be removed",
+      "notices": "Notifications and invitations are signed by the company, without a staff name"
+    },
+    "preview": {
+      "title": "What the recipient sees",
+      "language": "Language",
+      "note": "Shown: {{name}}"
+    },
+    "sample": {
+      "name": "Alexey Sample",
+      "position": "Employee",
+      "company": "Demo Trade",
+      "country": "Uzbekistan"
+    }
   }
 }

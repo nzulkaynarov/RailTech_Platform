@@ -262,6 +262,12 @@ function settingPaths(key: string, body: Record<string, unknown>): string[] {
       if (typeof value === "number" && value < 1) paths.push(field);
     }
   }
+  if (key === "mail_signature") {
+    // CRM: в «Лице компании» нет личного телефона и почты сотрудника
+    const rows = body["company_rows"];
+    if (Array.isArray(rows) && rows.some((r) => r === "staff_phone" || r === "staff_email"))
+      paths.push("company_rows");
+  }
   if (key === "kb") {
     const score = body["min_score"];
     if (typeof score === "number" && (score < 0 || score > 1)) paths.push("min_score");
