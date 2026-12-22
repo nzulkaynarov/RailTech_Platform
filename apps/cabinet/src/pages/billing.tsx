@@ -34,7 +34,7 @@ import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/
 import { dealContext } from '@/lib/messages';
 import { contractAwaitsClient } from '@/lib/status';
 import { editionProblem, scanProblem, type UploadProblem } from '@/lib/upload';
-import { CanAct } from '@/session/CanAct';
+import { CanAct, GatedAction } from '@/session/CanAct';
 
 /**
  * Договоры, счета и акты (B2B `ContractsPage`, `InvoicesPage`, `ActsPage`, `RejectActDialog`) — проекция
@@ -149,19 +149,19 @@ export function ContractsPage() {
               cell: (row) => (
                 <>
                   {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
-                    <CanAct>
+                    <GatedAction>
                       <Button size="sm" variant="outline" onClick={() => setRemarking(row)} aria-label={t('pages.contracts.remarks.openNamed', { number: row.number })}>
                         {t('pages.contracts.remarks.open')}
                       </Button>
-                    </CanAct>
+                    </GatedAction>
                   ) : null}
                   {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
-                    <CanAct>
+                    <GatedAction>
                       <Button size="sm" onClick={() => setTarget(row)} aria-label={t('pages.contracts.signNamed', { number: row.number })}>
                         <PenLine aria-hidden="true" />
                         {t('pages.contracts.sign')}
                       </Button>
-                    </CanAct>
+                    </GatedAction>
                   ) : null}
                   {row.term?.can_decline ? (
                     <CanAct>
@@ -439,12 +439,12 @@ export function InvoicesPage() {
               cell: (row) => (
                 <>
                   {invoiceOpen(row) ? (
-                    <CanAct>
+                    <GatedAction>
                       <Button size="sm" variant="outline" onClick={() => setPaying(row)} aria-label={t('pages.invoices.payNamed', { number: row.number })}>
                         <Upload aria-hidden="true" />
                         {t('pages.invoices.payButton')}
                       </Button>
-                    </CanAct>
+                    </GatedAction>
                   ) : null}
                   <RowMenu name={row.number}>
                     <RowDocumentItem documentId={row.document_id} number={row.number} />
@@ -708,12 +708,12 @@ export function ActsPage() {
               cell: (row) => (
                 <>
                   {row.status === 'issued' ? (
-                    <CanAct>
+                    <GatedAction>
                       <Button size="sm" onClick={() => setTarget({ act: row, action: 'accept' })} aria-label={t('pages.acts.acceptNamed', { number: row.number })}>
                         <CheckCircle2 aria-hidden="true" />
                         {t('pages.acts.accept')}
                       </Button>
-                    </CanAct>
+                    </GatedAction>
                   ) : null}
                   <RowMenu name={row.number}>
                     <RowDocumentItem documentId={row.document_id} number={row.number} />

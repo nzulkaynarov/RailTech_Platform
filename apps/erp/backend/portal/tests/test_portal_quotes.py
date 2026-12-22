@@ -15,7 +15,7 @@ from django.core import mail
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from portal.services import acceptance
-from portal.tests.conftest import LOCMEM_BACKEND
+from portal.tests.conftest import LOCMEM_BACKEND, forbidden_json
 from portal.tests.contract_support import check_response, component, response_schema
 from portal.tests.contract_world import make_quote
 from rest_framework.throttling import SimpleRateThrottle
@@ -243,7 +243,7 @@ def test_request_code_other_company_is_404(contract_world, portal_client, other_
 
 def test_request_code_without_can_act_is_403(contract_world, readonly_portal_client):
     response = post(readonly_portal_client, f"/quotes/{contract_world['quotes']['sent'].pk}/request-code")
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
     assert not QuoteAcceptanceCode.objects.exists() and not mail.outbox
 
 
@@ -337,7 +337,7 @@ def test_accept_other_company_is_404(contract_world, other_portal_client):
 
 def test_accept_without_can_act_is_403(contract_world, readonly_portal_client):
     response = post(readonly_portal_client, f"/quotes/{contract_world['quotes']['sent'].pk}/accept", {"code": "123456"})
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
 
 
 def test_accept_body_outside_the_contract_is_422(contract_world, portal_client):
@@ -410,7 +410,7 @@ def test_reject_other_company_is_404(contract_world, other_portal_client):
 
 def test_reject_without_can_act_is_403(contract_world, readonly_portal_client):
     response = post(readonly_portal_client, f"/quotes/{contract_world['quotes']['sent'].pk}/reject", {"reason": "x"})
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
 
 
 def test_expiry_is_judged_by_the_local_business_date(contract_world, portal_client):

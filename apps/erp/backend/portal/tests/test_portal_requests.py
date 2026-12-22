@@ -15,6 +15,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from integration.models import CrmClientMapping
 from integration.tests import bus_support
 from portal.models import PortalRequestLine, PortalRequestSummary, PortalUpload
+from portal.tests.conftest import forbidden_json
 from portal.tests.contract_support import check_response, component
 
 from crm.models import ActivityLog, Deal
@@ -365,7 +366,7 @@ def test_response_matches_contract(portal_client):
 
 def test_read_only_contact_cannot_create_a_request(readonly_portal_client, client_company):
     response = post(readonly_portal_client, lines=[line(quantity="1")])
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
     assert_nothing_created(client_company)
 
 

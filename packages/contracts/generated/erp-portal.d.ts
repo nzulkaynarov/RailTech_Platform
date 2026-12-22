@@ -2040,6 +2040,31 @@ export interface components {
     Error: {
       /** @description Код из `ErrorCode`; новые коды добавляются в перечень в том же PR, что и код ERP */
       detail: components["schemas"]["ErrorCode"] | string;
+      /** @description Только у 403 `FORBIDDEN` без права «действовать» (принять КП, подписать договор, приложить платёжку, принять акт или поставку, написать менеджеру) — кто в компании может (WAY-OUT) */
+      who_can?: components["schemas"]["WhoCan"];
+    };
+    /**
+     * @description Кто в компании клиента может действовать, когда у сессии права нет (WAY-OUT, WAY-2). Только имена — почту и телефон
+     *     коллеги клиенту не отдают; вызывающий в списках не стоит; до 5 имён в списке. Назвать можно только тех, у кого есть
+     *     чем войти в кабинет (почта или Telegram, не в архиве). Гостю по ссылке на документ `who_can` не отдают вовсе.
+     */
+    WhoCan: {
+      /** @description Коллеги с правом действовать (`can_act`), которые уже входили в кабинет */
+      holders: components["schemas"]["WhoCanPerson"][];
+      /** @description Коллеги с правом, которые могут войти, но ещё не входили в кабинет — отдельный случай, не «никого» */
+      pending: components["schemas"]["WhoCanPerson"][];
+      /** @description Менеджер компании у нас, который вернёт право, когда назвать некого (`holders` и `pending` пусты); иначе `null` */
+      manager: components["schemas"]["WhoCanManager"] | null;
+    };
+    WhoCanManager: {
+      /** @description Имя менеджера, как оно записано у сотрудника */
+      name: string;
+      /** @description Рабочий телефон менеджера, если он указан */
+      phone: string | null;
+    };
+    WhoCanPerson: {
+      /** @description Имя коллеги, как оно записано у контакта компании */
+      name: string;
     };
     /**
      * @description Коды ошибок портала (Q-17) — **открытое множество** (решение архитектора 2026-11-04, CONTRACTS §7.2; эталон —
@@ -2999,6 +3024,8 @@ export interface components {
       unread: number;
       /** @description У контакта есть действующая оферта или политика без его акцепта (ДВ-5) — кабинет закрыт до принятия, остальные эндпоинты отвечают 403 `LEGAL_ACCEPTANCE_REQUIRED` */
       legal_pending?: boolean;
+      /** @description Коллеги с правом действовать (без вызывающего) — кнопка без права называет, к кому обратиться; если назвать некого — менеджер у нас. У гостя по ссылке на документ ключа нет */
+      who_can?: components["schemas"]["WhoCan"];
     };
     TelegramStatus: {
       /** @description Telegram привязан к контакту (по проекции CRM) — уведомления приходят в бот, Mini App входит без письма */

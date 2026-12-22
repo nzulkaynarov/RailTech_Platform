@@ -13,6 +13,7 @@ import { isSidebarToggle, shortcutLabel } from '@/lib/keyboard';
 import { copyText, shareableUrl } from '@/lib/shareLink';
 import { cn } from '@/lib/utils';
 import { useAppMode } from '@/session/mode';
+import { NoRightText } from '@/session/CanAct';
 import { useCanAct, useMe } from '@/session/useMe';
 import { useNav } from '@/session/useNav';
 import { useCompanyPartnerApplication } from '@/api/queries';
@@ -266,7 +267,9 @@ export function AppShell() {
                 >
                   <div className="flex items-center gap-2.5">
                     <Eye className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="font-medium">{t('common.viewOnly')}</span>
+                    <span>
+                      <span className="font-medium">{t('common.viewOnly')}.</span> <NoRightText holdersKey="noRight.banner" />
+                    </span>
                   </div>
                   {mode === 'web' ? (
                     <Button

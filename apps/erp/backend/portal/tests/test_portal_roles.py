@@ -22,7 +22,7 @@ from portal.services.access import (
 )
 from portal.services.invitation import invite_contact
 from portal.services.roles import CLIENT_MODULES, ROLE_DEFAULT_MODULES, ROLE_MODULES
-from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient, make_portal_session
+from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient, forbidden_json, make_portal_session
 from portal.tests.contract_support import OpenApiContract, component
 from rest_framework import status
 
@@ -480,7 +480,7 @@ class TestEndpointsFollowModules:
         supplier_contact.save(update_fields=["can_act"])
         for url, payload in (("/requests", body), ("/uploads", {})):
             denied = partner_client.post(PREFIX + url, payload, format="json")
-            assert denied.status_code == 403 and denied.json() == {"detail": "FORBIDDEN"}, url
+            assert denied.status_code == 403 and forbidden_json(denied) == {"detail": "FORBIDDEN"}, url
         assert readonly_portal_client.post(PREFIX + "/requests", body, format="json").status_code == 403
 
         supplier_contact.can_act = True

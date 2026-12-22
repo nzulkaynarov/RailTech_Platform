@@ -7,7 +7,7 @@
         "actual_cost": 2,
         "actual_margin_percent": 1,
         "allocated_cost": 3,
-        "amount": 70,
+        "amount": 69,
         "amount_paid": 3,
         "amount_tiyins": 1,
         "amount_usd": 1,
@@ -122,7 +122,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 503,
+      "occurrences": 502,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -218,7 +218,7 @@
       "distinct_names": 11,
       "names": {
         "contract_id": 2,
-        "deal_id": 23,
+        "deal_id": 22,
         "document_id": 14,
         "document_ids": 5,
         "file_id": 3,
@@ -229,7 +229,7 @@
         "order_id": 5,
         "quote_id": 6
       },
-      "occurrences": 78,
+      "occurrences": 77,
       "pattern": "(document|doc|contract|invoice|act|quote|offer|order|deal|request|file|attachment)(_?(id|ids|uuid|ref))"
     },
     "email": {
@@ -287,7 +287,7 @@
         "no_delete": 1,
         "no_offer": 2,
         "no_progress_turns": 2,
-        "number": 208,
+        "number": 206,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -306,7 +306,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 395,
+      "occurrences": 393,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -320,14 +320,14 @@
         "author_ref": 3,
         "client_contact": 1,
         "client_contact_id": 1,
-        "contact": 22,
+        "contact": 21,
         "contact_id": 24,
         "contact_name": 19,
         "deputy": 8,
         "deputy_id": 2,
         "deputy_name": 1,
         "employee": 3,
-        "manager": 10,
+        "manager": 11,
         "manager_name": 4,
         "member_id": 6,
         "owner": 10,
@@ -392,14 +392,14 @@
         "active_offers_count": 1,
         "attachments_count": 4,
         "chunk_count": 2,
-        "count": 59,
+        "count": 58,
         "demand_count": 4,
         "docs_count": 4,
         "error_count": 1,
         "expired_count": 5,
         "expiring_count": 5,
         "files_count": 2,
-        "lines_count": 7,
+        "lines_count": 6,
         "lost_count": 1,
         "member_count": 1,
         "messages_count": 4,
@@ -413,7 +413,7 @@
         "products_count": 2,
         "proposal_count": 1,
         "proposals_count": 5,
-        "quantity": 72,
+        "quantity": 71,
         "quantity_left": 2,
         "quota_qty": 6,
         "receipts_count": 1,
@@ -431,7 +431,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 252,
+      "occurrences": 249,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -481,7 +481,7 @@
         "mxik_unit": 3,
         "product_uom": 1,
         "rate_unit": 4,
-        "unit": 60,
+        "unit": 59,
         "unit_code": 11,
         "unit_id": 6,
         "unit_name": 6,
@@ -493,7 +493,7 @@
         "uom": 5,
         "uom_data": 2
       },
-      "occurrences": 137,
+      "occurrences": 136,
       "pattern": "(.*_)?(unit|uom|units)(_.*)?"
     },
     "updated": {
@@ -519,12 +519,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 133,
     "openapi_files": 6,
-    "openapi_schemas": 2764,
-    "operations": 1805,
-    "operations_with_operation_id": 1805,
-    "properties_all_nested": 15318,
+    "openapi_schemas": 2761,
+    "operations": 1804,
+    "operations_with_operation_id": 1804,
+    "properties_all_nested": 15303,
     "properties_all_nested_events": 789,
-    "properties_with_description": 5170,
+    "properties_with_description": 5165,
     "properties_with_extension": 19,
     "properties_with_max_length": 1477,
     "properties_with_pattern": 423
@@ -532,7 +532,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 960,
+      "lower": 957,
       "mixed": 10,
       "other": 5
     },
@@ -555,7 +555,7 @@
         "other": 1
       },
       "erp-portal": {
-        "lower": 65
+        "lower": 62
       },
       "events": {
         "UPPER": 1,
@@ -572,7 +572,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3671,
+      "lower": 3649,
       "other": 60
     }
   },
@@ -584,7 +584,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3858,
+        "Error": 3856,
         "ErrorDetail": 1573,
         "ErrorOut": 285,
         "Health": 2,
@@ -603,12 +603,13 @@
         "code,id": 1,
         "code,sections,severity": 2,
         "current,detail,expected,fields,free,given,max,missing_date,missing_prices,number,on_hand,reserved,shipped,target,who_can": 1,
-        "detail": 2,
+        "detail": 1,
         "detail,details": 1,
         "detail,existing,existing_id,message,who_can": 1,
         "detail,fields": 1,
         "detail,missing_blocks": 1,
         "detail,used": 1,
+        "detail,who_can": 1,
         "errors,field,reason": 1,
         "field,reason": 1,
         "is_two_factor_required,maintenance_mode,support_email,vat_rate": 1
@@ -631,7 +632,7 @@
         "ref:CounterpartyPriceTerms": 1,
         "ref:DecimalString": 21,
         "ref:EdsMoney": 9,
-        "ref:Money": 25,
+        "ref:Money": 24,
         "ref:PaymentMoney": 7,
         "ref:ProjectMoney": 8,
         "ref:SupplierOrderPriceRequestState": 1,
@@ -702,7 +703,6 @@
         "ref:DeskLegalAcceptanceContact": 1,
         "ref:EdsPerson": 8,
         "ref:Employee": 1,
-        "ref:HomeContact": 1,
         "ref:ImportAuthor": 1,
         "ref:InboundMailPerson": 8,
         "ref:Person": 1,
@@ -722,6 +722,7 @@
         "ref:User": 2,
         "ref:UserOut": 1,
         "ref:UserRef": 1,
+        "ref:WhoCanManager": 1,
         "ref:ZonePerson": 4,
         "string": 122
       }
@@ -793,11 +794,11 @@
     "erp-portal": {
       "extensions": 5,
       "openapi": "3.1.0",
-      "operations": 107,
-      "operations_with_operation_id": 107,
-      "properties_all_nested": 839,
-      "properties_top_level": 815,
-      "schemas": 177
+      "operations": 106,
+      "operations_with_operation_id": 106,
+      "properties_all_nested": 824,
+      "properties_top_level": 800,
+      "schemas": 174
     },
     "platform-bff": {
       "extensions": 12,

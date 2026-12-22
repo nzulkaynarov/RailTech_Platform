@@ -480,7 +480,10 @@ function withSession<P>(
     if (!session) return error(401, 'UNAUTHORIZED');
     // ДВ-5: как в ERP — без принятия действующих оферты и политики открыты только профиль и сами документы
     if (!legalExempt && legalPending()) return error(403, 'LEGAL_ACCEPTANCE_REQUIRED');
-    if (action && !contactFor(session.role).can_act) return error(403, 'FORBIDDEN');
+    if (action && !contactFor(session.role).can_act) {
+      const forbidden = { detail: 'FORBIDDEN', who_can: fixtures.whoCanFor(contactFor(session.role)) } satisfies Schemas['Error'];
+      return HttpResponse.json(forbidden, { status: 403 });
+    }
     return resolver({ session, db: dbOf(session), params, request });
   };
 }

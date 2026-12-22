@@ -4150,6 +4150,53 @@ components:
           anyOf:
             - $ref: '#/components/schemas/ErrorCode'
             - type: string
+        who_can:
+          $ref: '#/components/schemas/WhoCan'
+          description: Только у 403 `FORBIDDEN` без права «действовать» (принять КП, подписать договор, приложить платёжку, принять акт или поставку, написать менеджеру) — кто в компании может (WAY-OUT)
+      additionalProperties: false
+
+    WhoCan:
+      type: object
+      description: |
+        Кто в компании клиента может действовать, когда у сессии права нет (WAY-OUT, WAY-2). Только имена — почту и телефон
+        коллеги клиенту не отдают; вызывающий в списках не стоит; до 5 имён в списке. Назвать можно только тех, у кого есть
+        чем войти в кабинет (почта или Telegram, не в архиве). Гостю по ссылке на документ `who_can` не отдают вовсе.
+      required: [holders, pending, manager]
+      properties:
+        holders:
+          type: array
+          description: Коллеги с правом действовать (`can_act`), которые уже входили в кабинет
+          items:
+            $ref: '#/components/schemas/WhoCanPerson'
+        pending:
+          type: array
+          description: Коллеги с правом, которые могут войти, но ещё не входили в кабинет — отдельный случай, не «никого»
+          items:
+            $ref: '#/components/schemas/WhoCanPerson'
+        manager:
+          description: Менеджер компании у нас, который вернёт право, когда назвать некого (`holders` и `pending` пусты); иначе `null`
+          oneOf:
+            - $ref: '#/components/schemas/WhoCanManager'
+            - type: 'null'
+
+    WhoCanManager:
+      type: object
+      required: [name, phone]
+      properties:
+        name:
+          type: string
+          description: Имя менеджера, как оно записано у сотрудника
+        phone:
+          type: [string, 'null']
+          description: Рабочий телефон менеджера, если он указан
+
+    WhoCanPerson:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Имя коллеги, как оно записано у контакта компании
       additionalProperties: false
 
     ErrorCode:
@@ -4235,6 +4282,7 @@ components:
         - CONTRACT_FILE_INVALID
         - NOT_IN_CONTRACT_SENT_STATUS
         - LAST_ADMIN_CANNOT_BE_REMOVED
+        - LAST_ACTOR_CANNOT_BE_REMOVED
         - CANNOT_DEACTIVATE_SELF
         - CANNOT_ELEVATE_RIGHTS
         - ADMIN_REQUIRED
@@ -6124,6 +6172,9 @@ components:
         legal_pending:
           type: boolean
           description: У контакта есть действующая оферта или политика без его акцепта (ДВ-5) — кабинет закрыт до принятия, остальные эндпоинты отвечают 403 `LEGAL_ACCEPTANCE_REQUIRED`
+        who_can:
+          $ref: '#/components/schemas/WhoCan'
+          description: Коллеги с правом действовать (без вызывающего) — кнопка без права называет, к кому обратиться; если назвать некого — менеджер у нас. У гостя по ссылке на документ ключа нет
       required: [contact, company, can_act, auth_method, roles, modules, unread, notifications_unread]
       x-role-modules:
         client: [catalog_requests, quotes, documents, letters, contracts, invoices, acts, deliveries, messages, company, team, profile]

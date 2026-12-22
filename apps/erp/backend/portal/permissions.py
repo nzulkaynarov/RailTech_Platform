@@ -1,5 +1,6 @@
 """Portal permissions: IsPortalAuthenticated, HasPortalModule и CanAct (M2-ERP-01, ADR-0022)."""
 
+from portal.services.who_can import who_can_act
 from rest_framework import exceptions, permissions
 
 #: Код отказа кабинета без акцепта действующей редакции оферты и политики (ДВ-5); есть в `ErrorCode` контракта.
@@ -48,6 +49,14 @@ class HasPortalModule(permissions.BasePermission):
         return True
 
 
+class ActionForbidden(exceptions.PermissionDenied):
+    """Отказ `FORBIDDEN` действию без права «действовать»: обработчик ошибок портала добавляет в ответ `who_can` (WAY-2)."""
+
+    def __init__(self, who_can: dict):
+        super().__init__("FORBIDDEN")
+        self.who_can = who_can
+
+
 class CanAct(permissions.BasePermission):
     """Требует права «действовать» (can_act=True) у контакта клиента.
 
@@ -65,5 +74,10 @@ class CanAct(permissions.BasePermission):
             return True
         contact = getattr(request, "portal_contact", None)
         if not contact or not contact.can_act:
+            company = getattr(request, "portal_company", None)
+            session = request.portal_session
+            # Имена коллег — только контакту с настоящей сессией: гостю по ссылке на документ и ответу команды они не отдаются.
+            if contact and company and not session.guest and getattr(view, "refusal_names", True):
+                raise ActionForbidden(who_can_act(company, exclude_contact_id=contact.pk))
             raise exceptions.PermissionDenied(self.message)
         return True

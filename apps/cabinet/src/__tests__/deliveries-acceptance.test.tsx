@@ -142,17 +142,22 @@ describe('Приёмка поставки по строкам', () => {
     expect(screen.queryByRole('button', { name: 'Принять позицию Фильтр гидравлический HF-40' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Есть замечания по позиции Фильтр гидравлический HF-40' })).not.toBeInTheDocument();
     expect(screen.getAllByText('Доставлено').length).toBeGreaterThan(1);
+    // скрытое действие объясняет причину
+    expect(screen.getByText('Проект завершён — приёмка закрыта.')).toBeInTheDocument();
     // проект в исполнении (ПР-2026-035) кнопки сохраняет
     expect(screen.getByRole('button', { name: `Принять позицию ${LINE}` })).toBeInTheDocument();
   });
 
-  it('can_act=false: кнопок приёмки нет, статусы видны', async () => {
+  it('can_act=false: «Принять позицию» видна, недоступна и называет коллегу; статусы видны', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
+    const user = userEvent.setup();
     const log = requestLog();
     await openDeliveries();
-    expect(screen.queryByRole('button', { name: /^Принять позицию / })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Есть замечания по позиции/ })).not.toBeInTheDocument();
+    const accept = screen.getByRole('button', { name: `Принять позицию ${LINE}` });
+    expect(accept).toHaveAttribute('aria-disabled', 'true');
+    await user.click(accept);
+    expect(await screen.findByTestId('no-right')).toHaveTextContent('Кто может: Алишер Каримов, Нигора Рахимова');
     expect(screen.getAllByText('Доставлено').length).toBeGreaterThan(0);
     expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
   });

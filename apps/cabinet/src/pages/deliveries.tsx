@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Download, FolderOpen, Loader2, Truck } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
-import { apiErrorKey } from '@/api/errors';
+import { refusalText } from '@/api/errors';
 import { itemThumbnailUrl, type DeliveryLine, type DocumentKind, type PortalDocument } from '@/api/portal';
 import { useAcceptDelivery, useDeliveries, useDisputeDelivery, useDocuments, useRequests } from '@/api/queries';
 import { DateField } from '@/components/DateField';
@@ -29,7 +29,7 @@ import { DOCUMENT_KINDS, isDocumentKind } from '@/lib/documents';
 import { saveBlob } from '@/lib/download';
 import { formatDate, formatDateTime, formatFileSize, formatQuantity } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { CanAct } from '@/session/CanAct';
+import { GatedAction } from '@/session/CanAct';
 import { dealContext } from '@/lib/messages';
 
 /**
@@ -65,7 +65,7 @@ export function DeliveriesPage() {
     setAcceptingId(line.id);
     accept.mutate(line.id, {
       onSuccess: () => toast.success(t('pages.deliveries.lineAcceptedToast', { name: line.title })),
-      onError: (error) => toast.error(t(apiErrorKey(error))),
+      onError: (error) => toast.error(refusalText(error, t)),
       onSettled: () => setAcceptingId(null),
     });
   };
@@ -175,9 +175,12 @@ export function DeliveriesPage() {
                             {line.remark ? <span className="wrap-break-word">{t('pages.deliveries.remark', { remark: line.remark })}</span> : null}
                           </span>
                         ) : null}
+                        {line.status === 'delivered' && doneDealIds.has(group.deal.id) ? (
+                          <span className="text-muted-foreground">{t('pages.deliveries.projectDone')}</span>
+                        ) : null}
                         {line.status === 'delivered' && !doneDealIds.has(group.deal.id) ? (
-                          <CanAct>
-                            <div className="mt-1 flex flex-wrap items-center gap-1 sm:justify-end">
+                          <div className="mt-1 flex flex-wrap items-center gap-1 sm:justify-end">
+                            <GatedAction>
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -188,6 +191,8 @@ export function DeliveriesPage() {
                                 {acceptingId === line.id ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
                                 {t('pages.deliveries.acceptLine')}
                               </Button>
+                            </GatedAction>
+                            <GatedAction>
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -198,8 +203,8 @@ export function DeliveriesPage() {
                                 <AlertTriangle aria-hidden="true" />
                                 {t('pages.deliveries.disputeLine')}
                               </Button>
-                            </div>
-                          </CanAct>
+                            </GatedAction>
+                          </div>
                         ) : null}
                       </div>
                     </li>
