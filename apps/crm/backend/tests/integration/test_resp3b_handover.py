@@ -1,0 +1,146 @@
+"""RESP-3b: отключение сотрудника передаёт ВСЕ его объекты CRM одним действием; принявший уходит в
+событие шины и в ERP.
+
+Письма «в работе», лиды, клиенты, открытые сделки — коллеге; без коллеги — предложение системы
+(заместитель), иначе письма
+возвращаются в «Новые», а объекты остаются свободными. Правило «заместитель действует при
+отключённом ведущем» — в
+`test_lead_deputy.py`.
+"""
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.models.auth import User
+from app.models.clients import Client
+from app.models.deals import Deal
+from app.models.inbound_mail import InboundMail
+from app.models.leads import Lead
+from app.security.audit import Actor
+from app.services.users import UserPatch, UserService
+from tests.integration.crm_helpers import make_user
+from tests.integration.test_bus_publish import bus, clear_outbox, outbox  # noqa: F401
+
+pytestmark = pytest.mark.integration
+
+
+def _mail(n: int, status: str, assignee: int | None) -> InboundMail:
+    return InboundMail(
+        message_id=f"resp3b-{n}@client.test",
+        mailbox="INBOX",
+        uidvalidity=1,
+        uid=n,
+        from_email="a@rail.uz",
+        subject=f"Письмо {n}",
+        status=status,
+        assignee_id=assignee,
+    )
+
+
+async def _seed(sessions: async_sessionmaker[AsyncSession], leaving: int) -> dict[str, list[int]]:
+    async with sessions() as session, session.begin():
+        lead = Lead(display_name="Лид", stage="in_progress", owner_mode="human")
+        lead.assigned_user_id = leaving
+        client = Client(name="ООО Альфа", owner_user_id=leaving)
+        mails = [
+            _mail(1, "in_work", leaving),
+            _mail(2, "registering", leaving),
+            _mail(3, "done", leaving),
+        ]
+        session.add_all([lead, client, *mails])
+        await session.flush()
+        deal = Deal(client_id=client.id, owner_user_id=leaving, stage="open", title="Сделка")
+        session.add(deal)
+        await session.flush()
+        return {
+            "lead": [lead.id],
+            "client": [client.id],
+            "deal": [deal.id],
+            "mail": [m.id for m in mails],
+        }
+
+
+async def _owners(
+    sessions: async_sessionmaker[AsyncSession], ids: dict[str, list[int]]
+) -> dict[str, Any]:
+    async with sessions() as session:
+        mails = {m.id: m for m in await session.scalars(select(InboundMail))}
+        return {
+            "lead": (await session.get(Lead, ids["lead"][0])).assigned_user_id,  # type: ignore[union-attr]
+            "client": (await session.get(Client, ids["client"][0])).owner_user_id,  # type: ignore[union-attr]
+            "deal": (await session.get(Deal, ids["deal"][0])).owner_user_id,  # type: ignore[union-attr]
+            "in_work": (mails[ids["mail"][0]].assignee_id, mails[ids["mail"][0]].status),
+            "registering": (mails[ids["mail"][1]].assignee_id, mails[ids["mail"][1]].status),
+            "done": (mails[ids["mail"][2]].assignee_id, mails[ids["mail"][2]].status),
+        }
+
+
+async def test_deactivation_hands_over_every_kind_of_object_to_the_chosen_colleague(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    admin, _ = await make_user(sessions, "r3b-admin@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving@railtech.uz", ["manager"])
+    colleague, _ = await make_user(sessions, "r3b-colleague@railtech.uz", ["manager"])
+    ids = await _seed(sessions, leaving.id)
+    await clear_outbox(sessions)
+
+    await UserService(sessions).update(
+        Actor(admin.id, "user"),
+        leaving.id,
+        UserPatch(is_active=False, transfer_to_user_id=colleague.id),
+    )
+
+    owners = await _owners(sessions, ids)
+    assert owners["lead"] == owners["client"] == owners["deal"] == colleague.id
+    assert owners["in_work"] == (colleague.id, "in_work")  # письмо — тому же статусу, у коллеги
+    assert owners["registering"] == (colleague.id, "registering")
+    assert owners["done"][0] == leaving.id  # разобранное остаётся в истории
+    deactivated = [r for r in await outbox(sessions) if r["type"].endswith("user.deactivated.v1")]
+    assert deactivated[0]["envelope"]["data"]["transfer_to_crm_user_id"] == colleague.id
+
+
+async def test_without_a_colleague_the_system_proposes_the_deputy_and_otherwise_frees_the_mail(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    admin, _ = await make_user(sessions, "r3b-admin2@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving2@railtech.uz", ["manager"])
+    deputy, _ = await make_user(sessions, "r3b-deputy@railtech.uz", ["manager"])
+    today = datetime.now(UTC).date()
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(User)
+            .where(User.id == leaving.id)
+            .values(
+                deputy_user_id=deputy.id,
+                deputy_from=today - timedelta(days=1),
+                deputy_to=today + timedelta(days=5),
+            )
+        )
+    ids = await _seed(sessions, leaving.id)
+    await UserService(sessions).update(
+        Actor(admin.id, "user"), leaving.id, UserPatch(is_active=False)
+    )
+    owners = await _owners(sessions, ids)
+    assert owners["lead"] == owners["client"] == owners["deal"] == deputy.id
+    assert owners["in_work"] == (deputy.id, "in_work")
+
+    # без заместителя: письмо «в работе» возвращается в «Новые», регистрируемое остаётся без
+    # исполнителя
+    leaving2, _ = await make_user(sessions, "r3b-leaving3@railtech.uz", ["manager"])
+    async with sessions() as session, session.begin():
+        session.add_all([_mail(11, "in_work", leaving2.id), _mail(12, "registering", leaving2.id)])
+    await UserService(sessions).update(
+        Actor(admin.id, "user"), leaving2.id, UserPatch(is_active=False)
+    )
+    async with sessions() as session:
+        rows = {
+            m.uid: (m.assignee_id, m.status)
+            for m in await session.scalars(select(InboundMail).where(InboundMail.uid.in_((11, 12))))
+        }
+    assert rows == {11: (None, "new"), 12: (None, "registering")}

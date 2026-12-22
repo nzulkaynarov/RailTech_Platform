@@ -1162,6 +1162,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/unowned": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Объекты без ответственного — отключён или служебная запись (RESP-3b)
+     * @description Склейка трёх систем: CRM (лиды в работе, клиенты, открытые сделки, письма «в работе»), ERP (открытые заявки) и EDS (поручения «в работе»). Что считать объектом без ответственного и кто видит строку, решает система: держатель «распоряжаться чужими лидами» (CRM), тот, кто ведёт заявки (ERP), автор резолюции или держатель `letters.resolve` (EDS). Система отказала в праве — её строк нет; не ответила — `partial = true`. `proposed` — заместитель прежнего.
+     */
+    get: operations["listUnowned"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/unowned/hand-over": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Передать объект без ответственного сотруднику одним шагом (RESP-3b)
+     * @description Ключ строки (`system:kind:id`) и принявший (id сотрудника). Передаёт действие самой системы: CRM `/unowned/hand-over`, ERP «Передать коллеге», EDS «Перепоручить»; право и допустимость принявшего решает она, отказ — как у её действия.
+     */
+    post: operations["handOverUnowned"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/queue/cards": {
     parameters: {
       query?: never;
@@ -12057,6 +12097,36 @@ export interface components {
     ZoneList: {
       items: components["schemas"]["Zone"][];
     };
+    UnownedProposed: {
+      id: string;
+      name: string;
+    };
+    UnownedItem: {
+      /** @description `<система>:<вид>:<id>` — ключ строки и тело передачи */
+      key: string;
+      /** @enum {string} */
+      system: "crm" | "erp" | "eds";
+      /** @enum {string} */
+      kind: "lead" | "client" | "deal" | "mail" | "request" | "instruction";
+      id: string;
+      title: string;
+      /** @description Прежний ответственный (отключён или служебная запись) */
+      former?: string | null;
+      /** @description Кого предлагает система — заместитель прежнего */
+      proposed?: components["schemas"]["UnownedProposed"] | null;
+      /** @description Куда открыть объект */
+      path?: string | null;
+    };
+    UnownedList: {
+      items: components["schemas"]["UnownedItem"][];
+      total: number;
+      /** @description Одна из систем не ответила — список неполный */
+      partial: boolean;
+    };
+    UnownedHandOverIn: {
+      key: string;
+      to_user_id: string;
+    };
     ZoneSummary: {
       zones_total: number;
       /** @description Действующих зон без действующего ответственного */
@@ -14124,7 +14194,7 @@ export interface components {
       reminded_at: string;
     };
     QueueCard: {
-      /** @description `letters_without_resolution`, `quotes_to_approve`, `memos_to_approve`, `projects_in_work`, `leads_without_answer`, `zones_without_responsible` (держателям `company.settings`, пока есть зона без ответственного)… */
+      /** @description `letters_without_resolution`, `quotes_to_approve`, `memos_to_approve`, `projects_in_work`, `leads_without_answer`, `zones_without_responsible` (держателям `company.settings`, пока есть зона без ответственного), `unowned_objects` (пока есть объекты без ответственного, у кого есть право их передать)… */
       key: string;
       label: string;
       count: number;
@@ -26842,6 +26912,63 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  listUnowned: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Строки списка */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnownedList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  handOverUnowned: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UnownedHandOverIn"];
+      };
+    };
+    responses: {
+      /** @description Передано */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONFLICT` — у объекта уже есть ответственный или действие недоступно */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
     };
   };
   getQueueCards: {

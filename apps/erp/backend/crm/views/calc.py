@@ -26,6 +26,7 @@ from ..serializers.calc import (
     CalcErrorSerializer,
     CalcExecutorInSerializer,
     CalcExecutorOptionListSerializer,
+    CalcOrphanListSerializer,
     CalcJobSerializer,
     CalcLinePatchSerializer,
     CalcLinesCreatedSerializer,
@@ -47,6 +48,7 @@ from ..services import calc_waiting
 from ..services import calculation as calc
 from ..services.calculation import CalcError, LineInput
 from ..services.request_executor import executor_options, hand_over
+from ..services.user_handover import list_orphans
 
 TAGS = ["Calc"]
 ERRORS = {
@@ -562,6 +564,21 @@ class CalcExecutorOptionsView(APIView):
             return Response({"results": executor_options(deal_id, request.user)})
         except CalcError as exc:
             return _fail(exc)
+
+
+class CalcOrphansView(APIView):
+    """GET /api/v1/calc/orphans/ — открытые заявки «без ответственного» (RESP-3b): исполнитель отключён или служебная запись."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="calc_orphans",
+        summary="Заявки без действующего ответственного: их передаёт тот, кто вправе вести заявки",
+        tags=TAGS,
+        responses={200: CalcOrphanListSerializer, **READ_ERRORS},
+    )
+    def get(self, request):
+        return Response({"results": list_orphans(request.user)})
 
 
 class CalcExecutorView(RoleGatedViewMixin, APIView):

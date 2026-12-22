@@ -478,10 +478,22 @@ class CalcExecutorSerializer(serializers.Serializer):
 class CalcExecutorOptionSerializer(CalcExecutorSerializer):
     position = serializers.CharField(allow_null=True)
     current = serializers.BooleanField(help_text="Сейчас исполнитель заявки")
+    crm_user_id = serializers.IntegerField(allow_null=True, help_text="Тот же сотрудник в CRM (RESP-3b)")
 
 
 class CalcExecutorOptionListSerializer(serializers.Serializer):
     results = CalcExecutorOptionSerializer(many=True)
+
+
+class CalcOrphanSerializer(serializers.Serializer):
+    id = serializers.IntegerField(help_text="Идентификатор заявки (`/calc/<id>/executor/`)")
+    number = serializers.CharField(help_text="Номер заявки (ЗВ-…)")
+    title = serializers.CharField()
+    former = serializers.CharField(allow_null=True, help_text="Прежний исполнитель: отключён или служебная запись")
+
+
+class CalcOrphanListSerializer(serializers.Serializer):
+    results = CalcOrphanSerializer(many=True)
 
 
 class CalcExecutorInSerializer(serializers.Serializer):

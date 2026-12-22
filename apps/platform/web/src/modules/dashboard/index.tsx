@@ -5,6 +5,7 @@ import { RequireAccess } from "../../app/RequireAccess";
 import { ModuleRoutes } from "../ModuleRoutes";
 import { matchSection } from "../registry";
 import { QueuePage } from "./QueuePage";
+import { UnownedPage } from "./UnownedPage";
 
 // График тяжёлый: его код загружается только на «Сводке», а не на главном экране.
 const SummaryPage = lazy(() =>
@@ -19,6 +20,13 @@ export function Component() {
     return (
       <RequireAccess rule={match.section.access}>
         <QueuePage />
+      </RequireAccess>
+    );
+  }
+  if (match?.module.code === "dashboard" && match.section.key === "unowned") {
+    return (
+      <RequireAccess rule={match.section.access}>
+        <UnownedPage />
       </RequireAccess>
     );
   }

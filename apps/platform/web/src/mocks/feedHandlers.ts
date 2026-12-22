@@ -24,6 +24,7 @@ import { edsDecisionQueueItems, quoteCounter, quotesToApprove } from "./edsQueue
 import { coveredQueueItems } from "./profileStore";
 import { handOverNotificationsOf, handOverQueueItems } from "./crmMessages";
 import { readErpCatalog } from "./fixtures/erpCatalog";
+import { unownedCards } from "./unowned";
 import { zoneCards } from "./zones";
 import { markReminded, remindedAt, waitingForView, withQueueMeta } from "./queueMeta";
 
@@ -219,6 +220,7 @@ export const feedHandlers = [
     const quotes = quotesToApprove(roles.view) ?? 0;
     const base = [
       // ЕВ-З: сигнал «зона без ответственного» — держателям `company.settings`, пока такая зона есть; первой в наборе.
+      ...unownedCards(roles.view),
       ...zoneCards(roles.view),
       ...cardsForView(roles.view).map((c) =>
         c.key === "quotes_to_approve" ? { ...c, count: quotes } : c,

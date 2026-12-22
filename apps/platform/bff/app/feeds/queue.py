@@ -1387,6 +1387,18 @@ def build_cards(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[Queu
             hint=tr("Главная · Проекты", "Asosiy · Loyihalar", "Home · Projects"),
             path="/eds/projects",
         )
+    if snap.unowned:
+        # RESP-3b: сигнал «без ответственного» — первым, как зоны; разбивка — по видам
+        cards = {
+            "unowned_objects": QueueCard(
+                key="unowned_objects",
+                label=tr("Без ответственного", "Masʼulsiz", "Without an owner"),
+                count=len(snap.unowned),
+                hint=unowned_breakdown(snap.unowned),
+                path="/dashboard/unowned",
+            ),
+            **cards,
+        }
     if snap.zones_without_responsible:
         # ЕВ-З: сигнал, а не счётчик работы — пока есть зона без ответственного; первой, чтобы
         # лимит карточек не отрезал её.
@@ -1468,3 +1480,57 @@ def build_counters(view: View, snap: Snapshot, queue: list[QueueItem]) -> list[M
         )
         items.append(MenuCounter(module="eds", section="projects", count=total, attention=False))
     return items
+
+
+# Виды «без ответственного» словами людей: (один, несколько, много) на трёх языках.
+_UNOWNED_WORDS = {
+    "lead": (("лид", "лида", "лидов"), ("lid", "lid", "lid"), ("lead", "leads", "leads")),
+    "client": (
+        ("клиент", "клиента", "клиентов"),
+        ("mijoz", "mijoz", "mijoz"),
+        ("client", "clients", "clients"),
+    ),
+    "deal": (
+        ("сделка", "сделки", "сделок"),
+        ("bitim", "bitim", "bitim"),
+        ("deal", "deals", "deals"),
+    ),
+    "mail": (
+        ("письмо", "письма", "писем"),
+        ("xat", "xat", "xat"),
+        ("letter", "letters", "letters"),
+    ),
+    "request": (
+        ("заявка", "заявки", "заявок"),
+        ("soʻrov", "soʻrov", "soʻrov"),
+        ("request", "requests", "requests"),
+    ),
+    "instruction": (
+        ("поручение", "поручения", "поручений"),
+        ("topshiriq", "topshiriq", "topshiriq"),
+        ("assignment", "assignments", "assignments"),
+    ),
+}
+
+
+def _form(n: int, words: tuple[str, str, str]) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return words[0]
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return words[1]
+    return words[2]
+
+
+def unowned_breakdown(items: list[Any]) -> str:
+    """«3 лида · 2 заявки · 1 письмо»."""
+    from app.feeds.lang import lang_var
+
+    index = 1 if lang_var.get() == "uz" else 2 if lang_var.get() == "en" else 0
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item.kind] = counts.get(item.kind, 0) + 1
+    parts = []
+    for kind, n in counts.items():
+        words = _UNOWNED_WORDS[kind][index]
+        parts.append(f"{n} {_form(n, words) if index == 0 else (words[0] if n == 1 else words[1])}")
+    return " · ".join(parts)

@@ -48,6 +48,7 @@ from app.services import (
     project_documents,
     quotes,
     test_companies,
+    user_handover,
 )
 from app.services.crm_mail import MailReader
 from app.services.storage import ObjectStorage
@@ -90,11 +91,15 @@ async def on_user_deactivated(event: Event, session: AsyncSession) -> None:
     applied = await employees.apply_deactivation(
         session, data.crm_user_id, at=parse_time(event.time), event_id=uuid.UUID(event.id)
     )
+    handed = await user_handover.hand_over(session, data.crm_user_id, data.transfer_to_crm_user_id)
     log.info(
         "employee_projection",
         crm_user_id=data.crm_user_id,
         event_type=event.type,
         applied=applied,
+        handed_letters=handed.letters,
+        handed_instructions=handed.instructions,
+        handed_steps=handed.steps,
     )
 
 

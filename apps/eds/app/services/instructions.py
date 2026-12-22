@@ -44,7 +44,9 @@ from app.schemas.letters import (
     ExtensionTask,
     HandedTo,
     HandoverKind,
+    InstructionCloseIn,
     InstructionCompleteIn,
+    InstructionReassignIn,
     InstructionReturnIn,
     InstructionRole,
     InstructionTask,
@@ -59,7 +61,7 @@ from app.schemas.letters import (
 )
 from app.security.permissions import EdsPermission as P
 from app.services import access, dictionaries, document_notices, events, files, journal, task_notices
-from app.services.people import active_ids, load_directory
+from app.services.people import active_ids, holds_permission, load_directory
 
 log = structlog.get_logger(__name__)
 
@@ -586,6 +588,95 @@ async def complete(
             subtitle=comment,
             actor_id=actor_id,
         )
+    await _finish_if_done(session, bus, letter, actor_id)
+    return letter
+
+
+# --- поручение отключённого: перепоручить и закрыть (RESP-3b) --------------------------------------------------------
+
+
+async def executor_is_gone(session: AsyncSession, instruction: Instruction) -> bool:
+    """Исполнитель поручения не может действовать: отключён, служебная запись или нет в проекции."""
+    return instruction.crm_user_id not in await active_ids(session, [instruction.crm_user_id])
+
+
+async def may_manage_orphan(session: AsyncSession, actor_id: int, letter: Letter) -> bool:
+    """Кто вправе перепоручить и закрыть поручение отключённого: автор резолюции и держатель права «Резолюции писем»
+    (`letters.resolve`); исполнителем и заместителем исполнителя это не требуется — тот не действует."""
+    if actor_id == letter.resolution_decided_by:
+        return True
+    return await holds_permission(session, actor_id, P.LETTERS_RESOLVE.value)
+
+
+async def _orphan_for_manager(
+    session: AsyncSession, actor_id: int, instruction_id: uuid.UUID
+) -> tuple[Instruction, Letter]:
+    instruction, letter = await _instruction_for_update(session, instruction_id)
+    if not await may_manage_orphan(session, actor_id, letter):
+        raise forbidden_reason(
+            "not_orphan_manager",
+            "Перепоручить или закрыть поручение отключённого может автор резолюции или держатель «Резолюции писем».",
+        )
+    if instruction.status != IN_WORK:
+        raise conflict("invalid_state", "Поручение уже закрыто.", status=instruction.status, expected=IN_WORK)
+    if not await executor_is_gone(session, instruction):
+        raise conflict("executor_active", "Исполнитель действует: поручение ведёт он сам.")
+    return instruction, letter
+
+
+async def reassign(
+    session: AsyncSession, bus: AsyncBus, *, actor_id: int, instruction_id: uuid.UUID, data: InstructionReassignIn
+) -> Letter:
+    """«Перепоручить»: поручение отключённого переходит действующему сотруднику; у того уже есть поручение по этому
+    письму
+    — отказ (он уже работает с письмом)."""
+    instruction, letter = await _orphan_for_manager(session, actor_id, instruction_id)
+    if data.crm_user_id not in await active_ids(session, [data.crm_user_id]):
+        raise invalid_fields("Сотрудник не найден или отключён.", crm_user_id="not_active_employee")
+    taken = await session.execute(
+        select(Instruction.id).where(Instruction.letter_id == letter.id, Instruction.crm_user_id == data.crm_user_id)
+    )
+    if taken.scalar_one_or_none() is not None:
+        raise invalid_fields("Сотрудник уже работает с этим письмом.", crm_user_id="already_assigned")
+    before = instruction.crm_user_id
+    instruction.crm_user_id, instruction.updated_at = data.crm_user_id, clock.now()
+    await document_notices.resolve(
+        session, bus, reason="cancelled", actor_id=actor_id, notice_keys=[f"instruction:{instruction.id}:assigned"]
+    )
+    await journal.record(
+        session,
+        "instruction.reassigned",
+        by=actor_id,
+        letter_id=letter.id,
+        comment=f"{before} → {data.crm_user_id}" + (f". {data.comment.strip()}" if data.comment else ""),
+    )
+    await notify(
+        session,
+        bus,
+        letter=letter,
+        kind="instruction_assigned",
+        key=f"instruction:{instruction.id}:reassigned:{int(clock.now().timestamp() * 1000)}",
+        recipients=[data.crm_user_id],
+        title=f"Вам передали поручение по {letter.number}",
+        subtitle=instruction.text,
+        due=instruction.due,
+        actor_id=actor_id,
+    )
+    return letter
+
+
+async def close_orphan(
+    session: AsyncSession, bus: AsyncBus, *, actor_id: int, instruction_id: uuid.UUID, data: InstructionCloseIn
+) -> Letter:
+    """«Закрыть»: поручение отключённого снимается (`cancelled`) с причиной; остальных поручений письма не осталось —
+    письмо «Исполнено» (`_finish_if_done`)."""
+    instruction, letter = await _orphan_for_manager(session, actor_id, instruction_id)
+    reason = data.reason.strip()
+    instruction.status, instruction.updated_at = CANCELLED, clock.now()
+    await document_notices.resolve(
+        session, bus, reason="cancelled", actor_id=actor_id, notice_keys=[f"instruction:{instruction.id}:assigned"]
+    )
+    await journal.record(session, "instruction.closed_orphan", by=actor_id, letter_id=letter.id, comment=reason)
     await _finish_if_done(session, bus, letter, actor_id)
     return letter
 

@@ -177,10 +177,18 @@ async def test_acts_for_excludes_inactive_people(
         assert await acts_for(session, setup.deputy.id, setup.owner.id)
         assert not await acts_for(session, setup.owner.id, setup.owner.id)
         assert not await acts_for(session, setup.other.id, setup.owner.id)
-    for who in (setup.deputy.id, setup.owner.id):
-        async with sessions() as session, session.begin():
-            await session.execute(update(User).where(User.id == who).values(is_active=False))
-        async with sessions() as session:
-            assert not await acts_for(session, setup.deputy.id, setup.owner.id)
-        async with sessions() as session, session.begin():
-            await session.execute(update(User).where(User.id == who).values(is_active=True))
+    # RESP-3b: у отключённого замещаемого заместитель продолжает действовать; отключённый
+    # заместитель — нет
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == setup.owner.id).values(is_active=False))
+    async with sessions() as session:
+        assert await acts_for(session, setup.deputy.id, setup.owner.id)
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == setup.owner.id).values(is_active=True))
+        await session.execute(
+            update(User).where(User.id == setup.deputy.id).values(is_active=False)
+        )
+    async with sessions() as session:
+        assert not await acts_for(session, setup.deputy.id, setup.owner.id)
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == setup.deputy.id).values(is_active=True))

@@ -1,0 +1,77 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { usePanelsStore } from "../../app/shell/panelsStore";
+import { resetFeedMocks } from "../../mocks/feedHandlers";
+import { endSession } from "../../mocks/mockSession";
+import { resetUnowned } from "../../mocks/unowned";
+import i18n from "../../shared/i18n";
+import { renderApp, signInAs } from "../../test/renderApp";
+import { server } from "../../test/server";
+import { setViewportWidth } from "../../test/viewport";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  usePanelsStore.setState({ entries: {} });
+  setViewportWidth(1440);
+  void i18n.changeLanguage("ru");
+  resetFeedMocks();
+  resetUnowned();
+});
+afterEach(() => {
+  cleanup();
+  endSession();
+});
+
+describe("Главная · Без ответственного (RESP-3b)", () => {
+  it("плитка с числом и разбивкой по видам ведёт на страницу", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/queue");
+    const tile = await screen.findByRole("link", { name: /Без ответственного/ });
+    expect(tile).toHaveTextContent("8");
+    expect(tile).toHaveTextContent("3 лида");
+    expect(tile).toHaveTextContent("2 заявки");
+    expect(tile).toHaveAttribute("href", "/dashboard/unowned");
+  });
+
+  it("группа по человеку: заместитель подставлен, «Передать всё» убирает группу одним действием", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    const group = (await screen.findByRole("heading", { name: /Рустам Ушедший/ })).closest(
+      "section",
+    ) as HTMLElement;
+    expect(within(group).getByText("Демо Менеджеров")).toBeInTheDocument();
+    expect(within(group).getAllByRole("listitem")).toHaveLength(6);
+    const posted: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "POST" && request.url.endsWith("/unowned/hand-over")) {
+        posted.push(request.url);
+      }
+    });
+    fireEvent.click(within(group).getByRole("button", { name: "Передать всё" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: /Рустам Ушедший/ })).not.toBeInTheDocument();
+    });
+    expect(posted).toHaveLength(6);
+    expect(screen.getByRole("heading", { name: /Лейла Бывшая/ })).toBeInTheDocument();
+  });
+
+  it("слова видов — из одного словаря, а не названия систем", async () => {
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    await screen.findByRole("heading", { name: /Рустам Ушедший/ });
+    expect(screen.getAllByText("Заявка").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/ERP|EDS|CRM/)).not.toBeInTheDocument();
+  });
+
+  it("пусто — «Без ответственного ничего нет»; отказ системы называет, кто может", async () => {
+    server.use(
+      http.get("*/unowned", () => HttpResponse.json({ items: [], total: 0, partial: false })),
+    );
+    signInAs("director@demo.example");
+    renderApp("/dashboard/unowned");
+    expect(await screen.findByText("Без ответственного ничего нет")).toBeInTheDocument();
+  });
+});

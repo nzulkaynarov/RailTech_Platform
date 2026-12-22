@@ -42,6 +42,18 @@ async def memo_route(client: httpx.AsyncClient, staff: dict[str, Person], **body
     return doc, str(approval_id)
 
 
+async def personalize(container: Container, approval_id: str, user: int) -> None:
+    """Шаг маршрута — лично этому сотруднику (а не «любому с правом»): так подпись держит один человек."""
+    async with container.session_factory() as session, session.begin():
+        await session.execute(
+            text(
+                "UPDATE approval_steps SET assignee_crm_user_id = :u, assignee_permission = NULL"
+                " WHERE approval_id = :a AND status IN ('pending', 'current')"
+            ),
+            {"u": user, "a": uuid.UUID(approval_id)},
+        )
+
+
 # --- служебка: видит, открывает, решает, журнал «за» ----------------------------------------------------------------
 
 
@@ -86,7 +98,7 @@ async def test_no_deputyship_refuses_everything(
     assert (await client.get(f"/api/v1/documents/{doc['id']}", headers=other.headers)).status_code == 404
 
 
-async def test_expired_period_and_inactive_replaced_refuse(
+async def test_expired_period_refuses_and_an_inactive_replaced_person_is_still_covered(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     deputy = staff["registrar"]
@@ -98,11 +110,14 @@ async def test_expired_period_and_inactive_replaced_refuse(
     # период вот-вот начнётся: завтра — ещё не замещает
     await cover(container, 3, deputy.id, ("2026-10-27", "2026-10-30"))
     assert (await client.get("/api/v1/approvals", headers=deputy.headers)).json()["items"] == []
-    # отключённый сотрудник не замещается
+    # RESP-3b: отключённого сотрудника заместитель по-прежнему замещает — на шаге, назначенном ему лично
     await cover(container, 3, deputy.id)
+    await personalize(container, approval_id, 3)
     async with container.session_factory() as session, session.begin():
         await session.execute(text("UPDATE employees SET is_active = false WHERE crm_user_id = 3"))
-    assert (await client.get("/api/v1/approvals", headers=deputy.headers)).json()["items"] == []
+    assert [i["id"] for i in (await client.get("/api/v1/approvals", headers=deputy.headers)).json()["items"]] == [
+        approval_id
+    ]
 
 
 async def test_deputy_does_not_decide_the_replaced_persons_own_document(

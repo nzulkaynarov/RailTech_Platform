@@ -681,6 +681,8 @@ import type {
   TicketStatusChange,
   TooManyRequestsResponse,
   UnlistedPositionList,
+  UnownedHandOverIn,
+  UnownedList,
   ValidationFailedResponse,
   Waiting,
   WaitingKind,
@@ -8399,6 +8401,234 @@ export function useGetQueue<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getListUnownedUrl = () => {
+  return `/api/v1/unowned`;
+};
+
+/**
+ * Склейка трёх систем: CRM (лиды в работе, клиенты, открытые сделки, письма «в работе»), ERP (открытые заявки) и EDS (поручения «в работе»). Что считать объектом без ответственного и кто видит строку, решает система: держатель «распоряжаться чужими лидами» (CRM), тот, кто ведёт заявки (ERP), автор резолюции или держатель `letters.resolve` (EDS). Система отказала в праве — её строк нет; не ответила — `partial = true`. `proposed` — заместитель прежнего.
+ * @summary Объекты без ответственного — отключён или служебная запись (RESP-3b)
+ */
+export const listUnowned = async (options?: Parameters<typeof http>[1]): Promise<UnownedList> => {
+  return http<UnownedList>(getListUnownedUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListUnownedQueryKey = () => {
+  return [`/api/v1/unowned`] as const;
+};
+
+export const getListUnownedQueryOptions = <
+  TData = Awaited<ReturnType<typeof listUnowned>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnowned>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListUnownedQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUnowned>>> = ({ signal }) =>
+    listUnowned({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listUnowned>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListUnownedQueryResult = NonNullable<Awaited<ReturnType<typeof listUnowned>>>;
+export type ListUnownedQueryError = ErrorType<SessionExpiredResponse | ForbiddenResponse>;
+
+export function useListUnowned<
+  TData = Awaited<ReturnType<typeof listUnowned>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnowned>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnowned>>,
+          TError,
+          Awaited<ReturnType<typeof listUnowned>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnowned<
+  TData = Awaited<ReturnType<typeof listUnowned>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnowned>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUnowned>>,
+          TError,
+          Awaited<ReturnType<typeof listUnowned>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListUnowned<
+  TData = Awaited<ReturnType<typeof listUnowned>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnowned>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Объекты без ответственного — отключён или служебная запись (RESP-3b)
+ */
+
+export function useListUnowned<
+  TData = Awaited<ReturnType<typeof listUnowned>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listUnowned>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListUnownedQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getHandOverUnownedUrl = () => {
+  return `/api/v1/unowned/hand-over`;
+};
+
+/**
+ * Ключ строки (`system:kind:id`) и принявший (id сотрудника). Передаёт действие самой системы: CRM `/unowned/hand-over`, ERP «Передать коллеге», EDS «Перепоручить»; право и допустимость принявшего решает она, отказ — как у её действия.
+ * @summary Передать объект без ответственного сотруднику одним шагом (RESP-3b)
+ */
+export const handOverUnowned = async (
+  unownedHandOverIn: UnownedHandOverIn,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<void>(getHandOverUnownedUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(unownedHandOverIn),
+  });
+};
+
+export const getHandOverUnownedMutationKey = () => ["handOverUnowned"] as const;
+
+export const getHandOverUnownedMutationOptions = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof handOverUnowned>>,
+    TError,
+    HandOverUnownedMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof handOverUnowned>>,
+  TError,
+  HandOverUnownedMutationVariables,
+  TContext
+> => {
+  const mutationKey = getHandOverUnownedMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof handOverUnowned>>,
+    HandOverUnownedMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return handOverUnowned(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type HandOverUnownedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof handOverUnowned>>
+>;
+export type HandOverUnownedMutationBody = UnownedHandOverIn;
+export type HandOverUnownedMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+>;
+export type HandOverUnownedMutationVariables = { data: UnownedHandOverIn };
+
+/**
+ * @summary Передать объект без ответственного сотруднику одним шагом (RESP-3b)
+ */
+export const useHandOverUnowned = <
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | Error | ValidationFailedResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof handOverUnowned>>,
+      TError,
+      HandOverUnownedMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof handOverUnowned>>,
+  TError,
+  HandOverUnownedMutationVariables,
+  TContext
+> => {
+  return useMutation(getHandOverUnownedMutationOptions(options), queryClient);
+};
 
 export const getGetQueueCardsUrl = (params?: GetQueueCardsParams) => {
   const normalizedParams = new URLSearchParams();

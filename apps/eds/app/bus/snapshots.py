@@ -72,6 +72,8 @@ class UserDeactivated(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     crm_user_id: int
+    # RESP-3b: кому CRM передала работу отключённого (необязательно: поле добавлено без смены версии события)
+    transfer_to_crm_user_id: int | None = None
 
 
 def parse_time(value: str) -> datetime:

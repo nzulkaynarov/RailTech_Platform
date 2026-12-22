@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/events/identity/user.deactivated.v1.json",
   "title": "Сотрудник отключён",
-  "description": "Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий.",
+  "description": "Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий. `transfer_to_crm_user_id` (необязательно, RESP-3b) — кому CRM передала работу отключённого (выбрал отключающий или предложила система — заместитель): подписчик, у которого есть объекты с ответственным, передаёт их принявшему; поля нет — объекты остаются «без ответственного».",
   "type": "object",
   "required": [
     "crm_user_id",
@@ -15,6 +15,9 @@
     "reason": {
       "type": "string",
       "maxLength": 500
+    },
+    "transfer_to_crm_user_id": {
+      "type": "integer"
     },
     "actor": {
       "$ref": "_defs.v1.json#/$defs/Actor"

@@ -4,7 +4,8 @@
     "title": "Home",
     "sections": {
       "queue": "Tasks",
-      "summary": "Summary"
+      "summary": "Summary",
+      "unowned": "Without an owner"
     },
     "queue": {
       "title": "Waiting for you",
@@ -226,6 +227,34 @@
         "today": "Today",
         "tomorrow": "Tomorrow",
         "later": "Later"
+      }
+    },
+    "unowned": {
+      "subtitle": "Hand objects to a colleague: one person, one action",
+      "partial": "Some data did not load: the list is incomplete",
+      "filter": "Kind",
+      "allKinds": "All",
+      "nobody": "Owner unknown",
+      "count_one": "{{count}} object",
+      "count_few": "{{count}} objects",
+      "count_many": "{{count}} objects",
+      "count_other": "{{count}} objects",
+      "to": "Hand over to",
+      "rowTo": "Hand over to: {{name}}",
+      "other": "Someone else",
+      "all": "Hand over all",
+      "one": "Hand over",
+      "empty": {
+        "title": "Nothing is without an owner",
+        "text": "When an employee is deactivated and nobody takes the objects, they appear here."
+      },
+      "kind": {
+        "lead": "Lead",
+        "client": "Client",
+        "deal": "Deal",
+        "request": "Request",
+        "mail": "Letter",
+        "instruction": "Assignment"
       }
     }
   },
@@ -796,9 +825,11 @@
         "line": "{{name}} from {{from}} to {{to}}"
       },
       "transfer": {
-        "label": "Who takes over the leads in progress",
-        "placeholder": "Pick a colleague",
-        "save": "Hand over leads and save"
+        "label": "Hand over work to",
+        "placeholder": "Choose a colleague",
+        "save": "Hand over leads and save",
+        "noteTo": "Everything this person has in progress — requests, letters, assignments, approvals, leads — goes to the colleague you choose.",
+        "noteNone": "No colleague chosen: objects go to the deputy, or to «Without an owner» on the home page if there is none."
       },
       "resetFactor": {
         "button": "Reset second factor",

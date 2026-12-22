@@ -533,6 +533,8 @@ import type {
   TicketList,
   TicketPage,
   UnlistedPositionList,
+  UnownedList,
+  UnownedProposed,
   Waiting,
   WebLeadSignalState,
   Zone,
@@ -2566,6 +2568,47 @@ export const getGetQueueResponseMock = (
     ]),
   },
   truncated: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  ...overrideResponse,
+});
+
+export const getListUnownedResponseUnownedProposedMock = (
+  overrideResponse: Partial<UnownedProposed> = {},
+): UnownedProposed => ({
+  ...{
+    id: faker.helpers.fromRegExp("^[1-9][0-9]*$"),
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getListUnownedResponseMock = (
+  overrideResponse: Partial<Extract<UnownedList, object>> = {},
+): UnownedList => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    system: faker.helpers.arrayElement(["crm", "erp", "eds"] as const),
+    kind: faker.helpers.arrayElement([
+      "lead",
+      "client",
+      "deal",
+      "mail",
+      "request",
+      "instruction",
+    ] as const),
+    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    former: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    proposed: faker.helpers.arrayElement([
+      { ...getListUnownedResponseUnownedProposedMock() },
+      null,
+    ]),
+    path: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  })),
+  total: faker.number.int({ min: 0 }),
+  partial: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -70344,6 +70387,46 @@ export const getGetQueueMockHandler = (
   );
 };
 
+export const getListUnownedMockHandler = (
+  overrideResponse?:
+    | UnownedList
+    | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UnownedList> | UnownedList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/unowned",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListUnownedResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getHandOverUnownedMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/unowned/hand-over",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
 export const getGetQueueCardsMockHandler = (
   overrideResponse?:
     | QueueCards
@@ -84026,6 +84109,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getGetAboutMockHandler(),
   getGetMenuCountersMockHandler(),
   getGetQueueMockHandler(),
+  getListUnownedMockHandler(),
+  getHandOverUnownedMockHandler(),
   getGetQueueCardsMockHandler(),
   getGetQueueWaitingMockHandler(),
   getRemindQueueWaitingMockHandler(),

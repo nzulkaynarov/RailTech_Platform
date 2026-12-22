@@ -74,6 +74,7 @@ from app.api import (
     setup,
     templates_catalog,
     tickets,
+    unowned,
 )
 from app.bus import create_receiver
 from app.client_ip import ClientIpMiddleware
@@ -148,6 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(setup.router, prefix=API_PREFIX)
     app.include_router(admin_roles.router, prefix=API_PREFIX)
     app.include_router(admin_zones.router, prefix=API_PREFIX)
+    app.include_router(unowned.router, prefix=API_PREFIX)
     app.include_router(capabilities.router, prefix=API_PREFIX)
     app.include_router(admin_audit.router, prefix=API_PREFIX)
     app.include_router(admin_integrations.router, prefix=API_PREFIX)

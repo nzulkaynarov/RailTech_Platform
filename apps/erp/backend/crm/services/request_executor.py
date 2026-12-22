@@ -85,6 +85,8 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
             "name": calc.person_name(person),
             "position": position_of(person) or None,
             "current": current is not None and person.pk == current.pk,
+            # Сотрудник CRM (RESP-3b): список «без ответственного» Платформы называет принявшего по id CRM
+            "crm_user_id": getattr(getattr(person, "crm_user_mapping", None), "crm_user_id", None),
         }
         for person in zone_access.holders_of(SEND_PERMISSION)
     ]

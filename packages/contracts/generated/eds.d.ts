@@ -632,6 +632,73 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/instructions/{instruction_id}/reassign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Перепоручить поручение отключённого исполнителя (RESP-3b)
+     * @description Поручение «в работе», чей исполнитель отключён (или служебная запись, или его нет в проекции), переходит действующему
+     *     сотруднику. Вправе автор резолюции и держатель `letters.resolve`; иначе 403 `details.reason = not_orphan_manager`.
+     *     Исполнитель действует — 409 `executor_active`; поручение уже закрыто — 409 `invalid_state`; принявший не найден или
+     *     отключён — 422 `crm_user_id = not_active_employee`; у него уже есть поручение по письму — 422 `already_assigned`.
+     *     Принявшему уходит `notice.requested` (вид `instruction_assigned`), в журнал — `instruction.reassigned`.
+     */
+    post: operations["reassignInstruction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Закрыть поручение отключённого исполнителя (RESP-3b)
+     * @description Поручение отключённого снимается (`cancelled`) с причиной; остальных поручений в работе нет — письмо «Исполнено».
+     *     Вправе те же, кто перепоручает; отказы — как у `reassignInstruction`. В журнал — `instruction.closed_orphan`.
+     */
+    post: operations["closeInstruction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orphans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Работа EDS «без ответственного» (RESP-3b)
+     * @description Поручения «в работе» отключённых исполнителей (и служебных записей) — те, что вправе перепоручить и закрыть
+     *     вызывающий: автор резолюции или держатель `letters.resolve`. Не больше 200 строк, ближайший срок первым. Пустой
+     *     список — «без ответственного» нет.
+     */
+    get: operations["listOrphans"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/instructions/{instruction_id}/complete": {
     parameters: {
       query?: never;
@@ -3715,6 +3782,36 @@ export interface components {
     InstructionReturnIn: {
       reason: string;
     };
+    InstructionReassignIn: {
+      crm_user_id: number;
+      comment?: string | null;
+    };
+    InstructionCloseIn: {
+      reason: string;
+    };
+    OrphanItem: {
+      /** @enum {string} */
+      kind: "instruction";
+      /**
+       * Format: uuid
+       * @description Идентификатор поручения (`/instructions/{id}/reassign`, `/close`).
+       */
+      id: string;
+      /** Format: uuid */
+      letter_id: string;
+      letter_number: string;
+      subject: string;
+      /** Format: date */
+      due: string;
+      text: string;
+      /** @enum {string} */
+      role: "responsible" | "co_executor";
+      /** @description Прежний исполнитель — отключён или служебная запись. */
+      person: components["schemas"]["PersonRef"];
+    };
+    OrphanList: {
+      items: components["schemas"]["OrphanItem"][];
+    };
     InstructionCompleteIn: {
       report?: string | null;
       file_ids?: components["schemas"]["Uuid"][];
@@ -5493,6 +5590,89 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  reassignInstruction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionReassignIn"];
+      };
+    };
+    responses: {
+      /** @description Перепоручено — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  closeInstruction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionCloseIn"];
+      };
+    };
+    responses: {
+      /** @description Закрыто — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listOrphans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Поручения без действующего исполнителя */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrphanList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
     };
   };
   completeInstruction: {

@@ -4,7 +4,8 @@
     "title": "Boş sahifa",
     "sections": {
       "queue": "Vazifalar",
-      "summary": "Xulosa"
+      "summary": "Xulosa",
+      "unowned": "Masʼulsiz"
     },
     "queue": {
       "title": "Sizni nima kutmoqda",
@@ -226,6 +227,34 @@
         "today": "Bugun",
         "tomorrow": "Ertaga",
         "later": "Keyinroq"
+      }
+    },
+    "unowned": {
+      "subtitle": "Obyektlarni hamkasbga topshiring: bir kishi, bir amal",
+      "partial": "Maʼlumotning bir qismi yuklanmadi: roʻyxat toʻliq emas",
+      "filter": "Turi",
+      "allKinds": "Hammasi",
+      "nobody": "Masʼul nomaʼlum",
+      "count_one": "{{count}} obyekt",
+      "count_few": "{{count}} obyekt",
+      "count_many": "{{count}} obyekt",
+      "count_other": "{{count}} obyekt",
+      "to": "Kimga topshirish",
+      "rowTo": "Kimga topshirish: {{name}}",
+      "other": "Boshqasiga",
+      "all": "Hammasini topshirish",
+      "one": "Topshirish",
+      "empty": {
+        "title": "Masʼulsiz hech narsa yoʻq",
+        "text": "Xodim oʻchirilib, obyektni oluvchi boʻlmasa, ular shu yerda chiqadi."
+      },
+      "kind": {
+        "lead": "Lid",
+        "client": "Mijoz",
+        "deal": "Bitim",
+        "request": "Soʻrov",
+        "mail": "Xat",
+        "instruction": "Topshiriq"
       }
     }
   },
@@ -796,9 +825,11 @@
         "line": "{{name}}: {{from}} dan {{to}} gaça"
       },
       "transfer": {
-        "label": "Işdagi lidlarni kimga topşiriş",
+        "label": "Ishlarni kimga topshirish",
         "placeholder": "Hamkasbni tanlang",
-        "save": "Lidlarni topşirib saqlaş"
+        "save": "Lidlarni topşirib saqlaş",
+        "noteTo": "Xodimning barcha ishlari — soʻrovlar, xatlar, topshiriqlar, vizalar, lidlar — tanlangan hamkasbga oʻtadi.",
+        "noteNone": "Hamkasb tanlanmadi: obyektlar oʻrinbosarga, u boʻlmasa «Masʼulsiz» boʻlimiga oʻtadi."
       },
       "resetFactor": {
         "button": "Ikkinci omilni tiklaş",

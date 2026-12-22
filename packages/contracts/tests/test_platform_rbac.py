@@ -90,6 +90,10 @@ ANY_EMPLOYEE = {
     ("post", "/api/v1/letters/{letter_id}/close"),
     ("post", "/api/v1/letters/{letter_id}/reopen"),
     ("post", "/api/v1/instructions/{instruction_id}/return"),
+    # RESP-3b: поручение отключённого: автор резолюции или держатель `letters.resolve` — решает сервис
+    ("post", "/api/v1/instructions/{instruction_id}/reassign"),
+    ("post", "/api/v1/instructions/{instruction_id}/close"),
+    ("get", "/api/v1/orphans"),
     ("get", "/api/v1/letter-tasks"),
     # P4: бланк компании для формы письма — любой сотрудник (черновик письма создаёт любой с `memos.create`)
     ("get", "/api/v1/letterhead"),

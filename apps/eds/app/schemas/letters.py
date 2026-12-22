@@ -3,7 +3,7 @@
 import datetime as dt
 import uuid
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -444,6 +444,19 @@ class InstructionReturnIn(Strict):
     reason: Comment
 
 
+class InstructionReassignIn(Strict):
+    """RESP-3b: «Перепоручить» поручение, чей исполнитель отключён, — действующему сотруднику."""
+
+    crm_user_id: int
+    comment: Annotated[str | None, Field(max_length=2000)] = None
+
+
+class InstructionCloseIn(Strict):
+    """RESP-3b: «Закрыть» поручение, чей исполнитель отключён, — причина обязательна."""
+
+    reason: Comment
+
+
 class InstructionCompleteIn(Strict):
     report: Annotated[str | None, Field(max_length=10000)] = None
     file_ids: Annotated[list[uuid.UUID], Field(max_length=20)] = Field(default_factory=list)
@@ -496,6 +509,24 @@ class ExtensionTask(BaseModel):
     reason: str
     acting_for: PersonRef | None = None  # СЦ-9 P11: решение автора резолюции, которого замещают
     requested_at: dt.datetime
+
+
+class OrphanItem(BaseModel):
+    """RESP-3b: поручение «в работе», чей исполнитель отключён."""
+
+    kind: Literal["instruction"] = "instruction"
+    id: uuid.UUID
+    letter_id: uuid.UUID
+    letter_number: str
+    subject: str
+    due: dt.date
+    text: str
+    role: InstructionRole
+    person: PersonRef
+
+
+class OrphanList(BaseModel):
+    items: list[OrphanItem]
 
 
 class AcquaintanceTask(BaseModel):

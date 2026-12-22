@@ -92,7 +92,7 @@ class ErpAccessService:
                 superuser=superuser,
             )
 
-    async def revoke(self, user_id: int) -> Outcome:
+    async def revoke(self, user_id: int, transfer_to: int | None = None) -> Outcome:
         """Отозвать все сессии сотрудника в ERP (доступ снят или пользователь деактивирован)."""
         async with self._sessions() as session:
             user = await repo.get(session, user_id)
@@ -103,7 +103,13 @@ class ErpAccessService:
         await self._call(
             "erp_revoke_sessions",
             user_id,
-            lambda: self._client.revoke_sessions(user_id),
+            (
+                lambda: (
+                    self._client.revoke_sessions(user_id, transfer_to)
+                    if transfer_to is not None
+                    else self._client.revoke_sessions(user_id)
+                )
+            ),
             provisioned_at=None,  # успешный отзыв снимает факт выдачи
         )
         return "done"
