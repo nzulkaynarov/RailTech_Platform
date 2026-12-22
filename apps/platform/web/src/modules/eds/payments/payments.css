@@ -47,15 +47,6 @@
   border: 1px solid var(--rt-color-surface-split);
   border-radius: 8px;
 }
-.pf-pay-message {
-  width: 100%;
-  min-height: 96px;
-  padding: 8px 12px;
-  border: 1px solid var(--rt-color-surface-border);
-  border-radius: 6px;
-  font: inherit;
-  resize: vertical;
-}
 .pf-pay-overdue {
   color: var(--rt-color-error-text);
 }
