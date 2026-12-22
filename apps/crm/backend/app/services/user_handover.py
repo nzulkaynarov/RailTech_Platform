@@ -49,7 +49,12 @@ async def last_receiver(session: AsyncSession, user_id: int) -> int | None:
 
 
 async def hand_over_work(
-    session: AsyncSession, actor: Actor, user_id: int, to_user_id: int | None
+    session: AsyncSession,
+    actor: Actor,
+    user_id: int,
+    to_user_id: int | None,
+    *,
+    refuse_unfit_receiver: bool = False,
 ) -> int | None:
     """Всё, что ведёт уходящий, — коллеге (RESP-3b): лиды в работе, клиенты, открытые сделки,
     письма «в работе».
@@ -75,6 +80,15 @@ async def hand_over_work(
         # лиды у бота — в очередь; сделки остаются на отключённом и видны в «Без ответственного»
         await _publish(session, actor, await reassign(session, user_id, None), [])
         await hand_over_mail(session, user_id, None)
+        # запись и для «никого»: повтор отзыва в ERP берёт решение ЭТОГО отключения, а не прошлого
+        await audit.record(
+            session,
+            actor,
+            "user.hand_over",
+            "user",
+            user_id,
+            after={"to_user_id": None, "mail": []},
+        )
         return None
     receiver = await users_repo.get(session, to_user_id)
     if to_user_id == user_id or receiver is None or not receiver.is_active or receiver.is_service:
@@ -86,6 +100,17 @@ async def hand_over_work(
     # Свой домен — своё право: лиды, клиенты и сделки идут тому, кто ведёт лиды (`crm.leads: full`),
     # письма — любому действующему; чего принявший брать не вправе, остаётся в «Без ответственного».
     takes_leads = await team.works_leads(session, to_user_id)
+    if (
+        not takes_leads
+        and refuse_unfit_receiver
+        and (leads or await _has_sales_objects(session, user_id))
+    ):
+        # снята роль, а не человек отключён: лиды, клиенты и сделки остались бы на нём молча — отказ
+        raise ValidationFailedError(
+            "choose a colleague who works with leads: they cannot stay on this person",
+            reason=Reason.INACTIVE_COLLEAGUE,
+            field="transfer_to_user_id",
+        )
     changed_leads: list[int] = []
     clients: list[int] = []
     if takes_leads:
@@ -114,6 +139,14 @@ async def hand_over_work(
         },
     )
     return to_user_id
+
+
+async def _has_sales_objects(session: AsyncSession, user_id: int) -> bool:
+    client = await session.scalar(select(Client.id).where(Client.owner_user_id == user_id).limit(1))
+    deal = await session.scalar(
+        select(Deal.id).where(Deal.owner_user_id == user_id, Deal.stage == "open").limit(1)
+    )
+    return client is not None or deal is not None
 
 
 async def hand_over_mail(session: AsyncSession, user_id: int, to_user_id: int | None) -> list[int]:

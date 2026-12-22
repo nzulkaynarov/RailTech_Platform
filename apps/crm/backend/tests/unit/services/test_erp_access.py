@@ -19,6 +19,9 @@ from tests.platform_role_data import make_role
 
 
 class FakeSession:
+    async def scalar(self, *_args: object, **_kwargs: object) -> None:
+        return None  # аудит отключения пуст: принявшего нет
+
     @asynccontextmanager
     async def begin(self) -> AsyncIterator[None]:
         yield

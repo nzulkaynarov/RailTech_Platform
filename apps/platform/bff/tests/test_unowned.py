@@ -239,3 +239,19 @@ async def test_closing_an_assignment_of_a_deactivated_person_goes_to_eds(
 
     assert response.status_code == 204, response.text
     assert json.loads(close.calls.last.request.content) == {"reason": "Исполнитель отключён"}
+
+
+async def test_a_malformed_key_is_refused_for_that_key_not_a_server_error(
+    web: Web, be: Backends
+) -> None:
+    be.router.post(f"{CRM_URL}/api/v1/unowned/hand-over").mock(return_value=httpx.Response(204))
+    await web.login(["DIRECTOR"])
+
+    response = await web.send(
+        "POST",
+        "/api/v1/unowned/hand-over",
+        json={"keys": ["crm:lead:7", "crm:lead:abc"], "to_user_id": "9"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"handed": 1, "refused": [{"key": "crm:lead:abc", "code": "bad_key"}]}

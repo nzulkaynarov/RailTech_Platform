@@ -189,3 +189,32 @@ def test_the_receiver_gets_one_summary_notice_per_handover_not_one_per_request(w
     notices = Notification.objects.filter(user=receiver, event_code="calc.request_handed_over")
     assert notices.count() == 1
     assert notices.get().event_params["count"] >= 2
+
+
+def _hand_from_the_list(world, to_user, stage, *, project):  # noqa: F811
+    """Настоящий путь: отключили → заявка в списке → «Передать коллеге» из списка тем же запросом."""
+    from crm.models import DealStage
+    from crm.tests.test_calc import _api
+
+    deal = world["deal"]
+    deal.stage = DealStage.objects.get(code=stage)
+    deal.is_project = project
+    deal.save(update_fields=["stage", "is_project"])
+    assert revoke_crm_user_sessions(11)
+    seller = _staff(world["seller"], f"s{stage}{project}@demo.test", SELLER, 60 + len(stage) + int(project))
+    rows = _api(seller).get("/api/v1/calc/orphans/").json()["results"]
+    assert [r["id"] for r in rows] == [deal.pk]
+    response = _api(seller).post(f"/api/v1/calc/{deal.pk}/executor/", {"executor": to_user.pk}, format="json")
+    assert response.status_code == 200, response.content
+    assert _api(seller).get("/api/v1/calc/orphans/").json()["results"] == []
+
+
+@pytest.mark.parametrize(
+    ("stage", "project"),
+    [("CONTRACT_SIGNED", False), ("CONTRACT_SIGNED", True), ("SOURCING", True)],
+)
+def test_an_object_whose_person_is_gone_can_be_handed_over_from_the_list_at_every_open_stage(
+    world, stage, project  # noqa: F811
+):
+    target = _staff(world["seller"], "target@demo.test", SELLER, 59)
+    _hand_from_the_list(world, target, stage, project=project)

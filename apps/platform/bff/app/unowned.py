@@ -137,8 +137,28 @@ async def collect_with(read: Reader) -> UnownedList:
     return UnownedList(items=items, total=len(items), partial=failed)
 
 
+def _bad_key(key: str) -> PlatformError:
+    return PlatformError(
+        "VALIDATION_FAILED",
+        "Ключ строки не разобрать: обновите страницу.",
+        status_code=422,
+        reason="bad_key",
+        details={"fields": ["keys"], "key": key},
+    )
+
+
+def _parse(key: str) -> tuple[str, str, str]:
+    parts = key.split(":", 2)
+    if len(parts) != 3 or parts[0] not in ("crm", "erp", "eds") or not parts[2]:
+        raise _bad_key(key)
+    system, kind, object_id = parts
+    if system != "eds" and not object_id.isdigit():
+        raise _bad_key(key)
+    return system, kind, object_id
+
+
 async def hand_over(call: Call, key: str, to_user_id: str) -> None:
-    system, kind, object_id = key.split(":", 2)
+    system, kind, object_id = _parse(key)
     target = int(to_user_id)
     if system == "crm":
         response = await call(
@@ -220,7 +240,7 @@ async def hand_over_many(
 
 async def close_instruction(call: Call, key: str, reason: str | None) -> None:
     """Закрыть поручение отключённого (EDS): причина по умолчанию — «Исполнитель отключён»."""
-    _, _, object_id = key.split(":", 2)
+    _, _, object_id = _parse(key)
     response = await call(
         "eds",
         "POST",

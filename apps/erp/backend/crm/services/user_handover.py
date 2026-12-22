@@ -22,7 +22,6 @@ from django.db.models import Q
 
 from accounts.models import CustomUser
 
-from ..constants import DealStageCode
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
@@ -30,7 +29,7 @@ from . import calculation as calc
 from . import request_executor, zone_access
 
 #: Что ещё в работе у человека: заявки до КП, отправленное КП и проекты после подписания договора; закрытые — история.
-ACTIVE_DEAL_STAGES = (*calc.CLOSABLE_STAGES, DealStageCode.CONTRACT_SIGNED)
+ACTIVE_DEAL_STAGES = request_executor.IN_WORK_STAGES
 
 HANDED_OVER = "request.handed_over_on_leave"
 

@@ -73,7 +73,6 @@ async def list_unowned(session: AsyncSession, who_id: int) -> Listing:
             select(Lead.id, Lead.display_name, Lead.assigned_user_id)
             .where(
                 _gone(Lead.assigned_user_id),
-                Lead.owner_mode == "human",
                 Lead.erased_at.is_(None),
                 Lead.stage.not_in(CLOSED_STAGES),
             )

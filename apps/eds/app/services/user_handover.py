@@ -15,6 +15,7 @@ CRM называет принявшего в `identity.user.deactivated` (`trans
 перепоручает тот, у кого есть право (`instructions.reassign`, `instructions.cancel_orphan`). Повтор события безопасен.
 """
 
+import uuid
 from dataclasses import dataclass
 
 from rt_bus.sqlalchemy import AsyncBus
@@ -130,6 +131,7 @@ async def hand_over(
                 await instructions._finish_if_done(session, bus, letter, None)
 
     steps_moved = 0
+    handed_routes: list[uuid.UUID] = []
     can_approve = await holds_permission(session, receiver, P.MEMOS_APPROVE.value)
     candidates = (
         await session.execute(
@@ -155,6 +157,7 @@ async def hand_over(
             continue
         step.assignee_crm_user_id = receiver
         steps_moved += 1
+        handed_routes.append(route.id)
         await journal.record(
             session,
             "approval.handed_over",
@@ -180,5 +183,26 @@ async def hand_over(
                 title="Вам передали дела отключённого сотрудника",
                 subtitle=f"Писем: {len(letters)}, поручений: {moved}, виз: {steps_moved}",
                 actor_id=None,
+            )
+    if bus is not None and steps_moved and not (letters or moved):
+        # получил только визы — уведомление тоже одно (письма и поручения идут одним уведомлением выше)
+        from app.services import document_notices
+
+        first_route = await session.get(ApprovalRoute, handed_routes[0])
+        if first_route is not None:
+            await document_notices.publish_notice(
+                session,
+                bus,
+                kind="approve_memo",
+                key=f"handover:{leaving}:{receiver}:{int(now.timestamp() * 1000)}",
+                recipients=[receiver],
+                title="Вам передали шаги согласования отключённого сотрудника",
+                subtitle=f"Шагов: {steps_moved}",
+                actor_id=None,
+                approval={
+                    "eds_approval_id": str(first_route.id),
+                    "template": first_route.template,
+                    "number": first_route.title[:64],
+                },
             )
     return Handed(len(letters), moved, steps_moved)

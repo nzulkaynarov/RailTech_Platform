@@ -62,8 +62,16 @@ def can_hand_over(deal, user) -> bool:
     return calc.can_close_request(deal, user)
 
 
+#: Всё, что ещё в работе: заявки до КП, отправленное КП и проекты после договора (закрытые — история).
+IN_WORK_STAGES = (*calc.CLOSABLE_STAGES, calc.DealStageCode.CONTRACT_SIGNED)
+
+
 def _is_open(deal) -> bool:
+    """Заявку, чей ведущий действует, передают как прежде: до КП и не проект. Если человека нет (отключён, служебная
+    запись) — на любом этапе работы и для проекта: иначе объект из списка «Без ответственного» не передать (RESP-3b)."""
     stage = deal.stage.code if deal.stage_id else calc.DealStageCode.DRAFT
+    if calc.request_is_free(deal):
+        return stage in IN_WORK_STAGES
     return stage in calc.CLOSABLE_STAGES and not deal.is_project
 
 

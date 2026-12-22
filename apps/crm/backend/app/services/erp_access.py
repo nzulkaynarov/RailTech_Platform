@@ -100,8 +100,9 @@ class ErpAccessService:
                 return "skipped"
             if user.is_active and ERP in user.platform_access:
                 return "skipped"  # доступ выдали заново — отзывать нельзя
-            if transfer_to is None:
-                # повтор (`erp_resync`, `AlreadyEnqueued`): принявшего называет аудит отключения
+            if transfer_to is None and not user.is_active:
+                # повтор отзыва отключённого (`erp_resync`, `AlreadyEnqueued`): принявшего называет
+                # аудит ЭТОГО отключения (запись есть и для «никого»); у действующего старого нет
                 from app.services.user_handover import last_receiver
 
                 transfer_to = await last_receiver(session, user_id)

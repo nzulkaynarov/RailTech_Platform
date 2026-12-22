@@ -5,15 +5,17 @@
 
 import uuid
 
+from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import clock
 from app.errors import forbidden_reason, invalid_fields
 from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Instruction, Letter
 from app.schemas.common import PersonRef
 from app.schemas.letters import OrphanItem, OrphanList, OrphanStepItem
 from app.security.permissions import EdsPermission as P
-from app.services import instructions, journal
+from app.services import document_notices, instructions, journal
 from app.services.people import holds_permission
 
 LIMIT = 200
@@ -101,7 +103,9 @@ async def _steps_for(session: AsyncSession, employee: Employee) -> list[OrphanSt
     ]
 
 
-async def reassign_step(session: AsyncSession, *, actor_id: int, approval_id: uuid.UUID, crm_user_id: int) -> None:
+async def reassign_step(
+    session: AsyncSession, bus: AsyncBus, *, actor_id: int, approval_id: uuid.UUID, crm_user_id: int
+) -> None:
     """Передать шаг отключённого: тому, кто вправе согласовывать (`memos.approve`), действует и не автор документа."""
     route = await session.get(ApprovalRoute, approval_id, with_for_update=True)
     if route is None or route.status != "open" or route.template == "signing":
@@ -125,11 +129,10 @@ async def reassign_step(session: AsyncSession, *, actor_id: int, approval_id: uu
         .first()
     )
     if step is None or step.assignee_crm_user_id is None:
-        raise invalid_fields("Шаг нельзя передать.", approval_id="not_reassignable")
+        # шаги есть, но все — у действующих: передавать нечего
+        raise invalid_fields("Исполнитель шага действует.", approval_id="executor_active")
     before = step.assignee_crm_user_id
     holder = await session.get(Employee, before)
-    if holder is not None and holder.is_active and not holder.is_service:
-        raise invalid_fields("Исполнитель шага действует.", approval_id="executor_active")
     receiver = await session.get(Employee, crm_user_id)
     if receiver is None or not receiver.is_active or receiver.is_service:
         raise invalid_fields("Сотрудник не найден или отключён.", crm_user_id="not_active_employee")
@@ -146,4 +149,15 @@ async def reassign_step(session: AsyncSession, *, actor_id: int, approval_id: uu
         by=actor_id,
         approval_id=route.id,
         comment=f"{holder.full_name if holder else before} → {receiver.full_name}",
+    )
+    await document_notices.publish_notice(
+        session,
+        bus,
+        kind="approve_memo",
+        key=f"handover-step:{route.id}:{crm_user_id}:{int(clock.now().timestamp() * 1000)}",
+        recipients=[crm_user_id],
+        title="Вам передали шаг согласования",
+        subtitle=route.title,
+        actor_id=actor_id,
+        approval={"eds_approval_id": str(route.id), "template": route.template, "number": route.title[:64]},
     )

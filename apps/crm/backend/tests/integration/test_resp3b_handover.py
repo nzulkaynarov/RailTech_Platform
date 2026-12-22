@@ -232,3 +232,79 @@ async def test_the_receiver_survives_a_retry_of_the_erp_revoke(
     await ErpAccessService(sessions, fake).revoke(leaving.id)
 
     assert fake.revoked == [(leaving.id, colleague.id)]
+
+
+async def test_two_deactivations_in_a_row_do_not_replay_the_old_receiver_to_erp(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    from app.services.erp_access import ErpAccessService
+
+    admin, _ = await make_user(sessions, "r3b-admin10@railtech.uz", ["admin"])
+    leaving, _ = await make_user(sessions, "r3b-leaving10@railtech.uz", ["manager"])
+    colleague, _ = await make_user(sessions, "r3b-colleague10@railtech.uz", ["manager"])
+    service = UserService(sessions)
+    actor = Actor(admin.id, "user")
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False, transfer_to_user_id=colleague.id)
+    )
+    await service.update(actor, leaving.id, UserPatch(is_active=True))
+    await service.update(
+        actor, leaving.id, UserPatch(is_active=False)
+    )  # на этот раз — никого и без заместителя
+
+    fake = _RecordingErp()
+    await ErpAccessService(sessions, fake).revoke(leaving.id)
+
+    assert fake.revoked == [(leaving.id, None)]
+
+
+async def test_removing_the_sales_role_with_a_receiver_who_cannot_take_leads_is_refused(
+    sessions: async_sessionmaker[AsyncSession],
+    bus: Any,  # noqa: F811
+) -> None:
+    from app.domain.errors import ValidationFailedError
+    from tests.integration.test_team_by_section import staff
+
+    admin, _ = await make_user(sessions, "r3b-admin11@railtech.uz", ["admin"])
+    holder = await staff(sessions, "r3b-holder11@railtech.uz", "Менеджер", ["tpl:MANAGER"])
+    accountant = await staff(sessions, "r3b-acc11@railtech.uz", "Бухгалтер", ["tpl:ACCOUNTANT"])
+    async with sessions() as session, session.begin():
+        session.add(Client(name="ООО Клиент", owner_user_id=holder))
+    with pytest.raises(ValidationFailedError) as caught:
+        await UserService(sessions).update(
+            Actor(admin.id, "user"),
+            holder,
+            UserPatch(
+                platform_role_ids=await _role_ids(sessions, ["tpl:ACCOUNTANT"]),
+                transfer_to_user_id=accountant,
+            ),
+        )
+    assert caught.value.details["reason"] == "inactive_colleague"
+
+
+async def _role_ids(sessions: async_sessionmaker[AsyncSession], codes: list[str]) -> list[int]:
+    from app.repositories import platform_roles as prepo
+
+    async with sessions() as session:
+        return [r.id for r in await prepo.by_codes(session, codes)]
+
+
+async def test_a_lead_held_by_the_bot_is_listed_when_the_receiver_cannot_take_leads(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    from app.services import unowned
+    from tests.integration.test_team_by_section import staff
+
+    director = await staff(sessions, "r3b-hd12@railtech.uz", "Директор", ["DIRECTOR"])
+    leaving, _ = await make_user(sessions, "r3b-leaving12@railtech.uz", ["manager"])
+    async with sessions() as session, session.begin():
+        await session.execute(update(User).where(User.id == leaving.id).values(is_active=False))
+        lead = Lead(display_name="Лид у бота", stage="in_progress", owner_mode="bot")
+        lead.assigned_user_id = leaving.id
+        session.add(lead)
+        await session.flush()
+        lead_id = lead.id
+    async with sessions() as session:
+        listed = {(i.kind, i.id) for i in (await unowned.list_unowned(session, director)).items}
+    assert ("lead", lead_id) in listed

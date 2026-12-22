@@ -342,7 +342,13 @@ class UserService:
             stops_work = roles_changed and loses_work_role(before.roles, roles)
             receiver: int | None = None
             if patch.is_active is False or stops_work:
-                receiver = await hand_over_work(session, actor, user_id, patch.transfer_to_user_id)
+                receiver = await hand_over_work(
+                    session,
+                    actor,
+                    user_id,
+                    patch.transfer_to_user_id,
+                    refuse_unfit_receiver=patch.is_active is not False,
+                )
             if patch.is_active is False:
                 await revoke_tokens(session, user_id)
                 await burn_link_tokens(session, user_id)
