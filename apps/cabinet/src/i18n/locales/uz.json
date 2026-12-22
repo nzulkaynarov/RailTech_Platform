@@ -83,9 +83,9 @@
     "contact": {
       "title": "Sizning kontaktingiz",
       "write": "Yozing",
-      "none": "Mas’ul hali tayinlanmagan"
+      "none": "Mesul xodim hali tayinlanmagan"
     },
-    "loadError": "Bosh sahifani yuklab bölmadi"
+    "loadError": "Boş sahifani yuklab bölmadi"
   },
   "nav": {
     "home": "Boş sahifa",
