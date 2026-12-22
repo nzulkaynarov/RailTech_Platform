@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 from django.utils import timezone
+from portal.tests.conftest import forbidden_json
 from portal.tests.contract_support import check_response, component, response_schema
 from sales.models import DeliveryLine, DeliveryLineStatus
 from sales.services.delivery_lines import accept_delivery_line, dispute_delivery_line, sync_delivery_lines
@@ -135,7 +136,7 @@ def test_accept_other_company_is_404(contract_world, other_portal_client, listed
 def test_accept_without_can_act_is_403(contract_world, readonly_portal_client, listed):
     line = lines_of(contract_world, "delivered")[0]
     response = post(readonly_portal_client, f"/deliveries/{line.pk}/accept")
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
     line.refresh_from_db()
     assert line.status == DeliveryLineStatus.DELIVERED
 
@@ -207,7 +208,7 @@ def test_dispute_other_company_is_404(contract_world, other_portal_client, liste
 def test_dispute_without_can_act_is_403(contract_world, readonly_portal_client, listed):
     line = lines_of(contract_world, "delivered")[0]
     response = post(readonly_portal_client, f"/deliveries/{line.pk}/dispute", {"reason": "x"})
-    assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+    assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
 
 
 def test_dispute_without_session_is_401(contract_world, anon_portal_client):

@@ -9,13 +9,22 @@ import { ContractTemplates } from "../company/tabs/ContractTemplates";
 import { DocumentTemplates } from "../company/tabs/DocumentTemplates";
 import { EmailTemplates } from "../company/tabs/EmailTemplates";
 import { LetterTemplates } from "../company/tabs/LetterTemplates";
+import { SignatureTab } from "../signature/SignatureTab";
 import { SettingsPage } from "./SettingsPage";
 import { TemplateCatalog } from "./TemplateCatalog";
 import { useTabParam } from "./useTabParam";
 
 import "../company/company.css";
 
-const TABS = ["all", "documents", "contracts", "letters", "emails", "resolutions"] as const;
+const TABS = [
+  "all",
+  "documents",
+  "contracts",
+  "letters",
+  "emails",
+  "signature",
+  "resolutions",
+] as const;
 
 /**
  * Правила работы · Шаблоны (SET-IA, ЕВ-2а: «Шаблоны резолюций» — вкладка «Резолюции», её видит администратор): шаблоны КП, договоров, счетов и актов, шаблоны писем клиентам. «Условия КП» — не шаблон,
@@ -26,7 +35,9 @@ export function TemplatesPage() {
   const { me } = useAuth();
   const [asked, select] = useTabParam(TABS);
   const withResolutions = canSee(me, { resource: "admin" });
-  const active = asked === "resolutions" && !withResolutions ? "all" : asked;
+  const hidden = (key: string) =>
+    (key === "resolutions" || key === "signature") && !withResolutions;
+  const active = hidden(asked) ? "all" : asked;
   return (
     <SettingsPage sectionKey="templates">
       <Card styles={{ body: { padding: 0 } }}>
@@ -34,7 +45,7 @@ export function TemplatesPage() {
           label={t("templates.part")}
           active={active}
           onChange={select}
-          tabs={TABS.filter((key) => key !== "resolutions" || withResolutions).map((key) => ({
+          tabs={TABS.filter((key) => !hidden(key)).map((key) => ({
             key,
             label:
               key === "all"
@@ -43,7 +54,9 @@ export function TemplatesPage() {
                   ? t("letterTemplates.tab")
                   : key === "resolutions"
                     ? t("templates.parts.resolutions")
-                    : t(`templates.parts.${key}`),
+                    : key === "signature"
+                      ? t("signature.tab")
+                      : t(`templates.parts.${key}`),
           }))}
         >
           {active === "all" ? (
@@ -62,6 +75,8 @@ export function TemplatesPage() {
             <div className="pf-co-body">
               <LetterTemplates />
             </div>
+          ) : active === "signature" ? (
+            <SignatureTab />
           ) : active === "resolutions" ? (
             <ResolutionTemplates readOnly={!canEdit(me, "admin")} />
           ) : (

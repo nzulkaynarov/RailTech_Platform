@@ -909,5 +909,68 @@
   "sample": {
     "language": "Hujjat tili",
     "failed": "Namuna tuzilmadi"
+  },
+  "signature": {
+    "tab": "Imzo",
+    "title": "Xat imzosi",
+    "hint": "Tarkibi — belgilar bilan, matn qölda yozilmaydi. Kompaniya telefoni va sayti — «Rekvizitlar»da.",
+    "readOnly": "Imzoni faqat «Sozlamalar» huquqi egasi özgartira oladi.",
+    "saved": "Imzo saqlandi",
+    "unsaved": "Saqlanmagan özgarişlar bor",
+    "allSaved": "Özgariş yöq",
+    "discard": "Özgarişlarni bekor qiliş",
+    "count": "{{total}} dan {{n}}",
+    "staffPhoneNote": "böş bölsa — kompaniya telefoni",
+    "personalRefused": "Şaxsiy telefon va poçta — faqat «Töğridan-töğri aloqa»da",
+    "sets": {
+      "company": "Kompaniya yuzi",
+      "direct": "Töğridan-töğri aloqa"
+    },
+    "rows": {
+      "name": "Ism",
+      "position": "Lavozim",
+      "company": "Kompaniya",
+      "company_phone": "Kompaniya telefoni",
+      "staff_phone": "Xodim telefoni",
+      "company_email": "Kompaniyaning umumiy poçtasi",
+      "staff_email": "Xodim poçtasi",
+      "site": "Sayt",
+      "country": "Mamlakat",
+      "cabinet": "Mijoz kabineti"
+    },
+    "source": {
+      "staff": "xodim",
+      "details": "rekvizitlar",
+      "mail": "poçta",
+      "site": "sayt va kabinet"
+    },
+    "cases": {
+      "lead_plain": "Ariza va bitimsiz lid",
+      "lead_active": "Ariza yoki bitimli mijoz",
+      "document": "Hujjatli xat",
+      "inbound_known": "Bazadagi kontragent kiruvçi xatiga javob",
+      "other": "Qolgan xatlar"
+    },
+    "rules": {
+      "title": "Kimga qaysi töplam",
+      "who": "Qabul qiluvçi yoki xat",
+      "set": "Töplam",
+      "pick": "Tanlang",
+      "remove": "Qatorni öçiriş",
+      "add": "qator",
+      "fixed": "qatorni öçirib bölmaydi",
+      "notices": "Bildirişnoma va taklifnomalarni kompaniya xodim ismisiz imzolaydi"
+    },
+    "preview": {
+      "title": "Qabul qiluvçi qanday köradi",
+      "language": "Til",
+      "note": "Körsatilgan: {{name}}"
+    },
+    "sample": {
+      "name": "Aleksey Namunov",
+      "position": "Xodim",
+      "company": "Demo-Treyd",
+      "country": "Özbekiston"
+    }
   }
 }

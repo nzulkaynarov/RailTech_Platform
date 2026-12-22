@@ -274,3 +274,18 @@ def other_portal_client(other_session):
 @pytest.fixture
 def anon_portal_client():
     return PortalAPIClient()
+
+
+def forbidden_json(response) -> dict:
+    """Тело 403 `FORBIDDEN` без `who_can`, после проверки самого `who_can` (WAY-2): только имена, без почты и телефонов.
+
+    Тесты отказа «нет права действовать» сравнивают остальное тело строго: `forbidden_json(res) == {"detail": "FORBIDDEN"}`.
+    """
+    body = dict(response.json())
+    who_can = body.pop("who_can", None)
+    if who_can is not None:
+        assert set(who_can) == {"holders", "pending", "manager"}
+        for person in who_can["holders"] + who_can["pending"]:
+            assert set(person) == {"name"}
+        assert who_can["manager"] is None or set(who_can["manager"]) == {"name", "phone"}
+    return body

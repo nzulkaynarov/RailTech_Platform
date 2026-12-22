@@ -110,7 +110,7 @@ describe('«Копировать ссылку» (CAB-FIX-3, K15)', () => {
     window.localStorage.setItem('cabinet.language', 'ru');
     renderApp('/');
     await heading('Заявки');
-    expect(screen.getByText('Только просмотр: действия доступны коллеге с правом подтверждать')).toBeInTheDocument();
+    expect(screen.getByText(/Только просмотр\./).closest('[role="status"]')).toHaveTextContent('Только просмотр. Принимать и подтверждать могут: Алишер Каримов, Нигора Рахимова');
     expect(screen.queryByRole('button', { name: 'Копировать ссылку' })).not.toBeInTheDocument();
   });
 });

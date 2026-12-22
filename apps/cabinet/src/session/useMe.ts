@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { logout, type Me } from '@/api/portal';
+import { logout, type Me, type WhoCan } from '@/api/portal';
 import { ME_QUERY_KEY, loadSession } from './session';
 
 /** Сессия, контакт, компания и право действовать (`GET /me`). `data === null` — не вошёл. */
@@ -18,6 +18,11 @@ export function useMe({ enabled = true }: { enabled?: boolean } = {}) {
 /** `can_act` из `/me`: `false` — только просмотр, кнопки действий скрыты (API всё равно ответит 403). Одинаково у клиента и партнёра. */
 export function useCanAct(): boolean {
   return useMe().data?.can_act ?? false;
+}
+
+/** Коллеги с правом действовать (`/me.who_can`, без самого контакта); `null` — данных нет (гость по ссылке на документ). */
+export function useWhoCan(): WhoCan | null {
+  return useMe().data?.who_can ?? null;
 }
 
 /** Есть ли у сессии модуль кабинета (`/me.modules`). */

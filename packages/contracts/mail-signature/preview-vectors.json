@@ -1,0 +1,82 @@
+{
+  "_comment": "SIG-2: the signature block of a set as text, one answer for two builders: CRM `domain/mail_signature.signature` (what goes into the letter) and the preview of the settings page `apps/platform/web/.../signature/model.ts buildPreview`. Test data only. `lines` is the plain text of the block without the «-- » line.",
+  "staff": { "name": "Test Person", "position": "Staff", "phone": "+998 00 000-00-11", "email": "person@demo.example" },
+  "staff_no_phone": { "name": "Test Person", "position": "Staff", "phone": "", "email": "person@demo.example" },
+  "blank": {
+    "name": "Demo Trade LLC",
+    "brand": "Demo Trade",
+    "phone": "+998 00 000-00-00",
+    "email": "sales@demo.example",
+    "website": "https://www.demo.example",
+    "country": "Country"
+  },
+  "cabinet_url": "https://cabinet.demo.example",
+  "vectors": [
+    {
+      "id": "company-face-default",
+      "lang": "ru",
+      "staff": "staff",
+      "rows": ["name", "position", "company", "company_phone", "company_email", "site", "country"],
+      "lines": [
+        "Test Person",
+        "Staff · Demo Trade",
+        "T: +998 00 000-00-00 · E: sales@demo.example",
+        "W: www.demo.example · Country"
+      ]
+    },
+    {
+      "id": "direct-default",
+      "lang": "ru",
+      "staff": "staff",
+      "rows": ["name", "position", "company", "staff_phone", "staff_email", "site", "country", "cabinet"],
+      "lines": [
+        "Test Person",
+        "Staff · Demo Trade",
+        "T: +998 00 000-00-11 · E: person@demo.example",
+        "W: www.demo.example · Country",
+        "Кабинет клиента: https://cabinet.demo.example"
+      ]
+    },
+    {
+      "id": "direct-uz-no-own-phone-takes-company-phone",
+      "lang": "uz",
+      "staff": "staff_no_phone",
+      "rows": ["name", "staff_phone", "staff_email", "cabinet"],
+      "lines": [
+        "Test Person",
+        "T: +998 00 000-00-00 · E: person@demo.example",
+        "Mijoz kabineti: https://cabinet.demo.example"
+      ]
+    },
+    {
+      "id": "own-and-company-lines-both-printed",
+      "lang": "en",
+      "staff": "staff",
+      "rows": ["company_phone", "staff_phone", "company_email", "staff_email"],
+      "lines": [
+        "T: +998 00 000-00-00 · T: +998 00 000-00-11 · E: sales@demo.example · E: person@demo.example"
+      ]
+    },
+    {
+      "id": "no-own-phone-and-company-phone-printed-once",
+      "lang": "en",
+      "staff": "staff_no_phone",
+      "rows": ["company_phone", "staff_phone"],
+      "lines": ["T: +998 00 000-00-00"]
+    },
+    {
+      "id": "only-the-name",
+      "lang": "en",
+      "staff": "staff",
+      "rows": ["name"],
+      "lines": ["Test Person"]
+    },
+    {
+      "id": "nothing-on-prints-nothing",
+      "lang": "en",
+      "staff": "staff",
+      "rows": [],
+      "lines": []
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 
-import { apiErrorKey } from '@/api/errors';
+import { refusalText } from '@/api/errors';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -60,7 +60,7 @@ export function ActionDialog({
     event.stopPropagation();
     if (!pending) onSubmit();
   };
-  const problem = message || (error ? t(apiErrorKey(error)) : null);
+  const problem = message || (error ? refusalText(error, t) : null);
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">

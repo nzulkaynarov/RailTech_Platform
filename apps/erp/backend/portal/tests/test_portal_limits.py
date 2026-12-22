@@ -4,6 +4,7 @@ import pytest
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from portal.serializers import REASON_MAX_LENGTH, SUMMARY_MAX_LENGTH
+from portal.tests.conftest import forbidden_json
 from portal.tests.contract_support import component
 from rest_framework import status
 
@@ -50,7 +51,7 @@ class TestSummaryLimit:
     def test_read_only_contact_cannot_create_a_request(self, readonly_portal_client):
         resp = readonly_portal_client.post(REQUESTS, {"summary": "x", "lines": []}, format="json")
         assert resp.status_code == status.HTTP_403_FORBIDDEN
-        assert resp.json() == {"detail": "FORBIDDEN"}
+        assert forbidden_json(resp) == {"detail": "FORBIDDEN"}
 
 
 class TestReasonLimit:
@@ -85,7 +86,7 @@ class TestReasonLimit:
     ):
         resp = readonly_portal_client.post(targets[target], {"reason": "x"}, format="json")
         assert resp.status_code == status.HTTP_403_FORBIDDEN
-        assert resp.json() == {"detail": "FORBIDDEN"}
+        assert forbidden_json(resp) == {"detail": "FORBIDDEN"}
         assert Quote.objects.get(pk=contract_world["quotes"]["sent"].pk).status.code == "SENT"
         assert Act.objects.get(pk=contract_world["acts"]["issued"].pk).rejection_reason == ""
 
