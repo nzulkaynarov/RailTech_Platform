@@ -808,7 +808,7 @@ describe("Проект: договор (строка документа)", () =>
     writeProject({ ...stale, contract: { ...stale.contract, visas: "pending" } });
     fireEvent.click(button);
     await confirmWindow();
-    expect(await within(panel).findByText(/Сначала нужны визы/)).toBeVisible();
+    expect(await screen.findByText(/Сначала нужны визы/)).toBeInTheDocument();
     expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
   });
 
@@ -1453,5 +1453,160 @@ describe("Проект: ссылки на записи и подсветка с�
   it("без ?focus= ни одна строка не выделена", async () => {
     const { panel } = await openCard("accountant@demo.example", 97);
     expect(panel.querySelectorAll("[data-focused-row]")).toHaveLength(0);
+  });
+});
+
+describe("Проект: окно «Отправка» и признак «клиенту» (OUT-B-2)", () => {
+  const issuedOn97 = () => {
+    const project = readProjects().find((p) => p.id === 97);
+    const paid = project?.invoices[0];
+    if (!project || !paid) throw new Error("fixture");
+    writeProject({
+      ...project,
+      act: null,
+      invoices: [
+        {
+          ...paid,
+          id: 4492,
+          number: "СЧ-2026/192",
+          status: "issued",
+          sent_to_client: false,
+          sent_to_client_on: null,
+        },
+      ],
+    });
+  };
+  const contract111 = () => {
+    const project = readProjects().find((p) => p.id === 111);
+    if (!project?.contract) throw new Error("нет проекта 111");
+    return { project, contract: project.contract };
+  };
+
+  it("строка счёта: клиент не видит — «Отправить клиенту»; после отправки — когда и «Отправить повторно»", async () => {
+    issuedOn97();
+    const { panel } = await openCard("accountant@demo.example", 97);
+    expect(await within(panel).findByText(/Клиент этот счёт ещё не видит\./)).toBeVisible();
+
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Отправить клиенту счёт СЧ-2026/192" }),
+    );
+    await screen.findByRole("dialog", { name: "Отправить счёт СЧ-2026/192 клиенту?" });
+    await confirmWindow();
+
+    expect(await within(panel).findByText(/Отправлен клиенту \d\d\.\d\d\.\d{4}\./)).toBeVisible();
+    expect(
+      within(panel).getByRole("button", { name: "Отправить повторно счёт СЧ-2026/192" }),
+    ).toBeVisible();
+  });
+
+  it("«Выставить счёт…»: сказано, что клиент не видит, и кнопка открывает то же окно тут же", async () => {
+    issuedOn97();
+    const { panel } = await openCard("accountant@demo.example", 97);
+    fireEvent.click(await within(panel).findByRole("button", { name: "Выставить счёт…" }));
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.change(within(form).getByLabelText("Сумма без НДС"), { target: { value: "100" } });
+    fireEvent.change(within(form).getByLabelText("Назначение"), {
+      target: { value: "Предоплата" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    const said = await screen.findByText("Счёт выставлен. Клиент его ещё не видит.");
+    const toast = said.closest<HTMLElement>(".ant-notification-notice");
+    if (!toast) throw new Error("нет уведомления");
+    fireEvent.click(within(toast).getByRole("button", { name: "Отправить клиенту" }));
+    expect(
+      await screen.findByRole("dialog", { name: /^Отправить счёт .+ клиенту\?$/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("договор отменили под открытым окном: окно говорит об этом, карточка обновилась, открыть нечего", async () => {
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await screen.findByText("Азамат Тестов");
+    const { project, contract } = contract111();
+    writeProject({ ...project, contract: null });
+    await confirmSend();
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    await waitFor(() => {
+      expect(within(panel).queryByText(contract.number)).toBeNull();
+    });
+    expect(within(changed).getByText("Договор отменён.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+  });
+
+  it("договор отправил коллега, пока окно открыто: когда ушёл, открывать заново нечего", async () => {
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await screen.findByText("Азамат Тестов");
+    const { contract } = contract111();
+    // коллега отправил тот же договор из своего окна
+    const colleague = await fetch(
+      `/api/v1/eds/projects/${encodeURIComponent("ПР-2026-111")}/contract`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "send_to_client",
+          send_token: `contract-${String(contract.id)}-azamat`,
+        }),
+      },
+    );
+    expect(colleague.status).toBe(200);
+    await confirmSend();
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(
+      within(changed).getByText(/^Уже отправлен клиенту \d\d\.\d\d\.\d{4}\.$/),
+    ).toBeInTheDocument();
+    expect(within(changed).getByText("Этим нажатием ничего не отправлено.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+  });
+
+  it("ответ не получен: «договор мог уйти» и где проверить", async () => {
+    server.use(
+      http.post("*/eds/projects/:ref/contract", () =>
+        HttpResponse.json(
+          { code: "BACKEND_UNAVAILABLE", message: "x", source: "erp", details: {} },
+          { status: 502 },
+        ),
+      ),
+    );
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await confirmWindow();
+
+    expect(await screen.findByText(/^Ответ не получен, договор мог уйти\./)).toBeInTheDocument();
+  });
+
+  it("договор перерисовали под открытым окном: старая подпись не проходит, «Открыть заново» показывает новый", async () => {
+    const { panel } = await openCard("accountant@demo.example", 111);
+    await click(panel, "На согласование клиенту");
+    await screen.findByText("Азамат Тестов");
+    const { project, contract } = contract111();
+    writeProject({ ...project, contract: { ...contract, id: contract.id + 900, number: "ДОГ-9" } });
+    await confirmSend();
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
+    fireEvent.click(within(changed).getByRole("button", { name: "Открыть заново" }));
+    await screen.findByRole("dialog", {
+      name: "Отправить договор ДОГ-9 клиенту?",
+    });
+    // PDF — нынешнего договора, а не того, у которого нажали кнопку
+    await screen.findByText("Азамат Тестов");
+    const asked: string[] = [];
+    server.use(
+      http.get("*/eds/projects/:ref/files/contract/:docId", ({ params }) => {
+        asked.push(String(params["docId"]));
+        return new HttpResponse("pdf", { headers: { "content-type": "application/pdf" } });
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: /ДОГ-9/ })).getByRole("button", { name: /PDF/ }),
+    );
+    await waitFor(() => {
+      expect(asked).toEqual([String(contract.id + 900)]);
+    });
   });
 });

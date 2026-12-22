@@ -11,6 +11,7 @@ import { ApiError } from "../../../shared/api/errors";
 const KEYS = [
   "/api/v1/eds/payments",
   "/api/v1/eds/payment-memos",
+  "/api/v1/eds/projects",
   "/api/v1/queue",
   "/api/v1/menu-counters",
 ] as const;

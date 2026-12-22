@@ -1,5 +1,5 @@
-import { Card, Skeleton } from "antd";
-import { Fragment, type ReactNode, useRef } from "react";
+import { Button, Card, Skeleton } from "antd";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
@@ -7,14 +7,19 @@ import type { TFunction } from "i18next";
 import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { WhoCan } from "../../../features/capabilities/WhoCan";
+import { SendInvoiceWindow } from "../payments/SendInvoiceWindow";
+import { useSentText } from "../payments/SentState";
 import { ApiError } from "../../../shared/api/errors";
 import type {
   ProjectCancelledDocument,
   ProjectCard,
+  ProjectContract,
   ProjectInvoice,
 } from "../../../shared/api/generated/model";
 import { useGetEdsProject } from "../../../shared/api/generated/platform-bff";
 import { leadingStatus } from "../../../shared/lib/statuses";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useDocumentTitle } from "../../../shared/lib/useDocumentTitle";
 import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -40,6 +45,7 @@ import { signingStep } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
+import { ContractSendWindow } from "./ContractSendWindow";
 import { DocumentClientLink } from "./DocumentClientLink";
 import { InvoiceCancelBlock } from "./InvoiceCancelBlock";
 import { InvoiceCreateBlock } from "./InvoiceCreateBlock";
@@ -83,13 +89,104 @@ function CancelledRows({
   );
 }
 
+/** Счёт, окно «Отправка» которого открыто: держится здесь, выше строк, — отменённая строка не уносит окно. */
+interface Sending {
+  id: number;
+  number: string;
+  has_pdf: boolean;
+}
+
 function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }) {
+  const [sending, setSending] = useState<Sending | null>(null);
+  // Всё о счёте — из нынешней карточки; отменённого среди живых уже нет
+  const current = card.invoices.find((invoice) => invoice.id === sending?.id) ?? null;
+  return (
+    <>
+      <InvoiceList card={card} objectId={objectId} onSend={setSending} />
+      {sending ? (
+        <SendInvoiceWindow
+          invoiceId={sending.id}
+          number={current?.number ?? sending.number}
+          projectRef={objectId}
+          hasPdf={current?.has_pdf ?? sending.has_pdf}
+          invoice={current}
+          onClose={() => {
+            setSending(null);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function InvoiceList({
+  card,
+  objectId,
+  onSend,
+}: {
+  card: ProjectCard;
+  objectId: string;
+  onSend: (invoice: Sending) => void;
+}) {
   const { t } = useTranslation("projects");
+  const { t: tp } = useTranslation("payments");
+  const sentText = useSentText();
+  const notify = useNotify();
+  // Отправляет тот же, кто в «Счетах и оплатах»: полный раздел
   const { me } = useAuth();
   const { date } = useFormat();
   const linkable = canSee(me, { resource: "eds.payments" });
+  const maySend = me.resources["eds.payments"] === "full";
+  // Выставлен (не черновик и не отменён): клиенту он уходит только из окна «Отправка»
+  const issued = (invoice: ProjectInvoice) =>
+    invoice.status !== "to_issue" && invoice.status !== "cancelled";
+  // Сообщение о только что выставленном счёте не переживает карточку: его кнопка открывает окно здесь
+  const toasts = useRef<string[]>([]);
+  useEffect(
+    () => () => {
+      for (const key of toasts.current) notify.close(key);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const created = (next: ProjectCard) => {
+    const known = new Set(card.invoices.map((invoice) => invoice.id));
+    const fresh = next.invoices.find((invoice) => !known.has(invoice.id));
+    if (!fresh || !maySend || !issued(fresh)) {
+      notify.success(t("invoice.create.done"));
+      return;
+    }
+    const key = `invoice-created-${String(fresh.id)}`;
+    toasts.current.push(key);
+    notify.push({
+      key,
+      title: t("invoice.create.done"),
+      duration: 0,
+      action: {
+        label: tp("send.submit"),
+        onClick: () => {
+          notify.close(key);
+          onSend(fresh);
+        },
+      },
+    });
+  };
   const action = (invoice: ProjectInvoice) => (
     <>
+      {maySend && issued(invoice) ? (
+        <Button
+          size="small"
+          type={invoice.sent_to_client ? "default" : "primary"}
+          aria-label={t(invoice.sent_to_client ? "invoice.resendLabel" : "invoice.sendLabel", {
+            number: invoice.number,
+          })}
+          onClick={() => {
+            onSend(invoice);
+          }}
+        >
+          {tp(invoice.sent_to_client ? "send.resubmit" : "send.submit")}
+        </Button>
+      ) : null}
       {invoice.has_pdf ? (
         <FileLinks
           items={[
@@ -116,7 +213,12 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
     : card.quote?.total_excl_vat?.amount;
   const create = card.can_create_invoice ? (
     // key: после отмены единственного счёта форма начинается заново — уже с суммой КП
-    <InvoiceCreateBlock key={suggested ?? ""} objectId={objectId} suggestedAmount={suggested} />
+    <InvoiceCreateBlock
+      key={suggested ?? ""}
+      objectId={objectId}
+      suggestedAmount={suggested}
+      onCreated={created}
+    />
   ) : null;
   if (card.invoices.length === 0) {
     return (
@@ -156,9 +258,23 @@ function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }
             type={t("card.documents.invoiceType")}
             status={<ProjectStatusTag kind="invoice" status={invoice.status} />}
             note={
-              invoice.due_date && invoice.status !== "paid"
-                ? t("card.documents.invoiceDue", { date: date(invoice.due_date) })
-                : undefined
+              <>
+                {invoice.due_date && invoice.status !== "paid"
+                  ? t("card.documents.invoiceDue", { date: date(invoice.due_date) })
+                  : null}
+                {issued(invoice) ? (
+                  <span role="status">
+                    {invoice.due_date && invoice.status !== "paid" ? " · " : null}
+                    {sentText(invoice)}
+                    {!maySend && !invoice.sent_to_client ? (
+                      <>
+                        {" "}
+                        <WhoCan resource="eds.payments" />
+                      </>
+                    ) : null}
+                  </span>
+                ) : null}
+              </>
             }
             action={action(invoice)}
           />
@@ -186,12 +302,24 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const canOpenQuote = quote !== null && canSee(me, { resource: "eds.drafts" });
   const canCreate = card.can_create_contract;
   const canIssueAct = act === null && card.act_blocker === null;
+  // OUTBOX: окно договора держится здесь — отменённый договор не уносит его вместе со строкой
+  const [sending, setSending] = useState<ProjectContract | null>(null);
   // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
   // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
   const focus = useSearchParams()[0].get("focus");
 
   return (
     <DocList title={t("card.documents.title")}>
+      {sending ? (
+        <ContractSendWindow
+          objectId={objectId}
+          opened={sending}
+          current={contract}
+          onClose={() => {
+            setSending(null);
+          }}
+        />
+      ) : null}
       {quote ? (
         <DocRow
           number={quote.number || "—"}
@@ -225,7 +353,13 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             focused={focus === `contract:${String(contract.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
-            <ContractPanel card={card} objectId={objectId} />
+            <ContractPanel
+              card={card}
+              objectId={objectId}
+              onSend={() => {
+                setSending(contract);
+              }}
+            />
           </li>
           <DocumentClientLink objectId={objectId} kind="contract" documentId={contract.id} />
         </>

@@ -115,6 +115,10 @@ class ReceivableCardSerializer(ReceivableRowSerializer):
     vat_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
     notes = serializers.CharField(allow_blank=True)
     has_pdf = serializers.BooleanField()
+    sent_to_client = serializers.BooleanField(help_text="Счёт передан клиенту через окно «Отправка»")
+    sent_to_client_on = serializers.DateField(
+        allow_null=True, help_text="Когда; `null` — не передан или точная дата не записана"
+    )
     items = ReceivableItemSerializer(many=True)
     payments = ReceivablePaymentSerializer(many=True)
     confirmations = ReceivableConfirmationSerializer(many=True)
@@ -205,7 +209,7 @@ def row(invoice: Invoice, day: date | None = None) -> dict[str, Any]:
 
 
 def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str, Any]:
-    from crm.services.invoice_lifecycle import invoice_bank_details_ready
+    from crm.services.invoice_lifecycle import client_sending, invoice_bank_details_ready
 
     day = receivables.today()
     data = row(invoice, day)
@@ -218,6 +222,7 @@ def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str
             "vat_amount": invoice.vat_amount,
             "notes": invoice.notes or "",
             "has_pdf": bool(invoice.pdf_file),
+            **dict(zip(("sent_to_client", "sent_to_client_on"), client_sending(invoice))),
             "items": [
                 {
                     "id": item.pk,

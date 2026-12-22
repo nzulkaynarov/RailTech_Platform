@@ -200,6 +200,17 @@ def not_found() -> PlatformError:
     )
 
 
+def contract_gone() -> PlatformError:
+    """Проект есть, а договора уже нет: отменили, пока окно или карточка были открыты."""
+    return PlatformError(
+        "CONFLICT",
+        "Договор изменился или отменён. Обновите страницу.",
+        status_code=409,
+        source="erp",
+        details={"reason": "document_changed"},
+    )
+
+
 def deal_id_of_ref(ref: str) -> int | None:
     """Адрес проекта — id сделки (цифры); номер (`None`) ищется в ERP: префиксы номера
     задаёт владелец, BFF их не разбирает (задача «Н»)."""
@@ -407,7 +418,7 @@ class ErpProjects:
     async def contract_action(self, ref: str, body: ContractActionIn) -> ProjectCard:
         card = await self.raw_card(ref)
         if card.contract is None:
-            raise not_found()
+            raise contract_gone()
         slug = body.action.replace("_", "-")
         payload: dict[str, Any] = {
             k: v.strip()
@@ -443,7 +454,7 @@ class ErpProjects:
         """Окно «Отправка» договора: получатели, каналы, исполнитель, язык, подпись (решает ERP)."""
         card = await self.raw_card(ref)
         if card.contract is None:
-            raise not_found()
+            raise contract_gone()
         return cast(
             dict[str, Any],
             await self._json("GET", f"{API}/contracts/{card.contract.id}/send-window/"),

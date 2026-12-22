@@ -1828,7 +1828,7 @@ export interface paths {
     };
     /**
      * EDS · Проект: окно «Отправка» договора
-     * @description ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Раздел `eds.projects` — полный.
+     * @description ERP `GET /crm/contracts/{id}/send-window/`: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. `token` — подпись показанного: действие `send_to_client` без него — 422, с устаревшим — 409 `send_window_stale`. Договора у проекта уже нет (отменён, пока окно открывали) — 409 `document_changed`, так же отвечает действие по договору; 404 — нет самого проекта. Раздел `eds.projects` — полный.
      */
     get: operations["getEdsProjectContractSendWindow"];
     put?: never;
@@ -14846,6 +14846,13 @@ export interface components {
       issued_at: string | null;
       /** Format: date */
       due_date: string | null;
+      /** @description Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит */
+      sent_to_client: boolean;
+      /**
+       * Format: date
+       * @description Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
+       */
+      sent_to_client_on: string | null;
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
@@ -16248,6 +16255,13 @@ export interface components {
       has_pending_proof: boolean;
       /** Format: date-time */
       proof_received_at: string | null;
+      /** @description Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит */
+      sent_to_client: boolean;
+      /**
+       * Format: date
+       * @description Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
+       */
+      sent_to_client_on: string | null;
       /** @description Без НДС */
       subtotal: string;
       vat: string;

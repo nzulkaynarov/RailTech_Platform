@@ -53,6 +53,8 @@ def invoice(inv_id: int = 142, **over: Any) -> dict[str, Any]:
         "status": "ISSUED",
         "notes": "",
         "has_pdf": True,
+        "sent_to_client": False,
+        "sent_to_client_on": None,
         "items": [
             {
                 "id": 1,
@@ -337,6 +339,8 @@ class PaymentsFake(ApprovalsFake):
             "vat_amount": inv["vat_amount"],
             "notes": inv["notes"],
             "has_pdf": inv["has_pdf"],
+            "sent_to_client": inv["sent_to_client"],
+            "sent_to_client_on": inv["sent_to_client_on"],
             "items": inv["items"],
             "payments": inv["payments"],
             "confirmations": inv["confirmations"],

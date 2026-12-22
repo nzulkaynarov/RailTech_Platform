@@ -3,7 +3,8 @@ import { App, Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { statusReason } from "../../../shared/api/actionError";
+import { statusReason, whoCanSentence } from "../../../shared/api/actionError";
+import { isDocumentChanged } from "../../../shared/api/documentChanged";
 import { ApiError } from "../../../shared/api/errors";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import {
@@ -18,6 +19,7 @@ import { errorReason, useRefreshPayments } from "./api";
 import { BankDetailsNotice } from "./BankDetailsNotice";
 import { MissingRequisites } from "./MissingRequisites";
 import { type Requisite, missingRequisites } from "./requisites";
+import { useInvoiceFact } from "./SentState";
 
 /** Причины отказа «Выставить счёт» словарным ключом (`payments:issue.reasons.*`). */
 type IssueReason =
@@ -26,6 +28,7 @@ type IssueReason =
   | "send_confirmation_required"
   | "send_window_stale"
   | "send_not_available"
+  | "send_no_recipients"
   | "forbidden"
   | "not_found"
   | "unavailable"
@@ -39,7 +42,8 @@ function issueReason(error: unknown): IssueReason {
       reason === "bank_details_required" ||
       reason === "send_confirmation_required" ||
       reason === "send_window_stale" ||
-      reason === "send_not_available"
+      reason === "send_not_available" ||
+      reason === "send_no_recipients"
     )
       return reason;
   }
@@ -59,10 +63,13 @@ export function IssueForm({
   card,
   variant = "panel",
   onDone,
+  onOpenChange,
 }: {
   card: PaymentCard;
   variant?: "panel" | "sheet";
   onDone?: (() => void) | undefined;
+  /** Окно открыто: держать форму, даже если счёт уже не черновик (иначе окно исчезнет вместе с ней) */
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   const { t } = useTranslation("payments");
   const { t: tui } = useTranslation("ui");
@@ -71,7 +78,25 @@ export function IssueForm({
   const refresh = useRefreshPayments();
   const [failure, setFailure] = useState<IssueReason | null>(null);
   const [missing, setMissing] = useState<Requisite[]>([]);
-  const [confirming, setConfirming] = useState(false);
+  const { t: tc } = useTranslation("capabilities");
+  const [confirming, setOpen] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [who, setWho] = useState<string | null>(null);
+  // Ответ не получен на «выставить и отправить»: письмо могло уйти
+  const [lost, setLost] = useState(false);
+  const invoiceFact = useInvoiceFact()(card);
+  // Счёт выставили из другого места: говорим это и, если он ушёл, когда
+  const fact =
+    card.status === "draft"
+      ? undefined
+      : card.status === "cancelled"
+        ? invoiceFact
+        : [t("issue.alreadyIssued"), invoiceFact].filter(Boolean).join(" ");
+  const setConfirming = (open: boolean) => {
+    setStale(false);
+    setOpen(open);
+    onOpenChange?.(open);
+  };
   const issue = useMutation({
     // `null` — «Только выставить»: отправлять некому, счёт выставляется без отправки (клиент его не видит)
     mutationFn: (token: string | null) =>
@@ -82,19 +107,65 @@ export function IssueForm({
       setMissing([]);
       client.setQueryData(getGetPaymentQueryKey(card.id), next);
       void refresh();
-      void message.success(t("issue.done", { number: next.number }));
+      void message.success(
+        t(next.sent_to_client ? "issue.done" : "issue.doneNotSent", { number: next.number }),
+      );
       onDone?.();
     },
-    onError: (error) => {
+    onError: async (error, token) => {
+      if (isDocumentChanged(error)) {
+        await refresh();
+        setStale(true);
+        return;
+      }
+      // 409 или потерянный ответ: счёт мог выставиться — карточка показывает, что есть на самом деле
+      if (error instanceof ApiError) void refresh();
       setConfirming(false);
       const reason = issueReason(error);
-      // 409: счёт мог выставиться, а отправка отказать, — карточка перечитывается и показывает, что есть на самом деле
-      if (reason === "already_issued" || error instanceof ApiError) void refresh();
       setFailure(reason);
+      setLost(token !== null && statusReason(error) === "unavailable");
+      setWho(reason === "forbidden" ? whoCanSentence(tc, error) : null);
       setMissing(reason === "bank_details_required" ? missingRequisites(error) : []);
     },
   });
   const noBank = !card.bank_details_ready;
+  const window = confirming ? (
+    <DocumentOutbox
+      queryKey={getGetPaymentSendWindowQueryKey(card.id)}
+      load={() => getPaymentSendWindow(card.id)}
+      title={(data) =>
+        tui(
+          data && !data.reaches_nobody
+            ? "outbox.title.invoiceDraft"
+            : "outbox.title.invoiceIssueOnly",
+        )
+      }
+      pdf={tui("outbox.pdfOnIssue")}
+      loading={issue.isPending}
+      stale={stale}
+      fact={fact}
+      onStale={() => {
+        void refresh();
+      }}
+      onReopen={
+        card.status === "draft"
+          ? () => {
+              setStale(false);
+            }
+          : undefined
+      }
+      onOk={(token) => {
+        issue.mutate(token);
+      }}
+      onIssueOnly={() => {
+        issue.mutate(null);
+      }}
+      onCancel={() => {
+        setConfirming(false);
+      }}
+    />
+  ) : null;
+  if (card.status !== "draft") return window;
   return (
     <form
       className={`pf-dec pf-dec--${variant}`}
@@ -111,31 +182,22 @@ export function IssueForm({
       {failure === "bank_details_required" && missing.length > 0 ? (
         <MissingRequisites missing={missing} />
       ) : (
-        <ErrorNote message={failure ? t(`issue.reasons.${failure}`) : null} />
+        <ErrorNote
+          message={
+            failure
+              ? lost
+                ? t("send.answerLost")
+                : [t(`issue.reasons.${failure}`), who].filter(Boolean).join(" ")
+              : null
+          }
+        />
       )}
       <div className="pf-dec-actions">
         <Button type="primary" htmlType="submit" block loading={issue.isPending} disabled={noBank}>
           {t("issue.submit")}
         </Button>
       </div>
-      {confirming ? (
-        <DocumentOutbox
-          queryKey={getGetPaymentSendWindowQueryKey(card.id)}
-          load={() => getPaymentSendWindow(card.id)}
-          title={() => tui("outbox.title.invoiceDraft")}
-          pdf={tui("outbox.pdfOnIssue")}
-          loading={issue.isPending}
-          onOk={(token) => {
-            issue.mutate(token);
-          }}
-          onIssueOnly={() => {
-            issue.mutate(null);
-          }}
-          onCancel={() => {
-            setConfirming(false);
-          }}
-        />
-      ) : null}
+      {window}
     </form>
   );
 }

@@ -444,6 +444,8 @@ class ProjectInvoice(BaseModel):
     issued_at: dt.date | None
     due_date: dt.date | None
     has_pdf: bool
+    sent_to_client: bool
+    sent_to_client_on: dt.date | None
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
 
 

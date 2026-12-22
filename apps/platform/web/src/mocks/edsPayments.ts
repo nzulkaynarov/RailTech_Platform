@@ -35,13 +35,14 @@ import {
   tabOf,
   writeInvoices,
 } from "./fixtures/payments";
+import { readProjects, writeProject } from "./fixtures/projects";
 import { buildMe, readSession } from "./mockSession";
 import { orderBy } from "./orderBy";
 
 /** Счета, отправленные клиенту из окна «Отправка» в этом сеансе мока (для проверки: без подтверждения окна — пусто) */
 export const sentInvoices: number[] = [];
 
-function outboxWindowOf(card: PaymentCard): OutboxWindow {
+function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
   return {
     kind: "invoice",
     number: card.number,
@@ -60,8 +61,18 @@ function outboxWindowOf(card: PaymentCard): OutboxWindow {
     reply_to_company_mailbox: true,
     language: "ru",
     attachment_pdf: true,
-    token: `invoice-${String(card.id)}-azamat`,
+    // Как на сервере: после любой отправки прежняя подпись окна не действует
+    token: `invoice-${String(card.id)}-azamat-${String(sentInvoices.filter((id) => id === card.id).length)}`,
   };
+}
+
+/** Счёт, выставленный из карточки проекта: в списке платежей мока его нет — он живёт в проекте. */
+function projectInvoice(id: number) {
+  for (const project of readProjects()) {
+    const invoice = project.invoices.find((item) => item.id === id);
+    if (invoice) return { project, invoice };
+  }
+  return null;
 }
 
 function sendRefusal(reason: string, code: string) {
@@ -541,8 +552,18 @@ export const edsPaymentsHandlers = [
   http.get("*/eds/payments/:id/send-window", ({ params }) => {
     const ok = guard("full");
     if (ok.error) return ok.error;
-    const card = findInvoice(Number(params["id"]));
+    const id = Number(params["id"]);
+    const card = findInvoice(id) ?? projectInvoice(id)?.invoice;
     if (!card) return notFound("Счёт не найден.");
+    // Режим «отправлять некому»: у проекта нет контакта с адресом
+    if (window.localStorage.getItem("rt-pf-mock-outbox-nobody") === "on") {
+      return HttpResponse.json({
+        ...outboxWindowOf(card),
+        recipients: [],
+        channels: [],
+        reaches_nobody: true,
+      });
+    }
     return HttpResponse.json(outboxWindowOf(card));
   }),
 
@@ -550,8 +571,21 @@ export const edsPaymentsHandlers = [
     const ok = guard("full");
     if (ok.error) return ok.error;
     const card = findInvoice(Number(params["id"]));
-    if (!card) return notFound("Счёт не найден.");
     const body = (await request.json().catch(() => ({}))) as { send_token?: string };
+    const own = card ? null : projectInvoice(Number(params["id"]));
+    if (own) {
+      if (body.send_token !== outboxWindowOf(own.invoice).token) {
+        return sendRefusal("send_window_stale", "SEND_WINDOW_STALE");
+      }
+      sentInvoices.push(own.invoice.id);
+      const sent = { ...own.invoice, sent_to_client: true, sent_to_client_on: companyToday() };
+      writeProject({
+        ...own.project,
+        invoices: own.project.invoices.map((item) => (item.id === sent.id ? sent : item)),
+      });
+      return HttpResponse.json(sent);
+    }
+    if (!card) return notFound("Счёт не найден.");
     if (card.status === "draft") {
       return sendRefusal("send_not_available", "SEND_NOT_AVAILABLE");
     }
@@ -559,7 +593,12 @@ export const edsPaymentsHandlers = [
       return sendRefusal("send_window_stale", "SEND_WINDOW_STALE");
     }
     sentInvoices.push(card.id);
-    return HttpResponse.json(withFlags(card));
+    const sent = update(card.id, (current) => ({
+      ...current,
+      sent_to_client: true,
+      sent_to_client_on: companyToday(),
+    }));
+    return HttpResponse.json(sent && withFlags(sent));
   }),
 
   http.post("*/eds/payments/:id/issue", async ({ params, request }) => {
@@ -602,6 +641,7 @@ export const edsPaymentsHandlers = [
       issued_at: today,
       due_date: due.toISOString().slice(0, 10),
       has_pdf: true,
+      ...(issueBody.send_token ? { sent_to_client: true, sent_to_client_on: today } : {}),
       history: [
         { at: now, code: "invoice.issued", text: "Счёт выставлен", by: ACCOUNTANT_NAME },
         ...current.history,

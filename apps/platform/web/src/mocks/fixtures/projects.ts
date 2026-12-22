@@ -193,6 +193,8 @@ function invoice(
     issued_at: "2026-10-24",
     due_date: status === "overdue" ? "2026-10-20" : "2026-11-07",
     has_pdf: true,
+    sent_to_client: status === "paid",
+    sent_to_client_on: status === "paid" ? "2026-10-24" : null,
   };
 }
 

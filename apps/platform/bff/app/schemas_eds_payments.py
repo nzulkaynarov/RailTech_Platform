@@ -129,6 +129,9 @@ class PaymentHistoryEntry(BaseModel):
 
 
 class PaymentCard(PaymentRow):
+    #: Счёт передан клиенту через окно «Отправка»; дата `None` — не передан или не записана
+    sent_to_client: bool
+    sent_to_client_on: date | None
     subtotal: str
     vat: str
     notes: str

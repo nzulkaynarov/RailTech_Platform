@@ -188,10 +188,13 @@ test.describe("КП на одобрение: директор", () => {
     await form.getByRole("button", { name: APPROVE }).click();
     await confirmSend(page);
 
-    await expect(
-      page.getByText(/Не сохранено: КП уже решено или заменено новой версией/).first(),
-    ).toBeVisible();
+    const said = page.getByRole("dialog", { name: "Решение не сохранено" });
+    await expect(said.getByText(/^КП уже вернули на доработку: .+\.$/)).toBeVisible();
+    await expect(said.getByText("Этим нажатием ничего не отправлено.")).toBeVisible();
+    await expect(said.getByRole("button", { name: "Открыть заново" })).toHaveCount(0);
     await expect(quoteForm(page)).toHaveCount(0);
+    await expectNoViolations(page, "КП уже решено другим директором");
+    await settledScreenshot(page, "decided-by-other");
   });
 });
 

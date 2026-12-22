@@ -2,8 +2,8 @@ import { Button, Input } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { ProjectCard } from "../../../shared/api/generated/model";
 import { useCreateEdsProjectInvoice } from "../../../shared/api/generated/platform-bff";
-import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { MissingRequisites } from "../payments/MissingRequisites";
 import { type Requisite, isRequisitesRefusal, missingRequisites } from "../payments/requisites";
@@ -31,14 +31,16 @@ function parseAmount(raw: string): string | null {
 export function InvoiceCreateBlock({
   objectId,
   suggestedAmount,
+  onCreated,
 }: {
   objectId: string;
   /** Сумма принятого КП без НДС («1500.00»): форма открывается с ней, человек правит как нужно (QUOTE-V2-CLIENT) */
   suggestedAmount?: string | null;
+  /** Счёт выставлен: сказать, что клиент его не видит, и дать отправить */
+  onCreated: (card: ProjectCard) => void;
 }) {
   const { t } = useTranslation("projects");
   const failedText = useFailedText();
-  const notify = useNotify();
   const apply = useApplyCard(objectId);
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -105,7 +107,7 @@ export function InvoiceCreateBlock({
                 onSuccess: (next) => {
                   reset();
                   apply(next);
-                  notify.success(t("invoice.create.done"));
+                  onCreated(next);
                 },
               },
             );
