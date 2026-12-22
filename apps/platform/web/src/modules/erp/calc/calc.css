@@ -69,22 +69,6 @@
 .pf-calc-table tr[data-selected="true"] td {
   background: var(--rt-color-primary-bg);
 }
-/* Строки расчёта: 9 колонок помещаются в основное окно 1440 при открытом боковом окне (макет v3 «4. ERP — Расчёт»). */
-.pf-calc-lines {
-  min-width: 940px;
-}
-.pf-calc-lines th,
-.pf-calc-lines td {
-  padding: 10px 6px;
-}
-.pf-calc-lines th:first-child,
-.pf-calc-lines td:first-child {
-  padding-left: 12px;
-  /* Длинное название обрезается многоточием, а не растягивает таблицу: на 1512 и 1280 прокрутки вбок нет. */
-  width: 34%;
-  max-width: 0;
-}
-
 .pf-calc-number {
   color: var(--rt-color-primary-text);
   white-space: nowrap;
@@ -155,7 +139,11 @@
 .pf-calc-unit {
   width: 72px;
 }
+.pf-calc-margin .pf-calc-input {
+  width: calc(var(--rt-density-spacing-unit) * 18);
+}
 .pf-calc-crew {
+  white-space: normal;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -168,12 +156,6 @@
 .pf-calc-crew-field .pf-calc-input {
   /* «103 500 000» целиком: сумма до сотен миллионов без обрезки (UX-2b) */
   width: 120px;
-}
-.pf-calc-totals th,
-.pf-calc-totals td {
-  background: var(--rt-color-surface-subtle);
-  font-weight: 600;
-  border-bottom: none;
 }
 
 /* «Расчёт готов» */
@@ -330,7 +312,21 @@
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 8px 12px;
-  align-items: center;
+  place-items: baseline start;
+}
+.pf-calc-supplier > .ant-tag {
+  align-self: flex-start;
+}
+.pf-calc-line-cards .pf-entity__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pf-calc-card-grid .pf-calc-input:not(.pf-calc-qty *, .pf-calc-margin *) {
+  width: calc(var(--rt-density-spacing-unit) * 40);
+}
+.pf-calc-card-grid :is(.pf-calc-purchase, .pf-calc-partner-source, .pf-calc-partner-line) {
+  align-items: flex-start;
+  text-align: left;
 }
 .pf-calc-totals-mobile {
   display: flex;
@@ -354,6 +350,8 @@
   font-variant-numeric: tabular-nums;
 }
 .pf-col-num > .pf-calc-qty,
+.pf-col-num > .pf-calc-price,
+.pf-col-num .pf-calc-crew-field,
 .pf-col-num > .pf-calc-crew {
   align-items: flex-end;
 }
@@ -382,6 +380,9 @@
 
 /* Закупка и её валюта в одной ячейке (валюта строки видна и меняется) */
 .pf-calc-purchase {
+  /* подписи партнёра переносятся внутри колонки, а не заезжают на соседнюю */
+  white-space: normal;
+  max-width: 100%;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
@@ -480,9 +481,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.pf-col-num > .pf-calc-price {
-  align-items: flex-end;
 }
 /*
  * Подпись «Вручную · вернуть N %» — одной строкой под полем своей строки, от его левого края. Ширину колонки «Клиенту»

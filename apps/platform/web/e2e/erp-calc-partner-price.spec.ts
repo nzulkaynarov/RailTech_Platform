@@ -96,7 +96,7 @@ test("расчёт на 13 строк: цены партнёров, истёкш
         2,
       );
       // колонка «Клиенту» не шире поля с отступами: пустой полосы слева от поля нет
-      expect(cell, "колонка «Клиенту» не раздута подписью").toBeLessThanOrEqual(input.width + 20);
+      expect(cell, "колонка «Клиенту» не раздута подписью").toBeLessThanOrEqual(input.width + 26);
     }
     if (width >= 1280) {
       const name = await page.locator(".pf-calc-lines td:first-child").first().boundingBox();

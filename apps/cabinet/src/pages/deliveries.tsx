@@ -332,23 +332,23 @@ export function DocumentsPage() {
         onChange={(next) => choose((next || undefined) as DocumentKind | undefined)}
         search={{ value: query, onChange: setQuery, placeholder: t('pages.documents.searchPlaceholder'), label: t('pages.documents.searchLabel') }}
       >
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5">
+        <div className="grid w-full grid-cols-2 gap-2 text-xs text-muted-foreground sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
             <label htmlFor="docs-date-from">{t('pages.documents.dateFrom', 'С даты')}:</label>
             <DateField
               id="docs-date-from"
               value={dateFrom || null}
               onChange={(v) => setDateFrom(v || '')}
-              className="h-8 w-32 text-xs"
+              className="h-9 w-full text-xs sm:w-32"
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
             <label htmlFor="docs-date-to">{t('pages.documents.dateTo', 'По дату')}:</label>
             <DateField
               id="docs-date-to"
               value={dateTo || null}
               onChange={(v) => setDateTo(v || '')}
-              className="h-8 w-32 text-xs"
+              className="h-9 w-full text-xs sm:w-32"
             />
           </div>
           {(dateFrom || dateTo) && (
@@ -356,7 +356,7 @@ export function DocumentsPage() {
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 text-xs"
+              className="h-9 text-xs max-sm:col-span-2"
               onClick={() => {
                 setDateFrom('');
                 setDateTo('');
@@ -398,7 +398,7 @@ export function DocumentsPage() {
           title={{ header: t('pages.documents.columns.document'), cell: (row) => <span className="font-medium">{row.title}</span> }}
           columns={[
             { id: 'kind', header: t('pages.documents.columns.kind'), cell: (row) => t(`documents.kinds.${row.kind}`) },
-            { id: 'date', header: t('pages.documents.columns.date'), cell: (row) => formatDate(row.date) },
+            { id: 'date', header: t('pages.documents.columns.date'), cell: (row) => <span className="whitespace-nowrap">{formatDate(row.date)}</span> },
             { id: 'size', header: t('pages.documents.columns.size'), cell: (row) => formatFileSize(row.size_bytes) },
             { id: 'deal', header: t('pages.documents.columns.deal'), cell: (row) => <DealLink deal={row.deal} /> },
           ]}

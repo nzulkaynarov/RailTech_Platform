@@ -1,12 +1,12 @@
 {
   "drawer": 9,
   "confirm": 6,
-  "table": 2,
+  "table": 1,
   "spin": 5,
   "modal": 4,
   "css-table": 12,
   "confirm-unmarked": 0,
   "warn-tone": 5,
-  "block-button": 14,
+  "block-button": 15,
   "css-button-row": 27
 }

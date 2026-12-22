@@ -116,7 +116,7 @@ table.pf-fixed-table > * > tr > :is(th, td):last-child {
   color: var(--rt-color-text-secondary);
 }
 /* Заголовок строки (`rowHeader` у `DataTable`: сводки и отчёты) выглядит как обычная ячейка, а не как шапка. */
-.pf-fixed-table tbody th[scope="row"] {
+.pf-fixed-table :is(tbody, tfoot) th[scope="row"] {
   overflow: visible;
   white-space: normal;
   font-size: inherit;

@@ -37,7 +37,15 @@ export function PageHeader({ title, subtitle, actions, icon: Icon, badge, crumb 
           {subtitle ? <p className="mt-1 text-xs text-muted-foreground break-words">{subtitle}</p> : null}
         </div>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        // one height for the whole row; on the phone two or more actions are a column of one width
+        <div
+          data-slot="page-actions"
+          className="flex flex-wrap items-center gap-2 max-sm:has-[>:nth-child(2)]:w-full max-sm:has-[>:nth-child(2)]:flex-col max-sm:has-[>:nth-child(2)]:items-stretch [&_[data-slot=button]]:h-9"
+        >
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }
