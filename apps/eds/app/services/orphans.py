@@ -121,6 +121,12 @@ async def reassign_step(
                 select(ApprovalStep)
                 .where(ApprovalStep.approval_id == route.id, ApprovalStep.status.in_(("pending", "current")))
                 .where(ApprovalStep.assignee_crm_user_id.is_not(None))
+                # только шаг отключённого, служебной записи или того, кого нет в проекции: действующий свой не теряет
+                .where(
+                    ApprovalStep.assignee_crm_user_id.not_in(
+                        select(Employee.crm_user_id).where(Employee.is_active.is_(True), Employee.is_service.is_(False))
+                    )
+                )
                 .order_by(ApprovalStep.index)
                 .with_for_update()
             )

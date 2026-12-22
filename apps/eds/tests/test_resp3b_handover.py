@@ -308,3 +308,64 @@ async def test_the_receiver_gets_one_summary_notice_for_a_whole_handover(
     summary = [n for n in notices if n["notice_key"].startswith("handover:11:12:")]
     assert len(summary) == 1
     assert summary[0]["recipients"] == [12]
+
+
+async def test_reassign_step_takes_only_the_step_of_the_gone_person_not_the_first_one(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from tests.test_documents import create, submit
+
+    manager = staff["manager"]
+    await _approver(container, 30, "memos.approve")
+    await _approver(container, 31, "memos.approve")
+    doc = await create(client, manager, addressee_crm_user_id=3)
+    approval_id = str((await submit(client, manager, doc["id"])).json()["approval_id"])
+    async with container.session_factory() as session, session.begin():
+        await session.execute(
+            text(
+                "INSERT INTO approval_steps (approval_id, index, label, assignee_crm_user_id, status)"
+                " VALUES (:a, 2, 'Согласовать', 30, 'pending')"
+            ),
+            {"a": uuid.UUID(approval_id)},
+        )
+        steps = (
+            await session.execute(
+                text("SELECT index, assignee_crm_user_id FROM approval_steps WHERE approval_id = :a ORDER BY index"),
+                {"a": uuid.UUID(approval_id)},
+            )
+        ).all()
+    assert [s[1] for s in steps][:2] == [3, 30]
+    await deactivate(client, container, 30)  # вторая виза у отключённого, первая у действующего директора
+    ok = await client.post(
+        f"/api/v1/approvals/{approval_id}/reassign-step", json={"crm_user_id": 31}, headers=manager.headers
+    )
+    assert ok.status_code == 204, ok.text
+    async with container.session_factory() as session:
+        owners = (
+            (
+                await session.execute(
+                    text("SELECT assignee_crm_user_id FROM approval_steps WHERE approval_id = :a ORDER BY index"),
+                    {"a": uuid.UUID(approval_id)},
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert list(owners)[:2] == [3, 31]  # у работающего директора шаг на месте
+
+
+async def test_the_author_cannot_pick_his_own_approver_when_nobody_is_deactivated(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from tests.test_documents import create, submit
+
+    manager = staff["manager"]
+    await _approver(container, 32, "memos.approve")
+    doc = await create(client, manager, addressee_crm_user_id=3)
+    approval_id = str((await submit(client, manager, doc["id"])).json()["approval_id"])
+    refused = await client.post(
+        f"/api/v1/approvals/{approval_id}/reassign-step", json={"crm_user_id": 32}, headers=manager.headers
+    )
+    assert refused.status_code == 422, refused.text
+    assert "executor_active" in refused.text
+    assert await _step_owner(container, approval_id) == 3
