@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -35,6 +36,8 @@ from crm.models import (
     Quote,
     QuoteStatus,
 )
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
 
@@ -85,6 +88,7 @@ def contract(deal, quote):
 @pytest.fixture
 def invoice(deal, contract):
     row = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal,
         contract=contract,
         number="INV-1",
@@ -316,6 +320,7 @@ class TestRevokeAndFacts:
 
     def test_revoking_one_invoice_leaves_the_links_of_another_invoice_alone(self, invoice, deal, contract):
         second = Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=deal,
             contract=contract,
             number="INV-2",
@@ -412,6 +417,7 @@ class TestLetters:
     ):
         from accounts.models import CompanyMember, CustomUser, WorkspaceRole
         from crm import tasks
+        from crm.services import outbox
         from crm.services.deal_emails import email_invoice_issued
 
         user = CustomUser.objects.create_user(username="old.member", email="old.member@example.uz", password="x")
@@ -420,7 +426,7 @@ class TestLetters:
         )
         sent = []
         monkeypatch.setattr(tasks.send_document_link_email, "delay", lambda *args: sent.append(args))
-        with django_capture_on_commit_callbacks(execute=True):
+        with django_capture_on_commit_callbacks(execute=True), outbox.permit("invoice", invoice.pk):
             email_invoice_issued(invoice)
         assert [item[2] for item in sent] == [client_contact.email]
 
@@ -530,6 +536,9 @@ class TestContractSendDecision:
         assert error and sent == []
 
         monkeypatch.setattr(contract_flow, "send_blocker", lambda c: None)
+        from crm.services import outbox
+
+        monkeypatch.setattr(outbox, "confirmed", lambda kind, doc, token: None)  # окно «Отправка» подтверждено
         _, error = contract_flow.apply_transition(contract.pk, "send_to_client", None)
         assert error is None and sent == [("contract", contract.pk)]
 

@@ -627,9 +627,19 @@ class ContractActionIn(BaseModel):
     )
     signer_crm_user_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
     signer_person_id: int | None = Field(default=None, ge=1, le=2**31 - 1)
+    send_token: str | None = Field(
+        default=None,
+        min_length=8,
+        max_length=200,
+        description=(
+            "Подпись окна «Отправка» (`GET /projects/{ref}/contract/send-window`); "
+            "нужна для `send_to_client`"
+        ),
+    )
 
     @model_validator(mode="after")
     def _reason_for_reject(self) -> "ContractActionIn":
+        # OUTBOX: токен окна проверяет ERP: сначала права (403 с «кто может»), затем окно (409)
         if self.action == "sign_ours":  # OBL-1: подписанта называет нажавший, ровно один
             if (self.signer_crm_user_id is None) == (self.signer_person_id is None):
                 raise ValueError("signer")

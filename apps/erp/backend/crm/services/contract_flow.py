@@ -388,6 +388,7 @@ def apply_transition(
     scan=None,
     channel: str = "",
     counterparty_person: str = "",
+    send_token: Optional[str] = None,
 ) -> Tuple[Optional[Contract], Optional[str]]:
     """Перевести договор по действию `action` из `TRANSITIONS`; `(договор, None)` или `(None, код ошибки)`.
 
@@ -420,6 +421,11 @@ def apply_transition(
         blocker = send_blocker(contract)  # одна проверка: шаблон (ДОК-10) и визы (Х-1)
         if blocker:
             return None, blocker["code"] if blocker["code"] in TEMPLATE_BLOCKER_WORDS else "CONTRACT_VISAS_REQUIRED"
+        from . import outbox
+
+        # OUTBOX: клиенту договор уходит только после подтверждения окна «Отправка»; автоматически (actor=None) — никогда
+        if refusal := outbox.confirmed("contract", contract, send_token if actor is not None else None):
+            return None, refusal
     reason = (reason or "").strip()
     note = (note or "").strip()
     if transition.needs_reason and not reason:
@@ -470,7 +476,10 @@ def apply_transition(
     _journal(contract, transition, actor, reason=reason, note=note, before=before, on_behalf=on_behalf)
     _publish(contract, actor, reason=reason)
     if action == "send_to_client" and not was_sent:
-        _notify_sent(contract)
+        from . import outbox
+
+        with outbox.permit("contract", contract.pk):
+            _notify_sent(contract)
     if action in SIGNING_ACTIONS:
         from .contract_term import apply_at_signing
 

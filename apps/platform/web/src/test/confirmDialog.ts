@@ -10,7 +10,7 @@ export async function confirmDialog(): Promise<void> {
   fireEvent.click(button);
 }
 
-/** Окно «Отправить клиенту?» (`SendQuoteDialog`): нажать «Отправить». */
+/** Окно «Отправить клиенту?» (`QuoteOutbox`): нажать «Отправить». */
 export async function confirmSend(): Promise<void> {
   const dialog = await waitFor(() => {
     const found = document.querySelector<HTMLElement>('[role="dialog"]');

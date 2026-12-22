@@ -10,6 +10,7 @@ Catalog browsing (sanitized) -> Company profile edit -> Team invitation.
 
 import datetime
 import uuid
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -33,6 +34,8 @@ from crm.models import (
     QuoteItem,
     QuoteStatus,
 )
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 @pytest.fixture
@@ -213,6 +216,7 @@ class TestPortalEndToEndLifecycle:
             code=InvoiceStatusCode.ISSUED, defaults={"name": "Выставлен"}
         )
         invoice = Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             issued_at=datetime.date.today(),
             deal=deal,
             contract=contract,

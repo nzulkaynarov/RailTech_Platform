@@ -332,6 +332,15 @@ class Command(BaseCommand):
         contract, err = crm_services.generate_contract_from_quote(quote.id, actor=manager, notes="smoke contract")
         if err:
             raise Exception(f"send contract to client failed: {err}")
+        # OUTBOX: проект уходит клиенту только через окно «Отправка» — прогон подтверждает его подписью окна
+        from crm.services import contract_flow as _flow
+        from crm.services import outbox as _outbox
+
+        contract, err = _flow.apply_transition(
+            contract.id, "send_to_client", manager, send_token=_outbox.window("contract", contract)["token"]
+        )
+        if err:
+            raise Exception(f"send contract to client failed: {err}")
         info(f"contract sent, status={contract.status_code}")
         # Подпись клиента — шаг портала (FIX-22): контакт своей компании с `can_act`, договор «ждёт клиента».
         contract, err = crm_services.sign_contract_by_client(contract.id, portal_contact=client_contact)

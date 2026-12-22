@@ -17,7 +17,7 @@ import { documentsFailure, useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
 import { HandOverButton } from "./HandOver";
-import { SendQuoteDialog } from "./SendQuoteDialog";
+import { QuoteOutbox } from "./QuoteOutbox";
 
 const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
   sent: "ok",
@@ -220,7 +220,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         </div>
       ) : null}
       <ErrorNote message={failure} />
-      <SendQuoteDialog
+      <QuoteOutbox
         quote={quote}
         channels={confirming ? [confirming.channel] : []}
         loading={send.isPending}

@@ -853,6 +853,12 @@ def test_quote_api_gives_channel_availability_by_the_clients_real_contact(world)
         "company_id": world["client"].pk,
         "contact_id": contact.pk,
         "contact_archived": False,
+        # OUTBOX: те же строки окна «Отправка», что у счёта и договора
+        "from_name": body["channel_availability"]["from_name"],
+        "language": "ru",
+        "contact_email": "",
+        "reply_to": body["channel_availability"]["reply_to"],
+        "reply_to_company_mailbox": True,
         "channels": [
             {"channel": "telegram", "available": True, "reason": None},
             {"channel": "cabinet", "available": False, "reason": "CABINET_NOT_INVITED"},

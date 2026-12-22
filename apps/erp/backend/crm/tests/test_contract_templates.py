@@ -15,7 +15,7 @@ from crm.models import ActivityLog, Contract
 from crm.services import contract_flow
 from crm.services import contract_templates as svc
 from crm.services.contracts import generate_contract_from_quote
-from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw  # noqa: F401
+from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -73,6 +73,8 @@ def _signer(eds_registry, pw):  # noqa: F811
 def post(user, contract, action, body=None):
     if action == "sign-ours" and not body:
         body = {"signer_crm_user_id": user.id}
+    if action == "send-to-client" and not body:
+        body = {"send_token": send_token(contract)}  # OUTBOX: клиенту — только с подписью окна «Отправка»
     return api(user).post(CT.format(id=contract.id, action=action), body or {}, format="json")
 
 
@@ -223,11 +225,15 @@ def test_contract_with_an_unfilled_variable_is_not_registered(pw):  # noqa: F811
 # ── авто-отправка и отступления ──────────────────────────────────────────────────────────────────────────────────
 
 
-def test_without_deviation_contract_goes_to_cabinet_by_itself(pw):  # noqa: F811
+def test_without_deviation_contract_waits_for_the_send_window_even_with_auto_send_on(pw):  # noqa: F811
+    """OUTBOX: клиенту договор уходит только из окна «Отправка» — настройка автоотправки его не отправляет."""
     rules(pw, contract_auto_send=True, contract_sign_before_send=False)
     make_template(pw)
     contract, error = generate(pw)
-    assert error is None and contract.status.code == S.PENDING_CLIENT
+    assert error is None and contract.status.code == S.DRAFT
+    assert post(pw.accountant, contract, "send-to-client").status_code == 200
+    contract.refresh_from_db()
+    assert contract.status.code == S.PENDING_CLIENT
 
 
 def test_auto_send_off_keeps_the_draft(pw):  # noqa: F811
@@ -249,7 +255,10 @@ def test_our_signature_comes_first_and_then_it_goes(pw):  # noqa: F811
 
     assert post(pw.director, contract, "sign-ours").status_code == 200
     contract.refresh_from_db()
-    assert contract.manager_signed_at is not None and contract.status.code == S.PENDING_CLIENT
+    assert contract.manager_signed_at is not None and contract.status.code == S.DRAFT  # OUTBOX: уходит из окна
+    assert post(pw.accountant, contract, "send-to-client").status_code == 200
+    contract.refresh_from_db()
+    assert contract.status.code == S.PENDING_CLIENT
 
 
 def test_deviation_blocks_until_decision_and_visas_apply_only_to_it(pw, approver):  # noqa: F811
@@ -282,20 +291,16 @@ def test_deviation_blocks_until_decision_and_visas_apply_only_to_it(pw, approver
 
 
 def test_rejected_deviation_returns_the_contract_to_the_normal_path(pw, approver):  # noqa: F811
-    rules(pw, contract_auto_send=True, contract_sign_before_send=False)
+    rules(pw, contract_auto_send=True, contract_sign_before_send=True)
     make_template(pw)
-    contract, _ = generate(pw)  # без подписи до отправки уходит сразу, отступление не успеть — проверим запрет
-    assert post(pw.accountant, contract, "request-deviation", {"text": "x"}).status_code == 409
-
-    rules(pw, contract_sign_before_send=True)
-    Contract.objects.filter(pk=contract.pk).delete()
     contract, _ = generate(pw)
     post(pw.accountant, contract, "request-deviation", {"text": "Особый пункт"})
     post(pw.director, contract, "sign-ours")
     assert post(approver, contract, "decide-deviation", {"approve": False}).status_code == 200
     contract.refresh_from_db()
     assert contract.deviation_decision == "rejected" and "Особый пункт" not in contract.notes
-    assert contract.status.code == S.PENDING_CLIENT and not svc.visas_required(contract)
+    assert contract.status.code == S.DRAFT and not svc.visas_required(contract)  # OUTBOX: дальше — из окна
+    assert post(pw.accountant, contract, "send-to-client").status_code == 200
 
 
 def test_deviations_can_be_switched_off(pw):  # noqa: F811
@@ -563,10 +568,9 @@ def test_the_auto_sent_contract_is_mailed_to_the_deal_contact_with_a_personal_li
     with patch("crm.tasks.send_document_link_email") as letter:
         with django_capture_on_commit_callbacks(execute=True):
             contract, error = generate(pw)
-    assert error is None and contract.status.code == S.PENDING_CLIENT
-    assert [(c.args[0], c.args[1], c.args[2]) for c in letter.delay.call_args_list] == [
-        ("contract", contract.pk, contact.email)
-    ]
+    assert error is None and contract.status.code == S.DRAFT  # OUTBOX: письмо — только из окна «Отправка»
+    assert letter.delay.call_count == 0
+    assert contact.email
 
 
 def test_a_contract_held_by_send_blocker_is_not_mailed(pw, django_capture_on_commit_callbacks):  # noqa: F811

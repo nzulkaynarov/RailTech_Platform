@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { confirmSend } from "../../../test/confirmDialog";
 import { chooseOption } from "../../../test/fields";
 import { MOCK_NO_BANK_KEY } from "../../../mocks/fixtures/company";
 import { resetMarks, setMark } from "../../../mocks/doNotWorkMarks";
@@ -27,6 +28,12 @@ const PDF = () => new File(["%PDF-1.4 demo scan"], "scan.pdf", { type: "applicat
  * Кнопка появляется после ответа мока. Ждём её дешёвым запросом по тексту, а не `findByRole`: запрос по роли в цикле
  * ожидания считает доступность каждого узла антовской разметки и занимает поток, пока React не успевает отрисовать ответ.
  */
+/** OUTBOX: договор уходит клиенту из окна «Отправка»: дождаться получателей и нажать «Отправить». */
+async function confirmWindow() {
+  await screen.findByText("Азамат Тестов");
+  await confirmSend();
+}
+
 async function click(panel: HTMLElement, name: string) {
   await waitFor(() => {
     if (
@@ -396,6 +403,15 @@ describe("Проект: договор (строка документа)", () =>
     ).toBeVisible();
     expect(within(panel).queryByTestId("contract-send-blocker")).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "На согласование клиенту" }));
+    // OUTBOX: договор уходит клиенту только из общего окна «Отправка» — кому, как, от кого, язык, PDF; до «Отправить» он проект
+    await screen.findByText("Азамат Тестов"); // окно сначала грузится, затем заменяется готовым
+    const dialog = await screen.findByRole("dialog", { name: /Отправить договор .* клиенту\?/ });
+    expect(within(dialog).getByText("Азамат Тестов")).toBeInTheDocument();
+    expect(within(dialog).getByText("Почта, Кабинет")).toBeInTheDocument();
+    expect(within(dialog).getByText("Демо Менеджеров")).toBeInTheDocument();
+    expect(within(dialog).getByText("Русский")).toBeInTheDocument();
+    expect(within(panel).queryByText(/Договор у контрагента\./)).toBeNull();
+    await confirmSend();
 
     expect(await within(panel).findByText(/Договор у контрагента\./)).toBeVisible();
     signedByUs(111); // подписал уполномоченный: теперь договор ждёт подписи клиента
@@ -791,6 +807,7 @@ describe("Проект: договор (строка документа)", () =>
     if (!stale?.contract) throw new Error("нет проекта 111");
     writeProject({ ...stale, contract: { ...stale.contract, visas: "pending" } });
     fireEvent.click(button);
+    await confirmWindow();
     expect(await within(panel).findByText(/Сначала нужны визы/)).toBeVisible();
     expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
   });
@@ -802,6 +819,7 @@ describe("Проект: договор (строка документа)", () =>
     writeProject({ ...stale, contract: { ...stale.contract, unreachable: true } });
 
     await click(panel, "На согласование клиенту");
+    await confirmWindow();
 
     // тост и подпись под статусом не говорят «у клиента на согласовании / клиент отвечает в Кабинете»
     expect(await screen.findByText(/Договор не отправлен: у клиента нет e-mail/)).toBeVisible();
@@ -817,6 +835,7 @@ describe("Проект: договор (строка документа)", () =>
   it("A2: «Согласован клиентом» — без канала и лица не отмечается; в истории — «Отмечено сотрудником»", async () => {
     const { panel } = await openCard("accountant@demo.example", 111);
     await click(panel, "На согласование клиенту");
+    await confirmWindow();
     await click(panel, "Отметить: согласован клиентом");
 
     expect(await within(panel).findByText("Укажите, как клиент сообщил")).toBeVisible();

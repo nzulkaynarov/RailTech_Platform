@@ -25387,6 +25387,87 @@
                 }
             }
         },
+        "/api/v1/crm/contracts/{id}/send-window/": {
+            "get": {
+                "operationId": "crm_contracts_send_window_retrieve",
+                "description": "Contracts -- generated from approved quotes, double-signed.",
+                "summary": "Окно «Отправка» для договора: кому, как, от кого, на каком языке (OUTBOX)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Контракт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OutboxWindow"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "REASON_REQUIRED / SCAN_REQUIRED / SCAN_INVALID / NO_FILE_PROVIDED / CHANNEL_INVALID / COUNTERPARTY_PERSON_REQUIRED / NOTE_REQUIRED / COMMENT_REQUIRED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BadRequest"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "MEMBER_REQUIRED_FOR_ACTION / ROLE_NOT_PERMITTED",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Не найдено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContractConflict"
+                                }
+                            }
+                        },
+                        "description": "CONTRACT_TRANSITION_NOT_ALLOWED / ACT_SIGN_NOT_ALLOWED: статус не тот; CONTRACT_DEVIATION_PENDING / CONTRACT_NEEDS_OUR_SIGNATURE: договор по шаблону ещё нельзя отправить (ДОК-10); CONTRACT_OUR_SIGNATURE_REQUIRED: «подписан» или скан без нашей подписи (в теле `reason`); CONTRACT_VISAS_REQUIRED (Х-1): отправка договора клиенту до сбора виз — в теле `reason` (причина словами) и `missing` (роли без визы)"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/contracts/{id}/sign-manager/": {
             "post": {
                 "operationId": "crm_contracts_sign_manager_create",
@@ -29451,7 +29532,7 @@
         "/api/v1/crm/invoices/{id}/issue/": {
             "post": {
                 "operationId": "crm_invoices_issue_create",
-                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "description": "Выставление — состояние документа, контрагенту ничего не уходит. С `send_token` окна «Отправка» счёт сразу и отправляется (подтверждение проверяется до выставления).",
                 "summary": "Issue a DRAFT invoice (DRAFT → ISSUED)",
                 "parameters": [
                     {
@@ -29471,21 +29552,20 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/OutboxSendInOptionalRequest"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/OutboxSendInOptionalRequest"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/InvoiceRequest"
+                                "$ref": "#/components/schemas/OutboxSendInOptionalRequest"
                             }
                         }
-                    },
-                    "required": true
+                    }
                 },
                 "security": [
                     {
@@ -29700,6 +29780,123 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/DocumentClientLinks"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/invoices/{id}/send/": {
+            "post": {
+                "operationId": "crm_invoices_send_create",
+                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "summary": "Отправить выставленный счёт контрагенту (только из подтверждённого окна «Отправка»)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Инвойс.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OutboxSendInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OutboxSendInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OutboxSendInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Invoice"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/invoices/{id}/send-window/": {
+            "get": {
+                "operationId": "crm_invoices_send_window_retrieve",
+                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "summary": "Окно «Отправка» для счёта: кому, как, от кого, на каком языке (OUTBOX)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Инвойс.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OutboxWindow"
                                 }
                             }
                         },
@@ -52472,6 +52669,10 @@
                         "type": "string",
                         "description": "Обязателен для `client-agreed`: кто со стороны клиента",
                         "maxLength": 200
+                    },
+                    "send_token": {
+                        "type": "string",
+                        "description": "Обязателен для `send-to-client`: подпись окна «Отправка» (`GET send-window/`). Без неё — 409 `SEND_CONFIRMATION_REQUIRED`, с устаревшей (получатели или каналы изменились) — 409 `SEND_WINDOW_STALE`."
                     }
                 }
             },
@@ -64072,6 +64273,134 @@
                 "type": "string",
                 "description": "* `record_original` - record_original"
             },
+            "OutboxRecipient": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Имя получателя (нет — адрес)."
+                    },
+                    "address": {
+                        "type": "string",
+                        "description": "Адрес письма; пусто — только Кабинет или бот."
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "`email`, `telegram`, `cabinet`."
+                    }
+                },
+                "required": [
+                    "address",
+                    "channels",
+                    "name"
+                ]
+            },
+            "OutboxSendInOptionalRequest": {
+                "type": "object",
+                "properties": {
+                    "send_token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "`token` окна «Отправка»: выставить и отправить одним действием."
+                    }
+                }
+            },
+            "OutboxSendInRequest": {
+                "type": "object",
+                "properties": {
+                    "send_token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "`token` окна «Отправка», которое видел человек."
+                    }
+                },
+                "required": [
+                    "send_token"
+                ]
+            },
+            "OutboxWindow": {
+                "type": "object",
+                "description": "Окно «Отправка» для счёта или договора (OUTBOX): что, кому, как, от кого, на каком языке.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/OutboxWindowKindEnum"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Тема письма — ровно та, что увидит получатель."
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OutboxRecipient"
+                        }
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "reaches_nobody": {
+                        "type": "boolean",
+                        "description": "Получателей нет: отправлять некому."
+                    },
+                    "from_name": {
+                        "type": "string",
+                        "description": "Исполнитель сделки; пусто — подпишет компания."
+                    },
+                    "reply_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Почта исполнителя сделки (если есть)."
+                    },
+                    "reply_to_company_mailbox": {
+                        "type": "boolean",
+                        "description": "Ответы получает ещё и входящий ящик компании."
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Язык письма: `ru`, `uz`, `en`."
+                    },
+                    "attachment_pdf": {
+                        "type": "boolean"
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "Подпись показанного: возвращается в запросе отправки."
+                    }
+                },
+                "required": [
+                    "attachment_pdf",
+                    "channels",
+                    "from_name",
+                    "kind",
+                    "language",
+                    "number",
+                    "reaches_nobody",
+                    "recipients",
+                    "reply_to",
+                    "reply_to_company_mailbox",
+                    "title",
+                    "token"
+                ]
+            },
+            "OutboxWindowKindEnum": {
+                "enum": [
+                    "invoice",
+                    "contract"
+                ],
+                "type": "string",
+                "description": "* `invoice` - invoice\n* `contract` - contract"
+            },
             "OutcomeEnum": {
                 "enum": [
                     "accepted",
@@ -71396,6 +71725,29 @@
                         "default": false,
                         "description": "Контакт заявки удалён (в архиве): получателя нет, главный его не заменяет"
                     },
+                    "from_name": {
+                        "type": "string",
+                        "description": "Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)"
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Язык письма получателю: ru, uz, en (OUTBOX)"
+                    },
+                    "contact_email": {
+                        "type": "string",
+                        "description": "Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора (OUTBOX)"
+                    },
+                    "reply_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Адрес для ответа: почта исполнителя заявки (OUTBOX, DOC-REPLY-TO)"
+                    },
+                    "reply_to_company_mailbox": {
+                        "type": "boolean",
+                        "description": "Входящий ящик компании добавляется к адресу для ответа почтовым сервисом CRM"
+                    },
                     "channels": {
                         "type": "array",
                         "items": {
@@ -71406,8 +71758,13 @@
                 "required": [
                     "channels",
                     "company_id",
+                    "contact_email",
                     "contact_id",
-                    "contact_name"
+                    "contact_name",
+                    "from_name",
+                    "language",
+                    "reply_to",
+                    "reply_to_company_mailbox"
                 ]
             },
             "QuoteChannelState": {

@@ -490,13 +490,22 @@ def client_contracts_visible(contract) -> bool:
 
 
 def client_invoices_q() -> Q:
-    """Счета, которые видит клиент: не черновик и с понятным сроком (срок или дата выставления — контракту нужен `due_date`)."""
-    return ~Q(status__code=InvoiceStatusCode.DRAFT) & (Q(due_date__isnull=False) | Q(issued_at__isnull=False))
+    """Счета, которые видит клиент: переданные ему через окно «Отправка» (`sent_to_client_at`; выставление признак не
+    ставит), не черновик и с понятным сроком (срок или дата выставления — контракту нужен `due_date`)."""
+    return (
+        Q(sent_to_client_at__isnull=False)
+        & ~Q(status__code=InvoiceStatusCode.DRAFT)
+        & (Q(due_date__isnull=False) | Q(issued_at__isnull=False))
+    )
 
 
 def client_invoices_visible(invoice) -> bool:
     code = invoice.status.code if invoice.status else None
-    return code != InvoiceStatusCode.DRAFT and (invoice.due_date is not None or invoice.issued_at is not None)
+    return (
+        invoice.sent_to_client_at is not None
+        and code != InvoiceStatusCode.DRAFT
+        and (invoice.due_date is not None or invoice.issued_at is not None)
+    )
 
 
 def act_status(act) -> str:
