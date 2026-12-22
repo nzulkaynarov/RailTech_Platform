@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { App } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +9,7 @@ import {
   getGetEdsProjectQueryKey,
   useActEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { fileUrl, projectRef } from "./api";
 import { useFailedText } from "./errors";
@@ -31,7 +31,7 @@ export function ContractSendWindow({
 }) {
   const { t } = useTranslation("projects");
   const { t: tui } = useTranslation("ui");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const client = useQueryClient();
   const apply = useApplyCard(objectId);
   const failedText = useFailedText();
@@ -47,8 +47,8 @@ export function ContractSendWindow({
         apply(next);
         // a send that did not happen is never green (ui-standard §14.4, §17.2)
         if (next.contract?.client_reachable === false) {
-          void message.info(t("contract.done.send_to_client_unreached"));
-        } else void message.success(t("contract.done.send_to_client"));
+          notify.info(t("contract.done.send_to_client_unreached"));
+        } else notify.success(t("contract.done.send_to_client"));
         onClose();
       },
       onError: (e) => {

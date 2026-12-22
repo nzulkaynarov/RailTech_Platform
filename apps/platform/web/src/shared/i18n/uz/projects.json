@@ -703,8 +703,8 @@
       "at": "{{date}}",
       "noReason": "Sabab yozilmagan"
     },
-    "sendLabel": "{{number}} hisobini mijozga yuborish",
-    "resendLabel": "{{number}} hisobini qayta yuborish"
+    "sendLabel": "{{number}} hisobini mijozga yuboriş",
+    "resendLabel": "{{number}} hisobini qayta yuboriş"
   },
   "files": {
     "choose": "Fayl tanlaş",
@@ -779,7 +779,8 @@
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
     "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
-    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak."
+    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
+    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Oynani qayta oçing."
   },
   "state": {
     "retry": "Qayta uriniş",

@@ -89,9 +89,7 @@ test.describe("OUT-B-2: окно «Отправка»", () => {
 
       test("отправлять некому: окно называется «Выставить счёт?»", async ({ page }) => {
         await loginAndWait(page, "accountant@demo.example");
-        await page.evaluate(() => {
-          window.localStorage.setItem("rt-pf-mock-outbox-nobody", "on");
-        });
+        await page.evaluate(`window.localStorage.setItem("rt-pf-mock-outbox-nobody", "on")`);
         await spaGoto(page, "/eds/payments?show=to_issue");
         await page.getByRole("link", { name: "Показать счёт СЧ-2026/143 в боковом окне" }).click();
         await page

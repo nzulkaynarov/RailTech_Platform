@@ -779,7 +779,8 @@
     "signed_on_invalid": "Enter the signing date.",
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
-    "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up."
+    "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
+    "document_changed": "The contract was changed or cancelled. Open the window again."
   },
   "state": {
     "retry": "Retry",

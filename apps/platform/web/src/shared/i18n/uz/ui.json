@@ -374,7 +374,7 @@
       "invoice": "{{number}} hisobi mijozga yuborilsinmi?",
       "invoiceDraft": "Hisob rasmiylaştirilib mijozga yuborilsinmi?",
       "contract": "{{number}} şartnomasi mijozga yuborilsinmi?",
-      "invoiceIssueOnly": "Hisob-faktura rasmiylaştirilsinmi?"
+      "invoiceIssueOnly": "Hisob rasmiylaştirilsinmi?"
     },
     "channels": {
       "email": "Poçta",
@@ -393,8 +393,8 @@
     },
     "changed": {
       "title": "Hujjat özgargan",
-      "text": "Oyna ochiq turgan paytda hujjat özgargan yoki bekor qilingan. Mijozga hech narsa yuborilmadi.",
-      "reopen": "Qayta ochiş"
+      "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Mijozga heç narsa yuborilmadi.",
+      "reopen": "Qayta oçiş"
     }
   }
 }
