@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import yaml
+from rt_ai.masking import mask_text
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,7 +21,6 @@ from app.container import get_container
 from app.models.leads import Conversation, Lead, Message
 from app.models.qualification import Escalation
 from app.repositories.cabinet_chat import TELEGRAM
-from app.security.pii import mask_text
 
 LABEL_TEMPLATE = {
     "handoff": "",  # ok | unnecessary (зря передал) | missed (надо было передать)

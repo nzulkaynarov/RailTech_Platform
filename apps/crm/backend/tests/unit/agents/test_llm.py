@@ -1,68 +1,48 @@
 """ChatModel: стоимость из заголовка LiteLLM и откат на fallback-model."""
 
-from types import SimpleNamespace
 from typing import Any
 
-import httpx2
+import httpx
 import pytest
-from openai import APIConnectionError
 
 from app.agents.llm import ChatModel, LlmUnavailableError
 from app.integrations.llm_usage import UsageEvent, current_lead_id, lead_scope
+from tests.gateway_proxy import Proxy, chat_answer
 
 
-def response(text: str, model: str) -> Any:
-    message = SimpleNamespace(content=text, tool_calls=None)
-    usage = SimpleNamespace(prompt_tokens=10, completion_tokens=5)
-    return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage, model=model)
+def proxy(failing: set[str], cost: bool = True) -> Proxy:
+    def answer(_path: str, body: dict[str, Any]) -> httpx.Response:
+        alias = body["model"]
+        if alias in failing:
+            raise httpx.ConnectError("down")
+        response = chat_answer("ok", model=f"{alias}-served")
+        if not cost:
+            del response.headers["x-litellm-response-cost"]
+        return response
 
-
-class Raw:
-    def __init__(self, parsed: Any, headers: dict[str, str]) -> None:
-        self._parsed = parsed
-        self.headers = headers
-
-    def parse(self) -> Any:
-        return self._parsed
-
-
-class FakeClient:
-    def __init__(self, failing: set[str], cost: str | None = "0.0012") -> None:
-        self.failing = failing
-        self.cost = cost
-        self.calls: list[str] = []
-        self.chat = SimpleNamespace(
-            completions=SimpleNamespace(with_raw_response=SimpleNamespace(create=self.create))
-        )
-
-    async def create(self, **kwargs: Any) -> Raw:
-        alias = kwargs["model"]
-        self.calls.append(alias)
-        if alias in self.failing:
-            raise APIConnectionError(request=httpx2.Request("POST", "http://litellm"))
-        headers = {"x-litellm-response-cost": self.cost} if self.cost else {}
-        return Raw(response("ok", f"{alias}-served"), headers)
+    return Proxy(answer)
 
 
 async def test_cost_is_read_from_litellm_header() -> None:
-    model = ChatModel(FakeClient(set()), "dialog-model")  # type: ignore[arg-type]
+    model = ChatModel(proxy(set()).client(), "dialog-model")
     result = await model.complete([{"role": "user", "content": "hi"}])
     assert result.cost_usd == pytest.approx(0.0012)
     assert (result.text, result.used_fallback) == ("ok", False)
 
 
 async def test_falls_back_when_primary_fails() -> None:
-    client = FakeClient({"dialog-model"}, cost=None)
-    result = await ChatModel(client, "dialog-model").complete([])  # type: ignore[arg-type]
-    assert client.calls == ["dialog-model", "fallback-model"]
+    gateway = proxy({"dialog-model"}, cost=False)
+    result = await ChatModel(gateway.client(), "dialog-model").complete([])
+    # один повтор на сбое соединения, затем запасная модель
+    assert [b["model"] for b in gateway.bodies] == ["dialog-model"] * 2 + ["fallback-model"]
     assert result.used_fallback
     assert result.cost_usd is None
 
 
 async def test_raises_when_both_fail() -> None:
-    client = FakeClient({"dialog-model", "fallback-model"})
+    client = proxy({"dialog-model", "fallback-model"}).client()
     with pytest.raises(LlmUnavailableError):
-        await ChatModel(client, "dialog-model").complete([])  # type: ignore[arg-type]
+        await ChatModel(client, "dialog-model").complete([])
 
 
 class Sink:
@@ -75,8 +55,8 @@ class Sink:
 
 async def test_every_call_is_recorded_with_purpose_and_lead() -> None:
     sink = Sink()
-    client = FakeClient({"dialog-model"})
-    model = ChatModel(client, "dialog-model", usage=sink)  # type: ignore[arg-type]
+    client = proxy({"dialog-model"}).client()
+    model = ChatModel(client, "dialog-model", usage=sink)
     with lead_scope(42):
         assert current_lead_id() == 42
         await model.complete([])
@@ -99,25 +79,22 @@ async def test_every_call_is_recorded_with_purpose_and_lead() -> None:
 )
 async def test_purpose_follows_alias(alias: Any, purpose: str) -> None:
     sink = Sink()
-    await ChatModel(FakeClient(set()), alias, usage=sink).complete([])  # type: ignore[arg-type]
+    await ChatModel(proxy(set()).client(), alias, usage=sink).complete([])
     assert sink.events[0].purpose == purpose
 
 
 async def test_finish_reason_and_max_tokens_are_passed_through() -> None:
     """Оборванный лимитом ответ виден вызывающему (квалификатор не парсит обрезанный JSON)."""
-    sent: dict[str, Any] = {}
 
-    class Truncating(FakeClient):
-        async def create(self, **kwargs: Any) -> Raw:
-            sent.update(kwargs)
-            parsed = response('{"intent": "pri', "served")
-            parsed.choices[0].finish_reason = "length"
-            return Raw(parsed, {})
+    def truncated(_path: str, _body: dict[str, Any]) -> httpx.Response:
+        payload = {"message": {"content": '{"intent": "pri'}, "finish_reason": "length"}
+        return httpx.Response(200, json={"model": "served", "choices": [payload]})
 
-    model = ChatModel(Truncating(set()), "qualifier-model", max_tokens=4096)  # type: ignore[arg-type]
+    gateway = Proxy(truncated)
+    model = ChatModel(gateway.client(), "qualifier-model", max_tokens=4096)
     result = await model.complete([{"role": "user", "content": "hi"}])
     assert result.finish_reason == "length"
-    assert sent["max_tokens"] == 4096
+    assert gateway.bodies[0]["max_tokens"] == 4096
 
 
 async def test_model_call_writes_no_generation_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,11 +105,14 @@ async def test_model_call_writes_no_generation_of_its_own(monkeypatch: pytest.Mo
     opened: list[dict[str, Any]] = []
 
     class Recorder:
+        def get_current_trace_id(self) -> None:
+            return None
+
         def start_as_current_observation(self, **kwargs: Any) -> Any:
             opened.append(kwargs)
             raise AssertionError("CRM opened a Langfuse observation for a model call")
 
     monkeypatch.setattr(langfuse, "client", lambda: Recorder())
-    result = await ChatModel(FakeClient(set()), "dialog-model").complete([])  # type: ignore[arg-type]
+    result = await ChatModel(proxy(set()).client(), "dialog-model").complete([])
     assert result.text == "ok"
     assert opened == []

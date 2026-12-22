@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile, status
-from openai import APIConnectionError, APIError
+from rt_ai.passport import RecordRef
 from sqlalchemy import select
 
 from app.api.deps import ContainerDep, require
@@ -13,6 +13,8 @@ from app.domain.errors import (
     UpstreamUnavailableError,
     ValidationFailedError,
 )
+from app.integrations.ai_scope import ai_scope, employee
+from app.integrations.litellm import GatewayConnectionError, GatewayError
 from app.models.kb import KbDocument, KbGap, Product
 from app.schemas.kb_admin import (
     Created,
@@ -123,19 +125,22 @@ async def list_kb_chunks(document_id: int, _: Reader, container: ContainerDep) -
 
 
 @router.post("/search", response_model=SearchResponse)
-async def kb_test_search(body: SearchRequest, _: Reader, container: ContainerDep) -> SearchResponse:
+async def kb_test_search(
+    body: SearchRequest, who: Reader, container: ContainerDep
+) -> SearchResponse:
     """«Что найдёт бот на этот вопрос»: тот же поиск и порог, что у диалогового агента."""
     cfg = await container.settings_service.get()
     try:
-        result = await container.kb_search.search(
-            body.query, product_key=body.product_key, top_k=body.top_k, language=body.language
-        )
-    except APIConnectionError as exc:
+        with ai_scope(author=employee(who.user_id), record=RecordRef("check", "kb-search")):
+            result = await container.kb_search.search(
+                body.query, product_key=body.product_key, top_k=body.top_k, language=body.language
+            )
+    except GatewayConnectionError as exc:
         # Шлюз моделей не отвечает по сети: это сбой сервиса за CRM (502), а не ошибка запроса.
         raise UpstreamUnavailableError(
             "embedding gateway is unreachable", reason=Reason.LITELLM_UNAVAILABLE
         ) from exc
-    except APIError as exc:
+    except GatewayError as exc:
         # Шлюз ответил отказом: чаще всего у `embed-model` нет ключа провайдера. Администратор
         # чинит это в «Модели ИИ» — 422 с подкодом, который экран превращает в подсказку (C2A-G-6).
         raise ValidationFailedError(

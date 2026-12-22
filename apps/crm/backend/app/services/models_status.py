@@ -10,14 +10,13 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Final, Protocol
 
-from openai import APIError, APIStatusError, AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.alerts import provider_problem
 from app.domain.budget import Route
-from app.integrations.litellm import EMBED_ALIAS
+from app.integrations.litellm import EMBED_ALIAS, GatewayError, GatewayStatusError, LlmGateway
 from app.integrations.litellm_catalog import ModelEntry
-from app.integrations.llm_usage import COST_HEADER, UsageEvent, UsageSink, gateway_body, parse_cost
+from app.integrations.llm_usage import UsageEvent, UsageSink
 from app.models.system import SystemAlert
 from app.schemas.settings import ModelKeyMask
 from app.schemas.spend import ModelStatus, ModelTestResult
@@ -59,15 +58,13 @@ def statuses(
     return out
 
 
-async def probe(client: AsyncOpenAI, alias: str, usage: UsageSink | None) -> ModelTestResult:
+async def probe(client: LlmGateway, alias: str, usage: UsageSink | None) -> ModelTestResult:
     """Один минимальный запрос мимо резерва LiteLLM (`disable_fallbacks`): сбой виден честно."""
     started = time.monotonic()
     try:
         cost = await ping(client, alias, usage)
-    except APIError as exc:
-        detail = mask_secrets(
-            f"{getattr(exc, 'status_code', '') or type(exc).__name__}: {exc.message}"
-        )[:200]
+    except GatewayError as exc:
+        detail = mask_secrets(f"{exc.status_code or type(exc).__name__}: {exc.message}")[:200]
         return ModelTestResult(
             alias=alias, ok=False, detail=detail, latency_ms=_ms(started), cost_usd=None
         )
@@ -76,28 +73,28 @@ async def probe(client: AsyncOpenAI, alias: str, usage: UsageSink | None) -> Mod
     )
 
 
-async def ping(client: AsyncOpenAI, alias: str, usage: UsageSink | None) -> float | None:
+async def ping(client: LlmGateway, alias: str, usage: UsageSink | None) -> float | None:
     """Платный запрос в 1 токен (или эмбеддинг слова); успешный — строка `probe` в учёте.
 
-    Ошибку (`APIError`) пробрасывает: её разбирает вызывающий (кнопка «Проверить», монитор).
+    Ошибку (`GatewayError`) пробрасывает: её разбирает вызывающий (кнопка «Проверить», монитор).
     """
     if alias == EMBED_ALIAS:
-        raw_e = await client.embeddings.with_raw_response.create(
-            model=alias, input=["ping"], extra_body=gateway_body("probe", alias)
-        )
-        model, tokens_in, tokens_out = _embed_usage(raw_e.parse())
-        cost = parse_cost(raw_e.headers.get(COST_HEADER))
+        embedded = await client.embed(["ping"], purpose="probe")
+        model, spent = embedded.model, embedded.usage
     else:
-        raw_c = await client.chat.completions.with_raw_response.create(
-            model=alias,
-            messages=[{"role": "user", "content": "ping"}],
+        reply = await client.chat(
+            alias,
+            [{"role": "user", "content": "ping"}],
+            purpose="probe",
             max_tokens=1,
-            extra_body=gateway_body("probe", alias, disable_fallbacks=True),
+            step="probe",
+            disable_fallbacks=True,
         )
-        model, tokens_in, tokens_out = _chat_usage(raw_c.parse())
-        cost = parse_cost(raw_c.headers.get(COST_HEADER))
+        model, spent = reply.model, reply.usage
+    cost = float(spent.cost_usd) if spent.cost_usd is not None else None
     if usage is not None:
-        await usage.record(UsageEvent("probe", alias, model, tokens_in, tokens_out, cost))
+        event = UsageEvent("probe", alias, model, spent.input_tokens, spent.output_tokens, cost)
+        await usage.record(event)
     return cost
 
 
@@ -106,7 +103,7 @@ class RouteGuard(Protocol):
 
 
 async def monitor_probe(
-    client: AsyncOpenAI, aliases: Sequence[str], usage: UsageSink | None, guard: RouteGuard
+    client: LlmGateway, aliases: Sequence[str], usage: UsageSink | None, guard: RouteGuard
 ) -> dict[str, str | None]:
     """Часовая проверка монитора: по алиасу — проблема провайдера или None (всё хорошо).
 
@@ -121,25 +118,11 @@ async def monitor_probe(
         try:
             await ping(client, alias, usage)
             result[alias] = None
-        except APIStatusError as exc:
-            result[alias] = provider_problem(exc.status_code, str(exc.message))
-        except APIError:
+        except GatewayStatusError as exc:
+            result[alias] = provider_problem(exc.status_code, exc.message)
+        except GatewayError:
             continue
     return result
-
-
-def _chat_usage(response: object) -> tuple[str | None, int, int]:
-    usage = getattr(response, "usage", None)
-    return (
-        getattr(response, "model", None),
-        getattr(usage, "prompt_tokens", 0) or 0,
-        getattr(usage, "completion_tokens", 0) or 0,
-    )
-
-
-def _embed_usage(response: object) -> tuple[str | None, int, int]:
-    usage = getattr(response, "usage", None)
-    return getattr(response, "model", None), getattr(usage, "prompt_tokens", 0) or 0, 0
 
 
 def _ms(started: float) -> int:

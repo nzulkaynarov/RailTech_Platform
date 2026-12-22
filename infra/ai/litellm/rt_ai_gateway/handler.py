@@ -11,7 +11,8 @@
   и в журнал не попадает, снимается на успехе и на сбое, а потерянный вызов выгоняют срок и предел размера. Потоковые
   вызовы и эмбеддинги идут с необратимой маской (`mask_for_model`): восстанавливать в потоке нечем;
   поля паспорта переносятся в стандартные поля журнала (трейс, сессия, пользователь, метки,
-  имя генерации, метаданные); штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
+  имя генерации, метаданные); `metadata.step` дополняет имя генерации, `metadata.caller_trace` — генерация идёт в
+  трейс вызывающего (`existing_trace_id`), не переписывая его; штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
   она одинаково работает на успехе, на сбое вызова и на отказе самого прокси, поэтому строгая маска журнала не зависит
   от пути вызова;
 * вызов шлюза целиком не отключается от колбэков (`no-log` не ставится никому): LiteLLM при `no-log` пропускает и
@@ -45,6 +46,7 @@ from rt_ai.masking import (
     DEFAULT_POLICY,
     PiiPolicy,
     TokenMap,
+    literal_tokens,
     mask_for_model,
     mask_for_model_reversible,
     mask_text,
@@ -289,7 +291,8 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             and call_id
             and call_id not in self._token_maps  # повтор чужого id клиентом: без обратимости, но с маской
         ):
-            tokens = TokenMap()
+            # Метки, уже стоящие где угодно в запросе (клиент маскирует первым), заново не выдаются.
+            tokens = TokenMap(literal_tokens([data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]))
         for key in ("messages", "input", "prompt"):
             if data.get(key) is not None:
                 data[key] = mask_request(data[key], policy, tokens)
@@ -314,6 +317,12 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             metadata["tags"] = [*tags, "passport-violation"]
         else:
             fields = journal_fields(metadata["passport"])
+            step = metadata.get("step")
+            if isinstance(step, str) and step:  # шаг графа агентов: генерации одного трейса различимы
+                fields["generation_name"] = f"{fields['generation_name']}:{step}"
+            if metadata.get("caller_trace") is True:  # трейс открыл сам вызывающий: его имя и метки не переписываем
+                fields["existing_trace_id"] = fields.pop("trace_id")
+                del fields["trace_name"]
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
         if self.stub:

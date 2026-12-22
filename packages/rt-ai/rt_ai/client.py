@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -26,7 +25,7 @@ from typing import Any, Final
 
 import httpx
 
-from rt_ai.masking import TokenMap, mask_for_model_reversible
+from rt_ai.masking import LOOSE_TOKEN, TokenMap, literal_tokens, mask_for_model_reversible, normalize_token
 from rt_ai.passport import Passport
 
 CHAT_PATH: Final = "/v1/chat/completions"
@@ -60,46 +59,11 @@ class Result:
     usage: Usage = field(default_factory=Usage)
 
 
-# Число без неоднозначности (`0*` и `[1-9]\d*|0` не делят нули): на «[A-000…» без «]» разбор линейный.
-_LOOSE_TOKEN = re.compile(r"\[\s*([A-Za-z]+)\s*[-_]\s*0*([1-9]\d*|0)\s*\]")
-
-
-def _norm(match: re.Match[str]) -> str:
-    return f"[{match.group(1).lower()}-{int(match.group(2))}]"
-
-
-class CallTokens(TokenMap):
-    """Токены одного вызова. Метки, которые уже стояли в исходном тексте, не выдаются заново: литерал не подменяется."""
-
-    def __init__(self, reserved: frozenset[str] = frozenset()) -> None:
-        super().__init__()
-        self._reserved = reserved
-
-    def hide(self, kind: str, value: str) -> str:
-        known = self._by_value.get((kind, value))
-        if known is not None:
-            return known
-        while True:
-            self._counters[kind] = self._counters.get(kind, 0) + 1
-            token = f"[{kind}-{self._counters[kind]}]"
-            if token not in self._reserved:
-                break
-        self._by_value[(kind, value)] = token
-        self[token] = value
-        return token
-
-
-def literal_tokens(content: str | Sequence[Mapping[str, Any]]) -> frozenset[str]:
-    """Метки вида `[вид-N]`, уже написанные в исходном тексте (в любом написании)."""
-    texts = [content] if isinstance(content, str) else [p["text"] for p in content if isinstance(p.get("text"), str)]
-    return frozenset(_norm(m) for text in texts for m in _LOOSE_TOKEN.finditer(text))
-
-
 def restore_loose(text: str, tokens: Mapping[str, str]) -> str:
     """Токены вызова — обратно в значения; терпимо к искажениям модели: регистр, `_` вместо `-`, нули, пробелы."""
     if not tokens:
         return text
-    return _LOOSE_TOKEN.sub(lambda m: tokens.get(_norm(m), m.group(0)), text)
+    return LOOSE_TOKEN.sub(lambda m: tokens.get(normalize_token(m), m.group(0)), text)
 
 
 def _mask_part(part: Any, policy: str, tokens: TokenMap) -> Any:
@@ -240,7 +204,7 @@ class GatewayClient:
         schema: Mapping[str, Any],
         max_tokens: int,
     ) -> tuple[dict[str, Any], TokenMap]:
-        tokens = CallTokens(literal_tokens(user_content))
+        tokens = TokenMap(literal_tokens(user_content))
         return build_body(
             passport, system=system, user_content=user_content, schema=schema, max_tokens=max_tokens, tokens=tokens
         ), tokens

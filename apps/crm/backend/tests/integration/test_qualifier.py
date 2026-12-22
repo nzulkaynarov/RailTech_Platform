@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.agents.llm import ChatModel
 from app.agents.qualifier.graph import QualifierAgent
 from app.config import Settings
 from app.main import create_app
@@ -20,6 +21,7 @@ from app.services.lead_messenger import LeadMessenger
 from app.services.qualifier import QualifierService
 from app.services.settings import SettingsService
 from app.services.timers import mark_unresponsive
+from tests.gateway_proxy import Proxy, refusal
 from tests.integration.crm_helpers import login, make_user
 from tests.unit.agents.fakes import ReplayModel, reply
 
@@ -197,6 +199,29 @@ async def test_model_failure_is_recorded(sessions: async_sessionmaker[AsyncSessi
     assert run is not None
     assert run.error
     assert (await load(sessions, lead_id)).stage == "new"
+
+
+async def test_gateway_refusal_keeps_the_lead_and_is_recorded(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await make_lead(sessions)
+    proxy = Proxy(lambda _path, _body: refusal(422))
+    svc = QualifierService(
+        sessions,
+        SettingsService(sessions, ttl_s=0),
+        QualifierAgent(ChatModel(proxy.client(), "qualifier-model")),
+        LeadMessenger(sessions, FakeSender()),
+    )
+    run_id = await svc.run(lead_id)
+    async with sessions() as session:
+        run = await session.get(QualifierRun, run_id)
+    assert run is not None
+    assert run.error
+    assert run.error.startswith("LlmUnavailableError")
+    assert (await load(sessions, lead_id)).stage == "new"
+    passport = proxy.bodies[0]["metadata"]["passport"]
+    assert (passport["function"], passport["record"]["id"]) == ("qualifier", str(lead_id))
+    assert passport["author"] == {"kind": "system_rule", "rule": "qualifier"}
 
 
 async def test_enqueue_is_batched_by_queueing_lock(
