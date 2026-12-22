@@ -40,10 +40,10 @@ describe("Главная · Без ответственного (RESP-3b)", () =
     signInAs("director@demo.example");
     renderApp("/dashboard/unowned");
     const group = (await screen.findByRole("heading", { name: /Рустам Ушедший/ })).closest(
-      "section",
+      '[role="region"]',
     ) as HTMLElement;
     expect(within(group).getByText("Демо Менеджеров")).toBeInTheDocument();
-    expect(within(group).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(group).getAllByRole("link")).toHaveLength(6);
     const posted: string[] = [];
     server.events.on("request:start", ({ request }) => {
       if (request.method === "POST" && request.url.endsWith("/unowned/hand-over")) {

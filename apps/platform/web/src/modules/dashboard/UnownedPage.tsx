@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Segmented } from "antd";
+import { Alert, Button, Card, Flex, Segmented, Typography } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -18,7 +18,6 @@ import { useStaffOptions } from "../../shared/ui/pickers/useStaffOptions";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { PageHeader } from "../../shared/ui/PageHeader";
 import { groupByFormer, UNOWNED_KINDS } from "./unownedModel";
-import "./unowned.css";
 
 type KindFilter = "all" | UnownedItemKind;
 
@@ -66,7 +65,7 @@ export function UnownedPage() {
   const kindText = (kind: UnownedItemKind) => t(`modules:dashboard.unowned.kind.${kind}`);
 
   return (
-    <div className="pf-unowned">
+    <Flex vertical gap={16}>
       <PageHeader title={title} subtitle={t("modules:dashboard.unowned.subtitle")} />
       {list.isError ? (
         <Alert
@@ -125,16 +124,16 @@ export function UnownedPage() {
         const target = picked[scope] ?? group.proposed?.id;
         const pickerId = `${baseId}-${scope}`;
         return (
-          <section key={group.key} className="pf-unowned-group" aria-labelledby={`${pickerId}-h`}>
-            <header className="pf-unowned-head">
-              <h2 id={`${pickerId}-h`} className="pf-unowned-name">
+          <Card key={group.key} size="small" role="region" aria-labelledby={`${pickerId}-h`}>
+            <Flex justify="space-between" align="center" wrap gap={12}>
+              <Typography.Text strong role="heading" aria-level={2} id={`${pickerId}-h`}>
                 {group.former ?? t("modules:dashboard.unowned.nobody")}
                 <span className="pf-hint">
                   {" "}
                   · {t("modules:dashboard.unowned.count", { count: group.items.length })}
                 </span>
-              </h2>
-              <div className="pf-unowned-act">
+              </Typography.Text>
+              <Flex gap={8} align="center" wrap flex="0 1 460px">
                 <label htmlFor={pickerId} className="pf-sr-only">
                   {t("modules:dashboard.unowned.to")}
                 </label>
@@ -159,50 +158,52 @@ export function UnownedPage() {
                 >
                   {t("modules:dashboard.unowned.all")}
                 </Button>
-              </div>
-            </header>
-            <ul className="pf-unowned-rows">
+              </Flex>
+            </Flex>
+            <Flex vertical gap={8}>
               {group.items.map((item) => {
                 const rowId = `${pickerId}-${item.key}`;
                 const own = picked[item.key];
                 return (
-                  <li key={item.key} className="pf-unowned-row">
-                    <span className="pf-unowned-kind">{kindText(item.kind)}</span>
-                    {item.path ? (
-                      <Link to={item.path}>{item.title}</Link>
-                    ) : (
-                      <span>{item.title}</span>
-                    )}
-                    <span className="pf-unowned-own">
-                      <label htmlFor={rowId} className="pf-sr-only">
-                        {t("modules:dashboard.unowned.rowTo", { name: item.title })}
-                      </label>
-                      <EmployeePicker
-                        id={rowId}
-                        value={own}
-                        options={colleagues}
-                        placeholder={t("modules:dashboard.unowned.other")}
-                        onChange={(id) => {
-                          setPicked((prev) => ({ ...prev, [item.key]: id }));
-                        }}
-                      />
-                      <Button
-                        disabled={!own}
-                        loading={busy === item.key}
-                        onClick={() => {
-                          if (own) void move([item], own, item.key);
-                        }}
-                      >
-                        {t("modules:dashboard.unowned.one")}
-                      </Button>
-                    </span>
-                  </li>
+                  <div key={item.key}>
+                    <Flex gap={12} align="center" wrap>
+                      <span className="pf-hint">{kindText(item.kind)}</span>
+                      {item.path ? (
+                        <Link to={item.path}>{item.title}</Link>
+                      ) : (
+                        <span>{item.title}</span>
+                      )}
+                      <Flex gap={8} align="center" flex="0 1 360px">
+                        <label htmlFor={rowId} className="pf-sr-only">
+                          {t("modules:dashboard.unowned.rowTo", { name: item.title })}
+                        </label>
+                        <EmployeePicker
+                          id={rowId}
+                          value={own}
+                          options={colleagues}
+                          placeholder={t("modules:dashboard.unowned.other")}
+                          onChange={(id) => {
+                            setPicked((prev) => ({ ...prev, [item.key]: id }));
+                          }}
+                        />
+                        <Button
+                          disabled={!own}
+                          loading={busy === item.key}
+                          onClick={() => {
+                            if (own) void move([item], own, item.key);
+                          }}
+                        >
+                          {t("modules:dashboard.unowned.one")}
+                        </Button>
+                      </Flex>
+                    </Flex>
+                  </div>
                 );
               })}
-            </ul>
-          </section>
+            </Flex>
+          </Card>
         );
       })}
-    </div>
+    </Flex>
   );
 }
