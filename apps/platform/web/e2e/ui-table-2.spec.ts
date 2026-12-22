@@ -18,6 +18,11 @@ const spills = (
   })
   .map((el) => el.textContent)`;
 
+/** Разные высоты кнопок (кроме ссылок и значков) и выборов в строках расчёта. */
+const HEIGHTS = `Array.from(new Set(Array.from(document.querySelectorAll(
+  ".pf-calc-visa .ant-btn, .pf-stock-reserve .ant-btn:not(.ant-btn-text), .pf-calc-currency, .pf-calc-unit",
+)).map((el) => Math.round(el.getBoundingClientRect().height)).filter((h) => h > 0)))`;
+
 test.describe("КП и расчёт: цифры и подписи в своих рамках", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
@@ -54,6 +59,17 @@ test.describe("КП и расчёт: цифры и подписи в своих 
       await expect
         .poll(() => page.evaluate<string[]>(spills(".pf-calc-partner-line", "td")))
         .toEqual([]);
+    });
+  }
+
+  // UI-TABLE-1: поля, выборы и кнопки строки расчёта одной высоты (стандарт интерфейса §4)
+  for (const width of [1512, 1280, 390]) {
+    test(`расчёт, ${String(width)}: кнопки и выборы строки высотой 32 px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, CALC);
+      await expect(page.getByRole("button", { name: /^Подтвердить строку/ }).first()).toBeVisible();
+      await expect.poll(() => page.evaluate<number[]>(HEIGHTS)).toEqual([32]);
     });
   }
 });

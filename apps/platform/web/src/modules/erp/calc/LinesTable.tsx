@@ -291,7 +291,6 @@ function Stock({
         <span className="pf-stock-reserve">
           {wanted > reserved ? (
             <Button
-              size="small"
               disabled={actions.pending}
               aria-label={t("lines.reserveLabel", { count: wanted, name: line.name })}
               onClick={() => {
@@ -303,7 +302,6 @@ function Stock({
           ) : null}
           {reserved > 0 ? (
             <Button
-              size="small"
               type="text"
               disabled={actions.pending}
               aria-label={t("lines.releaseLabel", { name: line.name })}
@@ -540,7 +538,6 @@ function Purchase({
           она видна и меняется здесь же — иначе сумма в сумах считалась в долларах (прод, ЗВ-2026-002). */}
       {line.can_edit ? (
         <Select
-          size="small"
           aria-label={t("lines.currencyLabel", { name: line.name })}
           value={currency}
           disabled={actions.pending}
@@ -581,7 +578,6 @@ function Visa({ line, actions }: { line: CalcLine; actions: Actions }) {
     return (
       <span className="pf-calc-visa">
         <Button
-          size="small"
           onClick={() => {
             actions.sign(line);
           }}
@@ -743,7 +739,6 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
       />
       {line.can_edit && units.length ? (
         <Select
-          size="small"
           showSearch
           optionFilterProp="label"
           aria-label={t("lines.unitLabel", { name: line.name })}
