@@ -476,5 +476,33 @@
     "extra_emails": [],
     "repeat_minutes": 60
   },
-  "ai": { "pii_policy": "business" }
+  "ai": { "pii_policy": "business" },
+  "mail_signature": {
+    "company_rows": [
+      "name",
+      "position",
+      "company",
+      "company_phone",
+      "company_email",
+      "site",
+      "country"
+    ],
+    "direct_rows": [
+      "name",
+      "position",
+      "company",
+      "staff_phone",
+      "staff_email",
+      "site",
+      "country",
+      "cabinet"
+    ],
+    "rules": {
+      "lead_plain": "company",
+      "lead_active": "direct",
+      "document": "direct",
+      "inbound_known": "direct",
+      "other": "company"
+    }
+  }
 }

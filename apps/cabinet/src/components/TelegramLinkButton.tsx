@@ -8,7 +8,7 @@ import type { MessageContext } from '@/api/portal';
 import { RowMenuLink } from '@/components/list/RowMenu';
 import { Button } from '@/components/ui/button';
 import { chatLink } from '@/lib/messages';
-import { useHasModule } from '@/session/useMe';
+import { useCanAct, useHasModule } from '@/session/useMe';
 import { openTelegramLink } from '@/telegram/webapp';
 
 type Variant = 'default' | 'outline' | 'secondary' | 'ghost';
@@ -66,7 +66,10 @@ export function ManagerButton({
   className?: string;
 }) {
   const { t } = useTranslation();
-  if (!useHasModule(MESSAGES_MODULE)) return null;
+  const hasModule = useHasModule(MESSAGES_MODULE);
+  const canAct = useCanAct();
+  // Писать менеджеру в кабинете может контакт с правом действовать: без него путь вёл бы к выключенному полю — кнопки нет.
+  if (!hasModule || !canAct) return null;
   const ariaLabel = label ?? (compact ? t('manager.write') : undefined);
   return (
     <Button asChild variant={compact ? 'ghost' : variant} size={compact ? 'icon-sm' : 'sm'} className={className}>
@@ -78,10 +81,12 @@ export function ManagerButton({
   );
 }
 
-/** Пункт меню строки «Написать менеджеру» (`RowMenu`): тот же адрес чата, что у `ManagerButton`; без модуля `messages` пункта нет. */
+/** Пункт меню строки «Написать менеджеру» (`RowMenu`): тот же адрес чата, что у `ManagerButton`; без модуля `messages` или без права действовать пункта нет. */
 export function ManagerMenuItem({ context, label }: { context: MessageContext | null; label?: string }) {
   const { t } = useTranslation();
-  if (!useHasModule(MESSAGES_MODULE)) return null;
+  const hasModule = useHasModule(MESSAGES_MODULE);
+  const canAct = useCanAct();
+  if (!hasModule || !canAct) return null;
   return (
     <RowMenuLink to={chatLink(context)} icon={MessageCircle} ariaLabel={label}>
       {t('manager.write')}

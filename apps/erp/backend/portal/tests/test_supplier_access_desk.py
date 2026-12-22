@@ -8,7 +8,7 @@ import re
 import pytest
 from django.core import mail
 from parties.models import Company, CompanyRelationship, CompanyType, Contact, RelationshipStatus
-from portal.tests.conftest import LOCMEM_BACKEND
+from portal.tests.conftest import LOCMEM_BACKEND, forbidden_json
 
 from catalog.tests.desk_world import build_world
 from crm.models import ActivityLog
@@ -146,7 +146,7 @@ class TestInviteByClientsWriter:
         mail.outbox.clear()
         response = writer.post(url(world, "invite/"), {"contact_id": contact_id, **hostile}, format="json")
         assert response.status_code == 403, response.content
-        assert response.json() == {"detail": "FORBIDDEN"}
+        assert forbidden_json(response) == {"detail": "FORBIDDEN"}
         assert not CompanyRelationship.objects.exists() and mail.outbox == []
 
     def test_clients_writer_cannot_return_a_suspended_partner(self, world):
@@ -157,7 +157,7 @@ class TestInviteByClientsWriter:
         writer = self._writer(world, ["deal.read", "catalog.read", "quote.send"], "clients-writer")
 
         response = writer.post(url(world, "invite/"), {"contact_id": contact_id}, format="json")
-        assert response.status_code == 403 and response.json() == {"detail": "FORBIDDEN"}
+        assert response.status_code == 403 and forbidden_json(response) == {"detail": "FORBIDDEN"}
         relationship = CompanyRelationship.objects.get()
         assert relationship.status == RelationshipStatus.SUSPENDED and relationship.suspended_at is not None
         assert mail.outbox == []

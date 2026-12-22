@@ -14,6 +14,7 @@ from inventory.tests.support import make_deal
 from parties.models import CompanyRelationship, Contact, RelationshipRole
 from portal.error_codes import ERROR_CODES
 from portal.services import partner_orders
+from portal.tests.conftest import forbidden_json
 from portal.tests.partner_world import client_for, make_offer
 from supply import models as supply_models
 from supply.models import (
@@ -696,7 +697,7 @@ def test_every_mutation_needs_can_act(partner_world, path, body, status):
     response = post(_viewer_of(w["a"]), path.format(order=order.pk, rfq=rfq.pk), payload)
 
     assert response.status_code == 403
-    assert response.json() == {"detail": "FORBIDDEN"}
+    assert forbidden_json(response) == {"detail": "FORBIDDEN"}
     order.refresh_from_db()
     rfq.refresh_from_db()
     assert order.status == status and rfq.answered_at is None

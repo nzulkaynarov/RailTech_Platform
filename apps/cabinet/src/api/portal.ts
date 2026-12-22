@@ -11,6 +11,7 @@ import type { components, paths } from './portal.d';
  */
 export type Schemas = components['schemas'];
 export type Me = Schemas['Me'];
+export type WhoCan = Schemas['WhoCan'];
 export type PortalPath = keyof paths;
 
 export const PORTAL_BASE_PATH = '/api/portal/v1';
@@ -21,13 +22,16 @@ export class PortalApiError extends Error {
   readonly code: string;
   /** Заголовок `Retry-After` (429), секунды; `null` — заголовка нет или он не разобран. */
   readonly retryAfter: number | null;
+  /** 403 `FORBIDDEN` без права «действовать» (WAY-OUT): коллеги, у которых оно есть, и кто его выдаст; иначе `null`. */
+  readonly whoCan: WhoCan | null;
 
-  constructor(status: number, code: string, retryAfter: number | null = null) {
+  constructor(status: number, code: string, retryAfter: number | null = null, whoCan: WhoCan | null = null) {
     super(`portal ${status} ${code}`);
     this.name = 'PortalApiError';
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
+    this.whoCan = whoCan;
   }
 }
 
@@ -57,16 +61,25 @@ function newIdempotencyKey(): string {
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-async function readErrorCode(response: Response): Promise<string> {
+function readWhoCan(body: object): WhoCan | null {
+  if (!('who_can' in body)) return null;
+  const raw = body.who_can as Partial<WhoCan> | null;
+  if (!raw || !Array.isArray(raw.holders) || !Array.isArray(raw.pending)) return null;
+  return { holders: raw.holders, pending: raw.pending, manager: raw.manager ?? null };
+}
+
+/** Ошибка ответа: код из `{"detail": CODE}` (иначе `HTTP_<status>`), `Retry-After` и `who_can` отказа без права. */
+async function readError(response: Response): Promise<PortalApiError> {
+  const retryAfter = parseRetryAfter(response.headers.get('Retry-After'));
   try {
     const body: unknown = await response.json();
     if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') {
-      return body.detail;
+      return new PortalApiError(response.status, body.detail, retryAfter, readWhoCan(body));
     }
   } catch {
     // Тело не JSON (прокси, 502) — код по статусу ниже.
   }
-  return `HTTP_${response.status}`;
+  return new PortalApiError(response.status, `HTTP_${response.status}`, retryAfter);
 }
 
 /** `Retry-After`: целые секунды или HTTP-дата (RFC 9110 §10.2.3); непонятное значение — `null`. */
@@ -101,7 +114,7 @@ async function send(
   }
 
   if (!response.ok) {
-    throw new PortalApiError(response.status, await readErrorCode(response), parseRetryAfter(response.headers.get('Retry-After')));
+    throw await readError(response);
   }
   return response;
 }
@@ -610,7 +623,7 @@ async function postForm(path: string, formData: FormData, method: 'POST' | 'PUT'
     throw new PortalApiError(0, 'NETWORK');
   }
   if (!response.ok) {
-    throw new PortalApiError(response.status, await readErrorCode(response), parseRetryAfter(response.headers.get('Retry-After')));
+    throw await readError(response);
   }
   return response;
 }

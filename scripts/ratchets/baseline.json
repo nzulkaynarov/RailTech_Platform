@@ -427,7 +427,7 @@
       "value": 2624
     },
     "refusal-codes-without-text": {
-      "value": 187,
+      "value": 186,
       "items": {
         "bff:access_not_derivable": 1,
         "bff:access_not_materialized": 1,
@@ -523,7 +523,6 @@
         "erp:MEMBER_ID_AND_ROLE_REQUIRED": 1,
         "erp:MEMBER_ID_REQUIRED": 1,
         "erp:MEMBER_NOT_FOUND": 1,
-        "erp:MODULE_REQUIRED": 1,
         "erp:MXIK_UNAVAILABLE": 1,
         "erp:NAME_TOO_LONG": 1,
         "erp:NEW_PROVENANCE_RECORD_REQUIRED": 1,

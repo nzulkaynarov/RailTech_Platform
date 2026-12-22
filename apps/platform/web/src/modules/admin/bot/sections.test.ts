@@ -13,6 +13,7 @@ import {
   pickerToTime,
   BOT_PLACEMENT,
   FIELD_MOVES,
+  OWN_PAGE_SECTIONS,
   botPartsFor,
   botSectionsFor,
   textGroups,
@@ -24,8 +25,8 @@ const SCHEMAS = schemas as Record<string, JsonSchema>;
 const KEYS = Object.keys(SCHEMAS);
 
 describe("разделы настроек", () => {
-  it("пятнадцать разделов CRM раскладываются по страницам Настроек без потерь и повторов (SET-IA)", () => {
-    expect(KEYS).toHaveLength(15);
+  it("шестнадцать разделов CRM раскладываются по страницам Настроек без потерь и повторов (SET-IA)", () => {
+    expect(KEYS).toHaveLength(16);
     const pages = [...new Set(Object.values(BOT_PLACEMENT))];
     // Раздел может стоять на странице двумя частями (`FIELD_MOVES`): без потерь — каждое поле ровно на одной странице
     const placed = [...new Set(pages.flatMap((page) => botSectionsFor(page, KEYS)))];
@@ -35,6 +36,23 @@ describe("разделы настроек", () => {
     expect(botSectionsFor("dictionaries", KEYS)).toEqual(["deals"]);
     expect(botSectionsFor("spend", KEYS)).toEqual(["budget", "bot"]);
     expect(botSectionsFor("spend.policy", KEYS)).toEqual(["ai"]); // своя карточка, общая форма её не рисует
+  });
+
+  it("раздел со своим экраном правки (подпись письма) не рисуется общей формой ни на одной странице настроек бота", () => {
+    expect(OWN_PAGE_SECTIONS).toEqual(["mail_signature"]);
+    const generic = [
+      ...new Set([
+        ...Object.values(BOT_PLACEMENT).filter((page) => page !== "templates.signature"),
+        ...Object.values(FIELD_MOVES).flatMap((m) => m.map((x) => x.page)),
+        "telegram.behavior", // сюда попадают неизвестные разделы
+      ]),
+    ];
+    for (const page of generic) {
+      for (const section of OWN_PAGE_SECTIONS) {
+        expect(botSectionsFor(page, KEYS), `${section} на ${page}`).not.toContain(section);
+      }
+    }
+    expect(botSectionsFor("templates.signature", KEYS)).toEqual(["mail_signature"]);
   });
 
   it("одна настройка — одно место: каждое поле раздела, часть которого переехала, показана ровно на одной странице (ЕВ-2а)", () => {

@@ -82,7 +82,7 @@ import {
 } from "@/lib/quotes";
 import { cn } from "@/lib/utils";
 import { recordPath, recordSection } from "@/lib/recordLinks";
-import { CanAct } from "@/session/CanAct";
+import { CanAct, GatedAction } from "@/session/CanAct";
 import { useCanAct, useMe } from "@/session/useMe";
 
 /**
@@ -365,18 +365,20 @@ function QuoteCard({ quote }: { quote: Quote }) {
               ]}
             />
             {awaiting ? (
-              <CanAct>
-                <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
+              <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row">
+                <GatedAction>
                   <Button onClick={() => setDialog("accept")}>
                     <CheckCircle2 aria-hidden="true" />
                     {t("pages.quoteDetail.accept")}
                   </Button>
+                </GatedAction>
+                <GatedAction>
                   <Button variant="outline" onClick={() => setDialog("reject")}>
                     <XCircle aria-hidden="true" />
                     {t("pages.quoteDetail.reject")}
                   </Button>
-                </div>
-              </CanAct>
+                </GatedAction>
+              </div>
             ) : null}
           </CardContent>
         </Card>

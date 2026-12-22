@@ -111,6 +111,9 @@ def portal_exception_handler(exc, context):
     if detail not in ERROR_CODES:
         detail = FALLBACK_BY_STATUS.get(response.status_code, "VALIDATION_ERROR")
     response.data = {"detail": detail}
+    who_can = getattr(exc, "who_can", None)
+    if who_can is not None and detail == "FORBIDDEN":
+        response.data["who_can"] = who_can  # WAY-2: кто в компании может это действие (только имена)
     retry_after = getattr(exc, "retry_after", None)
     if retry_after:
         response["Retry-After"] = str(int(retry_after))

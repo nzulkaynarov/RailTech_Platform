@@ -187,14 +187,14 @@ describe('«Сообщения»', () => {
     expect(within(feed()).getByText(/платёжку приложили/)).toHaveClass('whitespace-pre-wrap');
   });
 
-  it('без права действовать: поле закрыто с пояснением (контакт на узбекском — тексты uz)', async () => {
+  it('без права действовать: вместо выключенного поля — причина и коллега (контакт на узбекском — тексты uz)', async () => {
     signedIn('viewer');
     renderApp('/messages');
     await heading('Xabarlar');
     await within(page()).findByRole('list', { name: 'Menejer bilan yozişma' });
-    expect(within(page()).getByLabelText('Menejerga xabar')).toBeDisabled();
-    expect(within(page()).getByRole('button', { name: 'Yuboriş' })).toBeDisabled();
-    expect(within(page()).getByText(/sizda faqat köriş/)).toBeInTheDocument();
+    expect(within(page()).queryByLabelText('Menejerga xabar')).not.toBeInTheDocument();
+    expect(within(page()).queryByRole('button', { name: 'Yuboriş' })).not.toBeInTheDocument();
+    expect(within(page()).getAllByText(/Menejerga yoza oladi: Алишер Каримов, Нигора Рахимова/).length).toBeGreaterThan(0);
   });
 
   it('шапка: отвечает менеджер из последнего ответа, переписку видит вся компания, файл — к запросу', async () => {
