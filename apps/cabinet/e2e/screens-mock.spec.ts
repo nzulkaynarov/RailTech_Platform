@@ -425,7 +425,7 @@ test('B-CABFIX-1: «Я оплатил» → платёжка на проверк
     buffer: Buffer.from('%PDF-1.4 payment order'),
   });
   await dialog.getByLabel(/Дата платежа/).fill('14.10.2026');
-  await dialog.getByLabel(/Сумма платежа/).fill('9 800 000');
+  await dialog.getByLabel(/Сумма, сум/).fill('9 800 000');
   await dialog.getByLabel(/Комментарий/).fill('Оплатили одним платежом');
   await expect(dialog.getByText('Менеджер проверит поступление и подтвердит оплату — статус счёта изменится.')).toBeVisible();
   await snap(page, 'cabinet-proof-form');

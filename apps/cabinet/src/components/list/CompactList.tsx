@@ -34,7 +34,8 @@ export function CompactList({
           type="button"
           variant="ghost"
           size="sm"
-          className="self-start"
+          // the ghost button has its own side padding: pull it back so the text keeps the block’s left edge
+          className="-ml-3 self-start"
           aria-expanded={showAll}
           onClick={() => setShowAll((value) => !value)}
         >

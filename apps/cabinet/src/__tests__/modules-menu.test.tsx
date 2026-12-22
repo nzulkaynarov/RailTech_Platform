@@ -72,7 +72,7 @@ describe('меню по блокам «Покупаю · Продаю · Док�
       within(bottom)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Мои товары']);
+    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Товары']);
     await user.click(within(bottom).getByRole('button', { name: 'Ещё' }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Покупаю', 'Продаю', 'Документы', 'Компания']);
@@ -132,7 +132,7 @@ describe('меню из /me.modules', () => {
       within(bottom)
         .getAllByRole('link')
         .map((link) => link.textContent?.replace(/\d+/g, '').trim()),
-    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Все документы']);
+    ).toEqual(['Главная', 'Заявки', 'Цены', 'Каталог', 'Документы']);
     expect(within(bottom).getByRole('button', { name: 'Ещё' })).toBeInTheDocument();
   });
 

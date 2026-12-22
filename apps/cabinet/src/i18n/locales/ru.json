@@ -122,7 +122,9 @@
     "collapseSidebar": "Свернуть меню",
     "unread": "Непрочитанных сообщений: {{count}}",
     "myProducts": "Мои товары",
+    "myProductsShort": "Товары",
     "partnerOrders": "Заказы на поставку",
+    "partnerOrdersShort": "Заказы",
     "groups": {
       "buy": "Покупаю",
       "sell": "Продаю",
@@ -468,7 +470,7 @@
       "revokeOthers": "Выйти на других устройствах",
       "revoked": "Завершено других сессий: {{count}}",
       "noOther": "Других активных сессий нет",
-      "device": "Устройство",
+      "unknownDevice": "Неизвестное устройство",
       "ip": "IP-адрес",
       "lastUsed": "Активность: {{date}}",
       "created": "Создана: {{date}}"
@@ -828,7 +830,7 @@
         "file": "Платёжное поручение",
         "fileHint": "PDF или изображение, до 10 МБ",
         "paidOn": "Дата платежа",
-        "amount": "Сумма платежа, {{currency}}",
+        "amount": "Сумма, {{currency}}",
         "amountHint": "Например, 1500000 или 1500000.50",
         "comment": "Комментарий",
         "commentPlaceholder": "Например: оплата частями, вторая часть — до конца месяца",
