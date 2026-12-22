@@ -1,8 +1,12 @@
 """Задачи `erp_provision_user` и `erp_revoke_sessions` (FIX-11): очередь, блокировка, повторы."""
 
+from typing import Any, cast
+
 import pytest
 from procrastinate import testing
 
+from app.container import _enqueue_erp_sync
+from app.services.erp_enqueue import enqueue_sync
 from app.tasks import erp_users
 from app.tasks.queue import queue
 
@@ -54,3 +58,20 @@ def test_task_module_is_registered_for_the_worker() -> None:
     from app.tasks.queue import TASK_MODULES
 
     assert "app.tasks.erp_users" in TASK_MODULES
+
+
+@pytest.mark.asyncio
+async def test_the_container_hands_the_receiver_of_a_deactivated_person_to_the_queue() -> None:
+    """Stand walk 70: the container's own function took two arguments, so a deactivation with a
+    chosen colleague never reached ERP: the access stayed open and the requests did not move."""
+    connector = testing.InMemoryConnector()
+    with queue.replace_connector(connector):
+        await enqueue_sync(cast(Any, _no_sessions), _enqueue_erp_sync, "revoke", 5, 9)
+
+    (job,) = connector.jobs.values()
+    assert job["task_name"] == "erp_revoke_sessions"
+    assert job["args"] == {"user_id": 5, "transfer_to": 9}
+
+
+def _no_sessions() -> Any:
+    raise AssertionError("the job was not queued: the failure is being written to the database")
