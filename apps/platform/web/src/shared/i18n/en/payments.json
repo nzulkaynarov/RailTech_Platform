@@ -233,6 +233,11 @@
     "invalidAmount": "Enter an amount above zero, for example 1500000.00.",
     "invalidDate": "Enter a received date not later than today.",
     "chooseProof": "Choose the payment order or “Another payment”.",
+    "window": {
+      "amount": "{{amount}} · received {{date}}",
+      "proof": "Payment order: {{name}}",
+      "mismatch": "The payment order states {{claimed}}, but {{amount}} will be recorded."
+    },
     "failed": "Not saved: {{reason}}",
     "reasons": {
       "exceeds_balance": "the amount is above the invoice balance ({{balance}}), nothing was recorded",
