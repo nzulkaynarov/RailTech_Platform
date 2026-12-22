@@ -14,9 +14,11 @@ from typing import Protocol
 
 import structlog
 from docling_core.types.doc import DoclingDocument
+from rt_ai.passport import Author, RecordRef
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.language import Language
+from app.integrations.ai_scope import ai_scope
 from app.models.kb import KbDocument
 from app.repositories import kb as repo
 from app.services.kb.chunking import chunk_document
@@ -100,7 +102,11 @@ class KbIngestService:
             await repo.mark_ingest(session, document_id, "processing")
             title, key, mime = document.title, document.storage_key, document.mime
         try:
-            chunks = await self._build_chunks(title, key, mime or "application/octet-stream")
+            with ai_scope(
+                author=Author("system_rule", rule="kb_ingest"),
+                record=RecordRef("kb_document", str(document_id)),
+            ):
+                chunks = await self._build_chunks(title, key, mime or "application/octet-stream")
         except Exception as exc:
             async with self._sessions() as session, session.begin():
                 await repo.mark_ingest(session, document_id, "failed", repr(exc)[:2000])

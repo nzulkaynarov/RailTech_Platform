@@ -11,6 +11,14 @@ export const dashboard: ModuleConfig = {
       actionTo: "/eds/projects",
     },
     {
+      // RESP-3b: открывается плиткой «Без ответственного» на Главной, в подменю нет
+      key: "unowned",
+      path: "/dashboard/unowned",
+      access: { resource: "dashboard.queue" },
+      hidden: true,
+      actionTo: "/dashboard/queue",
+    },
+    {
       key: "summary",
       path: "/dashboard/summary",
       access: { resource: "dashboard.summary" },

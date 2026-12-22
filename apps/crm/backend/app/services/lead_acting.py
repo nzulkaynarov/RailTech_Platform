@@ -39,9 +39,7 @@ async def owner_works(session: AsyncSession, user_id: int) -> bool:
 async def facts_for(session: AsyncSession, lead: Lead, who: Principal) -> Facts:
     owner_id = lead.assigned_user_id
     owner_free = owner_id is None or not await owner_works(session, owner_id)
-    is_deputy = owner_id is not None and await staff_deputy.acts_for(
-        session, who.user_id, owner_id, owner_may_be_inactive=True
-    )
+    is_deputy = owner_id is not None and await staff_deputy.acts_for(session, who.user_id, owner_id)
     human = lead.owner_mode == OwnerMode.HUMAN
     claimable = not human
     if claimable and owner_id not in (None, who.user_id):
@@ -94,9 +92,7 @@ async def row_access(
         if owner not in owner_free:
             owner_free[owner] = not await owner_works(session, owner)  # type: ignore[arg-type]
         if owner is not None and owner not in deputy:
-            deputy[owner] = await staff_deputy.acts_for(
-                session, who.user_id, owner, owner_may_be_inactive=True
-            )
+            deputy[owner] = await staff_deputy.acts_for(session, who.user_id, owner)
         human = lead.owner_mode == OwnerMode.HUMAN
         escalation = escalations.get(lead.id)
         handed = (

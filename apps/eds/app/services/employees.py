@@ -63,9 +63,7 @@ async def apply_deactivation(session: AsyncSession, crm_user_id: int, *, at: dat
         set_={
             "is_active": False,
             "sections": {},
-            "deputy_crm_user_id": None,
-            "deputy_from": None,
-            "deputy_to": None,
+            # замещение остаётся (RESP-3b): заместитель ведёт дела отключённого до конца периода
             "updated_at": func.greatest(Employee.updated_at, stmt.excluded.updated_at),
             "last_event_id": stmt.excluded.last_event_id,
             "synced_at": func.now(),

@@ -8,11 +8,13 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
+from rt_ai.passport import RecordRef
 from sqlalchemy import select
 
 from app.api.deps import ContainerDep, require
 from app.domain.budget import day_start
 from app.domain.errors import NotFoundError
+from app.integrations.ai_scope import ai_scope, employee
 from app.models.system import SystemAlert
 from app.repositories import spend as spend_repo
 from app.schemas.spend import ModelStatus, ModelTestResult, SpendReport
@@ -57,7 +59,8 @@ async def test_model(
     known = set(models_status.ALIASES) | set(await container.model_catalog.entries())
     if alias not in known:
         raise NotFoundError("unknown model alias")
-    result = await models_status.probe(container.llm, alias, container.usage_recorder)
+    with ai_scope(author=employee(who.user_id), record=RecordRef("check", alias)):
+        result = await models_status.probe(container.llm, alias, container.usage_recorder)
     async with container.session_factory() as session, session.begin():
         await models_status.record_probe(
             session, alias, result.ok, result.detail, datetime.now(UTC)

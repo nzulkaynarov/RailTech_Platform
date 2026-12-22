@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { employeeErrorText } from "../../entities/employee/errors";
 import type { Employee } from "../../shared/api/generated/model";
+import { companyToday } from "../../shared/lib/dates";
 import { accountAboveId, isAboveYou } from "./aboveYou";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
@@ -36,13 +37,19 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
   const above = isAboveYou(employee);
   const lastAdmin = !disabled && employee.is_owner === true && otherActiveAdmins === 0;
   const leads = update.isError && hasActiveLeads(update.error);
+  // RESP-3b: отключение передаёт всё, что у человека в работе; коллега по умолчанию — заместитель на сегодня
+  const today = companyToday();
+  const deputy = employee.deputy;
+  const proposed =
+    deputy && deputy.date_from <= today && today <= deputy.date_to ? deputy.user_id : null;
+  const receiver = transferTo ?? proposed;
 
   const run = () => {
     update.mutate({
       id: employee.id,
       data: {
         is_active: disabled,
-        ...(leads && transferTo ? { transfer_to_user_id: transferTo } : {}),
+        ...(!disabled && receiver ? { transfer_to_user_id: receiver } : {}),
       },
     });
   };
@@ -85,14 +92,19 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
       {update.isError ? (
         <Alert type="error" showIcon message={employeeErrorText(t, update.error)} role="alert" />
       ) : null}
-      {leads ? (
-        <TransferLeads employee={employee} value={transferTo} onChange={setTransferTo} />
+      {!disabled ? (
+        <>
+          <TransferLeads employee={employee} value={receiver} onChange={setTransferTo} />
+          <p className="pf-hint" role="note">
+            {receiver ? t("admin.org.transfer.noteTo") : t("admin.org.transfer.noteNone")}
+          </p>
+        </>
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
         <Button
           danger={!disabled}
           loading={update.isPending}
-          disabled={leads && !transferTo}
+          disabled={leads && !receiver}
           onClick={run}
         >
           {disabled ? t("admin.org.disable.enableConfirm") : t("admin.org.disable.confirm")}

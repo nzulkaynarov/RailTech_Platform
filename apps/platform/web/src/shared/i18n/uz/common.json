@@ -89,7 +89,8 @@
     "stage_code_required": "Bitim bosqiçi körsatilmagan.",
     "unknown_channel": "Bunday jönatiş kanali yöq. Boşqasini tanlang.",
     "valid_until_in_past": "KP amal qiliş muddati ötgan: kelajakdagi sanani tanlang.",
-    "waybill_too_long": "Yuk xati raqami 128 belgidan uzun bölmasin."
+    "waybill_too_long": "Yuk xati raqami 128 belgidan uzun bölmasin.",
+    "bad_key": "Qatorni öqib bölmadi: sahifani yangilang."
   },
   "testHidden": {
     "hint": "Sinov kompaniyalari yaşirilgan, ularni profilda yoqiş mümkin."

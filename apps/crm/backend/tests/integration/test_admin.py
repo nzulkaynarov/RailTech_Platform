@@ -5,16 +5,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from openai import APIConnectionError, InternalServerError
 from procrastinate.exceptions import AlreadyEnqueued
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.container import _enqueue_ingest
+from app.integrations.litellm import GatewayConnectionError, GatewayStatusError
 from app.main import create_app
 from app.models.auth import AuditLog
 from app.models.kb import KbDocument, KbGap
@@ -108,9 +107,6 @@ async def test_upload_ingest_and_test_search(harness: Harness, admin: dict[str, 
     assert bad.status_code == 422
 
 
-_REQUEST = httpx2.Request("POST", "http://litellm.test/v1/embeddings")
-
-
 class BrokenEmbedder:
     """Шлюз моделей отвечает отказом или не отвечает вовсе — как без ключа `embed-model`."""
 
@@ -125,9 +121,7 @@ async def test_search_without_embedding_key_is_422_with_a_hint_not_500(
     harness: Harness, admin: dict[str, str], sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     """C2A-G-6: LiteLLM `/v1/embeddings` отвечает 500 (нет ключа) — подкод для подсказки, не 500."""
-    refusal = InternalServerError(
-        "no api key", response=httpx2.Response(500, request=_REQUEST), body=None
-    )
+    refusal = GatewayStatusError("Error code: 500 - no api key", 500)
     harness.client.app.state.container.__dict__["kb_search"] = KbSearchService(  # type: ignore[attr-defined]
         sessions, BrokenEmbedder(refusal)
     )
@@ -141,7 +135,7 @@ async def test_search_with_unreachable_gateway_is_502_not_500(
     harness: Harness, admin: dict[str, str], sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     harness.client.app.state.container.__dict__["kb_search"] = KbSearchService(  # type: ignore[attr-defined]
-        sessions, BrokenEmbedder(APIConnectionError(request=_REQUEST))
+        sessions, BrokenEmbedder(GatewayConnectionError("Connection error."))
     )
     response = harness.client.post("/api/v1/kb/search", headers=admin, json={"query": "доставка"})
     assert response.status_code == 502, response.text

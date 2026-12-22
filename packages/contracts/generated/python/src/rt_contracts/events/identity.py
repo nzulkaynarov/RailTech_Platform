@@ -170,7 +170,7 @@ class UserCreatedV1(BaseModel):
 
 class UserDeactivatedV1(BaseModel):
     """
-    Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий.
+    Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий. `transfer_to_crm_user_id` (необязательно, RESP-3b) — кому CRM передала работу отключённого (выбрал отключающий или предложила система — заместитель): подписчик, у которого есть объекты с ответственным, передаёт их принявшему; поля нет — объекты остаются «без ответственного».
     """
 
     model_config = ConfigDict(
@@ -178,6 +178,7 @@ class UserDeactivatedV1(BaseModel):
     )
     crm_user_id: int
     reason: Annotated[str | None, Field(max_length=500)] = None
+    transfer_to_crm_user_id: int | None = None
     actor: Actor
 
 

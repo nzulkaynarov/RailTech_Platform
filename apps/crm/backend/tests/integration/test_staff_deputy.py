@@ -120,10 +120,10 @@ async def test_covering_follows_the_period_in_the_absent_employee_calendar(
     assert await at(TODAY + timedelta(days=3)).covering(deputy.id) == []
     # 20:00 UTC в Ташкенте (UTC+5) уже следующие сутки: период закончился на час раньше по UTC.
     assert await at(TODAY + timedelta(days=2), 20).covering(deputy.id) == []
-    # Отключённого замещаемого очередь не видна.
+    # RESP-3b: отключённого замещаемого заместитель по-прежнему замещает, пока идёт период.
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == me.id).values(is_active=False))
-    assert await at(TODAY).covering(deputy.id) == []
+    assert len(await at(TODAY).covering(deputy.id)) == 1
 
 
 async def test_require_covering_refuses_strangers(

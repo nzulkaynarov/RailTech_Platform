@@ -2,9 +2,11 @@
 # Один образ для api, worker и MCP-серверов: процесс выбирается командой
 # (`python -m app api|worker`, см. app/__main__.py).
 #
-# Шина событий (ADR-0014, решение L14): пакеты `packages/rt-bus` и `packages/contracts` лежат вне
-# контекста сборки (`apps/crm/backend`) и приходят как именованные контексты `rtbus` и `contracts`:
-#   docker build --build-context rtbus=packages/rt-bus --build-context contracts=packages/contracts …
+# Шина событий (ADR-0014, решение L14) и клиент шлюза ИИ (ADR-0035): пакеты `packages/rt-bus`,
+# `packages/contracts` и `packages/rt-ai` лежат вне контекста сборки (`apps/crm/backend`) и приходят
+# как именованные контексты `rtbus`, `contracts` и `rtai`:
+#   docker build --build-context rtbus=packages/rt-bus --build-context contracts=packages/contracts \
+#     --build-context rtai=packages/rt-ai …
 # (в compose — `additional_contexts`, в Actions — `build-contexts`). Пути path-зависимостей в
 # pyproject.toml/uv.lock относительные (`../../../packages/…`), uv не разрешает их выше корня, поэтому
 # `uv sync` идёт в дереве как в репозитории (/repo/apps/crm/backend); код приложения — по-прежнему в /app.
@@ -29,6 +31,7 @@ RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
 
 FROM base AS deps
 COPY --from=rtbus . /repo/packages/rt-bus
+COPY --from=rtai . /repo/packages/rt-ai
 COPY --from=contracts generated/python /repo/packages/contracts/generated/python
 COPY --from=contracts events /opt/rt/contracts/events
 COPY --from=contracts bus /opt/rt/contracts/bus

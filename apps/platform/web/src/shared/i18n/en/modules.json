@@ -4,7 +4,8 @@
     "title": "Home",
     "sections": {
       "queue": "Tasks",
-      "summary": "Summary"
+      "summary": "Summary",
+      "unowned": "Without an owner"
     },
     "queue": {
       "title": "Waiting for you",
@@ -227,6 +228,59 @@
         "tomorrow": "Tomorrow",
         "later": "Later"
       }
+    },
+    "unowned": {
+      "partial": "Some data did not load: the list is incomplete",
+      "filter": "Kind",
+      "allKinds": "All",
+      "nobody": "Owner unknown",
+      "count_one": "{{count}} object",
+      "count_few": "{{count}} objects",
+      "count_many": "{{count}} objects",
+      "count_other": "{{count}} objects",
+      "to": "Hand over to",
+      "rowTo": "Hand over to: {{name}}",
+      "other": "Choose a colleague",
+      "all": "Hand over all",
+      "one": "Hand over to someone else",
+      "empty": {
+        "title": "Nothing is without an owner",
+        "text": "When an employee is deactivated and nobody takes the objects, they appear here."
+      },
+      "kind": {
+        "lead": "Lead",
+        "client": "Client",
+        "deal": "Deal",
+        "request": "Request",
+        "mail": "Letter",
+        "instruction": "Assignment",
+        "approval": "Approval step"
+      },
+      "kindPlural": {
+        "lead": "Leads",
+        "client": "Clients",
+        "deal": "Deals",
+        "request": "Requests",
+        "mail": "Letters",
+        "instruction": "Assignments",
+        "approval": "Approval steps"
+      },
+      "col": {
+        "kind": "Kind",
+        "object": "Object",
+        "to": "To"
+      },
+      "rowOpen": "Hand over to someone else: {{name}}",
+      "tableLabel": "Objects: {{name}}",
+      "close": "Close",
+      "closeRow": "Close: {{name}}",
+      "refused_one": "Not handed over: {{count}} (the receiver may not take it)",
+      "refused_few": "Not handed over: {{count}}",
+      "refused_many": "Not handed over: {{count}}",
+      "refused_other": "Not handed over: {{count}} (the receiver may not take them)",
+      "closeReason": "Reason for closing (optional)",
+      "cancel": "Cancel",
+      "noAnswer": "Not handed over: {{count}}. A system did not answer — repeat the hand-over."
     }
   },
   "crm": {
@@ -796,9 +850,11 @@
         "line": "{{name}} from {{from}} to {{to}}"
       },
       "transfer": {
-        "label": "Who takes over the leads in progress",
-        "placeholder": "Pick a colleague",
-        "save": "Hand over leads and save"
+        "label": "Hand over work to",
+        "placeholder": "Choose a colleague",
+        "save": "Hand over leads and save",
+        "noteTo": "Everything this person has in progress — requests and projects, letters, assignments, approvals, leads — goes to the colleague you choose. What the colleague is not entitled to take (for example an approval step without approval rights) stays in «Without an owner».",
+        "noteNone": "No colleague chosen: objects go to the deputy, or to «Without an owner» on the home page if there is none."
       },
       "resetFactor": {
         "button": "Reset second factor",

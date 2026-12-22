@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.language import Language
 from app.domain.sandbox import SANDBOX_SOURCE, chunk_ids, decision_of, sandbox_identity
 from app.domain.stages import OwnerMode
+from app.integrations.ai_scope import ai_scope, employee
 from app.integrations.llm_usage import kind_scope
 from app.models.kb import KbChunk, KbDocument
 from app.models.leads import Lead, Message
@@ -58,7 +59,7 @@ class SandboxService:
         tg_user_id = sandbox_identity(user_id)
         lead_id = await self._prepare(tg_user_id, language, cfg)
         conversation = await self._conversation()
-        with kind_scope("test"):
+        with kind_scope("test"), ai_scope(author=employee(user_id)):
             out = await conversation.handle_message(
                 Incoming(
                     tg_user_id=tg_user_id, chat_id=tg_user_id, text=text, language_code=language

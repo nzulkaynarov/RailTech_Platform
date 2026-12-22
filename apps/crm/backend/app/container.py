@@ -10,7 +10,6 @@ from functools import cached_property, lru_cache
 from typing import TYPE_CHECKING, Any, Literal
 
 from aiogram import Bot
-from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app import db
@@ -18,7 +17,7 @@ from app.config import Settings, get_settings
 from app.domain.errors import ConflictError, Reason
 from app.domain.start_link import link_key
 from app.integrations.docling import DoclingClient
-from app.integrations.litellm import Embedder, make_client
+from app.integrations.litellm import Embedder, LlmGateway, make_client
 from app.integrations.litellm_admin import LiteLLMAdmin
 from app.integrations.litellm_catalog import ModelCatalog
 from app.integrations.s3 import ObjectStorage
@@ -144,7 +143,7 @@ class Container:
         return db.create_session_factory(self.engine)
 
     @cached_property
-    def llm(self) -> AsyncOpenAI:
+    def llm(self) -> LlmGateway:
         return make_client(self.settings)
 
     @cached_property
@@ -1220,6 +1219,8 @@ class Container:
             await self.bus.aclose()
         if "erp_http" in self.__dict__:
             await self.erp_http.aclose()
+        if "llm" in self.__dict__:
+            await self.llm.close()
         if "engine" in self.__dict__:
             await self.engine.dispose()
 

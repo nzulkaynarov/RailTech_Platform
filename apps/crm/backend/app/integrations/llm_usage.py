@@ -60,10 +60,6 @@ class UsageEvent:
     cost_usd: float | None
 
 
-# Заголовок LiteLLM со стоимостью вызова — одна константа для чата, эмбеддингов и проверки моделей.
-COST_HEADER = "x-litellm-response-cost"
-
-
 class UsageSink(Protocol):
     async def record(self, event: UsageEvent) -> None: ...
 
@@ -94,14 +90,6 @@ def kind_scope(kind: UsageKind) -> Iterator[None]:
         yield
     finally:
         _current_kind.reset(token)
-
-
-def parse_cost(raw: str | None) -> float | None:
-    """Заголовок `x-litellm-response-cost` → USD (пустой/битый → None)."""
-    try:
-        return float(raw) if raw else None
-    except ValueError:
-        return None
 
 
 def gateway_body(purpose: Purpose, alias: str, **extra: Any) -> dict[str, Any]:
