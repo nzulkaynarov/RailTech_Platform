@@ -312,7 +312,7 @@
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 8px 12px;
-  align-items: baseline;
+  place-items: baseline start;
 }
 .pf-calc-supplier > .ant-tag {
   align-self: flex-start;
