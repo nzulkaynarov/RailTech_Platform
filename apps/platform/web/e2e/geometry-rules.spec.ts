@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 import { expect, test } from "@playwright/test";
@@ -196,15 +196,29 @@ function allTests(): Set<string> {
   return names;
 }
 
-test("UI-GEOM-1 · the list names only tests that exist", ({ isMobile }) => {
+// A warning like any stale entry; the update run removes such entries.
+test("UI-GEOM-1 · entries of tests that are gone", ({ isMobile }) => {
   test.skip(isMobile, "one look at the files is enough");
   const names = allTests();
-  const gone = readdirSync(BASELINE_DIR).flatMap((file) => {
+  const update = Boolean(process.env["GEOMETRY_UPDATE"]);
+  const gone: string[] = [];
+  for (const file of readdirSync(BASELINE_DIR)) {
     const spec = basename(file, ".json");
-    const listed = JSON.parse(readFileSync(join(BASELINE_DIR, file), "utf8")) as SpecBaseline;
-    return Object.keys(listed)
-      .map((name) => `${spec} › ${name}`)
-      .filter((name) => !names.has(name));
-  });
-  expect(gone, "rewrite the list: pnpm ui:geometry e2e/<spec>.spec.ts").toEqual([]);
+    const path = join(BASELINE_DIR, file);
+    const listed = JSON.parse(readFileSync(path, "utf8")) as SpecBaseline;
+    const kept = Object.entries(listed).filter(([name]) => names.has(`${spec} › ${name}`));
+    if (kept.length === Object.keys(listed).length) continue;
+    gone.push(
+      ...Object.keys(listed)
+        .map((name) => `${spec} › ${name}`)
+        .filter((name) => !names.has(name)),
+    );
+    if (!update) continue;
+    if (kept.length === 0) rmSync(path);
+    else writeFileSync(path, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
+  }
+  if (gone.length > 0 && !update) {
+    const message = `Layout list names tests that are gone. Clean it: pnpm ui:geometry e2e/geometry-rules.spec.ts\n${gone.join("\n")}`;
+    console.warn(process.env["CI"] ? `::warning::${message.replace(/\n/g, "%0A")}` : message);
+  }
 });

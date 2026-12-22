@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
 import { BASELINE_DIR, GEOMETRY_ATTACHMENT, type SpecBaseline } from "./geometry";
 
@@ -19,9 +19,9 @@ function readSpec(spec: string): SpecBaseline {
 }
 
 /**
- * The list of layout violations only shrinks. Stale entries are judged per test, so a shard needs nothing from the
- * other shards: an entry of a test that ran and passed, but that the test no longer meets, is red. Entries of a test
- * that is gone (renamed or removed) never run — `geometry-rules.spec.ts` compares the list with all the test titles.
+ * The list of layout violations only shrinks. A new violation fails its test (`checkGeometry`). An entry its test no
+ * longer meets is a warning here, judged per test, so a shard needs nothing from the other shards; the update run
+ * (`pnpm ui:geometry`) removes it. Entries of renamed or removed tests are named by `geometry-rules.spec.ts`.
  */
 export default class GeometryReporter implements Reporter {
   private readonly seen = new Map<string, Map<string, Set<string>>>();
@@ -39,10 +39,10 @@ export default class GeometryReporter implements Reporter {
     this.seen.set(spec, tests);
   }
 
-  onEnd(result: FullResult): Promise<{ status: FullResult["status"] } | undefined> {
+  onEnd(): void {
     if (process.env["GEOMETRY_UPDATE"]) {
       this.write();
-      return Promise.resolve(undefined);
+      return;
     }
     const stale: string[] = [];
     for (const [spec, tests] of this.seen) {
@@ -53,12 +53,11 @@ export default class GeometryReporter implements Reporter {
         }
       }
     }
-    if (stale.length === 0) return Promise.resolve(undefined);
+    if (stale.length === 0) return;
+    // a warning, not a failure: whoever mends a screen must not turn another pull request red
     const message =
-      `Layout list is stale: fixed or gone entries are still in e2e/geometry-baseline. Rewrite it: ${UPDATE_HINT}\n  ` +
-      stale.join("\n  ");
-    console.error(process.env["CI"] ? `::error::${message.replace(/\n/g, "%0A")}` : message);
-    return Promise.resolve({ status: result.status === "passed" ? "failed" : result.status });
+      `Layout list has entries no longer met. Clean it: ${UPDATE_HINT}\n  ` + stale.join("\n  ");
+    console.warn(process.env["CI"] ? `::warning::${message.replace(/\n/g, "%0A")}` : message);
   }
 
   private write(): void {
