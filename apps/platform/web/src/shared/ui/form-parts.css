@@ -101,6 +101,13 @@
     padding-block: var(--ant-padding-xxs);
     white-space: normal;
   }
+  /* Столбик выше одной строки кнопок: прокручиваемое тело окна отдаёт это место, подвал остаётся на экране */
+  .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn) {
+    --pf-dialog-extra: calc(var(--ant-control-height) + var(--ant-margin-xs));
+  }
+  .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn + .ant-btn) {
+    --pf-dialog-extra: calc(2 * (var(--ant-control-height) + var(--ant-margin-xs)));
+  }
 }
 /* Колонка формы: сам блок — во всю ширину, поля внутри не растягиваются (стандарт интерфейса §4, §8) */
 .pf-fp-column > * {
