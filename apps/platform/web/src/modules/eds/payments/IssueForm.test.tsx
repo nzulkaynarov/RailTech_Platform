@@ -1,9 +1,11 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { MOCK_NO_BANK_KEY } from "../../../mocks/fixtures/company";
+import { sentInvoices } from "../../../mocks/edsPayments";
 import { findInvoice } from "../../../mocks/fixtures/payments";
+import { confirmSend } from "../../../test/confirmDialog";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
 
@@ -29,26 +31,94 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     expect(within(form).getByRole("button", { name: "Выставить счёт" })).toBeEnabled();
   });
 
-  it("до нажатия видно, что получит клиент: решение сервера, а не правило экрана (OUT-A2)", async () => {
+  it("«Выставить счёт» открывает общее окно «Отправка»: кому, как, от кого, язык, PDF; без «Отправить» счёт остаётся черновиком (OUTBOX)", async () => {
     const panel = await openDraft("accountant@demo.example");
-
-    const line = await within(panel).findByTestId("client-receives");
-    expect(line).toHaveTextContent(
-      "Клиенту уйдёт: «Счёт № СЧ-2026/143 на оплату» — Азамат Тестов (письмо с PDF, Кабинет, Мессенджер, если клиент подключён).",
-    );
-  });
-
-  it("«Выставить счёт» переводит черновик в «Выставлен» с датой выставления", async () => {
-    const panel = await openDraft("universal@demo.example");
 
     const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
     fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
 
-    expect((await screen.findAllByText(`Счёт ${DRAFT} выставлен.`)).length).toBeGreaterThan(0);
-    const card = findInvoice(143);
-    expect(card?.status).toBe("issued");
-    expect(card?.issued_at).not.toBeNull();
-    expect(within(panel).queryByRole("form", { name: "Выставить счёт" })).toBeNull();
+    await screen.findByText("Азамат Тестов"); // окно сначала грузится, затем заменяется готовым
+    const dialog = await screen.findByRole("dialog", {
+      name: "Выставить и отправить счёт клиенту?",
+    });
+    expect(within(dialog).getByText("Азамат Тестов")).toBeInTheDocument();
+    expect(within(dialog).getByText("azamat@client.example", { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByText("Почта, Кабинет")).toBeInTheDocument();
+    expect(within(dialog).getByText("Демо Бухгалтеров")).toBeInTheDocument();
+    expect(within(dialog).getByText("Русский")).toBeInTheDocument();
+    expect(within(dialog).getByText(/PDF формируется при выставлении/)).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отмена" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(findInvoice(143)?.status).toBe("draft");
+    expect(sentInvoices).not.toContain(143);
+  });
+
+  it("отправлять некому: окно говорит об этом и даёт «Только выставить» — счёт выставляется без отправки", async () => {
+    server.use(
+      http.get("*/eds/payments/:id/send-window", ({ params }) =>
+        HttpResponse.json({
+          kind: "invoice",
+          number: "СЧ-2026/143",
+          title: "Счёт № СЧ-2026/143 на оплату",
+          recipients: [],
+          channels: [],
+          reaches_nobody: true,
+          from_name: "Демо Бухгалтеров",
+          reply_to: [],
+          reply_to_company_mailbox: true,
+          language: "ru",
+          attachment_pdf: true,
+          token: `invoice-${String(params["id"])}-nobody`,
+        }),
+      ),
+    );
+    const panel = await openDraft("accountant@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+
+    await screen.findByText("Получателей нет: отправлять некому."); // окно сначала грузится, затем заменяется готовым
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Отправить" })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Только выставить" }));
+
+    await waitFor(() => {
+      expect(findInvoice(143)?.status).toBe("issued");
+    });
+    expect(sentInvoices).not.toContain(143);
+  });
+
+  it("отправка отказана после клика (409): карточка перечитывается, а не остаётся устаревшей", async () => {
+    let reads = 0;
+    server.use(
+      http.get("*/eds/payments/:id", () => {
+        reads += 1;
+        return undefined;
+      }),
+      http.post("*/eds/payments/:id/issue", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "send_window_stale" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const panel = await openDraft("accountant@demo.example");
+    const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
+    fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+    await screen.findByText("Азамат Тестов");
+    const before = reads;
+    await confirmSend();
+
+    await waitFor(() => {
+      expect(reads).toBeGreaterThan(before);
+    });
   });
 
   it("директор (счета только читает): кнопки нет, черновик объяснён словами", async () => {
@@ -123,6 +193,8 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
     const panel = await openDraft("all@demo.example");
     const form = await within(panel).findByRole("form", { name: "Выставить счёт" });
     fireEvent.click(within(form).getByRole("button", { name: "Выставить счёт" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
 
     const alert = await within(form).findByRole("alert");
     expect(

@@ -36,7 +36,8 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
-import { InviteConfirm, RevokeInviteConfirm } from "../../../shared/ui/InviteConfirm";
+import { InviteWindow } from "../../../shared/ui/Outbox";
+import { RevokeInviteConfirm } from "../../../shared/ui/RevokeInvite";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { reasonError } from "../common/errors";
 import { useRefreshCrm } from "../common/params";
@@ -298,7 +299,7 @@ function Invitation({ card, canWrite }: { card: ClientCard; canWrite: boolean })
         </div>
       ) : null}
       {confirming ? (
-        <InviteConfirm
+        <InviteWindow
           name={target?.name ?? inv?.contact_name ?? ""}
           email={target?.email ?? null}
           telegram={target?.telegram ? `@${target.telegram}` : null}

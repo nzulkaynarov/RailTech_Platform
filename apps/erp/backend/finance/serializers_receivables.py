@@ -199,8 +199,6 @@ def row(invoice: Invoice, day: date | None = None) -> dict[str, Any]:
 
 
 def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str, Any]:
-    from portal.services.auto_messages import describe_issue_invoice
-
     from crm.services.invoice_lifecycle import invoice_bank_details_ready
 
     day = receivables.today()
@@ -263,7 +261,7 @@ def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str
             "can_request_proof": may_pay and open_invoice,
             "replayed": replayed,
             "seller_bank_details_ready": invoice_bank_details_ready(invoice),
-            "client_receives": describe_issue_invoice(invoice) if invoice.status_code == "DRAFT" else None,
+            "client_receives": None,  # OUTBOX: выставление клиенту не пишет, что уйдёт — показывает окно «Отправка»
         }
     )
     return data

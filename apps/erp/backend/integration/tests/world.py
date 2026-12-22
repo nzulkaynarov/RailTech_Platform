@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime
 import itertools
 import uuid
+from datetime import date as _date
 from decimal import Decimal
 
 from django.utils import timezone
@@ -41,6 +42,8 @@ from crm.models import (
     Quote,
     QuoteStatus,
 )
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 def today() -> datetime.date:
@@ -147,6 +150,7 @@ def add_invoice(
     deal, status_code=InvoiceStatusCode.ISSUED, total="1000000", paid="0", *, contract=None, due=None, **fields
 ):
     invoice = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal,
         contract=contract,
         number=f"INV-{next(_counter)}",

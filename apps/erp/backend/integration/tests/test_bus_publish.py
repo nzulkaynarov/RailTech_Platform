@@ -263,7 +263,10 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     # invoice.issued, invoice.overdue (напоминание по просроченному), invoice.paid
     invoice, _ = crm_services.generate_invoice_from_contract(contract.id, actor=manager)
     invoice, _ = crm_services.issue_invoice(invoice, manager)
-    Invoice.objects.filter(pk=invoice.pk).update(due_date=timezone.localdate() - datetime.timedelta(days=30))
+    # напоминание уходит только по счёту, переданному клиенту через окно «Отправка»
+    Invoice.objects.filter(pk=invoice.pk).update(
+        due_date=timezone.localdate() - datetime.timedelta(days=30), sent_to_client_at=timezone.localdate()
+    )
     from unittest.mock import patch
 
     import crm.tasks

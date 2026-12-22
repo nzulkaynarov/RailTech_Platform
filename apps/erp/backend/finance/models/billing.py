@@ -52,6 +52,15 @@ class Invoice(models.Model):
         verbose_name=_("Статус"),
     )
     issued_at = models.DateField(null=True, blank=True, verbose_name=_("Дата выставления"))
+    sent_to_client_at = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Передан клиенту"),
+        help_text=_(
+            "Дата отправки счёта клиенту через окно «Отправка». Пока пусто, клиент счёта не видит: ни в Кабинете, "
+            "ни в сводке бота, ни в напоминании об оплате. Выставление счёта признак не ставит."
+        ),
+    )
     due_date = models.DateField(null=True, blank=True, verbose_name=_("Срок оплаты"))
     due_date_is_manual = models.BooleanField(
         default=False,

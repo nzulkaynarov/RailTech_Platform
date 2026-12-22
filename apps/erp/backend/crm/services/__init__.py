@@ -53,7 +53,13 @@ from .generated_documents import (
     update_document_values,
     update_template,
 )
-from .invoice_lifecycle import cancel_invoice, issue_invoice, notify_seller_invoice_draft, update_invoice_draft
+from .invoice_lifecycle import (
+    cancel_invoice,
+    issue_invoice,
+    notify_seller_invoice_draft,
+    send_invoice,
+    update_invoice_draft,
+)
 from .manual_invoice import create_manual_invoice
 from .quotes import (
     QuoteCalculationService,
@@ -104,6 +110,7 @@ __all__ = [
     "generate_contract_from_quote",
     "generate_invoice_from_contract",
     "issue_invoice",
+    "send_invoice",
     "cancel_invoice",
     "update_invoice_draft",
     "notify_seller_invoice_draft",

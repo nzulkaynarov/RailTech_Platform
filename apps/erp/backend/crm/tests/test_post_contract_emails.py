@@ -11,6 +11,7 @@
 репутация домена считается целиком, и лишние письма бьют по доставке нужных.
 """
 
+from datetime import date as _date
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -35,6 +36,8 @@ from crm.models import (
     QuoteStatus,
 )
 from crm.tests.delivery_support import mark_delivered
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 
 @pytest.fixture
@@ -127,6 +130,7 @@ def world(lookups):
 
 def _invoice(world, code="DRAFT", *, paid=Decimal("0"), due_date=None):
     invoice = Invoice.objects.create(
+        sent_to_client_at=None if code == "DRAFT" else _SENT_ON,
         deal=world["deal"],
         contract=world["contract"],
         number=f"INV-G3-{code}-{timezone.now().timestamp()}",
@@ -170,8 +174,6 @@ def _deal_contact(world, email="client@buyer-g3.example"):
 
 
 def test_issuing_an_invoice_emails_the_deal_contact_not_the_company_members(world, django_capture_on_commit_callbacks):
-    from crm.services.invoice_lifecycle import issue_invoice
-
     contact = _deal_contact(world)
     invoice = _invoice(world, "DRAFT")
     with (
@@ -179,7 +181,7 @@ def test_issuing_an_invoice_emails_the_deal_contact_not_the_company_members(worl
         patch("notifications.tasks.send_transactional_email") as mail,
     ):
         with django_capture_on_commit_callbacks(execute=True):
-            issued, error = issue_invoice(invoice, world["seller_user"])
+            issued, error = _issue_and_send(invoice, world["seller_user"])
 
     assert error is None, error
     assert _letters(letter) == [("invoice", contact.email)], "письмо со ссылкой — контакту сделки"
@@ -393,6 +395,18 @@ def contacts(world):
     return {"plain": plain, "telegram": telegram}
 
 
+def _issue_and_send(invoice, user):
+    """Выставить счёт и отправить его через подтверждённое окно «Отправка» (OUTBOX): выставление само письма не шлёт."""
+    from crm.services import outbox
+    from crm.services.invoice_lifecycle import issue_invoice, send_invoice
+
+    issued, error = issue_invoice(invoice, user)
+    assert error is None, error
+    sent, error = send_invoice(issued, user, outbox.window("invoice", issued)["token"])
+    assert error is None, error
+    return sent, None
+
+
 def _contact_mail(mock) -> list:
     """Адресаты писем уведомлений кабинета, поставленных в очередь (id строки ленты → адрес контакта)."""
     from portal.models import PortalNotice
@@ -402,18 +416,17 @@ def _contact_mail(mock) -> list:
 
 
 def test_issuing_an_invoice_emails_contacts_without_telegram(world, contacts, django_capture_on_commit_callbacks):
-    from crm.services.invoice_lifecycle import issue_invoice
-
     invoice = _invoice(world, "DRAFT")
     with (
         patch("crm.tasks.send_document_link_email") as letter,
         patch("portal.tasks.send_notice_email") as contact_mail,
     ):
         with django_capture_on_commit_callbacks(execute=True):
-            issue_invoice(invoice, world["seller_user"])
+            _issue_and_send(invoice, world["seller_user"])
 
     assert _letters(letter) == [("invoice", "plain@buyer-g3.example")], "контакту сделки — письмо с документом"
-    assert _contact_mail(contact_mail) == [], "ему же второе письмо-уведомление не нужно, контакту с Telegram пишет бот"
+    # OUTBOX: бот при выставлении молчит, поэтому контакту с Telegram уведомление Кабинета идёт письмом
+    assert _contact_mail(contact_mail) == ["tg@buyer-g3.example"]
 
 
 def test_issuing_an_act_emails_contacts_without_telegram(world, contacts, django_capture_on_commit_callbacks):
@@ -452,8 +465,6 @@ def test_contact_with_the_deal_contact_address_gets_one_invoice_email(
     from parties.models import Contact
     from portal.models import NoticeChannel, PortalNotice
 
-    from crm.services.invoice_lifecycle import issue_invoice
-
     same = Contact.objects.create(
         company=world["buyer_co"],
         name="Same Person",
@@ -466,7 +477,7 @@ def test_contact_with_the_deal_contact_address_gets_one_invoice_email(
         patch("portal.tasks.send_notice_email") as contact_mail,
     ):
         with django_capture_on_commit_callbacks(execute=True):
-            issue_invoice(invoice, world["seller_user"])
+            _issue_and_send(invoice, world["seller_user"])
 
     assert _letters(letter) == [("invoice", "plain@buyer-g3.example")]
     assert PortalNotice.objects.get(contact=same, kind="invoice_issued").channel == NoticeChannel.SOURCE

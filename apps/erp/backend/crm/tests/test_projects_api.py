@@ -19,7 +19,7 @@ from crm.constants import DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from crm.models import ActivityLog
 from crm.services import projects
 from crm.tests.delivery_support import mark_delivered
-from crm.tests.projects_world import api, collect_visas, contract_in, pw  # noqa: F401
+from crm.tests.projects_world import api, collect_visas, contract_in, pw, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -275,7 +275,12 @@ def test_admin_reads_and_acts_everywhere(pw):  # noqa: F811
     collect_visas(contract)
     assert _card(pw.admin, pw.deal.id).json()["contract"]["actions"] == ["send_to_client"]
     assert (
-        api(pw.admin).post(f"/api/v1/crm/contracts/{contract.id}/send-to-client/", {}, format="json").status_code == 200
+        api(pw.admin)
+        .post(
+            f"/api/v1/crm/contracts/{contract.id}/send-to-client/", {"send_token": send_token(contract)}, format="json"
+        )
+        .status_code
+        == 200
     )
 
 

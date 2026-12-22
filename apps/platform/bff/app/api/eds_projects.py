@@ -38,6 +38,7 @@ from app.schemas_eds_projects import (
     ProjectSigningIn,
     ProjectStage,
 )
+from app.schemas_outbox import OutboxWindow
 
 router = APIRouter(prefix="/eds", tags=["eds-projects"])
 
@@ -166,6 +167,15 @@ async def contract_action(ref: Ref, body: ContractActionIn, authed: Decider) -> 
     if body.action not in _ERP_DECIDES and not allows(authed.access, "eds.projects", "full"):
         raise await forbidden_for(authed.call, "eds.projects", "full")
     return await _erp(authed).contract_action(ref, body)
+
+
+@router.get(
+    "/projects/{ref}/contract/send-window",
+    response_model=OutboxWindow,
+    operation_id="getEdsProjectContractSendWindow",
+)
+async def contract_send_window(ref: Ref, authed: Writer) -> OutboxWindow:
+    return OutboxWindow.model_validate(await _erp(authed).contract_send_window(ref))
 
 
 @router.post(

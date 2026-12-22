@@ -677,17 +677,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
 
 
 def try_auto_send(contract) -> bool:
-    """Авто-отправка в Кабинет: по настройке, договор по шаблону, без отступления на решении и без других помех.
-
-    С отступлением (одобренным или нет решения) договор сам не уходит: его отправляют после виз.
-    """
-    from .contract_flow import apply_transition, send_blocker
-
-    if contract.template_id is None or contract.status_code != "DRAFT":
-        return False
-    if not contract_rules(_own_seller(contract))["auto_send"]:
-        return False
-    if visas_required(contract) or send_blocker(contract):
-        return False
-    sent, error = apply_transition(contract.id, "send_to_client", None)
-    return error is None and sent is not None
+    """Авто-отправка договора клиенту закрыта (OUTBOX, DECISIONS 2026-12-15 п. 3, 2026-12-16): всё, что уходит контрагенту,
+    уходит только через окно «Отправка» с подтверждением человека. Договор по шаблону без отступления остаётся проектом,
+    действие `send_to_client` доступно сразу после правил компании (подпись, отступление). Функция оставлена как точка
+    вызова прежних мест и ничего не делает."""
+    return False
