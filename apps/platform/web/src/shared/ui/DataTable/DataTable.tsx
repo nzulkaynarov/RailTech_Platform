@@ -80,6 +80,8 @@ export interface DataColumn<Row> {
   wrap?: boolean;
   /** Общий для группы строк (`groupBy`): показан один раз, в первой строке группы */
   group?: boolean;
+  /** Заголовок карточки на телефоне вместо первого столбца (в таблице перед названием стоит номер строки) */
+  cardLead?: boolean;
   /** Ячейка в одну строку: длинный текст обрезается многоточием, полный — в подсказке при наведении */
   truncate?: boolean;
   cell: (row: Row) => ReactNode;
@@ -154,6 +156,8 @@ const DEFAULT_MAX = 640;
 /** Шаг ширины с клавиатуры (стрелки на ручке), px */
 const KEY_STEP = 16;
 const EMPTY: TableSettings = {};
+/** Уже этого (px) гибкий столбец названия не обрезает его на двух строках: по обрезку строки не различить */
+const NARROW_NAME = 240;
 
 /** Подсказка обрезанной ячейки: полный текст — только если многоточие действительно есть. */
 function showClipped(event: MouseEvent<HTMLElement>) {
@@ -344,6 +348,12 @@ function TableView<Row extends RowData>({
     return byId.get(id)?.width ?? null;
   };
   const widths = ordered.map((column) => widthOf(column.id));
+  const flexCount = widths.filter((width) => width === null).length;
+  const fixed = widths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+  const narrow =
+    avail > 0 &&
+    flexCount > 0 &&
+    (Math.max(avail, fixed + flexCount * flexMin) - fixed) / flexCount < NARROW_NAME;
 
   // Смещения закреплённых столбцов (position: sticky) — по фактической ширине заголовков после отрисовки.
   const tableRef = useRef<HTMLTableElement>(null);
@@ -525,6 +535,7 @@ function TableView<Row extends RowData>({
       onReset={() => {
         reset(key);
       }}
+      inRow={Boolean(toolsTarget)}
     />
   );
 
@@ -539,9 +550,9 @@ function TableView<Row extends RowData>({
         <div className="pf-dt-frame">
           <table
             ref={tableRef}
-            className={
-              className ? `pf-fixed-table pf-dt-table ${className}` : "pf-fixed-table pf-dt-table"
-            }
+            className={["pf-fixed-table pf-dt-table", narrow && "pf-dt-narrow", className]
+              .filter(Boolean)
+              .join(" ")}
             style={{ minWidth: tableMinWidth(widths, flexMin) }}
           >
             <caption className="pf-sr-only">{caption}</caption>
@@ -635,16 +646,18 @@ function TableView<Row extends RowData>({
                           {cellIndex === 0 && folded.length > 0 ? (
                             // одна сетка на все пары: подписи в одном столбце, значения — от одного левого края
                             <div className="pf-dt-fold">
-                              {folded.map((extra) => (
-                                <div
-                                  key={extra.id}
-                                  className="pf-dt-fold-pair"
-                                  data-fold={extra.id}
-                                >
-                                  <span className="pf-hint">{extra.header}</span>
-                                  <div>{extra.cell(original)}</div>
-                                </div>
-                              ))}
+                              {folded.map((extra) =>
+                                continued && extra.group ? null : (
+                                  <div
+                                    key={extra.id}
+                                    className="pf-dt-fold-pair"
+                                    data-fold={extra.id}
+                                  >
+                                    <span className="pf-hint">{extra.header}</span>
+                                    <div>{extra.cell(original)}</div>
+                                  </div>
+                                ),
+                              )}
                             </div>
                           ) : null}
                         </Cell>
