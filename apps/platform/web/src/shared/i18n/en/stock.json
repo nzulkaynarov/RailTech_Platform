@@ -474,7 +474,8 @@
     "columns": {
       "number": "Waybill",
       "request": "Project",
-      "lines": "Lines",
+      "lines": "Item",
+      "quantity": "Quantity",
       "tracking": "Tracking",
       "when": "When"
     },

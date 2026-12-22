@@ -474,7 +474,8 @@
     "columns": {
       "number": "Накладная",
       "request": "Проект",
-      "lines": "Строки",
+      "lines": "Позиция",
+      "quantity": "Количество",
       "tracking": "Трек",
       "when": "Когда"
     },

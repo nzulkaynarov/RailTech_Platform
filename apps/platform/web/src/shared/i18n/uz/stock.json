@@ -474,7 +474,8 @@
     "columns": {
       "number": "Yuk xati",
       "request": "Loyiha",
-      "lines": "Qatorlar",
+      "lines": "Pozitsiya",
+      "quantity": "Miqdori",
       "tracking": "Trek",
       "when": "Qaçon"
     },
