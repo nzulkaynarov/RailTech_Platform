@@ -22,10 +22,10 @@ from django.db.models import Q
 
 from accounts.models import CustomUser
 
+from ..constants import DealStageCode
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
-from ..constants import DealStageCode
 from . import calculation as calc
 from . import request_executor, zone_access
 
@@ -125,11 +125,11 @@ def list_orphans(user, limit: int = 200) -> list[dict]:
     manage = calc.holds_by_role(user, calc.Permission.DEAL_MANAGE.value)
     send = calc.holds_by_role(user, calc.Permission.QUOTE_SEND.value)
     if not (manage or send):
-        return []  # свободную заявку берёт держатель `deal.manage` или отправляющий КП; ведущим зритель тут быть не может
+        return (
+            []
+        )  # свободную заявку берёт держатель `deal.manage` или отправляющий КП; ведущим зритель тут быть не может
     deals = (
-        Deal.objects.filter(
-            Q(manager__isnull=False) | Q(assigned_to__isnull=False), stage__code__in=ACTIVE_DEAL_STAGES
-        )
+        Deal.objects.filter(Q(manager__isnull=False) | Q(assigned_to__isnull=False), stage__code__in=ACTIVE_DEAL_STAGES)
         .select_related("manager__crm_user_mapping", "assigned_to__crm_user_mapping")
         .order_by("id")
     )
