@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import "./shared/i18n";
 import "./styles/global.css";
-import "./shared/ui/modal-footer.css";
+import "./shared/ui/form-parts.css";
 import "./styles/toast.css";
 import "./styles/touch.css";
 
