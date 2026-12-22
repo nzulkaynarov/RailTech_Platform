@@ -15,7 +15,6 @@ import datetime
 from decimal import Decimal
 from typing import Any, Optional
 
-from django.db.models import Max
 from django.utils import timezone
 from finance.models import Payment, PaymentConfirmation
 from parties.models import (
@@ -210,19 +209,27 @@ def _invoice_actions(company) -> tuple[list[dict], list[dict]]:
     pending: dict[int, Decimal] = {}
     unknown_sum: set[int] = set()
     ids = [i.pk for i in invoices]
-    # Платёж, записанный после платёжки без привязки к ней, уже вычтен из остатка (`amount_paid`): такую платёжку
-    # второй раз не вычитаем, иначе остаток занижен на её сумму.
-    last_payment = dict(
-        Payment.objects.filter(invoice_id__in=ids)
-        .values("invoice_id")
-        .annotate(at=Max("created_at"))
-        .values_list("invoice_id", "at")
+    # Какой платёж закрывает какую платёжку, ERP знает только по привязке (`PaymentConfirmation.payment`, её ставит
+    # `confirm_payment` с `confirmation_id`). Платёж, записанный ПОСЛЕ платёжки без привязки, сумму платёжки не называет:
+    # неизвестно, покрывает ли он её. Такой счёт сумму не просит (иначе клиент заплатит лишнее или недоплатит) — он
+    # остаётся «платёжка на проверке», пока бухгалтер не разберёт (QUESTIONS, CAB-HOME-1).
+    linked = set(
+        PaymentConfirmation.objects.filter(invoice_id__in=ids, payment__isnull=False).values_list(
+            "payment_id", flat=True
+        )
     )
+    unlinked_payments: dict[int, list] = {}
+    for payment_id, invoice_id, created in Payment.objects.filter(invoice_id__in=ids).values_list(
+        "id", "invoice_id", "created_at"
+    ):
+        if payment_id not in linked:
+            unlinked_payments.setdefault(invoice_id, []).append(created)
+    ambiguous: set[int] = set()
     for invoice_id, claimed, received in PaymentConfirmation.objects.filter(
         invoice_id__in=ids, status=PaymentConfirmation.Status.PENDING
     ).values_list("invoice_id", "claimed_amount", "received_at"):
-        if invoice_id in last_payment and last_payment[invoice_id] > received:
-            continue
+        if any(created > received for created in unlinked_payments.get(invoice_id, [])):
+            ambiguous.add(invoice_id)
         if claimed is None:
             unknown_sum.add(invoice_id)
         else:
@@ -233,7 +240,11 @@ def _invoice_actions(company) -> tuple[list[dict], list[dict]]:
         if remaining <= 0:
             continue
         due = projections.invoice_due_date(invoice, days_by_seller)
-        if invoice.pk in unknown_sum or remaining - pending.get(invoice.pk, Decimal("0")) <= 0:
+        if (
+            invoice.pk in unknown_sum
+            or invoice.pk in ambiguous
+            or remaining - pending.get(invoice.pk, Decimal("0")) <= 0
+        ):
             checking.append(
                 {
                     "kind": "invoice",

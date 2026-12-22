@@ -10,6 +10,7 @@ from decimal import Decimal
 
 import pytest
 from django.db import connection
+from django.db.models import F
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from finance.models import Payment, PaymentConfirmation
@@ -412,13 +413,51 @@ def test_contract_signed_by_client_is_not_an_action_even_without_the_signature_t
     assert not actions_of(portal_client, "contract_accept")
 
 
-def test_payment_recorded_after_a_proof_is_not_subtracted_twice(portal_client, isolation_data):  # noqa: F811
-    """Менеджер записал платёж, не выбрав платёжку клиента: сумма уже в `amount_paid`, платёжка её второй раз не вычитает."""
-    invoice = isolation_data["invoice_a"]
-    PaymentConfirmation.objects.create(
-        invoice=invoice, source=PaymentConfirmation.Source.CABINET, claimed_amount=Decimal("400000.00"), file="p.pdf"
+def proof(invoice, claimed, **extra):
+    return PaymentConfirmation.objects.create(
+        invoice=invoice, source=PaymentConfirmation.Source.CABINET, claimed_amount=claimed, file="p.pdf", **extra
     )
-    Payment.objects.create(invoice=invoice, amount=Decimal("400000.00"), paid_at=datetime.date.today())
-    Invoice.objects.filter(pk=invoice.pk).update(amount_paid=Decimal("400000.00"))
+
+
+def pay(invoice, amount):
+    payment = Payment.objects.create(invoice=invoice, amount=Decimal(amount), paid_at=datetime.date.today())
+    Invoice.objects.filter(pk=invoice.pk).update(amount_paid=F("amount_paid") + Decimal(amount))
+    return payment
+
+
+def test_unlinked_later_payment_makes_the_amount_unknown_so_no_amount_is_asked(
+    portal_client,
+    isolation_data,  # noqa: F811
+):
+    """Платёжка A на 300 000, потом бухгалтер записал другой платёж на 200 000 без привязки: покрывает ли он A, неизвестно.
+    Сумму не называем ни «остаток минус A» (клиент заплатит лишнее), ни «остаток» (недоплатит): только «платёжка на проверке».
+    """
+    invoice = isolation_data["invoice_a"]
+    proof(invoice, Decimal("300000.00"))
+    pay(invoice, "200000.00")
+    assert not actions_of(portal_client, "invoice_pay")
+    row = work_of(portal_client, "invoice")[0]
+    assert (row["id"], row["step"]) == (invoice.pk, "proof_checking")
+
+
+def test_payment_linked_to_another_proof_is_not_ambiguous(portal_client, isolation_data):  # noqa: F811
+    """Платёж привязан к другой, уже подтверждённой платёжке: понятно, что A он не покрывает — вычитаем A как обычно."""
+    invoice = isolation_data["invoice_a"]
+    proof(invoice, Decimal("300000.00"))  # A, на проверке
+    payment = pay(invoice, "200000.00")
+    proof(
+        invoice,
+        Decimal("200000.00"),
+        status=PaymentConfirmation.Status.CONFIRMED,
+        payment=payment,
+    )
     action = actions_of(portal_client, "invoice_pay")[0]
-    assert action["amount"]["amount"] == "600000.00"
+    assert action["amount"]["amount"] == "500000.00"  # 1 000 000 − 200 000 оплачено − 300 000 на проверке
+    assert not work_of(portal_client, "invoice")
+
+
+def test_payment_recorded_before_the_proof_does_not_make_it_ambiguous(portal_client, isolation_data):  # noqa: F811
+    invoice = isolation_data["invoice_a"]
+    pay(invoice, "200000.00")
+    proof(invoice, Decimal("300000.00"))
+    assert actions_of(portal_client, "invoice_pay")[0]["amount"]["amount"] == "500000.00"
