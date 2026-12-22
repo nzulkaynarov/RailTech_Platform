@@ -15,7 +15,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const current = localeFor(i18n.resolvedLanguage ?? i18n.language).code;
 
   return (
-    <div role="group" aria-label={t('languages.label')} className={cn('inline-flex flex-wrap gap-1', className)}>
+    <div role="group" aria-label={t('languages.label')} className={cn('inline-flex flex-wrap gap-2', className)}>
       {LOCALES.map((locale) => {
         const active = locale.code === current;
         return (

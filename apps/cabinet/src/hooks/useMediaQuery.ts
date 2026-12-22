@@ -19,3 +19,5 @@ export function useMediaQuery(query: string): boolean {
 
 /** Десктопная раскладка списков (таблица) — от `lg`; ниже — карточки (телефон, планшет, Mini App). */
 export const DESKTOP_QUERY = '(min-width: 1024px)';
+/** A table with room for long one-line values beside the sidebar. */
+export const WIDE_QUERY = '(min-width: 1280px)';

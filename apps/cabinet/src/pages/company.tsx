@@ -155,12 +155,20 @@ export function CompanyPage() {
               {t('pages.company.closeEdit')}
             </Button>
           ) : (
-            <CanAct>
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil aria-hidden="true" />
-                {t('pages.company.edit')}
+            <>
+              <Button asChild variant="outline">
+                <Link to="/team">
+                  <Users aria-hidden="true" />
+                  {t('pages.company.toTeam')}
+                </Link>
               </Button>
-            </CanAct>
+              <CanAct>
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden="true" />
+                  {t('pages.company.edit')}
+                </Button>
+              </CanAct>
+            </>
           )
         }
       />
@@ -275,12 +283,6 @@ export function CompanyPage() {
             </CardContent>
           </Card>
           <PartnerApplicationCard />
-          <Button asChild variant="outline" className="self-start">
-            <Link to="/team">
-              <Users aria-hidden="true" />
-              {t('pages.company.toTeam')}
-            </Link>
-          </Button>
           {isAdmin && <SecurityLogCard />}
         </div>
       )}

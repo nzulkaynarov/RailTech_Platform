@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useAppName } from '@/i18n/operator';
-import { ChevronRight, Copy, Eye, PanelLeft, PanelLeftClose, UserRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Eye, PanelLeft, PanelLeftClose, UserRound } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
 import { MaintenanceBanner } from '@/components/MaintenanceBanner';
@@ -111,6 +111,8 @@ export function AppShell() {
       segments.push({ label: t('nav.acts') });
     } else if (path.startsWith('/deliveries')) {
       segments.push({ label: t('nav.deliveries') });
+    } else if (path.startsWith('/letters')) {
+      segments.push({ label: t('nav.letters') });
     } else if (path.startsWith('/documents')) {
       segments.push({ label: t('nav.documents') });
     } else if (path.startsWith('/catalog/')) {
@@ -138,6 +140,9 @@ export function AppShell() {
   };
 
   const breadcrumbs = getBreadcrumbs();
+  // Phone: company › section › document does not fit one line — the last level and the way up only
+  const deep = breadcrumbs.length > 1;
+  const up = [...breadcrumbs.slice(0, -1)].reverse().find((segment) => segment.href);
 
   // Ссылка для коллеги с правом действовать: адрес страницы без #… и служебных параметров (K15); в Mini App кнопки нет
   const copyPageLink = async () => {
@@ -202,9 +207,21 @@ export function AppShell() {
                       aria-label={t('app.breadcrumbs')}
                       className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
                     >
+                      {deep ? (
+                        <Link
+                          to={up?.href ?? '/'}
+                          aria-label={up?.label ?? t('nav.home')}
+                          className="flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+                        >
+                          <ChevronLeft className="size-4" aria-hidden="true" />
+                        </Link>
+                      ) : null}
                       <Link
                         to="/company"
-                        className="truncate font-medium text-foreground hover:text-primary hover:underline transition-colors"
+                        className={cn(
+                          'truncate font-medium text-foreground hover:text-primary hover:underline transition-colors',
+                          deep && 'max-sm:hidden',
+                        )}
                         title={me?.company.name || appName}
                       >
                         {me?.company.name || appName}
@@ -212,8 +229,8 @@ export function AppShell() {
                       {breadcrumbs.map((segment, index) => {
                         const isLast = index === breadcrumbs.length - 1;
                         return (
-                          <span key={index} className="flex items-center gap-1.5 min-w-0">
-                            <ChevronRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span key={index} className={cn('flex items-center gap-1.5 min-w-0', deep && !isLast && 'max-sm:hidden')}>
+                            <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground', deep && 'max-sm:hidden')} aria-hidden="true" />
                             {segment.href && !isLast ? (
                               <Link
                                 to={segment.href}

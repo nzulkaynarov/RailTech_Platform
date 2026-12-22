@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../../i18n";
+import { setViewportWidth } from "../../../test/viewport";
 import { DataTable, type DataColumn } from "./DataTable";
 import { TABLES_STORAGE_KEY, sanitizeSettings, useTablesStore } from "./tableSettings";
 
@@ -292,5 +293,80 @@ describe("DataTable sorting by header (Х-15)", () => {
     expect(numbers()).toEqual(["СЗ-10", "СЗ-2", "СЗ-1"]);
     fireEvent.click(screen.getByRole("button", { name: /Номер/ }));
     expect(where()).toBe("?sort=-number");
+  });
+});
+
+describe("DataTable: итоги, уступающие колонки, группы и карточки", () => {
+  const totals = { label: "Итого", cells: { amount: "4 350 000" } };
+
+  function renderExtended(extra: Partial<DataColumn<Doc>> = {}, mobile = false) {
+    setViewportWidth(mobile ? 390 : 1512);
+    return render(
+      <DataTable
+        tableId="test.totals"
+        caption="Документы"
+        scrollLabel="Таблица документов"
+        columns={COLUMNS.map((c) => (c.id === "number" ? { ...c, group: true } : c)).map((c) =>
+          c.id === "subject" ? { ...c, ...extra } : c,
+        )}
+        rows={ROWS}
+        rowKey={(row) => row.id}
+        groupBy={() => "one"}
+        totals={totals}
+        cards
+      />,
+    );
+  }
+
+  it("keeps every total under its own heading for any set of hidden columns", () => {
+    for (const hidden of [[], ["subject"], ["amount"], ["subject", "amount"]]) {
+      useTablesStore.setState({ entries: { "-|test.totals": { hidden } } });
+      renderExtended();
+      const table = screen.getByRole("table");
+      const heads = [...table.querySelectorAll("thead th")].map((c) => c.getAttribute("data-col"));
+      const foot = [...table.querySelectorAll("tfoot tr > *")];
+      expect(foot.map((c) => c.getAttribute("data-col"))).toEqual(heads);
+      expect(foot.map((c) => c.textContent)).toEqual(
+        heads.map((id) => (id === "number" ? "Итого" : id === "amount" ? "4 350 000" : "")),
+      );
+      cleanup();
+    }
+  });
+
+  it("moves a folding column under the first one instead of dropping it", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    renderExtended({ priority: 1, fold: true, width: 200 });
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Номер",
+      "Сумма",
+    ]);
+    const first = screen.getByText("СЗ-001").closest("td");
+    expect(first).toHaveTextContent("ТемаЗакупка мебели");
+    width.mockRestore();
+  });
+
+  it("shows group columns once and turns rows into labelled cards on a phone", () => {
+    renderExtended();
+    expect(screen.queryByText("СЗ-002")).toBeNull();
+    cleanup();
+    renderExtended({}, true);
+    expect(screen.queryByRole("table")).toBeNull();
+    const list = screen.getByRole("list", { name: "Документы" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2); // группа и итоги
+    for (const text of ["СЗ-001", "Закупка мебели", "Командировка", "750 000", "4 350 000"]) {
+      expect(within(list).getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  it("keeps a column hidden for lack of width in the phone cards", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    renderExtended({ priority: 1, width: 200 }, true);
+    const list = screen.getByRole("list", { name: "Документы" });
+    expect(within(list).getByText("Закупка мебели")).toBeInTheDocument();
+    width.mockRestore();
   });
 });
