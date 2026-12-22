@@ -2,6 +2,7 @@ import { Button, Input } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ActionRow } from "../../../shared/ui/FormParts";
 import type {
   ProjectContractActionInAction,
   ProjectContractTemplate,
@@ -86,17 +87,18 @@ export function ContractTemplateBlock({
       ) : null}
 
       {may("sign_ours") ? (
-        <Button
-          type="primary"
-          block
-          loading={pending === "sign_ours"}
-          disabled={busy}
-          onClick={() => {
-            setPicking(true);
-          }}
-        >
-          {t("contract.template.action.sign_ours")}
-        </Button>
+        <ActionRow>
+          <Button
+            type="primary"
+            loading={pending === "sign_ours"}
+            disabled={busy}
+            onClick={() => {
+              setPicking(true);
+            }}
+          >
+            {t("contract.template.action.sign_ours")}
+          </Button>
+        </ActionRow>
       ) : null}
       {picking ? (
         <SignerPickDialog
@@ -136,7 +138,7 @@ export function ContractTemplateBlock({
       {may("request_deviation") ? (
         asking ? (
           <form
-            className="pf-fp-form"
+            className="pf-fp-form pf-fp-column"
             aria-label={t("contract.template.ask.title")}
             noValidate
             onSubmit={(event) => {
@@ -180,15 +182,16 @@ export function ContractTemplateBlock({
             </div>
           </form>
         ) : (
-          <Button
-            block
-            disabled={busy}
-            onClick={() => {
-              setAsking(true);
-            }}
-          >
-            {t("contract.template.action.request_deviation")}
-          </Button>
+          <ActionRow>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {t("contract.template.action.request_deviation")}
+            </Button>
+          </ActionRow>
         )
       ) : null}
     </section>

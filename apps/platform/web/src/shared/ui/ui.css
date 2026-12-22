@@ -446,6 +446,21 @@ tr > td.pf-col-num {
 }
 .pf-doc-number {
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+/* Длинный номер переносится в своей колонке, а не ложится на статус */
+.pf-doc-number .pf-docnum,
+.pf-doc-number .pf-docnum-wrap {
+  white-space: normal;
+}
+/* Маленькие кнопки строки и на телефоне стоят рядом с переносом: столбик из них разной ширины */
+.pf-doc-action > .pf-fp-actions {
+  flex-direction: row;
+  align-items: center;
+}
+/* Несколько действий строки — своим рядом под статусом, иначе колонка кнопок сжимает пометку */
+.pf-doc-action:has(> .pf-fp-actions) {
+  grid-column: 2 / -1;
 }
 /* Отменённый документ остаётся в списке: номер зачёркнут, строка приглушена (DOC-CANCEL) */
 .pf-doc--cancelled .pf-doc-number,
@@ -459,7 +474,9 @@ tr > td.pf-col-num {
     gap: 8px;
     padding: 14px 16px;
   }
-  .pf-doc-action {
+  .pf-doc-action,
+  .pf-doc-action:has(> .pf-fp-actions) {
+    grid-column: auto;
     justify-self: start;
   }
 }

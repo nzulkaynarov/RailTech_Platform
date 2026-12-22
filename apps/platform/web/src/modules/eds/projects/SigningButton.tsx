@@ -18,6 +18,7 @@ export function SigningButton({
   documentId,
   holders = [],
   canRecordOriginal = false,
+  note,
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
@@ -26,6 +27,8 @@ export function SigningButton({
   holders?: readonly { name: string }[];
   /** ERP отдал действие `record_original` (`contract.original_actions`): иначе пути «внести оригинал» нет */
   canRecordOriginal?: boolean;
+  /** Причина отказа уже названа один раз над строками (`id` — её абзац): под кнопкой не повторяется */
+  note?: { id: string; text: string } | undefined;
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -64,18 +67,27 @@ export function SigningButton({
     // КОНТРАКТ-РОЛИ (ui-standard §15.8): причина — видимой строкой, а не только в подсказке (на телефоне её нет); с именами,
     // если ERP их назвал: «Отправляет на визы: …», иначе — слова о том, какой возможности не хватает
     const names = holders.map((h) => h.name).join(", ");
+    const reason = note?.text ?? denied;
     return (
       <>
-        <Tooltip title={denied} trigger={["hover", "focus"]}>
-          <span className="pf-signing-denied" tabIndex={0} role="group" aria-label={denied}>
+        <Tooltip title={reason} trigger={["hover", "focus"]}>
+          <span
+            className="pf-signing-denied"
+            tabIndex={0}
+            role="group"
+            aria-label={reason}
+            aria-describedby={note?.id}
+          >
             <Button size="small" disabled>
               {t("signing.action")}
             </Button>
           </span>
         </Tooltip>
-        <span className="pf-hint pf-signing-why" data-testid="signing-why">
-          {names === "" ? denied : t("signing.deniedBy", { names })}
-        </span>
+        {note ? null : (
+          <span className="pf-hint pf-signing-why" data-testid="signing-why">
+            {names === "" ? denied : t("signing.deniedBy", { names })}
+          </span>
+        )}
       </>
     );
   }

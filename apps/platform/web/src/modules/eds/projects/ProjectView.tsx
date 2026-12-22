@@ -1,5 +1,5 @@
 import { Button, Card, Skeleton } from "antd";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
@@ -7,7 +7,7 @@ import type { TFunction } from "i18next";
 import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
-import { WhoCan } from "../../../features/capabilities/WhoCan";
+import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
 import { SendInvoiceWindow } from "../payments/SendInvoiceWindow";
 import { useSentText } from "../payments/SentState";
 import { ApiError } from "../../../shared/api/errors";
@@ -27,7 +27,7 @@ import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { DocList, DocRow } from "../../../shared/ui/DocRow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { QueryState } from "../../../shared/ui/FormParts";
+import { ActionRow, QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
@@ -171,8 +171,14 @@ function InvoiceList({
       },
     });
   };
+  // Причина отказа по счетам называется один раз под строками, а не у каждой кнопки и пометки
+  const projectsDenied = useDeniedReason("eds.projects", "full");
+  const paymentsDenied = useDeniedReason("eds.payments", "full");
+  const deniedText = paymentsDenied ?? projectsDenied;
+  const noteId = useId();
+  const note = deniedText === null ? undefined : { id: noteId, text: deniedText };
   const action = (invoice: ProjectInvoice) => (
-    <>
+    <ActionRow>
       {maySend && issued(invoice) ? (
         <Button
           size="small"
@@ -203,8 +209,8 @@ function InvoiceList({
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
-      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
-    </>
+      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+    </ActionRow>
   );
   // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
   // остаток без НДС здесь точно не посчитать — поле остаётся пустым (QUOTE-V2-CLIENT)
@@ -266,12 +272,6 @@ function InvoiceList({
                   <span role="status">
                     {invoice.due_date && invoice.status !== "paid" ? " · " : null}
                     {sentText(invoice)}
-                    {!maySend && !invoice.sent_to_client ? (
-                      <>
-                        {" "}
-                        <WhoCan resource="eds.payments" />
-                      </>
-                    ) : null}
                   </span>
                 ) : null}
               </>
@@ -282,6 +282,13 @@ function InvoiceList({
           <DocumentClientLink objectId={objectId} kind="invoice" documentId={invoice.id} />
         </Fragment>
       ))}
+      {note ? (
+        <li className="pf-doc pf-doc--note">
+          <p className="pf-hint" id={note.id} data-testid="signing-why">
+            {note.text}
+          </p>
+        </li>
+      ) : null}
       {create}
       {linkable ? null : (
         <li className="pf-doc pf-doc--note">

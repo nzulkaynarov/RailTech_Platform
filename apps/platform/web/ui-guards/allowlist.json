@@ -303,31 +303,6 @@
       "path": "src/modules/eds/payments/PayMemoForm.tsx",
       "count": 1,
       "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/projects/ActPanel.tsx",
-      "count": 1,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/projects/ClientRecord.tsx",
-      "count": 1,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/projects/ContractPanel.tsx",
-      "count": 1,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/projects/ContractTemplateBlock.tsx",
-      "count": 2,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
-      "path": "src/modules/eds/projects/forms.tsx",
-      "count": 1,
-      "reason": "`block` button from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     }
   ],
   "css-button-row": [

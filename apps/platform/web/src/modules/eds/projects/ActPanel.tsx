@@ -9,7 +9,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { ActionToggle } from "../../../shared/ui/FormParts";
+import { ActionRow, ToggleRow } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { fileUrl, projectRef } from "./api";
@@ -159,111 +159,124 @@ function ActBody({
               {error}
             </p>
           ) : null}
-          <Button
-            type="primary"
-            block
-            loading={pending === "reissue"}
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setPending("reissue");
-              run.mutate(
-                { ref, data: { action: "reissue" } },
-                {
-                  onSuccess: (next) => {
-                    done(next, "reissue");
+          <ActionRow>
+            <Button
+              type="primary"
+              loading={pending === "reissue"}
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setPending("reissue");
+                run.mutate(
+                  { ref, data: { action: "reissue" } },
+                  {
+                    onSuccess: (next) => {
+                      done(next, "reissue");
+                    },
                   },
-                },
-              );
-            }}
-          >
-            {t("act.action.reissue")}
-          </Button>
+                );
+              }}
+            >
+              {t("act.action.reissue")}
+            </Button>
+          </ActionRow>
         </div>
       ) : null}
 
-      {may("return") ? (
-        <ActionToggle
-          label={t("act.action.return")}
-          open={returning}
-          hideWhenOpen
-          danger
-          disabled={busy}
-          onToggle={setReturning}
-        >
-          <ReasonForm
-            labels={{
-              title: t("act.return.title"),
-              label: t("act.return.reason.label"),
-              hint: t("act.return.reason.hint"),
-              submit: t("act.return.submit"),
-              cancel: t("act.return.cancel"),
-              disabled: t("act.return.disabled"),
-            }}
-            busy={run.isPending}
-            error={returning ? error : null}
-            onSubmit={(reason) => {
-              setError(null);
-              run.mutate(
-                { ref, data: { action: "return", reason } },
-                {
-                  onSuccess: (next) => {
-                    done(next, "return");
-                  },
-                },
-              );
-            }}
-            onCancel={() => {
-              setReturning(false);
-              setError(null);
-            }}
-          />
-        </ActionToggle>
-      ) : null}
-
       {/* DOC-CANCEL: аннулировать акт до согласования обеими сторонами; причина уходит заказчику */}
-      {may("cancel") ? (
-        <ActionToggle
-          label={t("act.action.cancel")}
-          open={cancelling}
-          hideWhenOpen
-          danger
-          disabled={busy}
-          onToggle={setCancelling}
-        >
-          <ReasonForm
-            labels={{
-              title: t("act.cancel.title"),
-              label: t("act.cancel.reason.label"),
-              hint: t("act.cancel.reason.hint"),
-              submit: t("act.cancel.submit"),
-              cancel: t("act.cancel.cancel"),
-              disabled: t("act.cancel.disabled"),
-            }}
-            busy={run.isPending}
-            error={cancelling ? error : null}
-            onSubmit={(reason) => {
-              setError(null);
-              run.mutate(
-                { ref, data: { action: "cancel", reason } },
+      <ToggleRow
+        key={act.id}
+        items={[
+          ...(may("return")
+            ? [
                 {
-                  onSuccess: (next) => {
-                    done(next, "cancel");
-                  },
+                  key: "return",
+                  label: t("act.action.return"),
+                  open: returning,
+                  danger: true,
+                  disabled: busy,
+                  onToggle: setReturning,
+                  content: (
+                    <ReasonForm
+                      labels={{
+                        title: t("act.return.title"),
+                        label: t("act.return.reason.label"),
+                        hint: t("act.return.reason.hint"),
+                        submit: t("act.return.submit"),
+                        cancel: t("act.return.cancel"),
+                        disabled: t("act.return.disabled"),
+                      }}
+                      busy={run.isPending}
+                      error={returning ? error : null}
+                      onSubmit={(reason) => {
+                        setError(null);
+                        run.mutate(
+                          { ref, data: { action: "return", reason } },
+                          {
+                            onSuccess: (next) => {
+                              done(next, "return");
+                            },
+                          },
+                        );
+                      }}
+                      onCancel={() => {
+                        setReturning(false);
+                        setError(null);
+                      }}
+                    />
+                  ),
                 },
-              );
-            }}
-            onCancel={() => {
-              setCancelling(false);
-              setError(null);
-            }}
-          />
-        </ActionToggle>
-      ) : null}
+              ]
+            : []),
+          ...(may("cancel")
+            ? [
+                {
+                  key: "cancel",
+                  label: t("act.action.cancel"),
+                  open: cancelling,
+                  danger: true,
+                  disabled: busy,
+                  onToggle: setCancelling,
+                  content: (
+                    <ReasonForm
+                      labels={{
+                        title: t("act.cancel.title"),
+                        label: t("act.cancel.reason.label"),
+                        hint: t("act.cancel.reason.hint"),
+                        submit: t("act.cancel.submit"),
+                        cancel: t("act.cancel.cancel"),
+                        disabled: t("act.cancel.disabled"),
+                      }}
+                      busy={run.isPending}
+                      error={cancelling ? error : null}
+                      onSubmit={(reason) => {
+                        setError(null);
+                        run.mutate(
+                          { ref, data: { action: "cancel", reason } },
+                          {
+                            onSuccess: (next) => {
+                              done(next, "cancel");
+                            },
+                          },
+                        );
+                      }}
+                      onCancel={() => {
+                        setCancelling(false);
+                        setError(null);
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {/* План 0.7 (FR-30): подписанный или отменённый акт на подпись не отправляют */}
       {act.status !== "signed" && act.status !== "cancelled" ? (
-        <SigningButton objectId={objectId} kind="act" documentId={act.id} />
+        <ActionRow>
+          <SigningButton objectId={objectId} kind="act" documentId={act.id} />
+        </ActionRow>
       ) : null}
     </div>
   );

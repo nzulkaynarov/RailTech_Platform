@@ -90,6 +90,8 @@ export interface ToggleItem {
   open: boolean;
   onToggle: (open: boolean) => void;
   content: ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
 }
 
 /**
@@ -114,6 +116,8 @@ export function ToggleRow({ items }: { items: readonly ToggleItem[] }) {
         {items.map((item) => (
           <Button
             key={item.key}
+            danger={item.danger ?? false}
+            disabled={item.disabled ?? false}
             className={item.open ? "pf-fp-toggle-open" : ""}
             aria-expanded={item.open}
             aria-controls={item.open ? `${id}-${item.key}` : undefined}
