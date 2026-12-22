@@ -206,7 +206,7 @@ export function RequestDetailPage() {
         title={t('pages.requestDetail.title', { number: request.number })}
         crumb={request.number}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <CanAct>
               <Button asChild variant="outline">
                 <Link
@@ -225,7 +225,7 @@ export function RequestDetailPage() {
               context={dealContext(request.deal)}
               label={request.deal ? t(aboutDealKey(request.deal.stage), { number: request.deal.number }) : undefined}
             />
-          </div>
+          </>
         }
       />
       <div className="flex flex-col gap-4">
