@@ -32,6 +32,15 @@ for (const width of WIDTHS) {
     await expect(form.getByRole("radio", { name: "платёжка-0127.pdf" })).toBeChecked();
     await shot("one-proof");
 
+    // окно подтверждения называет платёжку
+    await submit.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/платёжка-0127\.pdf · 28\s000\s000\sсум/)).toBeVisible();
+    await settledScreenshot(page, "confirm-window");
+    await expectNoViolations(page, `окно подтверждения ${String(width)}`);
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     await page.getByRole("button", { name: "Приложить платёжное поручение" }).click();
     const attach = page.getByRole("form", { name: "Платёжное поручение клиента" });
     await pickFiles(attach.locator("input[type=file]"), {
@@ -41,6 +50,12 @@ for (const width of WIDTHS) {
     });
     await attach.getByRole("button", { name: "Приложить", exact: true }).click();
     await expect(form.getByRole("radio", { name: /платёжка-повтор\.pdf/ })).toBeVisible();
+    // список изменился при открытой форме: подставленное системой снято
+    await expect(form.getByRole("radio", { name: /платёжка-0127\.pdf/ })).not.toBeChecked();
+    // открыли счёт заново — из двух подставлена та, чья сумма совпадает
+    await spaGoto(page, "/eds/payments");
+    await expect(page.getByRole("heading", { level: 1, name: "Финансы" })).toBeVisible();
+    await openCard(page);
     await expect(form.getByRole("radio", { name: /платёжка-0127\.pdf/ })).toBeChecked();
     await shot("two-proofs-sum-match");
 

@@ -117,7 +117,7 @@ function Body({
     // отказ «по счёту есть платёжка» не теряются.
     action = (
       <ConfirmForm
-        key={card.balance.amount}
+        key={`${String(card.id)}:${card.balance.amount}`}
         card={card}
         variant={variant}
         {...(onDone ? { onDone } : {})}

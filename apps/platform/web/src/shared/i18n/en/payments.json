@@ -241,7 +241,7 @@
       "not_issued": "the invoice is not issued yet",
       "not_open": "the invoice no longer awaits payment, the card is refreshed",
       "cancelled": "the invoice is cancelled",
-      "reference_conflict": "a payment with this operation number is already recorded with another amount or date",
+      "reference_conflict": "a payment with this operation number is already recorded with another amount, date or payment order",
       "forbidden": "the action is not allowed for your role",
       "unavailable": "the service is not responding, your input stayed in the form",
       "validation": "check the amount and the date",

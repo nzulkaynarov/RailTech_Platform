@@ -3,7 +3,7 @@ import { App, Button, Input, Radio } from "antd";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { PaymentCard } from "../../../shared/api/generated/model";
+import type { PaymentCard, PaymentConfirmIn } from "../../../shared/api/generated/model";
 import { confirmPayment } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
@@ -48,18 +48,21 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   const key = useRef<{ signature: string; value: string } | null>(null);
 
   const normalized = normalizeAmount(amount);
-  // Пока платёжка ждёт, платёж обязан ответить о ней. Подставляется сама только однозначная: единственная или одна с
-  // этой суммой; «Другой платёж» — всегда выбор человека.
-  const sameAmount = pending.filter(
-    (p) =>
-      p.claimed_amount && normalized !== null && toCents(p.claimed_amount) === toCents(normalized),
+  // Пока платёжка ждёт, платёж обязан ответить о ней. Система подставляет только однозначную: единственную без названной
+  // суммы или ту, чья сумма равна сумме оплаты (одну такую). Список платёжек изменился при открытой форме — подстановка
+  // снимается, выбирает человек; выбранное им остаётся. «Другой платёж» — всегда выбор человека.
+  const listed = pending.map((p) => p.id).join();
+  const [listedAtOpen] = useState(listed);
+  const matching = pending.filter((p) =>
+    p.claimed_amount
+      ? normalized !== null && toCents(p.claimed_amount) === toCents(normalized)
+      : pending.length === 1,
   );
-  const only = pending.length === 1 ? pending : sameAmount;
   const choice =
     picked === "other" || pending.some((p) => p.id === picked)
       ? picked
-      : only.length === 1
-        ? (only[0]?.id ?? null)
+      : listed === listedAtOpen && matching.length === 1
+        ? (matching[0]?.id ?? null)
         : null;
   const proofId = typeof choice === "number" ? choice : null;
   const unanswered = pending.length > 0 && choice === null;
@@ -67,33 +70,27 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   const partial = normalized !== null && toCents(normalized) < toCents(card.balance.amount);
   const currency = card.balance.currency;
   const fmt = (value: string) => money(value, { currency });
+  const claimed = (value: string | null) => (value ? fmt(value) : t("confirm.proof.noSum"));
   const invalid = normalized === null ? "invalidAmount" : !dateValid ? "invalidDate" : null;
   const blocked = invalid !== null || unanswered;
 
   const confirm = useMutation({
-    mutationFn: (variables: { apiKey: string }) =>
-      confirmPayment(
-        card.id,
-        {
-          amount: normalized ?? "",
-          date,
-          ...(reference.trim() ? { reference: reference.trim() } : {}),
-          ...(proofId !== null ? { proof_id: proofId } : {}),
-          ...(pending.length > 0 && choice === "other" ? { other_payment: true } : {}),
-        },
-        { headers: { "Idempotency-Key": variables.apiKey } },
-      ),
-    onSuccess: (result) => {
+    mutationFn: ({ apiKey, body }: { apiKey: string; body: PaymentConfirmIn; partial: boolean }) =>
+      confirmPayment(card.id, body, { headers: { "Idempotency-Key": apiKey } }),
+    onSuccess: (result, sent) => {
       key.current = null;
       setFailure(null);
       setPartialMode(false);
       void refresh();
       if (result.replayed) void message.info(t("confirm.replayed"));
-      else if (partial) {
+      else if (sent.partial) {
         void message.success(
-          t("confirm.donePartial", { amount: fmt(normalized), rest: fmt(result.balance.amount) }),
+          t("confirm.donePartial", {
+            amount: fmt(sent.body.amount),
+            rest: fmt(result.balance.amount),
+          }),
         );
-      } else void message.success(t("confirm.done", { amount: fmt(normalized ?? "") }));
+      } else void message.success(t("confirm.done", { amount: fmt(sent.body.amount) }));
       onDone?.();
     },
     onError: (error) => {
@@ -105,17 +102,33 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   });
 
   const send = () => {
-    if (blocked || confirm.isPending) return;
+    if (normalized === null || blocked || confirm.isPending) return;
+    // Тело запроса — ровно то, что человек видит в момент нажатия: карточка может перечитаться, пока открыто окно.
+    const body: PaymentConfirmIn = {
+      amount: normalized,
+      date,
+      ...(reference.trim() ? { reference: reference.trim() } : {}),
+      ...(proofId !== null ? { proof_id: proofId } : {}),
+      ...(pending.length > 0 && choice === "other" ? { other_payment: true } : {}),
+    };
+    const proof = pending.find((p) => p.id === proofId);
+    const summary = proof
+      ? `${proof.original_name} · ${claimed(proof.claimed_amount)}`
+      : body.other_payment
+        ? t("confirm.proof.none")
+        : undefined;
     const signature = JSON.stringify([normalized, date, reference.trim(), choice]);
     if (key.current?.signature !== signature) key.current = { signature, value: newKey() };
     const apiKey = key.current.value;
+    const sent = { apiKey, body, partial };
     confirmAction({
       action: partial ? t("confirm.submitPartial") : t("confirm.submit"),
       irreversible: "деньги",
       object: card.number,
+      summary,
       onConfirm: () => {
         setFailure(null);
-        confirm.mutate({ apiKey });
+        confirm.mutate(sent);
       },
     });
   };
@@ -163,7 +176,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
                     {/* Выбирают по сумме и дню клиента, а не только по имени файла */}
                     {[
                       proof.original_name,
-                      proof.claimed_amount ? fmt(proof.claimed_amount) : t("confirm.proof.noSum"),
+                      claimed(proof.claimed_amount),
                       day(proof.claimed_date ?? proof.received_at),
                     ].join(" · ")}
                   </Radio>
