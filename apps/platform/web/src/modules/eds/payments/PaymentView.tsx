@@ -51,7 +51,7 @@ function Items({ card }: { card: PaymentCard }) {
   return (
     <>
       {mobile ? (
-        <ul className="pf-pay-rows" aria-label={t("items.caption")}>
+        <ul className="pf-fp-rows" aria-label={t("items.caption")}>
           {card.items.map((item, index) => (
             <li key={index}>
               <span>{item.description}</span>
@@ -132,7 +132,7 @@ function Payments({ card }: { card: PaymentCard }) {
   );
   if (mobile) {
     return (
-      <ul className="pf-pay-rows" aria-label={t("payments.caption")}>
+      <ul className="pf-fp-rows" aria-label={t("payments.caption")}>
         {card.payments.map((payment) => (
           <li key={payment.id}>
             <DefinitionList
@@ -203,7 +203,7 @@ function Content({ card }: { card: PaymentCard }) {
   });
   return (
     <PageFrame layout="object">
-      <div className="pf-dec-page pf-fp-blocks pf-pay-card pf-overlay-aware">
+      <div className="pf-dec-page pf-fp-blocks pf-fp-cards pf-fp-quiet pf-overlay-aware">
         <PageHeader
           title={card.number}
           extra={

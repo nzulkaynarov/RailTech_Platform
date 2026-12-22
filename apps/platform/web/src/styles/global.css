@@ -39,34 +39,3 @@ body,
   padding-inline: 0;
   height: auto;
 }
-
-/*
- * Подвал любого окна (стандарт интерфейса §4): 8 px между кнопками и при переносе, одна высота; на телефоне кнопки
- * столбиком и одной ширины. Без этого длинная главная кнопка уходила под «Отмена» без зазора (UI-LAYOUT-1).
- */
-.ant-modal-confirm .ant-modal-confirm-btns,
-.ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.ant-modal-confirm .ant-modal-confirm-btns > .ant-btn + .ant-btn,
-.ant-modal-root .ant-modal-footer > .ant-btn + .ant-btn {
-  margin-inline-start: 0;
-}
-@media (max-width: 767px) {
-  .ant-modal-confirm .ant-modal-confirm-btns,
-  .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .ant-modal-confirm .ant-modal-confirm-btns > .ant-btn,
-  .ant-modal-root .ant-modal-footer > .ant-btn {
-    max-width: 100%;
-    height: auto;
-    min-height: var(--ant-control-height, 32px);
-    padding-block: 4px;
-    white-space: normal;
-  }
-}

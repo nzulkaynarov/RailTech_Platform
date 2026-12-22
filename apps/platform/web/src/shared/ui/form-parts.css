@@ -35,13 +35,13 @@
 .pf-fp-actions > .ant-btn {
   max-width: 100%;
   height: auto;
-  min-height: var(--ant-control-height, 32px);
-  padding-block: 4px;
+  min-height: var(--ant-control-height);
+  padding-block: var(--ant-padding-xxs);
   white-space: normal;
 }
 /* Ряд внутри строки документа: маленькие кнопки остаются 24 px */
 .pf-fp-actions > .ant-btn-sm {
-  min-height: var(--ant-control-height-sm, 24px);
+  min-height: var(--ant-control-height-sm);
   padding-block: 0;
 }
 /* Причина неактивной кнопки (`DisabledReason`) — своей строкой под рядом */
@@ -52,7 +52,7 @@
 .pf-fp-actions-long {
   container-type: inline-size;
 }
-@container (max-width: 460px) {
+@container (max-width: 520px) {
   .pf-fp-actions-long > .pf-fp-actions {
     flex-direction: column;
     align-items: stretch;
@@ -76,7 +76,51 @@
 .pf-fp-blocks.pf-fp-blocks {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--ant-margin-lg);
+}
+/* Карточка объекта из белых блоков: внутри 20, левый край один у всех блоков (стандарт интерфейса §4) */
+.pf-fp-cards .ant-card-small > .ant-card-head,
+.pf-fp-cards .ant-card-small > .ant-card-body {
+  padding-inline: var(--ant-padding-md);
+}
+.pf-fp-cards .ant-card-small > .ant-card-body {
+  padding-block: var(--ant-padding-md);
+}
+/* Дети — такие же белые блоки, как соседние карточки */
+.pf-fp-framed > * {
+  padding: var(--ant-padding-md);
+  border: var(--ant-line-width) solid var(--rt-color-surface-border);
+  border-radius: var(--rt-radius-lg);
+  background: var(--rt-color-surface-background);
+}
+.pf-dec-center:has(> .pf-fp-framed:empty) {
+  display: none;
+}
+/* Зазоры дают блоки и формы — своих полей у абзацев нет */
+.pf-fp-quiet p.pf-hint {
+  margin: 0;
+}
+/* Строки таблицы на телефоне — списком */
+.pf-fp-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-fp-rows li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xs);
+  padding: var(--ant-padding-sm) 0;
+  border-bottom: var(--ant-line-width) solid var(--rt-color-surface-split);
+  overflow-wrap: anywhere;
+}
+.pf-fp-rows li:first-child {
+  padding-top: 0;
+}
+/* Список — последний в блоке: черта под ним не нужна (под строками счёта она отделяет итоги) */
+.pf-fp-rows:last-child li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .pf-fp-stack {
   display: flex;
