@@ -163,4 +163,22 @@ async def hand_over(
             comment=f"Исполнитель шага отключён: {who}",
             at=now,
         )
+    if bus is not None and (letters or moved):
+        # одно уведомление принявшему на всю передачу (письма, поручения, визы), а не по строке (RESP-3b)
+        from app.services import instructions
+
+        anchor_id = letters[0] if letters else rows[0].letter_id
+        anchor = await session.get(Letter, anchor_id)
+        if anchor is not None:
+            await instructions.notify(
+                session,
+                bus,
+                letter=anchor,
+                kind="instruction_assigned",
+                key=f"handover:{leaving}:{receiver}:{int(now.timestamp() * 1000)}",
+                recipients=[receiver],
+                title="Вам передали дела отключённого сотрудника",
+                subtitle=f"Писем: {len(letters)}, поручений: {moved}, виз: {steps_moved}",
+                actor_id=None,
+            )
     return Handed(len(letters), moved, steps_moved)

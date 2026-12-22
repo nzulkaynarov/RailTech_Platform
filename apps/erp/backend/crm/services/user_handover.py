@@ -61,12 +61,32 @@ def _log(deal: Deal, leaving: CustomUser, receiver: Optional[CustomUser]) -> Non
     )
 
 
+def _notify_summary(deals: list[Deal], receiver: CustomUser, leaving: CustomUser) -> None:
+    """Одно уведомление принявшему на всю передачу, а не по заявке на каждую (RESP-3b)."""
+    from notifications.models import Notification, NotificationType
+    from notifications.services import push_notification_ws
+
+    first = deals[0]
+    notification = Notification.objects.create(
+        user_id=receiver.pk,
+        type=NotificationType.objects.filter(code="INFO").first(),
+        title="Вам передали заявки",
+        message=f"Заявок и проектов: {len(deals)}. Передал(а) {calc.person_name(leaving)}.",
+        link=f"#deal/{first.id}",
+        deal=first,
+        event_code="calc.request_handed_over",
+        event_params={"deal_ids": [d.id for d in deals][:50], "count": len(deals)},
+    )
+    push_notification_ws(notification)
+
+
 @transaction.atomic
 def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> dict[str, int]:
     """Передать заявки и зоны расчёта `leaving`; возвращает, сколько заявок и зон передано/освобождено (для аудита)."""
     receiver = _receiver(transfer_to_crm_user_id)
     can_lead = receiver is not None and request_executor._eligible(receiver)
     moved = freed = zones_moved = zones_freed = 0
+    moved_deals: list[Deal] = []
 
     ids = Deal.objects.filter(
         Q(manager=leaving) | Q(assigned_to=leaving), stage__code__in=ACTIVE_DEAL_STAGES
@@ -86,8 +106,11 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
             fields.append("assigned_to")
         deal.save(update_fields=fields)
         _log(deal, leaving, target)
-        request_executor._notify_new_executor(deal, target, leaving)
+        moved_deals.append(deal)
         moved += 1
+
+    if moved_deals and receiver is not None:
+        _notify_summary(moved_deals, receiver, leaving)
 
     mapping = getattr(leaving, "crm_user_mapping", None)
     crm_ids = [mapping.crm_user_id] if mapping is not None else []

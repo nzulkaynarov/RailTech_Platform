@@ -85,6 +85,7 @@ def test_an_inactive_or_unknown_receiver_takes_nothing_and_the_objects_are_liste
     world["deal"].refresh_from_db()
     assert world["deal"].manager_id == leaver_id  # отключённый принявший не берёт (`_receiver`)
     assert [r["id"] for r in _listed(world)] == [world["deal"].pk]
+    assert _zones(world) == [("services", 12)]  # зона товаров — не у отключённого принявшего: свободна
     assert revoke_crm_user_sessions(12, transfer_to=9999)  # нет такого сотрудника в ERP
     assert _zones(world) == []
 
@@ -149,3 +150,42 @@ def test_a_project_after_the_contract_is_handed_over_and_listed_like_a_request(w
     assert revoke_crm_user_sessions(11, transfer_to=91)
     deal.refresh_from_db()
     assert deal.manager.crm_user_mapping.crm_user_id == 91
+
+
+def test_an_inactive_receiver_never_takes_the_payment_terms_zone_which_needs_no_right(world):  # noqa: F811
+    """Зона «условия оплаты» права не требует и идёт принявшему всегда — но не отключённому (`_receiver`)."""
+    from crm.models import CalcZone
+
+    task = calc_tasks.latest_task(world["deal"].pk)
+    leaver = world["deal"].manager
+    CalcTaskAssignee.objects.create(
+        task=task, zone=CalcZone.PAYMENT_TERMS, user=leaver, crm_user_id=leaver.crm_user_mapping.crm_user_id
+    )
+    away = _staff(world["seller"], "away2@demo.test", SELLER, 49)
+    away.is_active = False
+    away.save(update_fields=["is_active"])
+
+    assert revoke_crm_user_sessions(11, transfer_to=49)
+
+    assert not CalcTaskAssignee.objects.filter(task=task, zone=CalcZone.PAYMENT_TERMS, crm_user_id=49).exists()
+
+
+def test_the_receiver_gets_one_summary_notice_per_handover_not_one_per_request(world):  # noqa: F811
+    from crm.constants import DealStageCode
+    from crm.models import Deal, DealStage
+    from notifications.models import Notification
+
+    first = world["deal"]
+    second = Deal.objects.get(pk=first.pk)
+    second.pk = None
+    second.number = "RQ-2026-9001"
+    second.number_seq = 9001
+    second.stage = DealStage.objects.get(code=DealStageCode.QUOTE_SENT)
+    second.save()
+    receiver = _staff(world["seller"], "recv-notice@demo.test", SELLER, 50)
+
+    assert revoke_crm_user_sessions(11, transfer_to=50)
+
+    notices = Notification.objects.filter(user=receiver, event_code="calc.request_handed_over")
+    assert notices.count() == 1
+    assert notices.get().event_params["count"] >= 2

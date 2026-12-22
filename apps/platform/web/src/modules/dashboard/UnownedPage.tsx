@@ -177,7 +177,7 @@ export function UnownedPage() {
           {
             id: "to",
             header: t("modules:dashboard.unowned.col.to"),
-            width: 230,
+            width: 280,
             cell: (item) =>
               openRow === item.key ? (
                 <EmployeePicker

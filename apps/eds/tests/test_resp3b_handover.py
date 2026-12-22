@@ -285,3 +285,16 @@ async def test_a_twin_that_already_executed_does_not_leave_the_letter_open(
     await deactivate(client, container, 11, to=12)
     card = (await get(client, staff["director"], letter["id"])).json()
     assert card["status"] == "executed"  # открытых поручений не осталось — письмо исполнено, а не висит в работе
+
+
+async def test_the_receiver_gets_one_summary_notice_for_a_whole_handover(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    from tests.domain import outbox
+
+    await in_execution(client, staff, co_executor_ids=[12])
+    await deactivate(client, container, 11, to=12)
+    notices = [e["data"] for e in await outbox(container, "notice.requested")]
+    summary = [n for n in notices if n["notice_key"].startswith("handover:11:12:")]
+    assert len(summary) == 1
+    assert summary[0]["recipients"] == [12]
