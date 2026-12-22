@@ -196,7 +196,8 @@
     "name": "Payment confirmation",
     "proof": {
       "label": "Customer payment order",
-      "none": "Another payment"
+      "none": "Another payment",
+      "noSum": "amount not stated"
     },
     "amount": {
       "label": "Amount per bank statement",

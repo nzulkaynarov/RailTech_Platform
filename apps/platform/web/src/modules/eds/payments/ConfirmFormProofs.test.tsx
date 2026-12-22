@@ -52,6 +52,19 @@ const submitButton = (form: HTMLElement) =>
 const radio = (form: HTMLElement, name: RegExp) => within(form).getByRole("radio", { name });
 
 describe("Подтвердить оплату: платёжка клиента на проверке", () => {
+  it("у единственной платёжки в выборе — файл, сумма клиента и день; без суммы так и сказано", async () => {
+    withProofs(proof(1, "a.pdf", "40000000.00"));
+    const form = await openForm();
+    const group = within(form).getByRole("radiogroup", { name: "Платёжное поручение" });
+    expect(radio(group, /^a\.pdf · 40\s000\s000\sсум · 27\.10\.2026$/)).toBeChecked();
+  });
+
+  it("сумма не названа — вариант это говорит", async () => {
+    withProofs(proof(1, "a.pdf", null));
+    const form = await openForm();
+    expect(radio(form, /^a\.pdf · сумма не указана · 27\.10\.2026$/)).toBeChecked();
+  });
+
   it("из нескольких выбрана та, чья сумма совпадает; сменили сумму — выбирает человек", async () => {
     withProofs(proof(1, "a.pdf", "40000000.00"), proof(2, "b.pdf", "112000000.00"));
     const form = await openForm();

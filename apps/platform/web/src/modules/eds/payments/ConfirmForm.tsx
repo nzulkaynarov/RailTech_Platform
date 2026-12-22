@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { App, Button, Input } from "antd";
+import { App, Button, Input, Radio } from "antd";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -67,14 +67,8 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   const partial = normalized !== null && toCents(normalized) < toCents(card.balance.amount);
   const currency = card.balance.currency;
   const fmt = (value: string) => money(value, { currency });
-  const invalid =
-    normalized === null
-      ? "invalidAmount"
-      : !dateValid
-        ? "invalidDate"
-        : unanswered
-          ? "chooseProof"
-          : null;
+  const invalid = normalized === null ? "invalidAmount" : !dateValid ? "invalidDate" : null;
+  const blocked = invalid !== null || unanswered;
 
   const confirm = useMutation({
     mutationFn: (variables: { apiKey: string }) =>
@@ -111,7 +105,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
   });
 
   const send = () => {
-    if (invalid || confirm.isPending) return;
+    if (blocked || confirm.isPending) return;
     const signature = JSON.stringify([normalized, date, reference.trim(), choice]);
     if (key.current?.signature !== signature) key.current = { signature, value: newKey() };
     const apiKey = key.current.value;
@@ -147,44 +141,40 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
       }}
     >
       {pending.length > 0 ? (
-        <fieldset className="pf-pay-radio">
-          <legend>{t("confirm.proof.label")}</legend>
-          {pending.map((proof) => (
-            <label key={proof.id}>
-              <input
-                type="radio"
-                name={id("proof")}
-                checked={choice === proof.id}
-                onChange={() => {
-                  setPicked(proof.id);
-                  forget();
-                }}
-              />
-              <span>
-                {proof.original_name}
-                {/* Из нескольких выбирают по сумме и дню, а не по имени файла */}
-                {pending.length > 1 ? (
-                  <span className="pf-hint">
-                    {" · "}
-                    {proof.claimed_amount ? fmt(proof.claimed_amount) : day(proof.received_at)}
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          ))}
-          <label>
-            <input
-              type="radio"
-              name={id("proof")}
-              checked={choice === "other"}
-              onChange={() => {
-                setPicked("other");
-                forget();
-              }}
-            />
-            <span>{t("confirm.proof.none")}</span>
-          </label>
-        </fieldset>
+        <div className="pf-fp-field">
+          <span className="pf-fp-label" id={id("proof")}>
+            {t("confirm.proof.label")}
+          </span>
+          <Radio.Group
+            role="radiogroup"
+            aria-labelledby={id("proof")}
+            {...(unanswered ? { "aria-describedby": id("choose") } : {})}
+            value={choice}
+            onChange={(event) => {
+              setPicked(event.target.value as number | "other");
+              forget();
+            }}
+          >
+            <div className="pf-pay-options">
+              {pending.map((proof) => (
+                <Radio key={proof.id} value={proof.id}>
+                  {/* Выбирают по сумме и дню клиента, а не только по имени файла */}
+                  {[
+                    proof.original_name,
+                    proof.claimed_amount ? fmt(proof.claimed_amount) : t("confirm.proof.noSum"),
+                    day(proof.claimed_date ?? proof.received_at),
+                  ].join(" · ")}
+                </Radio>
+              ))}
+              <Radio value="other">{t("confirm.proof.none")}</Radio>
+            </div>
+          </Radio.Group>
+          {unanswered ? (
+            <span className="pf-hint" id={id("choose")}>
+              {t("confirm.chooseProof")}
+            </span>
+          ) : null}
+        </div>
       ) : null}
 
       <FormField
@@ -252,8 +242,8 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
           htmlType="submit"
           block
           loading={confirm.isPending}
-          disabled={invalid !== null || confirm.isPending}
-          aria-describedby={invalid ? id("invalid") : undefined}
+          disabled={blocked || confirm.isPending}
+          aria-describedby={invalid ? id("invalid") : unanswered ? id("choose") : undefined}
         >
           {partial ? t("confirm.submitPartial") : t("confirm.submit")}
         </Button>

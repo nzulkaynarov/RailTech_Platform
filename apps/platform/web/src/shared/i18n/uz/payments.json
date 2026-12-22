@@ -196,7 +196,8 @@
     "name": "Tölovni tasdiqlaş",
     "proof": {
       "label": "Mijozning tölov topşiriqnomasi",
-      "none": "Boşqa tölov"
+      "none": "Boşqa tölov",
+      "noSum": "summa körsatilmagan"
     },
     "amount": {
       "label": "Köçirma böyiça summa",

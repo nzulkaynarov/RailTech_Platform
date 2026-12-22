@@ -59,3 +59,20 @@ for (const width of WIDTHS) {
     await expect(form.getByRole("radio", { name: /платёжка-/ })).toHaveCount(2);
   });
 }
+
+for (const width of WIDTHS) {
+  test(`лист «Оплата» со списка: тот же выбор, ${String(width)} px`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "обе ширины задаются здесь");
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "accountant@demo.example");
+    await spaGoto(page, "/eds/payments?show=proofs");
+    await page.getByRole("link", { name: "Показать счёт СЧ-2026/145 в боковом окне" }).click();
+
+    const form = page.getByRole("form", { name: "Подтверждение оплаты" });
+    await expect(form.getByRole("radiogroup", { name: "Платёжное поручение" })).toBeVisible();
+    await expect(form.getByRole("radio", { name: /платёжка-0127\.pdf/ })).toBeChecked();
+    await expect(form.getByRole("radio", { name: "Другой платёж" })).toBeVisible();
+    await settledScreenshot(page, "sheet-payment");
+    await expectNoViolations(page, `лист «Оплата» ${String(width)}`);
+  });
+}
