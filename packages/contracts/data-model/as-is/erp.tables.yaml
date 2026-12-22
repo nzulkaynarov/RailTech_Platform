@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2326, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2328, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -1384,6 +1384,7 @@ tables:
       - {"name": "number", "type": "string(64)", "native": "varchar(64)", "null": false}
       - {"name": "status_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "finance_invoicestatus", "column": "id", "on_delete": "PROTECT"}}
       - {"name": "issued_at", "type": "date", "native": "date", "null": true}
+      - {"name": "sent_to_client_at", "type": "date", "native": "date", "null": true}
       - {"name": "due_date", "type": "date", "native": "date", "null": true}
       - {"name": "due_date_is_manual", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "payment_reminder_sent_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
@@ -1424,6 +1425,7 @@ tables:
       - {"name": "number", "type": "string(64)", "native": "varchar(64)", "null": false}
       - {"name": "status_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "finance_invoicestatus", "column": "id", "on_delete": "DO_NOTHING", "db_constraint": false}}
       - {"name": "issued_at", "type": "date", "native": "date", "null": true}
+      - {"name": "sent_to_client_at", "type": "date", "native": "date", "null": true}
       - {"name": "due_date", "type": "date", "native": "date", "null": true}
       - {"name": "due_date_is_manual", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "payment_reminder_sent_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}

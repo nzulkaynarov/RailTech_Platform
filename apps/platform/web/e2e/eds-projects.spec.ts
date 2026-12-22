@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot as shot,
+  spaGoto,
+  waitForMotionEnd,
+  confirmSend,
+} from "./support/app";
 import { enterClientScan } from "./support/clientScan";
 import { chooseOption, pickFiles } from "./support/fields";
 
@@ -101,6 +107,7 @@ test.describe("Проекты: бухгалтер", () => {
     await settledScreenshot(page, "contract-visas-done");
     await expectNoViolations(page, "договор: визы собраны, ждёт подписи");
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+    await confirmSend(page);
     await expect(panel.getByText(/Договор у контрагента\./)).toBeVisible();
     // A2: согласие клиента — как сообщил и кто со стороны клиента
     await chooseOption(panel.getByLabel("Как клиент сообщил"), "почта");

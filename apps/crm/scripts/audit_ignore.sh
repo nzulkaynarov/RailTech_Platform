@@ -14,6 +14,7 @@ PYSEC-2026-4403    20261225  orjson 3.13.0, no fixed release
 PYSEC-2026-4404    20261225  orjson 3.13.0, no fixed release
 PYSEC-2026-4405    20261225  orjson 3.13.0, no fixed release
 PYSEC-2026-4406    20261225  orjson 3.13.0, no fixed release
+CVE-2026-137940    20261231  pillow 13.0.0 (via docling-core), fix announced in 13.1.0, not on PyPI yet
 '
 
 while read -r id until _; do

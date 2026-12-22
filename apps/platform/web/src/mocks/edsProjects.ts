@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   ClientOnBehalfSource,
+  OutboxWindow,
   ProjectActActionIn,
   ProjectContractActionIn,
   ProjectDeliveryLineRecord,
@@ -115,6 +116,9 @@ function refOf(request: Request): string {
 }
 
 const now = () => new Date().toISOString();
+
+/** Подпись окна «Отправка» договора (как ERP `outbox.window`): человек видел именно это описание. */
+const contractWindowToken = (id: number) => `contract-${String(id)}-azamat`;
 
 /**
  * Режим «у компании есть утверждённые шаблоны договоров» (ДОК-10): `localStorage["rt-pf-mock-contract-template"] = "on"`
@@ -748,6 +752,30 @@ export const edsProjectsHandlers = [
     return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver), { status: 201 });
   }),
 
+  http.get("*/eds/projects/:ref/contract/send-window", ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p?.contract) return notFound();
+    const window: OutboxWindow = {
+      kind: "contract",
+      number: p.contract.number,
+      title: `Договор № ${p.contract.number} на подпись`,
+      recipients: [
+        { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] },
+      ],
+      channels: ["email", "cabinet"],
+      reaches_nobody: false,
+      from_name: "Демо Менеджеров",
+      reply_to: ["manager@demo.example"],
+      reply_to_company_mailbox: true,
+      language: "ru",
+      attachment_pdf: true,
+      token: contractWindowToken(p.contract.id),
+    };
+    return HttpResponse.json(window);
+  }),
+
   http.post("*/eds/projects/:ref/contract", async ({ request }) => {
     // Решение по отступлению принимает держатель «Право» (раздел `eds.visa.legal`); «Проекты» у него — чтение (как BFF).
     const ok = guard("read");
@@ -842,6 +870,16 @@ export const edsProjectsHandlers = [
     }
     if (body.action === "send_new_edition") {
       return conflict("term_no_new_edition", "Новой утверждённой редакции шаблона нет.");
+    }
+    // OUTBOX: клиенту договор уходит только из окна «Отправка» — с её подписью
+    if (
+      body.action === "send_to_client" &&
+      body.send_token !== contractWindowToken(p.contract.id)
+    ) {
+      return conflict(
+        "send_window_stale",
+        "Получатели или каналы изменились: откройте окно «Отправка» заново.",
+      );
     }
     const rule = TRANSITIONS[body.action];
     // Одна проверка ERP (`contract_flow.send_blocker`): правила шаблона (ДОК-10) отвечают своим кодом, визы (Х-1) — 409

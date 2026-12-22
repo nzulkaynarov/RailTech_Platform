@@ -60,6 +60,15 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
         "not_issued",
         "Счёт ещё не выставлен: оплату можно подтвердить только по выставленному счёту.",
     ),
+    "SEND_CONFIRMATION_REQUIRED": (
+        "send_confirmation_required",
+        "Отправка подтверждается в окне «Отправка».",
+    ),
+    "SEND_WINDOW_STALE": (
+        "send_window_stale",
+        "Получатели или каналы изменились: откройте окно «Отправка» заново.",
+    ),
+    "SEND_NOT_AVAILABLE": ("send_not_available", "Отправить можно только выставленный счёт."),
     "INVOICE_NOT_OPEN": ("not_open", "Счёт не ждёт оплаты: он оплачен, отменён или не выставлен."),
     "INVOICE_CANCELLED": ("cancelled", "Счёт отменён."),
     "PAYMENT_REFERENCE_CONFLICT": (
@@ -408,10 +417,35 @@ class Receivables:
             expected=201,
         )
 
-    async def issue(self, invoice_id: int) -> dict[str, Any]:
-        """Черновик -> «Выставлен» (ERP: право `finance.invoice`, PDF, кабинет, бот и письмо
-        клиенту); ответ — карточка счёта доски после выставления."""
-        response = await self._authed.call("erp", "POST", f"{INVOICES_API}{invoice_id}/issue/")
+    async def issue(self, invoice_id: int, send_token: str | None = None) -> dict[str, Any]:
+        """Черновик -> «Выставлен» (ERP: право `finance.invoice`, дата, реквизиты, PDF).
+        Клиенту ничего не уходит; с `send_token` окна «Отправка» счёт и отправляется.
+        Ответ — карточка счёта."""
+        response = await self._authed.call(
+            "erp",
+            "POST",
+            f"{INVOICES_API}{invoice_id}/issue/",
+            json={"send_token": send_token} if send_token else {},
+        )
+        if response.status_code != 200:
+            raise issue_error(response)
+        return await self.card(invoice_id)
+
+    async def send_window(self, invoice_id: int) -> dict[str, Any]:
+        """Окно «Отправка» счёта (черновика или выставленного): решает ERP."""
+        response = await self._authed.call("erp", "GET", f"{INVOICES_API}{invoice_id}/send-window/")
+        if response.status_code != 200:
+            raise issue_error(response)
+        body = response.json()
+        if not isinstance(body, dict):
+            raise backend_unavailable("erp", "bad_response")
+        return body
+
+    async def send(self, invoice_id: int, send_token: str) -> dict[str, Any]:
+        """Отправить выставленный счёт: только с подтверждённым окном (`send_token`)."""
+        response = await self._authed.call(
+            "erp", "POST", f"{INVOICES_API}{invoice_id}/send/", json={"send_token": send_token}
+        )
         if response.status_code != 200:
             raise issue_error(response)
         return await self.card(invoice_id)

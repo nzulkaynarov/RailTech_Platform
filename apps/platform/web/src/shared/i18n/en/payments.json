@@ -435,7 +435,7 @@
   "issue": {
     "name": "Issue invoice",
     "submit": "Issue invoice",
-    "lead": "Invoice {{number}} is a draft: the client cannot see it yet.",
+    "lead": "Invoice {{number}} is a draft: the client cannot see it yet. “Issue invoice” opens the send window: the invoice goes out only after you confirm.",
     "done": "Invoice {{number}} issued.",
     "reasons": {
       "already_issued": "The invoice is already issued. The card has been refreshed.",
@@ -443,7 +443,10 @@
       "forbidden": "Your role may not issue invoices.",
       "not_found": "Invoice not found. Refresh the list.",
       "unavailable": "The data did not load. Try again later.",
-      "unknown": "Could not issue the invoice. Try again."
+      "unknown": "Could not issue the invoice. Try again.",
+      "send_confirmation_required": "Sending is confirmed in the window. Open it again.",
+      "send_window_stale": "Recipients or channels changed: open the send window again.",
+      "send_not_available": "Only an issued invoice can be sent."
     }
   },
   "bankDetails": {
@@ -511,5 +514,14 @@
       "unknown": "Could not save the decision. Please retry."
     },
     "onBehalf_client": "From the client"
+  },
+  "send": {
+    "name": "Send to the client",
+    "submit": "Send to the client",
+    "resubmit": "Send again",
+    "lead": "Invoice {{number}} is issued. It reaches the client only from the send window.",
+    "done": "Invoice {{number}} sent to the client.",
+    "failed": "Could not send the invoice. Try again.",
+    "openPdf": "Open PDF"
   }
 }

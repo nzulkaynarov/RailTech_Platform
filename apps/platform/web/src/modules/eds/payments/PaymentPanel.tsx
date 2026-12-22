@@ -16,6 +16,7 @@ import { DecisionSlot } from "../decision/DecisionSlot";
 import { ConfirmForm } from "./ConfirmForm";
 import { InvoiceStatus } from "./InvoiceStatus";
 import { IssueForm } from "./IssueForm";
+import { SendInvoiceForm } from "./SendInvoiceForm";
 import { ProofsBlock } from "./ProofsBlock";
 import { useStateLabels } from "./labels";
 import { invoicePath, isOpen, moneyProps } from "./model";
@@ -132,6 +133,10 @@ function Body({
     <div className="pf-dec-panel pf-dec-page">
       {brief ? <InvoiceBrief card={card} link /> : null}
       {action}
+      {/* OUTBOX: выставленный счёт клиенту отправляют (и повторно) только из окна «Отправка» */}
+      {mayAct && card.status !== "draft" && card.status !== "cancelled" ? (
+        <SendInvoiceForm card={card} />
+      ) : null}
       {/* На карточке счёта платёжки — блок в центре (один список); окно списка своего центра не имеет */}
       {brief ? <ProofsBlock card={card} /> : null}
     </div>

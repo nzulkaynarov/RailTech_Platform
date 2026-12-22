@@ -26,6 +26,7 @@ from crm.serializers.projects import (
     ContractRemarkVoteInSerializer,
     ContractScanInSerializer,
     ContractTransitionInSerializer,
+    OutboxWindowSerializer,
 )
 from crm.services import act_flow, contract_flow, contract_visas
 from crm.views.request_body import invalid_body_response, is_object_body
@@ -47,6 +48,10 @@ _HTTP = {
     # ДОК-10: что мешает отправить договор по шаблону клиенту
     "CONTRACT_DEVIATION_PENDING": 409,
     "CONTRACT_NEEDS_OUR_SIGNATURE": 409,
+    # OUTBOX: отправка без подтверждённого окна «Отправка»
+    "SEND_CONFIRMATION_REQUIRED": 409,
+    "SEND_WINDOW_STALE": 409,
+    "SEND_NOT_AVAILABLE": 409,
     # ДП-1: замечания контрагента
     "REMARK_NOT_OPEN": 409,
     "REMARK_FORBIDDEN": 403,
@@ -127,6 +132,7 @@ class ContractFlowMixin:
             scan=data.get("file"),
             channel=data.get("channel", ""),
             counterparty_person=data.get("counterparty_person", ""),
+            send_token=data.get("send_token"),
         )
         if error == contract_visas.VISAS_REQUIRED:
             blocker = contract_flow.send_blocker(contract) or {}
@@ -139,6 +145,20 @@ class ContractFlowMixin:
         if error:
             return _fail(error)
         return Response(ContractFlowSerializer(updated, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        summary="Окно «Отправка» для договора: кому, как, от кого, на каком языке (OUTBOX)",
+        responses={200: OutboxWindowSerializer, **_ERRORS},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="send-window")
+    def send_window(self, request, pk=None):
+        from crm.services import outbox
+
+        contract = self.get_object()
+        if not (contract_flow.is_staff(request.user) and contract_flow.may(request.user, "contract.manage")):
+            return _fail("MEMBER_REQUIRED_FOR_ACTION")
+        return Response(outbox.window("contract", contract))
 
     @extend_schema(
         summary="Отправить проект договора клиенту на согласование редакции (DRAFT → PENDING_CLIENT)",

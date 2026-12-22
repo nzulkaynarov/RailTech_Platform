@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -26,6 +27,8 @@ from rt_bus.django.models import Outbox
 
 from crm.constants import ActStatusCode, InvoiceStatusCode
 from crm.models import Act, ActStatus, Deal, Invoice, InvoiceStatus
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
 
@@ -202,6 +205,7 @@ def _foreign_documents(world) -> dict:
     """Сделка, КП, счёт и акт чужой компании, все видимые её контактам (выставлены)."""
     other_deal = world["other"]["deal"]
     invoice = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=other_deal,
         number="INV-CHAT-other",
         status=InvoiceStatus.objects.get_or_create(code=InvoiceStatusCode.ISSUED, defaults={"name": "x"})[0],

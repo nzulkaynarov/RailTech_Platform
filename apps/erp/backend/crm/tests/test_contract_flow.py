@@ -19,7 +19,7 @@ from crm.constants import ContractStatusCode as S
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Contract, Deal
 from crm.services import contract_flow
-from crm.tests.projects_world import PDF, PNG, api, collect_visas, contract_in, pw, scan  # noqa: F401
+from crm.tests.projects_world import PDF, PNG, api, collect_visas, contract_in, pw, scan, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -44,6 +44,8 @@ ALL = [S.DRAFT, S.PENDING_CLIENT, S.PENDING_MANAGER, S.ISSUED_EXTERNAL, S.SIGNED
 
 
 def _post(user, contract, action, body=None, **kw):
+    if action == "send-to-client" and not body:
+        body = {"send_token": send_token(contract)}  # OUTBOX: клиенту — только с подписью окна «Отправка»
     return api(user).post(URL.format(id=contract.id, action=action), body or {}, format=kw.pop("format", "json"))
 
 
@@ -244,9 +246,10 @@ def test_service_checks_the_right_even_without_the_view_gate(pw):  # noqa: F811
     """Сервис не полагается на вьюху: вызов напрямую от менеджера без `contract.manage` — отказ."""
     contract = contract_in(pw, S.DRAFT)
     collect_visas(contract)
-    updated, error = contract_flow.apply_transition(contract.id, "send_to_client", pw.manager)
+    token = send_token(contract)
+    updated, error = contract_flow.apply_transition(contract.id, "send_to_client", pw.manager, send_token=token)
     assert updated is None and error == "MEMBER_REQUIRED_FOR_ACTION"
-    updated, error = contract_flow.apply_transition(contract.id, "send_to_client", pw.director)
+    updated, error = contract_flow.apply_transition(contract.id, "send_to_client", pw.director, send_token=token)
     assert error is None and updated.status.code == S.PENDING_CLIENT
     assert contract_flow.apply_transition(10**9, "send_to_client", pw.director) == (None, "CONTRACT_NOT_FOUND")
     assert contract_flow.apply_transition(contract.id, "no_such_action", pw.director) == (

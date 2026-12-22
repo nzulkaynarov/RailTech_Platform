@@ -19,7 +19,7 @@ from crm import services as crm_services
 from crm.constants import ContractStatusCode as S
 from crm.models import Contract
 from crm.services import contract_flow, contract_visas
-from crm.tests.projects_world import VISAS_APPROVED, api, collect_visas, contract_in, pw  # noqa: F401
+from crm.tests.projects_world import VISAS_APPROVED, api, collect_visas, contract_in, pw, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -32,7 +32,7 @@ def _visas(finance="pending", legal="pending"):
 
 
 def _send(user, contract):
-    return api(user).post(URL.format(id=contract.id), {}, format="json")
+    return api(user).post(URL.format(id=contract.id), {"send_token": send_token(contract)}, format="json")
 
 
 def _assert_not_sent(contract):
@@ -148,7 +148,9 @@ def test_refusal_before_visas_keeps_the_reason_of_eds(pw):  # noqa: F811
 def test_service_refuses_too_not_only_the_view(pw):  # noqa: F811
     contract = contract_in(pw, S.DRAFT)
 
-    updated, error = contract_flow.apply_transition(contract.id, "send_to_client", pw.director)
+    updated, error = contract_flow.apply_transition(
+        contract.id, "send_to_client", pw.director, send_token=send_token(contract)
+    )
 
     assert (updated, error) == (None, "CONTRACT_VISAS_REQUIRED")
     _assert_not_sent(contract)
@@ -301,14 +303,14 @@ def test_the_contract_born_after_the_client_accepted_the_quote_waits_for_visas(p
 
 
 def test_contract_with_collected_visas_may_be_created_at_the_client(pw):  # noqa: F811
-    """Визы собраны к существующему проекту — повторное «сформировать» по умолчанию отправляет его, как раньше."""
+    """Визы собраны к существующему проекту — повторное «сформировать» его не отправляет: клиенту — из окна «Отправка»."""
     draft, _ = crm_services.generate_contract_from_quote(pw.quote.id, actor=pw.director, send_to_client=False)
     collect_visas(draft)
 
     contract, error = crm_services.generate_contract_from_quote(pw.quote.id, actor=pw.director)
 
     assert error is None and contract.pk == draft.pk
-    assert contract.status.code == S.PENDING_CLIENT
+    assert contract.status.code == S.DRAFT
 
 
 # ── Маршрут «визы → клиенту → подпись» без тупиков (ADR-0025) ──────────────────────────────────────
