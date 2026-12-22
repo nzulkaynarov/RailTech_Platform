@@ -135,3 +135,70 @@ test('partner order window: nothing is wider than the panel', async ({ page }) =
     expect(over).toEqual([]);
   }
 });
+
+/** The underline of a link is painted a few pixels under its box: there must be room above the edge of the clipping parent. */
+const clippedLinks = (page: Page) =>
+  page.locator('tbody a[href^="/deals/"]').evaluateAll((links) =>
+    links
+      .filter((link) => {
+        const clip = link.closest('[data-slot="clip"]');
+        return clip !== null && clip.getBoundingClientRect().bottom - link.getBoundingClientRect().bottom < 3;
+      })
+      .map((link) => link.textContent),
+  );
+
+for (const url of ['/contracts', '/invoices', '/acts']) {
+  test(`${url}: the underline of a project link is not cut`, async ({ page }) => {
+    await open(page, 'client', url);
+    for (const size of WIDTHS.slice(0, 2)) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(500);
+      await expect(page.locator('tbody a[href^="/deals/"]').first()).toBeVisible();
+      if (!BEFORE) expect(await clippedLinks(page)).toEqual([]);
+    }
+  });
+}
+
+for (const [who, url, name] of [
+  ['client', '/letters', 'letters'],
+  ['client', '/invoices', 'invoices'],
+  ['client', '/acts', 'acts'],
+  ['client', '/contracts', 'contracts'],
+  // deliveries has its own rows, not the shared card (nothing to measure there); «all documents» uses the shared card
+  ['client', '/deliveries', 'deliveries'],
+  ['client', '/documents', 'documents'],
+  ['partner', '/my-products', 'prices'],
+] as const) {
+  test(`phone cards ${name}: every line of every value ends at one right edge`, async ({ page }) => {
+    await open(page, who, url);
+    await page.setViewportSize(WIDTHS[2]);
+    await page.waitForTimeout(800);
+    const off = await page.locator('main li').evaluateAll((cards) =>
+      cards.flatMap((card) => {
+        const values = Array.from(card.querySelectorAll(':scope > div > [data-slot="card-value"]'));
+        if (values.length === 0) return [];
+        const edge = Math.max(...values.map((value) => value.getBoundingClientRect().right));
+        return values.flatMap((value) => {
+          // the boxes a reader sees: pills, and text outside pills; one line may hold several
+          const boxes: DOMRect[] = Array.from(value.querySelectorAll('[data-slot="badge"]')).map((pill) => pill.getBoundingClientRect());
+          const walker = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim() || node.parentElement?.closest('[data-slot="badge"], .sr-only')) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            boxes.push(...Array.from(range.getClientRects()));
+          }
+          const lines = new Map<number, number>();
+          for (const box of boxes) {
+            const line = Math.round((box.top + box.height / 2) / 8);
+            const same = [line - 1, line, line + 1].find((key) => lines.has(key)) ?? line;
+            lines.set(same, Math.max(lines.get(same) ?? 0, box.right));
+          }
+          return Array.from(lines.values()).filter((right) => Math.abs(edge - right) > 1).map((right) => `${value.textContent} ${Math.round(edge - right)}px`);
+        });
+      }),
+    );
+    if (!BEFORE) expect(off).toEqual([]);
+    if (name !== 'deliveries') expect(await page.locator('main [data-slot="card-value"]').count()).toBeGreaterThan(2);
+  });
+}

@@ -151,7 +151,9 @@ function Clip({ wrap, children }: { wrap: boolean; children: ReactNode }) {
     <div
       data-slot="clip"
       onMouseEnter={showFullText}
-      className={cn('min-w-0', wrap ? 'line-clamp-3 break-words' : 'truncate')}
+      // 4 px below the last line: an underline of a link there is painted outside the line box and would be cut.
+      // In the clamped cell the room is a block after the content, so it never uncovers a fourth line.
+      className={cn('-mb-1 min-w-0', wrap ? "line-clamp-3 break-words after:block after:h-1 after:content-['']" : 'truncate pb-1')}
     >
       {children}
     </div>
@@ -256,13 +258,17 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
               .map((column) => (
                 <div key={column.id} className="flex min-w-0 items-baseline justify-between gap-3">
                   <span className="shrink-0 text-xs text-muted-foreground">{column.header}</span>
-                  <span className="min-w-0 text-right text-sm [overflow-wrap:anywhere] [&_*]:whitespace-normal">{column.cell(row)}</span>
+                  {/* every line of a value ends at the card's right edge, whatever alignment the cell has in the table */}
+                  <span data-slot="card-value" className="min-w-0 text-right text-sm [overflow-wrap:anywhere] [&_*]:text-right! [&_*]:whitespace-normal [&_.flex-col]:items-end [&_.flex-wrap:not(.flex-col)]:justify-end">
+                    {column.cell(row)}
+                  </span>
                 </div>
               ))}
             {detailNode ? <div className="relative z-10 min-w-0 border-t pt-3">{detailNode}</div> : null}
             {actionNodes ? (
-              // two or more buttons with a menu do not fit one line of a phone: a column of one width, the menu beside it
-              <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3 has-[>:nth-child(3)]:grid has-[>:nth-child(3)]:grid-cols-[minmax(0,1fr)_2rem] has-[>:nth-child(3)]:*:col-start-1 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:col-start-2 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:row-start-1">
+              // two or more buttons with a menu do not fit one line of a phone: a column of one width, the menu beside the last
+              // one (the visual order stays the DOM order)
+              <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3 has-[>:nth-child(3)]:grid has-[>:nth-child(3)]:grid-cols-[minmax(0,1fr)_2rem] has-[>:nth-child(3)]:*:col-start-1 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:col-start-2">
                 {actionNodes}
               </div>
             ) : null}

@@ -170,17 +170,18 @@ export function ContractsPage() {
               header: t('common.actions'),
               cell: (row) => (
                 <>
+                  {/* the main action first: in the row and in the phone column */}
                   {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
                     <GatedAction>
-                      <Button size="sm" variant="outline" onClick={() => setRemarking(row)} aria-label={t('pages.contracts.remarks.openNamed', { number: row.number })}>
-                        {t('pages.contracts.remarks.open')}
+                      <Button size="sm" onClick={() => setTarget(row)} aria-label={t('pages.contracts.signNamed', { number: row.number })}>
+                        {t('pages.contracts.sign')}
                       </Button>
                     </GatedAction>
                   ) : null}
                   {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
                     <GatedAction>
-                      <Button size="sm" onClick={() => setTarget(row)} aria-label={t('pages.contracts.signNamed', { number: row.number })}>
-                        {t('pages.contracts.sign')}
+                      <Button size="sm" variant="outline" onClick={() => setRemarking(row)} aria-label={t('pages.contracts.remarks.openNamed', { number: row.number })}>
+                        {t('pages.contracts.remarks.open')}
                       </Button>
                     </GatedAction>
                   ) : null}
