@@ -19,6 +19,9 @@ from tests.platform_role_data import make_role
 
 
 class FakeSession:
+    async def scalar(self, *_args: object, **_kwargs: object) -> None:
+        return None  # аудит отключения пуст: принявшего нет
+
     @asynccontextmanager
     async def begin(self) -> AsyncIterator[None]:
         yield
@@ -37,7 +40,7 @@ class FakeClient:
         self.provisioned.append(payload)
         return 900
 
-    async def revoke_sessions(self, crm_user_id: int) -> bool:
+    async def revoke_sessions(self, crm_user_id: int, transfer_to: int | None = None) -> bool:
         if self.error:
             raise self.error
         self.revoked.append(crm_user_id)

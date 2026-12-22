@@ -68,11 +68,12 @@ test.describe("Задачи", () => {
     await expect(main.getByText(/^[^·]+ · 11 решений · просрочено: 1$/)).toBeVisible();
     const cards = main.getByRole("region", { name: "Счётчики очереди" }).getByRole("link");
     await expect(cards).toHaveCount(4);
-    // ЕВ-З: сигнал «Зоны без ответственного» — первой карточкой, остальные идут по порядку
-    await expect(cards.nth(0)).toContainText("Зоны без ответственного");
-    await expect(cards.nth(1)).toContainText("Входящие без резолюции");
-    // карточек не больше четырёх: сигнал зон занимает место, карточка «1 ждёт оплаты · 1 в отгрузке» в набор не входит
-    await expect(cards.nth(3)).toContainText("Служебные записки");
+    // RESP-3b: «Без ответственного» — первой, затем ЕВ-З «Зоны без ответственного», остальные по порядку
+    await expect(cards.nth(0)).toContainText("Без ответственного");
+    await expect(cards.nth(1)).toContainText("Зоны без ответственного");
+    await expect(cards.nth(2)).toContainText("Входящие без резолюции");
+    // карточек не больше четырёх: сигналы занимают места, «КП на одобрение» идёт четвёртой
+    await expect(cards.nth(3)).toContainText("КП на одобрение");
 
     const queue = main.getByRole("region", { name: "Что ждёт вас" });
     const rows = queue.getByRole("listitem");
@@ -90,8 +91,8 @@ test.describe("Задачи", () => {
     await expect(rows.filter({ hasText: "Одобрить КП-2026/115" })).toHaveCount(1);
     // СЦ-9: подпись договора и счёта на мне — строки «Подписать …»
     await expect(rows.filter({ hasText: /^.*Подписать (договор|счёт) / })).toHaveCount(2);
-    await expect(cards.nth(2)).toContainText("КП на одобрение");
-    await expect(cards.nth(2)).toContainText("4");
+    await expect(cards.nth(3)).toContainText("КП на одобрение");
+    await expect(cards.nth(3)).toContainText("4");
 
     // боковое окно в очереди закрыто по умолчанию (ORCHESTRATOR §3 п. 18) — «Панель» открывает «Сегодня»
     await page.getByRole("button", { name: "Показать панель", exact: true }).click();

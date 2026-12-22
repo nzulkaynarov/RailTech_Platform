@@ -18,7 +18,78 @@
     "footerHint": "Savolingizga javob topmadingizmi?",
     "contactManager": "Menejerga yoziş"
   },
+  "home": {
+    "title": "Sizdan nima kerak",
+    "newRequest": "Yangi ariza",
+    "writeUs": "Bizga yozing",
+    "actionsLabel": "Sizdan nima kerak",
+    "empty": {
+      "title": "Hozir sizdan heç narsa kerak emas"
+    },
+    "viewer": {
+      "title": "Qarorlarni harakat qilış huquqi bor hamkasblar qabul qiladi"
+    },
+    "kind": {
+      "partner_contract_accept": "Hamkorlik şartnomasi loyihasini kelişing",
+      "quote_accept": "Taklifga javob bering",
+      "contract_accept": "Şartnoma tahririni qabul qiling",
+      "act_accept": "Dalolatnomani qabul qiling",
+      "delivery_accept": "Yetkazib berişni qabul qiling",
+      "invoice_pay": "Hisobni tölang",
+      "price_request_answer": "Narx sörovga javob bering",
+      "order_confirm": "Buyurtmani tasdiqlang",
+      "prices_update_one": "{{count}} ta tovar narxini yangilang",
+      "prices_update_other": "{{count}} ta tovar narxlarini yangilang",
+      "products_fix_one": "{{count}} ta tovar kartoçkasini töğrilang",
+      "products_fix_other": "{{count}} ta tovar kartoçkasini töğrilang",
+      "messages_unread": "Menejerdan yangi xabarlar: {{count}}"
+    },
+    "button": {
+      "partner_contract_accept": "Loyihani oçiş",
+      "quote_accept": "Javob beriş",
+      "contract_accept": "Şartnomani oçiş",
+      "act_accept": "Dalolatnomani oçiş",
+      "delivery_accept": "Yetkazib berişni tekşiriş",
+      "invoice_pay": "Tölaş",
+      "price_request_answer": "Javob beriş",
+      "order_confirm": "Buyurtmani oçiş",
+      "prices_update": "Narxlarni yangilaş",
+      "products_fix": "Töğrilaş",
+      "messages_unread": "Javob beriş"
+    },
+    "lines_one": "{{count}} ta pozitsiya",
+    "lines_other": "{{count}} ta pozitsiya",
+    "due": "{{date}} gaça",
+    "dueDays_one": "{{count}} kun",
+    "dueDays_other": "{{count}} kun",
+    "dueToday": "bugun",
+    "overdue_one": "{{count}} kun kecikkan",
+    "overdue_other": "{{count}} kun kecikkan",
+    "inProgress": {
+      "title": "Bizda işda",
+      "step": {
+        "received": "Qabul qildik, hisob-kitob tayyorlanmoqda",
+        "preparing": "Narx hisoblanmoqda",
+        "contract_signing": "Şartnoma bizda imzolaş uçun",
+        "executing": "Buyurtma bajarilmoqda",
+        "assembling": "Buyurtma yiğilmoqda",
+        "delivery": "Yölda",
+        "order_confirmed": "Buyurtma tasdiqlandi",
+        "order_shipped": "Yuborildi, qabul qilişni kutmoqdamiz",
+        "rfq_comparing": "Javoblarni soliştiramiz",
+        "quote_expired": "Taklif muddati tugadi, yangilaşni sörang",
+        "contract_remark": "Şartnoma böyiça izohlaringiz körib çiqilmoqda",
+        "proof_checking": "Tölov hujjati tekşirilmoqda"
+      }
+    },
+    "contact": {
+      "title": "Sizning kontaktingiz",
+      "write": "Yozing",
+      "none": "Menejer hali tayinlanmagan"
+    }
+  },
   "nav": {
+    "home": "Boş sahifa",
     "requests": "Arizalar",
     "quotes": "Takliflar",
     "quotesShort": "Narxlar",
@@ -1360,7 +1431,7 @@
         "draft": "Qoralama",
         "sent": "Tasdiqlaş kutilmoqda",
         "confirmed": "Tasdiqlangan",
-        "shipped": "Jönatildi, qabul qilinişi kütilmoqda",
+        "shipped": "Yuborildi, qabul qilinişi kutilmoqda",
         "received": "Omborga qabul qilingan",
         "cancelled": "Bekor qilingan"
       },
@@ -1539,38 +1610,6 @@
     "banner": "Qabul qila va tasdiqlay oladi: {{names}}",
     "messages": "Menejerga yoza oladi: {{names}}",
     "more": "yana {{count}} nafar"
-  },
-  "widgets": {
-    "actionRequired": {
-      "title": "Qaroringiz kutilmoqda",
-      "allClear": "Barça hujjatlar körib çiqilgan — hozirda heç qanday harakat talab etilmaydi.",
-      "quoteBadge": "Taklif",
-      "reviewQuote": "Taklifni köriş",
-      "contractBadge": "Şartnoma",
-      "signContract": "Tahrirni qabul qiliş",
-      "invoiceBadge": "Hisob",
-      "payInvoice": "Tölaş",
-      "actBadge": "Dalolatnoma",
-      "acceptAct": "Dalolatnomani qabul qiliş",
-      "titleViewer": "Kompaniya qarorini kutmoqda",
-      "viewerHint": "Tasdiqlaş huquqi bor hamkasb hal qiladi",
-      "viewerHintNamed": "Hal qiladi: {{names}}",
-      "deliveryBadge": "Yetkazib beriş",
-      "acceptDelivery": "Qabul qilişni tasdiqlaş",
-      "partnerContractBadge": "Şartnoma",
-      "partnerContractLabel": "Hamkorlik şartnomasi loyihasi",
-      "agreePartnerContract": "Şartlarni kelişiş",
-      "partnerOrderBadge": "Buyurtma",
-      "confirmPartnerOrder": "Buyurtmani tasdiqlaş",
-      "partnerRfqBadge": "Narx sörovi",
-      "respondPartnerRfq": "Javob beriş",
-      "productRemarkBadge": "Mahsulot",
-      "fixProductRemarks": "Mulohazalarni töğrilaş",
-      "remarks": "Mulohazalar",
-      "messagesBadge": "Xabarlar",
-      "unreadMessages": "Öqilmagan xabarlar: {{count}}",
-      "replyManager": "Menejerga javob beriş"
-    }
   },
   "saveBar": {
     "label": "Saqlanmagan özgarişlar",

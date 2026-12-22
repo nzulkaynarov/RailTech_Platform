@@ -108,7 +108,7 @@ test.describe('публичные экраны кабинета', () => {
     await page.getByLabel('Цифра 1').click();
     await page.keyboard.type('429173');
     await page.getByRole('form', { name: 'Вход по коду из письма' }).getByRole('button', { name: 'Войти' }).click();
-    await expect(page).toHaveURL(/\/requests$/);
+    await expect(page).toHaveURL(/\/$/); // после входа — главная «Что от вас нужно»
   });
 
   test('B-MAIL-1: «Вход по коду» из приглашения — uz и en', async ({ page }) => {

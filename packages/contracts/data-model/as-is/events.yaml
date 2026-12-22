@@ -1930,10 +1930,11 @@ events:
     source: "rt://crm"
     subscribers: ["eds", "platform-bff"]
     version: 1
-    meta: {"additionalProperties": false, "description": "Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий.", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.identity.user.deactivated.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Подписчик закрывает доступ и сессии сотрудника; повтор — без действий. `transfer_to_crm_user_id` (необязательно, RESP-3b) — кому CRM передала работу отключённого (выбрал отключающий или предложила система — заместитель): подписчик, у которого есть объекты с ответственным, передаёт их принявшему; поля нет — объекты остаются «без ответственного».", "type": "object"}
     properties:
       "crm_user_id": {"required": true, "type": "integer"}
       "reason": {"max_length": 500, "required": false, "type": "string"}
+      "transfer_to_crm_user_id": {"required": false, "type": "integer"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
   "uz.railtech.identity.user.updated.v1":
     action: "updated"

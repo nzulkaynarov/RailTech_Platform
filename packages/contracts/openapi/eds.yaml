@@ -1196,6 +1196,126 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /api/v1/instructions/{instruction_id}/reassign:
+    post:
+      tags: [letters]
+      operationId: reassignInstruction
+      summary: Перепоручить поручение отключённого исполнителя (RESP-3b)
+      description: |
+        Поручение «в работе», чей исполнитель отключён (или служебная запись, или его нет в проекции), переходит действующему
+        сотруднику. Вправе автор резолюции и держатель `letters.resolve`; иначе 403 `details.reason = not_orphan_manager`.
+        Исполнитель действует — 409 `executor_active`; поручение уже закрыто — 409 `invalid_state`; принявший не найден или
+        отключён — 422 `crm_user_id = not_active_employee`; у него уже есть поручение по письму — 422 `already_assigned`.
+        Принявшему уходит `notice.requested` (вид `instruction_assigned`), в журнал — `instruction.reassigned`.
+      x-rt-permissions: []
+      parameters:
+        - $ref: '#/components/parameters/InstructionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionReassignIn'
+      responses:
+        '200':
+          description: Перепоручено — карточка письма
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/instructions/{instruction_id}/close:
+    post:
+      tags: [letters]
+      operationId: closeInstruction
+      summary: Закрыть поручение отключённого исполнителя (RESP-3b)
+      description: |
+        Поручение отключённого снимается (`cancelled`) с причиной; остальных поручений в работе нет — письмо «Исполнено».
+        Вправе те же, кто перепоручает; отказы — как у `reassignInstruction`. В журнал — `instruction.closed_orphan`.
+      x-rt-permissions: []
+      parameters:
+        - $ref: '#/components/parameters/InstructionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionCloseIn'
+      responses:
+        '200':
+          description: Закрыто — карточка письма
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/orphans:
+    get:
+      tags: [letters]
+      operationId: listOrphans
+      summary: Работа EDS «без ответственного» (RESP-3b)
+      description: |
+        Поручения «в работе» отключённых исполнителей (и служебных записей) — те, что вправе перепоручить и закрыть
+        вызывающий: автор резолюции или держатель `letters.resolve`. Не больше 200 строк, ближайший срок первым. Пустой
+        список — «без ответственного» нет.
+      x-rt-permissions: []
+      responses:
+        '200':
+          description: Поручения без действующего исполнителя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrphanList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/approvals/{approval_id}/reassign-step:
+    post:
+      tags: [letters]
+      operationId: reassignApprovalStep
+      summary: Передать шаг согласования отключённого (RESP-3b)
+      description: |
+        Личный шаг согласования (служебка, заявление, отчёт), назначенный отключённому. Передаёт автор документа или
+        держатель `approvals.decide`; принявший — действующий сотрудник с `memos.approve`, не автор документа (иначе 422
+        `crm_user_id = cannot_approve`). Подпись (маршрут `signing`) не передаётся никогда.
+      x-rt-permissions: []
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepReassignIn'
+      responses:
+        '204':
+          description: Шаг передан
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /api/v1/instructions/{instruction_id}/complete:
     post:
       tags: [letters]
@@ -6651,6 +6771,87 @@ components:
           type: string
           minLength: 1
           maxLength: 4000
+    InstructionReassignIn:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id]
+      properties:
+        crm_user_id:
+          type: integer
+        comment:
+          type: [string, 'null']
+          maxLength: 2000
+    InstructionCloseIn:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 4000
+    OrphanItem:
+      type: object
+      additionalProperties: false
+      required: [kind, id, letter_id, letter_number, subject, due, text, role, person]
+      properties:
+        kind:
+          type: string
+          enum: [instruction]
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор поручения (`/instructions/{id}/reassign`, `/close`).
+        letter_id:
+          type: string
+          format: uuid
+        letter_number:
+          type: string
+        subject:
+          type: string
+        due:
+          type: string
+          format: date
+        text:
+          type: string
+        role:
+          type: string
+          enum: [responsible, co_executor]
+        person:
+          $ref: '#/components/schemas/PersonRef'
+          description: Прежний исполнитель — отключён или служебная запись.
+    OrphanStepItem:
+      type: object
+      additionalProperties: false
+      required: [kind, id, title, label, person]
+      properties:
+        kind: {type: string, enum: [approval], default: approval}
+        id: {type: string, format: uuid, description: Маршрут согласования}
+        title: {type: string}
+        label: {type: string, description: Название шага}
+        person:
+          $ref: '#/components/schemas/PersonRef'
+    StepReassignIn:
+      type: object
+      additionalProperties: false
+      required: [crm_user_id]
+      properties:
+        crm_user_id: {type: integer}
+    OrphanList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/OrphanItem'
+        steps:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/OrphanStepItem'
     InstructionCompleteIn:
       type: object
       additionalProperties: false

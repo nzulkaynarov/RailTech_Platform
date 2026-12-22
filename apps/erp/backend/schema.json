@@ -1985,6 +1985,34 @@
                 }
             }
         },
+        "/api/portal/v1/home": {
+            "get": {
+                "operationId": "api_portal_v1_home_retrieve",
+                "description": "GET /home — что нужно от компании, что в работе, кто ответственный. Разделы — по модулям сессии.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/portal/v1/home/": {
+            "get": {
+                "operationId": "api_portal_v1_home_retrieve_2",
+                "description": "GET /home — что нужно от компании, что в работе, кто ответственный. Разделы — по модулям сессии.",
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/portal/v1/invoices": {
             "get": {
                 "operationId": "api_portal_v1_invoices_retrieve",
@@ -13155,6 +13183,56 @@
                             }
                         },
                         "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/calc/orphans/": {
+            "get": {
+                "operationId": "calc_orphans",
+                "description": "GET /api/v1/calc/orphans/ — открытые заявки «без ответственного» (RESP-3b): исполнитель отключён или служебная запись.",
+                "summary": "Заявки без действующего ответственного: их передаёт тот, кто вправе вести заявки",
+                "tags": [
+                    "Calc"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcOrphanList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Нет права (зона строки, роль) или не сотрудник"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CalcError"
+                                }
+                            }
+                        },
+                        "description": "Заявки, задания расчёта или строки нет"
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -47294,9 +47372,15 @@
                     "current": {
                         "type": "boolean",
                         "description": "Сейчас исполнитель заявки"
+                    },
+                    "crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Тот же сотрудник в CRM (RESP-3b)"
                     }
                 },
                 "required": [
+                    "crm_user_id",
                     "current",
                     "id",
                     "name",
@@ -47805,6 +47889,53 @@
                 ],
                 "type": "string",
                 "description": "* `assigned` - assigned\n* `free` - free"
+            },
+            "CalcOrphan": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "description": "Идентификатор заявки (`/calc/<id>/executor/`)"
+                    },
+                    "number": {
+                        "type": "string",
+                        "description": "Номер заявки (ЗВ-…)"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "former": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Прежний исполнитель: отключён или служебная запись"
+                    },
+                    "former_crm_user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Он же в CRM: по нему строки собираются в группу человека"
+                    }
+                },
+                "required": [
+                    "former",
+                    "former_crm_user_id",
+                    "id",
+                    "number",
+                    "title"
+                ]
+            },
+            "CalcOrphanList": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CalcOrphan"
+                        }
+                    }
+                },
+                "required": [
+                    "results"
+                ]
             },
             "CalcParseInRequest": {
                 "type": "object",

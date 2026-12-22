@@ -62,8 +62,16 @@ def can_hand_over(deal, user) -> bool:
     return calc.can_close_request(deal, user)
 
 
+#: Всё, что ещё в работе: заявки до КП, отправленное КП и проекты после договора (закрытые — история).
+IN_WORK_STAGES = (*calc.CLOSABLE_STAGES, calc.DealStageCode.CONTRACT_SIGNED)
+
+
 def _is_open(deal) -> bool:
+    """Заявку, чей ведущий действует, передают как прежде: до КП и не проект. Если человека нет (отключён, служебная
+    запись) — на любом этапе работы и для проекта: иначе объект из списка «Без ответственного» не передать (RESP-3b)."""
     stage = deal.stage.code if deal.stage_id else calc.DealStageCode.DRAFT
+    if calc.request_is_free(deal):
+        return stage in IN_WORK_STAGES
     return stage in calc.CLOSABLE_STAGES and not deal.is_project
 
 
@@ -85,6 +93,8 @@ def executor_options(deal_id: int, user) -> list[dict[str, Any]]:
             "name": calc.person_name(person),
             "position": position_of(person) or None,
             "current": current is not None and person.pk == current.pk,
+            # Сотрудник CRM (RESP-3b): список «без ответственного» Платформы называет принявшего по id CRM
+            "crm_user_id": getattr(getattr(person, "crm_user_mapping", None), "crm_user_id", None),
         }
         for person in zone_access.holders_of(SEND_PERMISSION)
     ]

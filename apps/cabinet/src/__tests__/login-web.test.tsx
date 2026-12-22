@@ -99,8 +99,8 @@ describe('вход с веба', () => {
     const log = requestLog();
     const body = captureBody('/auth/magic');
     const { router } = renderApp('/auth/magic#token=demo-token-test-link-xx');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/requests');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
     expect(body.current).toEqual({ token: 'demo-token-test-link-xx' });
     // Токен не в пути и не в GET: `GET /auth/magic/{token}` снят из контракта 0.3.0.
     expect(log).toContain('POST /auth/magic');
@@ -120,7 +120,7 @@ describe('вход с веба', () => {
       }
     });
     renderApp('/auth/magic#token=demo-token-test-link-xx');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
     expect(seen).toEqual({
       key: expect.stringMatching(/^[\w-]{8,}$/),
       type: 'application/json',
@@ -166,7 +166,7 @@ describe('вход с веба', () => {
     it('после успешного входа токена нет ни в sessionStorage, ни в window.Telegram; прочие параметры SDK целы', async () => {
       seed();
       renderApp('/auth/magic#token=demo-token-test-link-xx');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
       expect(leaks().found).toBe(false);
       expect(JSON.parse(window.sessionStorage.getItem(STORE_KEY) ?? '{}')).toEqual({ tgWebAppPlatform: 'web' });
       expect((window as unknown as { Telegram: { WebView: { initParams: object } } }).Telegram.WebView.initParams).toEqual({ tgWebAppPlatform: 'web' });
@@ -189,7 +189,7 @@ describe('вход с веба', () => {
       (window as unknown as { __cabinetMagicToken?: string }).__cabinetMagicToken = 'demo-token-test-link-xx';
       const body = captureBody('/auth/magic');
       renderApp('/auth/magic');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
       expect(body.current).toEqual({ token: 'demo-token-test-link-xx' });
       expect((window as unknown as { __cabinetMagicToken?: string }).__cabinetMagicToken).toBeUndefined();
     });
@@ -314,8 +314,8 @@ describe('вход с веба', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Вы уже вошли' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Запросить новую ссылку' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'В кабинет' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/requests');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('ссылка без токена при живой сессии тоже ведёт «В кабинет»', async () => {
@@ -341,7 +341,7 @@ describe('вход с веба', () => {
     expect(await screen.findByText('Нет связи с сервером. Проверьте подключение.')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/auth/magic');
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
     expect(sent).toEqual([{ token: 'retry-test-link-xx' }, { token: 'retry-test-link-xx' }]);
   });
 

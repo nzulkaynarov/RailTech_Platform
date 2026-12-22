@@ -7,9 +7,6 @@ import { toast } from '@/lib/toast';
 import { apiErrorKey } from '@/api/errors';
 import { isPortalApiError, type AttachmentRef, type ClientRequest, type DealRef, type RequestLineIn } from '@/api/portal';
 import { useCatalog, useCreateRequest, useQuotes, useRequest, useRequests, useUploadFile } from '@/api/queries';
-import { ActionRequiredWidget } from '@/components/ActionRequiredWidget';
-import { OnboardingChecklist } from '@/components/onboarding/OnboardingChecklist';
-import { useActionRequired } from '@/hooks/useActionRequired';
 import { DealLink, DetailList, SectionTitle } from '@/components/Details';
 import { EmptyState, NoMatchState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
@@ -76,8 +73,6 @@ export function RequestsPage() {
     : undefined;
 
   const requests = useRequests({ q: query.trim() || undefined, status });
-  // Список показывается вместе с виджетом «Требует вашего решения»: виджет не вставляется над готовым списком (K10).
-  const actionsPending = useActionRequired().isPending;
 
   // Старые ссылки с `?view=…` (вид-переключатель убран, CAB-FIX-1) ведут на список без параметра.
   if (searchParams.has('view')) return <Navigate to="/requests" replace />;
@@ -98,8 +93,6 @@ export function RequestsPage() {
   return (
     <>
       <PageHeader title={t('pages.requests.title')} icon={Inbox} actions={<NewRequestButton />} />
-      <OnboardingChecklist />
-      <ActionRequiredWidget holdSkeleton={requests.isPending} />
 
       <ListToolbar
         filterLabel={t('pages.requests.filterLabel')}
@@ -112,7 +105,7 @@ export function RequestsPage() {
         search={{ value: query, onChange: setQuery, placeholder: t('pages.requests.searchPlaceholder') }}
       />
 
-      {requests.isPending || actionsPending ? (
+      {requests.isPending ? (
         <ListSkeleton />
       ) : requests.isError ? (
         <ErrorState error={requests.error} onRetry={() => void requests.refetch()} />

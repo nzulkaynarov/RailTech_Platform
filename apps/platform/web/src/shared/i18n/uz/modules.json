@@ -4,7 +4,8 @@
     "title": "Boş sahifa",
     "sections": {
       "queue": "Vazifalar",
-      "summary": "Xulosa"
+      "summary": "Xulosa",
+      "unowned": "Masʼulsiz"
     },
     "queue": {
       "title": "Sizni nima kutmoqda",
@@ -227,6 +228,59 @@
         "tomorrow": "Ertaga",
         "later": "Keyinroq"
       }
+    },
+    "unowned": {
+      "partial": "Maʼlumotning bir qismi yuklanmadi: röyxat töliq emas",
+      "filter": "Turi",
+      "allKinds": "Hammasi",
+      "nobody": "Masʼul nomaʼlum",
+      "count_one": "{{count}} obyekt",
+      "count_few": "{{count}} obyekt",
+      "count_many": "{{count}} obyekt",
+      "count_other": "{{count}} obyekt",
+      "to": "Kimga topşiriş",
+      "rowTo": "Kimga topşiriş: {{name}}",
+      "other": "Hamkasbni tanlang",
+      "all": "Hammasini topşiriş",
+      "one": "Boşqasiga topşiriş",
+      "empty": {
+        "title": "Masʼulsiz heç narsa yöq",
+        "text": "Xodim öçirilib, obyektni oluvçi bölmasa, ular şu yerda çiqadi."
+      },
+      "kind": {
+        "lead": "Lid",
+        "client": "Mijoz",
+        "deal": "Bitim",
+        "request": "Sörov",
+        "mail": "Xat",
+        "instruction": "Topşiriq",
+        "approval": "Viza qadami"
+      },
+      "kindPlural": {
+        "lead": "Lidlar",
+        "client": "Mijozlar",
+        "deal": "Bitimlar",
+        "request": "Sörovlar",
+        "mail": "Xatlar",
+        "instruction": "Topşiriqlar",
+        "approval": "Viza qadamlari"
+      },
+      "col": {
+        "kind": "Turi",
+        "object": "Obyekt",
+        "to": "Kimga"
+      },
+      "rowOpen": "Boşqasiga topşiriş: {{name}}",
+      "tableLabel": "Obyektlar: {{name}}",
+      "close": "Yopiş",
+      "closeRow": "Yopiş: {{name}}",
+      "refused_one": "Topşirilmadi: {{count}}",
+      "refused_few": "Topşirilmadi: {{count}}",
+      "refused_many": "Topşirilmadi: {{count}}",
+      "refused_other": "Topşirilmadi: {{count}}",
+      "closeReason": "Yopiş sababi (ixtiyoriy)",
+      "cancel": "Bekor qiliş",
+      "noAnswer": "Topşirilmadi: {{count}}. Tizim javob bermadi — qayta urinib köring."
     }
   },
   "crm": {
@@ -796,9 +850,11 @@
         "line": "{{name}}: {{from}} dan {{to}} gaça"
       },
       "transfer": {
-        "label": "Işdagi lidlarni kimga topşiriş",
+        "label": "Işlarni kimga topşiriş",
         "placeholder": "Hamkasbni tanlang",
-        "save": "Lidlarni topşirib saqlaş"
+        "save": "Lidlarni topşirib saqlaş",
+        "noteTo": "Xodimning barça işlari — sörovlar va loyihalar, xatlar, topşiriqlar, vizalar, lidlar — tanlangan hamkasbga ötadi. Hamkasb huquqi bölmagan narsa Masʼulsizlar bölimida qoladi.",
+        "noteNone": "Hamkasb tanlanmadi: obyektlar örinbosarga, u bölmasa Masʼulsizlar bölimiga ötadi."
       },
       "resetFactor": {
         "button": "Ikkinci omilni tiklaş",

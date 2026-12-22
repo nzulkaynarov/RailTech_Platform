@@ -118,7 +118,7 @@ class StaffDeputyService:
         """За кого этот сотрудник сегодня заместитель (период активен по календарю замещаемого)."""
         stmt = (
             select(User)
-            .where(User.deputy_user_id == deputy_user_id, User.is_active.is_(True))
+            .where(User.deputy_user_id == deputy_user_id)
             .order_by(User.full_name, User.id)
         )
         now = self._clock()
@@ -145,11 +145,11 @@ async def acts_for(
     who_user_id: int,
     owner_user_id: int,
     now: datetime | None = None,
-    *,
-    owner_may_be_inactive: bool = False,
 ) -> bool:
-    """Может ли `who` сейчас действовать за `owner` (СЦ-9, решение владельца 2026-11-21 п. 2):
-    он назначен заместителем, период замещения активен по календарю замещаемого, оба активны.
+    """Может ли `who` сейчас действовать за `owner` (СЦ-9, решение владельца 2026-11-21 п. 2;
+    RESP-3b):
+    он назначен заместителем, период замещения активен по календарю замещаемого и сам он действует.
+    Замещаемый может быть отключён: заместитель продолжает вести его дела, пока период не кончится.
     Сам владелец сюда не относится — это проверяет вызывающий. Подписание и оплата не проходят
     через заместителя; здесь — только работа с лидом."""
     if who_user_id == owner_user_id:
@@ -157,7 +157,6 @@ async def acts_for(
     owner = await repo.get(session, owner_user_id)
     if (
         owner is None
-        or not (owner.is_active or owner_may_be_inactive)
         or owner.deputy_user_id != who_user_id
         or owner.deputy_from is None
         or owner.deputy_to is None

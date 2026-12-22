@@ -264,7 +264,6 @@ for (const size of [
     for (let run = 0; run < 10; run += 1) {
       await page.goto('/requests');
       await heading(page, 'Заявки');
-      await expect(page.getByRole('region', { name: 'Требует вашего решения' })).toBeVisible();
       await expect(page.getByText('Z-2026-0042').first()).toBeVisible();
       await page.waitForTimeout(400);
       runs.push((await shiftsSince(page)).cls);

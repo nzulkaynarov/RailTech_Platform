@@ -5,7 +5,7 @@ import { MoreHorizontal, X } from 'lucide-react';
 
 import { type NavItem, isWithin } from '@/app/nav';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { useNavBadges } from '@/hooks/useActionRequired';
+import { useNavBadges } from '@/hooks/useNavBadges';
 import { useKeyboardInset } from '@/hooks/useKeyboardInset';
 import { useUnreadText } from '@/hooks/useUnread';
 import { cn } from '@/lib/utils';
@@ -55,6 +55,7 @@ export function BottomNav() {
             <li key={item.to}>
               <NavLink
                 to={item.to}
+                end={item.to === '/'}
                 aria-describedby={isMessages && badgeOf(item) > 0 && unreadText ? tabNoteId : undefined}
                 className={({ isActive }) =>
                   cn(tabClass, 'relative', isActive ? 'font-medium text-primary' : 'text-muted-foreground')

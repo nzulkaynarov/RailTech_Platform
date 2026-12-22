@@ -14,8 +14,8 @@ describe('Mini App', () => {
     });
     const { router } = renderApp('/');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Заявки' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/requests');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
     expect(bodies).toEqual([{ init_data: webApp.initData }]);
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByText('Вход в кабинет')).not.toBeInTheDocument();
@@ -25,8 +25,8 @@ describe('Mini App', () => {
   it('страницы входа в Mini App нет: /login ведёт в кабинет', async () => {
     asMiniApp();
     const { router } = renderApp('/login');
-    await screen.findByRole('heading', { level: 1, name: 'Заявки' });
-    expect(router.state.location.pathname).toBe('/requests');
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('start_param=deal_<id> открывает сделку, на вложенном экране — «Назад» Telegram', async () => {
@@ -71,7 +71,7 @@ describe('Mini App', () => {
   it('axe: оболочка Mini App без нарушений', async () => {
     asMiniApp();
     const { container } = renderApp('/');
-    await screen.findByRole('heading', { level: 1, name: 'Заявки' });
+    await screen.findByRole('heading', { level: 1, name: 'Что от вас нужно' });
     expect((await axe(container)).violations).toEqual([]);
   });
 });

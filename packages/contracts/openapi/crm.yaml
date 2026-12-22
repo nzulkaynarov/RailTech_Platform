@@ -12240,6 +12240,90 @@ components:
       - count
       title: UnlistedPositionOut
       type: object
+    UnownedHandOver:
+      properties:
+        id:
+          exclusiveMinimum: 0.0
+          title: Id
+          type: integer
+        kind:
+          enum:
+          - lead
+          - client
+          - deal
+          - mail
+          title: Kind
+          type: string
+        to_user_id:
+          exclusiveMinimum: 0.0
+          title: To User Id
+          type: integer
+      required:
+      - kind
+      - id
+      - to_user_id
+      title: UnownedHandOver
+      type: object
+    UnownedItem:
+      properties:
+        former:
+          anyOf:
+          - $ref: '#/components/schemas/UnownedPerson'
+          - type: 'null'
+        id:
+          title: Id
+          type: integer
+        kind:
+          enum:
+          - lead
+          - client
+          - deal
+          - mail
+          title: Kind
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - kind
+      - id
+      - title
+      - former
+      title: UnownedItem
+      type: object
+    UnownedOut:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/UnownedItem'
+          title: Items
+          type: array
+        proposed:
+          additionalProperties:
+            $ref: '#/components/schemas/UnownedPerson'
+          title: Proposed
+          type: object
+        total:
+          title: Total
+          type: integer
+      required:
+      - items
+      - total
+      title: UnownedOut
+      type: object
+    UnownedPerson:
+      properties:
+        id:
+          title: Id
+          type: integer
+        name:
+          title: Name
+          type: string
+      required:
+      - id
+      - name
+      title: UnownedPerson
+      type: object
     UserAccessIn:
       description: 'Новая матрица сотрудника целиком (замена, не дельта: дельту считает BFF).'
       properties:
@@ -22026,6 +22110,55 @@ paths:
       summary: Unbind Group
       tags:
       - telegram-groups
+  /api/v1/unowned:
+    get:
+      description: 'Лиды, клиенты, открытые сделки и письма «в работе», чей ответственный отключён или служебная
+
+        запись. Видит держатель
+
+        «распоряжаться чужими лидами»; остальным — 403 с тем же `reason`, что у чужого лида.'
+      operationId: list_unowned
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnownedOut'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: List Unowned
+      tags:
+      - unowned
+  /api/v1/unowned/hand-over:
+    post:
+      operationId: hand_over_unowned
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnownedHandOver'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Hand Over Unowned
+      tags:
+      - unowned
   /api/v1/users:
     get:
       operationId: list_users

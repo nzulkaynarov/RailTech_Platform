@@ -100,7 +100,7 @@ describe('Заказы на поставку (PO, ASN) и запросы цен 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    expect(await screen.findByText('Вы ответили')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('Вы ответили')).toHaveLength(2)); // ответ ушёл: прежний отвеченный запрос + этот
   });
 
   it('FX-7: без даты заказ не подтверждается, диалог объясняет почему', async () => {

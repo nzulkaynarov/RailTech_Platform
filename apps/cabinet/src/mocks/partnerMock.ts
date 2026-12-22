@@ -477,6 +477,26 @@ export function partnerPriceRequests(): Schemas['PartnerPriceRequestDetail'][] {
         },
       ],
     },
+    {
+      id: 8502,
+      status: 'answered',
+      subject: 'Запрос цен на задвижки клиновые DN50',
+      requested_at: '2026-10-02T11:00:00+05:00',
+      answered_at: '2026-10-04T15:30:00+05:00',
+      note: '',
+      answer_note: 'Цены действительны при заказе от 5 штук.',
+      answer_currency: 'UZS',
+      lines: [
+        {
+          id: 8603,
+          name: 'Задвижка клиновая DN50',
+          article: 'AQ-9010',
+          quantity: 12,
+          unit: 'шт',
+          answer_price: '2200000.00',
+        },
+      ],
+    },
   ];
 }
 
