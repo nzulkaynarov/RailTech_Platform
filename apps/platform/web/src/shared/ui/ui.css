@@ -1036,3 +1036,12 @@ tr > td.pf-col-num {
   padding: 0;
   list-style: none;
 }
+
+/* Одна строка блока с многоточием; полный текст вызывающий кладёт в подсказку (`title`) */
+.pf-line-clip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

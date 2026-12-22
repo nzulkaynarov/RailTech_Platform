@@ -431,9 +431,6 @@
   display: block;
   max-width: 100%;
   padding: 0;
-  /* the source line carries the price date: wrap instead of cutting it with an ellipsis */
-  white-space: normal;
-  overflow-wrap: anywhere;
   text-align: right;
   background: none;
   border: 0;

@@ -338,9 +338,9 @@ function PartnerSource({
   if (!part || line.zone === "services") return null;
   const source = part.source;
   const days = line.lead_days ? t("lines.days", { count: line.lead_days }) : null;
-  const short = source
+  // подпись — две строки: партнёр (длинное название с многоточием, целиком в подсказке), под ним срок цены и поставки
+  const terms = source
     ? [
-        source.supplier,
         // срок действия не задан (ответ партнёра без срока) — подпись «от даты цены»: видно, чья цена и когда получена
         source.valid_until
           ? t("partner.until", { date: date(source.valid_until) })
@@ -425,9 +425,16 @@ function PartnerSource({
             type="button"
             className="pf-calc-partner-line pf-hint"
             title={full}
-            aria-label={`${short || t("partner.pick")}. ${t("partner.pickLabel", { name: line.name })}`}
+            aria-label={`${source ? `${source.supplier} · ${terms}` : t("partner.pick")}. ${t("partner.pickLabel", { name: line.name })}`}
           >
-            {short || t("partner.pick")}
+            {source ? (
+              <>
+                <span className="pf-line-clip">{source.supplier}</span>
+                <span className="pf-line-clip">{terms}</span>
+              </>
+            ) : (
+              t("partner.pick")
+            )}
           </button>
         </Popover>
       ) : null}
