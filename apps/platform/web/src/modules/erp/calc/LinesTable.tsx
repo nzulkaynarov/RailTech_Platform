@@ -856,7 +856,7 @@ function DesktopLines({
     {
       id: "purchase",
       header: t("lines.columns.purchase"),
-      width: 144,
+      width: 176,
       numeric: true,
       cell: (line) => <Purchase line={line} actions={actions} onRequestPrice={onRequestPrice} />,
     },
