@@ -373,7 +373,8 @@
     "title": {
       "invoice": "{{number}} hisobi mijozga yuborilsinmi?",
       "invoiceDraft": "Hisob rasmiylaştirilib mijozga yuborilsinmi?",
-      "contract": "{{number}} şartnomasi mijozga yuborilsinmi?"
+      "contract": "{{number}} şartnomasi mijozga yuborilsinmi?",
+      "invoiceIssueOnly": "Hisob rasmiylaştirilsinmi?"
     },
     "channels": {
       "email": "Poçta",
@@ -389,6 +390,12 @@
       "send_confirmation_required": "Yuboriş oynada tasdiqlanadi.",
       "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: oynani qaytadan oçing.",
       "send_not_available": "Faqat rasmiylaştirilgan hisobni yuborib bölady."
+    },
+    "changed": {
+      "title": "Hujjat özgargan",
+      "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Bu bosişda heç narsa yuborilmadi.",
+      "reopen": "Qayta oçiş",
+      "nothing": "Bu bosişda heç narsa yuborilmadi."
     }
   }
 }

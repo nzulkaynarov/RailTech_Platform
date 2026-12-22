@@ -1,6 +1,7 @@
 # flake8: noqa: F811  (fixtures `world`/`lookups`/`pw` are imported from sibling tests)
 """OUTBOX: счёт и договор уходят контрагенту только через подтверждённое окно «Отправка» (DECISIONS 2026-12-15 п. 3)."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -309,3 +310,50 @@ def test_without_the_right_the_refusal_is_about_rights_not_about_the_window(pw):
     assert response.json()["detail"] != "SEND_CONFIRMATION_REQUIRED"
     contract.refresh_from_db()
     assert contract.status.code == S.DRAFT
+
+
+# ── «отправлен ли и когда» (OUT-B-2) ───────────────────────────────────────────────────────────────────────────────
+
+
+def _unsent(world):
+    invoice = _invoice(world, "ISSUED")
+    type(invoice).objects.filter(pk=invoice.pk).update(sent_to_client_at=None)
+    invoice.refresh_from_db()
+    return invoice
+
+
+def _sent_facts(world, invoice):
+    from finance.serializers_receivables import card as receivable_card
+
+    invoice.refresh_from_db()
+    card = receivable_card(invoice, may_pay=False)
+    return card["sent_to_client"], card["sent_to_client_on"]
+
+
+def test_card_says_not_sent_until_the_window(world, contacts):
+    assert _sent_facts(world, _unsent(world)) == (False, None)
+
+
+def test_card_says_when_it_was_sent_through_the_window(world, contacts, django_capture_on_commit_callbacks):
+    invoice = _unsent(world)
+    with patch("crm.tasks.send_document_link_email"):
+        with django_capture_on_commit_callbacks(execute=True):
+            send_invoice(invoice, world["seller_user"], outbox.window("invoice", invoice)["token"])
+    assert _sent_facts(world, invoice) == (True, timezone.localdate())
+
+
+def test_backfilled_date_is_not_presented_as_a_sending_time(world, contacts):
+    """finance/0009 записала в признак дату выставления — это не время отправки."""
+    invoice = _unsent(world)
+    earlier = timezone.localdate() - timedelta(days=30)
+    type(invoice).objects.filter(pk=invoice.pk).update(issued_at=earlier, sent_to_client_at=earlier)
+    assert _sent_facts(world, invoice) == (True, None)
+
+
+def test_window_of_a_cancelled_invoice_is_refused(world, contacts):
+    from crm.tests.test_action_notification_recipients import _with_role
+
+    accountant = _with_role(world, "accountant-gone@g3.test", "finance.invoice")
+    invoice = _invoice(world, "CANCELLED")
+    response = api(accountant).get(f"/api/v1/crm/invoices/{invoice.pk}/send-window/")
+    assert response.status_code == 409 and response.json()["detail"] == outbox.NOT_SENDABLE

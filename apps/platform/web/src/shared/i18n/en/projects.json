@@ -591,6 +591,12 @@
         "hint": "A client without an account asked to withdraw their renewal refusal. It can be withdrawn until the refusal deadline passes.",
         "submit": "Record the restoration"
       }
+    },
+    "sendFact": {
+      "cancelled": "The contract is cancelled.",
+      "sentOn": "Already sent to the client on {{date}}.",
+      "sent": "Already sent to the client.",
+      "answerLost": "No answer received, the contract may have gone. Refresh the card: it shows whether it was sent."
     }
   },
   "act": {
@@ -697,12 +703,14 @@
       "submit": "Issue the invoice",
       "cancel": "Don't issue",
       "disabled": "Enter an amount above zero and a purpose.",
-      "done": "Invoice issued."
+      "done": "Invoice issued. The client does not see it yet."
     },
     "cancelled": {
       "at": "{{date}}",
       "noReason": "No reason recorded"
-    }
+    },
+    "sendLabel": "Send invoice {{number}} to the client",
+    "resendLabel": "Send invoice {{number}} again"
   },
   "files": {
     "choose": "Choose file",
@@ -777,7 +785,8 @@
     "signed_on_invalid": "Enter the signing date.",
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
-    "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up."
+    "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
+    "document_changed": "The contract was changed or cancelled. Reload the page."
   },
   "state": {
     "retry": "Retry",

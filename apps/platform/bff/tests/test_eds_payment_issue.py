@@ -116,10 +116,28 @@ async def test_erp_refusal_is_a_conflict_with_a_reason(
 
 async def test_not_a_seller_member_is_forbidden_by_erp(web: Web, fake: IssueFake) -> None:
     fake.issue_reply = (400, {"detail": "MEMBER_REQUIRED_FOR_ACTION"})
+    fake.be.crm_holders.mock(
+        return_value=httpx.Response(
+            200, json=[{"full_name": "Бухгалтер Тестовый", "position": "Бухгалтер"}]
+        )
+    )
     await web.login(["ACCOUNTANT"])
     response = await web.send("POST", f"{BASE}/payments/143/issue")
     assert response.status_code == 403
     assert response.json()["source"] == "erp"
+    # отказ называет, кто может (держатели раздела), а не только «не положено»
+    assert response.json()["details"]["resource"] == "eds.payments"
+    assert [p["name"] for p in response.json()["who_can"]] == ["Бухгалтер Тестовый"]
+
+
+async def test_send_to_nobody_is_refused_with_its_reason(web: Web, fake: IssueFake) -> None:
+    fake.send_reply = (409, {"detail": "SEND_NO_RECIPIENTS"})
+    await web.login(["ACCOUNTANT"])
+    response = await web.send(
+        "POST", f"{BASE}/payments/143/send", json={"send_token": "window-token-test"}
+    )
+    assert response.status_code == 409
+    assert response.json()["details"]["reason"] == "send_no_recipients"
 
 
 @pytest.mark.parametrize("role", ["DIRECTOR", "MANAGER"])
@@ -268,3 +286,14 @@ async def test_erp_send_refusal_is_a_conflict_with_a_reason(
     )
     assert response.status_code == 409
     assert response.json()["details"]["reason"] == reason
+
+
+@pytest.mark.parametrize(("sent", "on"), [(False, None), (True, "2026-12-22"), (True, None)])
+async def test_card_says_whether_and_when_the_invoice_was_sent(
+    web: Web, fake: IssueFake, sent: bool, on: str | None
+) -> None:
+    await web.login(["ACCOUNTANT"])
+    fake.invoices[142].update(sent_to_client=sent, sent_to_client_on=on)
+    body = (await web.client.get("/api/v1/eds/payments/142")).json()
+    assert body["sent_to_client"] is sent
+    assert body["sent_to_client_on"] == on

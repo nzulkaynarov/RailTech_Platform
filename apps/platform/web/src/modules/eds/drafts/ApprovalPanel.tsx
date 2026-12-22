@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WhoCan } from "../../../features/capabilities/WhoCan";
@@ -6,12 +6,25 @@ import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
 import { useGetQuoteApproval } from "../../../shared/api/generated/platform-bff";
+import { DocumentChanged } from "../../../shared/ui/DocumentChanged";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { quoteRef } from "./api";
 import { ApprovalForm } from "./ApprovalForm";
 import { clearDraft } from "./draft";
 import { useStateLabels } from "./labels";
+
+/** Что стало с КП, пока директор держал окно «Отправка»: кто и как решил или какой версией заменено. */
+function useDecidedText(quote: QuoteApprovalCard): string {
+  const { t } = useTranslation("quotes");
+  if (quote.superseded_by) return t("decided.superseded", { version: quote.superseded_by });
+  if (quote.status === "open") return t("decided.unknown");
+  const name = [...quote.steps].reverse().find((step) => step.decided_by !== null)
+    ?.decided_by?.full_name;
+  const decided = t(`decided.${quote.status}`, { by: name ? `: ${name}` : "" });
+  // другой директор мог одобрить с отправкой: клиент уже получил
+  return quote.delivery?.state === "sent" ? `${decided} ${t("decided.sentToClient")}` : decided;
+}
 
 function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
   const { t } = useTranslation("quotes");
@@ -22,9 +35,23 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
   useEffect(() => {
     if (quote.status !== "open") clearDraft(me.id, quote.id);
   }, [quote.status, quote.id, me.id]);
+  // OUT-B-2: окно «Отправка» одобрения не прошло — сообщение живёт здесь, форма может исчезнуть
+  const [changed, setChanged] = useState(false);
+  const [reopened, setReopened] = useState(0);
+  const decidedText = useDecidedText(quote);
+  const decidable = quote.status === "open" && quote.can_decide && mayDecide;
   let body: ReactNode;
-  if (quote.status === "open" && quote.can_decide && mayDecide) {
-    body = <ApprovalForm quote={quote} />;
+  if (decidable) {
+    body = (
+      <ApprovalForm
+        key={reopened}
+        quote={quote}
+        initialSendOpen={reopened > 0}
+        onChanged={() => {
+          setChanged(true);
+        }}
+      />
+    );
   } else if (quote.status === "open") {
     body = (
       <EmptyState
@@ -39,7 +66,28 @@ function PanelBody({ quote }: { quote: QuoteApprovalCard }) {
     // Решённое КП говорит о себе статусом в шапке и лентой «Маршрут» (ЕД-7)
     body = null;
   }
-  return <div className="pf-dec-panel pf-dec-page">{body}</div>;
+  return (
+    <div className="pf-dec-panel pf-dec-page">
+      {body}
+      {changed ? (
+        <DocumentChanged
+          title={t("decided.title")}
+          fact={decidedText}
+          {...(decidable
+            ? {
+                onReopen: () => {
+                  setChanged(false);
+                  setReopened((n) => n + 1);
+                },
+              }
+            : {})}
+          onClose={() => {
+            setChanged(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 /** Блок решения в центре карточки КП: форма для директора или пояснение, почему решает не он (ЕД-7). */

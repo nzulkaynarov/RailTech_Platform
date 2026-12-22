@@ -88,6 +88,8 @@ def invoice_card(**over: Any) -> dict[str, Any]:
         "issued_at": "2026-10-24",
         "due_date": "2026-11-07",
         "has_pdf": True,
+        "sent_to_client": False,
+        "sent_to_client_on": None,
     }
     return {**base, **over}
 

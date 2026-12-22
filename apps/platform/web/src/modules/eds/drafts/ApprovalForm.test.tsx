@@ -190,7 +190,7 @@ describe("Одобрение КП: форма", () => {
     });
   });
 
-  it("EDS недоступен: «Не сохранено: …», комментарий и выбранные каналы остаются, черновик сохранён", async () => {
+  it("EDS недоступен: «Ответ не получен, КП могло уйти», комментарий и выбранные каналы остаются, черновик сохранён", async () => {
     server.use(
       http.post("*/eds/quotes/:id/decision", () =>
         HttpResponse.json(
@@ -209,11 +209,8 @@ describe("Одобрение КП: форма", () => {
 
     await confirmSend();
 
-    expect(
-      await within(form).findByText(
-        "Не сохранено: сервис документов не отвечает, введённое осталось в форме",
-      ),
-    ).toBeVisible();
+    // одобрение с отправкой и без ответа: не «не сохранено» — КП могло уйти
+    expect(await within(form).findByText(/^Ответ не получен, КП могло уйти\./)).toBeVisible();
     expect(within(form).getByLabelText("Комментарий")).toHaveValue("Подтверждаю по звонку");
     expect(within(form).getByRole("checkbox", { name: "Почта" })).not.toBeChecked();
     expect(draftKeys()).toHaveLength(1);
@@ -270,11 +267,12 @@ describe("Одобрение КП: форма", () => {
 
     await confirmSend();
 
+    // OUT-B-2: говорит окно — что решено и кем; открывать заново нечего
+    const changed = await screen.findByRole("dialog", { name: "Решение не сохранено" });
     expect(
-      await screen.findAllByText(
-        "Не сохранено: КП уже решено или заменено новой версией, карточка обновлена",
-      ),
-    ).not.toHaveLength(0);
+      await within(changed).findByText(/^КП уже вернули на доработку: .+\.$/),
+    ).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
     await waitFor(() => {
       expect(within(panel).queryByRole("form", { name: "Одобрение КП" })).toBeNull();
     });

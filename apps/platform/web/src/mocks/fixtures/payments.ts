@@ -205,6 +205,9 @@ function build(seed: Seed): PaymentCard {
     vat: fromCents(total - subtotal),
     notes: "",
     has_pdf: !seed.draft,
+    // Выставленный счёт клиент видит только после окна «Отправка»; с оплатой — значит получил
+    sent_to_client: !seed.draft && paid > 0,
+    sent_to_client_on: !seed.draft && paid > 0 ? seed.issued : null,
     items: (seed.items ?? []).map(([description, quantity, price, unit = "шт"]) => ({
       description,
       quantity,

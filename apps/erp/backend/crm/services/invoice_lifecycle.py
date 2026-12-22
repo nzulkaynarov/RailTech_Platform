@@ -6,6 +6,7 @@ notifies the buyer), or CANCEL (never once paid). Split out of ``billing.py`` to
 under the 500-line cap; the numbering / PDF-render helpers still live there and are imported here.
 """
 
+from datetime import date
 from typing import Optional, Tuple
 
 from django.db import transaction
@@ -250,6 +251,48 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     return invoice, None
 
 
+def client_sending(invoice) -> Tuple[bool, Optional[date]]:
+    """Передан ли счёт клиенту и когда: `(False, None)` — нет; дата `None` — передан, но точная дата не записана.
+
+    Дата настоящей отправки видна в истории: первый снимок строки с признаком сделан в тот же день. Перенос finance/0009
+    записал в признак дату выставления (или срок) с выключенными триггерами — такой снимок появляется позже, чем дата.
+    """
+    from django.utils import timezone
+
+    sent_on = invoice.sent_to_client_at
+    if sent_on is None:
+        return False, None
+    first = (
+        invoice.events.filter(pgh_label="invoice.snapshot", sent_to_client_at__isnull=False).order_by("pgh_id").first()
+    )
+    exact = first is not None and timezone.localtime(first.pgh_created_at).date() == sent_on
+    return True, sent_on if exact else None
+
+
+def _locked_invoice(invoice):
+    """Строка счёта под замком транзакции и перечитанная: две отправки с одной подписи идут по очереди, и вторая видит
+    счёт уже после первой. Без `select_related`: после ожидания замка соединённые строки остались бы прежними."""
+    return type(invoice).objects.select_for_update().get(pk=invoice.pk)
+
+
+@transaction.atomic
+def issue_invoice_from_window(invoice, user, token) -> Tuple[Optional[object], Optional[str]]:
+    """«Выставить» с подписью окна «Отправка» или без неё («Только выставить»): проверка подписи, выставление и отправка
+    под одним замком — два нажатия идут по очереди. Отказ окна (`SEND_*`) ничего не выставляет."""
+    from . import outbox
+
+    invoice = _locked_invoice(invoice)
+    if token is not None:
+        if refusal := outbox.confirmed("invoice", invoice, token):
+            return None, refusal
+        if outbox.reaches_nobody("invoice", invoice):
+            return None, outbox.NO_RECIPIENTS
+    issued, error = issue_invoice(invoice, user)
+    if error or token is None:
+        return issued, error
+    return send_invoice(issued, user, token, confirmed=True)
+
+
 @transaction.atomic
 def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Optional[object], Optional[str]]:
     """Отправить выставленный счёт контрагенту: только с подтверждением окна «Отправка» (`token`).
@@ -260,10 +303,14 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
 
     if gate_err := _assert_seller_may_act_on_invoice(invoice, user):
         return None, gate_err
+    invoice = _locked_invoice(invoice)
     if invoice.status_code in {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}:
         return None, outbox.NOT_SENDABLE
     if not confirmed and (refusal := outbox.confirmed("invoice", invoice, token)):
         return None, refusal
+    # некому: признак «передан клиенту» без единого получателя был бы неправдой
+    if outbox.reaches_nobody("invoice", invoice):
+        return None, outbox.NO_RECIPIENTS
     from django.utils import timezone
     from integration.services import document_events
     from portal.services import notice_sources
@@ -272,7 +319,8 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
     was_visible = document_events.document_was_issued("invoice", invoice)
     if invoice.sent_to_client_at is None:
         invoice.sent_to_client_at = timezone.localdate()
-        invoice.save(update_fields=["sent_to_client_at", "updated_at"])
+    # `updated_at` входит в подпись окна: после любой отправки, и повторной тоже, прежняя подпись не действует
+    invoice.save(update_fields=["sent_to_client_at", "updated_at"])
     document_events.publish_document_issued("invoice", invoice, was_issued=was_visible)
     with outbox.permit("invoice", invoice.pk):
         email_invoice_issued(invoice)

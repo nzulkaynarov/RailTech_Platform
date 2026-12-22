@@ -706,6 +706,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "issued_at": invoice.issued_at,
         "due_date": invoice.due_date,
         "has_pdf": bool(invoice.pdf_file),
+        **dict(zip(("sent_to_client", "sent_to_client_on"), invoice_lifecycle.client_sending(invoice))),
     }
 
 

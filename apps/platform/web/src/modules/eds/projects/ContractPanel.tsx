@@ -15,15 +15,12 @@ import type {
   ProjectContractSendBlocker,
 } from "../../../shared/api/generated/model";
 import {
-  getEdsProjectContractSendWindow,
-  getGetEdsProjectContractSendWindowQueryKey,
   useActEdsProjectContract,
   useCreateEdsProjectContract,
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
-import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { ActionToggle } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
@@ -158,14 +155,16 @@ function ContractBody({
   objectId,
   variant,
   onDone,
+  onSend,
 }: {
   card: ProjectCard;
   objectId: string;
   variant: "panel" | "sheet";
   onDone?: (() => void) | undefined;
+  /** OUTBOX: «На согласование клиенту» — открыть окно «Отправка» (`ContractSendWindow`) */
+  onSend: () => void;
 }) {
   const { t } = useTranslation("projects");
-  const { t: tui } = useTranslation("ui");
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -181,8 +180,6 @@ function ContractBody({
   const [pending, setPending] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
-  // OUTBOX: «На согласование клиенту» уходит только из окна «Отправка»
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (e: unknown) => {
@@ -197,11 +194,8 @@ function ContractBody({
     setAgreedTouched(false);
     setRejecting(false);
     setWithdrawing(false);
-    setSending(false);
     apply(next);
-    // a send that did not happen is never green (ui-standard §14.4, §17.2)
-    if (key === "send_to_client_unreached") void message.info(t(`contract.done.${key}`));
-    else void message.success(t(`contract.done.${key}`));
+    void message.success(t(`contract.done.${key}`));
     onDone?.();
   };
   const act = useActEdsProjectContract({ mutation: { onError: fail } });
@@ -227,7 +221,6 @@ function ContractBody({
       agreement_number?: string;
       signer_crm_user_id?: number;
       signer_person_id?: number;
-      send_token?: string;
     } = {},
   ) => {
     setError(null);
@@ -236,13 +229,7 @@ function ContractBody({
       { ref, data: { action, ...extra } },
       {
         onSuccess: (next) => {
-          // БЕЗ-КАНАЛА-1: «отправлено», но у клиента нет адреса — тост говорит правду и ведёт к следующему шагу
-          done(
-            next,
-            action === "send_to_client" && next.contract?.client_reachable === false
-              ? "send_to_client_unreached"
-              : action,
-          );
+          done(next, action);
         },
       },
     );
@@ -265,7 +252,7 @@ function ContractBody({
             return;
           }
           if (primary === "send_to_client") {
-            setSending(true);
+            onSend();
             return;
           }
           if (primary !== "attach_scan") send(primary, {});
@@ -472,39 +459,6 @@ function ContractBody({
           }}
         />
       ) : null}
-      {sending ? (
-        <DocumentOutbox
-          queryKey={getGetEdsProjectContractSendWindowQueryKey(ref)}
-          load={() => getEdsProjectContractSendWindow(ref)}
-          title={(window) =>
-            tui("outbox.title.contract", { number: window?.number ?? contract.number })
-          }
-          pdf={
-            contract.has_pdf ? (
-              <FileLinks
-                items={[
-                  {
-                    url: fileUrl(objectId, "contract", contract.id, "pdf"),
-                    label: t("card.documents.file"),
-                    name: `${contract.number}.pdf`,
-                  },
-                ]}
-              />
-            ) : (
-              tui("outbox.pdfOnIssue")
-            )
-          }
-          loading={act.isPending}
-          error={error}
-          onOk={(token) => {
-            send("send_to_client", { send_token: token });
-          }}
-          onCancel={() => {
-            setSending(false);
-            setError(null);
-          }}
-        />
-      ) : null}
       {primaryBlock}
       <PaperOriginalBlock objectId={objectId} contract={contract} />
 
@@ -635,6 +589,14 @@ export function ContractCreateButton({ objectId }: { objectId: string }) {
 }
 
 /** Действия по договору в строке документа: следующий шаг, скан, отклонение, отправка на подпись. Что можно — решает ERP. */
-export function ContractPanel({ card, objectId }: { card: ProjectCard; objectId: string }) {
-  return <ContractBody card={card} objectId={objectId} variant="panel" />;
+export function ContractPanel({
+  card,
+  objectId,
+  onSend,
+}: {
+  card: ProjectCard;
+  objectId: string;
+  onSend: () => void;
+}) {
+  return <ContractBody card={card} objectId={objectId} variant="panel" onSend={onSend} />;
 }

@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { sentInvoices } from "../../../mocks/edsPayments";
+import { findInvoice } from "../../../mocks/fixtures/payments";
 import { confirmSend } from "../../../test/confirmDialog";
 import { panelEl, renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
 import { server } from "../../../test/server";
@@ -79,11 +80,11 @@ describe("Счёт: отправка клиенту только из окна �
     await screen.findByText("Азамат Тестов");
     await confirmSend();
 
-    expect(
-      await screen.findAllByText(
-        "Получатели или каналы изменились: откройте окно отправки заново.",
-      ),
-    ).not.toHaveLength(0);
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(within(changed).getByText(/Этим нажатием ничего не отправлено/)).toBeInTheDocument();
+    // «Открыть заново» — то же окно с нынешними получателями
+    fireEvent.click(within(changed).getByRole("button", { name: "Открыть заново" }));
+    expect(await screen.findByText("Азамат Тестов")).toBeInTheDocument();
     expect(sentInvoices).toEqual([]);
   });
 
@@ -112,5 +113,90 @@ describe("Счёт: отправка клиенту только из окна �
     await screen.findByText("Получателей нет: отправлять некому.");
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
+  });
+
+  it("не отправлен — сказано, что клиент его не видит; отправлен — когда, и «Отправить повторно»", async () => {
+    const panel = await openIssued();
+    expect(await within(panel).findByText("Клиент этот счёт ещё не видит.")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Отправить клиенту" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
+
+    expect(await within(panel).findByText(/^Отправлен клиенту \d\d\.\d\d\.\d{4}\.$/)).toBeVisible();
+    expect(within(panel).getByRole("button", { name: "Отправить повторно" })).toBeVisible();
+    expect(within(panel).queryByText("Клиент этот счёт ещё не видит.")).toBeNull();
+  });
+
+  it("дата не записана (перенос): «Отправлен клиенту» без даты", async () => {
+    const card = findInvoice(142);
+    if (!card) throw new Error("fixture");
+    server.use(
+      http.get("*/eds/payments/:id", () =>
+        HttpResponse.json({ ...card, sent_to_client: true, sent_to_client_on: null }),
+      ),
+    );
+    const panel = await openIssued();
+    expect(await within(panel).findByText("Отправлен клиенту.")).toBeVisible();
+  });
+
+  it("счёт отменили, пока окно открывали: окно говорит об этом, открывать заново нечего", async () => {
+    const panel = await openIssued();
+    server.use(
+      http.get("*/eds/payments/:id/send-window", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "x",
+            source: "erp",
+            details: { reason: "send_not_available" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+    expect(sentInvoices).toEqual([]);
+  });
+
+  it("ответ потерялся после отправки (502): второе нажатие не шлёт второго письма — «Уже отправлен клиенту»", async () => {
+    const panel = await openIssued();
+    // ERP отправил и пометил счёт, а до браузера ответ не дошёл
+    server.use(
+      http.post(
+        "*/eds/payments/:id/send",
+        async () => {
+          const shown = (await (await fetch("/api/v1/eds/payments/142/send-window")).json()) as {
+            token: string;
+          };
+          await fetch("/api/v1/eds/payments/142/send", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ send_token: shown.token }),
+          });
+          return HttpResponse.json(
+            { code: "BACKEND_UNAVAILABLE", message: "x", source: "erp", details: {} },
+            { status: 502 },
+          );
+        },
+        { once: true },
+      ),
+    );
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
+    // карточка за окном перечиталась, а окно подписывает прежнее
+    expect(await within(panel).findByText(/^Отправлен клиенту /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Ответ не получен, счёт мог уйти\./)).toBeInTheDocument();
+    // значок занятости ещё гаснет и входит в имя кнопки
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Отправить$/ }));
+
+    const changed = await screen.findByRole("dialog", { name: "Документ изменился" });
+    expect(within(changed).getByText(/^Уже отправлен клиенту /)).toBeInTheDocument();
+    expect(within(changed).getByText("Этим нажатием ничего не отправлено.")).toBeInTheDocument();
+    expect(within(changed).queryByRole("button", { name: "Открыть заново" })).toBeNull();
+    expect(sentInvoices).toEqual([142]);
   });
 });

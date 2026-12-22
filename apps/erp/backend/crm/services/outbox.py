@@ -34,6 +34,7 @@ WINDOW_KINDS = ("invoice", "contract")
 CONFIRMATION_REQUIRED = "SEND_CONFIRMATION_REQUIRED"
 WINDOW_STALE = "SEND_WINDOW_STALE"
 NOT_SENDABLE = "SEND_NOT_AVAILABLE"
+NO_RECIPIENTS = "SEND_NO_RECIPIENTS"
 
 _permits: ContextVar[frozenset] = ContextVar("outbox_permits", default=frozenset())
 
@@ -99,6 +100,10 @@ def _signature(kind: str, doc, recipients: list[dict], description: dict) -> str
 
 def _token(doc, recipients: list[dict], description: dict, kind: str) -> str:
     return salted_hmac("outbox.send-window", f"{doc.pk}:{_signature(kind, doc, recipients, description)}").hexdigest()
+
+
+def reaches_nobody(kind: str, doc) -> bool:
+    return bool(_description(kind, doc)["reaches_nobody"])
 
 
 def token_for(kind: str, doc) -> str:

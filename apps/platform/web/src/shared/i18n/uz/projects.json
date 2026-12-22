@@ -591,6 +591,12 @@
         "hint": "Kabinetsiz mijoz uzaytirişdan voz keçişini bekor qiliş söradi. Voz keçiş muddati çiqmaguça bekor qilinadi.",
         "submit": "Qaytarişni yozib qöyiş"
       }
+    },
+    "sendFact": {
+      "cancelled": "Şartnoma bekor qilingan.",
+      "sentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
+      "sent": "Mijozga allaqaçon yuborilgan.",
+      "answerLost": "Javob olinmadi, şartnoma yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
     }
   },
   "act": {
@@ -697,12 +703,14 @@
       "submit": "Hisob çiqariş",
       "cancel": "Çiqarmaslik",
       "disabled": "Noldan katta summa va maqsadni kiriting.",
-      "done": "Hisob çiqarildi."
+      "done": "Hisob rasmiylaştirildi. Mijoz uni hali körmayapti."
     },
     "cancelled": {
       "at": "{{date}}",
       "noReason": "Sabab yozilmagan"
-    }
+    },
+    "sendLabel": "{{number}} hisobini mijozga yuboriş",
+    "resendLabel": "{{number}} hisobini qayta yuboriş"
   },
   "files": {
     "choose": "Fayl tanlaş",
@@ -777,7 +785,8 @@
     "signed_on_invalid": "Imzolangan sanani kiriting.",
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
     "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
-    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak."
+    "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
+    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang."
   },
   "state": {
     "retry": "Qayta uriniş",

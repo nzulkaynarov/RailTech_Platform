@@ -42,6 +42,13 @@ export interface PaymentCard {
   has_pending_proof: boolean;
   /** @nullable */
   proof_received_at: string | null;
+  /** Счёт передан клиенту через окно «Отправка» (ERP `Invoice.sent_to_client_at`); `false` — клиент счёта не видит */
+  sent_to_client: boolean;
+  /**
+   * Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
+   * @nullable
+   */
+  sent_to_client_on: string | null;
   /** Без НДС */
   subtotal: string;
   vat: string;

@@ -209,7 +209,8 @@
         "line": "Handed to client: {{how}}, {{to}}, {{date}}",
         "by": "Saved by {{name}}",
         "fileLink": "File: {{name}}"
-      }
+      },
+      "answerLost": "No answer received, the quote may have gone. Refresh the card: it shows whether it was sent."
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",
@@ -419,5 +420,15 @@
     "submitFor": "Approve quote for {{name}}",
     "submitForNoChannels": "Approve without sending for {{name}}"
   },
-  "superseded": "Superseded by version {{version}}"
+  "superseded": "Superseded by version {{version}}",
+  "decided": {
+    "title": "Decision not saved",
+    "approved": "The quote has already been approved{{by}}.",
+    "returned": "The quote has already been returned for rework{{by}}.",
+    "rejected": "The quote has already been rejected{{by}}.",
+    "superseded": "The quote has already been replaced by version {{version}}.",
+    "unknown": "The quote has already been decided or replaced by a new version.",
+    "withdrawn": "The quote has already been withdrawn.",
+    "sentToClient": "The quote has already been sent to the client."
+  }
 }

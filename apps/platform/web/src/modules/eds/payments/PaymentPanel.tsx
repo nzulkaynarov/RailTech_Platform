@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -17,6 +17,7 @@ import { ConfirmForm } from "./ConfirmForm";
 import { InvoiceStatus } from "./InvoiceStatus";
 import { IssueForm } from "./IssueForm";
 import { SendInvoiceForm } from "./SendInvoiceForm";
+import { useSentText } from "./SentState";
 import { ProofsBlock } from "./ProofsBlock";
 import { useStateLabels } from "./labels";
 import { invoicePath, isOpen, moneyProps } from "./model";
@@ -94,10 +95,20 @@ function Body({
   const { t } = useTranslation("payments");
   const { me } = useAuth();
   const mayAct = me.resources["eds.payments"] === "full";
+  const sentText = useSentText();
+  // Окно выставления открыто: форма живёт, даже если счёт тем временем перестал быть черновиком
+  const [issuing, setIssuing] = useState(false);
   let action: ReactNode;
-  if (card.status === "draft" && mayAct) {
+  if ((card.status === "draft" || issuing) && mayAct) {
     // Черновик к выставлению (B-D24-4): выставляет держатель раздела «Счета и оплаты», право решает ERP
-    action = <IssueForm card={card} variant={variant} {...(onDone ? { onDone } : {})} />;
+    action = (
+      <IssueForm
+        card={card}
+        variant={variant}
+        onOpenChange={setIssuing}
+        {...(onDone ? { onDone } : {})}
+      />
+    );
   } else if (!isOpen(card.status) && !brief) {
     // На карточке закрытый счёт говорит о себе статусом в шапке (ЕД-7)
     action = null;
@@ -110,6 +121,7 @@ function Body({
         compact
         title={t(`panel.closed.${closed}.title`)}
         text={t(`panel.closed.${closed}.text`)}
+        {...(closed === "draft" ? { note: <WhoCan resource="eds.payments" /> } : {})}
       />
     );
   } else if (card.can_confirm && mayAct) {
@@ -132,11 +144,15 @@ function Body({
   return (
     <div className="pf-dec-panel pf-dec-page">
       {brief ? <InvoiceBrief card={card} link /> : null}
-      {action}
       {/* OUTBOX: выставленный счёт клиенту отправляют (и повторно) только из окна «Отправка» */}
-      {mayAct && card.status !== "draft" && card.status !== "cancelled" ? (
+      {mayAct && card.status !== "draft" ? (
         <SendInvoiceForm card={card} />
+      ) : card.status !== "draft" && card.status !== "cancelled" ? (
+        <p className="pf-hint" role="status">
+          {sentText(card)}
+        </p>
       ) : null}
+      {action}
       {/* На карточке счёта платёжки — блок в центре (один список); окно списка своего центра не имеет */}
       {brief ? <ProofsBlock card={card} /> : null}
     </div>

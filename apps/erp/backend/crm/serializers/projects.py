@@ -459,6 +459,10 @@ class InvoiceCardSerializer(serializers.Serializer):
     issued_at = serializers.DateField(allow_null=True)
     due_date = serializers.DateField(allow_null=True)
     has_pdf = serializers.BooleanField()
+    sent_to_client = serializers.BooleanField(help_text="Счёт передан клиенту через окно «Отправка»")
+    sent_to_client_on = serializers.DateField(
+        allow_null=True, help_text="Когда; `null` — не передан или точная дата не записана"
+    )
     actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["cancel"]),
         required=False,

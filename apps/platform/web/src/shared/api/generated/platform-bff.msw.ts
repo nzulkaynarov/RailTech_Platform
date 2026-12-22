@@ -5424,6 +5424,11 @@ export const getGetEdsProjectResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -6411,6 +6416,11 @@ export const getCreateEdsProjectContractResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -7410,6 +7420,11 @@ export const getActEdsProjectContractResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -8437,6 +8452,11 @@ export const getScanEdsProjectContractResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -9449,6 +9469,11 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -10448,6 +10473,11 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -11447,6 +11477,11 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -12446,6 +12481,11 @@ export const getRequestEdsProjectSigningResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -13468,6 +13508,11 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -14467,6 +14512,11 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -15451,6 +15501,11 @@ export const getActEdsProjectActResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -16432,6 +16487,11 @@ export const getScanEdsProjectActResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -17428,6 +17488,11 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -18424,6 +18489,11 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -19423,6 +19493,11 @@ export const getAcceptEdsProjectActResponseMock = (
       ]),
       issued_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
       due_date: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      sent_to_client: faker.datatype.boolean(),
+      sent_to_client_on: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 10),
+        null,
+      ]),
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
@@ -25911,6 +25986,11 @@ export const getGetPaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -26038,6 +26118,11 @@ export const getConfirmPaymentResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -26163,6 +26248,11 @@ export const getAttachPaymentProofResponseMock = (
   has_pending_proof: faker.datatype.boolean(),
   proof_received_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -26295,6 +26385,11 @@ export const getRequestPaymentDocResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
+    null,
+  ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
   vat: faker.string.alpha({ length: { min: 10, max: 20 } }),
   notes: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -26420,6 +26515,11 @@ export const getIssuePaymentResponseMock = (
   has_pending_proof: faker.datatype.boolean(),
   proof_received_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -26578,6 +26678,11 @@ export const getSendPaymentResponseMock = (
   has_pending_proof: faker.datatype.boolean(),
   proof_received_at: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
+  sent_to_client: faker.datatype.boolean(),
+  sent_to_client_on: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 10),
     null,
   ]),
   subtotal: faker.string.alpha({ length: { min: 10, max: 20 } }),

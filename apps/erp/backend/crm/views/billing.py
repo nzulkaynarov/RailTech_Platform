@@ -747,6 +747,8 @@ class InvoiceViewSet(
         target = self.get_object()
         if err := _assert_seller_may_act_on_invoice(target, request.user):
             return Response({"detail": err}, status=403)
+        if target.status_code == InvoiceStatusCode.CANCELLED:  # отменили, пока карточка была открыта
+            return Response({"detail": outbox.NOT_SENDABLE}, status=409)
         return Response(outbox.window("invoice", target))
 
     @extend_schema(
@@ -775,16 +777,13 @@ class InvoiceViewSet(
     )
     @action(detail=True, methods=["post"], url_path="issue", permission_classes=[IsAuthenticated])
     def issue(self, request, pk=None):
+        from crm.services.invoice_lifecycle import issue_invoice_from_window
+
         target = self.get_object()
         token = str(request.data.get("send_token") or "") or None
-        if token is not None:
-            from crm.services import outbox
-
-            if refusal := outbox.confirmed("invoice", target, token):
-                return Response({"detail": refusal}, status=409)
-        invoice, err = crm_services.issue_invoice(target, request.user)
-        if not err and token is not None:
-            invoice, err = crm_services.send_invoice(invoice, request.user, token, confirmed=True)
+        invoice, err = issue_invoice_from_window(target, request.user, token)
+        if err and err.startswith("SEND_"):
+            return Response({"detail": err}, status=409)
         if err == "SELLER_BANK_DETAILS_REQUIRED":
             # Не общий отказ: клиент называет сотруднику, чего именно не хватает (ИНН, адрес, расчётный счёт).
             from crm.services.invoice_lifecycle import invoice_missing_requisites

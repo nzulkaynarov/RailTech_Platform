@@ -24,6 +24,7 @@ from app.deps import Authed
 from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError, backend_missing_requisites, backend_unavailable, from_backend
+from app.refusal import forbidden_for
 from app.row_logos import attach_client_logos
 from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
@@ -69,6 +70,7 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
         "Получатели или каналы изменились: откройте окно «Отправка» заново.",
     ),
     "SEND_NOT_AVAILABLE": ("send_not_available", "Отправить можно только выставленный счёт."),
+    "SEND_NO_RECIPIENTS": ("send_no_recipients", "Получателей нет: отправлять некому."),
     "INVOICE_NOT_OPEN": ("not_open", "Счёт не ждёт оплаты: он оплачен, отменён или не выставлен."),
     "INVOICE_CANCELLED": ("cancelled", "Счёт отменён."),
     "PAYMENT_REFERENCE_CONFLICT": (
@@ -277,6 +279,8 @@ def _card(raw: dict[str, Any]) -> PaymentCard:
     base = row_of(raw)
     return PaymentCard(
         **base.model_dump(),
+        sent_to_client=bool(raw.get("sent_to_client")),
+        sent_to_client_on=_date(raw.get("sent_to_client_on")),
         subtotal=_s(raw.get("subtotal_excl_vat")),
         vat=_s(raw.get("vat_amount")),
         notes=str(raw.get("notes") or ""),
@@ -360,6 +364,17 @@ class Receivables:
     def __init__(self, authed: Authed) -> None:
         self._authed = authed
 
+    async def _refusal(self, response: httpx.Response) -> PlatformError:
+        """`issue_error` и «кто может»: ERP не называет людей, когда отказывает не своему сотруднику
+        (`MEMBER_REQUIRED_FOR_ACTION`), — называем держателей раздела (шов ACCESS-HINT)."""
+        error = issue_error(response)
+        if _code(response) != "MEMBER_REQUIRED_FOR_ACTION":
+            return error
+        named = await forbidden_for(self._authed.call, "eds.payments", "full")
+        error.body.who_can = named.body.who_can
+        error.body.details = {**(error.body.details or {}), **(named.body.details or {})}
+        return error
+
     async def _json(
         self,
         method: str,
@@ -428,14 +443,14 @@ class Receivables:
             json={"send_token": send_token} if send_token else {},
         )
         if response.status_code != 200:
-            raise issue_error(response)
+            raise await self._refusal(response)
         return await self.card(invoice_id)
 
     async def send_window(self, invoice_id: int) -> dict[str, Any]:
         """Окно «Отправка» счёта (черновика или выставленного): решает ERP."""
         response = await self._authed.call("erp", "GET", f"{INVOICES_API}{invoice_id}/send-window/")
         if response.status_code != 200:
-            raise issue_error(response)
+            raise await self._refusal(response)
         body = response.json()
         if not isinstance(body, dict):
             raise backend_unavailable("erp", "bad_response")
@@ -447,7 +462,7 @@ class Receivables:
             "erp", "POST", f"{INVOICES_API}{invoice_id}/send/", json={"send_token": send_token}
         )
         if response.status_code != 200:
-            raise issue_error(response)
+            raise await self._refusal(response)
         return await self.card(invoice_id)
 
     async def request_doc(self, invoice_id: int) -> dict[str, Any]:
