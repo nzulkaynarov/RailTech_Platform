@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { useFormat } from "../../../shared/lib/useFormat";
 import type { ItemRef, PersonRef } from "../../../shared/api/generated/model";
@@ -15,45 +16,21 @@ interface ReceiptLine {
   cell: string | null;
 }
 
-/**
- * Строки принятой поставки (ЕД-4): позиция — миниатюра, название, наш артикул (`ItemRefCell`), справа количество и ячейка.
- * Общий вид для журнала приёмок склада и приёмок на экране заказа.
- */
-export function ReceiptLines<L extends ReceiptLine>({
-  lines,
-  unitOf,
-}: {
-  lines: readonly L[];
-  /** Единица измерения строки заказа, если известна */
-  unitOf?: (line: L) => string | null | undefined;
-}) {
-  const { qty } = useFormat();
-  return (
-    <ul className="pf-stock-receipt-lines">
-      {lines.map((l, index) => (
-        <li key={`${l.name}:${String(index)}`}>
-          <ItemRefCell item={l.item} name={l.name} />
-          <span className="pf-hint pf-num">
-            {withUnit(qty(l.quantity), unitOf?.(l))}
-            {l.cell ? ` (${l.cell})` : ""}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 interface Receipt {
   id: string;
   received_at: string;
   received_by?: Pick<PersonRef, "id" | "name"> | null;
   supplier_doc?: string | null;
+  /** Заказ и партнёр — в журнале склада, где приёмки разных заказов; на карточке заказа их нет */
+  order_number?: string;
+  order_path?: string;
+  supplier?: string;
   lines: readonly ReceiptLine[];
 }
 
 /**
- * Приёмки таблицей: позиция, количество в одной колонке, когда и кто принял — один раз на приёмку. Общая для карточки
- * заказа и вкладки «Приёмка».
+ * Приёмки таблицей (ЕД-4): позиция с миниатюрой и артикулом, количество с ячейкой в одной колонке; заказ, когда и кто
+ * принял — один раз на приёмку. Общая для карточки заказа и вкладки «Приёмка».
  */
 export function ReceiptTable({
   tableId,
@@ -78,7 +55,26 @@ export function ReceiptTable({
       line,
     })),
   );
+  const ofOrders = receipts.some((receipt) => receipt.order_number !== undefined);
   const columns: DataColumn<Row>[] = [
+    ...(ofOrders
+      ? [
+          {
+            id: "order",
+            header: t("receipts.columns.order"),
+            width: 200,
+            group: true,
+            cell: ({ receipt }: Row) => (
+              <>
+                <Link className="pf-focusable pf-calc-number" to={receipt.order_path ?? ""}>
+                  {receipt.order_number}
+                </Link>
+                <div className="pf-hint">{receipt.supplier}</div>
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       id: "position",
       header: t("order.lines.position"),
@@ -103,6 +99,9 @@ export function ReceiptTable({
       header: t("order.receipts.columns.date"),
       width: 148,
       group: true,
+      // в журнале склада колонок больше: при открытой боковой панели дата уходит под заказ вслед за «Кто принял»
+      priority: ofOrders ? 1 : 0,
+      fold: true,
       cell: ({ receipt }) => (
         <>
           <span className="pf-num">{activity(receipt.received_at)}</span>
@@ -118,6 +117,8 @@ export function ReceiptTable({
       width: 212,
       group: true,
       wrap: true,
+      priority: 2,
+      fold: true,
       cell: ({ receipt }) =>
         receipt.received_by ? (
           <PersonRefCell person={receipt.received_by} caption={null} />
@@ -131,7 +132,7 @@ export function ReceiptTable({
       tableId={tableId}
       caption={caption}
       scrollLabel={scrollLabel}
-      flexMin={168}
+      flexMin={240}
       columns={columns}
       rows={rows}
       rowKey={(row) => row.key}

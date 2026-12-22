@@ -431,6 +431,7 @@
     "pendingCaption": "Confirmed order lines waiting for goods",
     "pendingScroll": "Table of lines waiting for receiving",
     "doneTitle": "Latest receipts",
+    "doneScroll": "Recent receipts table",
     "doneEmpty": "No receipts yet.",
     "doc": "waybill {{doc}}",
     "columns": {

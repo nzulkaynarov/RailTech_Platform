@@ -849,12 +849,14 @@ describe("Склад · приёмка и отгрузки", () => {
       ),
     );
     await openStock("supply@demo.example", "receipts");
-    const journal = await screen.findByRole("list", { name: "Последние приёмки" });
-    const entities = journal.querySelectorAll(".pf-stock-receipt-lines .pf-entity");
-    expect(entities).toHaveLength(2);
+    const journal = await screen.findByRole("table", { name: "Последние приёмки" });
+    expect(journal.querySelectorAll("tbody td:nth-child(2) .pf-entity")).toHaveLength(2);
     expect(within(journal).getByText("RT-00031")).toBeVisible();
     expect(within(journal).getByText("RT-00042")).toBeVisible();
     expect(journal.querySelectorAll('img[src*="/thumbnail?v="]')).toHaveLength(2);
+    // заказ, партнёр и накладная — один раз на приёмку
+    expect(within(journal).getAllByRole("link", { name: ORDER })).toHaveLength(1);
+    expect(within(journal).getByText("накладная НКЛ-12")).toBeVisible();
     expect(journal.textContent).not.toContain("; ");
   });
 

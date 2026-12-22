@@ -431,6 +431,7 @@
     "pendingCaption": "Tovar kutayotgan tasdiqlangan buyurtma qatorlari",
     "pendingScroll": "Qabul kutayotgan qatorlar jadvali",
     "doneTitle": "Sönggi qabullar",
+    "doneScroll": "Oxirgi qabullar jadvali",
     "doneEmpty": "Qabul hali bölmagan.",
     "doc": "yuk xati {{doc}}",
     "columns": {

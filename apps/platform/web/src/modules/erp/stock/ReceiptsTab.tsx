@@ -12,9 +12,8 @@ import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ItemRefCell } from "../../ItemRefCell";
-import { PersonRefCell } from "../../PersonRefCell";
 import { useStateLabels, withUnit } from "./api";
-import { ReceiptLines } from "./ReceiptLines";
+import { ReceiptTable } from "./ReceiptLines";
 import { ReceiveModal } from "./OrderModals";
 
 /** Ширины колонок: заказ, поставщик, позиция (гибкая), осталось, ожидается, действие (UX-1c, S9) */
@@ -176,7 +175,6 @@ function Pending({
 /** Вкладка «Приёмка»: строки подтверждённых заказов, которые ждут товара, и последние приёмки. */
 export function ReceiptsTab() {
   const { t } = useTranslation("stock");
-  const { activity } = useFormat();
   const labels = useStateLabels();
   const query = useListStockReceipts();
   const [receiving, setReceiving] = useState<StockPendingReceiptLine | null>(null);
@@ -211,32 +209,12 @@ export function ReceiptsTab() {
               {data.done.length === 0 ? (
                 <p className="pf-hint pf-calc-empty">{t("receipts.doneEmpty")}</p>
               ) : (
-                <ul
-                  className="pf-stock-list pf-stock-list--padded"
-                  aria-label={t("receipts.doneTitle")}
-                >
-                  {data.done.map((r) => (
-                    <li key={r.id}>
-                      <div className="pf-stock-receipt">
-                        <Link className="pf-focusable" to={r.order_path}>
-                          {r.order_number}
-                        </Link>
-                        <span className="pf-hint">
-                          {" "}
-                          · {r.supplier}
-                          {r.supplier_doc ? ` · ${t("receipts.doc", { doc: r.supplier_doc })}` : ""}
-                        </span>
-                        <ReceiptLines lines={r.lines} />
-                      </div>
-                      <span className="pf-stock-by">
-                        <span className="pf-hint">{activity(r.received_at)}</span>
-                        {r.received_by ? (
-                          <PersonRefCell person={r.received_by} caption={null} />
-                        ) : null}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <ReceiptTable
+                  tableId="erp.stock.receipts.done"
+                  caption={t("receipts.doneTitle")}
+                  scrollLabel={t("receipts.doneScroll")}
+                  receipts={data.done}
+                />
               )}
             </Card>
           </>
