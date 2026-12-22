@@ -694,6 +694,16 @@
         "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1,
         "apps/platform/web/src/modules/eds/inbox/ResolutionTemplatePicker.tsx": 1
       }
+    },
+    "ui-geometry-violations": {
+      "value": 282,
+      "items": {
+        "button-widths": 153,
+        "buttons-stuck": 47,
+        "left-edge": 10,
+        "overlap": 1,
+        "row-height": 71
+      }
     }
   },
   "removed": {
