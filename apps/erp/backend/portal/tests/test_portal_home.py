@@ -7,12 +7,13 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
-from portal.tests.partner_world import client_for, make_partner
+from portal.tests.partner_world import client_for, make_card, make_offer, make_partner
 from portal.tests.test_partner_orders_flow import make_order, make_rfq
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
 from supply.models import OrderStatus, PriceRequest
 
 from accounts.models import CustomUser
+from catalog.models import SupplierOffer
 from crm.models import Deal, DealStage, Invoice, InvoiceStatus, Quote, QuoteStatus
 from master_data.models import Currency
 
@@ -256,3 +257,20 @@ def test_price_request_action_has_no_deadline_field_in_data(partner_world):
     make_rfq(w["a"])
     actions = [a for a in w["client_a"].get(URL).json()["actions"] if a["kind"] == "price_request_answer"]
     assert actions and all(a["due_date"] is None for a in actions)
+
+
+def test_prices_update_action_takes_the_validity_date_from_the_offer(partner_world):
+    """«Обновите цены»: срок — реальный `valid_until` цены; нет цен под внимание — нет и действия."""
+    w = partner_world
+    SupplierOffer.objects.filter(supplier=w["a"]).delete()
+    assert "prices_update" not in {a["kind"] for a in w["client_a"].get(URL).json()["actions"]}
+
+    soon = timezone.localdate() + datetime.timedelta(days=5)
+    make_offer(make_card("Задвижка", "PUBLISHED", source=w["a"]), w["a"], valid_until=soon)
+    action = next(a for a in w["client_a"].get(URL).json()["actions"] if a["kind"] == "prices_update")
+    assert action["count"] == 1 and action["due_date"] == soon.isoformat()
+
+    past = timezone.localdate() - datetime.timedelta(days=3)
+    make_offer(make_card("Фланец", "PUBLISHED", source=w["a"]), w["a"], valid_until=past)
+    action = next(a for a in w["client_a"].get(URL).json()["actions"] if a["kind"] == "prices_update")
+    assert action["due_date"] == past.isoformat()  # просрочено — дата в прошлом, на экране красным

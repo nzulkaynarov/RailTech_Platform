@@ -264,14 +264,15 @@ def _partner_actions(company) -> list[dict]:
     stale = sum(attention.values())
     if stale:
         today = timezone.localdate()
-        nearest = (
-            SupplierOffer.objects.filter(supplier=company, is_active=True, valid_until__gte=today)
-            .order_by("valid_until")
-            .values_list("valid_until", flat=True)
-            .first()
-            if attention.get("expiring")
-            else None
-        )
+        # срок есть в данных (valid_until цены): просроченная цена — её дата (в прошлом), иначе ближайшая из скоро истекающих
+        offers = SupplierOffer.objects.filter(supplier=company, is_active=True, valid_until__isnull=False)
+        if attention.get("expired"):
+            offers = offers.filter(valid_until__lt=today)
+        elif attention.get("expiring"):
+            offers = offers.filter(valid_until__gte=today)
+        else:
+            offers = offers.none()
+        nearest = offers.order_by("valid_until").values_list("valid_until", flat=True).first()
         result.append(_action("prices_update", count=stale, due_date=nearest))
     returned = partner_products.status_counts(company, partner_products.partner_cards(company)).get("returned", 0)
     if returned:
