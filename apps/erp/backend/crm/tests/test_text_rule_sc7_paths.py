@@ -140,7 +140,10 @@ def test_contract_pending_bell_of_an_untitled_deal_shows_the_number_not_the_id(c
     deal.title = ""
     deal.client = contract_world["buyer_user"]
     deal.save()
-    _notify_contract_pending(contract)
+    from crm.services import outbox
+
+    with outbox.permit("contract", contract.pk):  # OUTBOX: уведомление уходит только вместе с отправкой из окна
+        _notify_contract_pending(contract)
     messages = list(
         Notification.objects.filter(event_code="contract.signature_required").values_list("message", flat=True)
     )

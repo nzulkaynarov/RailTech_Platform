@@ -276,6 +276,32 @@ def _old_pdf_render() -> Result:
     return count_lines(paths, r"^\s*(from weasyprint import|import weasyprint)", per_file=True)
 
 
+# ---------------------------------------------------------------- OUTBOX
+#: Исходящее контрагенту без общего окна «Отправка»: письмо с документом, уведомление Кабинета о документе, старые окна
+#: подтверждения во фронте. Место, где файл называет `outbox` / `OutboxWindow` (проверка подтверждения окна в ERP, общее окно
+#: во фронте), в счёт не входит: отправка идёт под разрешением окна. Просмотр «Клиент получит» (`auto_messages`) не отправляет.
+_OUTBOX_SEND = re.compile(
+    r"(?<!def )\b(email_document|deliver_document_letter)\(|send_document_link_email\.(delay|apply_async)\("
+    r"|notice_sources\.(invoice_issued|act_issued|quote_sent)\(|<(SendQuoteDialog|InviteConfirm|SendConfirm)\b"
+)
+_OUTBOX_GATED = re.compile(r"\boutbox\.(permit|permitted|confirmed)\b|OutboxWindow|DocumentOutbox")
+_OUTBOX_EXEMPT = ("apps/erp/backend/portal/services/auto_messages.py",)
+
+
+def _outbox_bypass() -> Result:
+    items: dict[str, int] = {}
+    for p in files(r"^apps/.*\.(py|tsx)$"):
+        if p in _OUTBOX_EXEMPT:
+            continue
+        text = read(p)
+        if _OUTBOX_GATED.search(text):
+            continue
+        n = len(_OUTBOX_SEND.findall(text))
+        if n:
+            items[p] = n
+    return sum(items.values()), items
+
+
 # ---------------------------------------------------------------- UI-STANDARD
 def _css(scope: str) -> list[str]:
     return files(rf"^{scope}.*\.css$")
@@ -501,6 +527,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("old-pdf-render", "DOC-REGISTRY", "`from weasyprint import` в коде приложений (печать PDF мимо общего генератора)",
             "PDF печатает общий генератор документов (packages/rt-docs), не прямой вызов weasyprint", _old_pdf_render,
             "мест печати PDF старым рендером"),
+    Counter("outbox-bypass", "OUTBOX", "места отправки контрагенту мимо общего окна: письмо с документом (`email_document`, `send_document_link_email`), уведомление Кабинета о документе (`notice_sources`), старые окна подтверждения во фронте — в файлах, где нет проверки окна «Отправка» (`outbox`, `OutboxWindow`)",
+            "отправка идёт через общее окно «Отправка» (ADR OUTBOX, DECISIONS 2026-12-15): ERP — под `outbox.permit` после `outbox.confirmed`, фронт — `OutboxWindow` / `DocumentOutbox`",
+            _outbox_bypass, "мест отправки мимо общего окна"),
     Counter("px-literals", "UI-STANDARD", "значения `px` литералами в CSS Платформы (apps/platform/web/src)",
             "размер и отступ — из токенов (var(--rt-*)), не литералом px", _px_in_platform_css, "значений px литералами"),
     Counter("css-lines-outside-shared", "UI-STANDARD", "строк в CSS Платформы вне src/shared",

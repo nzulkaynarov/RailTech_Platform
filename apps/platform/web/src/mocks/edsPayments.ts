@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import type {
   EdsFile,
   MemoApprovalCard,
+  OutboxWindow,
   PaymentBoard,
   PaymentCard,
   PaymentConfirmIn,
@@ -36,6 +37,40 @@ import {
 } from "./fixtures/payments";
 import { buildMe, readSession } from "./mockSession";
 import { orderBy } from "./orderBy";
+
+/** Счета, отправленные клиенту из окна «Отправка» в этом сеансе мока (для проверки: без подтверждения окна — пусто) */
+export const sentInvoices: number[] = [];
+
+function outboxWindowOf(card: PaymentCard): OutboxWindow {
+  return {
+    kind: "invoice",
+    number: card.number,
+    title: `Счёт № ${card.number} на оплату`,
+    recipients: [
+      {
+        name: "Азамат Тестов",
+        address: "azamat@client.example",
+        channels: ["email", "cabinet"],
+      },
+    ],
+    channels: ["email", "cabinet"],
+    reaches_nobody: false,
+    from_name: ACCOUNTANT_NAME,
+    reply_to: ["manager@demo.example"],
+    reply_to_company_mailbox: true,
+    language: "ru",
+    attachment_pdf: true,
+    token: `invoice-${String(card.id)}-azamat`,
+  };
+}
+
+function sendRefusal(reason: string, code: string) {
+  return failure(409, "CONFLICT", "Отправка подтверждается в окне «Отправка».", "erp", {
+    backend_status: 409,
+    backend_code: code,
+    reason,
+  });
+}
 
 /** Порядок слов статуса при сортировке — как у ERP (`DISPLAY_STATUSES`) */
 const STATUS_RANK = [
@@ -485,11 +520,40 @@ export const edsPaymentsHandlers = [
   }),
 
   // «Выставить счёт» (B-D24-4): черновик → «Выставлен»; дата выставления — сегодня, срок оплаты — от неё (как ERP)
-  http.post("*/eds/payments/:id/issue", ({ params }) => {
+  // OUTBOX: окно «Отправка» счёта — получатели, каналы, исполнитель, язык и подпись показанного (как ERP `send-window`)
+  http.get("*/eds/payments/:id/send-window", ({ params }) => {
     const ok = guard("full");
     if (ok.error) return ok.error;
     const card = findInvoice(Number(params["id"]));
     if (!card) return notFound("Счёт не найден.");
+    return HttpResponse.json(outboxWindowOf(card));
+  }),
+
+  http.post("*/eds/payments/:id/send", async ({ params, request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const card = findInvoice(Number(params["id"]));
+    if (!card) return notFound("Счёт не найден.");
+    const body = (await request.json().catch(() => ({}))) as { send_token?: string };
+    if (card.status === "draft") {
+      return sendRefusal("send_not_available", "SEND_NOT_AVAILABLE");
+    }
+    if (body.send_token !== outboxWindowOf(card).token) {
+      return sendRefusal("send_window_stale", "SEND_WINDOW_STALE");
+    }
+    sentInvoices.push(card.id);
+    return HttpResponse.json(withFlags(card));
+  }),
+
+  http.post("*/eds/payments/:id/issue", async ({ params, request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const card = findInvoice(Number(params["id"]));
+    if (!card) return notFound("Счёт не найден.");
+    const issueBody = (await request.json().catch(() => ({}))) as { send_token?: string };
+    if (issueBody.send_token && issueBody.send_token !== outboxWindowOf(card).token) {
+      return sendRefusal("send_window_stale", "SEND_WINDOW_STALE");
+    }
     if (card.status !== "draft") {
       return failure(409, "CONFLICT", "Счёт уже выставлен. Обновите карточку.", "erp", {
         backend_status: 400,
@@ -526,6 +590,7 @@ export const edsPaymentsHandlers = [
         ...current.history,
       ],
     }));
+    if (issueBody.send_token) sentInvoices.push(card.id);
     return HttpResponse.json(next && withFlags(next));
   }),
 

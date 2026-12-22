@@ -139,6 +139,7 @@ def _receivable_totals(company: Company) -> Dict[str, Decimal]:
     """Непогашенный остаток по выставленным счетам (выставлен, частично оплачен, просрочен) по каждой валюте отдельно."""
     unpaid = Invoice.objects.filter(
         deal__company=company,
+        sent_to_client_at__isnull=False,  # счёт, не переданный клиенту через окно «Отправка», в его долг не входит
         status__code__in=[InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.OVERDUE],
     ).select_related("currency")
     totals: Dict[str, Decimal] = {}

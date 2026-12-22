@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, settledScreenshot as shot, spaGoto, waitForMotionEnd } from "./support/app";
+import {
+  loginAndWait,
+  settledScreenshot as shot,
+  spaGoto,
+  waitForMotionEnd,
+  confirmSend,
+} from "./support/app";
 import { enterClientScan } from "./support/clientScan";
 import { chooseOption } from "./support/fields";
 
@@ -53,6 +59,7 @@ test.describe("Договор: кто что делает", () => {
     await openProject(page, 111);
     const panel = page.getByRole(DOCS.role, { name: DOCS.name });
     await panel.getByRole("button", { name: "На согласование клиенту" }).click();
+    await confirmSend(page);
     await expect(panel.getByText(/Договор у контрагента\./)).toBeVisible();
     await chooseOption(panel.getByLabel("Как клиент сообщил"), "почта");
     await panel.getByLabel("Кто со стороны клиента").fill("Каримов А., снабженец");

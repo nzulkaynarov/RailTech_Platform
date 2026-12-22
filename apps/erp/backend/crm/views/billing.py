@@ -31,7 +31,13 @@ from crm.serializers import (
     InvoiceSerializer,
     PaymentSerializer,
 )
-from crm.serializers.projects import ContractFlowSerializer, ContractSignerInSerializer
+from crm.serializers.projects import (
+    ContractFlowSerializer,
+    ContractSignerInSerializer,
+    OutboxSendInOptionalSerializer,
+    OutboxSendInSerializer,
+    OutboxWindowSerializer,
+)
 from crm.views.billing_filters import ActFilter, ContractFilter, FulfillmentFilter, InvoiceFilter, PaymentFilter
 from crm.views.billing_flow import ActFlowMixin, ContractFlowMixin
 from crm.views.document_links import DocumentLinksMixin
@@ -660,6 +666,7 @@ class InvoiceViewSet(
         "generate_from_contract": "finance.invoice",
         "cancel": "finance.invoice",
         "issue": "finance.invoice",
+        "send": "finance.invoice",
         "generate_act": "fulfillment.act",
         "record_payment": "finance.payment",
         "request_signing": "finance.invoice",
@@ -727,11 +734,57 @@ class InvoiceViewSet(
     def download_pdf(self, request, pk=None):
         return _stream_or_render_pdf(self.get_object())
 
-    @extend_schema(summary="Issue a DRAFT invoice (DRAFT → ISSUED)", tags=["CRM"])
+    @extend_schema(
+        summary="Окно «Отправка» для счёта: кому, как, от кого, на каком языке (OUTBOX)",
+        responses={200: OutboxWindowSerializer},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="send-window", permission_classes=[IsAuthenticated])
+    def send_window(self, request, pk=None):
+        from crm.services import outbox
+        from crm.services.invoice_lifecycle import _assert_seller_may_act_on_invoice
+
+        target = self.get_object()
+        if err := _assert_seller_may_act_on_invoice(target, request.user):
+            return Response({"detail": err}, status=403)
+        return Response(outbox.window("invoice", target))
+
+    @extend_schema(
+        summary="Отправить выставленный счёт контрагенту (только из подтверждённого окна «Отправка»)",
+        request=OutboxSendInSerializer,
+        responses={200: InvoiceSerializer},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="send", permission_classes=[IsAuthenticated])
+    def send(self, request, pk=None):
+        body = OutboxSendInSerializer(data=request.data)
+        token = body.validated_data["send_token"] if body.is_valid() else None
+        invoice, err = crm_services.send_invoice(self.get_object(), request.user, token)
+        if err:
+            return Response({"detail": err}, status=409 if err.startswith("SEND_") else 400)
+        return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
+
+    @extend_schema(
+        summary="Issue a DRAFT invoice (DRAFT → ISSUED)",
+        description=(
+            "Выставление — состояние документа, контрагенту ничего не уходит. С `send_token` окна «Отправка» счёт сразу и "
+            "отправляется (подтверждение проверяется до выставления)."
+        ),
+        request=OutboxSendInOptionalSerializer,
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="issue", permission_classes=[IsAuthenticated])
     def issue(self, request, pk=None):
         target = self.get_object()
+        token = str(request.data.get("send_token") or "") or None
+        if token is not None:
+            from crm.services import outbox
+
+            if refusal := outbox.confirmed("invoice", target, token):
+                return Response({"detail": refusal}, status=409)
         invoice, err = crm_services.issue_invoice(target, request.user)
+        if not err and token is not None:
+            invoice, err = crm_services.send_invoice(invoice, request.user, token, confirmed=True)
         if err == "SELLER_BANK_DETAILS_REQUIRED":
             # Не общий отказ: клиент называет сотруднику, чего именно не хватает (ИНН, адрес, расчётный счёт).
             from crm.services.invoice_lifecycle import invoice_missing_requisites

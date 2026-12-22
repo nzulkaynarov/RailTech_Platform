@@ -186,7 +186,9 @@ def _generate_contract_from_quote(
     # у договора вне шаблона визов ещё нет — он остаётся проектом, менеджер видит причину и отправляет договор клиенту
     # после виз (`send-to-client`).
     from_template = contract.template_id is not None
-    send_now = send_to_client and not from_template
+    # OUTBOX: клиенту договор уходит только через окно «Отправка» (`send-to-client` с подтверждением), `send_to_client`
+    # здесь сохранён для совместимости вызовов и ничего не отправляет.
+    send_now = False
     if send_now and was_draft:
         from .contract_flow import send_blocker
 
@@ -226,7 +228,14 @@ def _generate_contract_from_quote(
 
 
 def _notify_contract_pending(contract) -> None:
-    """Notify both parties that a contract is awaiting signature (PENDING_CLIENT)."""
+    """Notify both parties that a contract is awaiting signature (PENDING_CLIENT).
+
+    OUTBOX: только под разрешением окна «Отправка» (`outbox.permit`, выдаёт `contract_flow.apply_transition` после
+    подтверждения человеком); без него контрагенту ничего не уходит."""
+    from . import outbox
+
+    if not outbox.permitted("contract", contract.pk):
+        return
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 

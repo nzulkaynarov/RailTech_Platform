@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
+import { loginAndWait, spaGoto, waitForMotionEnd, confirmSend } from "./support/app";
 
 // D2-8 на MSW (план 2026-11-01 §6 п. 3; SPEC-v3 §1.2 п. 3, §4.1): утром у менеджера-универсала в «Моих задачах» — расчёт,
 // платёжка на подтверждение, счёт к выставлению и договор, ждущий скана; каждая строка открывает экран, где это делается.
@@ -123,6 +123,7 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
       await expectNoViolations(page, `выставить счёт ${String(width)}`);
 
       await form.getByRole("button", { name: "Выставить счёт" }).click();
+      await confirmSend(page);
       await expect(page.getByText("Счёт СЧ-2026/143 выставлен.").first()).toBeVisible();
       await expect(page.getByText("Выставлен", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("form", { name: "Выставить счёт" })).toHaveCount(0);

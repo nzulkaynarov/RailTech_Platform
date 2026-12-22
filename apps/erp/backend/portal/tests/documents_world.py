@@ -10,12 +10,16 @@
 
 from __future__ import annotations
 
+from datetime import date as _date
+
 from django.core.files.base import ContentFile
 from documents.models import DocumentTemplate, DocumentTemplateKind, GeneratedDocument, GeneratedDocumentStatus
 from portal.services.documents import encode_document_id
 
 from crm.constants import DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from crm.models import Deal, DealStage, Fulfillment, Invoice, InvoiceStatus
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 PDF = b"%PDF-1.4 fake"
 
@@ -162,6 +166,7 @@ def build_document_fixtures(world: dict) -> dict:
     # ── Чужая компания: выпущенный документ есть, у клиента А его нет ──────────────────────────
     other = world["other"]
     other_invoice = Invoice.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=other["deal"],
         number="INV-GUARD-other",
         status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),

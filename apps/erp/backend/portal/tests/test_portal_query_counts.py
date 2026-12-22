@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import datetime
+from datetime import date as _date
 from decimal import Decimal
 
 import pytest
@@ -18,6 +19,8 @@ from catalog.models import Category, Product, ProductStatus
 from crm.constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from crm.models import Act, ActStatus, Contract, ContractStatus, Deal, Invoice, InvoiceStatus, QuoteItem
 from master_data.models import UnitOfMeasure
+
+_SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
 
@@ -72,6 +75,7 @@ def test_invoice_list_resolves_due_days_once_per_seller(contract_world, portal_c
     contract = contract_world["contracts"]["signed"]
     for index in range(MORE):
         Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=main,
             contract=contract,
             number=f"INV-N1-{index}",
@@ -98,6 +102,7 @@ def test_invoice_due_date_follows_the_sellers_terms(contract_world, portal_clien
     contract = contract_world["contracts"]["signed"]
     for index in range(3):
         Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=contract_world["main"],
             contract=contract,
             number=f"INV-N1-T{index}",
@@ -134,6 +139,7 @@ def test_document_list_loads_deal_refs_in_the_same_queries(
             currency=contract_world["uzs"],
         )
         invoice = Invoice.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=deal,
             number=f"INV-N1D-{index}",
             status=_status(InvoiceStatus, InvoiceStatusCode.ISSUED),
