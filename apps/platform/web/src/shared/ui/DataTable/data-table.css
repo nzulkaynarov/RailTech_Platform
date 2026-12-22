@@ -147,6 +147,9 @@
   gap: calc(var(--rt-density-spacing-unit) * 1) calc(var(--rt-density-spacing-unit) * 2);
   margin-top: calc(var(--rt-density-spacing-unit) * 1);
 }
+.pf-dt-fold-pair {
+  display: contents;
+}
 /* Карточки строк на телефоне (`cards`) */
 .pf-dt-cards {
   margin: 0;

@@ -863,7 +863,7 @@ function DesktopLines({
     {
       id: "margin",
       header: t("lines.columns.margin"),
-      width: 108,
+      width: 116,
       numeric: true,
       cell: (line) =>
         showMarkup ? (
@@ -1025,8 +1025,7 @@ export function LinesTable({
                     <Margin line={line} actions={actions} threshold={sheet.totals.threshold_pct} />
                   </>
                 ) : null}
-              </div>
-              <div className="pf-calc-card-foot">
+                <span className="pf-hint">{t("lines.columns.visa")}</span>
                 <Visa line={line} actions={actions} />
               </div>
             </li>

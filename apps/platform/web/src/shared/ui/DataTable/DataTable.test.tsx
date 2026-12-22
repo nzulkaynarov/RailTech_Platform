@@ -359,4 +359,14 @@ describe("DataTable: итоги, уступающие колонки, групп
       expect(within(list).getByText(text)).toBeInTheDocument();
     }
   });
+
+  it("keeps a column hidden for lack of width in the phone cards", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    renderExtended({ priority: 1, width: 200 }, true);
+    const list = screen.getByRole("list", { name: "Документы" });
+    expect(within(list).getByText("Закупка мебели")).toBeInTheDocument();
+    width.mockRestore();
+  });
 });

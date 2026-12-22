@@ -312,7 +312,10 @@
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
   gap: 8px 12px;
-  align-items: center;
+  align-items: baseline;
+}
+.pf-calc-supplier > .ant-tag {
+  align-self: flex-start;
 }
 .pf-calc-line-cards .pf-entity__name {
   white-space: normal;
@@ -347,10 +350,9 @@
   font-variant-numeric: tabular-nums;
 }
 .pf-col-num > .pf-calc-qty,
+.pf-col-num > .pf-calc-price,
+.pf-col-num .pf-calc-crew-field,
 .pf-col-num > .pf-calc-crew {
-  align-items: flex-end;
-}
-.pf-col-num .pf-calc-crew-field {
   align-items: flex-end;
 }
 /* Короткие формы расчёта в боковом окне (§4.1a): кнопки в конце формы */
@@ -479,9 +481,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.pf-col-num > .pf-calc-price {
-  align-items: flex-end;
 }
 /*
  * Подпись «Вручную · вернуть N %» — одной строкой под полем своей строки, от его левого края. Ширину колонки «Клиенту»

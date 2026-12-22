@@ -41,12 +41,12 @@ function totalsByColumn(table: HTMLElement): Record<string, string> {
 describe("Расчёт · итоги стоят в своих колонках", () => {
   it.each([
     // снабженец: закупка, маржа и склад; бухгалтер: только цены клиенту; гл. инженер: без себестоимости
-    ["supply@demo.example", "239 000 000"],
-    ["accountant@demo.example", "—"],
-    ["engineer@demo.example", "—"],
+    ["supply@demo.example", "239 000 000", "Маржа сделки11,9 %"],
+    ["accountant@demo.example", "—", "—"],
+    ["engineer@demo.example", "—", "—"],
   ])(
     "%s: при любом наборе скрытых колонок",
-    async (email, purchase) => {
+    async (email, purchase, margin) => {
       const { user, table } = await openTable(email);
       const key = tableKey(user.id, "erp.calc.lines");
       const present = new Set(cellsOf(table, "thead th").map((th) => th.dataset.col));
@@ -62,6 +62,7 @@ describe("Расчёт · итоги стоят в своих колонках",
         expect(totals.position).toContain("Итого");
         if (!hidden.includes("client")) expect(totals.client).toBe("275 300 000");
         if (!hidden.includes("purchase")) expect(totals.purchase).toBe(purchase);
+        if (!hidden.includes("margin")) expect(totals.margin).toBe(margin);
         for (const id of ["quantity", "stock", "visa", "action"]) {
           if (id in totals) expect(totals[id]).toBe("");
         }

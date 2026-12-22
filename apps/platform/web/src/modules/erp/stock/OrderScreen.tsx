@@ -132,6 +132,9 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       header: t("order.lines.received"),
       width: 96,
       numeric: true,
+      // при открытом боковом окне место нужно суммам: «Принято» уходит под название с подписью
+      priority: 2,
+      fold: true,
       cell: (l) => withUnit(qty(l.received_quantity), l.unit),
     },
     ...(priced
@@ -139,7 +142,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "price",
             header: t("order.lines.price"),
-            width: 136,
+            width: 176,
             numeric: true,
             cell: (l: Line) => (
               <>
@@ -153,7 +156,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "total",
             header: t("order.lines.total"),
-            width: 148,
+            width: 192,
             numeric: true,
             cell: (l: Line) => <MoneyText value={l.line_total} currency={order.currency} />,
           },

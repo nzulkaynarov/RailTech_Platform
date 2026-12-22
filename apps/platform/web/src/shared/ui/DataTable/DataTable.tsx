@@ -489,7 +489,7 @@ function TableView<Row extends RowData>({
         <CardRows
           caption={caption}
           columns={state.columnOrder
-            .filter((id) => !(id in state.columnVisibility))
+            .filter((id) => !(id in state.columnVisibility) || state.autoHidden.includes(id))
             .map((id) => byId.get(id))
             .filter((def): def is DataColumn<Row> => def !== undefined)}
           rows={table.getRowModel().rows.map((row) => row.original)}
@@ -632,14 +632,21 @@ function TableView<Row extends RowData>({
                           {...pinned(column)}
                         >
                           {continued && def.group ? null : def.cell(original)}
-                          {cellIndex === 0
-                            ? folded.map((extra) => (
-                                <div key={extra.id} className="pf-dt-fold" data-fold={extra.id}>
+                          {cellIndex === 0 && folded.length > 0 ? (
+                            // одна сетка на все пары: подписи в одном столбце, значения — от одного левого края
+                            <div className="pf-dt-fold">
+                              {folded.map((extra) => (
+                                <div
+                                  key={extra.id}
+                                  className="pf-dt-fold-pair"
+                                  data-fold={extra.id}
+                                >
                                   <span className="pf-hint">{extra.header}</span>
                                   <div>{extra.cell(original)}</div>
                                 </div>
-                              ))
-                            : null}
+                              ))}
+                            </div>
+                          ) : null}
                         </Cell>
                       );
                     })}
