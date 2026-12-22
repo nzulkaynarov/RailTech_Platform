@@ -284,8 +284,8 @@ def test_repeat_of_a_confirmed_payment_is_idempotent(world):
 def test_repeat_with_the_same_reference_and_with_the_same_confirmation_does_not_duplicate(world):
     invoice = world["invoice"]
     proof = _attach(world["finance"], invoice.pk).json()["confirmations"][0]["id"]
-    a = _confirm(world["finance"], invoice.pk, amount="30.00", reference="REF-1")
-    b = _confirm(world["finance"], invoice.pk, amount="30.00", reference="REF-1")
+    a = _confirm(world["finance"], invoice.pk, amount="30.00", reference="REF-1", other_payment=True)
+    b = _confirm(world["finance"], invoice.pk, amount="30.00", reference="REF-1", other_payment=True)
     assert b.json()["replayed"] is True and Payment.objects.filter(invoice=invoice).count() == 1
     c = _confirm(world["finance"], invoice.pk, amount="30.00", confirmation_id=proof)
     d = _confirm(world["finance"], invoice.pk, amount="30.00", confirmation_id=proof)

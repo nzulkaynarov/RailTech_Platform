@@ -3594,6 +3594,7 @@ schemas:
       "date": {"description": "Дата поступления по выписке, не в будущем (Asia/Tashkent)", "format": "date", "required": true, "type": "string"}
       "reference": {"description": "Номер операции банка", "max_length": 255, "nullable": true, "required": false, "type": "string"}
       "proof_id": {"description": "Подтверждаемая платёжка клиента", "minimum": 1, "nullable": true, "required": false, "type": "integer"}
+      "other_payment": {"default": false, "description": "Платёж — не по ожидающей платёжке клиента. Пока платёжка ждёт подтверждения, без `proof_id` и без этого признака — 409 `CONFLICT` (`details.reason = proof_pending`).", "required": false, "type": "boolean"}
   "PaymentProofUpload":
     used_by: {"request": ["attachPaymentProof"], "response": []}
     meta: {"type": "object"}

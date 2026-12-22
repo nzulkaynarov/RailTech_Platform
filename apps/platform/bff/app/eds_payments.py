@@ -56,6 +56,10 @@ MEMOS_COUNT_PAGES = 50  # предохранитель: до 5000 служебо
 # Отказы ERP, которые для бухгалтера — конфликт с состоянием счёта: код ERP -> (причина, текст).
 _CONFLICTS: dict[str, tuple[str, str]] = {
     "PAYMENT_EXCEEDS_BALANCE_DUE": ("exceeds_balance", "Сумма больше остатка по счёту."),
+    "PAYMENT_PROOF_PENDING": (
+        "proof_pending",
+        "По счёту есть платёжное поручение клиента на проверке: выберите его или «Другой платёж».",
+    ),
     "INVOICE_ALREADY_PAID": ("already_paid", "Счёт уже оплачен полностью."),
     "INVOICE_NOT_ISSUED": (
         "not_issued",
@@ -75,7 +79,8 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
     "INVOICE_CANCELLED": ("cancelled", "Счёт отменён."),
     "PAYMENT_REFERENCE_CONFLICT": (
         "reference_conflict",
-        "Платёж с таким номером операции уже записан с другой суммой или датой.",
+        "Платёж с таким номером операции уже записан с другой суммой, датой "
+        "или по другому платёжному поручению.",
     ),
 }
 # Отказы ERP «Выставить счёт» (`POST /crm/invoices/{id}/issue/`, 400 с кодом): для сотрудника —

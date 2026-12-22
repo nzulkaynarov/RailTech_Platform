@@ -228,7 +228,7 @@ describe("Подтвердить оплату", () => {
       "/eds/payments?show=proofs",
     );
 
-    const proof = within(form).getByRole("radio", { name: "платёжка-0127.pdf" });
+    const proof = within(form).getByRole("radio", { name: /платёжка-0127\.pdf/ });
     expect(proof).toBeChecked();
     expect(within(panel).getByText("Кабинет клиента", { exact: false })).toBeVisible();
     expect(within(panel).getByText(/Комментарий клиента: Оплатили из двух счетов/)).toBeVisible();

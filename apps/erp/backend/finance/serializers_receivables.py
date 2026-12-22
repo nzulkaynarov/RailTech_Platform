@@ -147,6 +147,12 @@ class ConfirmPaymentSerializer(serializers.Serializer):
     confirmation_id = serializers.IntegerField(
         required=False, allow_null=True, default=None, help_text="Платёжка клиента, которую подтверждает платёж."
     )
+    other_payment = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Платёж — не по ожидающей платёжке клиента. Без него и без `confirmation_id`, пока платёжка ждёт "
+        "подтверждения, — 409 `PAYMENT_PROOF_PENDING`.",
+    )
 
 
 class AttachConfirmationSerializer(serializers.Serializer):

@@ -40,11 +40,13 @@ _CONFLICT = {
     "INVOICE_CANCELLED",
     "INVOICE_ALREADY_PAID",
     "PAYMENT_REFERENCE_CONFLICT",
+    "PAYMENT_PROOF_PENDING",
 }
 _ERRORS = (
     "NOT_FOUND / CONFIRMATION_NOT_FOUND (404); ROLE_NOT_PERMITTED / MEMBER_REQUIRED_FOR_ACTION (403); "
     "PAYMENT_EXCEEDS_BALANCE_DUE / INVOICE_NOT_ISSUED / INVOICE_NOT_OPEN / INVOICE_CANCELLED / INVOICE_ALREADY_PAID / "
-    "PAYMENT_REFERENCE_CONFLICT (409); PAYMENT_DATE_IN_FUTURE / PAYMENT_AMOUNT_MUST_BE_POSITIVE (400)"
+    "PAYMENT_REFERENCE_CONFLICT / PAYMENT_PROOF_PENDING (409); "
+    "PAYMENT_DATE_IN_FUTURE / PAYMENT_AMOUNT_MUST_BE_POSITIVE (400)"
 )
 
 
@@ -184,7 +186,9 @@ class ReceivableConfirmPaymentView(RoleGatedViewMixin, APIView):
             400: OpenApiResponse(description=_ERRORS),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED / MEMBER_REQUIRED_FOR_ACTION"),
             404: OpenApiResponse(description="NOT_FOUND / CONFIRMATION_NOT_FOUND"),
-            409: OpenApiResponse(description="PAYMENT_EXCEEDS_BALANCE_DUE / INVOICE_ALREADY_PAID / ..."),
+            409: OpenApiResponse(
+                description="PAYMENT_EXCEEDS_BALANCE_DUE / INVOICE_ALREADY_PAID / PAYMENT_PROOF_PENDING / ..."
+            ),
         },
         tags=["Finance"],
     )
@@ -199,6 +203,7 @@ class ReceivableConfirmPaymentView(RoleGatedViewMixin, APIView):
             paid_at=data["paid_at"],
             reference=data["reference"],
             confirmation_id=data["confirmation_id"],
+            other_payment=data["other_payment"],
         )
         if err:
             return _error(err)

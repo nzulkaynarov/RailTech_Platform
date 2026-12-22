@@ -402,6 +402,9 @@ class PaymentsFake(ApprovalsFake):
             return httpx.Response(400, json={"detail": "PAYMENT_DATE_IN_FUTURE"})
         if amount > balance:
             return httpx.Response(409, json={"detail": "PAYMENT_EXCEEDS_BALANCE_DUE"})
+        waiting = any(c["status"] == "PENDING" for c in inv["confirmations"])
+        if waiting and confirmation is None and not body.get("other_payment"):
+            return httpx.Response(409, json={"detail": "PAYMENT_PROOF_PENDING"})
         self.next_payment += 1
         inv["payments"].append(
             {

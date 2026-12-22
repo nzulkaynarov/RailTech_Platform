@@ -196,7 +196,8 @@
     "name": "Tölovni tasdiqlaş",
     "proof": {
       "label": "Mijozning tölov topşiriqnomasi",
-      "none": "Tölov topşiriqnomasisiz (bank köçirmasi böyiça)"
+      "none": "Boşqa tölov",
+      "noSum": "summa körsatilmagan"
     },
     "amount": {
       "label": "Köçirma böyiça summa",
@@ -231,14 +232,16 @@
     },
     "invalidAmount": "Noldan katta summa kiriting, masalan 1500000.00.",
     "invalidDate": "Bugundan keç bölmagan tuşgan sanani kiriting.",
+    "chooseProof": "Tölov topşiriqnomasini yoki «Boşqa tölov»ni tanlang.",
     "failed": "Saqlanmadi: {{reason}}",
     "reasons": {
       "exceeds_balance": "summa hisob qoldiğidan katta ({{balance}}), heç narsa yozilmadi",
+      "proof_pending": "mijoz tölov topşiriqnomasini yubordi: uni yoki «Boşqa tölov»ni tanlang, heç narsa yozilmadi",
       "already_paid": "hisob töliq tölangan, kartoçka yangilandi",
       "not_issued": "hisob hali rasmiylaştirilmagan",
       "not_open": "hisob endi tölovni kutmaydi, kartoçka yangilandi",
       "cancelled": "hisob bekor qilingan",
-      "reference_conflict": "bunday operatsiya raqamli tölov boşqa summa yoki sana bilan allaqaçon yozilgan",
+      "reference_conflict": "bunday operatsiya raqamli tölov boşqa summa, sana yoki boşqa tölov topşiriqnomasi böyiça allaqaçon yozilgan",
       "forbidden": "amal rolingiz uçun mavjud emas",
       "unavailable": "xizmat javob bermayapti, kiritilgan maʼlumot şaklda qoldi",
       "validation": "summa va sanani tekşiring",
