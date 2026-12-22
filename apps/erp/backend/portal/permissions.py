@@ -1,8 +1,7 @@
 """Portal permissions: IsPortalAuthenticated, HasPortalModule и CanAct (M2-ERP-01, ADR-0022)."""
 
-from rest_framework import exceptions, permissions
-
 from portal.services.who_can import who_can_act
+from rest_framework import exceptions, permissions
 
 #: Код отказа кабинета без акцепта действующей редакции оферты и политики (ДВ-5); есть в `ErrorCode` контракта.
 LEGAL_ACCEPTANCE_REQUIRED = "LEGAL_ACCEPTANCE_REQUIRED"

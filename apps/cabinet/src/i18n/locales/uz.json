@@ -1530,9 +1530,9 @@
   },
   "noRight": {
     "holders": "Kim bajara oladi: {{names}}",
-    "nobody": "Kompaniyada amal qiliş huquqi hech kimda yöq.",
+    "nobody": "Kompaniyada amal qiliş huquqi heç kimda yöq.",
     "grantors": "Tayinlay oladi: {{names}}",
-    "self": "Uni özingizga «Jamoa» böliminda tayinlang.",
+    "self": "Huquqni özingizga tayinlang.",
     "banner": "Qabul qila va tasdiqlay oladi: {{names}}",
     "messages": "Menejerga yoza oladi: {{names}}",
     "more": "yana {{count}} nafar"

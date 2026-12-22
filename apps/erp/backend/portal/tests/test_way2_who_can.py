@@ -98,8 +98,8 @@ def test_other_refusals_stay_plain(portal_client, other_session):
 
 def test_session_of_other_company_gets_only_own_colleagues(client_session, other_contact, client_contact):
     other = make_portal_session(other_contact, other_contact.company, "telegram")
-    from portal.tests.conftest import PortalAPIClient
     from django.conf import settings
+    from portal.tests.conftest import PortalAPIClient
 
     client = PortalAPIClient()
     client.cookies[settings.PORTAL_SESSION_COOKIE_NAME] = other.raw_token

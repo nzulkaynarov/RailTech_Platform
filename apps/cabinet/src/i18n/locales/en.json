@@ -1537,7 +1537,7 @@
     "holders": "Who can: {{names}}",
     "nobody": "Nobody in the company can act.",
     "grantors": "Can assign: {{names}}",
-    "self": "Assign it to yourself in «Team».",
+    "self": "Assign the right to yourself.",
     "banner": "Can accept and confirm: {{names}}",
     "messages": "Can write to the manager: {{names}}",
     "more": "and {{count}} more"
