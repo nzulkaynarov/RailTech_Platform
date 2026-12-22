@@ -325,5 +325,73 @@
       "pii_policy": { "default": "business", "enum": ["business", "strict"], "type": "string" }
     },
     "type": "object"
+  },
+  "mail_signature": {
+    "additionalProperties": false,
+    "properties": {
+      "company_rows": {
+        "items": {
+          "enum": [
+            "name",
+            "position",
+            "company",
+            "company_phone",
+            "staff_phone",
+            "company_email",
+            "staff_email",
+            "site",
+            "country",
+            "cabinet"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "direct_rows": {
+        "items": {
+          "enum": [
+            "name",
+            "position",
+            "company",
+            "company_phone",
+            "staff_phone",
+            "company_email",
+            "staff_email",
+            "site",
+            "country",
+            "cabinet"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "rules": {
+        "additionalProperties": false,
+        "properties": {
+          "lead_plain": {
+            "enum": ["company", "direct"],
+            "type": "string"
+          },
+          "lead_active": {
+            "enum": ["company", "direct"],
+            "type": "string"
+          },
+          "document": {
+            "enum": ["company", "direct"],
+            "type": "string"
+          },
+          "inbound_known": {
+            "enum": ["company", "direct"],
+            "type": "string"
+          },
+          "other": {
+            "enum": ["company", "direct"],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "type": "object"
   }
 }
