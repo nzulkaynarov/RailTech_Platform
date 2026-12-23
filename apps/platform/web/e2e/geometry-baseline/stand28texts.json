@@ -3,15 +3,5 @@
     "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
     "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
     "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
-  ],
-  "chromium › тексты стенда 28 › проект: договор без слов канала, исполнение · 1440": [
-    "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
-    "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
-  ],
-  "chromium › тексты стенда 28 › проект: договор без слов канала, исполнение · 390": [
-    "/eds/projects/:id@390 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Финансы»",
-    "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»"
   ]
 }

@@ -4,7 +4,6 @@
     "/erp/calc/:id [Запросить цену у партнёра ·]@390 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»",
     "/erp/calc/:id@1440 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
     "/erp/calc/:id@1440 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»",
-    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
     "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»"
   ],
@@ -12,23 +11,9 @@
     "/erp/calc/:id [Разбор заявки]@1440 | left-edge | ant-form «Текст для разбора» + pf-calc-proposal «Строки из таблицы: отметьте,»",
     "/erp/calc/:id [Разбор заявки]@1440 | left-edge | pf-calc-proposal «Предложение ИИ: отметьте стр» + pf-hint «Импорт IMP-#-#»",
     "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Болт фун» + pf-calc-input «Маржа, %: Болт фундаментный»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Клемма К» + pf-calc-input «Маржа, %: Клемма КБ-#»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
+    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Клемма К» + pf-calc-input «Маржа, %: Клемма КБ-#»"
   ],
   "chromium › Расчёт по заявке: снабженец и гл. инженер › ИИ-разбор: предложение без записи, строки добавляет человек": [
-    "/erp/calc/:id [Разбор заявки]@1440 | left-edge | pf-calc-proposal «Предложение ИИ: отметьте стр» + pf-hint «Импорт IMP-#-#»",
-    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»"
-  ],
-  "chromium › Расчёт по заявке: снабженец и гл. инженер › визы по зонам → «Расчёт готов» → черновик КП директору": [
-    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
-  ],
-  "chromium › Расчёт после «Расчёт готов»: путь дальше (Б-1) › у КП на одобрении в плашке — ссылка «Открыть КП», на 1512, 1440 и 390": [
-    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
-    "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»"
-  ],
-  "mobile › Расчёт на телефоне @mobile › @mobile заявки и строки карточками; «Задание» — лист на весь экран": [
-    "/erp/requests@390 | row-height | ant-input-affix-wrapper «Номер, клиент или текст заяв» + button in «Фильтры заявок»"
+    "/erp/calc/:id [Разбор заявки]@1440 | left-edge | pf-calc-proposal «Предложение ИИ: отметьте стр» + pf-hint «Импорт IMP-#-#»"
   ]
 }
