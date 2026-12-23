@@ -22,13 +22,16 @@ for (const width of WIDTHS) {
       await expect(
         page.getByRole("heading", { level: 1, name: "Шаблоны договоров" }),
       ).toBeVisible();
-      const table = page.getByRole("table", { name: "Шаблоны договоров" });
+      // на телефоне список — карточками (UI-LAYOUT-4)
+      const table = page.getByRole(width < 600 ? "list" : "table", { name: "Шаблоны договоров" });
       await expect(table.getByText("ред. 3 от 20.11.2026 · утвердил А. Юсупов")).toBeVisible();
       await expect(table.getByText("в проекте не предлагается")).toBeVisible();
       await settledScreenshot(page, "dok10-templates-list");
       await expectNoViolations(page, "список шаблонов договоров");
 
-      const row = table.getByRole("row", { name: /Договор с клиентом · услуги/ });
+      const row = table
+        .getByRole(width < 600 ? "listitem" : "row")
+        .filter({ hasText: "Договор с клиентом · услуги" });
       await row.getByRole("button", { name: /Действия/ }).click();
       await page.getByRole("menuitem", { name: "Утвердить" }).click();
       await expect(row.getByText("Утверждён")).toBeVisible();
