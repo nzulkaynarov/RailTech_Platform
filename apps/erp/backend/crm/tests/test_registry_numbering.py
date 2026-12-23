@@ -4,7 +4,7 @@
 транзакции; перенос из EDS (`eds.numbering.snapshot`) кладёт значение вида, только если своего у ERP нет.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -511,3 +511,62 @@ def test_a_taken_label_is_refused_at_the_field_that_was_changed(changes, refused
 
     assert sorted(error.value.message_dict) == [f"registry_labels.{kind}" for kind in refused]
     assert _stored()["memo"] == {"label": full["memo"]}
+
+
+# DM-NUMBERING-3: обозначение, побывавшее в этом году у другого вида, ему не даётся — номера повторились бы.
+
+
+def _refused(**labels):
+    with pytest.raises(ValidationError) as error:
+        rn.save_registry_settings(labels, {})
+    return {field: messages for field, messages in error.value.message_dict.items()}
+
+
+def test_swapping_two_labels_in_one_save_is_refused_at_both_fields():
+    assert _refused(letter_in="OUT", outgoing="IN") == {
+        "registry_labels.letter_in": ["label_used_by_outgoing"],
+        "registry_labels.outgoing": ["label_used_by_letter_in"],
+    }
+    assert rn.registry_settings() == {}
+
+
+def test_a_label_left_by_one_kind_is_not_given_to_another_but_returns_to_its_owner():
+    rn.save_registry_settings({"memo": "SZ"}, {})
+
+    assert _refused(report="MEMO") == {"registry_labels.report": ["label_used_by_memo"]}
+    assert _refused(report="SZ") == {"registry_labels.report": ["label_taken"]}
+    rn.save_registry_settings({"memo": "MEMO"}, {})  # своё прежнее обозначение
+    assert _refused(application="SZ") == {"registry_labels.application": ["label_used_by_memo"]}
+    rn.save_registry_settings({"memo": "SZ"}, {})
+    assert rn.registry_settings() == {"memo": {"label": "SZ"}}
+
+
+def test_the_history_of_labels_lasts_one_year(monkeypatch):
+    monkeypatch.setattr(rn, "localdate", lambda: date(2026, 12, 31))
+    rn.save_registry_settings({"memo": "SZ"}, {})
+    monkeypatch.setattr(rn, "localdate", lambda: date(2027, 1, 1))
+
+    rn.save_registry_settings({"report": "MEMO"}, {})
+
+    assert rn.registry_settings()["report"] == {"label": "MEMO"}
+
+
+@pytest.mark.parametrize("move", ["apply", "if_absent"])
+def test_a_change_transferred_from_eds_is_remembered(move):
+    if move == "apply":
+        _apply({"memo": {"label": "SZ"}}, T2)
+    else:
+        _snapshot({"memo": {"label": "SZ"}})
+
+    assert _refused(report="MEMO") == {"registry_labels.report": ["label_used_by_memo"]}
+
+
+def test_the_screen_save_refuses_a_swap_with_the_reason_at_each_field():
+    response = _seller().patch(URL, {"registry_labels": {"letter_in": "OUT", "outgoing": "IN"}}, format="json")
+
+    assert response.status_code == 400, response.content
+    assert response.json() == {
+        "detail": "INVALID_REGISTRY_NUMBERING",
+        "labels.letter_in": ["label_used_by_outgoing"],
+        "labels.outgoing": ["label_used_by_letter_in"],
+    }

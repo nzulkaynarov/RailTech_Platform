@@ -49,6 +49,7 @@ const KINDS: NumberingKind[] = [
 ];
 /** Причины ERP по полю (`details.field_reasons`), у которых есть свой текст (`numbering.refusal.*`). */
 const REFUSALS = ["label_taken", "invalid_label", "invalid_template", "too_long"] as const;
+const USED_BY = "label_used_by_";
 /** Ширина шаблона номера: та же у BFF и ERP */
 const MAX_TEMPLATE = 64;
 const RESET: NumberingResetPeriod[] = ["never", "yearly", "monthly"];
@@ -162,6 +163,11 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
           const reasons = fieldReasons(error);
           // Отказ ERP по обозначению или шаблону: причина на языке интерфейса у самого поля
           const refusal = (name: string) => {
+            // Обозначение побывало в этом году у другого вида: вид назван в самом коде причины
+            const held = reasons[name]?.startsWith(USED_BY)
+              ? KINDS.find((k) => k === reasons[name]?.slice(USED_BY.length))
+              : undefined;
+            if (held) return t("numbering.refusal.label_used", { kind: t(`kinds.${held}`) });
             const code = REFUSALS.find((r) => r === reasons[name]);
             return t(
               code ? `numbering.refusal.${code}` : "errors.reason.invalid_registry_numbering",

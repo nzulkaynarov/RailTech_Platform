@@ -20,13 +20,13 @@ import re
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import company_year
 from app.errors import invalid_fields
-from app.models import NumberCounter, NumberLabel
+from app.models import ApprovalRoute, Document, Import, Letter, NumberCounter, NumberLabel
 
 
 class NumberKind(StrEnum):
@@ -143,7 +143,8 @@ def examples(
 
 
 async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) -> str:
-    """Выдать следующий номер типа за год момента. Вызывать в транзакции создания документа."""
+    """Выдать следующий номер типа за год момента. Вызывать в транзакции создания документа. Номер, уже записанный в
+    реестр (обозначение переходило от вида к виду, а счётчики у видов свои), не выдаётся — берётся следующий."""
     year = company_year(moment)
     # Первая выдача года: строки ещё нет — параллельные вставки не падают, проигравший ждёт и берёт блокировку ниже.
     await session.execute(
@@ -157,11 +158,14 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
             .execution_options(populate_existing=True)
         )
     ).scalar_one()
-    counter.last_value += 1
-    await session.flush()
     current = (await labels(session))[kind]
     shape = (await templates(session))[kind]
-    number = format_number(kind, year, counter.last_value, current, shape)
+    while True:
+        counter.last_value += 1
+        number = format_number(kind, year, counter.last_value, current, shape)
+        if not await _issued(session, number):
+            break
+    await session.flush()
     width = EDITABLE_TEMPLATES.get(kind)
     if width is not None and len(number) > width:
         # Последняя защита: понятный отказ вместо 500 от базы; транзакция откатывается вместе со счётчиком.
@@ -169,6 +173,22 @@ async def allocate(session: AsyncSession, kind: NumberKind, moment: datetime) ->
             "Номер по шаблону длиннее допустимого. Сократите шаблон в «Настройки · Нумерация».", number="too_long"
         )
     return number
+
+
+async def _issued(session: AsyncSession, number: str) -> bool:
+    """Есть ли номер в реестре, включая прежние (до перенумерации). Блокировка на саму строку номера держится до конца
+    транзакции: вид, только что получивший обозначение другого, дождётся его незафиксированной выдачи."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"number:{number}"})
+    columns = (
+        Letter.number,
+        Letter.previous_number,
+        Document.number,
+        Document.previous_number,
+        ApprovalRoute.outgoing_number,
+        Import.number,
+        Import.previous_number,
+    )
+    return bool(await session.scalar(select(or_(*(exists().where(column == number) for column in columns)))))
 
 
 # SET-01: настройку пишет только ERP. Событие `erp.numbering.updated` — снимок видов, заданных человеком;

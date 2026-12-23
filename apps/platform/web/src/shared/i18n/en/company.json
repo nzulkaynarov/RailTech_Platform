@@ -229,6 +229,7 @@
     "labelsTitle": "Number labels",
     "labelsHint": "A number is the same in every language: Latin letters and digits only.",
     "refusal": {
+      "label_used": "This label was used by “{{kind}}” this year — numbers would repeat.",
       "label_taken": "Another number type already uses this label.",
       "invalid_label": "Label: up to 16 characters, Latin letters and digits only.",
       "invalid_template": "Number template: {label}, {year} or {yy} and one {seq:N} (N from 1 to 9), separators - / .",

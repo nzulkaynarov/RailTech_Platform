@@ -233,6 +233,7 @@ _FIELD_OF: dict[str, str] = {
 # Отказ ERP по настройке нумерации реестра EDS (SET-01): причина по полю -> текст у поля.
 _REGISTRY_REASONS: dict[str, str] = {
     "label_taken": "Такое обозначение уже у другого вида номера.",
+    "label_used": "Это обозначение в этом году было у другого вида — номера повторятся.",
     "invalid_label": "Обозначение: до 16 знаков, только латинские буквы и цифры.",
     "invalid_template": "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), "
     "разделители - / .",
@@ -394,7 +395,11 @@ def erp_error(response: httpx.Response) -> PlatformError:
         message = ARCHIVED_MESSAGE
     elif erp_code == "INVALID_REGISTRY_NUMBERING":
         reasons = details.get("field_reasons") or {}
-        known = [_REGISTRY_REASONS[r] for r in reasons.values() if r in _REGISTRY_REASONS]
+        known = [
+            _REGISTRY_REASONS[key]
+            for r in reasons.values()
+            if (key := "label_used" if r.startswith("label_used_by_") else r) in _REGISTRY_REASONS
+        ]
         message = known[0] if known else message
     if erp_code == "TEMPLATE_MISSING_REQUIRED_BLOCKS" and (blocks := _missing_blocks(body)):
         details["missing_blocks"] = blocks
