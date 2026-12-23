@@ -5,43 +5,6 @@
   gap: 16px;
   max-width: 720px;
 }
-/* Всё в карточке — одной колонкой с одним шагом 12 px: своих отступов у абзацев и плашек нет */
-.pf-profile-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 24px 24px;
-}
-.pf-profile-body p {
-  margin: 0;
-}
-/* Кнопки и то, что их объясняет, — вместе: 8 px */
-.pf-profile-action {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pf-profile-link {
-  max-width: 560px;
-}
-.pf-profile-toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.pf-profile-switch-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-}
-.pf-profile-form-error {
-  margin-bottom: 12px;
-}
-.pf-profile-covering {
-  margin: 4px 0 0;
-  padding-left: 20px;
-}
 .pf-profile-identity {
   display: flex;
   gap: 24px;
@@ -53,9 +16,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-}
-.pf-profile-photo-hint {
-  max-width: 220px;
 }
 .pf-profile-fields {
   display: flex;
@@ -98,20 +58,6 @@
 .pf-profile-deputy-row > * {
   flex: 1 1 160px;
   min-width: 0;
-}
-/* Телефон: тело карточки и её заголовок (ui.css) начинаются с одной линии */
-@media (max-width: 767px) {
-  .pf-profile-body {
-    padding: 16px;
-  }
-  /* Кнопки фото — во всю ширину, как остальные кнопки страницы */
-  .pf-profile-photo {
-    flex: 1 1 100%;
-    align-items: stretch;
-  }
-  .pf-profile-photo > :first-child {
-    align-self: flex-start;
-  }
 }
 .pf-profile-part {
   display: flex;

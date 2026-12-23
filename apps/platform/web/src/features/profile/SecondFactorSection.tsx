@@ -120,32 +120,28 @@ export function SecondFactorSection() {
                 className="pf-num"
               />
             </Form.Item>
-            {enable.isError ? (
-              <Alert
-                type="error"
-                showIcon
-                role="alert"
-                className="pf-profile-form-error"
-                message={reasonText(t, enable.error)}
-              />
-            ) : null}
-            <ActionRow>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={enable.isPending}
-                disabled={code.trim().length < 6}
-              >
-                {t("secondFactor.confirm")}
-              </Button>
-              <Button
-                onClick={() => {
-                  setSetup(null);
-                }}
-              >
-                {t("secondFactor.cancel")}
-              </Button>
-            </ActionRow>
+            <div className="pf-profile-action">
+              {enable.isError ? (
+                <Alert type="error" showIcon role="alert" message={reasonText(t, enable.error)} />
+              ) : null}
+              <ActionRow>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  loading={enable.isPending}
+                  disabled={code.trim().length < 6}
+                >
+                  {t("secondFactor.confirm")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    setSetup(null);
+                  }}
+                >
+                  {t("secondFactor.cancel")}
+                </Button>
+              </ActionRow>
+            </div>
           </Form>
         </>
       ) : enabled ? (

@@ -1,5 +1,6 @@
 {
   "chromium › UI-GEOM-1 · geometry of the main screens › main screens at 1280": [
+    "/erp/calc/:id@1280 | card-edge | card «Строки расчёта Добавить стро»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Поднять фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Сделать главным фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Удалить фото #»",
@@ -7,6 +8,8 @@
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Сделать главным фото #» + button «Удалить фото #»"
   ],
   "chromium › UI-GEOM-1 · geometry of the main screens › main screens at 1512": [
+    "/erp/calc/:id@1512 | card-edge | card «Строки расчёта Добавить стро»",
+    "/erp/calc/:id@1512 | note-gap | pf-calc-input «Ставка бригады для «Монтаж и» + pf-hint «Ставка бригады, сум/день»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1512 | buttons-stuck | button «Опустить фото #» + button «Поднять фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1512 | buttons-stuck | button «Опустить фото #» + button «Сделать главным фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1512 | buttons-stuck | button «Опустить фото #» + button «Удалить фото #»",
@@ -14,6 +17,7 @@
     "/erp/catalog [Кабель силовой ВВГнг #×#]@1512 | buttons-stuck | button «Сделать главным фото #» + button «Удалить фото #»"
   ],
   "chromium › UI-GEOM-1 · geometry of the main screens › main screens at 390": [
+    "/eds/drafts/:id/:id@390 | card-edge | card «Состав КП»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@390 | buttons-stuck | button «Опустить фото #» + button «Поднять фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@390 | buttons-stuck | button «Опустить фото #» + button «Сделать главным фото #»",
     "/erp/catalog [Кабель силовой ВВГнг #×#]@390 | buttons-stuck | button «Опустить фото #» + button «Удалить фото #»",
