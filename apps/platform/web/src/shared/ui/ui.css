@@ -1243,6 +1243,9 @@ ul > li.pf-align-end {
 :is(.ant-modal-body, fieldset, .pf-pr-preview) > .pf-fp-field + .pf-fp-field {
   margin-top: var(--ant-margin-sm);
 }
+.pf-fp-field:has(> .pf-hint) + .ant-btn {
+  margin-top: var(--ant-margin-xs);
+}
 .ant-segmented + .ant-form-item {
   margin-top: var(--ant-margin-xs);
 }
