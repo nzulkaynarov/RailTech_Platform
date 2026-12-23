@@ -605,7 +605,7 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
         .map((el) => ({ el, left: painted(el, el.getBoundingClientRect())?.left }))
         .filter(({ left }) => left !== undefined && left - edge > 2.5),
     ].filter((item): item is { el: HTMLElement; left: number } => item.left !== undefined);
-    const first = lefts.sort((a, b) => a.left - b.left)[0];
+    const first = lefts.sort((a, b) => a.left - b.left).at(0);
     if (!first) continue;
     const body = first.left;
     const start = title.getBoundingClientRect().left;

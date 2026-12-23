@@ -1200,18 +1200,26 @@ ul > li.pf-align-end {
 
 /* Заголовок карточки и то, что под ним, — с одной линии (проверка card-edge). Обычная карточка с таблицей или списком:
    их текст в 16 px от края, там же заголовок. Малая карточка: всё в 12 px, как её заголовок */
-.ant-card:not(.ant-card-small):has(> .ant-card-body > :is(.pf-dt, .pf-data-block, .pf-bus-list)) > .ant-card-head {
+.ant-card:not(.ant-card-small):has(> .ant-card-body > :is(.pf-dt, .pf-data-block, .pf-bus-list))
+  > .ant-card-head {
   padding-inline: var(--ant-padding);
 }
 .ant-card-small > .ant-card-body :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards) > li,
 .ant-card-small > .ant-card-body .pf-calc-empty {
   padding-inline: var(--ant-padding-sm);
 }
-.ant-card-small > .ant-card-body:not([style]) :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards) > li {
+.ant-card-small
+  > .ant-card-body:not([style])
+  :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards)
+  > li {
   padding-inline: 0;
 }
 /* Таблица в малой карточке без отступа тела: крайние ячейки — в 12 px, как заголовок */
-.ant-card-small > .ant-card-body[style*="padding: 0"] :is(.pf-dt-table, .pf-calc-table) tr > :first-child {
+.ant-card-small
+  > .ant-card-body[style*="padding: 0"]
+  :is(.pf-dt-table, .pf-calc-table)
+  tr
+  > :first-child {
   padding-inline-start: var(--ant-padding-sm);
 }
 
