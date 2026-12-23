@@ -49,7 +49,7 @@
     "caption": "Hisoblar",
     "scroll": "Hisoblar jadvali",
     "columns": {
-      "number": "Hisob",
+      "number": "Hisob va loyiha",
       "client": "Mijoz",
       "amount": "Summa",
       "issued": "Berilgan",

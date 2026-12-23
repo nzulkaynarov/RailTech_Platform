@@ -3,6 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOption } from "./support/fields";
+import { openLeadClose } from "./support/leadActions";
 
 // ЛИД-3 · одна карточка лида справа (владелец 2026-11-30, доски 141–146): вкладки «Переписка» · «О лиде» · «Похожие», один
 // набор действий («Взять», «Ответить», «Закрыть»…); адреса `/crm/leads/L-…`, `?chat=1`, `/crm/messages` открывают ту же
@@ -44,7 +45,9 @@ for (const { width, height } of SIZES) {
 
       await page.getByRole("tab", { name: "О лиде" }).click();
       await expect(panel.getByText("Контакты")).toBeVisible();
-      await expect(panel.getByRole("button", { name: /^Закрыть: / })).toBeVisible();
+      await expect(
+        panel.getByRole("button", { name: width > 600 ? /^Закрыть: / : /^Ещё: / }),
+      ).toBeVisible();
       await settledScreenshot(page, "lid3-about");
       await expectNoViolations(page, "карточка · о лиде");
     });
@@ -71,7 +74,7 @@ for (const { width, height } of SIZES) {
       await expect(page.getByRole("tab", { name: "Переписка", selected: true })).toBeVisible();
 
       // закрываем как «Дубль» лида L-2041
-      await panel.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page, panel);
       await page.getByRole("menuitem", { name: "Дубль" }).click();
       const dialog = page.getByRole("dialog", { name: "Дубль" });
       const search = dialog.getByRole("combobox");

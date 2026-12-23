@@ -426,3 +426,12 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Полоса действий лида на телефоне: одна строка над нижним краем, поле ответа под ней не прячется (UI-LAYOUT-4) */
+.pf-crm-sheet [data-testid="lead-actions"][data-sheet="true"] {
+  flex-wrap: nowrap;
+  padding-bottom: calc(var(--ant-padding-sm) + env(safe-area-inset-bottom));
+}
+.pf-crm-sheet .ant-drawer-body {
+  scroll-padding-bottom: calc(var(--rt-density-spacing-unit) * 20 + env(safe-area-inset-bottom));
+}

@@ -12,7 +12,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton, ReassignButton } from "../messages/HandOver";
 import { useLeadActions } from "../messages/actions";
-import { ReopenButton } from "../messages/ReopenButton";
+import { ReopenButton, useReopen } from "../messages/ReopenButton";
 import { canCreateFromLead } from "../common/access";
 import {
   canTakeLead,
@@ -22,8 +22,41 @@ import {
   leadActionRules,
 } from "../common/leadActions";
 import { CallLogDialog } from "./CallLogDialog";
+import { LeadPhoneBar, type PhoneAction } from "./LeadPhoneBar";
 import { canCopyBotLink, canRequestPhone, useReplyChannel } from "./replyChannel";
 import type { LeadTabKey } from "./leadTabs";
+
+/** Что получит клиент, если взять лида или вернуть его боту, — человек видит это до нажатия. */
+export function LeadNotes({
+  card,
+  conversation,
+}: {
+  card: LeadCard;
+  conversation: ConversationCard | undefined;
+}) {
+  const { t } = useTranslation(["leads", "messages"]);
+  const { me } = useAuth();
+  const closed = isClosedLead(card.status);
+  const my = conversation?.my ?? card.my ?? null;
+  const takeLine = takeLineText(t, my?.take_notice, my?.take_asks_phone);
+  return (
+    <>
+      {canTakeLead(me, my, closed) && takeLine ? (
+        <p className="pf-hint pf-crm-close-note" data-testid="client-gets-take">
+          {takeLine}
+        </p>
+      ) : null}
+      {conversation?.can_return_to_bot &&
+      my?.return_to_bot === true &&
+      !closed &&
+      my.return_notice ? (
+        <p className="pf-hint pf-crm-close-note" data-testid="client-gets-return">
+          {t("leads:actions.clientGets", { text: my.return_notice })}
+        </p>
+      ) : null}
+    </>
+  );
+}
 
 /**
  * Один набор действий над лидом (ЛИД-3): «Взять», «Ответить», «Создать заявку», «Передать», «Закрыть» (в нём «Спам», «Тест»,
@@ -36,14 +69,12 @@ export function LeadActionBar({
   tab,
   sheet,
   onTab,
-  onClose,
 }: {
   card: LeadCard;
   conversation: ConversationCard | undefined;
   tab: LeadTabKey;
   sheet: boolean;
   onTab: (tab: LeadTabKey) => void;
-  onClose: () => void;
 }) {
   const { t } = useTranslation(["leads", "messages"]);
   const { me } = useAuth();
@@ -51,6 +82,7 @@ export function LeadActionBar({
   const replyChannel = useReplyChannel(card.lead);
   const phoneLink = useMediaQuery("(max-width: 600px)");
   const [logging, setLogging] = useState(false);
+  const reopen = useReopen(card.lead);
   const closed = isClosedLead(card.status);
   const my = conversation?.my ?? card.my ?? null;
   const rules = leadActionRules(me, card.status, my);
@@ -69,20 +101,138 @@ export function LeadActionBar({
   // «Вернуть боту»: решает CRM (`my.return_to_bot`, то же правило, что у самого действия), экран не сравнивает ведущего
   const returnable =
     conversation !== undefined && conversation.can_return_to_bot && my?.return_to_bot === true;
-  const takeLine = takeLineText(t, my?.take_notice, my?.take_asks_phone);
+  const createTo = `/crm/leads?lead=${card.lead}&create=1&panel=open&tab=dialog`;
+  const createLabel = t(card.request ? "leads:actions.another" : "leads:actions.create");
+  const replyLabel = t(
+    triage || noChannel || callOnly || my?.reply !== true
+      ? "leads:actions.openChat"
+      : "leads:actions.reply",
+  );
+  const logDialog = logging ? (
+    <CallLogDialog
+      lead={card.lead}
+      onClose={() => {
+        setLogging(false);
+      }}
+    />
+  ) : null;
+  if (sheet) {
+    const phoneActions: PhoneAction[] = [
+      ...(handable && !closed
+        ? [
+            {
+              key: "handover",
+              label: t("messages:actions.handOver"),
+              ariaLabel: `${t("messages:actions.handOver")}: ${card.name}`,
+              primary: true,
+              opens: "handover" as const,
+            },
+          ]
+        : []),
+      ...(take
+        ? [
+            {
+              key: "take",
+              label: t("leads:actions.take"),
+              primary: true,
+              loading: actions.taking,
+              run: actions.take,
+            },
+          ]
+        : []),
+      ...(canCreate
+        ? [{ key: "create", label: createLabel, primary: !card.request, to: createTo }]
+        : []),
+      ...(conversation && returnable && !closed
+        ? [
+            {
+              key: "return",
+              label: t("messages:actions.returnToBot"),
+              loading: actions.returning,
+              run: actions.returnToBot,
+            },
+          ]
+        : []),
+      ...((dialog?.reassign || rules.reassign) && !closed
+        ? [{ key: "reassign", label: t("messages:reassign.open"), opens: "reassign" as const }]
+        : []),
+      ...(callOnly && !closed && tab !== "dialog"
+        ? [
+            phoneLink
+              ? {
+                  key: "call",
+                  label: t("leads:actions.call"),
+                  href: `tel:${callOnly.replace(/[^\d+]/g, "")}`,
+                }
+              : {
+                  key: "call",
+                  label: t("leads:actions.logCall"),
+                  run: () => {
+                    setLogging(true);
+                  },
+                },
+          ]
+        : []),
+      ...(rules.edit && canRequestPhone(card, closed)
+        ? [
+            {
+              key: "phone",
+              label: t("leads:actions.requestPhone"),
+              loading: replyChannel.requesting,
+              run: replyChannel.requestPhone,
+            },
+          ]
+        : []),
+      ...(rules.edit && canCopyBotLink(card, closed)
+        ? [
+            {
+              key: "botlink",
+              label: t("leads:actions.copyBotLink"),
+              loading: replyChannel.copying,
+              run: replyChannel.copyBotLink,
+            },
+          ]
+        : []),
+      ...(closed || tab === "dialog"
+        ? []
+        : [
+            {
+              key: "reply",
+              label: replyLabel,
+              run: () => {
+                onTab("dialog");
+              },
+            },
+          ]),
+      ...(rules.reopen
+        ? [
+            {
+              key: "reopen",
+              label: t("leads:actions.reopen"),
+              loading: reopen.pending,
+              run: reopen.run,
+            },
+          ]
+        : []),
+    ];
+    return (
+      <>
+        <LeadPhoneBar
+          key={card.lead}
+          lead={card.lead}
+          name={card.name}
+          actions={phoneActions}
+          close={rules.close}
+          discard={rules.discard}
+        />
+        {logDialog}
+      </>
+    );
+  }
   return (
     <>
-      <div className="pf-crm-actions" data-sheet={sheet} data-testid="lead-actions">
-        {take && takeLine ? (
-          <p className="pf-hint pf-crm-close-note" data-testid="client-gets-take">
-            {takeLine}
-          </p>
-        ) : null}
-        {conversation && returnable && !closed && my.return_notice ? (
-          <p className="pf-hint pf-crm-close-note" data-testid="client-gets-return">
-            {t("leads:actions.clientGets", { text: my.return_notice })}
-          </p>
-        ) : null}
+      <div className="pf-crm-actions" data-sheet={false} data-testid="lead-actions">
+        <LeadNotes card={card} conversation={conversation} />
         <ActionRow pairs>
           {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
           {take ? (
@@ -94,9 +244,9 @@ export function LeadActionBar({
             <LinkButton
               // одна главная кнопка: пока лида можно взять — главная «Взять»
               {...(card.request || take ? {} : { type: "primary" as const })}
-              to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=dialog`}
+              to={createTo}
             >
-              {t(card.request ? "leads:actions.another" : "leads:actions.create")}
+              {createLabel}
             </LinkButton>
           ) : null}
           {conversation && returnable && !closed ? (
@@ -138,11 +288,7 @@ export function LeadActionBar({
                 onTab("dialog");
               }}
             >
-              {t(
-                triage || noChannel || callOnly || my?.reply !== true
-                  ? "leads:actions.openChat"
-                  : "leads:actions.reply",
-              )}
+              {replyLabel}
             </Button>
           )}
           {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
@@ -155,17 +301,9 @@ export function LeadActionBar({
             ledBy={rules.ledBy}
             inline
           />
-          {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
         </ActionRow>
       </div>
-      {logging ? (
-        <CallLogDialog
-          lead={card.lead}
-          onClose={() => {
-            setLogging(false);
-          }}
-        />
-      ) : null}
+      {logDialog}
     </>
   );
 }

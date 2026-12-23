@@ -17,10 +17,10 @@ import { usePollQuery } from "../../../shared/api/polling";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Sheet } from "../../../shared/ui/Sheet";
 import { TabsBar } from "../../../shared/ui/TabsBar";
-import { canWorkLeads, isClosedLead } from "../common/leadActions";
+import { canWorkLeads, isClosedLead, leadActionRules } from "../common/leadActions";
 import { useParamChanger } from "../common/params";
 import { LeadAbout, LeadHead } from "./LeadAbout";
-import { LeadActionBar } from "./LeadActionBar";
+import { LeadActionBar, LeadNotes } from "./LeadActionBar";
 import { LeadDialog } from "./LeadDialog";
 import { type ComposerDraft, type DraftState, emptyDraft } from "../messages/draft";
 import { LeadSimilar } from "./LeadSimilar";
@@ -110,7 +110,6 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
       tab={tab}
       sheet={sheet}
       onTab={goTab}
-      onClose={onClose}
     />
   );
   const dialog = conversation.data ? (
@@ -135,6 +134,8 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
 
   if (mobile) {
     const bodies: Record<LeadTabKey, ReactNode> = { dialog, lead: about, similar: sim };
+    const my = conversation.data?.my ?? card.my;
+    const ledBy = leadActionRules(me, card.status, my ?? null).ledBy;
     const tabs = LEAD_TABS.filter((key) => key !== "similar" || similar);
     return (
       <Sheet label={label} onClose={onClose}>
@@ -149,7 +150,14 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
               goTab(parseLeadTab(key));
             }}
           >
-            {bodies[tab]}
+            {/* что получит клиент и кто ведёт лида — первым в содержимом, а не над полосой действий */}
+            <div className="pf-fp-stack">
+              <LeadNotes card={card} conversation={conversation.data} />
+              {ledBy ? (
+                <p className="pf-hint">{t("messages:close.ledBy", { name: ledBy })}</p>
+              ) : null}
+              {bodies[tab]}
+            </div>
           </TabsBar>
           {bar(true)}
         </div>

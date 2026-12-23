@@ -3,6 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { chooseOption } from "./support/fields";
+import { openLeadClose } from "./support/leadActions";
 
 // LH-1 «Ручки лида» на MSW: у лида, который ведёт менеджер, — одно меню «Закрыть» («Заключено», «Отказ», «Спам», «Тест»,
 // «Дубль»), «Передать коллеге», правка контактов в карточке и «Открыть заново» у закрытого. Каждое действие меняет экран, а не
@@ -48,7 +49,7 @@ test.describe("LH-1: ручки лида", () => {
       const scope = mobile ? page.getByRole("dialog") : page;
 
       // Одно меню вместо рядов кнопок
-      await scope.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page, scope);
       await expect(page.getByRole("menuitem", { name: "Отказ" })).toBeVisible();
       await expect(page.getByRole("menuitem", { name: "Дубль" })).toBeVisible();
       await shot(page, "close-menu");
@@ -75,7 +76,9 @@ test.describe("LH-1: ручки лида", () => {
       await shot(page, "closed-card");
       await expectNoViolations(page, `закрытая карточка ${String(width)}`);
       await reopen.click();
-      await expect(page.getByRole("button", { name: /^Закрыть: / })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: mobile ? /^Ещё: / : /^Закрыть: / }),
+      ).toBeVisible();
     });
 
     test(`правка контактов и дубль — ${String(width)}`, async ({ page }) => {

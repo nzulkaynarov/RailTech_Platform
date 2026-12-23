@@ -174,10 +174,8 @@ test(
 
     await sheet.getByRole("tab", { name: "О лиде" }).click();
     await expect(sheet).toContainText("@otabek_demo");
-    const close = await sheet.getByRole("button", { name: "Назад" }).boundingBox();
-    const back = await sheet.getByRole("button", { name: "Вернуть боту" }).boundingBox();
-    expect(close?.y ?? 0).toBeGreaterThan((viewport?.height ?? 0) * 0.5);
-    expect(back?.y ?? 0).toBeGreaterThan((viewport?.height ?? 0) * 0.5);
+    const bar = await sheet.getByTestId("lead-actions").boundingBox();
+    expect(bar?.y ?? 0).toBeGreaterThan((viewport?.height ?? 0) * 0.8);
     await settledScreenshot(page, "lead-sheet");
     await expectNoViolations(page, "о лиде 390");
     await sheet.getByRole("tab", { name: "Переписка" }).click();
@@ -192,7 +190,7 @@ test(
     await expectNoViolations(page, "ошибка отправки 390");
     await setFlag(page, TELEGRAM_DOWN, false);
 
-    await sheet.getByRole("button", { name: "Назад" }).click();
+    await sheet.getByRole("button", { name: "Закрыть", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Карточка лида" })).toHaveCount(0);
   },
 );

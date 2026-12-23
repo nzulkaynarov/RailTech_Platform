@@ -110,26 +110,61 @@ test.describe("UI-LAYOUT-4 · вёрстка", () => {
     for (const page of pages.values()) await page.context().close();
   });
 
-  test("телефон: действия лида по две одной ширины, у заказа партнёру есть сумма", async ({
+  test("телефон: полоса действий лида в одну строку, поле ответа не закрыто", async ({
     browser,
   }) => {
     const page = await phone(browser, DIRECTOR);
     await open(page, "/crm/leads?lead=L-2041&panel=open&tab=lead");
     const bar = page.getByTestId("lead-actions");
+    // что получит клиент — первым в содержимом, до нажатия «Взять»
+    await expect(page.getByTestId("client-gets-take")).toBeVisible();
+    await expect(bar.getByTestId("client-gets-take")).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Взять" })).toBeVisible();
-    const widths = await page.evaluate<number[]>(`
-      [...document.querySelectorAll('[data-testid="lead-actions"] .pf-fp-row > .ant-btn')]
-        .map((el) => Math.round(el.getBoundingClientRect().width))
-    `);
-    expect(new Set(widths).size, `ширины ${widths.join(", ")}`).toBeLessThanOrEqual(2);
+    await expect(bar.getByRole("button")).toHaveCount(2);
+    const box = await bar.boundingBox();
+    expect(box?.height).toBeLessThanOrEqual(72);
 
+    // остальное — в «Ещё», с клавиатуры, вместе с причинами закрытия
+    const more = bar.getByRole("button", { name: /^Ещё/ });
+    await more.press("Enter");
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Создать заявку" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Спам" })).toBeVisible();
+    await expectNoViolations(page, "lead-more 390");
+    await settledScreenshot(page, "lead-more");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+
+    await open(page, "/crm/leads?lead=L-2050&panel=open&tab=dialog");
+    const field = page.getByRole("textbox", { name: "Сообщение клиенту" });
+    await field.focus();
+    await field.scrollIntoViewIfNeeded();
+    const fieldBox = await field.boundingBox();
+    const barBox = await bar.boundingBox();
+    expect((fieldBox?.y ?? 0) + (fieldBox?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1);
+    await page.context().close();
+  });
+
+  test("телефон: заказ партнёру — статус в первой строке, пустых строк нет, карточка невысокая", async ({
+    browser,
+  }) => {
+    const page = await phone(browser, DIRECTOR);
     await open(page, "/erp/stock?view=orders");
-    const card = page
-      .getByRole("list", { name: /Заказы/ })
-      .getByRole("listitem")
-      .first();
-    await expect(card.getByText("Сумма", { exact: true })).toBeVisible();
-    await expect(card.getByText("Ожидаемая дата", { exact: true })).toBeVisible();
+    const cards = page.getByRole("list", { name: /Заказы/ }).getByRole("listitem");
+    await expect(cards.first().getByText("Сумма", { exact: true })).toBeVisible();
+    await expect(cards.first().getByText("Ожидаемая дата", { exact: true })).toBeVisible();
+    // прежняя карточка: 159 px, с меткой просрочки 186; не больше прежней плюс 40
+    const heights = [
+      (await cards.nth(0).boundingBox())?.height,
+      (await cards.nth(1).boundingBox())?.height,
+    ];
+    expect(heights[0]).toBeLessThanOrEqual(199);
+    expect(heights[1]).toBeLessThanOrEqual(226);
+    const number = await cards.nth(1).getByRole("link", { name: /ЗП-/ }).first().boundingBox();
+    const status = await cards.nth(1).getByText("Подтверждён").boundingBox();
+    expect(Math.abs((number?.y ?? 0) - (status?.y ?? 100))).toBeLessThan(12);
+    await expect(cards.nth(1).getByText("Заявки и проекты")).toBeHidden();
+    await expect(cards.nth(1).getByText(/Просрочен/)).toBeInViewport();
     await page.context().close();
   });
 });

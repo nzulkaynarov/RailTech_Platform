@@ -111,6 +111,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
     {
       id: "supplier",
       header: t("orders.columns.supplier"),
+      cardPlain: true,
       width: null,
       cellClassName: "pf-ell",
       cellTitle: (row) => row.supplier?.name ?? t("orders.noSupplier"),
