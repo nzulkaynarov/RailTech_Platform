@@ -9,6 +9,7 @@ import {
   useIssueCalendarLink,
 } from "../../shared/api/generated/platform-bff";
 import { useFormat } from "../../shared/lib/useFormat";
+import { ActionRow, FormField } from "../../shared/ui/FormParts";
 import { Section } from "./Section";
 
 /**
@@ -49,58 +50,54 @@ export function CalendarLinkSection() {
       lead={t("calendarLink.lead")}
       testId="profile-calendar-link"
     >
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
-        {fresh ? (
-          <>
-            <label htmlFor={fieldId} className="pf-hint">
-              {t("calendarLink.field")}
-            </label>
-            <Space.Compact style={{ width: "100%", maxWidth: 560 }}>
+      {fresh ? (
+        <div className="pf-profile-link">
+          <FormField id={fieldId} label={t("calendarLink.field")} hint={t("calendarLink.once")}>
+            <Space.Compact>
               <Input id={fieldId} readOnly value={fresh} className="pf-num" />
               <Button onClick={copy}>{t("calendarLink.copy")}</Button>
             </Space.Compact>
-            <p className="pf-hint" style={{ margin: 0 }}>
-              {t("calendarLink.once")}
-            </p>
-          </>
-        ) : active ? (
-          <p style={{ margin: 0 }}>
-            {t("calendarLink.active", {
-              date: status.data?.issued_at ? date(status.data.issued_at) : "",
-            })}
-          </p>
-        ) : (
-          <p style={{ margin: 0 }}>{t("calendarLink.none")}</p>
-        )}
-        {issue.isError ? (
-          <Alert type="error" showIcon role="alert" message={t("calendarLink.error")} />
-        ) : null}
-        {active || fresh ? (
-          <Popconfirm
-            title={t("calendarLink.rotateTitle")}
-            okText={t("calendarLink.rotate")}
-            cancelText={t("calendarLink.cancel")}
-            onConfirm={() => {
-              issue.mutate();
-            }}
-          >
-            <Button loading={issue.isPending}>{t("calendarLink.rotate")}</Button>
-          </Popconfirm>
-        ) : (
-          <Button
-            loading={issue.isPending}
-            disabled={status.isPending}
-            onClick={() => {
-              issue.mutate();
-            }}
-          >
-            {t("calendarLink.get")}
-          </Button>
-        )}
-        <p className="pf-hint" style={{ margin: 0 }}>
-          {t("calendarLink.refreshHint")}
+          </FormField>
+        </div>
+      ) : active ? (
+        <p>
+          {t("calendarLink.active", {
+            date: status.data?.issued_at ? date(status.data.issued_at) : "",
+          })}
         </p>
-      </Space>
+      ) : (
+        <p>{t("calendarLink.none")}</p>
+      )}
+      {issue.isError ? (
+        <Alert type="error" showIcon role="alert" message={t("calendarLink.error")} />
+      ) : null}
+      <div className="pf-profile-action">
+        <ActionRow>
+          {active || fresh ? (
+            <Popconfirm
+              title={t("calendarLink.rotateTitle")}
+              okText={t("calendarLink.rotate")}
+              cancelText={t("calendarLink.cancel")}
+              onConfirm={() => {
+                issue.mutate();
+              }}
+            >
+              <Button loading={issue.isPending}>{t("calendarLink.rotate")}</Button>
+            </Popconfirm>
+          ) : (
+            <Button
+              loading={issue.isPending}
+              disabled={status.isPending}
+              onClick={() => {
+                issue.mutate();
+              }}
+            >
+              {t("calendarLink.get")}
+            </Button>
+          )}
+        </ActionRow>
+        <p className="pf-hint">{t("calendarLink.refreshHint")}</p>
+      </div>
     </Section>
   );
 }

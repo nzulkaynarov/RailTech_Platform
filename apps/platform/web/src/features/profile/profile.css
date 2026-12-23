@@ -21,6 +21,9 @@
   flex-direction: column;
   gap: 8px;
 }
+.pf-profile-link {
+  max-width: 560px;
+}
 .pf-profile-toggle {
   display: flex;
   align-items: center;
@@ -100,6 +103,14 @@
 @media (max-width: 767px) {
   .pf-profile-body {
     padding: 16px;
+  }
+  /* Кнопки фото — во всю ширину, как остальные кнопки страницы */
+  .pf-profile-photo {
+    flex: 1 1 100%;
+    align-items: stretch;
+  }
+  .pf-profile-photo > :first-child {
+    align-self: flex-start;
   }
 }
 .pf-profile-part {
