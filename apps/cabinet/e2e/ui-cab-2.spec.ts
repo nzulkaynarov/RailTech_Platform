@@ -119,6 +119,35 @@ test('phone filters: chips are two equal columns, date fields fill them', async 
   expect(new Set(widths.slice(0, 6)).size).toBe(1);
 });
 
+test('my products: the search hint is not cut', async ({ page }) => {
+  await open(page, 'partner', '/my-products');
+  const search = page.getByRole('searchbox');
+  // where the search joins the row of filters depends on the counters, so go through the widths, not three of them
+  for (const size of [WIDTHS[2], ...Array.from({ length: 31 }, (_, i) => ({ width: 700 + i * 30, height: 900 }))]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(300);
+    const spare = await search.evaluate((input: HTMLInputElement) => {
+      const style = getComputedStyle(input);
+      const context = document.createElement('canvas').getContext('2d')!;
+      context.font = style.font;
+      return input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - context.measureText(input.placeholder).width;
+    });
+    expect(spare, `${size.width} px`).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('partner order window: the number is one line next to a long status', async ({ page }) => {
+  await open(page, 'partner', '/partner/orders');
+  await page.setViewportSize(WIDTHS[2]);
+  await page.getByRole('button', { name: /PO-2026-0041/ }).first().click();
+  const title = page.getByRole('dialog').getByRole('heading', { name: /PO-2026-0041/ });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Ждёт подтверждения').first()).toBeVisible();
+  await page.waitForTimeout(800);
+  expect((await title.boundingBox())!.height).toBeLessThanOrEqual(30);
+  await shot(page, 'partner-order-waiting');
+});
+
 test('partner order window: nothing is wider than the panel', async ({ page }) => {
   await open(page, 'partner', '/partner/orders');
   await page.getByRole('button', { name: /PO-2026-0042/ }).first().click();

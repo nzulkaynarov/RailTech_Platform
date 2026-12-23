@@ -62,6 +62,7 @@ import { useUrlParams } from '@/hooks/useUrlParams';
 import { pageCount, parsePage } from '@/lib/catalog';
 import { EMPTY_VALUE, countSuffix, formatDate, formatDateTime, formatDecimal, formatMoney, formatQuantity } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
 
 const PAGE_SIZE = 20;
@@ -1146,8 +1147,8 @@ function OrderDetailDialog({
     <Sheet open={orderId !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
-          <div className="flex items-center justify-between pr-6">
-            <SheetTitle className="text-xl font-bold">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+            <SheetTitle className={cn('text-xl font-bold', order && 'whitespace-nowrap')}>
               {order
                 ? `${t('pages.partnerOrders.orderPrefix')} ${order.number}`
                 : error

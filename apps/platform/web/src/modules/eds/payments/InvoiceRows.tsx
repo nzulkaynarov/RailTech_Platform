@@ -49,7 +49,7 @@ function Due({ row }: { row: PaymentRow }) {
         <div className="pf-hint pf-pay-overdue">
           {t("list.overdueDays", { count: row.days_overdue })}
         </div>
-      ) : row.status !== "paid" ? (
+      ) : row.status !== "paid" && row.status !== "cancelled" ? (
         <TimeLeft date={row.due_date} />
       ) : null}
     </>
