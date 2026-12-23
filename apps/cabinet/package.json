@@ -6,7 +6,7 @@
   "description": "Cabinet — кабинет клиента RailTech Platform: SPA без бэкенда, ходит в ERP /api/portal/v1 (ADR-0004); Telegram Mini App и веб",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b tsconfig.app.json tsconfig.node.json && vite build",
     "preview": "vite preview",
     "lint": "../../scripts/heavy-lock.sh eslint .",
     "typecheck": "../../scripts/heavy-lock.sh tsc -b",
