@@ -328,6 +328,10 @@ class GrowthTurnsRed(unittest.TestCase):
         value, items = counter.compute()
         self.assertEqual(value, len(items))
         self.assertTrue(all(key.count(" | ") == 2 for key in items))
+        # the two spacing rules have a counter of their own and do not move the old one
+        body = '{"chromium › zz": ["/zz@1512 | note-gap | input «Zz»"]}\n'
+        self.assertRed(grow("ui-geometry-spacing", {path: body}))
+        self.assertEqual(grow("ui-geometry-violations", {path: body}), [])
 
     def test_shared_css_and_notify_layer_do_not_count(self) -> None:
         self.assertEqual(grow("css-lines-outside-shared", {"apps/platform/web/src/shared/zz/x.css": ".a {}\n" * 50}), [])
