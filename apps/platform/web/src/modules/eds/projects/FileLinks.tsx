@@ -46,7 +46,7 @@ export function FileLinks({
     }
   };
   return (
-    <div className="pf-fp-row" role="group" aria-label={t("card.documents.title")}>
+    <div className="pf-fp-row pf-proj-files" role="group" aria-label={t("card.documents.title")}>
       {shown.map((item) => (
         <Button
           key={item.url}
