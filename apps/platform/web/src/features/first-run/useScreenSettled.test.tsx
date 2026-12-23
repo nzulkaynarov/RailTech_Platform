@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { useScreenSettled } from "./useSetupKnown";
+import { useScreenSettled } from "../../shared/lib/useLateArrival";
 
 function Probe({ active }: { active: boolean }) {
   return <p>{useScreenSettled(active) ? "settled" : "busy"}</p>;
