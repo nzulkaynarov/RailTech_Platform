@@ -265,6 +265,32 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /companies/{erp_company_id}/contacts:
+    get:
+      tags: [contacts]
+      operationId: listCompanyContacts
+      summary: Связи «человек — компания» с их значениями, для сверки копии CRM (PTY-16)
+      description: >-
+        Только чтение. Все связи компании, включая архивные и без сопоставления с CRM, по возрастанию `erp_contact_id`.
+        CRM сравнивает их со своими контактами переданного клиента (`python -m app contacts-reconcile`).
+      parameters:
+        - $ref: '#/components/parameters/ErpCompanyId'
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '200':
+          description: Связи компании
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CompanyContact'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /companies/{erp_company_id}/summary:
     get:
       tags: [companies]
@@ -1059,6 +1085,35 @@ components:
             cabinet_invited_at:
               type: [string, 'null']
               format: date-time
+
+    CompanyContact:
+      type: object
+      description: Связь «человек — компания» в ERP (`parties.Contact`)
+      required: [erp_contact_id, erp_person_id, crm_contact_id, name, email, phone, position, archived, updated_at]
+      properties:
+        erp_contact_id:
+          type: integer
+          format: int64
+        erp_person_id:
+          type: [integer, 'null']
+          format: int64
+        crm_contact_id:
+          type: [integer, 'null']
+          format: int64
+          description: Контакт CRM, сопоставленный со связью; null — сопоставления нет
+        name:
+          type: string
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']
+        position:
+          type: [string, 'null']
+        archived:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
 
     Attachment:
       type: object

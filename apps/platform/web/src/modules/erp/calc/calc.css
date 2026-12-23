@@ -105,7 +105,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--ant-margin-xxs);
 }
 .pf-calc-line-name {
   font-weight: 500;
@@ -151,7 +151,7 @@
 .pf-calc-crew-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--ant-margin-xxs);
 }
 .pf-calc-crew-field .pf-calc-input {
   /* «103 500 000» целиком: сумма до сотен миллионов без обрезки (UX-2b) */

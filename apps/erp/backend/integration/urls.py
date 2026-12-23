@@ -1,6 +1,6 @@
 """Integration URL patterns (CONTRACTS §0, §2, packages/contracts/openapi/erp-integration.yaml).
 
-Все 16 интеграционных эндпоинтов направления CRM → ERP монтируются под `/api/integration/v1/`; сопряжение (M3-ERP-05) — `pairing/accept` и `pairing/rotate`.
+Интеграционные эндпоинты направления CRM → ERP монтируются под `/api/integration/v1/`; сопряжение (M3-ERP-05) — `pairing/accept` и `pairing/rotate`.
 """
 
 from django.urls import path
@@ -10,6 +10,7 @@ from .views import (
     CatalogSearchView,
     ClientRequestView,
     CloseReasonsView,
+    CompanyContactsView,
     CompanyDealsView,
     CompanySummaryView,
     ContactDetailView,
@@ -40,6 +41,11 @@ urlpatterns = [
         name="integration-clients-invite-revoke",
     ),
     path("contacts/<int:crm_contact_id>", ContactDetailView.as_view(), name="integration-contact-detail"),
+    path(
+        "companies/<int:erp_company_id>/contacts",
+        CompanyContactsView.as_view(),
+        name="integration-company-contacts",
+    ),
     path("companies/<int:erp_company_id>/summary", CompanySummaryView.as_view(), name="integration-company-summary"),
     path("companies/<int:erp_company_id>/deals", CompanyDealsView.as_view(), name="integration-company-deals"),
     path("deals/<int:erp_deal_id>", DealDetailView.as_view(), name="integration-deal-detail"),
