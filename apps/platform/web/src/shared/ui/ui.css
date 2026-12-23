@@ -1009,6 +1009,10 @@ tr > td.pf-col-num {
   padding-top: 8px;
   border-top: 1px solid var(--rt-color-border-secondary, var(--ant-color-split));
 }
+/* OUT-D: a warning inside a hint keeps the size of the line it stands in */
+.pf-inherit-size {
+  font-size: inherit;
+}
 /* Строки одного получателя через 4, до кнопки отзыва — 12: одинаково при одном и нескольких */
 .pf-link-lines {
   display: flex;

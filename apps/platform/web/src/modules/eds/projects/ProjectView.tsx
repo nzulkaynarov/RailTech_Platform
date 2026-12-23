@@ -101,7 +101,7 @@ interface Sending {
 function Undelivered() {
   const { t } = useTranslation("projects");
   return (
-    <Typography.Text type="danger" style={{ fontSize: "inherit" }}>
+    <Typography.Text type="danger" className="pf-inherit-size">
       {" "}
       {t("card.documents.notDelivered")}
     </Typography.Text>

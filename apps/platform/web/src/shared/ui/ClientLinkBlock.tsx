@@ -104,7 +104,7 @@ export function ClientLinkBlock({
           {row.failure ? (
             <div role="status">
               <p className="pf-hint">
-                <Typography.Text type="danger" style={{ fontSize: "inherit" }}>
+                <Typography.Text type="danger" className="pf-inherit-size">
                   {t("clientLink.undelivered", {
                     reason: t(`clientLink.failure.${failureKey(row.failure)}`),
                   })}
