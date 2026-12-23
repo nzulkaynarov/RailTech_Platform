@@ -2727,6 +2727,33 @@ async def test_numbering_registry_refusal_of_erp_names_the_field(
     assert response.json()["message"].startswith("Шаблон номера:")
 
 
+async def test_numbering_label_held_by_another_kind_this_year_is_refused_at_both_fields(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.patch(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(
+            400,
+            json={
+                "detail": "INVALID_REGISTRY_NUMBERING",
+                "labels.letter_in": ["label_used_by_outgoing"],
+                "labels.outgoing": ["label_used_by_letter_in"],
+            },
+        )
+    )
+
+    swap = {"type_labels": {"letter_in": "OUT", "outgoing": "IN"}}
+    response = await web.send("PATCH", "/api/v1/admin/company/numbering", json=swap)
+
+    assert response.status_code == 422
+    check(response, "/admin/company/numbering", "patch")
+    assert response.json()["details"]["field_reasons"] == {
+        "labels.letter_in": "label_used_by_outgoing",
+        "labels.outgoing": "label_used_by_letter_in",
+    }
+    assert response.json()["message"].startswith("Это обозначение в этом году было")
+
+
 async def test_numbering_erp_unavailable_is_reported_and_nothing_is_written_elsewhere(
     web: Web, erp: respx.MockRouter
 ) -> None:
