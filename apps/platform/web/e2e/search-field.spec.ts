@@ -23,7 +23,13 @@ const MEASURE = `(() => {
   return {
     heightGap: Math.abs(frame.height - button.height),
     offCentre: Math.abs(frame.top + frame.height / 2 - (inner.top + inner.height / 2)),
-    spare: input.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - line,
+    // Exact height minus borders: clientHeight is rounded to a whole pixel, a 25.14 px line would "not fit" into 25
+    spare:
+      Math.round(
+        (inner.height -
+          ["borderTopWidth", "borderBottomWidth", "paddingTop", "paddingBottom"].reduce((sum, key) => sum + parseFloat(css[key]), 0) -
+          line) * 100,
+      ) / 100,
   };
 })()`;
 

@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+import { companyYear, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+
+// UI-GEOM-1: the main screens of a deal at a laptop, a narrow window and a phone. `settledScreenshot` checks the
+// geometry of each (e2e/support/geometry.ts); violations already known are listed in e2e/geometry-baseline.
+
+const enc = encodeURIComponent;
+
+const SCREENS: { name: string; path: string }[] = [
+  { name: "home", path: "/dashboard/queue" },
+  { name: "requests", path: "/erp/requests" },
+  { name: "request-card", path: `/erp/requests?request=${enc("ЗВ-2026-120")}&panel=open&tab=task` },
+  { name: "calculation", path: `/erp/calc/${enc("ЗВ-2026-097")}` },
+  { name: "quote", path: `/eds/drafts/${enc("КП-2026/115")}` },
+  { name: "contract", path: `/eds/projects/${enc("ПР-2026-097")}` },
+  { name: "invoices", path: "/eds/payments" },
+  { name: "invoice-card", path: "/eds/payments/142?panel=open&tab=payment" },
+  { name: "stock-orders", path: "/erp/stock?view=orders" },
+  { name: "order-card", path: `/erp/stock/${enc(`ЗП-${String(companyYear())}-030`)}` },
+  { name: "project-card", path: `/eds/projects/${enc("ПР-2026-104")}` },
+  { name: "catalog", path: "/erp/catalog" },
+  { name: "catalog-card", path: "/erp/catalog?item=1" },
+  { name: "leads", path: "/crm/leads" },
+  { name: "lead-card", path: "/crm/leads?lead=L-2050&panel=open&tab=lead" },
+  { name: "client-card", path: "/crm/clients?partner=2&panel=open&tab=card" },
+  { name: "documents", path: "/eds/documents?scope=all" },
+  { name: "letter-card", path: `/eds/inbox/${enc("ВХ-104/26")}` },
+  { name: "approval-card", path: `/eds/approvals/${enc("СЗ-2026/014")}` },
+  { name: "settings-sales", path: "/admin/sales" },
+  { name: "settings-employees", path: "/admin/org?view=list" },
+  { name: "person-card", path: "/admin/org/u-demo-accountant" },
+];
+
+const SIZES = [
+  { width: 1512, height: 982 },
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+] as const;
+
+/** The screen has drawn its own heading (on a phone the page `h1` may be hidden, a card has its own). */
+const READY = "main h1:visible, main h2:visible, main h3:visible, [role=dialog] h3:visible";
+
+test.describe("UI-GEOM-1 · geometry of the main screens", () => {
+  test.skip(({ isMobile }) => isMobile, "the widths are set by the walk itself");
+
+  for (const size of SIZES) {
+    test(`main screens at ${String(size.width)}`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize(size);
+      await loginAndWait(page, "director@demo.example");
+      for (const screen of SCREENS) {
+        await spaGoto(page, screen.path);
+        await expect(page.locator(READY).first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await settledScreenshot(page, `walk-${screen.name}`);
+      }
+    });
+  }
+});
