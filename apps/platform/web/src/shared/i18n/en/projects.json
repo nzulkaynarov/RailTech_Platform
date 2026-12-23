@@ -169,7 +169,6 @@
         "PENDING": "Awaiting shipment",
         "SHIPPED": "Shipped",
         "IN_TRANSIT": "In transit",
-        "DELIVERED": "Delivered",
         "ACCEPTED": "Accepted by client",
         "DISPUTED": "Disputed"
       },

@@ -319,3 +319,8 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+
+/* Линия между блоками действий: отступ даёт `gap` родителя */
+.pf-fp-sep.ant-divider-horizontal {
+  margin: 0;
+}

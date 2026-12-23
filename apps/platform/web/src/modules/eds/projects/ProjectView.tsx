@@ -473,9 +473,12 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                   value:
                     f.status === null
                       ? f.status_name
-                      : t(`card.execution.fulfillmentStatus.${f.status}`, {
-                          defaultValue: f.status_name ?? f.status,
-                        }),
+                      : f.status === "DELIVERED"
+                        ? // «Доставлено» уже есть подписью даты этой же карточки
+                          t("card.execution.delivered")
+                        : t(`card.execution.fulfillmentStatus.${f.status}`, {
+                            defaultValue: f.status_name ?? f.status,
+                          }),
                 },
                 {
                   label: t("card.execution.expected"),

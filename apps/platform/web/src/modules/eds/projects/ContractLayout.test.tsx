@@ -104,8 +104,23 @@ describe("Договор в карточке проекта (UI-LAYOUT-3)", () =
     const cancel = within(panel).getByRole("button", { name: "Отменить договор…" });
     expect(follows(sign, original)).toBe(true);
     expect(follows(original, cancel)).toBe(true);
+    // шаг вперёд и оригинал — один ряд: одна ширина на любом экране
+    expect(sign.closest(".pf-fp-actions")).toBe(original.closest(".pf-fp-actions"));
     // отмена не в одном ряду с шагом вперёд
     expect(sign.closest(".pf-fp-actions")).not.toBe(cancel.closest(".pf-fp-actions"));
+  });
+
+  it("шаг формой и «Внести подписанный оригинал» разделены линией", async () => {
+    signIn("accountant@demo.example");
+    const panel = await open(105);
+    const agreed = await within(panel).findByRole("button", {
+      name: "Отметить: согласован клиентом",
+    });
+    const original = within(panel).getByRole("button", { name: "Внести подписанный оригинал" });
+    const line = within(panel)
+      .getAllByRole("separator")
+      .find((el) => follows(agreed, el) && follows(el, original));
+    expect(line).toBeDefined();
   });
 
   it("телефон: пункты замечаний блоками с подписями и правками, без «Столбцов»", async () => {

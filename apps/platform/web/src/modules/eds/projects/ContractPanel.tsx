@@ -1,4 +1,4 @@
-import { App, Button } from "antd";
+import { App, Button, Divider } from "antd";
 import { type ReactNode, useId, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -456,25 +456,30 @@ function ContractBody({
         />
       ) : null}
       {primaryBlock}
+      {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
+      {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
       {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
       {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
-      {contract.status !== "signed" &&
-      contract.status !== "rejected" &&
-      contract.status !== "cancelled" &&
-      !requestOpen ? (
-        <ActionRow>
-          <SigningButton
-            key={contract.id}
-            objectId={objectId}
-            kind="contract"
-            documentId={contract.id}
-            holders={card.who_can.request_signing}
-            canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
-            size="middle"
-          />
-        </ActionRow>
-      ) : null}
-      <PaperOriginalBlock objectId={objectId} contract={contract} />
+      <PaperOriginalBlock
+        objectId={objectId}
+        contract={contract}
+        before={
+          contract.status !== "signed" &&
+          contract.status !== "rejected" &&
+          contract.status !== "cancelled" &&
+          !requestOpen ? (
+            <SigningButton
+              key={contract.id}
+              objectId={objectId}
+              kind="contract"
+              documentId={contract.id}
+              holders={card.who_can.request_signing}
+              canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
+              size="middle"
+            />
+          ) : null
+        }
+      />
 
       {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
       <ToggleRow
