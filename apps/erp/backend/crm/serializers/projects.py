@@ -832,7 +832,7 @@ class OutboxRecipientSerializer(serializers.Serializer):
 class OutboxWindowSerializer(serializers.Serializer):
     """Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке."""
 
-    kind = serializers.ChoiceField(choices=["invoice", "contract", "act"])
+    kind = serializers.ChoiceField(choices=["invoice", "contract"])
     number = serializers.CharField(allow_blank=True)
     title = serializers.CharField(help_text="Тема письма — ровно та, что увидит получатель.")
     recipients = OutboxRecipientSerializer(many=True)
@@ -844,6 +844,12 @@ class OutboxWindowSerializer(serializers.Serializer):
     language = serializers.CharField(help_text="Язык письма: `ru`, `uz`, `en`.")
     attachment_pdf = serializers.BooleanField()
     token = serializers.CharField(help_text="Подпись показанного: возвращается в запросе отправки.")
+
+
+class ActOutboxWindowSerializer(OutboxWindowSerializer):
+    """То же окно для акта. Отдельная схема: новое значение в `kind` прежних окон сломало бы их потребителей."""
+
+    kind = serializers.ChoiceField(choices=["act"])
 
 
 class OutboxSendInSerializer(serializers.Serializer):

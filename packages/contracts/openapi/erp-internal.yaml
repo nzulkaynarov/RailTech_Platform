@@ -11495,7 +11495,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OutboxWindow'
+                $ref: '#/components/schemas/ActOutboxWindow'
           description: ''
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
@@ -16355,7 +16355,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OutboxWindow'
+                $ref: '#/components/schemas/ActOutboxWindow'
           description: ''
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
@@ -16502,11 +16502,11 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '201':
+        '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Act'
+                $ref: '#/components/schemas/Invoice'
           description: ''
         '400':
           $ref: '#/components/responses/BadRequestResponse'
@@ -27062,6 +27062,65 @@ components:
       - viewer_can_reject
       - viewer_can_remind
       - viewer_can_sign
+    ActOutboxWindow:
+      type: object
+      description: 'То же окно для акта. Отдельная схема: новое значение в `kind` прежних окон сломало бы их потребителей.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/ActOutboxWindowKindEnum'
+        number:
+          type: string
+        title:
+          type: string
+          description: Тема письма — ровно та, что увидит получатель.
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutboxRecipient'
+        channels:
+          type: array
+          items:
+            type: string
+        reaches_nobody:
+          type: boolean
+          description: 'Получателей нет: отправлять некому.'
+        from_name:
+          type: string
+          description: Исполнитель сделки; пусто — подпишет компания.
+        reply_to:
+          type: array
+          items:
+            type: string
+          description: Почта исполнителя сделки (если есть).
+        reply_to_company_mailbox:
+          type: boolean
+          description: Ответы получает ещё и входящий ящик компании.
+        language:
+          type: string
+          description: 'Язык письма: `ru`, `uz`, `en`.'
+        attachment_pdf:
+          type: boolean
+        token:
+          type: string
+          description: 'Подпись показанного: возвращается в запросе отправки.'
+      required:
+      - attachment_pdf
+      - channels
+      - from_name
+      - kind
+      - language
+      - number
+      - reaches_nobody
+      - recipients
+      - reply_to
+      - reply_to_company_mailbox
+      - title
+      - token
+    ActOutboxWindowKindEnum:
+      enum:
+      - act
+      type: string
+      description: '* `act` - act'
     ActRef:
       type: object
       properties:
@@ -41407,12 +41466,10 @@ components:
       enum:
       - invoice
       - contract
-      - act
       type: string
       description: |-
         * `invoice` - invoice
         * `contract` - contract
-        * `act` - act
     OutcomeEnum:
       enum:
       - accepted

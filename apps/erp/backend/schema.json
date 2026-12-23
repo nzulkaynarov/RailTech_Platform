@@ -22343,7 +22343,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/OutboxWindow"
+                                    "$ref": "#/components/schemas/ActOutboxWindow"
                                 }
                             }
                         },
@@ -29559,7 +29559,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/OutboxWindow"
+                                    "$ref": "#/components/schemas/ActOutboxWindow"
                                 }
                             }
                         },
@@ -29783,11 +29783,11 @@
                     }
                 ],
                 "responses": {
-                    "201": {
+                    "200": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Act"
+                                    "$ref": "#/components/schemas/Invoice"
                                 }
                             }
                         },
@@ -46234,6 +46234,85 @@
                     "viewer_can_remind",
                     "viewer_can_sign"
                 ]
+            },
+            "ActOutboxWindow": {
+                "type": "object",
+                "description": "То же окно для акта. Отдельная схема: новое значение в `kind` прежних окон сломало бы их потребителей.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/ActOutboxWindowKindEnum"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Тема письма — ровно та, что увидит получатель."
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OutboxRecipient"
+                        }
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "reaches_nobody": {
+                        "type": "boolean",
+                        "description": "Получателей нет: отправлять некому."
+                    },
+                    "from_name": {
+                        "type": "string",
+                        "description": "Исполнитель сделки; пусто — подпишет компания."
+                    },
+                    "reply_to": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Почта исполнителя сделки (если есть)."
+                    },
+                    "reply_to_company_mailbox": {
+                        "type": "boolean",
+                        "description": "Ответы получает ещё и входящий ящик компании."
+                    },
+                    "language": {
+                        "type": "string",
+                        "description": "Язык письма: `ru`, `uz`, `en`."
+                    },
+                    "attachment_pdf": {
+                        "type": "boolean"
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "Подпись показанного: возвращается в запросе отправки."
+                    }
+                },
+                "required": [
+                    "attachment_pdf",
+                    "channels",
+                    "from_name",
+                    "kind",
+                    "language",
+                    "number",
+                    "reaches_nobody",
+                    "recipients",
+                    "reply_to",
+                    "reply_to_company_mailbox",
+                    "title",
+                    "token"
+                ]
+            },
+            "ActOutboxWindowKindEnum": {
+                "enum": [
+                    "act"
+                ],
+                "type": "string",
+                "description": "* `act` - act"
             },
             "ActRef": {
                 "type": "object",
@@ -64767,11 +64846,10 @@
             "OutboxWindowKindEnum": {
                 "enum": [
                     "invoice",
-                    "contract",
-                    "act"
+                    "contract"
                 ],
                 "type": "string",
-                "description": "* `invoice` - invoice\n* `contract` - contract\n* `act` - act"
+                "description": "* `invoice` - invoice\n* `contract` - contract"
             },
             "OutcomeEnum": {
                 "enum": [

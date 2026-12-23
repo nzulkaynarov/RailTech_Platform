@@ -14,7 +14,7 @@ extensions:
   "/paths//api/v1/crm/document-templates/preview//post": {"x-sunset": "2027-06-01"}
 schemas:
   "Act":
-    used_by: {"request": [], "response": ["crm_acts_cancel_create", "crm_acts_download_pdf_retrieve", "crm_acts_download_signed_retrieve", "crm_acts_list", "crm_acts_reissue_create", "crm_acts_remind_create", "crm_acts_request_signing_create", "crm_acts_retrieve", "crm_acts_send_create", "crm_acts_signing_status_retrieve", "crm_invoices_generate_act_create"]}
+    used_by: {"request": [], "response": ["crm_acts_cancel_create", "crm_acts_download_pdf_retrieve", "crm_acts_download_signed_retrieve", "crm_acts_list", "crm_acts_reissue_create", "crm_acts_remind_create", "crm_acts_request_signing_create", "crm_acts_retrieve", "crm_acts_send_create", "crm_acts_signing_status_retrieve"]}
     meta: {"description": "Сторона зрителя по сделке документа — считается СЕРВЕРОМ, один раз на запрос.", "type": "object"}
     properties:
       "id": {"readOnly": true, "required": true, "type": "integer"}
@@ -117,6 +117,25 @@ schemas:
       "notes": {"required": false, "type": "string"}
       "created_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
       "updated_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
+  "ActOutboxWindow":
+    used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_invoices_act_send_window_retrieve"]}
+    meta: {"description": "То же окно для акта. Отдельная схема: новое значение в `kind` прежних окон сломало бы их потребителей.", "type": "object"}
+    properties:
+      "kind": {"ref": "ActOutboxWindowKindEnum", "required": true}
+      "number": {"required": true, "type": "string"}
+      "title": {"description": "Тема письма — ровно та, что увидит получатель.", "required": true, "type": "string"}
+      "recipients": {"items": {"ref": "OutboxRecipient"}, "required": true, "type": "array"}
+      "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "reaches_nobody": {"description": "Получателей нет: отправлять некому.", "required": true, "type": "boolean"}
+      "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания.", "required": true, "type": "string"}
+      "reply_to": {"description": "Почта исполнителя сделки (если есть).", "items": {"type": "string"}, "required": true, "type": "array"}
+      "reply_to_company_mailbox": {"description": "Ответы получает ещё и входящий ящик компании.", "required": true, "type": "boolean"}
+      "language": {"description": "Язык письма: `ru`, `uz`, `en`.", "required": true, "type": "string"}
+      "attachment_pdf": {"required": true, "type": "boolean"}
+      "token": {"description": "Подпись показанного: возвращается в запросе отправки.", "required": true, "type": "string"}
+  "ActOutboxWindowKindEnum":
+    used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_invoices_act_send_window_retrieve"]}
+    meta: {"description": "* `act` - act", "enum": ["act"], "type": "string"}
   "ActRef":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
     meta: {"type": "object"}
@@ -3996,7 +4015,7 @@ schemas:
       "email": {"format": "email", "min_length": 1, "required": true, "type": "string"}
       "role": {"default": "PROCUREMENT_MANAGER", "min_length": 1, "required": false, "type": "string"}
   "Invoice":
-    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
+    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
     meta: {"description": "Сторона зрителя по сделке документа — считается СЕРВЕРОМ, один раз на запрос.", "type": "object"}
     properties:
       "id": {"readOnly": true, "required": true, "type": "integer"}
@@ -4040,7 +4059,7 @@ schemas:
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
   "InvoiceItem":
-    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
+    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
     meta: {"type": "object"}
     properties:
       "id": {"readOnly": true, "required": true, "type": "integer"}
@@ -4229,7 +4248,7 @@ schemas:
       "member_id": {"required": true, "type": "integer"}
       "can_sell": {"required": false, "type": "boolean"}
   "MethodEnum":
-    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_record_payment_create", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update", "crm_payments_download_receipt_retrieve", "crm_payments_list", "crm_payments_retrieve"]}
+    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_record_payment_create", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update", "crm_payments_download_receipt_retrieve", "crm_payments_list", "crm_payments_retrieve"]}
     meta: {"description": "* `BANK_TRANSFER` - Банковский перевод", "enum": ["BANK_TRANSFER", "CARD", "CASH", "OTHER"], "type": "string"}
   "MissingBlock":
     used_by: {"request": [], "response": ["crm_document_templates_approve_create", "crm_document_templates_copy_create", "crm_document_templates_create", "crm_document_templates_create_contract_create", "crm_document_templates_destroy", "crm_document_templates_new_edition_create", "crm_document_templates_partial_update", "crm_document_templates_return_to_draft_create", "crm_document_templates_submit_create", "crm_document_templates_update", "crm_document_templates_word_create", "crm_document_templates_word_retrieve"]}
@@ -4648,7 +4667,7 @@ schemas:
     properties:
       "send_token": {"description": "`token` окна «Отправка», которое видел человек.", "min_length": 1, "required": true, "type": "string"}
   "OutboxWindow":
-    used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_contracts_send_window_retrieve", "crm_invoices_act_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
+    used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.", "type": "object"}
     properties:
       "kind": {"ref": "OutboxWindowKindEnum", "required": true}
@@ -4664,8 +4683,8 @@ schemas:
       "attachment_pdf": {"required": true, "type": "boolean"}
       "token": {"description": "Подпись показанного: возвращается в запросе отправки.", "required": true, "type": "string"}
   "OutboxWindowKindEnum":
-    used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_contracts_send_window_retrieve", "crm_invoices_act_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
-    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "contract", "act"], "type": "string"}
+    used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
+    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "contract"], "type": "string"}
   "OutcomeEnum":
     used_by: {"request": ["crm_projects_delivery_client_create"], "response": []}
     meta: {"description": "* `accepted` - accepted", "enum": ["accepted", "replaced", "returned", "price_reduced"], "type": "string"}
@@ -5641,7 +5660,7 @@ schemas:
       "preferences": {"description": "Пользовательские настройки (тема, язык, часовой пояс)", "required": false}
       "is_active": {"description": "Отметьте, если пользователь должен считаться активным. Уберите эту отметку вместо удаления учётной записи.", "required": false, "type": "boolean"}
   "Payment":
-    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_record_payment_create", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update", "crm_payments_download_receipt_retrieve", "crm_payments_list", "crm_payments_retrieve"]}
+    used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_record_payment_create", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update", "crm_payments_download_receipt_retrieve", "crm_payments_list", "crm_payments_retrieve"]}
     meta: {"type": "object"}
     properties:
       "id": {"readOnly": true, "required": true, "type": "integer"}

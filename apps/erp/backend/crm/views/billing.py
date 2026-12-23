@@ -32,6 +32,7 @@ from crm.serializers import (
     PaymentSerializer,
 )
 from crm.serializers.projects import (
+    ActOutboxWindowSerializer,
     ContractFlowSerializer,
     ContractSignerInSerializer,
     OutboxSendInOptionalSerializer,
@@ -955,7 +956,7 @@ class InvoiceViewSet(
 
     @extend_schema(
         summary="Окно «Отправка» перед «Выпустить акт» по этому счёту: кому уйдёт акт (OUTBOX)",
-        responses={200: OutboxWindowSerializer},
+        responses={200: ActOutboxWindowSerializer},
         tags=["CRM"],
     )
     @action(detail=True, methods=["get"], url_path="act-send-window", permission_classes=[IsAuthenticated])
@@ -981,7 +982,6 @@ class InvoiceViewSet(
             "только когда отправлять некому (клиенту ничего не уходит), иначе 409 `SEND_CONFIRMATION_REQUIRED`."
         ),
         request=OutboxSendInOptionalSerializer,
-        responses={201: ActSerializer},
         tags=["CRM"],
     )
     @action(detail=True, methods=["post"], url_path="generate-act", permission_classes=[IsAuthenticated])
@@ -1098,7 +1098,7 @@ class ActViewSet(
 
     @extend_schema(
         summary="Окно «Отправка» для акта: кому, как, от кого, на каком языке (OUTBOX)",
-        responses={200: OutboxWindowSerializer},
+        responses={200: ActOutboxWindowSerializer},
         tags=["CRM"],
     )
     @action(detail=True, methods=["get"], url_path="send-window", permission_classes=[IsAuthenticated])
