@@ -1,9 +1,22 @@
 {
+  "chromium › Склад и закупки: снабженец › просроченный заказ — в «Моих задачах» и ведёт на карточку заказа": [
+    "/erp/stock/:id@1440 | card-edge | card «Состав заказа»"
+  ],
   "chromium › Склад и закупки: снабженец › резерв из расчёта и запрос цены → заказ ЗП → приёмка → отгрузка по проекту": [
+    "/erp/calc/:id@1512 | card-edge | card «Запросы цены у партнёров»",
+    "/erp/calc/:id@1512 | card-edge | card «Строки расчёта Добавить стро»",
     "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
-    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»"
+    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»",
+    "/erp/stock/:id@1512 | card-edge | card «Приёмки»",
+    "/erp/stock/:id@1512 | card-edge | card «Состав заказа»",
+    "/erp/stock@1512 | card-edge | card «Ждут товара»",
+    "/erp/stock@1512 | card-edge | card «Последние приёмки»",
+    "/erp/stock@1512 | note-gap | ant-input «Перевозчик» + pf-hint «Перевозчик»",
+    "/erp/stock@1512 | note-gap | ant-input «Трек-номер» + pf-hint «Трек-номер»"
   ],
   "mobile › Склад на телефоне @mobile › @mobile остатки, заказы, карточка ЗП и приёмка — карточками": [
+    "/erp/stock@390 | card-edge | card «Ждут товара»",
+    "/erp/stock@390 | card-edge | card «Последние приёмки»",
     "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти заказ: номер, партнёр,» + button in role search",
     "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти товар по названию или» + button in «Остатки и резервы»"
   ]

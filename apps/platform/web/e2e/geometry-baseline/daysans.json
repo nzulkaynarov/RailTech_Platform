@@ -1,7 +1,10 @@
 {
   "chromium › подпись цены партнёра в строке расчёта содержит срок в днях": [
+    "/erp/calc/:id@1512 | card-edge | card «Строки расчёта Добавить стро»",
+    "/erp/calc/:id@1512 | note-gap | pf-calc-input «Ставка бригады для «Монтаж и» + pf-hint «Ставка бригады, сум/день»",
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",
-    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»",
+    "/erp/calc/:id@390 | card-edge | card «Строки расчёта Добавить стро»"
   ]
 }

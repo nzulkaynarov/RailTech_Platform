@@ -1,11 +1,25 @@
 {
   "chromium › Позиция в строке документа › 1512: каталог, расчёт, КП, склад и заказ — один вид позиции": [
+    "/erp/calc/:id@1512 | card-edge | card «Строки расчёта Добавить стро»",
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Монтаж и» + pf-calc-input «Маржа, %: Монтаж и пусконала»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",
-    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»",
+    "/erp/stock/:id@1512 | card-edge | card «Приёмки»",
+    "/erp/stock/:id@1512 | card-edge | card «Состав заказа»",
+    "/erp/stock@1512 | card-edge | card «Ждут товара»",
+    "/erp/stock@1512 | card-edge | card «Последние приёмки»",
+    "/erp/stock@1512 | note-gap | ant-input «Перевозчик» + pf-hint «Перевозчик»",
+    "/erp/stock@1512 | note-gap | ant-input «Трек-номер» + pf-hint «Трек-номер»"
   ],
   "chromium › Позиция в строке документа › 390: каталог, расчёт, КП, склад и заказ — один вид позиции": [
+    "/eds/drafts/:id/:id@390 | card-edge | card «Состав КП»",
+    "/erp/stock/:id@390 | card-edge | card «Состав заказа»",
+    "/erp/stock@390 | card-edge | card «Ждут товара»",
+    "/erp/stock@390 | card-edge | card «Отгрузки»",
+    "/erp/stock@390 | card-edge | card «Последние приёмки»",
+    "/erp/stock@390 | note-gap | ant-input «Перевозчик» + pf-hint «Перевозчик»",
+    "/erp/stock@390 | note-gap | ant-input «Трек-номер» + pf-hint «Трек-номер»",
     "/erp/stock@390 | row-height | ant-input «Номер проекта» + button «Найти резервы»"
   ]
 }
