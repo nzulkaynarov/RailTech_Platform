@@ -432,7 +432,7 @@ class NumberingUpdate(Patch):
     start_value: int | None = Field(default=None, ge=0)
     type_labels: dict[str, str] | None = None
     prefix: str | None = Field(default=None, max_length=16, pattern=_PREFIX)
-    type_templates: dict[str, Annotated[str, Field(max_length=100)]] | None = None
+    type_templates: dict[str, Annotated[str, Field(max_length=64)]] | None = None
 
 
 class NumberingPreviewIn(BaseModel):

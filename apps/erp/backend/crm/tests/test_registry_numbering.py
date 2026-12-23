@@ -129,7 +129,7 @@ def test_repeated_transfer_after_a_change_in_erp_does_not_bring_the_old_value_ba
     reset()
     _snapshot({"outgoing": {"label": "ISX"}})  # воркер EDS перезапущен — снимок отправлен снова
     assert rn.registry_settings() == {"outgoing": {"label": "OUT"}}
-    assert published("numbering.updated") == []
+    assert only("numbering.updated")["data"]["registry"] == rn.registry_settings()  # копии EDS — значения ERP
 
 
 def test_bad_values_in_a_transfer_are_skipped_not_fatal():
@@ -365,16 +365,16 @@ def test_an_old_apply_snapshot_after_a_newer_one_does_not_roll_it_back():
     reset()
     _apply({"outgoing": {"label": "OLD"}}, T1)  # запоздавший снимок (шина лежала, доставка повторена)
     assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
-    assert published("numbering.updated") == []
+    assert only("numbering.updated")["data"]["registry"] == rn.registry_settings()  # копии EDS — значения ERP
 
 
-def test_a_copy_resent_with_the_time_erp_already_knows_changes_nothing():
-    """Перенос при старте воркера EDS: время копии не новее известного ERP — расхождение копии настройку не меняет."""
+def test_a_copy_resent_with_the_time_erp_already_knows_changes_nothing_here():
+    """Перенос при старте воркера EDS: время копии не новее известного ERP — расхождение копии настройку не меняет, а копию выправляет."""
     _apply({"outgoing": {"label": "ISX"}}, T2)
     reset()
     _apply({"outgoing": {"label": "STALE"}}, T2)
     assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
-    assert published("numbering.updated") == []
+    assert only("numbering.updated")["data"]["registry"] == rn.registry_settings()  # копии EDS — значения ERP
 
 
 def test_a_save_made_in_eds_and_never_delivered_wins_over_the_older_erp_value():
@@ -392,7 +392,7 @@ def test_if_absent_transfer_after_an_apply_does_not_roll_it_back():
     reset()
     _snapshot({"outgoing": {"label": "OLD"}})
     assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
-    assert published("numbering.updated") == []
+    assert only("numbering.updated")["data"]["registry"] == rn.registry_settings()  # копии EDS — значения ERP
 
 
 def test_resent_state_after_lost_event_brings_erp_to_the_same_values():
@@ -451,3 +451,63 @@ def test_the_platform_row_is_one_even_when_two_writers_meet():
     _snapshot({"report": {"label": "RPT"}})
     assert DocumentNumberingScheme.objects.filter(company__isnull=True).count() == 1
     assert rn.registry_settings() == {"memo": {"label": "NOTE"}, "report": {"label": "RPT"}}
+
+
+def _copy_of_eds(mode, registry, written_at=None):
+    data = {"registry": registry, "mode": mode}
+    if written_at is not None:
+        data["written_at"] = written_at
+    on_numbering_snapshot(SimpleNamespace(data=data, time=None))
+
+
+@pytest.mark.parametrize("mode", ["apply", "if_absent"])
+def test_a_stale_eds_copy_gets_the_erp_values_again(mode):
+    rn.set_registry_settings({"memo": "NEW"}, written_at=datetime.fromisoformat(T2))
+    reset()
+
+    _copy_of_eds(mode, {"memo": {"label": "OLD"}}, T1 if mode == "apply" else None)
+
+    event = only()
+    assert event["data"] == {"registry": {"memo": {"label": "NEW"}}, "written_at": T2}
+    assert _stored() == {"memo": {"label": "NEW"}}
+
+
+def test_an_eds_copy_that_lacks_a_value_gets_it_again():
+    rn.set_registry_settings({"memo": "NEW", "report": "RPT"}, written_at=datetime.fromisoformat(T2))
+    reset()
+
+    _copy_of_eds("apply", {"report": {"label": "RPT"}}, T2)
+
+    assert only()["data"]["registry"]["memo"] == {"label": "NEW"}
+
+
+def test_a_matching_eds_copy_is_not_answered():
+    """Иначе каждый старт воркера EDS вызывал бы событие; после выправления копии ERP молчит."""
+    rn.set_registry_settings({"memo": "NEW", "import": "SZ"}, written_at=datetime.fromisoformat(T2))
+    reset()
+
+    _copy_of_eds(
+        "apply", {"memo": {"label": "NEW"}, "import": {"label": "SZ", "template": "{label}-{year}-{seq:4}"}}, T2
+    )
+    _copy_of_eds("if_absent", {"memo": {"label": "NEW"}, "import": {"label": "SZ"}})
+
+    assert published() == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "refused"),
+    [
+        ({"memo": "IN"}, ["memo"]),
+        ({"letter_in": "MEM2", "memo": "MEM2"}, ["letter_in", "memo"]),
+    ],
+)
+def test_a_taken_label_is_refused_at_the_field_that_was_changed(changes, refused):
+    """Форма шлёт обозначения всех видов, а не только изменённые."""
+    full = {**rn.EDS_DEFAULT_LABELS, "letter_in": "IN"}
+    rn.set_registry_settings(full)
+
+    with pytest.raises(ValidationError) as error:
+        rn.set_registry_settings({**full, **changes})
+
+    assert sorted(error.value.message_dict) == [f"registry_labels.{kind}" for kind in refused]
+    assert _stored()["memo"] == {"label": full["memo"]}

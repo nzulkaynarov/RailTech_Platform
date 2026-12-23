@@ -1,5 +1,14 @@
-import { Alert, Button, Skeleton } from "antd";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Alert, Button, Form, type FormItemProps, Skeleton } from "antd";
+import {
+  cloneElement,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { ApiError } from "../api/errors";
 import { useShownKey } from "../lib/useShownKey";
@@ -13,28 +22,98 @@ export function FormField({
   id,
   label,
   hint,
+  error,
+  group = false,
   required = false,
   children,
 }: {
   id: string;
   label: ReactNode;
   hint?: ReactNode;
+  /** Причина отказа под самим полем; id — `<id>-error` */
+  error?: ReactNode;
+  /** Под подписью не одно поле, а группа (радиокнопки): подпись — не `label`, группа берёт имя из `<id>-label` */
+  group?: boolean;
   /** Обязательное поле: у подписи видна звёздочка из CSS, текст подписи не меняется. Скринридеру обязательность сообщает `aria-required` самого поля, где оно допустимо (`Input`); у `Select` antd его не принимает (axe `aria-allowed-attr`), там остаются звёздочка и подсказка об ошибке */
   required?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="pf-fp-field">
-      <label htmlFor={id} data-required={required || undefined}>
-        {label}
-      </label>
+      {group ? (
+        <span className="pf-fp-label" id={`${id}-label`}>
+          {label}
+        </span>
+      ) : (
+        <label htmlFor={id} data-required={required || undefined}>
+          {label}
+        </label>
+      )}
       {children}
+      {error ? (
+        <span className="pf-fp-error" id={`${id}-error`} role="alert">
+          {error}
+        </span>
+      ) : null}
       {hint ? (
         <span className="pf-hint" id={`${id}-hint`}>
           {hint}
         </span>
       ) : null}
     </div>
+  );
+}
+
+/** Пропсы Form.Item (значение, обработчики) — полю; связь с подписью, подсказкой и отказом — своя. */
+function Bound({ control, own, ...injected }: { control: ReactElement<object>; own: object }) {
+  return cloneElement(control, { ...injected, ...own });
+}
+
+/**
+ * Поле формы antd на `FormField`: значение и проверки держит форма, а подпись, подсказка и отказ — общие. Своих
+ * отступов у поля нет: их дают колонка (`pf-fp-stack`) или сетка полей.
+ */
+export function FormItemField({
+  name,
+  rules,
+  label,
+  hint,
+  error,
+  children,
+}: {
+  name: string | (string | number)[];
+  rules?: FormItemProps["rules"];
+  label: ReactNode;
+  hint?: ReactNode;
+  /** Отказ, который считает экран, а не проверки формы */
+  error?: ReactNode;
+  children: ReactElement<object>;
+}) {
+  const id = useId();
+  return (
+    <Form.Item noStyle shouldUpdate>
+      {({ getFieldError }) => {
+        const shown = error ?? getFieldError(name)[0];
+        const described = [shown ? `${id}-error` : null, hint ? `${id}-hint` : null]
+          .filter(Boolean)
+          .join(" ");
+        return (
+          <FormField id={id} label={label} hint={hint} error={shown}>
+            <Form.Item name={name} rules={rules} noStyle>
+              <Bound
+                control={children}
+                own={{
+                  id,
+                  status: shown ? "error" : undefined,
+                  "aria-invalid": shown ? true : undefined,
+                  "aria-describedby": described || undefined,
+                }}
+              />
+            </Form.Item>
+          </FormField>
+        );
+      }}
+    </Form.Item>
   );
 }
 

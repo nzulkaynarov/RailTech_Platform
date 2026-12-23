@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { App, Card, Form, Input, InputNumber, Radio, Select } from "antd";
-import { useEffect, useMemo } from "react";
+import { App, Card, Form, Input, InputNumber, Radio, Select, Space } from "antd";
+import { useEffect, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type {
@@ -15,10 +15,11 @@ import {
   usePreviewNumbering,
   useUpdateNumberingScheme,
 } from "../../../../shared/api/generated/platform-bff";
+import { FormField, FormItemField } from "../../../../shared/ui/FormParts";
 import { FieldGrid } from "../../../../shared/ui/PageFrame";
 import { QueryGate, SaveBlock, TabHeader, ReadOnlyFence } from "../common";
 import { changedFields, isEmptyObject } from "../diff";
-import { errorFields, numberingErrorKey } from "../errors";
+import { errorFields, fieldReasons, numberingErrorKey } from "../errors";
 import { LABEL_PATTERN } from "./numberingRules";
 
 // Все виды номеров ERP (задача «Н»): обозначения — здесь, в коде их нет.
@@ -46,6 +47,10 @@ const KINDS: NumberingKind[] = [
   // обращения сотрудников (CRM, СЦ-5)
   "ticket",
 ];
+/** Причины ERP по полю (`details.field_reasons`), у которых есть свой текст (`numbering.refusal.*`). */
+const REFUSALS = ["label_taken", "invalid_label", "invalid_template", "too_long"] as const;
+/** Ширина шаблона номера: та же у BFF и ERP */
+const MAX_TEMPLATE = 64;
 const RESET: NumberingResetPeriod[] = ["never", "yearly", "monthly"];
 // «Стандартный» — умолчание SPEC-v3 §2.2 (`QT-2026/042`); «Через дефис» — прежнее умолчание, его маски у компаний остаются.
 const PRESETS = [
@@ -104,6 +109,8 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
   const values: Values = { ...initial, ...watched };
   const changed = changedFields(initial, watched);
   const hasImportTemplate = "import" in initial.type_templates;
+  const formatId = useId();
+  const labelsId = useId();
   const maskOk = values.pattern.trim() !== "" && values.pattern.includes("{seq}");
 
   const update = useUpdateNumberingScheme({
@@ -152,6 +159,14 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
       {
         onError: (error) => {
           const names = errorFields(error);
+          const reasons = fieldReasons(error);
+          // Отказ ERP по обозначению или шаблону: причина на языке интерфейса у самого поля
+          const refusal = (name: string) => {
+            const code = REFUSALS.find((r) => r === reasons[name]);
+            return t(
+              code ? `numbering.refusal.${code}` : "errors.reason.invalid_registry_numbering",
+            );
+          };
           form.setFields([
             ...names
               .filter((name) => name in initial)
@@ -159,7 +174,6 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
                 name: name as keyof Values,
                 errors: [t(numberingErrorKey(name, error))],
               })),
-            // Отказ по обозначению документооборота — у своего поля, с причиной ERP
             ...names
               .filter((name) => name.startsWith("labels."))
               .map((name) => ({
@@ -167,14 +181,13 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
                   "type_labels",
                   string,
                 ],
-                errors: [error instanceof Error ? error.message : ""],
+                errors: [refusal(name)],
               })),
-            // Негодный шаблон номера: текст отказа ERP — у самого поля
-            ...(names.includes("templates.import") && error instanceof Error
+            ...(names.includes("templates.import")
               ? [
                   {
                     name: ["type_templates", "import"] satisfies ["type_templates", string],
-                    errors: [error.message],
+                    errors: [refusal("templates.import")],
                   },
                 ]
               : []),
@@ -194,98 +207,102 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
         className="pf-frame-in"
       >
         <Card className="pf-frame-card">
-          <h3 className="pf-co-title">{t("numbering.formatTitle")}</h3>
-          <Form.Item
-            name="prefix"
-            label={t("numbering.prefix")}
-            extra={t("numbering.prefixHint")}
-            rules={[{ pattern: /^[A-Za-z0-9_-]*$/, message: t("numbering.prefixInvalid") }]}
-          >
-            <Input maxLength={16} className="pf-co-mono" autoComplete="off" />
-          </Form.Item>
-          <Form.Item label={t("numbering.format")} style={{ marginBottom: 8 }}>
-            <Radio.Group
-              aria-label={t("numbering.format")}
-              value={presetOf(values.pattern)}
-              onChange={(event) => {
-                const preset = PRESETS.find((p) => p.id === event.target.value);
-                if (preset) form.setFieldValue("pattern", preset.pattern);
-              }}
-              style={{ display: "flex", flexDirection: "column", gap: 4 }}
+          <div className="pf-fp-stack">
+            <h3 className="pf-co-title">{t("numbering.formatTitle")}</h3>
+            <FormItemField
+              name="prefix"
+              label={t("numbering.prefix")}
+              hint={t("numbering.prefixHint")}
+              rules={[{ pattern: /^[A-Za-z0-9_-]*$/, message: t("numbering.prefixInvalid") }]}
             >
-              {PRESETS.map((preset) => (
-                <Radio key={preset.id} value={preset.id}>
-                  {t(`numbering.presets.${preset.id}`)}{" "}
-                  <span className="pf-co-hint pf-co-mono">{preset.pattern}</span>
-                </Radio>
-              ))}
-              <Radio value="custom">{t("numbering.presets.custom")}</Radio>
-            </Radio.Group>
-          </Form.Item>
-          <Form.Item
-            name="pattern"
-            label={t("numbering.mask")}
-            extra={t("numbering.maskHint")}
-            validateStatus={maskOk ? undefined : "error"}
-            help={maskOk ? undefined : t("numbering.maskInvalid")}
-          >
-            <Input className="pf-co-mono" autoComplete="off" maxLength={100} />
-          </Form.Item>
+              <Input maxLength={16} className="pf-co-mono" autoComplete="off" />
+            </FormItemField>
+            <FormField id={formatId} label={t("numbering.format")} group>
+              <Radio.Group
+                aria-labelledby={`${formatId}-label`}
+                value={presetOf(values.pattern)}
+                onChange={(event) => {
+                  const preset = PRESETS.find((p) => p.id === event.target.value);
+                  if (preset) form.setFieldValue("pattern", preset.pattern);
+                }}
+              >
+                <Space direction="vertical">
+                  {PRESETS.map((preset) => (
+                    <Radio key={preset.id} value={preset.id}>
+                      {t(`numbering.presets.${preset.id}`)}{" "}
+                      <span className="pf-co-hint pf-co-mono">{preset.pattern}</span>
+                    </Radio>
+                  ))}
+                  <Radio value="custom">{t("numbering.presets.custom")}</Radio>
+                </Space>
+              </Radio.Group>
+            </FormField>
+            <FormItemField
+              name="pattern"
+              label={t("numbering.mask")}
+              hint={t("numbering.maskHint")}
+              error={maskOk ? undefined : t("numbering.maskInvalid")}
+            >
+              <Input className="pf-co-mono" autoComplete="off" maxLength={100} />
+            </FormItemField>
+          </div>
         </Card>
         <Card className="pf-frame-card">
-          <h3 className="pf-co-title">{t("numbering.counterTitle")}</h3>
-          <FieldGrid>
-            <Form.Item
-              name="padding"
-              label={t("numbering.padding")}
-              extra={t("numbering.paddingHint")}
-            >
-              <InputNumber min={1} max={10} precision={0} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item name="reset_period" label={t("numbering.reset")}>
-              <Select
-                options={RESET.map((value) => ({ value, label: t(`numbering.resets.${value}`) }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="start_value"
-              label={t("numbering.start")}
-              extra={t("numbering.startHint")}
-            >
-              <InputNumber min={0} precision={0} style={{ width: "100%" }} />
-            </Form.Item>
-          </FieldGrid>
+          <div className="pf-fp-stack">
+            <h3 className="pf-co-title">{t("numbering.counterTitle")}</h3>
+            <FieldGrid>
+              <FormItemField
+                name="padding"
+                label={t("numbering.padding")}
+                hint={t("numbering.paddingHint")}
+              >
+                <InputNumber min={1} max={10} precision={0} style={{ width: "100%" }} />
+              </FormItemField>
+              <FormItemField name="reset_period" label={t("numbering.reset")}>
+                <Select
+                  options={RESET.map((value) => ({ value, label: t(`numbering.resets.${value}`) }))}
+                />
+              </FormItemField>
+              <FormItemField
+                name="start_value"
+                label={t("numbering.start")}
+                hint={t("numbering.startHint")}
+              >
+                <InputNumber min={0} precision={0} style={{ width: "100%" }} />
+              </FormItemField>
+            </FieldGrid>
+          </div>
         </Card>
         <div className="pf-frame-wide">
           <Card>
-            <fieldset className="pf-co-fieldset">
-              <legend className="pf-co-legend">{t("numbering.labelsTitle")}</legend>
+            <div className="pf-fp-stack" role="group" aria-labelledby={labelsId}>
+              <h3 className="pf-co-title" id={labelsId}>
+                {t("numbering.labelsTitle")}
+              </h3>
               <p className="pf-co-hint">{t("numbering.labelsHint")}</p>
               <FieldGrid>
                 {KINDS.map((kind) => (
-                  <Form.Item
+                  <FormItemField
                     key={kind}
                     name={["type_labels", kind]}
                     label={t(`kinds.${kind}`)}
-                    style={{ marginBottom: 12 }}
                     rules={[{ pattern: LABEL_PATTERN, message: t("numbering.labelInvalid") }]}
                   >
                     <Input maxLength={16} autoComplete="off" />
-                  </Form.Item>
+                  </FormItemField>
                 ))}
               </FieldGrid>
               {hasImportTemplate ? (
-                <FieldGrid>
-                  <Form.Item
-                    name={["type_templates", "import"]}
-                    label={t("numbering.importTemplate")}
-                    extra={t("numbering.importTemplateHint")}
-                  >
-                    <Input className="pf-co-mono" autoComplete="off" maxLength={100} />
-                  </Form.Item>
-                </FieldGrid>
+                <FormItemField
+                  name={["type_templates", "import"]}
+                  label={t("numbering.importTemplate")}
+                  hint={t("numbering.importTemplateHint")}
+                  rules={[{ max: MAX_TEMPLATE, message: t("numbering.refusal.too_long") }]}
+                >
+                  <Input className="pf-co-mono" autoComplete="off" />
+                </FormItemField>
               ) : null}
-            </fieldset>
+            </div>
           </Card>
         </div>
         <div className="pf-frame-wide">

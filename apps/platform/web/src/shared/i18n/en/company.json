@@ -228,6 +228,12 @@
     "counterTitle": "Counter",
     "labelsTitle": "Number labels",
     "labelsHint": "A number is the same in every language: Latin letters and digits only.",
+    "refusal": {
+      "label_taken": "Another number type already uses this label.",
+      "invalid_label": "Label: up to 16 characters, Latin letters and digits only.",
+      "invalid_template": "Number template: {label}, {year} or {yy} and one {seq:N} (N from 1 to 9), separators - / .",
+      "too_long": "The template or its number is longer than 64 characters. Shorten the template."
+    },
     "labelInvalid": "Latin letters and digits only",
     "save": "Save numbering",
     "saved": "Numbering saved",

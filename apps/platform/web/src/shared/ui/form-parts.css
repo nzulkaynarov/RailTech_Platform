@@ -17,6 +17,16 @@
   margin-inline-end: 0.25em;
   color: var(--rt-color-error-text);
 }
+.pf-fp-error {
+  font-size: var(--ant-font-size);
+  line-height: var(--ant-line-height);
+  color: var(--rt-color-error-text);
+}
+/* Сетка из полей `FormField`: между рядами столько же, сколько между колонками (стандарт интерфейса §4) */
+.pf-field-grid:has(> .pf-fp-field) {
+  row-gap: var(--ant-margin);
+  align-items: start;
+}
 .pf-fp-form {
   display: flex;
   flex-direction: column;

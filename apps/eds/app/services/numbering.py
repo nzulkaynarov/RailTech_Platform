@@ -20,7 +20,7 @@ import re
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -180,7 +180,12 @@ async def apply_erp_registry(
     """Записать в копию значения из события ERP. Негодное (обозначение занято другим видом, шаблон вне правил вида)
     пропускается и не мешает остальным; строка, записанная более поздним событием, не перезаписывается.
     Обозначения сверяются по итогу всего снимка: два вида могут обменяться ими за одно сохранение.
-    Возвращает виды, у которых что-то записано. Выданные номера не меняются."""
+    Возвращает виды, у которых что-то записано. Выданные номера не меняются.
+
+    События обрабатываются параллельно, поэтому вся копия применяется под одной блокировкой до конца транзакции
+    (занятость обозначения сверяется между видами, блокировки строк мало), а запись строки дополнительно сверяет
+    `source_at`."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('numbering.registry', 0))"))
     current = await labels(session)
     rows = {row.kind: row for row in (await session.execute(select(NumberLabel))).scalars()}
     sent_labels: dict[NumberKind, str] = {}
@@ -206,7 +211,11 @@ async def apply_erp_registry(
         await session.execute(
             insert(NumberLabel)
             .values(kind=kind.value, **{"label": current[kind], **values, "source_at": moment})
-            .on_conflict_do_update(index_elements=[NumberLabel.kind], set_={**values, "source_at": moment})
+            .on_conflict_do_update(
+                index_elements=[NumberLabel.kind],
+                set_={**values, "source_at": moment},
+                where=or_(NumberLabel.source_at.is_(None), NumberLabel.source_at <= moment),
+            )
         )
     await session.flush()
     return list(plan)

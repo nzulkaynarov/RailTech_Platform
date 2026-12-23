@@ -228,6 +228,12 @@
     "counterTitle": "Hisoblagiç",
     "labelsTitle": "Raqam turlarining belgilari",
     "labelsHint": "Raqam barça tillarda bir xil: faqat lotin harflari va raqamlar.",
+    "refusal": {
+      "label_taken": "Bu belgi boşqa raqam turida bor.",
+      "invalid_label": "Belgi: 16 tagaça, faqat lotin harflari va raqamlar.",
+      "invalid_template": "Raqam şabloni: {label}, {year} yoki {yy} va bitta {seq:N} (N 1 dan 9 gaça), ajratgiçlar - / .",
+      "too_long": "Şablon yoki undagi raqam 64 belgidan uzun. Şablonni qisqartiring."
+    },
     "labelInvalid": "Faqat lotin harflari va raqamlar",
     "save": "Raqamlaşni saqlaş",
     "saved": "Raqamlaş saqlandi",

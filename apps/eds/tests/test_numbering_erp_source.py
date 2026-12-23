@@ -4,8 +4,10 @@
 при недоступной ERP. Записи настройки в EDS нет; настроенное здесь раньше уходит в ERP снимком `eds.numbering.snapshot`.
 """
 
+import asyncio
 import copy
 import json
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,6 +16,7 @@ import pytest
 from alembic import command
 from jsonschema import Draft202012Validator, FormatChecker
 from sqlalchemy import create_engine, text
+from sqlalchemy.dialects.postgresql import Insert
 
 from app.config import Settings
 from app.container import Container
@@ -83,6 +86,58 @@ async def test_empty_or_partial_erp_snapshot_does_not_wipe_what_was_configured_h
     async with container.session_factory() as session:
         got = await numbering.labels(session)
     assert (got[NumberKind.MEMO], got[NumberKind.OUTGOING], got[NumberKind.REPORT]) == ("SZ", "ISX", "RPT")
+
+
+async def apply_at_once(
+    container: Container,
+    first: tuple[dict[str, Any], datetime],
+    second: tuple[dict[str, Any], datetime],
+) -> None:
+    """Два события в параллельных транзакциях: первое прочитало копию и задержано перед записью, пока второе не
+    закончит (или секунду — когда второе ждёт блокировку первого)."""
+    read, done = asyncio.Event(), asyncio.Event()
+
+    async def apply(event: tuple[dict[str, Any], datetime], hold: bool) -> None:
+        async with container.session_factory() as session, session.begin():
+            execute = session.execute
+
+            async def held(statement: Any, *args: Any, **kwargs: Any) -> Any:
+                if isinstance(statement, Insert) and not read.is_set():
+                    read.set()
+                    with suppress(TimeoutError):
+                        await asyncio.wait_for(done.wait(), 1.0)
+                return await execute(statement, *args, **kwargs)
+
+            if hold:
+                session.execute = held  # type: ignore[method-assign]
+            await numbering.apply_erp_registry(session, *event)
+
+    one = asyncio.create_task(apply(first, hold=True))
+    await read.wait()
+    two = asyncio.create_task(apply(second, hold=False))
+    two.add_done_callback(lambda _: done.set())
+    await asyncio.gather(one, two)
+
+
+async def test_older_event_applied_at_the_same_time_does_not_win(container: Container) -> None:
+    await written_here(container, T - timedelta(minutes=1), memo="MEM")
+
+    await apply_at_once(
+        container, ({"memo": {"label": "OLD"}}, T), ({"memo": {"label": "NEW"}}, T + timedelta(seconds=1))
+    )
+
+    async with container.session_factory() as session:
+        assert (await numbering.labels(session))[NumberKind.MEMO] == "NEW"
+
+
+async def test_two_events_applied_at_the_same_time_cannot_give_two_kinds_one_label(container: Container) -> None:
+    await apply_at_once(
+        container, ({"memo": {"label": "AAA"}}, T), ({"report": {"label": "AAA"}}, T + timedelta(seconds=1))
+    )
+
+    async with container.session_factory() as session:
+        got = await numbering.labels(session)
+    assert len({label.casefold() for label in got.values()}) == len(got)
 
 
 async def test_older_event_does_not_overwrite_a_newer_one(client: httpx.AsyncClient, container: Container) -> None:

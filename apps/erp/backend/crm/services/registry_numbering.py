@@ -163,14 +163,20 @@ def set_registry_settings(
         if written_at is not None and row.registry_updated_at is not None and written_at < row.registry_updated_at:
             return False
         current = {k: dict(v) for k, v in (row.registry_settings or {}).items()}
+        before = {kind: current.get(kind, {}).get("label", default) for kind, default in EDS_DEFAULT_LABELS.items()}
         changed = False
         for kind, parts in wanted.items():
             merged = {**current.get(kind, {}), **parts}
             if merged != current.get(kind):
                 current[kind], changed = merged, True
-        for kind, parts in wanted.items():
-            if "label" in parts and _label_taken(kind, current, parts["label"]):
-                raise _invalid(f"registry_labels.{kind}", "label_taken")
+        # Форма шлёт все обозначения разом: отказ стоит у тех видов, чьё обозначение меняли, а не у давнего владельца.
+        taken = {
+            f"registry_labels.{kind}": "label_taken"
+            for kind, parts in wanted.items()
+            if "label" in parts and parts["label"] != before[kind] and _label_taken(kind, current, parts["label"])
+        }
+        if taken:
+            raise ValidationError(taken)
         stamp = written_at is not None and written_at != row.registry_updated_at
         if changed or stamp:
             row.registry_settings = current
@@ -225,6 +231,23 @@ def save_registry_settings(labels: Mapping[str, str], templates: Mapping[str, st
         if previous is not None and moment <= previous:
             moment = previous + timedelta(microseconds=1)
         return set_registry_settings(labels, templates, written_at=moment)
+
+
+def resend_if_differs(registry: Mapping[str, Mapping[str, Any]]) -> bool:
+    """Копия EDS (из её снимка) расходится с настройкой ERP — отправить настройку ещё раз с тем же временем записи, чтобы
+    копия выправилась. Чего в снимке нет, то у EDS по умолчанию. Зациклиться нечему: EDS шлёт снимок только при старте
+    воркера, а не в ответ на событие. `True` — отправлено."""
+    defaults = {"label": EDS_DEFAULT_LABELS, "template": EDS_DEFAULT_TEMPLATES}
+    with transaction.atomic():
+        row = _row(lock=True)
+        settings = registry_settings()
+        for kind, parts in settings.items():
+            seen = (registry or {}).get(kind)
+            seen = seen if isinstance(seen, Mapping) else {}
+            if any(seen.get(part, defaults[part].get(kind)) != value for part, value in parts.items()):
+                _publish(settings, row.registry_updated_at)
+                return True
+    return False
 
 
 def apply_snapshot(registry: Mapping[str, Mapping[str, Any]], written_at: datetime) -> bool:
