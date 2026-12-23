@@ -55,11 +55,25 @@ for (const width of WIDTHS) {
     await expect(block.getByTestId("remark-summary")).toContainText("Изменены п. 2.2, 3");
     await expect(block.getByTestId("remark-summary")).toContainText("Добавлены п. 3.1.2");
     await expect(block.getByTestId("remark-summary")).toContainText("Удалены п. 5");
-    const table = block.getByRole("table");
+    // на телефоне пункты — карточками (UI-LAYOUT-3), шире — таблицей
+    const table =
+      width === 390
+        ? block.getByRole("list", { name: "Что изменилось" })
+        : block.getByRole("table");
     // повторяющийся пункт 3 (две строки спецификации) и вложенный 3.1.2 названы своими номерами
     const points = table.locator(".pf-remark-point");
     await expect(points.filter({ hasText: /^п\. 3(?![.\d])/ })).toHaveCount(2);
     await expect(points.filter({ hasText: /^п\. 3\.1\.2/ })).toHaveCount(1);
+    if (width === 390) {
+      // текст пункта переносится в карточке, а не уезжает за край
+      const cut = await table
+        .locator(".pf-remark-text")
+        .evaluateAll(
+          (cells) =>
+            cells.filter((c) => c.getBoundingClientRect().right > window.innerWidth).length,
+        );
+      expect(cut, "обе редакции целиком на экране").toBe(0);
+    }
     await table.scrollIntoViewIfNeeded();
     await settledScreenshot(page, "remark-diff");
     await expectNoViolations(page, "сравнение замечаний");
