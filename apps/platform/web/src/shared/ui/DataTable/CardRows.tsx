@@ -40,12 +40,14 @@ export function CardRows<Row>({
         const value = column.cell(row);
         if (value === null) return null;
         const head = lead && index === 0;
+        const label = head || column.headerHidden ? "pf-sr-only" : "pf-hint";
+        const wide = head || column.headerHidden || column.cardWide;
         return (
           <Fragment key={column.id}>
-            <dt className={head || column.headerHidden ? "pf-sr-only" : "pf-hint"}>
+            <dt className={column.cardWide ? `${label} pf-dt-card-wide` : label}>
               {column.header}
             </dt>
-            <dd className={head || column.headerHidden ? "pf-dt-card-wide" : undefined}>{value}</dd>
+            <dd className={wide ? "pf-dt-card-wide" : undefined}>{value}</dd>
           </Fragment>
         );
       })}

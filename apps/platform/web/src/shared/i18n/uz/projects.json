@@ -165,6 +165,13 @@
         "status": "Holat",
         "eta": "Kutilmoqda"
       },
+      "fulfillmentStatus": {
+        "PENDING": "Jönatiş kutilmoqda",
+        "SHIPPED": "Jönatilgan",
+        "IN_TRANSIT": "Yölda",
+        "ACCEPTED": "Mijoz qabul qilgan",
+        "DISPUTED": "Nizoli holat"
+      },
       "lineStatus": {
         "assembling": "Butlanmoqda",
         "in_transit": "Mijozga yölda",

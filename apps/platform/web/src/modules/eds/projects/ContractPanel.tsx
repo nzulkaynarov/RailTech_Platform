@@ -1,4 +1,4 @@
-import { App, Button } from "antd";
+import { App, Button, Divider } from "antd";
 import { type ReactNode, useId, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -420,17 +420,10 @@ function ContractBody({
       {contract.send_blocker && !contract.sent_to_client ? (
         <SendBlocker blocker={contract.send_blocker} />
       ) : null}
-      {contract.remark?.actions.includes("decide") ? (
-        <>
-          <ClientReceives info={card.client_receives.remark_accept} />
-          <ClientReceives info={card.client_receives.remark_answer} />
-        </>
-      ) : contract.remark?.actions.includes("vote") ? (
-        <ClientReceives info={card.client_receives.remark_vote} />
-      ) : null}
       {contract.remark ? (
         <RemarkBlock
           remark={contract.remark}
+          receives={card.client_receives}
           busy={busy}
           pending={pending}
           error={error && !rejecting && !withdrawing ? error : null}
@@ -463,18 +456,20 @@ function ContractBody({
         />
       ) : null}
       {primaryBlock}
-      <PaperOriginalBlock objectId={objectId} contract={contract} />
-
-      {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
+      {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
+      {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
+      {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
       {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
-      <ToggleRow
-        key={contract.id}
-        after={
+      <PaperOriginalBlock
+        objectId={objectId}
+        contract={contract}
+        before={
           contract.status !== "signed" &&
           contract.status !== "rejected" &&
           contract.status !== "cancelled" &&
           !requestOpen ? (
             <SigningButton
+              key={contract.id}
               objectId={objectId}
               kind="contract"
               documentId={contract.id}
@@ -482,8 +477,13 @@ function ContractBody({
               canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
               size="middle"
             />
-          ) : undefined
+          ) : null
         }
+      />
+
+      {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
+      <ToggleRow
+        key={contract.id}
         items={[
           ...(canReject
             ? [

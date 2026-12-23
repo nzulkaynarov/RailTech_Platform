@@ -165,6 +165,13 @@
         "status": "Статус",
         "eta": "Ожидается"
       },
+      "fulfillmentStatus": {
+        "PENDING": "Ожидает отгрузки",
+        "SHIPPED": "Отгружено",
+        "IN_TRANSIT": "В пути",
+        "ACCEPTED": "Принято клиентом",
+        "DISPUTED": "Спорная ситуация"
+      },
       "lineStatus": {
         "assembling": "Комплектуется",
         "in_transit": "В пути к клиенту",

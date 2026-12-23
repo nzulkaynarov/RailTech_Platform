@@ -46,12 +46,11 @@ export function FileLinks({
     }
   };
   return (
-    <div className="pf-fp-row pf-fp-files" role="group" aria-label={t("card.documents.title")}>
+    <div className="pf-fp-row pf-fp-wrap" role="group" aria-label={t("card.documents.title")}>
       {shown.map((item) => (
         <Button
           key={item.url}
           size="small"
-          title={item.label}
           loading={busy === item.url}
           onClick={() => {
             void download(item);
