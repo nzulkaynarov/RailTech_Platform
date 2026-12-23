@@ -16343,10 +16343,12 @@ export interface components {
       channels: string[];
       /** @description Получателей нет: отправлять некому */
       reaches_nobody: boolean;
-      /** @description Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются */
+      /** @description Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются */
       unreachable: {
         name: string;
         address: string;
+        /** @description Увидит, только если сам войдёт в Кабинет */
+        sees_in_portal?: boolean;
       }[];
       /**
        * Format: date
