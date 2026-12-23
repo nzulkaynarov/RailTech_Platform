@@ -12,7 +12,8 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton, ReassignButton } from "../messages/HandOver";
 import { useLeadActions } from "../messages/actions";
-import { ReopenButton, useReopen } from "../messages/ReopenButton";
+import { ReopenButton } from "../messages/ReopenButton";
+import { useReopen } from "../messages/useReopen";
 import { canCreateFromLead } from "../common/access";
 import {
   canTakeLead,

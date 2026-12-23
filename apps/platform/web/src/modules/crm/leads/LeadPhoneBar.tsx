@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { ChevronDownIcon } from "../../../shared/ui/lucide";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { CloseDialog, type CloseKind } from "../messages/CloseDialogs";
-import { useCloseItems } from "../messages/CloseMenu";
+import { useCloseItems } from "../messages/closeItems";
 import { HandOverDialog, ReassignDialog } from "../messages/HandOver";
 
 /** Действие над лидом на телефоне: выполняется сразу, ведёт по адресу или открывает окно. */
@@ -71,7 +71,9 @@ export function LeadPhoneBar({
             type: "group" as const,
             label: t("messages:close.menu"),
             children: reasons.map((reason) =>
-              "key" in reason ? { key: `close:${reason.key}`, label: reason.label } : reason,
+              "key" in reason
+                ? { key: `close:${String(reason.key)}`, label: reason.label }
+                : reason,
             ),
           },
         ]

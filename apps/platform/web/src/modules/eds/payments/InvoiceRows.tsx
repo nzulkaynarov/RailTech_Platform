@@ -16,11 +16,11 @@ import { TimeLeft } from "../../../shared/ui/TimeLeft";
 
 /** Ширины колонок: номер и проект, клиент (гибкая), сумма, выставлен, срок, статус, действие (UX-1c, S9) */
 const COLS = {
-  number: 190,
+  number: 180,
   amount: 170,
   issued: 110,
   due: 140,
-  status: 170,
+  status: 160,
   action: 140,
 };
 

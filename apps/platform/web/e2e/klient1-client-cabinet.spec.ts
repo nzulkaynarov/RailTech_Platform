@@ -26,9 +26,13 @@ for (const width of [1512, 390]) {
     const panel =
       width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
     await expect(panel.getByRole("heading", { name: "Азиз Демо" })).toBeVisible();
-    await expect(panel.getByRole("link", { name: "Создать заявку", exact: true })).toBeVisible();
-
-    await panel.getByRole("link", { name: "Создать заявку", exact: true }).click();
+    // на телефоне главная кнопка — «Взять», «Создать заявку» лежит в «Ещё» (UI-LAYOUT-4)
+    if (width === 390) {
+      await panel.getByRole("button", { name: /^Ещё: / }).click();
+      await page.getByRole("menuitem", { name: "Создать заявку" }).click();
+    } else {
+      await panel.getByRole("link", { name: "Создать заявку", exact: true }).click();
+    }
     const form = (
       width === 390 ? page.getByRole("dialog", { name: "Создать заявку" }) : panel
     ).getByRole("form", { name: "Создать заявку" });
