@@ -3102,6 +3102,7 @@ schemas:
       "in_telegram": {"required": true, "type": "integer"}
       "no_responsible": {"required": true, "type": "boolean"}
       "recipients": {"required": true, "type": "integer"}
+      "responsible_invited": {"required": true, "type": "boolean"}
       "web_lead_reaches_nobody": {"required": true, "type": "boolean"}
   "TelegramStatusOut":
     used_by: {"request": [], "response": ["get_telegram_status", "put_telegram_token"]}

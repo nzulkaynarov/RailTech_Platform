@@ -39,8 +39,11 @@ export function TelegramSignalLine() {
   const data = state.data;
   if (!isAdmin || !data || !(data.no_responsible || data.web_lead_reaches_nobody)) return null;
   // Нет ответственного — корень: сначала назначить его, Telegram проверяется уже у него (LEAD-SIGNAL-1)
+  const reason = data.responsible_invited
+    ? "telegramSignal.responsibleInvited"
+    : "telegramSignal.noResponsible";
   const [text, link, href] = data.no_responsible
-    ? (["telegramSignal.noResponsible", "telegramSignal.assign", ZONES_HREF] as const)
+    ? ([reason, "telegramSignal.assign", ZONES_HREF] as const)
     : (["telegramSignal.text", "telegramSignal.link", TELEGRAM_FAILING_HREF] as const);
   return (
     <div className="pf-tg-nudge pf-tg-nudge--warn" role="note">

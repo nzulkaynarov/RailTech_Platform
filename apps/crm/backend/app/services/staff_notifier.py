@@ -84,6 +84,8 @@ class WebLeadSignalState:
     reaches_nobody: bool  # получателя нет вовсе или у него Telegram не работает
     #: Ни в «Первом контакте», ни в «Продажах» нет человека, который может принять запрос.
     no_responsible: bool = False
+    #: …потому что названный там сотрудник приглашён и ещё не вошёл.
+    responsible_invited: bool = False
 
 
 class Sender(Protocol):
@@ -203,7 +205,8 @@ class StaffNotifier:
 
         Кому — решает `services/lead_signal.recipients`: новый запрос и повторный по невзятому лиду
         — «Первый контакт», дальше «Продажи», дальше владелец платформы; повторный по взятому —
-        ответственному лида; `overdue` (никто не взял) — тому же, заместителю и куратору зоны.
+        ответственному лида; `overdue` (никто не взял) — тому же и заместителю (нет его —
+        куратору), не больше двух.
         `request_id` — сообщение, ради которого поставлена задача (нет — последнее). Возвращает
         число доставленных сообщений; отказ Telegram одному остальным не мешает. Кому в Telegram не
         дошло (не привязан, отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик
@@ -290,7 +293,8 @@ class StaffNotifier:
         """Доходит ли сигнал о новом запросе с сайта в Telegram до того, кому он адресован, и есть
         ли вообще ответственный за первый контакт."""
         async with self._sessions() as session:
-            route = await lead_signal.route_of_new_request(session)
+            found = await lead_signal.desk(session)
+            route = found.route
             person = None if route is None else (await _staff(session, user_id=route.user_id))[0]
         # Бот не подключён или Telegram выключен: не доходит никому.
         works = person is not None and self._bot is not None and receives_in_telegram(person)
@@ -299,6 +303,7 @@ class StaffNotifier:
             in_telegram=int(works),
             reaches_nobody=not works,
             no_responsible=route is None or route.seats is None,
+            responsible_invited=found.waiting_for_first_sign_in,
         )
 
     async def check_delivery(self, user_id: int) -> DeliveryCheck:

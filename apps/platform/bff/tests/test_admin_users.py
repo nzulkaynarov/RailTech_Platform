@@ -94,6 +94,7 @@ class CrmUsers:
             "recipients": 1,
             "in_telegram": 0,
             "no_responsible": False,
+            "responsible_invited": False,
         }
         self.check_result: dict[str, Any] = {
             "delivered": False,
@@ -1081,6 +1082,7 @@ async def test_admin_sees_whether_the_web_lead_signal_reaches_telegram(
         "recipients": 1,
         "in_telegram": 0,
         "no_responsible": False,
+        "responsible_invited": False,
     }
 
 

@@ -160,7 +160,8 @@ async def link_positions(
 async def telegram_signal(_: Reader, container: ContainerDep) -> TelegramSignalState:
     """Куда идёт сигнал о новом запросе с сайта: одному ответственному. `no_responsible` — ни в
     «Первом контакте», ни в «Продажах» нет человека, который может принять запрос (сигнал получает
-    владелец платформы); `web_lead_reaches_nobody` — получателя нет вовсе или у него нет
+    владелец платформы), `responsible_invited` — потому что названный там сотрудник ещё не вошёл;
+    `web_lead_reaches_nobody` — получателя нет вовсе или у него нет
     работающего Telegram (письмо и колокольчик при этом сигнал доносят)."""
     state = await StaffNotifier(
         container.session_factory, await container.telegram_bot()
@@ -170,6 +171,7 @@ async def telegram_signal(_: Reader, container: ContainerDep) -> TelegramSignalS
         recipients=state.recipients,
         in_telegram=state.in_telegram,
         no_responsible=state.no_responsible,
+        responsible_invited=state.responsible_invited,
     )
 
 

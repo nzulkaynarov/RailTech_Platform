@@ -484,6 +484,7 @@
     "link": "Telegramni ulaş"
   },
   "telegramSignal": {
+    "responsibleInvited": "Birinçi aloqa uçun javobgar tayinlangan, lekin Platformaga hali kirmagan: saytdan kelgan sörov signalini platforma egasi oladi.",
     "noResponsible": "Birinçi aloqa uçun heç kim javobgar emas: saytdan kelgan sörov signalini platforma egasi oladi.",
     "assign": "Birinçi aloqa uçun javobgarni tayinlaş",
     "text": "Saytdan kelgan yangi sörov signali uni olişi kerak bölgan xodimga Telegramda yetib bormayapti.",

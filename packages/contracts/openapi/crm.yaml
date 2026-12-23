@@ -11748,6 +11748,9 @@ components:
         recipients:
           title: Recipients
           type: integer
+        responsible_invited:
+          title: Responsible Invited
+          type: boolean
         web_lead_reaches_nobody:
           title: Web Lead Reaches Nobody
           type: boolean
@@ -11756,6 +11759,7 @@ components:
       - recipients
       - in_telegram
       - no_responsible
+      - responsible_invited
       title: TelegramSignalState
       type: object
     TelegramStatusOut:
@@ -22292,7 +22296,9 @@ paths:
 
         «Первом контакте», ни в «Продажах» нет человека, который может принять запрос (сигнал получает
 
-        владелец платформы); `web_lead_reaches_nobody` — получателя нет вовсе или у него нет
+        владелец платформы), `responsible_invited` — потому что названный там сотрудник ещё не вошёл;
+
+        `web_lead_reaches_nobody` — получателя нет вовсе или у него нет
 
         работающего Telegram (письмо и колокольчик при этом сигнал доносят).'
       operationId: telegram_signal

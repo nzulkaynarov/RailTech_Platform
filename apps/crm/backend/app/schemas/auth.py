@@ -136,6 +136,7 @@ class TelegramSignalState(BaseModel):
     recipients: int  # кому адресован сигнал: одному ответственному (1) или некому (0)
     in_telegram: int  # из них у кого Telegram привязан и доставляет
     no_responsible: bool  # ни в «Первом контакте», ни в «Продажах» нет, кому принять запрос
+    responsible_invited: bool  # …потому что названный там сотрудник приглашён и ещё не вошёл
 
 
 class TelegramCheckOut(BaseModel):

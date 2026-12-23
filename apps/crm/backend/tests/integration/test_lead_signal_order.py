@@ -6,12 +6,13 @@ from typing import Any
 import pytest
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from structlog.testing import capture_logs
 
 from app.models.auth import User, UserRole
 from app.models.leads import Lead
 from app.services import lead_signal
 from app.services.notification_data import mentions
-from tests.integration.crm_helpers import seat_zone
+from tests.integration.crm_helpers import make_user, seat_zone
 from tests.integration.test_tg_signal_fallback import (
     LINKS,
     Bot,
@@ -142,7 +143,7 @@ async def test_a_zone_outside_its_term_is_skipped_with_its_deputy(
     assert await _to(sessions, lead_id) == [team.sales]
 
 
-async def test_overdue_goes_to_the_same_person_the_deputy_and_the_curator(
+async def test_overdue_goes_to_two_people_at_most(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
@@ -150,7 +151,10 @@ async def test_overdue_goes_to_the_same_person_the_deputy_and_the_curator(
     curator = await manager(sessions, "curator", 9400)
     await seat_zone(sessions, team.first, team.first_deputy, curator)
 
-    assert await _to(sessions, lead_id, overdue=True) == [team.first, team.first_deputy, curator]
+    assert await _to(sessions, lead_id, overdue=True) == [team.first, team.first_deputy]
+
+    await _set(sessions, team.first_deputy, notify_leads=False)  # заместитель принять не может
+    assert await _to(sessions, lead_id, overdue=True) == [team.first, curator]
 
     await seat_zone(sessions, team.first)  # ни заместителя, ни куратора
     assert await _to(sessions, lead_id, overdue=True) == [team.first]
@@ -213,6 +217,82 @@ async def test_state_names_the_missing_first_contact(
 
     assert (state.recipients, state.no_responsible, state.reaches_nobody) == (1, True, False)
     async with sessions() as session:
-        route = await lead_signal.route_of_new_request(session)
+        route = (await lead_signal.desk(session)).route
     assert route is not None
     assert route.user_id == owner
+
+
+async def test_without_zones_and_a_marked_owner_the_request_is_not_lost(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    await manager(sessions, "worker", 9001)
+    first, _ = await make_user(sessions, "adm1@example.com", ["admin"])
+    second, _ = await make_user(sessions, "adm2@example.com", ["admin"])
+
+    with capture_logs() as logs:
+        assert await _to(sessions, lead_id) == [first.id]
+        assert await _to(sessions, lead_id, overdue=True) == [first.id]
+
+    assert any(e["event"] == "lead_signal_no_platform_owner" for e in logs)
+    await _set(sessions, first.id, is_active=False)
+    assert await _to(sessions, lead_id) == [second.id]
+
+
+async def test_an_invited_responsible_and_deputy_are_passed_over(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    team = await desk(sessions)
+
+    await _set(sessions, team.first, must_change_password=True)
+    assert await _to(sessions, lead_id) == [team.first_deputy]
+    await _set(sessions, team.first_deputy, must_change_password=True)
+    assert await _to(sessions, lead_id) == [team.sales]
+    await _set(sessions, team.sales, must_change_password=True)
+    await _set(sessions, team.sales_deputy, must_change_password=True)
+    assert await _to(sessions, lead_id) == [team.owner]
+
+    state = await notifier(sessions, Bot()).web_lead_signal_state()
+    assert (state.no_responsible, state.responsible_invited) == (True, True)
+
+
+async def test_an_invited_curator_is_not_told(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    team = await desk(sessions)
+    curator = await manager(sessions, "curator", 9400)
+    await _set(sessions, curator, must_change_password=True)
+    await seat_zone(sessions, team.first, None, curator)
+
+    assert await _to(sessions, lead_id, overdue=True) == [team.first]
+
+
+async def test_an_invited_owner_gives_way_to_the_settings_keeper(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    owner = await manager(sessions, "owner", 9001)
+    await _set(sessions, owner, is_platform_owner=True, must_change_password=True)
+    invited, _ = await make_user(sessions, "adm1@example.com", ["admin"], ready=False)
+    keeper, _ = await make_user(sessions, "adm2@example.com", ["admin"])
+
+    assert await _to(sessions, lead_id) == [keeper.id]
+    assert invited.id < keeper.id
+
+
+async def test_an_invited_owner_of_a_taken_lead_does_not_keep_the_signal(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    lead_id = await new_lead(sessions)
+    team = await desk(sessions)
+    async with sessions() as session, session.begin():
+        await session.execute(
+            update(Lead)
+            .where(Lead.id == lead_id)
+            .values(assigned_user_id=team.sales_deputy, owner_mode="human")
+        )
+    await _set(sessions, team.sales_deputy, must_change_password=True)
+
+    assert await _to(sessions, lead_id, repeat=True) == [team.first]

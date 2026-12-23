@@ -24919,7 +24919,7 @@ components:
     WebLeadSignalState:
       type: object
       additionalProperties: false
-      required: [web_lead_reaches_nobody, recipients, in_telegram, no_responsible]
+      required: [web_lead_reaches_nobody, recipients, in_telegram, no_responsible, responsible_invited]
       properties:
         web_lead_reaches_nobody:
           type: boolean
@@ -24939,6 +24939,11 @@ components:
           description: >-
             Ни в зоне «Первый контакт», ни в «Продажах» нет человека, который может принять запрос; сигнал получает
             владелец платформы. Нужно назначить ответственного за первый контакт.
+        responsible_invited:
+          type: boolean
+          description: >-
+            Принять запрос некому потому, что названный в зоне сотрудник приглашён и ещё не входил в Платформу (пароль
+            временный). Всегда вместе с `no_responsible`.
     TelegramCheckResult:
       type: object
       additionalProperties: false

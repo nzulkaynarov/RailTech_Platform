@@ -484,6 +484,7 @@
     "link": "Link Telegram"
   },
   "telegramSignal": {
+    "responsibleInvited": "A person is assigned to first contact but has not signed in yet: the signal about a web request goes to the platform owner.",
     "noResponsible": "Nobody is responsible for first contact: the signal about a web request goes to the platform owner.",
     "assign": "Assign a person responsible for first contact",
     "text": "The signal about a new web request is not reaching the person who should get it in Telegram.",

@@ -185,19 +185,21 @@ async def test_undelivered_signal_goes_by_mail_and_bell_exactly_once(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    delivered = await manager(sessions, "ok", 9001)
+    other = await manager(sessions, "ok", 9001)
     not_linked = await manager(sessions, "nolink", None)
     refused = await manager(sessions, "refused", 9002)
     network = await manager(sessions, "network", 9003)
-    await seat_zone(sessions, not_linked, refused, network)
     bot = Bot({9002: NOT_STARTED, 9003: NETWORK})
     mail = Mail()
     service = notifier(sessions, bot, mail)
 
+    await seat_zone(sessions, not_linked, refused)
+    assert await service.web_lead(lead_id, LINKS, 15, overdue=True) == 0
+    await seat_zone(sessions, network)
     assert await service.web_lead(lead_id, LINKS, 15, overdue=True) == 0
     assert bot.sent == []
 
-    assert await bell_of(sessions, delivered) == [], "не на месте ответственного — не получает"
+    assert await bell_of(sessions, other) == [], "не на месте ответственного — не получает"
     assert sorted(to for to, _ in mail.sent) == [
         "network@example.com",
         "nolink@example.com",
@@ -742,6 +744,7 @@ async def test_admin_api_shows_the_reason_the_state_and_the_recheck(
         "recipients": 1,
         "in_telegram": 0,
         "no_responsible": False,
+        "responsible_invited": False,
     }
 
     result = http.post(f"/api/v1/users/{user_id}/telegram-check", headers=auth).json()
@@ -763,18 +766,19 @@ async def test_admin_api_shows_the_reason_the_state_and_the_recheck(
 async def test_a_failure_of_one_recipient_does_not_cancel_the_others(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
-    lead_id = await new_lead(sessions)
     garbled = await manager(sessions, "garbled", 9001)  # ответ не JSON (502 посредника)
     broken = await manager(sessions, "broken", 9002)  # произвольный сбой клиента
     fine = await manager(sessions, "fine", 9003)
-    await seat_zone(sessions, garbled, broken, fine)
     bot = Bot({9001: DECODE, 9002: RuntimeError("boom")})
     mail = Mail()
+    service = notifier(sessions, bot, mail)
 
-    sent = await notifier(sessions, bot, mail).web_lead(lead_id, LINKS, 15, overdue=True)
+    for failing in (garbled, broken):
+        lead_id = await new_lead(sessions)
+        await seat_zone(sessions, failing, fine)
+        assert await service.web_lead(lead_id, LINKS, 15, overdue=True) == 1
 
-    assert sent == 1
-    assert [chat for chat, _ in bot.sent] == [9003]
+    assert [chat for chat, _ in bot.sent] == [9003, 9003]
     for user_id in (garbled, broken):
         assert len(await bell_of(sessions, user_id)) == 1
         assert await user_mark(sessions, user_id) == (None, None), "сбой клиента — не отказ"

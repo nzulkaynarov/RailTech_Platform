@@ -29762,6 +29762,7 @@ export const getGetWebLeadSignalStateResponseMock = (
   recipients: faker.number.int({ min: 0 }),
   in_telegram: faker.number.int({ min: 0 }),
   no_responsible: faker.datatype.boolean(),
+  responsible_invited: faker.datatype.boolean(),
   ...overrideResponse,
 });
 

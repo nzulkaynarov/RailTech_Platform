@@ -11,6 +11,8 @@ import { setViewportWidth } from "../../test/viewport";
 
 const NO_RESPONSIBLE =
   "За первый контакт никто не отвечает: сигнал о запросе с сайта получает владелец платформы.";
+const INVITED =
+  "Ответственный за первый контакт назначен, но ещё не входил в Платформу: сигнал о запросе с сайта получает владелец платформы.";
 const LINE = "Сигнал о новом запросе с сайта не доходит в Telegram тому, кто должен его получить.";
 
 beforeEach(() => {
@@ -67,6 +69,20 @@ describe("Строка администратора на «Главной»: с�
       within(line).getByRole("link", { name: "Назначить ответственного за первый контакт" }),
     ).toHaveAttribute("href", "/admin/zones");
     expect(screen.queryByText(LINE)).toBeNull();
+  });
+
+  it("назначенный ещё не входил — причина названа так, действие то же", async () => {
+    signal({
+      web_lead_reaches_nobody: false,
+      recipients: 1,
+      in_telegram: 1,
+      no_responsible: true,
+      responsible_invited: true,
+    });
+    await home("admin@demo.example");
+    const line = (await screen.findByText(INVITED)).closest("[role=note]") as HTMLElement;
+    expect(within(line).getByRole("link")).toHaveAttribute("href", "/admin/zones");
+    expect(screen.queryByText(NO_RESPONSIBLE)).toBeNull();
   });
 
   it("нет ответственного, а Telegram у владельца работает — строка всё равно есть", async () => {

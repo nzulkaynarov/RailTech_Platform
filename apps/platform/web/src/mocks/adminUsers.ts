@@ -152,8 +152,9 @@ export const adminUsersHandlers = [
       web_lead_reaches_nobody: inTelegram === 0,
       recipients: 1,
       in_telegram: Math.min(inTelegram, 1),
-      // e2e: состояние «ни в одной зоне лидов нет ответственного»
-      no_responsible: window.localStorage.getItem(NO_RESPONSIBLE_KEY) === "1",
+      // e2e: «ни в одной зоне лидов некому принять запрос»; "invited" — назначенный ещё не вошёл
+      no_responsible: window.localStorage.getItem(NO_RESPONSIBLE_KEY) !== null,
+      responsible_invited: window.localStorage.getItem(NO_RESPONSIBLE_KEY) === "invited",
     });
   }),
 
