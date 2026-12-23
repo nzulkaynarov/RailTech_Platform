@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, delay, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -73,4 +73,31 @@ describe("Полосы «Главной» и поздний ответ", () => {
     expect(follows(title, signal)).toBe(true);
     expect(follows(signal, nudge)).toBe(true);
   }, 15_000);
+
+  it("первый ответ полный, повторный частичный: плашка о неполных данных стоит над списком", async () => {
+    let calls = 0;
+    server.use(
+      http.get("*/api/v1/queue", () => {
+        calls += 1;
+        return HttpResponse.json({
+          items: [],
+          truncated: false,
+          sources: { crm: "ok", erp: calls === 1 ? "ok" : "unavailable" },
+        });
+      }),
+    );
+    signInAs("all@demo.example");
+    const { queryClient } = renderApp("/dashboard/queue");
+    const title = await screen.findByRole("heading", { level: 2, name: "Что ждёт вас" });
+    expect(screen.queryByRole("button", { name: "Повторить" })).toBeNull();
+    await queryClient.invalidateQueries();
+    await waitFor(
+      () => {
+        expect(screen.getByRole("button", { name: "Повторить" })).toBeInTheDocument();
+      },
+      { timeout: 8000 },
+    );
+    const banner = screen.getByRole("button", { name: "Повторить" });
+    expect(follows(banner, title)).toBe(true);
+  }, 20_000);
 });

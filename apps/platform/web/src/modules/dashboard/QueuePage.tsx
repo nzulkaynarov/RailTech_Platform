@@ -163,20 +163,16 @@ export function QueuePage() {
   };
 
   // Полосы над содержимым (HOME-SHIFT-1): экран ждёт их ответы не дольше предела; опоздавшая встаёт под содержимым.
-  // Плашка источников приходит вместе с самими данными — её экран не ждёт, она опаздывает, если первый ответ был полным.
+  // Плашка «часть данных не загрузилась» — всегда сверху: неполный список нельзя выдать за полный, это важнее сдвига.
   const signalPending = useTelegramSignalPending();
   const nudgePending = useTelegramNudgePending();
   const pageKnown = useKnownWithin(signalPending || nudgePending || profile.isPending);
   const signalLate = useLateOnPath(pageKnown, signalPending);
   const nudgeLate = useLateOnPath(pageKnown, nudgePending);
   const coveringLate = useLateOnPath(pageKnown, profile.isPending);
-  const sourceLate = useLateOnPath(sources !== undefined, partial === null);
-  const settled = useScreenSettled(signalLate || nudgeLate || coveringLate || sourceLate);
+  const settled = useScreenSettled(signalLate || nudgeLate || coveringLate);
   const strips = (late: boolean) => (
     <>
-      {sourceLate === late ? (
-        <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
-      ) : null}
       {signalLate === late ? <TelegramSignalLine /> : null}
       {nudgeLate === late ? <TelegramNudge /> : null}
       {coveringLate === late
@@ -302,12 +298,13 @@ export function QueuePage() {
       aria-busy={pageKnown ? undefined : true}
     >
       <PageHeader title={title} subtitle={subtitle} />
+      <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
       {strips(false)}
       {cards.isPending && cardsCount > 0 ? (
         <CounterGridSkeleton count={cardsCount} />
       ) : cards.data && cards.data.cards.length > 0 ? (
         <section aria-label={t("modules:dashboard.queue.cardsLabel")}>
-          <CounterGrid>
+          <CounterGrid reserve>
             {cards.data.cards.map((card) => (
               <CounterCard
                 key={card.key}

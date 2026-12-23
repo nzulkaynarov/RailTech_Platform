@@ -198,8 +198,7 @@ test.describe("Данные без мигания", () => {
       await expect(page.getByRole("heading", { level: 2, name: "Что ждёт вас" })).toBeVisible();
       await expect(page.locator(".pf-counter-skel")).toHaveCount(0);
       await page.waitForTimeout(1500);
-      // на 390 — 0.05: карточки счётчиков выше своих скелетонов (подписи переносятся), это 0.033 при медленном процессоре
-      expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
+      expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
       await settledScreenshot(page, "queue-admin");
       await expectNoViolations(page, "Задачи администратора");
     });
@@ -230,7 +229,7 @@ test.describe("Данные без мигания", () => {
         // поздняя полоса — под очередью и очередь не трогает; успевшая — над ней
         expect((await top(strip)) > (await top(title))).toBe(late);
         expect(await top(title)).toBe(before);
-        expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
+        expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(0.01);
         if (late) await strip.scrollIntoViewIfNeeded();
         await settledScreenshot(page, late ? "queue-strip-late" : "queue-strip-fast");
         await expectNoViolations(page, "Задачи, полоса Telegram");
