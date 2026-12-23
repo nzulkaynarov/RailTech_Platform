@@ -198,6 +198,11 @@
 .pf-dt-card-fields > .pf-dt-card-action {
   justify-self: end;
 }
+/* Две кнопки одной ячейки (выше и ниже) в карточке стоят рядом с зазором, а не слипшимся столбиком (UI-LAYOUT-4) */
+.pf-dt-card-fields .pf-co-actions {
+  flex-direction: row;
+  gap: var(--ant-margin-xs);
+}
 .pf-dt-card-totals {
   background: var(--rt-color-surface-subtle);
   font-weight: 600;

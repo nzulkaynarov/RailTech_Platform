@@ -1,8 +1,0 @@
-{
-  "chromium › HIDDEN-HINT: shipments, «Показывать тестовые» = false (390)": [
-    "/erp/stock@390 | row-height | ant-input «Номер проекта» + button «Найти резервы»"
-  ],
-  "chromium › HIDDEN-HINT: shipments, «Показывать тестовые» = true (390)": [
-    "/erp/stock@390 | row-height | ant-input «Номер проекта» + button «Найти резервы»"
-  ]
-}
