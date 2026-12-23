@@ -13,6 +13,7 @@ import { DeputyBlock, SigningBlock, ZonesBlock } from "./PersonBlocks";
 import { pickText } from "./model";
 
 import "./capabilities.css";
+import "../../shared/ui/card-column.css";
 
 const openTable = () => {
   document.getElementById("pf-cap-table-mine")?.scrollIntoView({ block: "start" });

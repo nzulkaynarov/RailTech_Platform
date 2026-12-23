@@ -101,6 +101,10 @@ tr > td.pf-col-num {
   padding: 12px 24px;
   border-bottom: 1px solid var(--rt-color-surface-split);
 }
+/* Подсказка формы antd не прижата к своему полю (стандарт интерфейса §4: от подписи и подсказки до поля 4 px) */
+.ant-form-item-extra {
+  margin-top: var(--ant-margin-xxs);
+}
 .pf-card-title {
   margin: 0;
   font-size: 14px;
@@ -276,6 +280,9 @@ tr > td.pf-col-num {
   }
   .pf-queue-row > :last-child {
     order: 3;
+  }
+  .pf-queue > .pf-card-head {
+    padding-inline: var(--ant-padding);
   }
 }
 
@@ -1178,4 +1185,15 @@ ul > li.pf-align-end {
 /* Экран держит место и грузится, но ещё не показан: полосы над содержимым не вставляются потом (`useKnownWithin`) */
 .pf-held {
   visibility: hidden;
+}
+
+/* На телефоне и в узком блоке заголовок карточки и то, что под ним, начинаются с одной линии — 16 px */
+@media (max-width: 767px) {
+  .pf-card-head,
+  .pf-queue-row {
+    padding-inline: var(--ant-padding);
+  }
+  .pf-doc {
+    padding-inline: var(--ant-padding);
+  }
 }

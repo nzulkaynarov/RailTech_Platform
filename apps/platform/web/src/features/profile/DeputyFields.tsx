@@ -3,6 +3,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
 
 import { EmployeePicker, type EmployeeOption } from "../../shared/ui/EmployeePicker";
+import { FormField } from "../../shared/ui/FormParts";
 
 export const DEPUTY_DATE_FORMAT = "DD.MM.YYYY";
 export const DEPUTY_ISO = "YYYY-MM-DD";
@@ -39,8 +40,7 @@ export function DeputyFields({
   const today = dayjs().startOf("day");
   return (
     <div className="pf-profile-deputy-row">
-      <div>
-        <label htmlFor={`${base}-who`}>{t("deputy.who")}</label>
+      <FormField id={`${base}-who`} label={t("deputy.who")}>
         <EmployeePicker
           id={`${base}-who`}
           value={who}
@@ -51,9 +51,8 @@ export function DeputyFields({
           emptyText={t("deputy.noCandidates")}
           allowClear={false}
         />
-      </div>
-      <div>
-        <label htmlFor={`${base}-from`}>{t("deputy.from")}</label>
+      </FormField>
+      <FormField id={`${base}-from`} label={t("deputy.from")}>
         <DatePicker
           id={`${base}-from`}
           style={{ width: "100%" }}
@@ -66,9 +65,8 @@ export function DeputyFields({
             if (to?.isBefore(day)) onTo(null);
           }}
         />
-      </div>
-      <div>
-        <label htmlFor={`${base}-to`}>{t("deputy.to")}</label>
+      </FormField>
+      <FormField id={`${base}-to`} label={t("deputy.to")}>
         <DatePicker
           id={`${base}-to`}
           style={{ width: "100%" }}
@@ -78,7 +76,7 @@ export function DeputyFields({
           disabledDate={(day) => day.isBefore(from ?? today)}
           onChange={onTo}
         />
-      </div>
+      </FormField>
     </div>
   );
 }

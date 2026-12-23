@@ -7,6 +7,7 @@ import {
   getGetProfileQueryKey,
   useDeleteTelegramLink,
 } from "../../shared/api/generated/platform-bff";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { profileErrorText } from "./errors";
 import { Section } from "./Section";
 import { useTelegramBinding } from "./useTelegramBinding";
@@ -65,21 +66,21 @@ export function TelegramSection({ profile }: { profile: Profile }) {
 
   return (
     <Section title={t("telegram.title")} lead={t("telegram.lead")} testId="profile-telegram">
-      <div className="pf-profile-status">
+      <p>
         <strong>{status}</strong>
-      </div>
-      {error ? (
-        <Alert type="error" showIcon role="alert" message={error} style={{ marginBottom: 12 }} />
-      ) : null}
-      {linked ? (
-        <Button onClick={confirmUnlink} loading={unlink.isPending}>
-          {t("telegram.unlink")}
-        </Button>
-      ) : (
-        <Button loading={create.isPending} onClick={issue}>
-          {t("telegram.link")}
-        </Button>
-      )}
+      </p>
+      {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
+      <ActionRow>
+        {linked ? (
+          <Button onClick={confirmUnlink} loading={unlink.isPending}>
+            {t("telegram.unlink")}
+          </Button>
+        ) : (
+          <Button loading={create.isPending} onClick={issue}>
+            {t("telegram.link")}
+          </Button>
+        )}
+      </ActionRow>
 
       <Modal
         open={ticket !== null}
