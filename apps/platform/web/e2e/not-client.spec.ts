@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { cardAction, expectNoCardAction } from "./support/cardActions";
 
 // КОНТР-1б на MSW: компанию завели клиентом по ошибке — сотрудник снимает роль одним действием на карточке, компания
 // выходит из «Клиентов», в списке у неё нет типа «Клиент». Снимки 1512, 1440 и 390 с axe.
@@ -27,12 +28,12 @@ for (const width of [1512, 1440, 390] as const) {
         });
       await expectNoViolations(page, "карточка клиента до исправления");
 
-      await page.getByRole("button", { name: "Не клиент" }).click();
+      await cardAction(page, "Не клиент");
       await page.getByRole("dialog").getByRole("button", { name: "Снять роль" }).click();
 
       await expect(roles.getByText("Клиент", { exact: true })).toBeHidden();
       await expect(page.getByRole("tab", { name: "Заявки и проекты" })).toBeHidden();
-      await expect(page.getByRole("button", { name: "Не клиент" })).toBeHidden();
+      await expectNoCardAction(page, "Не клиент");
       await waitForMotionEnd(page);
       if (dir)
         await page.screenshot({

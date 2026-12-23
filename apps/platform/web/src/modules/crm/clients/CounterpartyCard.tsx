@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Input, Skeleton, Tabs, Tag } from "antd";
+import { Alert, App, Button, Dropdown, Input, Skeleton, Tabs, Tag } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -7,6 +7,7 @@ import { Link, useSearchParams } from "react-router";
 import { canEdit, canSee, levelOf } from "../../../app/access";
 import { invalidateCounterpartyTables } from "./invalidate";
 import { useAuth } from "../../../app/auth/useAuth";
+import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
 import type {
   CounterpartyCard as Card,
@@ -51,6 +52,7 @@ import { Dialog } from "../../../shared/ui/Dialog";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { PersonCell } from "../../../shared/ui/EntityCell";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { ChevronDownIcon } from "../../../shared/ui/lucide";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { PartnerCard } from "../../erp/catalog/PartnerCard";
@@ -107,6 +109,58 @@ export function CounterpartyCard({
       entry={companyId && !wantsClient ? "supplier" : "client"}
       onClose={onClose}
     />
+  );
+}
+
+interface CardAction {
+  key: string;
+  label: string;
+  title?: string;
+  loading?: boolean;
+  run: () => void;
+}
+
+/** Действия шапки карточки: больше двух на телефоне в одну строку не помещаются — главное и «Ещё». */
+function CardActions({ actions }: { actions: readonly CardAction[] }) {
+  const { t } = useTranslation("leads");
+  const { mobile } = useViewport();
+  const [first, ...others] = actions;
+  const folded = mobile && actions.length > 2;
+  const button = (action: CardAction) => (
+    <Button
+      key={action.key}
+      title={action.title}
+      loading={action.loading === true}
+      onClick={action.run}
+    >
+      {action.label}
+    </Button>
+  );
+  if (!folded || !first) return <ActionRow>{actions.map(button)}</ActionRow>;
+  return (
+    <ActionRow pairs>
+      {button(first)}
+      <Dropdown
+        trigger={["click"]}
+        placement="bottomRight"
+        autoFocus
+        menu={{
+          items: others.map((action) => ({
+            key: action.key,
+            label: action.label,
+            title: action.title,
+            disabled: action.loading === true,
+          })),
+          onClick: ({ key }) => {
+            others.find((action) => action.key === key)?.run();
+          },
+        }}
+      >
+        <Button loading={others.some((action) => action.loading === true)}>
+          {t("actions.more")} <ChevronDownIcon />
+        </Button>
+      </Dropdown>
+    </ActionRow>
   );
 }
 
@@ -312,6 +366,104 @@ function Loaded({
       : []),
   ];
 
+  // Действия шапки одним набором: в ряд на компьютере, на телефоне — главное и «Ещё»
+  const actions: CardAction[] = [
+    {
+      key: "requisites",
+      label: t("counterparty.requisites.edit"),
+      run: () => {
+        setEditing(true);
+      },
+    },
+    ...(showNotClient
+      ? [
+          {
+            key: "not-client",
+            label: t("counterparty.notClient.action"),
+            title: t("counterparty.notClient.hint"),
+            loading: notClientPlan.isRefetching || notClient.isPending,
+            run: startNotClient,
+          },
+        ]
+      : []),
+    card.do_not_work
+      ? {
+          key: "do-not-work-clear",
+          label: t("counterparty.doNotWork.clear"),
+          loading: clearMark.isPending,
+          run: () => {
+            clearMark.mutate({ id: card.id });
+          },
+        }
+      : {
+          key: "do-not-work-set",
+          label: t("counterparty.doNotWork.set"),
+          run: () => {
+            setMarking(true);
+          },
+        },
+    card.is_test
+      ? {
+          key: "test-clear",
+          label: t("counterparty.test.clear"),
+          loading: clearTest.isPending,
+          run: () => {
+            clearTest.mutate({ id: card.id });
+          },
+        }
+      : {
+          key: "test-set",
+          label: t("counterparty.test.set"),
+          loading: notClientPlan.isRefetching || markTest.isPending,
+          run: startTest,
+        },
+  ];
+
+  // Метка роли стоит рядом с ИНН; переключатели ролей — отдельным рядом под шапкой
+  const canToggleRoles =
+    editable &&
+    ROLE_ORDER.some(
+      (role) => EDITABLE.some((code) => code === role) || GRANTABLE.some((code) => code === role),
+    );
+  const roles = (
+    <ul className="pf-cp-roles" aria-label={t("counterparty.roles.label")}>
+      {ROLE_ORDER.map((role) => {
+        const on =
+          role === "partner"
+            ? card.role_states.some((r) => r.role === "partner")
+            : card.roles[role];
+        const grantable = editable && !on && GRANTABLE.some((code) => code === role);
+        const togglable = (editable && EDITABLE.some((code) => code === role)) || grantable;
+        if (!on && !togglable) return null;
+        const name = roleText(role);
+        return (
+          <li key={role}>
+            {togglable ? (
+              <Button
+                size="small"
+                shape="round"
+                type={on ? "primary" : "default"}
+                ghost={on}
+                aria-pressed={on}
+                loading={setRole.isPending && setRole.variables.data.role === role}
+                onClick={() => {
+                  setRole.mutate({
+                    id: card.id,
+                    data: { role: role as CounterpartyRoleInRole, on: !on },
+                  });
+                }}
+              >
+                {on ? `✓ ${name}` : `+ ${name}`}
+              </Button>
+            ) : (
+              <Tag>{name}</Tag>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="pf-cp">
       <div className="pf-cp-head">
@@ -332,71 +484,17 @@ function Loaded({
             <Tag title={t("counterparty.test.hint")}>{t("counterparty.test.mark")}</Tag>
           ) : null}
         </div>
-        <span className="pf-hint">
-          {[card.inn ? `${t("card.inn")} ${card.inn}` : null, card.legal_address]
-            .filter(Boolean)
-            .join(" · ") || dash}
-        </span>
+        <div className="pf-cp-title">
+          <span className="pf-hint">
+            {[card.inn ? `${t("card.inn")} ${card.inn}` : null, card.legal_address]
+              .filter(Boolean)
+              .join(" · ") || dash}
+          </span>
+          {canToggleRoles ? null : roles}
+        </div>
       </div>
-      {requisitesEditable ? (
-        <ActionRow pairs>
-          <Button
-            onClick={() => {
-              setEditing(true);
-            }}
-          >
-            {t("counterparty.requisites.edit")}
-          </Button>
-          {showNotClient ? (
-            <Button
-              loading={notClientPlan.isRefetching || notClient.isPending}
-              title={t("counterparty.notClient.hint")}
-              onClick={startNotClient}
-            >
-              {t("counterparty.notClient.action")}
-            </Button>
-          ) : null}
-          {card.do_not_work ? (
-            <Button
-              key="do-not-work-clear"
-              loading={clearMark.isPending}
-              onClick={() => {
-                clearMark.mutate({ id: card.id });
-              }}
-            >
-              {t("counterparty.doNotWork.clear")}
-            </Button>
-          ) : (
-            <Button
-              key="do-not-work-set"
-              onClick={() => {
-                setMarking(true);
-              }}
-            >
-              {t("counterparty.doNotWork.set")}
-            </Button>
-          )}
-          {card.is_test ? (
-            <Button
-              key="test-clear"
-              loading={clearTest.isPending}
-              onClick={() => {
-                clearTest.mutate({ id: card.id });
-              }}
-            >
-              {t("counterparty.test.clear")}
-            </Button>
-          ) : (
-            <Button
-              key="test-set"
-              loading={notClientPlan.isRefetching || markTest.isPending}
-              onClick={startTest}
-            >
-              {t("counterparty.test.set")}
-            </Button>
-          )}
-        </ActionRow>
-      ) : null}
+      {canToggleRoles ? roles : null}
+      {requisitesEditable ? <CardActions actions={actions} /> : null}
       <DoNotWorkStrip mark={card.do_not_work} />
       {clearTest.isError || markTest.isError ? (
         <Alert type="error" showIcon role="alert" message={t("counterparty.test.failed")} />
@@ -445,42 +543,6 @@ function Loaded({
           }}
         />
       ) : null}
-      <ul className="pf-cp-roles" aria-label={t("counterparty.roles.label")}>
-        {ROLE_ORDER.map((role) => {
-          const on =
-            role === "partner"
-              ? card.role_states.some((r) => r.role === "partner")
-              : card.roles[role];
-          const grantable = editable && !on && GRANTABLE.some((code) => code === role);
-          const togglable = (editable && EDITABLE.some((code) => code === role)) || grantable;
-          if (!on && !togglable) return null;
-          const name = roleText(role);
-          return (
-            <li key={role}>
-              {togglable ? (
-                <Button
-                  size="small"
-                  shape="round"
-                  type={on ? "primary" : "default"}
-                  ghost={on}
-                  aria-pressed={on}
-                  loading={setRole.isPending && setRole.variables.data.role === role}
-                  onClick={() => {
-                    setRole.mutate({
-                      id: card.id,
-                      data: { role: role as CounterpartyRoleInRole, on: !on },
-                    });
-                  }}
-                >
-                  {on ? `✓ ${name}` : `+ ${name}`}
-                </Button>
-              ) : (
-                <Tag>{name}</Tag>
-              )}
-            </li>
-          );
-        })}
-      </ul>
       {notClientPlan.isError || notClient.isError ? (
         <Alert type="error" showIcon role="alert" message={t("counterparty.notClient.failed")} />
       ) : null}
@@ -836,25 +898,30 @@ function Overview({
         {card.accounts_masked && card.bank_accounts.length ? (
           <p className="pf-hint">{t("counterparty.accounts.masked")}</p>
         ) : null}
-        {card.roles.partner && canRecordAccount ? (
-          <Button
-            size="small"
-            onClick={() => {
-              setAddingAccount("partner");
-            }}
-          >
-            {t("counterparty.partnerAccount.open")}
-          </Button>
-        ) : null}
-        {card.roles.client && canRecordClientAccount ? (
-          <Button
-            size="small"
-            onClick={() => {
-              setAddingAccount("client");
-            }}
-          >
-            {t("counterparty.partnerAccount.open", { context: "client" })}
-          </Button>
+        {(card.roles.partner && canRecordAccount) ||
+        (card.roles.client && canRecordClientAccount) ? (
+          <ActionRow>
+            {card.roles.partner && canRecordAccount ? (
+              <Button
+                size="small"
+                onClick={() => {
+                  setAddingAccount("partner");
+                }}
+              >
+                {t("counterparty.partnerAccount.open")}
+              </Button>
+            ) : null}
+            {card.roles.client && canRecordClientAccount ? (
+              <Button
+                size="small"
+                onClick={() => {
+                  setAddingAccount("client");
+                }}
+              >
+                {t("counterparty.partnerAccount.open", { context: "client" })}
+              </Button>
+            ) : null}
+          </ActionRow>
         ) : null}
         {addingAccount ? (
           <PartnerAccountSheet

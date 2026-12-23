@@ -5,3 +5,7 @@
   flex-wrap: wrap;
   gap: 8px 12px;
 }
+/* в списке людей переключатель отделён от ссылок и от формы правки */
+.pf-cp-people .pf-contact-right {
+  margin-top: var(--ant-margin);
+}

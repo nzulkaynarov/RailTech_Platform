@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { cardAction, expectCardAction } from "./support/cardActions";
 
 // ТЕСТ-1 на MSW: «Отметить как тестовую» в карточке контрагента, нейтральная метка «Тестовая», компания уходит из рабочего
 // списка и видна на вкладке «Тестовые», «Снять отметку» возвращает её. Снимки 1440 и 390 с axe.
@@ -21,7 +22,7 @@ for (const width of [1440, 390] as const) {
       // 1. карточка клиента: действие «Отметить как тестовую»; у компании есть открытая заявка — один вопрос
       await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
       const name = "ООО Ровно-Сервис Демо";
-      await page.getByRole("button", { name: "Отметить как тестовую" }).click();
+      await cardAction(page, "Отметить как тестовую");
       const ask = page.getByRole("dialog", { name: "Отметить как тестовую?" });
       await expect(ask).toContainText("открытых заявок");
       await waitForMotionEnd(page);
@@ -32,7 +33,7 @@ for (const width of [1440, 390] as const) {
 
       // 2. нейтральная метка и «Снять отметку» в карточке
       await expect(page.locator(".ant-tag", { hasText: "Тестовая" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Снять отметку" })).toBeVisible();
+      await expectCardAction(page, "Снять отметку");
       await waitForMotionEnd(page);
       if (dir) await page.screenshot({ path: `${dir}/card-${String(width)}.png`, fullPage: true });
       await expectNoViolations(page, "«Тестовая»: карточка контрагента");
@@ -55,8 +56,8 @@ for (const width of [1440, 390] as const) {
 
       // 5. «Снять отметку» — без вопроса, компания возвращается в рабочий список
       await page.getByRole("link", { name: new RegExp(`Открыть карточку ${name}`) }).click();
-      await page.getByRole("button", { name: "Снять отметку" }).click();
-      await expect(page.getByRole("button", { name: "Отметить как тестовую" })).toBeVisible();
+      await cardAction(page, "Снять отметку");
+      await expectCardAction(page, "Отметить как тестовую");
       await spaGoto(page, "/crm/clients");
       await expect(
         page.getByRole("link", { name: new RegExp(`Открыть карточку ${name}`) }),
