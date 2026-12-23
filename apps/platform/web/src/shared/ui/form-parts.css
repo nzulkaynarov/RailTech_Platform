@@ -435,3 +435,14 @@
 .pf-crm-sheet .ant-drawer-body {
   scroll-padding-bottom: calc(var(--rt-density-spacing-unit) * 20 + env(safe-area-inset-bottom));
 }
+
+/* Первый блок под вкладками: линия вкладок уже есть, второй не нужно (UI-LAYOUT-6) */
+.pf-cp-tabs .pf-fp-stack > .pf-fp-block:first-child {
+  padding-top: var(--ant-margin-xs);
+  border-top: 0;
+}
+
+/* Подвал листа внутри вкладки замыкает её содержимое, а не висит поверх него вплотную к кнопкам (UI-LAYOUT-6) */
+.ant-tabs-tabpane .pf-crm-actions[data-sheet="true"] {
+  position: static;
+}

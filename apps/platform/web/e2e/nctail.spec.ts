@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { cardAction, expectCardAction, expectNoCardAction } from "./support/cardActions";
 
 // NOT-CLIENT-TAIL на MSW: роль «Клиент» уже выключена, а открытая клиентская заявка осталась — «Не клиент» на карточке
 // всё равно есть и доводит дело; потом кнопка уходит. Снимки 1512 и 390 с axe.
@@ -19,7 +20,7 @@ for (const width of [1512, 390] as const) {
       await spaGoto(page, "/crm/clients/4?panel=open&tab=card");
       const roles = page.getByRole("list", { name: "Роли" });
       await expect(roles.getByText("Клиент", { exact: true })).toBeHidden();
-      await expect(page.getByRole("button", { name: "Не клиент" })).toBeVisible();
+      await expectCardAction(page, "Не клиент");
       await waitForMotionEnd(page);
       if (dir)
         await page.screenshot({
@@ -28,9 +29,9 @@ for (const width of [1512, 390] as const) {
         });
       await expectNoViolations(page, "роль выключена, след остался");
 
-      await page.getByRole("button", { name: "Не клиент" }).click();
+      await cardAction(page, "Не клиент");
       await page.getByRole("dialog").getByRole("button", { name: "Снять роль" }).click();
-      await expect(page.getByRole("button", { name: "Не клиент" })).toBeHidden();
+      await expectNoCardAction(page, "Не клиент");
       await waitForMotionEnd(page);
       if (dir)
         await page.screenshot({ path: `${dir}/nctail-after-${String(width)}.png`, fullPage: true });
