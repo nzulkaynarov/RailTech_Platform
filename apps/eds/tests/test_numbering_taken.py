@@ -3,7 +3,6 @@
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Any
 
 import httpx
 import pytest
@@ -92,6 +91,6 @@ async def test_parallel_issue_under_a_label_that_just_moved_cannot_repeat_a_numb
     second = asyncio.create_task(quick())
     await asyncio.wait({second}, timeout=1.0)
     release.set()
-    got: list[Any] = await asyncio.gather(first, second)
+    got = await asyncio.gather(first, second)
 
-    assert got == ["IN-001/26", "IN-002/26"]
+    assert list(got) == ["IN-001/26", "IN-002/26"]
