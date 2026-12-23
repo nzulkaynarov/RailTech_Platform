@@ -9,6 +9,7 @@ import {
   GONE_ATTACHMENT,
   type GeometryRule,
   type SpecBaseline,
+  assessScreen,
   readGeometry,
 } from "./support/geometry";
 
@@ -111,6 +112,31 @@ const CASES: Case[] = [
     name: "the single action of a narrow centred form is an exception",
     bad: `<form style="width:350px"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
     good: `<form style="width:350px;margin:0 auto"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "a column as wide as its longest label",
+    bad: `<div class="col" style="width:600px;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    good: `<div class="col" style="width:max-content;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "a button on its own across the panel",
+    bad: `<div style="width:600px"><button class="ant-btn" style="width:100%">Copy the text</button></div>`,
+    good: `<div style="width:600px"><button class="ant-btn" style="padding:0 15px">Copy the text</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "a column of long labels of different widths",
+    bad: `<div class="col"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    good: `<div class="col" style="width:max-content;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
     width: 1280,
   },
   {
@@ -225,6 +251,20 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
     const before = await elements("pf-col-num");
     expect(before).toEqual(["button «Confirm» + field in column «Margin»"]);
     expect(await elements("pf-calc-margin")).toEqual(before);
+  });
+
+  test("a screen that never settles only warns about a new violation", async ({ page }) => {
+    const stuck = `<div class="row" style="gap:0"><button>Probe one</button><button>Probe two</button></div>`;
+    await page.setContent(`<!doctype html>${BASE}${stuck}`);
+    const still = await assessScreen(page);
+    expect(still.fresh).toHaveLength(1);
+    expect(still.unsure).toEqual([]);
+    await page.setContent(
+      `<!doctype html>${BASE}${stuck}<div class="ant-spin-spinning">Loading</div>`,
+    );
+    const spinning = await assessScreen(page);
+    expect(spinning.fresh).toEqual([]);
+    expect(spinning.unsure).toHaveLength(1);
   });
 
   test("an open dialog is the screen, the page under it is not read", async ({ page }) => {

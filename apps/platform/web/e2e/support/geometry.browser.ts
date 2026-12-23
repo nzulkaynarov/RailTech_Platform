@@ -246,6 +246,33 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
       }
     }
   }
+  /** Width the button would take by itself: its contents, paddings and border. */
+  const natural = (el: Element): number => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const cs = getComputedStyle(el);
+    return [cs.paddingLeft, cs.paddingRight, cs.borderLeftWidth, cs.borderRightWidth].reduce(
+      (sum, side) => sum + parseFloat(side),
+      range.getBoundingClientRect().width,
+    );
+  };
+  // Accepted look of `ActionRow`: buttons that do not fit one line stand in a column of one width, the width of the
+  // longest of them. A column stretched beyond that, and a button on its own, are not covered.
+  const columnOfLongest = (el: Element): boolean => {
+    const r = el.getBoundingClientRect();
+    const others = loose.filter((other) => {
+      if (other === el) return false;
+      const o = other.getBoundingClientRect();
+      return (
+        Math.abs(o.left - r.left) <= 1 &&
+        Math.abs(o.width - r.width) <= 1 &&
+        commonAncestor(el, other, 3) !== null &&
+        alone(other)
+      );
+    });
+    const longest = Math.max(...[el, ...others].map(natural));
+    return others.length > 0 && Math.abs(r.width - longest) <= 2;
+  };
   if (vw >= 1280) {
     for (const el of loose) {
       const r = el.getBoundingClientRect();
@@ -260,6 +287,7 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
         const f = form.getBoundingClientRect();
         if (f.width <= 420 && Math.abs(f.left - (vw - f.right)) <= 8) continue;
       }
+      if (columnOfLongest(el)) continue;
       if (el.matches(".ant-btn-block") || (el.matches(".ant-btn") && r.width >= inner - 2)) {
         report("button-widths", `full width ${describe(el)}`, r.width.toFixed(0));
       }

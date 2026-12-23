@@ -27,6 +27,16 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Кнопки файлов: имя длиннее блока обрезается с многоточием, целиком оно в подсказке */
+.pf-fp-files > .ant-btn {
+  min-width: 0;
+  max-width: 100%;
+}
+.pf-fp-files > .ant-btn > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Ряд действий (`ActionRow`): на телефоне кнопки столбиком и все одной ширины */
 .pf-fp-actions {
   align-items: center;

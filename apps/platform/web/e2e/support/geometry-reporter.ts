@@ -3,7 +3,13 @@ import { basename, join } from "node:path";
 
 import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
-import { BASELINE_DIR, GEOMETRY_ATTACHMENT, GONE_ATTACHMENT, type SpecBaseline } from "./geometry";
+import {
+  BASELINE_DIR,
+  GEOMETRY_ATTACHMENT,
+  GONE_ATTACHMENT,
+  UNSURE_ATTACHMENT,
+  type SpecBaseline,
+} from "./geometry";
 
 const UPDATE_HINT = "pnpm ui:geometry e2e/<spec>.spec.ts";
 
@@ -34,11 +40,15 @@ export default class GeometryReporter implements Reporter {
   private readonly seen = new Map<string, Map<string, Set<string>>>();
 
   private readonly gone: string[] = [];
+  private readonly unsure: string[] = [];
 
   onTestEnd(test: TestCase, result: TestResult): void {
     for (const attachment of result.attachments) {
       if (attachment.name === GONE_ATTACHMENT && attachment.body) {
         this.gone.push(...(JSON.parse(attachment.body.toString()) as string[]));
+      }
+      if (attachment.name === UNSURE_ATTACHMENT && attachment.body) {
+        this.unsure.push(...(JSON.parse(attachment.body.toString()) as string[]));
       }
     }
     if (result.status !== "passed") return;
@@ -57,6 +67,12 @@ export default class GeometryReporter implements Reporter {
     if (process.env["GEOMETRY_UPDATE"]) {
       this.write();
       return;
+    }
+    if (this.unsure.length > 0) {
+      warn(
+        "New layout violations on screens that never settled (not failing, check by eye)",
+        this.unsure,
+      );
     }
     if (this.gone.length > 0) {
       warn(

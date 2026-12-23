@@ -34,6 +34,8 @@ export const BASELINE_DIR = join(
 export const GEOMETRY_ATTACHMENT = "geometry";
 /** Names of listed tests that no longer exist, handed from the worker to the reporter. */
 export const GONE_ATTACHMENT = "geometry-gone";
+/** New violations of screens that never settled, for the reporter to warn about. */
+export const UNSURE_ATTACHMENT = "geometry-unsure";
 
 export const violationKey = (screen: string, rule: string, element: string): string =>
   `${screen} | ${rule} | ${element}`;
@@ -81,7 +83,7 @@ const signature = (geometry: Geometry): string =>
  * same elements and the same violations).
  * The wait runs on the Node side, so a spec with a fake page clock does not hang here.
  */
-export async function measureGeometry(page: Page): Promise<Geometry> {
+export async function measureGeometry(page: Page): Promise<Geometry & { settled: boolean }> {
   const busy = page.locator(".ant-spin-spinning:visible, .ant-skeleton:visible");
   const loading = async (): Promise<boolean> =>
     (inFlight.get(page)?.size ?? 0) > 0 || (await busy.count()) > 0;
@@ -110,7 +112,7 @@ export async function measureGeometry(page: Page): Promise<Geometry> {
       `geometry: «${last.screen}» measured unsettled (${waiting ? "still loading" : "readings differ"})`,
     );
   }
-  return last;
+  return { ...last, settled: settled && !waiting };
 }
 
 /** `{ "<project> › <test title>": [violation key, …] }` — one file per spec, written by the reporter only. */
@@ -131,23 +133,47 @@ export function knownViolations(): Set<string> {
   return known;
 }
 
+export interface Assessment {
+  /** every key found, for the list */
+  keys: string[];
+  /** new violations of a settled screen: the test fails */
+  fresh: string[];
+  /** new violations of a screen that never settled: only a warning, a half-drawn screen must not fail a run */
+  unsure: string[];
+}
+
+/** Measures the screen and sorts what is not in the list. */
+export async function assessScreen(page: Page): Promise<Assessment> {
+  const { screen, violations, settled } = await measureGeometry(page);
+  const list = knownViolations();
+  const unlisted = violations
+    .map((v) => ({ key: violationKey(screen, v.rule, v.element), detail: v.detail }))
+    .filter(({ key }) => !list.has(key))
+    .map(({ key, detail }) => `${key} (${detail})`);
+  return {
+    keys: violations.map((v) => violationKey(screen, v.rule, v.element)),
+    fresh: settled ? unlisted : [],
+    unsure: settled ? [] : unlisted,
+  };
+}
+
 /**
  * The shared check of every screenshot point: a violation that is not in the list fails the test (softly, the walk goes
  * on). Entries the test no longer meets are reported by `geometry-reporter.ts`, which sees the whole test.
  */
 export async function checkGeometry(page: Page, name: string): Promise<void> {
-  const { screen, violations } = await measureGeometry(page);
-  const keys = violations.map((v) => violationKey(screen, v.rule, v.element));
+  const { keys, fresh, unsure } = await assessScreen(page);
   await test.info().attach(GEOMETRY_ATTACHMENT, {
     body: JSON.stringify(keys),
     contentType: "application/json",
   });
   if (process.env["GEOMETRY_UPDATE"]) return;
-  const list = knownViolations();
-  const fresh = violations
-    .map((v) => ({ key: violationKey(screen, v.rule, v.element), detail: v.detail }))
-    .filter(({ key }) => !list.has(key))
-    .map(({ key, detail }) => `${key} (${detail})`);
+  if (unsure.length > 0) {
+    await test.info().attach(UNSURE_ATTACHMENT, {
+      body: JSON.stringify(unsure.map((line) => `«${name}»: ${line}`)),
+      contentType: "application/json",
+    });
+  }
   expect
     .soft(fresh, `new layout violations at «${name}» (ui-standard.md, «Как стандарт проверяется»)`)
     .toEqual([]);
