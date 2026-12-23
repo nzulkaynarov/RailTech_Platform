@@ -64807,6 +64807,10 @@
                     },
                     "address": {
                         "type": "string"
+                    },
+                    "sees_in_portal": {
+                        "type": "boolean",
+                        "description": "Увидит, только если сам войдёт в Кабинет; получателем не считается"
                     }
                 },
                 "required": [

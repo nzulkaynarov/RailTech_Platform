@@ -7585,6 +7585,7 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -15723,6 +15724,7 @@ export const getGetEdsProjectActSendWindowResponseMock = (
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -26771,6 +26773,7 @@ export const getGetPaymentSendWindowResponseMock = (
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),

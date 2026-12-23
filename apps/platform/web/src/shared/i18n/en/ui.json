@@ -405,6 +405,8 @@
     "pdfOnRelease": "The PDF is made when the act is issued and goes as an attachment.",
     "unreachable": "{{name}} — will not know: no email, messenger or portal access",
     "unreachableAddress": "{{name}} · {{address}} — will not know: no letters, no messenger or portal access",
+    "portalOnly": "{{name}} — will see it only after signing in to the portal themselves",
+    "portalOnlyAddress": "{{name}} · {{address}} — will see it only after signing in to the portal themselves",
     "sentBefore": "Last sent on {{date}}. Send again?"
   }
 }

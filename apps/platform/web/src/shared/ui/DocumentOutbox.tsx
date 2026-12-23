@@ -114,10 +114,16 @@ export function DocumentOutbox({
     <ul className="pf-outbox-people pf-outbox-lost">
       {data.unreachable.map((person) => (
         <li key={`${person.name}:${person.address}`}>
-          {t(person.address ? "outbox.unreachableAddress" : "outbox.unreachable", {
-            name: person.name,
-            address: person.address,
-          })}
+          {t(
+            person.sees_in_portal
+              ? person.address
+                ? "outbox.portalOnlyAddress"
+                : "outbox.portalOnly"
+              : person.address
+                ? "outbox.unreachableAddress"
+                : "outbox.unreachable",
+            { name: person.name, address: person.address },
+          )}
         </li>
       ))}
     </ul>

@@ -22,7 +22,7 @@ from core.permissions import (
     RoleGatedViewMixin,
 )
 from crm import services as crm_services
-from crm.constants import DEFAULT_INVOICE_DUE_DAYS, ContractStatusCode, InvoiceStatusCode
+from crm.constants import DEFAULT_INVOICE_DUE_DAYS, ActStatusCode, ContractStatusCode, InvoiceStatusCode
 from crm.models import Act, ActivityLog, Contract, Fulfillment, Invoice, Payment
 from crm.serializers import (
     ActSerializer,
@@ -115,7 +115,10 @@ def _seller_side_q(user):
 def act_visibility_q(user, request):
     """Полная Q видимости АКТОВ для не-админа: покупательская сторона ∪ сторона продавца."""
     user_company_ids = list(user.memberships.filter(is_active=True).values_list("company_id", flat=True))
-    buyer_q = Q(deal__company_id__in=user_company_ids)
+    # Покупатель видит акт с отправки из окна «Отправка» (OUT-C) или уже принятый; выпущенный, но не отправленный — нет.
+    buyer_q = Q(deal__company_id__in=user_company_ids) & (
+        Q(sent_to_client_at__isnull=False) | Q(status__code=ActStatusCode.SIGNED)
+    )
     seller_q = _seller_side_q(user)
     return buyer_q if seller_q is None else (buyer_q | seller_q)
 

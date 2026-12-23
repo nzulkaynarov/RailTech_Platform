@@ -585,7 +585,7 @@ subscribers:
 | `quote.sent`, `quote.viewed`, `quote.accepted`, `quote.rejected`, `quote.acceptance_code_requested` | отправка КП, просмотр публичной страницы, акцепт и отказ (`lifecycle_accept`, принудительное одобрение), код акцепта для Telegram (`portal/services/acceptance.py`) |
 | `contract.signed` | прикрепление скана (`contract_flow.apply_transition`, `by=both`); `sign_contract_by_client` его больше не публикует (согласие клиента — `contract.status_changed`) |
 | `invoice.issued`, `invoice.paid`, `invoice.overdue` | `issue_invoice`, `record_payment`, ежедневное напоминание об оплате (`send_payment_reminders`: одно `invoice.overdue` на просроченный счёт — статуса «просрочен» нет) |
-| `act.issued`, `act.accepted`, `act.returned` | первая отправка акта из окна «Отправка» (`act_sending.send_act`; принятый без отправки — вместе с `act.accepted`), `sign_act`, `reject_act` |
+| `act.issued`, `act.accepted`, `act.returned` | первая отправка акта из окна «Отправка» (`act_sending.send_act`; принятый или возвращённый без отправки, записанный сотрудником, — вместе с `act.accepted` / `act.returned`), `sign_act`, `reject_act` (клиент неотправленный акт вернуть не может) |
 | `delivery.status_changed`, `delivery.eta_changed` | `ensure_fulfillment` (создание исполнения), `update_fulfillment_status` |
 | `delivery.line_accepted`, `delivery.line_disputed` | `accept_delivery_line`, `dispute_delivery_line` |
 | `document.created` | переход «не выпущен → выпущен» у КП, договора, счёта, акта, накладной, `GeneratedDocument` (правило `portal.services.documents.is_issued`) |

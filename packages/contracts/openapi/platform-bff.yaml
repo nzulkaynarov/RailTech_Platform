@@ -8,7 +8,7 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.154.0 (OUT-C) — ломающее по oasdiff (до 1.0 допустимо): новое значение `OutboxWindow.kind = act`** — акт уходит клиенту только из окна «Отправка»: `GET /eds/projects/{ref}/act/send-window`, действие `send` у акта, `send_token` в `ProjectActActionIn`; `ProjectAct` — `sent_to_client`, `sent_to_client_on`, `can_send`; в окне — каналы каждого человека, `unreachable`, `last_sent_on`; `ProjectActRef.sent_to_client`.
+    **0.154.0 (OUT-C) — ломающее по oasdiff (до 1.0 допустимо): новое значение `OutboxWindow.kind = act`** — акт уходит клиенту только из окна «Отправка»: `GET /eds/projects/{ref}/act/send-window`, действие `send` у акта, `send_token` в `ProjectActActionIn`; `ProjectAct` — `sent_to_client`, `sent_to_client_on`, `can_send`; в окне — каналы каждого человека, `unreachable` (с `sees_in_portal` — увидит, только сам войдя в Кабинет), `last_sent_on`; `ProjectActRef.sent_to_client`.
 
     **0.153.0 (DM-NUMBERING-2) — ломающее по oasdiff (до 1.0 допустимо): `PATCH /admin/company/numbering` — шаблон номера `type_templates` не длиннее 64 знаков (было 100). Длиннее 64 ERP не принимала и раньше.**
 
@@ -28507,7 +28507,7 @@ components:
         reaches_nobody: {type: boolean, description: 'Получателей нет: отправлять некому'}
         unreachable:
           type: array
-          description: 'Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются'
+          description: 'Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются'
           items:
             type: object
             additionalProperties: false
@@ -28515,6 +28515,7 @@ components:
             properties:
               name: {type: string}
               address: {type: string}
+              sees_in_portal: {type: boolean, description: 'Увидит, только если сам войдёт в Кабинет'}
         last_sent_on: {type: [string, 'null'], format: date, description: 'Акт: когда отправляли в последний раз'}
         from_name: {type: string, description: 'Исполнитель сделки; пусто — подпишет компания'}
         reply_to:

@@ -580,33 +580,32 @@ def _document_message(
 
 
 def _by_person(deal, rows: dict[str, dict], planned: list) -> tuple[list[dict], list[dict]]:
-    """Канал — у каждого человека свой (OUT-C): получателю без почты бот шлёт ссылку, «Кабинет» считается только тому,
-    кто в кабинете или получит письмо. Второй список — те, кого ничем не достать: получателями они не считаются."""
+    """Канал — у каждого человека свой (OUT-C): получателю без почты бот шлёт ссылку. Получатель — только тот, до кого
+    сообщение доходит само (письмо или бот). Во втором списке остальные: кто увидит документ, лишь сам войдя в Кабинет
+    (`sees_in_portal`), и кого ничем не достать."""
     from portal.services import doc_links
-    from portal.services.access import contact_in_cabinet
+    from portal.services.access import can_sign_in_now, contact_in_cabinet
 
-    in_cabinet = {
-        _key(plan.contact.email, plan.contact.pk): contact_in_cabinet(plan.contact)
-        for item in planned
-        for plan in item.plans
-    }
+    contacts = {_key(plan.contact.email, plan.contact.pk): plan.contact for item in planned for plan in item.plans}
     for contact in doc_links.bot_only_contacts(deal):
         key = _key(contact.email, contact.pk)
-        in_cabinet[key] = contact_in_cabinet(contact)
+        contacts[key] = contact
         row = rows.setdefault(key, {"name": contact.name, "address": contact.email or "", "channels": []})
         if CHANNEL_TELEGRAM not in row["channels"]:
             row["channels"].insert(0, CHANNEL_TELEGRAM)
     reached: list[dict] = []
-    unreachable: list[dict] = []
+    unreached: list[dict] = []
     for key, row in rows.items():
-        cabinet = in_cabinet.get(key, False)
-        if not cabinet and CHANNEL_EMAIL not in row["channels"] and CHANNEL_CABINET in row["channels"]:
-            row["channels"].remove(CHANNEL_CABINET)
-        if row["channels"]:
+        if any(channel != CHANNEL_CABINET for channel in row["channels"]):
+            if CHANNEL_CABINET in row["channels"]:  # без письма «Кабинет» обещаем только тому, кого в него позвали
+                invited = CHANNEL_EMAIL in row["channels"] or contact_in_cabinet(contacts[key])
+                if not (invited and can_sign_in_now(contacts[key])):
+                    row["channels"].remove(CHANNEL_CABINET)
             reached.append(row)
         else:
-            unreachable.append({"name": row["name"], "address": row["address"]})
-    return reached, unreachable
+            sees = key in contacts and can_sign_in_now(contacts[key])
+            unreached.append({"name": row["name"], "address": row["address"], "sees_in_portal": sees})
+    return reached, unreached
 
 
 def describe_issue_invoice(invoice) -> dict:

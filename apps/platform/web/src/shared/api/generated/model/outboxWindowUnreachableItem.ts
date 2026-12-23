@@ -6,4 +6,6 @@
 export type OutboxWindowUnreachableItem = {
   name: string;
   address: string;
+  /** Увидит, только если сам войдёт в Кабинет */
+  sees_in_portal?: boolean;
 };

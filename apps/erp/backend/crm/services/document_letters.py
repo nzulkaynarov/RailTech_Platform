@@ -12,8 +12,20 @@ import logging
 
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.exceptions import APIException
+
+from core.cache import CacheUnavailable
 
 logger = logging.getLogger(__name__)
+
+
+class LinkNotCreated(APIException):
+    """Получатель, названный в окне «Отправка», не получил своего канала: откатывается вся отправка (OUT-C)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "SEND_LINK_FAILED"
+    default_code = "send_link_failed"
 
 
 def email_document(kind: str, doc, *, reminder: bool = False) -> int:
@@ -53,7 +65,9 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
 
 def send_links_to_bot_only(kind: str, doc) -> int:
     """Получателям без почты — короткая ссылка на документ в бот («звонок», без файла); у кого почта есть, тому та же
-    ссылка уходит вместе с письмом (`deliver_document_letter`). Счёт и акт; событие шины — в транзакции отправки."""
+    ссылка уходит вместе с письмом (`deliver_document_letter`). Счёт и акт; событие шины — в транзакции отправки.
+
+    Частичной отправки нет: не создалась ссылка хотя бы одному — `LinkNotCreated`, транзакция отправки откатывается."""
     from portal.services import auto_messages, doc_links
     from portal.services.doc_link_kinds import spec_of
 
@@ -62,15 +76,15 @@ def send_links_to_bot_only(kind: str, doc) -> int:
     spec = spec_of(kind)
     sent = 0
     for contact in doc_links.bot_only_contacts(spec.deal(doc)):
+        # Получатель назван в окне: либо его канал появляется в той же транзакции, либо откатывается вся отправка.
         try:
-            with transaction.atomic():
-                link, raw = doc_links.mint_contact_link(kind, doc, contact)
-                if not doc_links.send_link_telegram(link, raw):
-                    transaction.set_rollback(True)
-                    continue
-        except Exception:  # noqa: BLE001 — сбой бота не отменяет отправку остальным
-            logger.exception("%s #%s: telegram link was not published", kind, doc.pk)
-            continue
+            link, raw = doc_links.mint_contact_link(kind, doc, contact)
+            published = doc_links.send_link_telegram(link, raw)
+        except CacheUnavailable as exc:  # ссылку негде хранить до доставки боту
+            raise LinkNotCreated() from exc
+        if not published:
+            logger.error("%s #%s: telegram link event was not published", kind, doc.pk)
+            raise LinkNotCreated()
         sent += 1
         number = spec.number(doc) or ""
         auto_messages.record_sent(

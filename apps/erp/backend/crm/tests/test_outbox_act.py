@@ -16,7 +16,7 @@ from crm.services import act_flow, act_sending, outbox
 from crm.services.billing import generate_act
 from crm.tests.delivery_support import mark_delivered
 from crm.tests.projects_world import api
-from crm.tests.test_action_notification_recipients import _with_role
+from crm.tests.test_action_notification_recipients import _member, _with_role
 from crm.tests.test_post_contract_emails import _invoice, contacts, lookups, world  # noqa: F401
 
 GENERATE = "/api/v1/crm/invoices/{id}/generate-act/"
@@ -228,7 +228,11 @@ def test_two_parallel_act_sends_with_one_token_give_one_letter(
         finally:
             connection.close()
 
-    with patch.object(outbox, "confirmed", slow), patch("crm.tasks.send_document_link_email") as letter:
+    with (
+        patch.object(outbox, "confirmed", slow),
+        patch("crm.tasks.send_document_link_email") as letter,
+        patch("integration.services.events.publish_act_event") as bus,
+    ):
         threads = [threading.Thread(target=worker) for _ in range(2)]
         for thread in threads:
             thread.start()
@@ -237,6 +241,7 @@ def test_two_parallel_act_sends_with_one_token_give_one_letter(
     assert errors == []
     assert sorted(results, key=str) == [None, outbox.WINDOW_STALE]
     assert letter.delay.call_count == len(doc_links.deal_recipients(state["deal"]))
+    assert [call.args[0] for call in bus.call_args_list] == ["act.issued"]
 
 
 def _telegram_contact(act_world, **fields):
@@ -244,7 +249,7 @@ def _telegram_contact(act_world, **fields):
     from parties.models import Contact
 
     company = act_world["invoice"].deal.company
-    contact = Contact.objects.create(company=company, name="Бот Только", telegram_user_id=4242, **fields)
+    contact = Contact.objects.create(company=company, name="Бот Только", telegram_user_id=424299, **fields)
     CrmClientMapping.objects.get_or_create(company=company, defaults={"crm_client_id": 9001})
     CrmContactMapping.objects.create(contact=contact, crm_contact_id=9002)
     deal = act_world["invoice"].deal
@@ -300,7 +305,7 @@ def test_the_person_nothing_reaches_is_named_and_is_not_a_recipient(act_world, o
     deal.save(update_fields=["contact"])
     window = _window(act_world)
     assert window["reaches_nobody"] and window["recipients"] == []
-    assert window["unreachable"] == [{"name": "Без Связи", "address": ""}]
+    assert window["unreachable"] == [{"name": "Без Связи", "address": "", "sees_in_portal": False}]
     response = _generate(act_world, send_token=window["token"])
     assert response.status_code == 409 and response.json()["detail"] == outbox.NO_RECIPIENTS
 
@@ -417,3 +422,235 @@ def test_two_parallel_releases_with_one_window_give_one_act(act_world, contacts,
     refused = [error for error in errors if error]
     assert len(errors) == 2 and len(refused) == 1 and refused[0].startswith("ACT_ALREADY_EXISTS"), errors
     assert Act.objects.filter(invoice_id=invoice_id).count() == 1
+
+
+# ─── Ссылку создать не удалось: не отправляется никому ───────────────────────────────────────────
+
+
+@pytest.fixture
+def dead_cache(settings):
+    """Настоящий клиент Redis на закрытом порту: секрет ссылки положить некуда."""
+    from core import cache as rt_cache
+    from core.tests.test_cache_resilience import DEAD
+
+    def kill():
+        settings.CACHES = DEAD
+
+    rt_cache._state.update({"down_until": 0.0, "last_log": 0.0, "down": False})
+    yield kill
+    rt_cache._state.update({"down_until": 0.0, "last_log": 0.0, "down": False})
+
+
+def _no_events():
+    from integration.tests import bus_support
+
+    assert bus_support.published("act.issued") == []
+    assert bus_support.published("document_link.telegram_requested") == []
+
+
+@pytest.mark.parametrize("also_by_email", [False, True])
+def test_dead_cache_releases_and_sends_nothing(
+    act_world, outgoing, dead_cache, django_capture_on_commit_callbacks, request, also_by_email
+):
+    from portal.models_doclink import DocumentLink
+
+    if also_by_email:
+        request.getfixturevalue("contacts")
+    _telegram_contact(act_world)
+    window = _window(act_world)
+    assert window["recipients"]
+    dead_cache()
+    with django_capture_on_commit_callbacks(execute=True):
+        response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409, response.content
+    assert response.json()["detail"] == "SEND_LINK_FAILED"
+    assert not Act.objects.filter(invoice=act_world["invoice"]).exists()
+    assert not DocumentLink.objects.exists()
+    _nothing_left(outgoing)
+    _no_events()
+
+
+def test_dead_cache_leaves_a_released_act_unsent(
+    act_world, contacts, outgoing, dead_cache, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    _telegram_contact(act_world)
+    client = api(act_world["accountant"])
+    token = client.get(WINDOW.format(id=act.pk)).json()["token"]
+    dead_cache()
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(SEND.format(id=act.pk), {"send_token": token}, format="json")
+    assert response.status_code == 409 and response.json()["detail"] == "SEND_LINK_FAILED"
+    assert _act(act_world).sent_to_client_at is None
+    _nothing_left(outgoing)
+    _no_events()
+
+
+@pytest.mark.parametrize("also_by_email", [False, True])
+def test_dead_cache_leaves_an_invoice_unsent(
+    act_world, outgoing, dead_cache, django_capture_on_commit_callbacks, request, also_by_email
+):
+    if also_by_email:
+        request.getfixturevalue("contacts")
+    _telegram_contact(act_world)
+    invoice = act_world["invoice"]
+    type(invoice).objects.filter(pk=invoice.pk).update(sent_to_client_at=None)  # фикстура выставляет «отправлен»
+    invoice.refresh_from_db()
+    window = outbox.window("invoice", invoice)
+    dead_cache()
+    client = api(_with_role(act_world, "invoice-sender@out.test", "finance.invoice"))
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(
+            f"/api/v1/crm/invoices/{invoice.pk}/send/", {"send_token": window["token"]}, format="json"
+        )
+    assert response.status_code == 409, response.content
+    assert response.json()["detail"] == "SEND_LINK_FAILED"
+    invoice.refresh_from_db()
+    assert invoice.sent_to_client_at is None
+    _nothing_left(outgoing)
+    _no_events()
+
+
+def test_a_link_the_bot_did_not_take_cancels_the_whole_sending(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    _telegram_contact(act_world)
+    window = _window(act_world)
+    with patch("integration.services.events.publish_document_link_telegram", return_value=None):
+        with django_capture_on_commit_callbacks(execute=True):
+            response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409 and response.json()["detail"] == "SEND_LINK_FAILED"
+    assert not Act.objects.filter(invoice=act_world["invoice"]).exists()
+    _nothing_left(outgoing)
+
+
+# ─── «Кабинет» — канал только для того, кто может войти ──────────────────────────────────────────
+
+
+def _invited(act_world, **fields):
+    from django.utils import timezone
+    from parties.models import Contact
+
+    deal = act_world["invoice"].deal
+    contact = Contact.objects.create(company=deal.company, name="Звали Раньше", invited_at=timezone.now(), **fields)
+    deal.contact = contact
+    deal.save(update_fields=["contact"])
+    return contact
+
+
+def _nobody(act_world, sees_in_portal):
+    window = _window(act_world)
+    assert window["reaches_nobody"] and window["recipients"] == [], window
+    assert window["unreachable"] == [{"name": "Звали Раньше", "address": "", "sees_in_portal": sees_in_portal}]
+    response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409 and response.json()["detail"] == outbox.NO_RECIPIENTS
+
+
+def test_email_erased_after_the_invitation_is_not_a_recipient(act_world, outgoing):
+    contact = _invited(act_world, email="was@client.test")
+    contact.email = ""
+    contact.save(update_fields=["email"])
+    _nobody(act_world, sees_in_portal=False)
+
+
+def test_telegram_unlinked_by_the_client_is_not_a_recipient(act_world, outgoing):
+    contact = _invited(act_world, telegram_user_id=5151)
+    contact.telegram_user_id = None
+    contact.save(update_fields=["telegram_user_id"])
+    _nobody(act_world, sees_in_portal=False)
+
+
+def test_a_live_session_is_named_as_will_see_it_only_by_signing_in(act_world, outgoing):
+    from portal.services.tokens import issue_portal_session
+
+    contact = _invited(act_world)
+    issue_portal_session(contact, "magic_link")
+    _nobody(act_world, sees_in_portal=True)
+
+
+# ─── Неотправленного акта для клиента не существует ──────────────────────────────────────────────
+
+
+def test_cancelling_an_unsent_act_tells_the_client_nothing(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    from crm.services.billing import cancel_act
+
+    with django_capture_on_commit_callbacks(execute=True):
+        act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    with patch("crm.services.deal_notifications.notify_act_cancelled") as notify:
+        with django_capture_on_commit_callbacks(execute=True):
+            _, error = cancel_act(act.pk, act_world["accountant"], "ошибка")
+    assert error is None, error
+    notify.assert_not_called()
+
+
+def test_cancelling_a_sent_act_tells_the_client(act_world, contacts, outgoing, django_capture_on_commit_callbacks):
+    from crm.services.billing import cancel_act
+
+    _send_from_window(act_world, django_capture_on_commit_callbacks)
+    with patch("crm.services.deal_notifications.notify_act_cancelled") as notify:
+        with django_capture_on_commit_callbacks(execute=True):
+            cancel_act(_act(act_world).pk, act_world["accountant"], "ошибка")
+    notify.assert_called_once()
+
+
+def test_the_buyer_does_not_get_an_unsent_act_from_the_list(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    buyer = _member(act_world["invoice"].deal.company, "buyer-member@out.test")
+    with django_capture_on_commit_callbacks(execute=True):
+        act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+
+    def listed():
+        body = api(buyer).get("/api/v1/crm/acts/").json()
+        return [row["id"] for row in (body["results"] if isinstance(body, dict) else body)]
+
+    assert listed() == []
+    assert api(buyer).get(f"/api/v1/crm/acts/{act.pk}/").status_code == 404
+    token = outbox.window("act", _act(act_world))["token"]
+    with django_capture_on_commit_callbacks(execute=True):
+        act_sending.send_act(act.pk, act_world["accountant"], token)
+    assert listed() == [act.pk]
+
+
+def test_the_client_cannot_return_an_act_nobody_sent(act_world, contacts, outgoing):
+    from crm.services.billing import reject_act
+
+    act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    contact = act_world["invoice"].deal.company.contacts.first()
+    with patch("integration.services.events.publish_act_event") as publish:
+        _, error = reject_act(act.pk, None, "не то", portal_contact=contact)
+    assert error == "ACT_NOT_SENT", error
+    publish.assert_not_called()
+
+
+def test_a_return_recorded_by_staff_names_the_release_first(act_world, contacts, outgoing):
+    act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    with patch("integration.services.events.publish_act_event") as publish:
+        _, error = act_flow.record_act_return(act.pk, act_world["accountant"], "позвонили: сумма не та")
+    assert error is None, error
+    assert [call.args[0] for call in publish.call_args_list] == ["act.issued", "act.returned"]
+
+
+@pytest.mark.django_db
+def test_a_migration_rollback_marks_nothing_and_does_not_fail():
+    """`post_migrate` после отката схемы: колонки нет — отметка пропускается молча."""
+    from django.apps import apps
+    from django.db.models.signals import post_migrate
+
+    with (
+        patch("django.db.backends.postgresql.introspection.DatabaseIntrospection.table_names", return_value=[]),
+        patch.object(act_sending, "mark_delivered_acts") as mark,
+    ):
+        post_migrate.send(
+            sender=apps.get_app_config("crm"),
+            app_config=apps.get_app_config("crm"),
+            verbosity=0,
+            interactive=False,
+            using="default",
+            plan=[],
+            apps=apps,
+        )
+    mark.assert_not_called()

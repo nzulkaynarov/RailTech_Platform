@@ -405,6 +405,8 @@
     "pdfOnRelease": "PDF dalolatnoma çiqarilganda tayyorlanadi va ilova qilib yuboriladi.",
     "unreachable": "{{name}} — xabar topmaydi: pocta, messenjer va Kabinetga kiriş yöq",
     "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, messenjer va Kabinetga kiriş yöq",
+    "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
+    "portalOnlyAddress": "{{name}} · {{address}} — faqat özi Kabinetga kirsa köradi",
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
   }
 }

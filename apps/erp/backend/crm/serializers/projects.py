@@ -833,6 +833,9 @@ class OutboxRecipientSerializer(serializers.Serializer):
 class OutboxUnreachableSerializer(serializers.Serializer):
     name = serializers.CharField()
     address = serializers.CharField(allow_blank=True)
+    sees_in_portal = serializers.BooleanField(
+        required=False, help_text="Увидит, только если сам войдёт в Кабинет; получателем не считается"
+    )
 
 
 class OutboxWindowSerializer(serializers.Serializer):

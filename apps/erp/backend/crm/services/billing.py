@@ -883,6 +883,8 @@ def reject_act(
         return None, "ACT_SIGN_NOT_ALLOWED"
     if act_viewer_side(actor, act, portal_contact) != "acceptor":
         return None, "ACT_ACCEPTOR_SIDE_REQUIRED"
+    if act.sent_to_client_at is None:  # акт клиенту не отправляли: возвращать нечего (OUT-C)
+        return None, "ACT_NOT_SENT"
     return apply_act_return(act, actor, clean_reason, portal_contact=portal_contact), None
 
 
@@ -899,6 +901,10 @@ def apply_act_return(act, actor, reason: str, *, portal_contact=None):
     # Лицо — клиент из портала (`portal_contact`), иначе система.
     from integration.services import events
 
+    if (
+        act.sent_to_client_at is None
+    ):  # возврат записал сотрудник, а из окна акт не уходил: CRM сначала узнаёт о выпуске
+        events.publish_act_event("act.issued", act)
     events.publish_act_event(
         "act.returned",
         act,
@@ -1102,7 +1108,8 @@ def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Option
     )
     from .deal_notifications import notify_act_cancelled
 
-    transaction.on_commit(lambda: notify_act_cancelled(act, actor, clean_reason))
+    if act.sent_to_client_at is not None:  # об акте, который клиенту не отправляли, ему не сообщаем (OUT-C)
+        transaction.on_commit(lambda: notify_act_cancelled(act, actor, clean_reason))
     # Аннулирование последнего открытого акта (остальные подписаны, счета оплачены) закрывает проект.
     from .projects import log_project_done_once
 

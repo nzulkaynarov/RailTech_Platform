@@ -743,6 +743,7 @@
   "errors": {
     "contract_transition_not_allowed": "The contract is already in another status. Refresh the page.",
     "act_sign_not_allowed": "The act is already in another status. Refresh the page.",
+    "send_link_failed": "Could not create the link, so the document was not sent. Try again.",
     "not_issued": "Issue the document first: a draft has no number.",
     "no_number": "The document has no number.",
     "already_requested": "The document is already out for signing.",

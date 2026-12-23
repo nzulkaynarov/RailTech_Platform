@@ -274,7 +274,11 @@ async def test_send_without_a_token_is_refused_before_erp(web: Web, fake: IssueF
 
 @pytest.mark.parametrize(
     ("code", "reason"),
-    [("SEND_WINDOW_STALE", "send_window_stale"), ("SEND_NOT_AVAILABLE", "send_not_available")],
+    [
+        ("SEND_WINDOW_STALE", "send_window_stale"),
+        ("SEND_NOT_AVAILABLE", "send_not_available"),
+        ("SEND_LINK_FAILED", "send_link_failed"),
+    ],
 )
 async def test_erp_send_refusal_is_a_conflict_with_a_reason(
     web: Web, fake: IssueFake, code: str, reason: str

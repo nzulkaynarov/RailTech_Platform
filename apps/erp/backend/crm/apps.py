@@ -1,5 +1,3 @@
-import logging
-
 from django.apps import AppConfig
 
 
@@ -17,11 +15,15 @@ class CrmConfig(AppConfig):
 
 
 def _mark_delivered_acts(**kwargs) -> None:
-    from django.db import DatabaseError
+    from django.db import connection
 
     from crm.services.act_sending import mark_delivered_acts
 
-    try:
+    # При откате миграций таблицы или колонки уже нет: отмечать нечего.
+    with connection.cursor() as cursor:
+        tables = connection.introspection.table_names(cursor)
+        columns = (
+            connection.introspection.get_table_description(cursor, "finance_act") if "finance_act" in tables else []
+        )
+    if any(column.name == "sent_to_client_at" for column in columns):
         mark_delivered_acts()
-    except DatabaseError:  # откат миграций: таблицы или колонки ещё нет
-        logging.getLogger(__name__).warning("acts were not marked as sent", exc_info=True)
