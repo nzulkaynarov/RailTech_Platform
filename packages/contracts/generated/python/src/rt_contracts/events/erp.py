@@ -1378,6 +1378,18 @@ class Link(BaseModel):
     """
     Контакт CRM, сопоставленный со связью (`CrmContactMapping`); null — сопоставления нет
     """
+    name: Annotated[str | None, Field(max_length=255)] = None
+    """
+    Имя в этой связи (PTY-16, срез 3): у человека с несколькими связями значения связей различаются; поля нет — издатель старее изменения
+    """
+    email: Annotated[str | None, Field(max_length=254)] = None
+    """
+    E-mail этой связи; null — нет
+    """
+    phone: Annotated[str | None, Field(max_length=50)] = None
+    """
+    Телефон этой связи, как введён; null — нет
+    """
     position: Annotated[str | None, Field(max_length=255)]
     """
     Должность в этой организации, текстом (справочник должностей — для сотрудников, не для людей контрагента)

@@ -28,6 +28,9 @@
         "erp_contact_id": 41,
         "erp_company_id": 42,
         "crm_contact_id": 308,
+        "name": "Анна Пример",
+        "email": "anna@example.test",
+        "phone": "+998 90 123-45-67",
         "position": "Менеджер по закупкам",
         "archived": false
       },
@@ -35,6 +38,9 @@
         "erp_contact_id": 57,
         "erp_company_id": 63,
         "crm_contact_id": null,
+        "name": "Анна Пример",
+        "email": "anna@example.test",
+        "phone": "+998 90 123-45-67",
         "position": null,
         "archived": false
       }

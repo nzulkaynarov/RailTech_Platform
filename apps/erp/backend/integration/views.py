@@ -14,7 +14,7 @@ import logging
 
 from django.conf import settings
 from parties import persons
-from parties.models import Contact
+from parties.models import Company, Contact
 from portal.services.invitation import invite_contact
 from rest_framework import status
 from rest_framework.response import Response
@@ -37,6 +37,7 @@ from .serializers import (
     ClientRequestInSerializer,
     ClientRequestOutSerializer,
     CloseReasonSerializer,
+    CompanyContactSerializer,
     CompanySummarySerializer,
     ContactInSerializer,
     ContactSerializer,
@@ -247,6 +248,33 @@ class ContactDetailView(BaseIntegrationView):
         }
         out_serializer = ContactSerializer(contact_dict)
         return Response(data=out_serializer.data, status=status.HTTP_200_OK)
+
+
+class CompanyContactsView(BaseIntegrationView):
+    """GET /api/integration/v1/companies/{erp_company_id}/contacts — только чтение (сверка CRM, PTY-16)"""
+
+    def get(self, request, erp_company_id: int, *args, **kwargs):
+        company = Company.objects.filter(pk=erp_company_id).first()
+        if company is None:
+            raise IntegrationNotFound("NOT_FOUND")
+        links = Contact.objects.filter(company=company).select_related("crm_contact_mapping").order_by("pk")
+        rows = []
+        for link in links:
+            mapping = getattr(link, "crm_contact_mapping", None)
+            rows.append(
+                {
+                    "erp_contact_id": link.pk,
+                    "erp_person_id": link.person_id,
+                    "crm_contact_id": mapping.crm_contact_id if mapping else None,
+                    "name": link.name,
+                    "email": link.email or None,
+                    "phone": link.phone or None,
+                    "position": link.position or None,
+                    "archived": link.archived_at is not None,
+                    "updated_at": link.updated_at,
+                }
+            )
+        return Response(data=CompanyContactSerializer(rows, many=True).data, status=status.HTTP_200_OK)
 
 
 class CompanySummaryView(BaseIntegrationView):
