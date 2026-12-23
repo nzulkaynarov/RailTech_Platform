@@ -887,6 +887,13 @@ tr > td.pf-col-num {
   min-width: 200px;
 }
 @media (max-width: 599px) {
+  /* Счётчики «Главной» на телефоне: подпись — две строки, источник — три, у скелетона и у карточки (HOME-SHIFT-1) */
+  .pf-counters--reserve .pf-counter-label {
+    min-height: 2lh;
+  }
+  .pf-counters--reserve .pf-counter-source {
+    min-height: 3lh;
+  }
   .pf-filter-field,
   .pf-filter-field--grow {
     flex: 1 1 100%;
@@ -1136,4 +1143,9 @@ ul > li.pf-align-end {
 /* Шапка карточки с кнопками: воздух до линии */
 .ant-card-small > .ant-card-head:has(.ant-card-extra .ant-btn) {
   padding-block: var(--ant-padding-xs);
+}
+
+/* Экран держит место и грузится, но ещё не показан: полосы над содержимым не вставляются потом (`useKnownWithin`) */
+.pf-held {
+  visibility: hidden;
 }
