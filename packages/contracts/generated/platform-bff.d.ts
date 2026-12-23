@@ -13800,6 +13800,8 @@ export interface components {
       in_telegram: number;
       /** @description Ни в зоне «Первый контакт», ни в «Продажах» нет человека, который может принять запрос; сигнал получает владелец платформы. Нужно назначить ответственного за первый контакт. */
       no_responsible: boolean;
+      /** @description Принять запрос некому потому, что названный в зоне сотрудник приглашён и ещё не входил в Платформу (пароль временный). Всегда вместе с `no_responsible`. */
+      responsible_invited: boolean;
     };
     TelegramCheckResult: {
       delivered: boolean;
