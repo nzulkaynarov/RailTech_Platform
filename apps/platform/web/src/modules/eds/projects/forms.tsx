@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatFileSize } from "../../../shared/lib/fileSize";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { scanProblem } from "./model";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
@@ -38,7 +38,7 @@ export function ScanForm({
 
   return (
     <form
-      className="pf-fp-form"
+      className="pf-fp-form pf-fp-column"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -73,16 +73,17 @@ export function ScanForm({
         <p className="pf-field-error">{t("files.wrongType")}</p>
       ) : null}
       <ErrorNote message={error} />
-      <Button
-        type="primary"
-        htmlType="submit"
-        block
-        loading={busy}
-        disabled={!ready || busy}
-        aria-describedby={ready ? undefined : `${id}-choose`}
-      >
-        {labels.submit}
-      </Button>
+      <ActionRow>
+        <Button
+          type="primary"
+          htmlType="submit"
+          loading={busy}
+          disabled={!ready || busy}
+          aria-describedby={ready ? undefined : `${id}-choose`}
+        >
+          {labels.submit}
+        </Button>
+      </ActionRow>
       {ready ? null : (
         <p className="pf-hint" id={`${id}-choose`}>
           {labels.choose}
@@ -120,7 +121,7 @@ export function ReasonForm({
   const text = reason.trim();
   return (
     <form
-      className="pf-fp-form"
+      className="pf-fp-form pf-fp-column"
       aria-label={labels.title}
       noValidate
       onSubmit={(event) => {

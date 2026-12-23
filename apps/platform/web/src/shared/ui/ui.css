@@ -446,6 +446,21 @@ tr > td.pf-col-num {
 }
 .pf-doc-number {
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+/* Длинный номер переносится в своей колонке, а не ложится на статус */
+.pf-doc-number .pf-docnum,
+.pf-doc-number .pf-docnum-wrap {
+  white-space: normal;
+}
+/* Маленькие кнопки строки и на телефоне стоят рядом с переносом: столбик из них разной ширины */
+.pf-doc-action .pf-fp-actions {
+  flex-direction: row;
+  align-items: center;
+}
+/* Несколько действий строки — своим рядом под статусом, иначе колонка кнопок сжимает пометку */
+.pf-doc-action:has(.pf-fp-actions) {
+  grid-column: 2 / -1;
 }
 /* Отменённый документ остаётся в списке: номер зачёркнут, строка приглушена (DOC-CANCEL) */
 .pf-doc--cancelled .pf-doc-number,
@@ -459,7 +474,12 @@ tr > td.pf-col-num {
     gap: 8px;
     padding: 14px 16px;
   }
-  .pf-doc-action {
+  .pf-docs > .pf-card-head {
+    padding-inline: var(--ant-padding);
+  }
+  .pf-doc-action,
+  .pf-doc-action:has(.pf-fp-actions) {
+    grid-column: auto;
     justify-self: start;
   }
 }
@@ -953,8 +973,18 @@ tr > td.pf-col-num {
   padding-top: 8px;
   border-top: 1px solid var(--rt-color-border-secondary, var(--ant-color-split));
 }
-.pf-doc-link-row > .pf-hint {
-  margin: 0 0 2px;
+/* Строки одного получателя через 4, до кнопки отзыва — 12: одинаково при одном и нескольких */
+.pf-link-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xxs);
+  margin-top: var(--ant-margin-xs);
+}
+.pf-link-lines > .pf-hint {
+  margin: 0;
+}
+.pf-link-lines + .pf-dec-row {
+  margin-top: var(--ant-margin-sm);
 }
 
 /* Полоса статуса (НАСТ-П1): слово, что проверено и когда, «Проверить» */
@@ -1036,4 +1066,37 @@ tr > td.pf-col-num {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Заголовок страницы (`PageHeader`): название и ряд действий; кнопки ряда одной высоты */
+.pf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ant-padding);
+}
+.pf-head-title {
+  min-width: 0;
+}
+.pf-head-actions,
+.pf-head-actions > div:not(.pf-head-note) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ant-margin-xs);
+}
+.pf-head-actions .ant-btn-sm {
+  height: var(--ant-control-height);
+  padding-inline: var(--ant-padding-sm);
+  font-size: var(--ant-font-size);
+}
+/* Строка о людях (исполнитель и передача) — своей строкой под кнопками, а не обрывком ряда */
+.pf-head-actions .pf-head-note {
+  order: 1;
+  flex-basis: 100%;
+}
+/* Шапка карточки с кнопками: воздух до линии */
+.ant-card-small > .ant-card-head:has(.ant-card-extra .ant-btn) {
+  padding-block: var(--ant-padding-xs);
 }

@@ -3,7 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readMemos, writeMemos } from "../../../mocks/fixtures/approvals";
-import { findInvoice } from "../../../mocks/fixtures/payments";
+import { findInvoice, readInvoices } from "../../../mocks/fixtures/payments";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, setupPaymentTests, signIn } from "../../../test/paymentsKit";
 import { decisionEl, openSideTab } from "../../../test/panel";
@@ -69,6 +69,25 @@ describe("Счета и оплаты: список", () => {
     expect(
       within(row).getByRole("link", { name: "Проверить платёжное поручение: СЧ-2026/145" }),
     ).toHaveTextContent(/^Проверить$/);
+  });
+
+  it("дни до оплаты считает открытый счёт, у отменённого и оплаченного только дата", async () => {
+    for (const [index, status] of (["issued", "cancelled", "paid"] as const).entries()) {
+      const card = readInvoices()[index];
+      if (!card) throw new Error("fixture has fewer than three invoices");
+      Object.assign(card, { status, due_date: "2099-01-01", days_overdue: null });
+    }
+    const [open, cancelled, paid] = readInvoices().map((card) => card.number);
+    signIn("accountant@demo.example");
+    renderAt("/eds/payments?show=all");
+
+    const rowOf = (number = "") => screen.findByRole("row", { name: new RegExp(number) });
+    expect(within(await rowOf(open)).getByText(/осталось \d+ дн\./)).toBeVisible();
+    for (const number of [cancelled, paid]) {
+      const row = await rowOf(number);
+      expect(within(row).getByText("01.01.2099")).toBeVisible();
+      expect(within(row).queryByText(/осталось/)).toBeNull();
+    }
   });
 
   it("поиск по номеру; пустой результат — словами и с действием", async () => {

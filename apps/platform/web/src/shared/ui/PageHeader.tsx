@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LockIcon } from "./icons";
 import { PageTabsSlotContext } from "./pageTabsSlot";
 import { StatusTag } from "./StatusTag";
+import "./ui.css";
 
 /**
  * Единственная плашка «Только просмотр»: у страницы, которую сотрудник видит, но не правит. Один компонент на все
@@ -49,21 +50,13 @@ export function PageHeader({
   );
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
+      <div className="pf-head">
+        <div className="pf-head-title">
           <h1 style={{ margin: 0, fontSize: 20, lineHeight: "28px", fontWeight: 600 }}>{title}</h1>
           {subtitle ? <div style={{ color: token.colorTextSecondary }}>{subtitle}</div> : null}
         </div>
         {extra || readOnly ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="pf-head-actions">
             {readOnly ? <ReadOnlyTag /> : null}
             {extra}
           </div>

@@ -21,7 +21,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
-import { ActionToggle } from "../../../shared/ui/FormParts";
+import { ActionRow, ToggleRow } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { MoneyText } from "../../../shared/ui/MoneyText";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
@@ -239,7 +239,7 @@ function ContractBody({
     primaryBlock = (
       <form
         key={primary}
-        className="pf-fp-form"
+        className="pf-fp-form pf-fp-column"
         aria-label={t(`contract.action.${primary}`)}
         noValidate
         onSubmit={(event) => {
@@ -273,15 +273,16 @@ function ContractBody({
             {error}
           </p>
         ) : null}
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={pending === primary && !rejecting && !withdrawing}
-          disabled={busy}
-        >
-          {t(`contract.action.${primary}`)}
-        </Button>
+        <ActionRow>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={pending === primary && !rejecting && !withdrawing}
+            disabled={busy}
+          >
+            {t(`contract.action.${primary}`)}
+          </Button>
+        </ActionRow>
       </form>
     );
   }
@@ -406,6 +407,8 @@ function ContractBody({
       ) : null}
       {contract.term ? (
         <ContractTermBlock
+          // префикс: у соседнего `ToggleRow` тот же id договора
+          key={`term:${String(contract.id)}`}
           term={contract.term}
           renewReceives={card.client_receives.renew_by_agreement}
           busy={busy}
@@ -462,82 +465,94 @@ function ContractBody({
       {primaryBlock}
       <PaperOriginalBlock objectId={objectId} contract={contract} />
 
-      {canReject ? (
-        <ActionToggle
-          label={t("contract.action.reject")}
-          open={rejecting}
-          hideWhenOpen
-          danger
-          disabled={busy}
-          onToggle={setRejecting}
-        >
-          <ReasonForm
-            labels={{
-              title: t("contract.reject.title"),
-              label: t("contract.reject.reason.label"),
-              hint: t("contract.reject.reason.hint"),
-              submit: t("contract.reject.submit"),
-              cancel: t("contract.reject.cancel"),
-              disabled: t("contract.reject.disabled"),
-            }}
-            busy={act.isPending}
-            error={rejecting ? error : null}
-            onSubmit={(reason) => {
-              send("reject", { reason });
-            }}
-            onCancel={() => {
-              setRejecting(false);
-              setError(null);
-            }}
-          />
-        </ActionToggle>
-      ) : null}
-
       {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
-      {may("withdraw") ? (
-        <ActionToggle
-          label={t("contract.action.withdraw")}
-          open={withdrawing}
-          hideWhenOpen
-          danger
-          disabled={busy}
-          onToggle={setWithdrawing}
-        >
-          <ReasonForm
-            labels={{
-              title: t("contract.withdraw.title"),
-              label: t("contract.withdraw.reason.label"),
-              hint: t("contract.withdraw.reason.hint"),
-              submit: t("contract.withdraw.submit"),
-              cancel: t("contract.withdraw.cancel"),
-              disabled: t("contract.withdraw.disabled"),
-            }}
-            busy={act.isPending}
-            error={withdrawing ? error : null}
-            onSubmit={(reason) => {
-              send("withdraw", { reason });
-            }}
-            onCancel={() => {
-              setWithdrawing(false);
-              setError(null);
-            }}
-          />
-        </ActionToggle>
-      ) : null}
-
       {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
-      {contract.status !== "signed" &&
-      contract.status !== "rejected" &&
-      contract.status !== "cancelled" &&
-      !requestOpen ? (
-        <SigningButton
-          objectId={objectId}
-          kind="contract"
-          documentId={contract.id}
-          holders={card.who_can.request_signing}
-          canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
-        />
-      ) : null}
+      <ToggleRow
+        key={contract.id}
+        after={
+          contract.status !== "signed" &&
+          contract.status !== "rejected" &&
+          contract.status !== "cancelled" &&
+          !requestOpen ? (
+            <SigningButton
+              objectId={objectId}
+              kind="contract"
+              documentId={contract.id}
+              holders={card.who_can.request_signing}
+              canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
+              size="middle"
+            />
+          ) : undefined
+        }
+        items={[
+          ...(canReject
+            ? [
+                {
+                  key: "reject",
+                  label: t("contract.action.reject"),
+                  open: rejecting,
+                  danger: true,
+                  disabled: busy,
+                  onToggle: setRejecting,
+                  content: (
+                    <ReasonForm
+                      labels={{
+                        title: t("contract.reject.title"),
+                        label: t("contract.reject.reason.label"),
+                        hint: t("contract.reject.reason.hint"),
+                        submit: t("contract.reject.submit"),
+                        cancel: t("contract.reject.cancel"),
+                        disabled: t("contract.reject.disabled"),
+                      }}
+                      busy={act.isPending}
+                      error={rejecting ? error : null}
+                      onSubmit={(reason) => {
+                        send("reject", { reason });
+                      }}
+                      onCancel={() => {
+                        setRejecting(false);
+                        setError(null);
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(may("withdraw")
+            ? [
+                {
+                  key: "withdraw",
+                  label: t("contract.action.withdraw"),
+                  open: withdrawing,
+                  danger: true,
+                  disabled: busy,
+                  onToggle: setWithdrawing,
+                  content: (
+                    <ReasonForm
+                      labels={{
+                        title: t("contract.withdraw.title"),
+                        label: t("contract.withdraw.reason.label"),
+                        hint: t("contract.withdraw.reason.hint"),
+                        submit: t("contract.withdraw.submit"),
+                        cancel: t("contract.withdraw.cancel"),
+                        disabled: t("contract.withdraw.disabled"),
+                      }}
+                      busy={act.isPending}
+                      error={withdrawing ? error : null}
+                      onSubmit={(reason) => {
+                        send("withdraw", { reason });
+                      }}
+                      onCancel={() => {
+                        setWithdrawing(false);
+                        setError(null);
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 }

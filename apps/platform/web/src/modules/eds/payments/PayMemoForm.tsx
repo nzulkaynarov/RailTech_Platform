@@ -13,7 +13,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
-import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ErrorNote, FormField, ToggleRow } from "../../../shared/ui/FormParts";
 import { companyDate } from "../inbox/api";
 import { MAX_FILE_BYTES } from "../documents/fileSize";
 import { type MemoReason, isMemoStale, memoReason, useRefreshPayments } from "./api";
@@ -208,60 +208,69 @@ export function PayMemoForm({ memo, variant = "panel", onDone }: PayMemoFormProp
       <ErrorNote message={failureText} />
 
       <div className="pf-dec-actions">
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={pay.isPending}
-          disabled={invalid !== null || pay.isPending}
-          aria-describedby={invalid ? id("invalid") : undefined}
-        >
-          {t("memo.form.submit")}
-        </Button>
         {invalid ? (
           <p className="pf-hint" id={id("invalid")}>
             {t(`memo.form.${invalid}`)}
           </p>
         ) : null}
-        {memo.can_return && memo.approval_id ? (
-          <ActionToggle
-            label={t("memo.form.return.toggle")}
-            open={returning}
-            onToggle={setReturning}
-            danger
-          >
-            <div className="pf-pay-form">
-              <FormField
-                id={id("reason")}
-                label={t("memo.form.return.label")}
-                hint={t("memo.form.return.hint")}
-              >
-                <Input.TextArea
-                  id={id("reason")}
-                  value={reason}
-                  maxLength={4000}
-                  autoSize={{ minRows: 2, maxRows: 6 }}
-                  aria-describedby={`${id("reason")}-hint`}
-                  onChange={(event) => {
-                    setReason(event.target.value);
-                    setReturnError(null);
-                  }}
-                />
-              </FormField>
-              <ErrorNote message={returnError} />
-              <Button
-                danger
-                loading={giveBack.isPending}
-                disabled={reason.trim() === "" || giveBack.isPending}
-                onClick={() => {
-                  giveBack.mutate();
-                }}
-              >
-                {t("memo.form.return.submit")}
-              </Button>
-            </div>
-          </ActionToggle>
-        ) : null}
+        <ToggleRow
+          before={
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={pay.isPending}
+              disabled={invalid !== null || pay.isPending}
+              aria-describedby={invalid ? id("invalid") : undefined}
+            >
+              {t("memo.form.submit")}
+            </Button>
+          }
+          items={
+            memo.can_return && memo.approval_id
+              ? [
+                  {
+                    key: "return",
+                    label: t("memo.form.return.toggle"),
+                    open: returning,
+                    danger: true,
+                    onToggle: setReturning,
+                    content: (
+                      <div className="pf-pay-form">
+                        <FormField
+                          id={id("reason")}
+                          label={t("memo.form.return.label")}
+                          hint={t("memo.form.return.hint")}
+                        >
+                          <Input.TextArea
+                            id={id("reason")}
+                            value={reason}
+                            maxLength={4000}
+                            autoSize={{ minRows: 2, maxRows: 6 }}
+                            aria-describedby={`${id("reason")}-hint`}
+                            onChange={(event) => {
+                              setReason(event.target.value);
+                              setReturnError(null);
+                            }}
+                          />
+                        </FormField>
+                        <ErrorNote message={returnError} />
+                        <Button
+                          danger
+                          loading={giveBack.isPending}
+                          disabled={reason.trim() === "" || giveBack.isPending}
+                          onClick={() => {
+                            giveBack.mutate();
+                          }}
+                        >
+                          {t("memo.form.return.submit")}
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
       </div>
     </form>
   );

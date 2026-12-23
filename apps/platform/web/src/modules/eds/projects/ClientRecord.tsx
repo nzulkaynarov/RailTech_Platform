@@ -19,7 +19,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FileField } from "../../../shared/ui/FileField";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { projectRef } from "./api";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
@@ -327,15 +327,16 @@ export function ActAcceptedButton({ objectId }: { objectId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        block
-        type="primary"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        {t("card.client.actAccepted")}
-      </Button>
+      <ActionRow>
+        <Button
+          type="primary"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {t("card.client.actAccepted")}
+        </Button>
+      </ActionRow>
       {open ? (
         <ActAcceptedDialog
           objectId={objectId}

@@ -330,8 +330,10 @@ describe("Проект: карточка", () => {
     const buttons = within(panel).getAllByRole("button", { name: "На подпись" });
     const disabled = buttons.filter((b) => b.hasAttribute("disabled"));
     expect(disabled.length).toBeGreaterThan(0);
-    const wrapper = disabled[0]?.closest("span[aria-label]");
-    expect(wrapper?.getAttribute("aria-label")).toMatch(/Финанс|возможност/i);
+    // причина написана один раз над строками счетов — закрытая кнопка ссылается на неё через `aria-describedby`
+    expect(disabled[0]?.closest(".pf-signing-denied")).toHaveAccessibleDescription(
+      /Финанс|возможност/i,
+    );
   });
 
   it("ACCESS-HINT: отказ по счёту называет тех, кто может его выставить (бухгалтера), а не тех, кто выдаёт права", async () => {
@@ -342,13 +344,14 @@ describe("Проект: карточка", () => {
     const disabled = within(panel)
       .getAllByRole("button", { name: "На подпись" })
       .filter((b) => b.hasAttribute("disabled"));
-    const wrapper = disabled[0]?.closest("span[aria-label]");
+    const wrapper = disabled[0]?.closest(".pf-signing-denied");
     await waitFor(() => {
-      expect(wrapper?.getAttribute("aria-label") ?? "").toMatch(
+      expect(wrapper).toHaveAccessibleDescription(
         /^У вас нет возможности работать со счетами\. Это могут: .*Бухгалтер.*\.$/,
       );
     });
-    expect(wrapper?.getAttribute("aria-label")).not.toMatch(/Её выдают|Выдают возможности/);
+    expect(wrapper).not.toHaveAccessibleDescription(/Её выдают|Выдают возможности/);
+    expect(wrapper).not.toHaveAttribute("aria-label");
   });
 
   it("Х-8: у компании проекта «Не работать» — полоса с причиной, а договор в работе остаётся на месте", async () => {

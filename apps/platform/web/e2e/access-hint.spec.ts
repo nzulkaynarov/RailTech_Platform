@@ -30,10 +30,11 @@ test.describe("Кто может это сделать", () => {
       const docs = page.getByRole("region", { name: "Документы проекта" });
       const denied = docs.locator(".pf-signing-denied");
       await expect(denied.first()).toBeVisible();
-      await expect
-        .poll(async () => (await denied.first().getAttribute("aria-label")) ?? "")
-        .toMatch(/^У вас нет возможности работать со счетами\. Это могут: .*Бухгалтер.*\.$/);
-      await expect(denied.first()).not.toHaveAttribute("aria-label", /Её выдают|Выдают/);
+      // причина написана один раз под счетами, кнопка ссылается на неё через `aria-describedby`
+      await expect(denied.first()).toHaveAccessibleDescription(
+        /^У вас нет возможности работать со счетами\. Это могут: .*Бухгалтер.*\.$/,
+      );
+      await expect(denied.first()).not.toHaveAccessibleDescription(/Её выдают|Выдают/);
       await denied.first().focus();
       await expect(page.getByRole("tooltip")).toContainText("Это могут:");
       await noViolations(page, `счёт: отказ ${String(width)}`);

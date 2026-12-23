@@ -273,7 +273,7 @@ export function PaymentView({ id }: { id: number }) {
   }
   return (
     <QueryState query={query} labels={labels}>
-      {(card) => <Content card={card} />}
+      {(card) => <Content key={card.id} card={card} />}
     </QueryState>
   );
 }
