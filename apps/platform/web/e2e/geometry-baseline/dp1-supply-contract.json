@@ -2,35 +2,26 @@
   "chromium › 1440 px › замечания контрагента: разбор, ответы, решение директора": [
     "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
     "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
     "/eds/projects/:id@1440 | button-widths | full width button «Отправить ответ»"
   ],
   "chromium › 1440 px › ожидает подписания: одно окно «Внести подписанный оригинал» — скан клиента и дата, срок считается при внесении": [
     "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
     "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
     "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
   ],
   "chromium › 1512 px › замечания контрагента: разбор, ответы, решение директора": [
     "/eds/projects/:id@1512 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
     "/eds/projects/:id@1512 | button-widths | button «На подпись» + button «Отменить договор…»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1512 | button-widths | full width button «На подпись»",
     "/eds/projects/:id@1512 | button-widths | full width button «Отправить ответ»"
   ],
   "chromium › 1512 px › ожидает подписания: одно окно «Внести подписанный оригинал» — скан клиента и дата, срок считается при внесении": [
     "/eds/projects/:id@1512 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
     "/eds/projects/:id@1512 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Отказаться от продления»",
     "/eds/projects/:id@1512 | buttons-stuck | button «На подпись» + button «Финансы»"
   ],
   "chromium › 390 px › замечания контрагента: разбор, ответы, решение директора": [
     "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»",
-    "/eds/projects/:id@390 | page-overflow | main"
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
   ],
   "chromium › 390 px › ожидает подписания: одно окно «Внести подписанный оригинал» — скан клиента и дата, срок считается при внесении": [
     "/eds/projects/:id@390 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",

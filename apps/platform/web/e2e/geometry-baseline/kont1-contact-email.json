@@ -1,8 +1,4 @@
 {
-  "chromium › КП: подсказка «нет e-mail» со ссылкой «Добавить e-mail» (1512)": [
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Одобрить КП»"
-  ],
   "chromium › контакт без e-mail: добавить в карточке — пометка исчезает (1512)": [
     "/crm/clients@1512 | button-widths | full width button «Новый счёт со слов клиента»"
   ]

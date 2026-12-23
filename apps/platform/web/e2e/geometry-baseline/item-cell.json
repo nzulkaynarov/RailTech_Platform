@@ -1,7 +1,5 @@
 {
   "chromium › Позиция в строке документа › 1512: каталог, расчёт, КП, склад и заказ — один вид позиции": [
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Одобрить КП»",
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Монтаж и» + pf-calc-input «Маржа, %: Монтаж и пусконала»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",

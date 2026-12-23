@@ -1,8 +1,4 @@
 {
-  "chromium › карточка КП показывает, до какой даты действует цена партнёра": [
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Одобрить КП»"
-  ],
   "chromium › подпись цены партнёра в строке расчёта содержит срок в днях": [
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",

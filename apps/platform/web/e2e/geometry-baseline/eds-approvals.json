@@ -1,34 +1,6 @@
 {
-  "chromium › КП без каналов (Б-3) › все каналы сняты — главная кнопка «Одобрить без отправки», на 1512, 1440 и 390": [
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить без отправки»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Одобрить без отправки»"
-  ],
-  "chromium › КП на одобрение: данные ERP › ERP не ответил: «Одобрить» неактивна с подписью, виден итог снимка; «Вернуть» доступно": [
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить КП»"
-  ],
-  "chromium › КП на одобрение: директор › КП с незелёным чек-листом: «Одобрить» неактивна и подписана, какой пункт не зелёный; «Вернуть на доработку» с комментарием": [
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить КП»"
-  ],
-  "chromium › КП на одобрение: директор › карточка КП → «Одобрить КП» с каналами": [
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить КП»"
-  ],
   "chromium › КП на одобрение: директор › отправленное КП: комментарий клиента из кабинета виден в карточке (B-CABFIX-1)": [
     "/eds/drafts/:id/:id@1440 | buttons-stuck | button «Клиент отклонил» + button «Отозвать и исправить»",
     "/eds/drafts/:id/:id@1440 | buttons-stuck | button «Клиент принял» + button «Отозвать и исправить»"
-  ],
-  "chromium › КП на одобрение: директор › срок клиента просрочен — предупреждение, не блок: КП одобряется с отметкой; почта недоступна без e-mail": [
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1440 | button-widths | full width button «Одобрить КП»"
-  ],
-  "chromium › На согласовании: бухгалтер › записка на шаге бухгалтера: «Оплатить в «Финансы»» (EDS 0.5.0+, B-D24-5) и «Вернуть»": [
-    "/eds/approvals/:id/:id@1440 | button-widths | full width button «Оплатить в «Финансы»»"
-  ],
-  "chromium › На согласовании: служебные записки › записка с суммой: карточка → «Согласовать» → документ идёт бухгалтеру": [
-    "/eds/approvals/:id/:id@1440 | button-widths | full width button «Согласовать»"
   ]
 }

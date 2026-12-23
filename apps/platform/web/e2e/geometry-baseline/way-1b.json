@@ -1,8 +1,6 @@
 {
   "chromium › Тупики пути сделки называют, кто может › договор: визировать некому — роль и кто может её назначить, 1440 px": [
-    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»"
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»"
   ],
   "chromium › Тупики пути сделки называют, кто может › договор: визировать некому — роль и кто может её назначить, 390 px": [
     "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"

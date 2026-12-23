@@ -3,9 +3,5 @@
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
-  ],
-  "chromium › Состав КП: срок › карточка КП на 1512: срок услуги «—», нет «0 дн.», axe чист": [
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Вернуть на доработку»",
-    "/eds/drafts/:id/:id@1512 | button-widths | full width button «Одобрить КП»"
   ]
 }

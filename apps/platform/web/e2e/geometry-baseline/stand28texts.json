@@ -6,7 +6,6 @@
   ],
   "chromium › тексты стенда 28 › проект: договор без слов канала, исполнение · 1440": [
     "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
     "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
   ],

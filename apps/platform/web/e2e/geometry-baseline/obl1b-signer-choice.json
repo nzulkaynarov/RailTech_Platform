@@ -1,7 +1,6 @@
 {
   "chromium › OBL-1b: подписант из реестра › единственный держатель без учётной записи: подписано вне системы + скан": [
     "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
     "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»",
     "/eds/projects/:id@390 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
     "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»"

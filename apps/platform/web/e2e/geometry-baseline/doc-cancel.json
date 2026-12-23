@@ -1,15 +1,7 @@
 {
-  "chromium › Отмена документов проекта › договор: причина обязательна, после отмены проект снова без договора": [
-    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отметить: согласован клиенто»"
-  ],
   "chromium › Отмена документов проекта › счёт: выставить вручную, отменить с причиной, выставить новый — сделка не встаёт": [
     "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Внести подписанный оригинал»",
-    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отметить: согласован клиенто»"
+    "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»"
   ],
   "mobile › Отмена документов проекта на телефоне › счёт: формы выставления и отмены без горизонтальной прокрутки": [
     "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",

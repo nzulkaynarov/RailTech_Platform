@@ -5,11 +5,6 @@
     "/eds/projects/:id@1440 | button-widths | button «Вернуть продление» + button «Продлить»",
     "/eds/projects/:id@1440 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
     "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Вернуть продление»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Клиент принял»",
-    "/eds/projects/:id@1440 | button-widths | full width button «На подпись»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Отказаться от продления»",
-    "/eds/projects/:id@1440 | button-widths | full width button «Прикрепить скан»",
     "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
     "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
@@ -23,11 +18,6 @@
     "/eds/projects/:id@1512 | button-widths | button «Вернуть продление» + button «Продлить»",
     "/eds/projects/:id@1512 | button-widths | button «Заказчик вернул акт…» + button «Клиент принял»",
     "/eds/projects/:id@1512 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Вернуть продление»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Клиент принял»",
-    "/eds/projects/:id@1512 | button-widths | full width button «На подпись»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Отказаться от продления»",
-    "/eds/projects/:id@1512 | button-widths | full width button «Прикрепить скан»",
     "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
     "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1512 | buttons-stuck | button «На подпись» + button «Финансы»"
