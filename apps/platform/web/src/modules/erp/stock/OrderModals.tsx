@@ -895,7 +895,7 @@ export function EditModal({ order, onClose }: { order: SupplierOrderDetail; onCl
           }
         >
           {kept.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} className="pf-align-end">
               <strong>{l.name}</strong>
               {/* без видимых подписей «100» и «10000.00» на телефоне не отличить */}
               <label className="pf-calc-crew-field">

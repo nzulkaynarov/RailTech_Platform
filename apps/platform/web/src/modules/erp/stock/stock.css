@@ -54,7 +54,7 @@
 .pf-stock-receive > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 120px 140px;
-  align-items: end;
+  align-items: center;
   gap: 8px;
 }
 /* Прослеживаемость (ADR-0021): поля строки во всю ширину под количеством и ячейкой. */

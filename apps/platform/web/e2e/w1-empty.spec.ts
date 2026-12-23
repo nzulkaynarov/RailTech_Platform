@@ -77,13 +77,20 @@ test.describe("Состав КП: срок", () => {
       await expect(page.getByText("Шефмонтаж и наладка").first()).toBeVisible();
       await expect(page.getByText(/0 дн/)).toHaveCount(0);
       await page.getByText("Шефмонтаж и наладка").first().scrollIntoViewIfNeeded();
-      // Таблица прокручивается вбок: показываем колонку «Срок», а не только левые колонки
-      const serviceRow = page.getByRole("row").filter({ hasText: "Шефмонтаж и наладка" }).first();
-      const termCell = serviceRow.getByRole("cell").last();
-      await termCell.scrollIntoViewIfNeeded();
-      await expect(page.getByRole("columnheader", { name: "Срок" })).toBeInViewport();
-      await expect(termCell).toHaveText("—");
-      await expect(termCell).toBeInViewport();
+      // «Срок» ищется по подписи: столбец, свёрнутая под название пара (1512, открыта боковая панель) или карточка (390)
+      const card = width === 390;
+      const service = page
+        .getByRole(card ? "listitem" : "row")
+        .filter({ hasText: "Шефмонтаж и наладка" })
+        .first();
+      const headers = await page.getByRole("columnheader").allTextContents();
+      const term =
+        headers.indexOf("Срок") >= 0
+          ? service.getByRole("cell").nth(headers.indexOf("Срок"))
+          : service.locator('dt:text-is("Срок") + dd, [data-fold="term"] > div');
+      await term.scrollIntoViewIfNeeded();
+      await expect(term).toHaveText("—");
+      await expect(term).toBeInViewport();
       await settledScreenshot(page, "quote-term");
       await expectNoViolations(page, `состав КП ${String(width)}`);
     });

@@ -1046,3 +1046,13 @@ tr > td.pf-col-num {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Строка формы с подписями над полями: название и кнопка — по нижнему краю полей */
+ul > li.pf-align-end {
+  align-items: end;
+}
+
+/* Поиск с кнопкой — один ряд одной высоты: на телефоне поле с кеглем 16 px выходило выше кнопки */
+.ant-input-search input.ant-input:not(.ant-input-lg) {
+  height: var(--rt-density-control-height);
+}

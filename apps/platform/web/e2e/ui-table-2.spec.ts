@@ -114,4 +114,20 @@ test.describe("Склад: журналы приёмок и отгрузок, п
     await expect.poll(async () => (await name.boundingBox())?.width ?? 0).toBeGreaterThan(240);
     await expect(table.getByRole("cell", { name: "30 компл." }).first()).toBeVisible();
   });
+
+  test("«Новая отгрузка» на 390: поле и «Найти резервы» одной высоты в одном ряду", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, "/erp/stock?view=shipments");
+    const field = page.getByRole("searchbox", { name: "Номер проекта" });
+    const button = page.getByRole("button", { name: "Найти резервы" });
+    const box = async (of: typeof field) => {
+      const b = await of.boundingBox();
+      return b ? [Math.round(b.y), Math.round(b.height)] : null;
+    };
+    await expect(button).toBeVisible();
+    await expect.poll(async () => await box(field)).toEqual(await box(button));
+  });
 });

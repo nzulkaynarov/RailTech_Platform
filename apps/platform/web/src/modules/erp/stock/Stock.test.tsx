@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { patchOrderMock } from "../../../mocks/erpStock";
+import { patchOrderMock, seedDraftOrder } from "../../../mocks/erpStock";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
@@ -1390,5 +1390,36 @@ describe("Склад · ссылка партнёра в Кабинете (ДК-
       await within(card).findByText(/Ссылка отозвана: партнёр по ней ничего не откроет/),
     ).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Отозвать ссылку" })).toBeNull();
+  });
+});
+
+describe("Склад · карточка заказа: переход между заказами", () => {
+  it("начатая правка одного заказа не переезжает в другой", async () => {
+    patchOrderMock(ORDER, {
+      status: "draft",
+      sentAt: null,
+      sentTo: null,
+      confirmedAt: null,
+      expectedDate: FUTURE,
+    });
+    const other = seedDraftOrder();
+    patchOrderMock(other, { note: "Примечание второго заказа" });
+    const otherPath = `/erp/stock/${encodeURIComponent(other)}`;
+    signIn("supply@demo.example");
+    // второй заказ уже открывали: он в кэше, и при переходе карточка не уходит в скелетон
+    const { router } = renderAt(otherPath);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${other}` });
+    await router.navigate(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
+    const edit = await screen.findByRole("dialog");
+    fireEvent.change(within(edit).getByLabelText("Внутреннее примечание"), {
+      target: { value: "Набрано в первом заказе" },
+    });
+    await router.navigate(otherPath);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${other}` });
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue("Набрано в первом заказе")).toBeNull();
+    });
   });
 });
