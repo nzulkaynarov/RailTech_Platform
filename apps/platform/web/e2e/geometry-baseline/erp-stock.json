@@ -1,13 +1,10 @@
 {
   "chromium › Склад и закупки: снабженец › резерв из расчёта и запрос цены → заказ ЗП → приёмка → отгрузка по проекту": [
     "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
-    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»",
-    "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
-    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input in pf-col-num",
-    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input in pf-col-num"
+    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»"
   ],
   "mobile › Склад на телефоне @mobile › @mobile остатки, заказы, карточка ЗП и приёмка — карточками": [
-    "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти заказ: номер, партнёр,» + button in pf-filter-field",
-    "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти товар по названию или» + button in pf-filter-field"
+    "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти заказ: номер, партнёр,» + button in role search",
+    "/erp/stock@390 | row-height | ant-input-affix-wrapper «Найти товар по названию или» + button in «Остатки и резервы»"
   ]
 }

@@ -325,7 +325,7 @@ class GrowthTurnsRed(unittest.TestCase):
         self.assertRed(grow("ui-geometry-violations", {path: body}))
         # the items are the keys themselves: an old violation swapped for a new one turns red at the same total
         counter = next(c for c in C.COUNTERS if c.name == "ui-geometry-violations")
-        value, items = counter.count()
+        value, items = counter.compute()
         self.assertEqual(value, len(items))
         self.assertTrue(all(key.count(" | ") == 2 for key in items))
 

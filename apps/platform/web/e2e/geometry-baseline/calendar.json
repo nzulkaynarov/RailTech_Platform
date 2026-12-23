@@ -1,5 +1,5 @@
 {
   "chromium › Органайзер · Календарь › ссылка для календаря в профиле: выдать, сменить, axe на 390": [
-    "/me@390 | row-height | button «Копировать» + pf-num in pf-profile-body"
+    "/me@390 | row-height | button «Копировать» + pf-num «Ссылка для календаря»"
   ]
 }

@@ -12,13 +12,6 @@
     "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1512 | buttons-stuck | button «На подпись» + button «Финансы»"
   ],
-  "chromium › 1512 px › поиск: счёт открывается своей карточкой, а не списком": [
-    "/eds/payments/:id@1512 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments/:id@1512 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
-    "/eds/payments/:id@1512 | button-widths | full width button «Отправить клиенту»",
-    "/eds/payments/:id@1512 | button-widths | full width button «Подтвердить оплату»",
-    "/eds/payments/:id@1512 | button-widths | full width button «Частичная оплата»"
-  ],
   "chromium › 1512 px › проект: номер в крошке, ссылка «Финансы» ведёт к этому счёту": [
     "/eds/projects/:id@1512 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
     "/eds/projects/:id@1512 | button-widths | button «Аннулировать акт…» + button «На подпись»",
@@ -40,10 +33,6 @@
     "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
     "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»"
-  ],
-  "chromium › 390 px › поиск: счёт открывается своей карточкой, а не списком": [
-    "/eds/payments/:id@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments/:id@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
   ],
   "chromium › 390 px › проект: номер в крошке, ссылка «Финансы» ведёт к этому счёту": [
     "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",

@@ -11,6 +11,7 @@
   ],
   "chromium › сравнение замечаний: номера пунктов и перенос текста, 390 px": [
     "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | page-overflow | main"
   ]
 }

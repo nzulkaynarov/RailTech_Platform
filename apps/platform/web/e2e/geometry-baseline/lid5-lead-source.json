@@ -1,5 +1,5 @@
 {
   "mobile › 390: фильтр «Веб-форма» → карточка с «Откуда», axe 0": [
-    "/crm/leads@390 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in pf-filter-field"
+    "/crm/leads@390 | row-height | ant-input-affix-wrapper «Имя, компания, почта, телефо» + button in role search"
   ]
 }

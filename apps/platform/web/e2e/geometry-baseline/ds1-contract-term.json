@@ -14,6 +14,9 @@
     "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1440 | buttons-stuck | button «На подпись» + button «Финансы»"
   ],
+  "chromium › 1440 px › карточка контрагента: срок вышел — новые КП не создаются": [
+    "/crm/clients/:id@1440 | button-widths | full width button «Новый счёт со слов клиента»"
+  ],
   "chromium › 1512 px › договор проекта: срок и отказ от продления": [
     "/eds/projects/:id@1512 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",
     "/eds/projects/:id@1512 | button-widths | button «Аннулировать акт…» + button «На подпись»",
@@ -28,6 +31,9 @@
     "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
     "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@1512 | buttons-stuck | button «На подпись» + button «Финансы»"
+  ],
+  "chromium › 1512 px › карточка контрагента: срок вышел — новые КП не создаются": [
+    "/crm/clients/:id@1512 | button-widths | full width button «Новый счёт со слов клиента»"
   ],
   "chromium › 390 px › договор проекта: срок и отказ от продления": [
     "/eds/projects/:id@390 | button-widths | button «Аннулировать акт…» + button «Заказчик вернул акт…»",

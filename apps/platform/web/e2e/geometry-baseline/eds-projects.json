@@ -61,6 +61,6 @@
     "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»",
     "/eds/projects/:id@390 | buttons-stuck | button «PDF» + button «Финансы»",
     "/eds/projects/:id@390 | buttons-stuck | button «На подпись» + button «Финансы»",
-    "/eds/projects@390 | row-height | ant-input-affix-wrapper «Номер проекта, клиент, догов» + button in pf-filter-field"
+    "/eds/projects@390 | row-height | ant-input-affix-wrapper «Номер проекта, клиент, догов» + button in «Фильтры проектов»"
   ]
 }

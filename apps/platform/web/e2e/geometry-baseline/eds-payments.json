@@ -2,45 +2,11 @@
   "chromium › Счета и оплаты на телефоне @mobile › @mobile записки к оплате: карточки и лист «Оплачено»": [
     "/eds/payments [Оплата · СЗ-#/#]@390 | button-widths | button «Вернуть автору» + button «Оплачено»"
   ],
-  "chromium › Счета и оплаты на телефоне @mobile › @mobile список карточками; строка открывает лист «Оплата» на весь экран с кнопкой внизу": [
-    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
-  ],
-  "chromium › Счета и оплаты: бухгалтер › «Запросить платёжное поручение»: шаблон сообщения клиенту и отметка; «Приложить платёжное поручение»": [
-    "/eds/payments@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments@1440 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
-    "/eds/payments@1440 | button-widths | full width button «Подтвердить оплату»"
-  ],
   "chromium › Счета и оплаты: бухгалтер › записка к оплате → «Оплачено» (дата, сумма, платёжка) → в оплаченных": [
     "/eds/payments@1440 | button-widths | button «Вернуть автору» + button «Оплачено»",
     "/eds/payments@1440 | button-widths | full width button «Оплачено»"
   ],
-  "chromium › Счета и оплаты: бухгалтер › платёжка клиента → сверка с выпиской → «Подтвердить оплату» → счёт «Оплачен» и ушёл с вкладки": [
-    "/eds/payments/:id@1440 | button-widths | full width button «Отправить клиенту»",
-    "/eds/payments@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments@1440 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
-    "/eds/payments@1440 | button-widths | full width button «Отправить клиенту»",
-    "/eds/payments@1440 | button-widths | full width button «Подтвердить оплату»"
-  ],
-  "chromium › Счета и оплаты: бухгалтер › частичная оплата: остаток виден, счёт «Частично оплачен»; сумма больше остатка — словами; затем остаток": [
-    "/eds/payments@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments@1440 | button-widths | button «Подтвердить частичную оплату» + button «Частичная оплата»",
-    "/eds/payments@1440 | button-widths | full width button «Отправить клиенту»",
-    "/eds/payments@1440 | button-widths | full width button «Подтвердить частичную оплату»"
-  ],
-  "chromium › Счета и оплаты: чтение и закрытые роли › строка счёта: дробное количество с единицей (ADR-0027)": [
-    "/eds/payments/:id@1440 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments/:id@1440 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»",
-    "/eds/payments/:id@1440 | button-widths | full width button «Отправить клиенту»",
-    "/eds/payments/:id@1440 | button-widths | full width button «Подтвердить оплату»",
-    "/eds/payments/:id@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments/:id@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
-  ],
   "mobile › Счета и оплаты на телефоне @mobile › @mobile записки к оплате: карточки и лист «Оплачено»": [
     "/eds/payments [Оплата · СЗ-#/#]@390 | button-widths | button «Вернуть автору» + button «Оплачено»"
-  ],
-  "mobile › Счета и оплаты на телефоне @mobile › @mobile список карточками; строка открывает лист «Оплата» на весь экран с кнопкой внизу": [
-    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Запросить платёжное поручени» + button «Приложить платёжное поручени»",
-    "/eds/payments [Оплата · СЧ-#/#]@390 | button-widths | button «Подтвердить оплату» + button «Частичная оплата»"
   ]
 }

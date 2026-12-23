@@ -1,10 +1,8 @@
 {
   "chromium › сравнение до выбора, предупреждение, возврат слов клиента, 1440 px": [
-    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input in pf-col-num",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input in pf-col-num"
+    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»"
   ],
   "chromium › сравнение до выбора, предупреждение, возврат слов клиента, 390 px": [
-    "/erp/calc/:id [Сопоставление с каталогом]@390 | row-height | ant-input in pf-dialog-body + button «Найти»"
+    "/erp/calc/:id [Сопоставление с каталогом]@390 | row-height | ant-input «Поиск по каталогу» + button «Найти»"
   ]
 }

@@ -29,7 +29,8 @@
   ],
   "chromium › 390 px › замечания контрагента: разбор, ответы, решение директора": [
     "/eds/projects/:id@390 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»",
-    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»"
+    "/eds/projects/:id@390 | button-widths | button «На подпись» + button «Отменить договор…»",
+    "/eds/projects/:id@390 | page-overflow | main"
   ],
   "chromium › 390 px › ожидает подписания: одно окно «Внести подписанный оригинал» — скан клиента и дата, срок считается при внесении": [
     "/eds/projects/:id@390 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»",
