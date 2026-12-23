@@ -11,7 +11,7 @@ import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 
 /**
- * Окно «Отправка» для документа (счёт, договор): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
+ * Окно «Отправка» для документа (счёт, договор, акт): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
  * каналами, исполнитель, язык), экран правил не имеет. «Отправить» отдаёт `token` описания, которое человек видел: запрос
  * отправки без него или с устаревшим сервер отклоняет. Нет получателей — «Отправить» недоступна.
  */
@@ -25,6 +25,7 @@ export function DocumentOutbox({
   error = null,
   onOk,
   onIssueOnly,
+  issueOnlyLabel,
   stale = false,
   fact,
   onStale,
@@ -45,6 +46,8 @@ export function DocumentOutbox({
    * его не получает и не видит.
    */
   onIssueOnly?: () => void;
+  /** Подпись «только выставить» у другого документа («Только выпустить») */
+  issueOnlyLabel?: string;
   /** Сервер отклонил отправку: документ изменился, пока окно было открыто */
   stale?: boolean;
   /** Что с документом сейчас — строка окна «Документ изменился» */
@@ -112,7 +115,9 @@ export function DocumentOutbox({
     <OutboxWindow
       title={title(data)}
       okLabel={
-        data.reaches_nobody && onIssueOnly ? t("outbox.issueOnly") : (okLabel ?? t("outbox.send"))
+        data.reaches_nobody && onIssueOnly
+          ? (issueOnlyLabel ?? t("outbox.issueOnly"))
+          : (okLabel ?? t("outbox.send"))
       }
       okDisabled={data.reaches_nobody && !onIssueOnly}
       loading={loading}

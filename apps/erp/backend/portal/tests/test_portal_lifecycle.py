@@ -230,6 +230,7 @@ class TestPortalEndToEndLifecycle:
 
         act_issued, _ = ActStatus.objects.get_or_create(code=ActStatusCode.ISSUED, defaults={"name": "Выставлен"})
         act = Act.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=deal,
             contract=contract,
             invoice=invoice,

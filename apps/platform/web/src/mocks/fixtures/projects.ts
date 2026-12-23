@@ -101,6 +101,8 @@ interface MutableAct {
   signed_at: string | null;
   rejection_reason: string;
   has_scan: boolean;
+  /** OUTBOX: когда акт ушёл клиенту; `null` — выпущен, но не отправлен; поля нет — отправлен при выпуске (данные мока) */
+  sent_to_client_on?: string | null;
 }
 
 export interface ProjectState {
@@ -1323,6 +1325,10 @@ export function toRow(p: ProjectState): ProjectRow {
 
 /** Акт — после доставки (СЦ-9): исполнение «Доставлено» или «Принято» — как `billing.act_not_delivered` ERP. */
 export function actDelivered(p: ProjectState): boolean {
+  // e2e окна «Отправка» акта: товар считается доставленным без отметок склада (`rt-pf-mock-act-delivered`)
+  if (typeof window !== "undefined" && window.localStorage.getItem("rt-pf-mock-act-delivered")) {
+    return true;
+  }
   return ["DELIVERED", "ACCEPTED"].includes(p.fulfillment?.status ?? "");
 }
 
@@ -1457,6 +1463,9 @@ export function toCard(
           rejection_reason: a.rejection_reason,
           has_pdf: true,
           has_scan: a.has_scan,
+          sent_to_client: a.sent_to_client_on !== null,
+          sent_to_client_on: a.sent_to_client_on === undefined ? a.issued_at : a.sent_to_client_on,
+          can_send: writer && a.status === "issued",
           actions: actActions(a, writer),
           history: historyOf(p, "act"),
         }

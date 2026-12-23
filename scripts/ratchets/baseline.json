@@ -23,7 +23,7 @@
       "value": 39
     },
     "antd-message-imports": {
-      "value": 139
+      "value": 138
     },
     "cabinet-text-sizes": {
       "value": 1
@@ -403,12 +403,11 @@
       }
     },
     "outbox-bypass": {
-      "value": 7,
+      "value": 4,
       "items": {
-        "apps/erp/backend/crm/services/billing.py": 1,
-        "apps/erp/backend/crm/services/deal_emails.py": 3,
+        "apps/erp/backend/crm/services/deal_emails.py": 2,
         "apps/erp/backend/crm/tasks.py": 1,
-        "apps/erp/backend/integration/services/events.py": 2
+        "apps/erp/backend/integration/services/events.py": 1
       }
     },
     "pii-masks": {

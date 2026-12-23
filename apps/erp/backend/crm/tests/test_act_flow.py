@@ -220,7 +220,9 @@ def test_outsider_cannot_even_see_the_act(pw):  # noqa: F811
 def test_reissue_after_return_keeps_the_same_document(pw):  # noqa: F811
     act = _act(pw)
     _post(pw.accountant, act, "record-return", {"reason": "Опечатка"})
-    response = _post(pw.accountant, act, "reissue")
+    window = api(pw.accountant).get(f"/api/v1/crm/acts/{act.id}/send-window/").json()
+    body = {} if window["reaches_nobody"] else {"send_token": window["token"]}
+    response = _post(pw.accountant, act, "reissue", body)
     assert response.status_code == 200, response.content
     act.refresh_from_db()
     assert act.status.code == A.ISSUED

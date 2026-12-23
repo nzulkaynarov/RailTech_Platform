@@ -1,4 +1,4 @@
-"""Окно «Отправка» для счёта и договора (OUTBOX): что уходит, кому, как, от кого, на каком языке.
+"""Окно «Отправка» (OUTBOX): что уходит, кому, как, от кого, на каком языке (счёт, договор, акт).
 
 Описание строит ERP (`crm.services.outbox.window`) из того же кода, которым документ уходит на
 самом деле; экран правил не имеет. `token` — подпись показанного: запрос отправки без неё или
@@ -13,7 +13,7 @@ from app.schemas_client_receives import ClientReceivesPerson
 
 
 class OutboxWindow(BaseModel):
-    kind: Literal["invoice", "contract"]
+    kind: Literal["invoice", "contract", "act"]
     number: str = ""
     title: str  # тема письма — ровно та, что увидит получатель
     recipients: list[ClientReceivesPerson]

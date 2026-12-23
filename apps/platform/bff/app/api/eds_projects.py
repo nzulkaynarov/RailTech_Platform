@@ -275,6 +275,15 @@ async def create_invoice(ref: Ref, body: InvoiceCreateIn, authed: Writer) -> Pro
 # --- акт ---------------------------------------------------------------------------------------
 
 
+@router.get(
+    "/projects/{ref}/act/send-window",
+    response_model=OutboxWindow,
+    operation_id="getEdsProjectActSendWindow",
+)
+async def act_send_window(ref: Ref, authed: Writer) -> OutboxWindow:
+    return OutboxWindow.model_validate(await _erp(authed).act_send_window(ref))
+
+
 @router.post("/projects/{ref}/act", response_model=ProjectCard, operation_id="actEdsProjectAct")
 async def act_action(ref: Ref, body: ActActionIn, authed: Writer) -> ProjectCard:
     return await _erp(authed).act_action(ref, body)

@@ -213,11 +213,13 @@ describe("Договор в карточке проекта (UI-LAYOUT-3)", () =
     expect(screen.queryByText("Комплектуется")).toBeNull();
   });
 
-  it("en: видимая подпись кнопки счёта целиком входит в её имя", async () => {
+  it("en: видимая подпись кнопки счёта и акта целиком входит в её имя", async () => {
     for (const lang of ["ru", "en", "uz"]) {
       for (const [label, action] of [
         ["projects:invoice.sendLabel", "payments:send.submit"],
         ["projects:invoice.resendLabel", "payments:send.resubmit"],
+        ["projects:act.send.sendLabel", "payments:send.submit"],
+        ["projects:act.send.resendLabel", "payments:send.resubmit"],
       ] as const) {
         await act(() => i18n.changeLanguage(lang));
         const name = i18n.t(label, { number: "7" }).toLowerCase();

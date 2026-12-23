@@ -19,7 +19,6 @@ import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
 import { actAcceptedOnBehalf, actStateKey } from "./model";
 import { SigningButton } from "./SigningButton";
-import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { useApplyCard } from "./useProjectMutations";
 
 function ActBody({
@@ -27,11 +26,14 @@ function ActBody({
   objectId,
   variant,
   onDone,
+  onReissue,
 }: {
   card: ProjectCard;
   objectId: string;
   variant: "panel" | "sheet";
   onDone?: (() => void) | undefined;
+  /** «Выпустить заново» — через окно «Отправка» */
+  onReissue: () => void;
 }) {
   const { t } = useTranslation("projects");
   const failedText = useFailedText();
@@ -42,16 +44,12 @@ function ActBody({
   const act = card.act;
   const [returning, setReturning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  // Какое действие выполняется сейчас: кнопка, появившаяся с новой карточкой, не должна вертеться.
-  const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fail = (e: unknown) => {
-    setPending(null);
     failedText(e, setError);
   };
   const done = (next: ProjectCard, key: string) => {
-    setPending(null);
     setError(null);
     setReturning(false);
     setCancelling(false);
@@ -74,7 +72,13 @@ function ActBody({
     <div className={`pf-dec-panel pf-dec--${variant}`}>
       <section className="pf-dec-brief" aria-label={t("act.number", { number: act.number })}>
         <p className="pf-dec-note" style={{ margin: 0 }}>
-          {t(staffNote ? "act.state.acceptedNote" : `act.state.${stateKey}`)}
+          {t(
+            staffNote
+              ? "act.state.acceptedNote"
+              : stateKey === "issued" && !act.sent_to_client
+                ? "act.state.issuedNotSent"
+                : `act.state.${stateKey}`,
+          )}
         </p>
         {staffNote ? (
           <OnBehalfNote channel={staffNote.channel} person={staffNote.counterparty_person} />
@@ -153,30 +157,13 @@ function ActBody({
 
       {may("reissue") ? (
         <div className="pf-fp-form">
-          <ClientReceives info={card.client_receives.issue_act} />
           {error ? (
             <p className="pf-field-error" role="alert">
               {error}
             </p>
           ) : null}
           <ActionRow>
-            <Button
-              type="primary"
-              loading={pending === "reissue"}
-              disabled={busy}
-              onClick={() => {
-                setError(null);
-                setPending("reissue");
-                run.mutate(
-                  { ref, data: { action: "reissue" } },
-                  {
-                    onSuccess: (next) => {
-                      done(next, "reissue");
-                    },
-                  },
-                );
-              }}
-            >
+            <Button type="primary" disabled={busy} onClick={onReissue}>
               {t("act.action.reissue")}
             </Button>
           </ActionRow>
@@ -281,53 +268,30 @@ function ActBody({
   );
 }
 
-/** Кнопка строки «Акт»: выпустить акт, когда договор и поставка это позволяют (тот же вызов, что был во вкладке окна). */
-export function ActIssueButton({ objectId }: { objectId: string }) {
+/** Кнопка строки «Акт»: выпустить акт — только через окно «Отправка» (кому он уйдёт, видно до нажатия). */
+export function ActIssueButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation("projects");
-  const failedText = useFailedText();
-  const { message } = App.useApp();
-  const apply = useApplyCard(objectId);
-  const [error, setError] = useState<string | null>(null);
-  const run = useActEdsProjectAct({
-    mutation: {
-      onError: (e) => {
-        failedText(e, setError);
-      },
-    },
-  });
   return (
-    <>
-      <Button
-        size="small"
-        type="primary"
-        aria-label={t("card.documents.issueActLabel")}
-        loading={run.isPending}
-        disabled={run.isPending}
-        onClick={() => {
-          setError(null);
-          run.mutate(
-            { ref: projectRef(objectId), data: { action: "issue" } },
-            {
-              onSuccess: (next) => {
-                apply(next);
-                void message.success(t("act.done.issue"));
-              },
-            },
-          );
-        }}
-      >
-        {t("card.documents.issueAct")}
-      </Button>
-      {error ? (
-        <p className="pf-field-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </>
+    <Button
+      size="small"
+      type="primary"
+      aria-label={t("card.documents.issueActLabel")}
+      onClick={onOpen}
+    >
+      {t("card.documents.issueAct")}
+    </Button>
   );
 }
 
 /** Действия по акту в строке документа: скан, перевыпуск, возврат, отправка на подпись. Что можно — решает ERP. */
-export function ActPanel({ card, objectId }: { card: ProjectCard; objectId: string }) {
-  return <ActBody card={card} objectId={objectId} variant="panel" />;
+export function ActPanel({
+  card,
+  objectId,
+  onReissue,
+}: {
+  card: ProjectCard;
+  objectId: string;
+  onReissue: () => void;
+}) {
+  return <ActBody card={card} objectId={objectId} variant="panel" onReissue={onReissue} />;
 }

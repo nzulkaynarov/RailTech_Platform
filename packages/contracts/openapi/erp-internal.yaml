@@ -11301,7 +11301,8 @@ paths:
       operationId: crm_acts_reissue_create
       description: 'Заказчик вернул акт с причиной, исполнитель исправил и выпускает ЗАНОВО. Тот же документ и тот же номер
         — второй акт по счёту не создаётся (эталон Odoo: исправленный черновик подтверждают, а не плодят рядом второй). Редакция
-        шаблона и формулировки замораживаются заново — это новая выдача.'
+        шаблона и формулировки замораживаются заново — это новая выдача. Клиенту уходит только с `send_token` окна «Отправка»;
+        без него выпуск возможен, когда отправлять некому.'
       summary: Re-issue a rejected act — issuer side only
       parameters:
       - in: path
@@ -11312,6 +11313,17 @@ paths:
         required: true
       tags:
       - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
       security:
       - jwtAuth: []
       responses:
@@ -11338,7 +11350,8 @@ paths:
       operationId: crm_acts_remind_create
       description: 'Исполнитель повторно приглашает заказчика ответить по выставленному акту. Уходит ТО ЖЕ письмо «акт ждёт
         подтверждения», а не новый его вид — число писем на отрезке не растёт (аналог Resend у DocuSign). Не чаще раза в сутки
-        на документ: ограничение взято у PandaDoc, иначе кнопка становится инструментом спама.'
+        на документ: ограничение взято у PandaDoc, иначе кнопка становится инструментом спама. Как и отправка, только с подписью
+        окна «Отправка» (`send_token`).'
       summary: Remind the customer that the act awaits acceptance (issuer side)
       parameters:
       - in: path
@@ -11349,6 +11362,17 @@ paths:
         required: true
       tags:
       - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
       security:
       - jwtAuth: []
       responses:
@@ -11439,6 +11463,88 @@ paths:
               schema:
                 $ref: '#/components/schemas/DocumentClientLinks'
           description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+  /api/v1/crm/acts/{id}/send-window/:
+    get:
+      operationId: crm_acts_send_window_retrieve
+      description: |-
+        Акты — только чтение плюс сервисные экшены ниже (Rule 8).
+
+        Выпуск — через `invoices/{id}/generate-act/` (там же проверяется роутинг
+        продавца, аудит H4), подпись — через `acts/{id}/sign/`. Сырые create/update/
+        destroy обходили обе проверки и позволяли проставить номер, статус и даты руками.
+      summary: 'Окно «Отправка» для акта: кому, как, от кого, на каком языке (OUTBOX)'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Акт.
+        required: true
+      tags:
+      - CRM
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxWindow'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+  /api/v1/crm/acts/{id}/send/:
+    post:
+      operationId: crm_acts_send_create
+      description: |-
+        Акты — только чтение плюс сервисные экшены ниже (Rule 8).
+
+        Выпуск — через `invoices/{id}/generate-act/` (там же проверяется роутинг
+        продавца, аудит H4), подпись — через `acts/{id}/sign/`. Сырые create/update/
+        destroy обходили обе проверки и позволяли проставить номер, статус и даты руками.
+      summary: Отправить выпущенный акт клиенту (только из подтверждённого окна «Отправка»)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Акт.
+        required: true
+      tags:
+      - CRM
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OutboxSendInRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+          description: ''
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
@@ -16220,6 +16326,43 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+  /api/v1/crm/invoices/{id}/act-send-window/:
+    get:
+      operationId: crm_invoices_act_send_window_retrieve
+      description: |-
+        Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).
+
+        Выставление счёта — только через сервисные экшены `create-manual` и
+        `generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).
+        Сырое удаление обходило бы отмену, а при наличии платежей падало бы в
+        `ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).
+        `update` оставлен: им правят черновик (due_date / notes), и он уже загейчен
+        на DRAFT ниже — фронтенд использует именно его.
+      summary: 'Окно «Отправка» перед «Выпустить акт» по этому счёту: кому уйдёт акт (OUTBOX)'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Инвойс.
+        required: true
+      tags:
+      - CRM
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxWindow'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
   /api/v1/crm/invoices/{id}/cancel/:
     post:
       operationId: crm_invoices_cancel_create
@@ -16333,16 +16476,9 @@ paths:
   /api/v1/crm/invoices/{id}/generate-act/:
     post:
       operationId: crm_invoices_generate_act_create
-      description: |-
-        Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).
-
-        Выставление счёта — только через сервисные экшены `create-manual` и
-        `generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).
-        Сырое удаление обходило бы отмену, а при наличии платежей падало бы в
-        `ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).
-        `update` оставлен: им правят черновик (due_date / notes), и он уже загейчен
-        на DRAFT ниже — фронтенд использует именно его.
-      summary: Generate Act for this invoice
+      description: С `send_token` окна «Отправка» акт выпускается и отправляется одним действием. Без него выпуск возможен,
+        только когда отправлять некому (клиенту ничего не уходит), иначе 409 `SEND_CONFIRMATION_REQUIRED`.
+      summary: 'Выпустить акт по счёту (OUTBOX: отправка — только с подписью окна)'
       parameters:
       - in: path
         name: id
@@ -16356,22 +16492,21 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/InvoiceRequest'
-        required: true
+              $ref: '#/components/schemas/OutboxSendInOptionalRequest'
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Invoice'
+                $ref: '#/components/schemas/Act'
           description: ''
         '400':
           $ref: '#/components/responses/BadRequestResponse'
@@ -26711,6 +26846,17 @@ components:
           type: string
         has_pdf:
           type: boolean
+        sent_to_client:
+          type: boolean
+          description: Акт передан клиенту через окно «Отправка»
+        sent_to_client_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда передан первый раз; не передан — null
+        can_send:
+          type: boolean
+          description: Выпущенный акт можно отправить клиенту этому сотруднику
         actions:
           type: array
           items:
@@ -26726,6 +26872,7 @@ components:
             $ref: '#/components/schemas/ProjectJournalEntry'
       required:
       - actions
+      - can_send
       - has_pdf
       - has_scan
       - history
@@ -26733,6 +26880,8 @@ components:
       - issued_at
       - number
       - rejection_reason
+      - sent_to_client
+      - sent_to_client_on
       - signed_at
       - status
       - total
@@ -41202,7 +41351,7 @@ components:
       - send_token
     OutboxWindow:
       type: object
-      description: 'Окно «Отправка» для счёта или договора (OUTBOX): что, кому, как, от кого, на каком языке.'
+      description: 'Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.'
       properties:
         kind:
           $ref: '#/components/schemas/OutboxWindowKindEnum'
@@ -41258,10 +41407,12 @@ components:
       enum:
       - invoice
       - contract
+      - act
       type: string
       description: |-
         * `invoice` - invoice
         * `contract` - contract
+        * `act` - act
     OutcomeEnum:
       enum:
       - accepted

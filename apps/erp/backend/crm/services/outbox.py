@@ -1,4 +1,4 @@
-"""Окно «Отправка» на стороне ERP: счёт и договор уходят контрагенту только после подтверждения человеком (OUTBOX,
+"""Окно «Отправка» на стороне ERP: счёт, договор и акт уходят контрагенту только после подтверждения человеком (OUTBOX,
 DECISIONS 2026-12-15 п. 3).
 
 Что здесь:
@@ -28,8 +28,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 
 logger = logging.getLogger(__name__)
 
-#: Виды документов, чья отправка контрагенту идёт только через окно (акт — отдельным срезом программы).
-WINDOW_KINDS = ("invoice", "contract")
+#: Виды документов, чья отправка контрагенту идёт только через окно.
+WINDOW_KINDS = ("invoice", "contract", "act")
 
 CONFIRMATION_REQUIRED = "SEND_CONFIRMATION_REQUIRED"
 WINDOW_STALE = "SEND_WINDOW_STALE"
@@ -56,7 +56,12 @@ def permitted(kind: str, doc_id: int) -> bool:
 def _description(kind: str, doc) -> dict:
     from portal.services import auto_messages
 
-    return auto_messages.describe_issue_invoice(doc) if kind == "invoice" else auto_messages.describe_send_contract(doc)
+    describe = {
+        "invoice": auto_messages.describe_issue_invoice,
+        "contract": auto_messages.describe_send_contract,
+        "act": auto_messages.describe_issue_act,
+    }
+    return describe[kind](doc)
 
 
 def _language(kind: str, doc, recipients: list[dict]) -> str:
@@ -98,21 +103,23 @@ def _signature(kind: str, doc, recipients: list[dict], description: dict) -> str
     return json.dumps(payload, ensure_ascii=False, sort_keys=True)
 
 
-def _token(doc, recipients: list[dict], description: dict, kind: str) -> str:
-    return salted_hmac("outbox.send-window", f"{doc.pk}:{_signature(kind, doc, recipients, description)}").hexdigest()
+def _token(doc, recipients: list[dict], description: dict, kind: str, subject: str = "") -> str:
+    """`subject` — к чему подписано окно, когда самого документа ещё нет (акт перед выпуском — счёт)."""
+    key = subject or str(doc.pk)
+    return salted_hmac("outbox.send-window", f"{key}:{_signature(kind, doc, recipients, description)}").hexdigest()
 
 
 def reaches_nobody(kind: str, doc) -> bool:
     return bool(_description(kind, doc)["reaches_nobody"])
 
 
-def token_for(kind: str, doc) -> str:
+def token_for(kind: str, doc, subject: str = "") -> str:
     description = _description(kind, doc)
-    return _token(doc, description["recipients"], description, kind)
+    return _token(doc, description["recipients"], description, kind, subject)
 
 
-def window(kind: str, doc) -> dict[str, Any]:
-    """Описание окна «Отправка» для счёта или договора (то, что покажет экран)."""
+def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
+    """Описание окна «Отправка» для счёта, договора или акта (то, что покажет экран)."""
     description = _description(kind, doc)
     recipients = description["recipients"]
     channels: list[str] = []
@@ -136,14 +143,14 @@ def window(kind: str, doc) -> dict[str, Any]:
         "reply_to_company_mailbox": True,
         "language": _language(kind, doc, recipients),
         "attachment_pdf": bool(description["attachment_pdf"]),
-        "token": _token(doc, recipients, description, kind),
+        "token": _token(doc, recipients, description, kind, subject),
     }
 
 
-def confirmed(kind: str, doc, token: Optional[str]) -> Optional[str]:
+def confirmed(kind: str, doc, token: Optional[str], subject: str = "") -> Optional[str]:
     """`None` — окно подтверждено и показанное совпадает с тем, что уйдёт; иначе код отказа."""
     if not token:
         return CONFIRMATION_REQUIRED
-    if not constant_time_compare(token, token_for(kind, doc)):
+    if not constant_time_compare(token, token_for(kind, doc, subject)):
         return WINDOW_STALE
     return None

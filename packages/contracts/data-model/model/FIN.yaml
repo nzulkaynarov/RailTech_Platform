@@ -120,6 +120,7 @@ entities:
           number: staff/client
           status_id: staff/client
           issued_at: staff/client
+          sent_to_client_at: staff/client
           signed_at: staff/client
           total_amount: staff/client
           issuer_signer_id: staff/none

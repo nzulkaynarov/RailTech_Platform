@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.152.0
+  version: 0.153.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.153.0 (OUT-C) — ломающее по oasdiff (до 1.0 допустимо): новое значение `OutboxWindow.kind = act`** — акт уходит клиенту только из окна «Отправка»: `GET /eds/projects/{ref}/act/send-window`, действие `send` у акта, `send_token` в `ProjectActActionIn`; `ProjectAct` — `sent_to_client`, `sent_to_client_on`, `can_send`.
 
     **0.138.0 (ИМП-2Г) — `GET /erp/calc/requests`: `due` строки реестра может быть `null` — заявка без задания расчёта (ждёт резолюции директора) теперь в списке «Заявок»; `GET /erp/calc-request/{number}`: `request.items` — строки заявки как написаны (текст, количество, единица). Единственный потребитель `due` — web Платформы, переведён в этом же PR.**
 
@@ -4012,7 +4014,7 @@ paths:
       description: >-
         `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет —
         409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP
-        `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами
+        `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `send` — отправить выпущенный акт клиенту (ERP `POST /crm/acts/{id}/send/`, только с `send_token` окна «Отправка»); `cancel` — аннулировать акт, пока он не согласован обеими сторонами
         (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP).
         Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
       parameters:
@@ -4041,6 +4043,38 @@ paths:
           $ref: '#/components/responses/ProjectConflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
+  /eds/projects/{ref}/act/send-window:
+    get:
+      tags: [eds-projects]
+      operationId: getEdsProjectActSendWindow
+      summary: 'EDS · Проект: окно «Отправка» акта'
+      description: >-
+        Что увидит человек перед «Выпустить акт», «Выпустить заново» и «Отправить»: кому (люди контрагента с адресом и
+        каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. Акта ещё нет — ERP
+        `GET /crm/invoices/{id}/act-send-window/` по счёту, по которому выпускается акт, иначе
+        `GET /crm/acts/{id}/send-window/`. `token` — подпись показанного: действие акта с устаревшим — 409
+        `send_window_stale`. Выпустить или отправить сейчас нечего — 409 `document_changed`; 404 — нет самого проекта.
+        Раздел `eds.projects` — полный, право `fulfillment.act`.
+      parameters:
+        - $ref: '#/components/parameters/ProjectRefPath'
+      responses:
+        '200':
+          description: Окно отправки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxWindow'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
@@ -26783,6 +26817,16 @@ components:
           type: boolean
         has_scan:
           type: boolean
+        sent_to_client:
+          type: boolean
+          description: Акт передан клиенту через окно «Отправка»
+        sent_to_client_on:
+          format: date
+          type: [string, 'null']
+          description: Когда передан первый раз; не передан — `null`
+        can_send:
+          type: boolean
+          description: Выпущенный акт этот сотрудник может отправить (или отправить повторно)
         actions:
           description: 'Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён)'
           items:
@@ -26793,7 +26837,7 @@ components:
           items:
             $ref: '#/components/schemas/ProjectJournalEntry'
           type: array
-      required: [id, number, status, total, issued_at, signed_at, rejection_reason, has_pdf, has_scan, actions, history]
+      required: [id, number, status, total, issued_at, signed_at, rejection_reason, has_pdf, has_scan, sent_to_client, sent_to_client_on, can_send, actions, history]
       additionalProperties: false
     ProjectFulfillment:
       type: object
@@ -27163,13 +27207,18 @@ components:
     ProjectActActionIn:
       type: object
       additionalProperties: false
-      description: 'Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают.'
+      description: 'Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают. `send_token` — подпись окна «Отправка» (`GET …/act/send-window`): `send` без неё — 422; `issue` и `reissue` без неё проходят, только когда отправлять некому, иначе 409 `send_confirmation_required`.'
       properties:
         action:
-          enum: [issue, return, reissue, cancel]
+          enum: [issue, return, reissue, cancel, send]
           type: string
         reason:
           maxLength: 1000
+          type: [string, 'null']
+        send_token:
+          description: '`token` окна «Отправка»'
+          minLength: 8
+          maxLength: 200
           type: [string, 'null']
       required: [action]
     ProjectFileGenerating:
@@ -28426,10 +28475,10 @@ components:
     OutboxWindow:
       type: object
       additionalProperties: false
-      description: 'Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит'
+      description: 'Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит'
       required: [kind, title, recipients, channels, reaches_nobody, from_name, reply_to, reply_to_company_mailbox, language, attachment_pdf, token]
       properties:
-        kind: {type: string, enum: [invoice, contract]}
+        kind: {type: string, enum: [invoice, contract, act]}
         number: {type: string}
         title: {type: string, description: 'Тема письма — ровно та, что увидит получатель'}
         recipients:

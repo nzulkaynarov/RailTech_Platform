@@ -366,6 +366,7 @@
     "replyMailbox": "the company inbox",
     "noRecipients": "No recipients: there is nobody to send to.",
     "issueOnly": "Issue only",
+    "releaseOnly": "Issue only",
     "loading": "Preparing the send window…",
     "loadFailed": "Could not open the send window. Try again.",
     "pdfOnIssue": "The PDF is made on issue and attached to the letter.",
@@ -374,7 +375,11 @@
       "invoice": "Send invoice {{number}} to the client?",
       "invoiceDraft": "Issue the invoice and send it to the client?",
       "contract": "Send contract {{number}} to the client?",
-      "invoiceIssueOnly": "Issue the invoice?"
+      "invoiceIssueOnly": "Issue the invoice?",
+      "act": "Send act {{number}} to the client?",
+      "actDraft": "Issue and send the act to the client?",
+      "actReissue": "Re-issue and send act {{number}} to the client?",
+      "actIssueOnly": "Issue the act?"
     },
     "channels": {
       "email": "Email",

@@ -126,7 +126,7 @@ inline и до БД не доходит (§9.2).
 | `invoice.issued` / `invoice.paid` / `invoice.overdue` | `number, amount, due_date, link` | бот: «счёт выставлен»; напоминание — только ERP-письмо, бот дублирует по политике |
 | `delivery.status_changed` / `delivery.eta_changed` | `line_summary, status, eta, tracking?` | бот: статус/сдвиг по политике «сообщать о сдвигах» |
 | `delivery.line_accepted` / `delivery.line_disputed` | `line_no, title, status, remark?, resolution?, decided_at` (`actor.type=client`; при `disputed` замечание обязательно; `resolution` — только при `accepted`: итог претензии, закрытой сотрудником, а не приёмка клиентом) | лента; при `disputed` — уведомление ответственному (FIX-37) |
-| `act.issued` / `act.accepted` / `act.returned` | `number, reason?` | бот: «акт ждёт подтверждения» |
+| `act.issued` / `act.accepted` / `act.returned` | `number, reason?` | бот: «акт ждёт подтверждения»; при выпуске (`act.issued`) контактам клиента бот молчит — акт уходит только из окна «Отправка» (OUT-C) |
 | `deal.won` / `deal.lost` | `amount, lost_reason?` | зеркало сделки → `won/lost`; стадия лида не меняется (CRM ADR-0022). `deal.won` — когда проект выполнен (акт принят в Кабинете или скан, счета оплачены; DECISIONS 2026-11-22), `deal.lost` — при закрытии без продажи EDS (NOT-CLIENT-TAIL): `deal.lost` запоминается проекцией `closed_deals`; письмо в ожидании резолюции с закрытой заявкой уходит в `rejected` (регистрация, повторная подача и сверка `reconcile-notices --apply` — то же правило), строка «Наложить резолюцию» снимается |
 | `document.created` | `erp_document_id, kind, number` | индекс документов клиента в CRM (без файла) |
 | `invite.sent` | `channels[]` | лента |

@@ -8,4 +8,5 @@ export type OutboxWindowKind = (typeof OutboxWindowKind)[keyof typeof OutboxWind
 export const OutboxWindowKind = {
   invoice: "invoice",
   contract: "contract",
+  act: "act",
 } as const;

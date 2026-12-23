@@ -18,6 +18,7 @@ from decimal import Decimal
 
 import pytest
 from django.utils import timezone
+from parties.models import Contact
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -72,6 +73,9 @@ def world(db, grant):
     grant(seller_user, "fulfillment.act")
 
     deal = Deal.objects.create(title="A4 deal", company=buyer_co, stage=DealStage.objects.get(code="CLOSED_WON"))
+    # получатель окна «Отправка»: без контакта акт отправить некому
+    deal.contact = Contact.objects.create(company=buyer_co, name="Buyer Contact", email="contact@a4.test")
+    deal.save(update_fields=["contact"])
     quote = Quote.objects.create(
         deal=deal,
         version=1,
@@ -106,6 +110,7 @@ def world(db, grant):
         created_by=seller_user,
         issuer_signer=seller_user,
         issuer_signed_at=timezone.now(),
+        sent_to_client_at=timezone.localdate(),  # уже передан клиенту через окно «Отправка»
     )
     return {"act": act, "deal": deal, "buyer_user": buyer_user, "seller_user": seller_user}
 
@@ -113,8 +118,15 @@ def world(db, grant):
 # ── Напоминание ──────────────────────────────────────────────────────────────
 
 
+def _remind(api, act):
+    """«Напомнить» — то же окно «Отправка»: сначала оно показано, потом подтверждено его подписью."""
+    window = api.get(f"/api/v1/crm/acts/{act.id}/send-window/")
+    body = {"send_token": window.json()["token"]} if window.status_code == 200 else {}
+    return api.post(f"/api/v1/crm/acts/{act.id}/remind/", body, format="json")
+
+
 def test_issuer_reminds_the_customer(world):
-    resp = _api(world["seller_user"]).post(f"/api/v1/crm/acts/{world['act'].id}/remind/")
+    resp = _remind(_api(world["seller_user"]), world["act"])
 
     assert resp.status_code == 200, resp.content
     world["act"].refresh_from_db()
@@ -126,9 +138,9 @@ def test_second_reminder_within_24h_is_refused(world):
     """Ограничение частоты — не косметика: доставляемость считается по домену целиком, и
     мусорные письма бьют по критичным (порог жалоб Google/Yahoo 0,3%)."""
     api = _api(world["seller_user"])
-    assert api.post(f"/api/v1/crm/acts/{world['act'].id}/remind/").status_code == 200
+    assert _remind(api, world["act"]).status_code == 200
 
-    resp = api.post(f"/api/v1/crm/acts/{world['act'].id}/remind/")
+    resp = _remind(api, world["act"])
 
     assert resp.status_code == 400
     assert resp.json()["detail"] == "ACT_REMINDER_TOO_SOON"
@@ -139,7 +151,7 @@ def test_reminder_is_allowed_again_after_the_cooldown(world):
     act.reminder_sent_at = timezone.now() - timedelta(hours=25)
     act.save(update_fields=["reminder_sent_at"])
 
-    resp = _api(world["seller_user"]).post(f"/api/v1/crm/acts/{act.id}/remind/")
+    resp = _remind(_api(world["seller_user"]), act)
 
     assert resp.status_code == 200, resp.content
 
@@ -166,7 +178,7 @@ def test_no_reminder_for_a_settled_act(world):
 
 def test_reminder_reuses_the_existing_invitation_and_adds_no_new_email_kind(world, mailoutbox):
     """Канон отрезка: писем ровно четыре. Напоминание — ПОВТОР приглашения, а не пятый вид."""
-    _api(world["seller_user"]).post(f"/api/v1/crm/acts/{world['act'].id}/remind/")
+    _remind(_api(world["seller_user"]), world["act"])
 
     from notifications.models import EmailLog
 
@@ -252,7 +264,7 @@ def test_hints_match_what_the_services_actually_allow(world):
 def test_reminder_hint_goes_dark_during_the_cooldown(world):
     """Кулдаун виден заранее, а не выясняется отказом после нажатия."""
     api = _api(world["seller_user"])
-    api.post(f"/api/v1/crm/acts/{world['act'].id}/remind/")
+    _remind(api, world["act"])
 
     view = api.get(f"/api/v1/crm/acts/{world['act'].id}/").json()
 

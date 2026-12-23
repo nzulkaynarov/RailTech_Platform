@@ -171,6 +171,7 @@ def add_act(deal, status_code=ActStatusCode.ISSUED, *, contract=None, invoice=No
     if status_code == ActStatusCode.SIGNED:
         fields.setdefault("signed_at", timezone.now())
         fields.setdefault("acceptor_signed_at", timezone.now())
+    fields.setdefault("sent_to_client_at", _SENT_ON)  # the client saw it through the «Отправка» window
     return Act.objects.create(
         deal=deal,
         contract=contract,

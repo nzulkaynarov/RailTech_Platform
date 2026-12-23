@@ -2047,9 +2047,29 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: действие по акту
-     * @description `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+     * @description `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `send` — отправить выпущенный акт клиенту (ERP `POST /crm/acts/{id}/send/`, только с `send_token` окна «Отправка»); `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
      */
     post: operations["actEdsProjectAct"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/projects/{ref}/act/send-window": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Проект: окно «Отправка» акта
+     * @description Что увидит человек перед «Выпустить акт», «Выпустить заново» и «Отправить»: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. Акта ещё нет — ERP `GET /crm/invoices/{id}/act-send-window/` по счёту, по которому выпускается акт, иначе `GET /crm/acts/{id}/send-window/`. `token` — подпись показанного: действие акта с устаревшим — 409 `send_window_stale`. Выпустить или отправить сейчас нечего — 409 `document_changed`; 404 — нет самого проекта. Раздел `eds.projects` — полный, право `fulfillment.act`.
+     */
+    get: operations["getEdsProjectActSendWindow"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -14894,6 +14914,15 @@ export interface components {
       rejection_reason: string | null;
       has_pdf: boolean;
       has_scan: boolean;
+      /** @description Акт передан клиенту через окно «Отправка» */
+      sent_to_client: boolean;
+      /**
+       * Format: date
+       * @description Когда передан первый раз; не передан — `null`
+       */
+      sent_to_client_on: string | null;
+      /** @description Выпущенный акт этот сотрудник может отправить (или отправить повторно) */
+      can_send: boolean;
       /** @description Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
       actions: ("attach_scan" | "mark_accepted" | "return" | "reissue" | "cancel")[];
       history: components["schemas"]["ProjectJournalEntry"][];
@@ -15128,11 +15157,13 @@ export interface components {
       channel: components["schemas"]["OnBehalfChannel"];
       counterparty_person: string;
     };
-    /** @description Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают. */
+    /** @description Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают. `send_token` — подпись окна «Отправка» (`GET …/act/send-window`): `send` без неё — 422; `issue` и `reissue` без неё проходят, только когда отправлять некому, иначе 409 `send_confirmation_required`. */
     ProjectActActionIn: {
       /** @enum {string} */
-      action: "issue" | "return" | "reissue" | "cancel";
+      action: "issue" | "return" | "reissue" | "cancel" | "send";
       reason?: string | null;
+      /** @description `token` окна «Отправка» */
+      send_token?: string | null;
     };
     ProjectFileGenerating: {
       /** @constant */
@@ -16295,10 +16326,10 @@ export interface components {
       address: string;
       channels: components["schemas"]["ClientChannel"][];
     };
-    /** @description Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит */
+    /** @description Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит */
     OutboxWindow: {
       /** @enum {string} */
-      kind: "invoice" | "contract";
+      kind: "invoice" | "contract" | "act";
       number?: string;
       /** @description Тема письма — ровно та, что увидит получатель */
       title: string;
@@ -28513,6 +28544,34 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["ProjectConflict"];
       422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getEdsProjectActSendWindow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер проекта `ПР-2026-104` (или заявки `ЗВ-2026-104`) либо id сделки ERP цифрами; год номера сверяется с годом создания сделки */
+        ref: components["parameters"]["ProjectRefPath"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Окно отправки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxWindow"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["ProjectConflict"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

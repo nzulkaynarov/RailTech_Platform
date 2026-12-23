@@ -623,7 +623,19 @@
       "signed": "Imzolangan",
       "accepted": "Qabul qilingan"
     },
+    "send": {
+      "sendLabel": "Mijozga yuboriş: {{number}} dalolatnoma",
+      "resendLabel": "Qayta yuboriş: {{number}} dalolatnoma",
+      "done": "Dalolatnoma mijozga yuborildi.",
+      "sentOn": "Mijozga {{date}} yuborilgan.",
+      "sent": "Mijozga yuborilgan.",
+      "notSent": "Mijoz bu dalolatnomani hali körmayapti.",
+      "cancelledFact": "Dalolatnoma bekor qilingan yoki qabul qilingan.",
+      "issuedFact": "Dalolatnoma allaqaçon çiqarilgan.",
+      "answerLost": "Javob olinmadi, dalolatnoma ketgan böliši mumkin. Kartoçkani yangilang: yuborilgani oša yerda körinadi."
+    },
     "state": {
+      "issuedNotSent": "Dalolatnoma çiqarildi. Mijozga hali yuborilmagan.",
       "project": "Dalolatnoma loyiha holatida.",
       "issued": "Dalolatnoma mijozda qabul qilinmoqda. U imzolagaç, skanni biriktiring.",
       "signed": "Dalolatnoma imzolangan, skan saqlangan.",
@@ -671,10 +683,11 @@
     },
     "returnedReason": "Qaytariş sababi: {{reason}}",
     "done": {
-      "issue": "Dalolatnoma çiqarildi.",
+      "issue": "Dalolatnoma çiqarildi va mijozga yuborildi.",
+      "issueOnly": "Dalolatnoma çiqarildi. Mijozga hali yuborilmagan.",
       "attach_scan": "Skan biriktirildi, dalolatnoma imzolandi.",
       "return": "Qaytariş yozildi.",
-      "reissue": "Dalolatnoma qaytadan çiqarildi.",
+      "reissue": "Dalolatnoma qayta çiqarildi va mijozga yuborildi.",
       "cancel": "Dalolatnoma bekor qilindi."
     }
   },

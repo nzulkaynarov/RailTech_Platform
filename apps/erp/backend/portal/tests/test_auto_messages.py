@@ -259,6 +259,7 @@ def test_issue_act_descriptor_matches_what_is_sent(
     described = auto_messages.describe_issue_act(act)
     with django_capture_on_commit_callbacks(execute=True):
         events.publish_act_event("act.issued", act)
+        notice_sources.act_issued(act, bot_reaches=False)
     _send_documents("act", act, recipients)
     assert _shown(described, "email") == {m.to[0] for m in mail.outbox if m.subject == described["title"]}
     assert (_shown(described, "telegram") == set(outputs.link_telegram)) if mapped else not outputs.link_telegram

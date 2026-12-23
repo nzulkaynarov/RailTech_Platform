@@ -6,7 +6,7 @@ import type { ClientReceivesPerson } from "./clientReceivesPerson";
 import type { OutboxWindowKind } from "./outboxWindowKind";
 
 /**
- * Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит
+ * Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит
  */
 export interface OutboxWindow {
   kind: OutboxWindowKind;

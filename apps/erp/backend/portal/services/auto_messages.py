@@ -125,7 +125,7 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "act_issued",
-            "«Выставить акт» / «Выставить заново» / «Напомнить»",
+            "Акт в окне «Отправка»: отправка и «Напомнить»",
             TRIGGER_ACTION,
             _BUYER,
             _ALL,
@@ -287,7 +287,7 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "letter.act",
-            "«Выставить акт» / «Выставить заново» / «Напомнить»",
+            "Акт в окне «Отправка»: отправка и «Напомнить»",
             TRIGGER_ACTION,
             _BUYER,
             _DOC_LETTER,
@@ -592,10 +592,11 @@ def draft_act(deal):
 
 
 def describe_issue_act(act) -> dict:
-    """«Выставить акт» (и «Выставить заново»): письмо с актом (PDF), ссылка в мессенджер, уведомление и сообщение бота."""
+    """Отправка акта (окно «Отправка»): письмо с актом (PDF), ссылка в мессенджер, уведомление в Кабинете. Бот по событию
+    шины при выпуске молчит (`events.publish_act_event`), поэтому канала бота здесь нет."""
     with notice_sources.previewing() as sink:
-        notice_sources.act_issued(act)
-    return _document_message("act", act, "act_issued", sink)
+        notice_sources.act_issued(act, bot_reaches=False)
+    return _document_message("act", act, "act_issued", sink, bot_event_muted=True)
 
 
 def describe_send_contract(contract) -> dict:

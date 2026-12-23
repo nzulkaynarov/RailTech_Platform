@@ -19,8 +19,8 @@ logger = logging.getLogger(__name__)
 def email_document(kind: str, doc, *, reminder: bool = False) -> int:
     """Поставить письма с документом в очередь после коммита; возвращает число получателей.
 
-    Счёт и договор — только внутри `outbox.permit` (окно «Отправка» подтверждено человеком, OUTBOX); без разрешения письмо
-    не уходит и пишется в лог. Напоминание по таймеру (`reminder`) и акт — прежним путём.
+    Счёт, договор и акт — только внутри `outbox.permit` (окно «Отправка» подтверждено человеком, OUTBOX); без разрешения
+    письмо не уходит и пишется в лог. Напоминание по таймеру (`reminder`) — прежним путём.
     """
     from portal.services import doc_links
     from portal.services.doc_link_kinds import spec_of

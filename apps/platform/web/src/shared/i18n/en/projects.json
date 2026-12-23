@@ -623,7 +623,19 @@
       "signed": "Signed",
       "accepted": "Accepted"
     },
+    "send": {
+      "sendLabel": "Send to the client: act {{number}}",
+      "resendLabel": "Send again: act {{number}}",
+      "done": "The act has been sent to the client.",
+      "sentOn": "Sent to the client on {{date}}.",
+      "sent": "Sent to the client.",
+      "notSent": "The client does not see this act yet.",
+      "cancelledFact": "The act has been cancelled or accepted.",
+      "issuedFact": "The act has already been issued.",
+      "answerLost": "No answer received; the act may have gone out. Refresh the card: it shows whether it was sent."
+    },
     "state": {
+      "issuedNotSent": "The act is issued. It has not been sent to the client yet.",
       "project": "The act is a draft.",
       "issued": "The act is with the client for acceptance. When they sign, attach the scan.",
       "signed": "The act is signed, the scan is stored.",
@@ -671,10 +683,11 @@
     },
     "returnedReason": "Reason for return: {{reason}}",
     "done": {
-      "issue": "Act issued.",
+      "issue": "The act is issued and sent to the client.",
+      "issueOnly": "The act is issued. It has not been sent to the client yet.",
       "attach_scan": "Scan attached, act signed.",
       "return": "Return recorded.",
-      "reissue": "Act issued again.",
+      "reissue": "The act is re-issued and sent to the client.",
       "cancel": "Act voided."
     }
   },

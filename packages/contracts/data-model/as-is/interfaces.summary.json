@@ -520,13 +520,13 @@
     "openapi_extensions": 137,
     "openapi_files": 6,
     "openapi_schemas": 2787,
-    "operations": 1815,
-    "operations_with_operation_id": 1815,
-    "properties_all_nested": 15406,
+    "operations": 1819,
+    "operations_with_operation_id": 1819,
+    "properties_all_nested": 15413,
     "properties_all_nested_events": 790,
-    "properties_with_description": 5211,
+    "properties_with_description": 5218,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1480,
+    "properties_with_max_length": 1481,
     "properties_with_pattern": 426
   },
   "enum_case": {
@@ -572,20 +572,20 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3700,
+      "lower": 3703,
       "other": 60
     }
   },
   "forms": {
     "error": {
       "error_response_schemas": {
-        "BadRequest": 286,
+        "BadRequest": 287,
         "CalcError": 97,
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3885,
-        "ErrorDetail": 1574,
+        "Error": 3890,
+        "ErrorDetail": 1583,
         "ErrorOut": 287,
         "Health": 2,
         "ImportError": 60,
@@ -786,10 +786,10 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 622,
-      "operations_with_operation_id": 622,
-      "properties_all_nested": 4522,
-      "properties_top_level": 4522,
+      "operations": 625,
+      "operations_with_operation_id": 625,
+      "properties_all_nested": 4525,
+      "properties_top_level": 4525,
       "schemas": 838
     },
     "erp-portal": {
@@ -804,10 +804,10 @@
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 662,
-      "operations_with_operation_id": 662,
-      "properties_all_nested": 5745,
-      "properties_top_level": 5590,
+      "operations": 663,
+      "operations_with_operation_id": 663,
+      "properties_all_nested": 5749,
+      "properties_top_level": 5594,
       "schemas": 1125
     }
   }

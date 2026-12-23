@@ -476,6 +476,9 @@ class ActCardSerializer(ActRefSerializer):
     signed_at = serializers.DateTimeField(allow_null=True)
     rejection_reason = serializers.CharField(allow_blank=True)
     has_pdf = serializers.BooleanField()
+    sent_to_client = serializers.BooleanField(help_text="Акт передан клиенту через окно «Отправка»")
+    sent_to_client_on = serializers.DateField(allow_null=True, help_text="Когда передан первый раз; не передан — null")
+    can_send = serializers.BooleanField(help_text="Выпущенный акт можно отправить клиенту этому сотруднику")
     actions = serializers.ListField(child=serializers.ChoiceField(choices=ACT_ACTIONS))
     cancel_actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["cancel"]),
@@ -827,9 +830,9 @@ class OutboxRecipientSerializer(serializers.Serializer):
 
 
 class OutboxWindowSerializer(serializers.Serializer):
-    """Окно «Отправка» для счёта или договора (OUTBOX): что, кому, как, от кого, на каком языке."""
+    """Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке."""
 
-    kind = serializers.ChoiceField(choices=["invoice", "contract"])
+    kind = serializers.ChoiceField(choices=["invoice", "contract", "act"])
     number = serializers.CharField(allow_blank=True)
     title = serializers.CharField(help_text="Тема письма — ровно та, что увидит получатель.")
     recipients = OutboxRecipientSerializer(many=True)

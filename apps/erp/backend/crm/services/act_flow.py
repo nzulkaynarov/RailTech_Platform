@@ -76,12 +76,14 @@ def attach_act_scan(act_id: int, actor: Optional[CustomUser], scan) -> Tuple[Opt
         return None, "SCAN_INVALID"
 
     now = timezone.now()
-    act.status = _astatus(ActStatusCode.SIGNED)
-    act.signed_at = now
-    act.acceptor_signed_at = now  # подпись заказчика поставлена вне платформы; кто именно, знает скан
-    act.signed_file = scan
-    act.save(update_fields=["status", "signed_at", "acceptor_signed_at", "signed_file", "updated_at"])
-    from integration.services import events
+    from integration.services import document_events, events
+
+    with document_events.watch_document_issue("act", act):  # принятый акт виден клиенту и без отправки из окна
+        act.status = _astatus(ActStatusCode.SIGNED)
+        act.signed_at = now
+        act.acceptor_signed_at = now  # подпись заказчика поставлена вне платформы; кто именно, знает скан
+        act.signed_file = scan
+        act.save(update_fields=["status", "signed_at", "acceptor_signed_at", "signed_file", "updated_at"])
 
     events.publish_act_event("act.accepted", act, actor=events.build_actor(actor) if actor else None)
     ActivityLog.objects.create(
@@ -161,15 +163,17 @@ def mark_act_accepted(
         return None, str(error)
 
     now = timezone.now()
-    act.status = _astatus(ActStatusCode.SIGNED)
-    act.signed_at = now
-    act.acceptor_signed_at = now
-    fields = ["status", "signed_at", "acceptor_signed_at", "updated_at"]
-    if scan is not None:
-        act.signed_file = scan
-        fields.append("signed_file")
-    act.save(update_fields=fields)
-    from integration.services import events
+    from integration.services import document_events, events
+
+    with document_events.watch_document_issue("act", act):  # принятый акт виден клиенту и без отправки из окна
+        act.status = _astatus(ActStatusCode.SIGNED)
+        act.signed_at = now
+        act.acceptor_signed_at = now
+        fields = ["status", "signed_at", "acceptor_signed_at", "updated_at"]
+        if scan is not None:
+            act.signed_file = scan
+            fields.append("signed_file")
+        act.save(update_fields=fields)
 
     events.publish_act_event("act.accepted", act, actor=events.build_actor(actor) if actor else None)
     ActivityLog.objects.create(
