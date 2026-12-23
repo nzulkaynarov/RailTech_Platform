@@ -18,6 +18,8 @@ export function SigningButton({
   documentId,
   holders = [],
   canRecordOriginal = false,
+  note,
+  size = "small",
 }: {
   objectId: string;
   kind: ProjectSigningInKind;
@@ -26,6 +28,10 @@ export function SigningButton({
   holders?: readonly { name: string }[];
   /** ERP отдал действие `record_original` (`contract.original_actions`): иначе пути «внести оригинал» нет */
   canRecordOriginal?: boolean;
+  /** Причина отказа уже названа один раз над строками (`id` — её абзац): под кнопкой не повторяется */
+  note?: { id: string; text: string } | undefined;
+  /** `middle` — в ряду кнопок блока (договор, акт), `small` — в строке документа */
+  size?: "small" | "middle";
 }) {
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
@@ -64,18 +70,26 @@ export function SigningButton({
     // КОНТРАКТ-РОЛИ (ui-standard §15.8): причина — видимой строкой, а не только в подсказке (на телефоне её нет); с именами,
     // если ERP их назвал: «Отправляет на визы: …», иначе — слова о том, какой возможности не хватает
     const names = holders.map((h) => h.name).join(", ");
+    const reason = note?.text ?? denied;
+    // Одна связь с причиной: строка под счетами уже на экране — ссылаемся на неё, иначе причина — имя обёртки
+    const why = note ? { "aria-describedby": note.id } : { "aria-label": reason };
     return (
       <>
-        <Tooltip title={denied} trigger={["hover", "focus"]}>
-          <span className="pf-signing-denied" tabIndex={0} role="group" aria-label={denied}>
-            <Button size="small" disabled>
-              {t("signing.action")}
-            </Button>
+        <Tooltip title={reason} trigger={["hover", "focus"]}>
+          {/* внешний span — для `Tooltip`: он ставит прямому потомку свой `aria-describedby` и затёр бы нашу связь */}
+          <span>
+            <span className="pf-signing-denied" tabIndex={0} role="group" {...why}>
+              <Button size={size} disabled>
+                {t("signing.action")}
+              </Button>
+            </span>
           </span>
         </Tooltip>
-        <span className="pf-hint pf-signing-why" data-testid="signing-why">
-          {names === "" ? denied : t("signing.deniedBy", { names })}
-        </span>
+        {note ? null : (
+          <span className="pf-hint pf-signing-why" data-testid="signing-why">
+            {names === "" ? denied : t("signing.deniedBy", { names })}
+          </span>
+        )}
       </>
     );
   }
@@ -101,7 +115,7 @@ export function SigningButton({
   return (
     <>
       <Button
-        size="small"
+        size={size}
         loading={request.isPending}
         onClick={() => {
           send();

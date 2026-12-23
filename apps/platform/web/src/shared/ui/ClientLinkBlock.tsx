@@ -92,7 +92,7 @@ export function ClientLinkBlock({
     >
       <p className="pf-dec-note">{line}</p>
       {rows.map((row) => (
-        <div key={row.key} className={several ? "pf-doc-link-row" : undefined}>
+        <div key={row.key} className={several ? "pf-link-lines pf-doc-link-row" : "pf-link-lines"}>
           {row.hint ? <p className="pf-hint">{t("clientLink.to", { to: row.hint })}</p> : null}
           {row.sentAt ? (
             <p className="pf-hint">

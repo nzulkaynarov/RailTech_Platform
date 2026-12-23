@@ -82,7 +82,7 @@ export function Executor({ number, labelled = false }: { number: string; labelle
   const card = query.data;
   if (!card) return null;
   return (
-    <Flex wrap gap="small" align="center" data-testid="request-executor">
+    <Flex wrap gap="small" align="center" className="pf-head-note" data-testid="request-executor">
       {labelled ? <span className="pf-hint">{t("executor.label")}:</span> : null}
       <span className="pf-calc-executor-name">{card.executor?.name ?? t("executor.none")}</span>
       {card.can_hand_over === true ? (

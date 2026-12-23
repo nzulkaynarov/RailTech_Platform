@@ -6,7 +6,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { MemoApprovalCard } from "../../../shared/api/generated/model";
 import { useDecideMemoApproval } from "../../../shared/api/generated/platform-bff";
 import { LinkButton } from "../../../shared/ui/LinkButton";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { decisionReason, isTerminal, useRefreshApprovals } from "../decision/errors";
 import { clearComment, readComment, writeComment } from "./draft";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
@@ -132,27 +132,22 @@ export function AgreeForm({ memo, variant = "panel", onDone }: AgreeFormProps) {
       <ErrorNote message={failure ? failureText(failure.action, failure.error) : null} />
 
       <div className="pf-dec-actions">
-        {accountant ? (
-          <>
-            <LinkButton type="primary" block to={payPath}>
+        <ActionRow long>
+          {accountant ? (
+            <LinkButton type="primary" to={payPath}>
               {t("accountant.submit")}
             </LinkButton>
-            <p className="pf-hint">{t("accountant.hint")}</p>
-          </>
-        ) : (
+          ) : (
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={busy && pendingAction === "approve"}
+              disabled={!may("approve") || busy}
+            >
+              {approveLabel}
+            </Button>
+          )}
           <Button
-            type="primary"
-            htmlType="submit"
-            block
-            loading={busy && pendingAction === "approve"}
-            disabled={!may("approve") || busy}
-          >
-            {approveLabel}
-          </Button>
-        )}
-        <div className="pf-dec-secondary">
-          <Button
-            block
             loading={busy && pendingAction === "return"}
             disabled={!may("return") || busy || text === ""}
             aria-describedby={text === "" ? id("disabled") : undefined}
@@ -163,7 +158,6 @@ export function AgreeForm({ memo, variant = "panel", onDone }: AgreeFormProps) {
             {accountant ? t("accountant.return") : t("form.return")}
           </Button>
           <Button
-            block
             danger
             loading={busy && pendingAction === "reject"}
             disabled={!may("reject") || busy || text === ""}
@@ -182,7 +176,8 @@ export function AgreeForm({ memo, variant = "panel", onDone }: AgreeFormProps) {
           >
             {t("form.reject")}
           </Button>
-        </div>
+        </ActionRow>
+        {accountant ? <p className="pf-hint">{t("accountant.hint")}</p> : null}
         {text === "" ? (
           <p className="pf-hint" id={id("disabled")}>
             {t("form.disabled")}

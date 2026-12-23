@@ -12,7 +12,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { useResolutionKindName } from "../dictionaries";
 import { companyDate, fieldsOf, reasonText, useRefreshLetters } from "./api";
 import {
@@ -384,52 +384,47 @@ export function OfficeResolutionForm({
       <ErrorNote message={failureText} />
 
       <div className="pf-res-actions">
-        <Button
-          type={mode === "resolve" && approvable ? "default" : "primary"}
-          htmlType="submit"
-          block
-          loading={resolve.isPending || saveDraft.isPending}
-          disabled={busy}
-        >
-          {mode === "draft" ? t("office.saveDraft") : t("office.submit")}
-        </Button>
-        {mode === "resolve" ? (
-          <>
-            <div className="pf-res-secondary">
-              {canReturn ? (
-                <Button
-                  block
-                  loading={sendBack.isPending}
-                  disabled={busy || trimmed === ""}
-                  aria-describedby={trimmed === "" ? id("disabled") : undefined}
-                  onClick={() => {
-                    setFailure(null);
-                    sendBack.mutate({ id: letter.id, data: { comment: trimmed } });
-                  }}
-                >
-                  {t("office.other.return")}
-                </Button>
-              ) : null}
-              <Button
-                block
-                danger
-                loading={reject.isPending}
-                disabled={busy || trimmed === ""}
-                aria-describedby={trimmed === "" ? id("disabled") : undefined}
-                onClick={() => {
-                  setFailure(null);
-                  reject.mutate({ id: letter.id, data: { reason: trimmed } });
-                }}
-              >
-                {t("office.other.reject")}
-              </Button>
-            </div>
-            {trimmed === "" ? (
-              <p className="pf-hint" id={id("disabled")}>
-                {t("office.other.disabled")}
-              </p>
-            ) : null}
-          </>
+        <ActionRow long>
+          <Button
+            type={mode === "resolve" && approvable ? "default" : "primary"}
+            htmlType="submit"
+            loading={resolve.isPending || saveDraft.isPending}
+            disabled={busy}
+          >
+            {mode === "draft" ? t("office.saveDraft") : t("office.submit")}
+          </Button>
+          {mode === "resolve" && canReturn ? (
+            <Button
+              loading={sendBack.isPending}
+              disabled={busy || trimmed === ""}
+              aria-describedby={trimmed === "" ? id("disabled") : undefined}
+              onClick={() => {
+                setFailure(null);
+                sendBack.mutate({ id: letter.id, data: { comment: trimmed } });
+              }}
+            >
+              {t("office.other.return")}
+            </Button>
+          ) : null}
+          {mode === "resolve" ? (
+            <Button
+              danger
+              loading={reject.isPending}
+              disabled={busy || trimmed === ""}
+              aria-describedby={trimmed === "" ? id("disabled") : undefined}
+              onClick={() => {
+                setFailure(null);
+                reject.mutate({ id: letter.id, data: { reason: trimmed } });
+              }}
+            >
+              {t("office.other.reject")}
+            </Button>
+          ) : null}
+        </ActionRow>
+        {mode === "resolve" && trimmed === "" ? (
+          <p className="pf-hint" id={id("disabled")}>
+            {t("office.other.disabled")}
+          </p>
         ) : null}
       </div>
     </form>

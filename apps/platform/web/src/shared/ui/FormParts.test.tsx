@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
-import { ToggleRow } from "./FormParts";
+import { ActionRow, ToggleRow } from "./FormParts";
 
 function Pair() {
   const [first, setFirst] = useState(false);
@@ -54,4 +54,39 @@ test("ToggleRow: введённое переживает переключени�
   fireEvent.click(button("Первое действие"));
   fireEvent.click(button("Первое действие"));
   expect(field("Первое поле")).toHaveValue("платёжка по почте");
+});
+
+/** jsdom не раскладывает страницу: место кнопки в ряду задаём сами — `data-top`, высота строки 32. */
+function layout() {
+  const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return Number(this.dataset["top"] ?? 0);
+  });
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(32);
+  return () => {
+    top.mockRestore();
+    height.mockRestore();
+  };
+}
+
+test.each([
+  ["в одну строку — ряд остаётся рядом", 0, false],
+  ["переносится — столбик одной ширины", 40, true],
+])("ActionRow long: %s", (_name, top, stacked) => {
+  const restore = layout();
+  render(
+    <ActionRow long>
+      <button type="button">Первая</button>
+      <button type="button" data-top={top}>
+        Вторая
+      </button>
+      <p className="pf-hint" data-top={80}>
+        Причина под кнопками в счёт не идёт
+      </p>
+    </ActionRow>,
+  );
+  const box = button("Первая").closest(".pf-fp-actions-long");
+  expect(box?.classList.contains("pf-fp-stacked")).toBe(stacked);
+  restore();
 });

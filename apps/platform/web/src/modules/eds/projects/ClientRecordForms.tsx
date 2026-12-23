@@ -99,7 +99,7 @@ export function RecordRenewalForm({
   const attribution = useAttribution();
   return (
     <form
-      className="pf-fp-form"
+      className="pf-fp-form pf-fp-column"
       aria-label={t(`contract.record.${action}.title`)}
       noValidate
       onSubmit={(event) => {
@@ -161,7 +161,7 @@ export function RecordRemarksForm({
   const commentMissing = touched && comment.trim() === "";
   return (
     <form
-      className="pf-fp-form"
+      className="pf-fp-form pf-fp-column"
       aria-label={t("contract.record.remarks.title")}
       noValidate
       onSubmit={(event) => {

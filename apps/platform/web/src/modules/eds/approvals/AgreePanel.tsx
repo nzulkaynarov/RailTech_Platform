@@ -48,7 +48,7 @@ export function AgreePanel({ memoRef: ref }: { memoRef: string }) {
   const labels = useStateLabels();
   return (
     <QueryState query={query} labels={labels} level={3} compact>
-      {(memo) => <PanelBody memo={memo} />}
+      {(memo) => <PanelBody key={memo.approval_id} memo={memo} />}
     </QueryState>
   );
 }

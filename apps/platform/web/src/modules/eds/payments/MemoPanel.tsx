@@ -135,7 +135,9 @@ function Body({
   let action;
   if (memo.payment) action = <PaidSummary memo={memo} />;
   else if (memo.can_pay)
-    action = <PayMemoForm memo={memo} variant={variant} {...(onDone ? { onDone } : {})} />;
+    action = (
+      <PayMemoForm key={memo.id} memo={memo} variant={variant} {...(onDone ? { onDone } : {})} />
+    );
   else if (memo.status === "to_pay") {
     action = (
       <EmptyState
@@ -172,7 +174,7 @@ export function MemoPanel({
   const labels = useStateLabels();
   return (
     <QueryState query={query} labels={labels} level={3} compact>
-      {(memo) => <Body memo={memo} variant={variant} brief={brief} onDone={onDone} />}
+      {(memo) => <Body key={memo.id} memo={memo} variant={variant} brief={brief} onDone={onDone} />}
     </QueryState>
   );
 }
