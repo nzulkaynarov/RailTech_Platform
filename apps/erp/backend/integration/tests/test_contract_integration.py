@@ -115,6 +115,10 @@ def link_ids(world):
 #: Какие URL опрашивает сторож по каждому GET-пути контракта. Новый GET в контракте без строки здесь роняет
 #: `test_every_contract_get_is_covered`: новый эндпоинт нельзя добавить, не заведя для него фикстур.
 GET_CASES = {
+    "/companies/{erp_company_id}/contacts": lambda w: [
+        f"/companies/{w['company'].pk}/contacts",
+        f"/companies/{w['empty_company'].pk}/contacts",
+    ],
     "/companies/{erp_company_id}/summary": lambda w: [
         f"/companies/{w['company'].pk}/summary",
         f"/companies/{w['empty_company'].pk}/summary",
@@ -394,6 +398,7 @@ ROTATED_SECRETS = {
 #: Вызов на каждую операцию контракта для проверки лимита: первый запрос берёт единственное разрешение `1/minute`
 #: (ответ любой: 200/404/422 — не важно), второй обязан получить 429. Ключ — (МЕТОД, путь контракта).
 THROTTLE_CASES = {
+    ("GET", "/companies/{erp_company_id}/contacts"): ("/companies/999999/contacts", None),
     ("GET", "/companies/{erp_company_id}/summary"): ("/companies/999999/summary", None),
     ("GET", "/companies/{erp_company_id}/deals"): ("/companies/999999/deals", None),
     ("GET", "/deals/{erp_deal_id}"): ("/deals/999999", None),
@@ -464,6 +469,7 @@ def exercise_all(client, world):
     for path, url, body in collect(client, world):
         out.append(("GET", path, 200, body))
     unknown = {
+        "/companies/{erp_company_id}/contacts": "/companies/999999/contacts",
         "/companies/{erp_company_id}/summary": "/companies/999999/summary",
         "/companies/{erp_company_id}/deals": "/companies/999999/deals",
         "/deals/{erp_deal_id}": "/deals/999999",
@@ -669,7 +675,7 @@ def exercised(client, world, catalog_product, monkeypatch):
 
 def test_every_operation_has_a_throttle_case():
     assert set(THROTTLE_CASES) == set(contract_operations()), "каждой операции контракта нужен вызов на 429"
-    assert len(THROTTLE_CASES) == 21
+    assert len(THROTTLE_CASES) == 22
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(THROTTLE_CASES), ids=lambda value: str(value))

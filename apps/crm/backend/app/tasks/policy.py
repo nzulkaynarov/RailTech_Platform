@@ -59,6 +59,7 @@ POLICIES: Final[dict[str, JobPolicy]] = {
     "external_checks_heavy": _periodic(480),
     "external_checks_recheck": _periodic(480),
     "inbound_mail_poll": _periodic(300),
+    "contacts_without_person": _periodic(),
     "mark_unresponsive": _periodic(),
     "refresh_dashboard": _periodic(),
     "rt_bus.log_metrics": _periodic(),

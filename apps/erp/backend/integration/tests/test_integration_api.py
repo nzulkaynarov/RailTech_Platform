@@ -281,6 +281,30 @@ def test_upsert_contact_not_found(auth_client):
     assert resp.json() == {"detail": "NOT_FOUND"}
 
 
+def test_company_contacts_lists_links_and_changes_nothing(auth_client, unauth_client):
+    company = Company.objects.create(name="Reconcile Test Co", inn="999888776")
+    mapped = Contact.objects.create(company=company, name="Первый", email="first@test.uz", position="Закупки")
+    bare = Contact.objects.create(company=company, name="Второй", phone="+998901112233")
+    Contact.objects.create(company=Company.objects.create(name="Чужая"), name="Чужой")
+    CrmContactMapping.objects.create(crm_contact_id=5601, contact=mapped)
+    stamps = list(Contact.objects.order_by("pk").values_list("updated_at", flat=True))
+
+    url = f"/api/integration/v1/companies/{company.pk}/contacts"
+    assert unauth_client.get(url).status_code == 401
+    rows = auth_client.get(url).json()
+
+    assert [(row["erp_contact_id"], row["crm_contact_id"]) for row in rows] == [(mapped.pk, 5601), (bare.pk, None)]
+    assert (rows[0]["name"], rows[0]["email"], rows[0]["phone"], rows[0]["position"]) == (
+        "Первый",
+        "first@test.uz",
+        None,
+        "Закупки",
+    )
+    assert rows[0]["erp_person_id"] == mapped.person_id and rows[0]["archived"] is False
+    assert list(Contact.objects.order_by("pk").values_list("updated_at", flat=True)) == stamps
+    assert auth_client.get("/api/integration/v1/companies/999999/contacts").status_code == 404
+
+
 # ─── 5. Companies, Deals & Documents ──────────────────────────────────────────
 
 

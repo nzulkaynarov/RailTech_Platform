@@ -95,6 +95,10 @@ def person_data(person, user=None) -> Dict[str, Any]:
                 "erp_contact_id": int(link.pk),
                 "erp_company_id": int(link.company_id),
                 "crm_contact_id": mapped.get(link.pk),
+                # Значения этой связи: у человека с несколькими связями они различаются (PTY-16, срез 3)
+                "name": _text(link.name, 255),
+                "email": _text(link.email, 254),
+                "phone": _text(link.phone, 50),
                 "position": _text(link.position, 255),
                 "archived": link.archived_at is not None,
             }
@@ -344,7 +348,8 @@ def _sync_after_save(sender, instance, created, raw=False, **kwargs) -> None:
         link_changed = True
     else:
         link_changed = any(
-            before[name] != current[name] for name in ("company_id", "position", "archived_at", "person_id")
+            before[name] != current[name]
+            for name in ("company_id", "name", "email", "phone", "position", "archived_at", "person_id")
         )
     if not created and before is not None and before == current:
         return
