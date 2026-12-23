@@ -27,9 +27,7 @@ class Staff:
     tg_user_id: int | None
     notify_system: bool
     notify_leads: bool
-    handles_leads: bool = False  # право вести лиды по матрицам ролей Платформы (`crm.leads: full`)
     tg_dm_failed: bool = False  # Telegram отказал в личном сообщении (метка «не доходит»)
-    is_service: bool = False  # служебная учётная запись: сигналы о запросах ей не адресуются
 
 
 def alert_recipients(staff: Iterable[Staff]) -> list[int]:
@@ -47,26 +45,9 @@ def alert_recipients(staff: Iterable[Staff]) -> list[int]:
     return seen
 
 
-def web_lead_audience(staff: Iterable[Staff]) -> list[Staff]:
-    """Кому адресован сигнал о запросе с сайта: те, кому поручены лиды (право `crm.leads: full` в
-    ролях Платформы) и кто подписан на уведомления о лидах (D1-9). Администратор лидов не получает
-    только потому, что он администратор по старой базовой роли (СОТР-1). Служебные учётные записи
-    не входят никогда. Telegram не обязателен: кому он не дошёл, сигнал идёт письмом и в
-    колокольчик. Единственное место, где собирается эта аудитория."""
-    return [
-        s for s in staff if s.is_active and not s.is_service and s.handles_leads and s.notify_leads
-    ]
-
-
 def receives_in_telegram(person: Staff) -> bool:
     """Сигнал дойдёт в Telegram: привязан и отказа нет."""
     return person.tg_user_id is not None and not person.tg_dm_failed
-
-
-def web_lead_signal_reaches_nobody(staff: Iterable[Staff]) -> bool:
-    """«Сигнал о новом запросе с сайта не доходит в Telegram ни одному сотруднику»: получателей
-    нет вовсе или ни у одного нет работающего Telegram."""
-    return not any(receives_in_telegram(s) for s in web_lead_audience(staff))
 
 
 def refusal_reason(message: str) -> str:

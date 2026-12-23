@@ -99,7 +99,9 @@ describe("Профиль /me → Уведомления", () => {
 
     const leads = within(dialog).getByRole("switch", { name: "Лиды, которые ждут меня" });
     expect(leads).toBeEnabled();
-    expect(within(dialog).getByText(/Запрос с сайта: письмом и в колокольчик/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Запрос с сайта, за который отвечаете вы: письмом и в колокольчик/),
+    ).toBeInTheDocument();
     fireEvent.click(leads);
     await waitFor(() => {
       expect(bodies).toEqual([{ notify_leads: false }]);

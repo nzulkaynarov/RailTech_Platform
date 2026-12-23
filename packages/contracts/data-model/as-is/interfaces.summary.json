@@ -269,7 +269,7 @@
       "pattern": "(.*_)?(inn|tin|tax_id|taxpayer_id)(_.*)?"
     },
     "number": {
-      "distinct_names": 34,
+      "distinct_names": 35,
       "names": {
         "agreement_number": 2,
         "basis_number": 12,
@@ -287,6 +287,7 @@
         "no_delete": 1,
         "no_offer": 2,
         "no_progress_turns": 2,
+        "no_responsible": 2,
         "number": 210,
         "object_number": 1,
         "order_number": 7,
@@ -306,7 +307,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 398,
+      "occurrences": 400,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -522,9 +523,9 @@
     "openapi_schemas": 2787,
     "operations": 1815,
     "operations_with_operation_id": 1815,
-    "properties_all_nested": 15406,
+    "properties_all_nested": 15408,
     "properties_all_nested_events": 790,
-    "properties_with_description": 5211,
+    "properties_with_description": 5212,
     "properties_with_extension": 19,
     "properties_with_max_length": 1480,
     "properties_with_pattern": 426
@@ -761,8 +762,8 @@
       "openapi": "3.1.0",
       "operations": 286,
       "operations_with_operation_id": 286,
-      "properties_all_nested": 1993,
-      "properties_top_level": 1993,
+      "properties_all_nested": 1994,
+      "properties_top_level": 1994,
       "schemas": 359
     },
     "eds": {
@@ -806,8 +807,8 @@
       "openapi": "3.1.0",
       "operations": 662,
       "operations_with_operation_id": 662,
-      "properties_all_nested": 5745,
-      "properties_top_level": 5590,
+      "properties_all_nested": 5746,
+      "properties_top_level": 5591,
       "schemas": 1125
     }
   }

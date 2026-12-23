@@ -9,7 +9,9 @@ import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 import { setViewportWidth } from "../../test/viewport";
 
-const LINE = "Сигнал о новом запросе с сайта не доходит в Telegram ни одному сотруднику.";
+const NO_RESPONSIBLE =
+  "За первый контакт никто не отвечает: сигнал о запросе с сайта получает владелец платформы.";
+const LINE = "Сигнал о новом запросе с сайта не доходит в Telegram тому, кто должен его получить.";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -55,6 +57,22 @@ describe("Строка администратора на «Главной»: с�
       "/admin/org?view=list&telegram=failing",
     );
     expect(within(line).queryByRole("button")).toBeNull();
+  });
+
+  it("нет ответственного за первый контакт — причина и действие «Назначить», вместо строки про Telegram", async () => {
+    signal({ web_lead_reaches_nobody: true, recipients: 1, in_telegram: 0, no_responsible: true });
+    await home("admin@demo.example");
+    const line = (await screen.findByText(NO_RESPONSIBLE)).closest("[role=note]") as HTMLElement;
+    expect(
+      within(line).getByRole("link", { name: "Назначить ответственного за первый контакт" }),
+    ).toHaveAttribute("href", "/admin/zones");
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+
+  it("нет ответственного, а Telegram у владельца работает — строка всё равно есть", async () => {
+    signal({ web_lead_reaches_nobody: false, recipients: 1, in_telegram: 1, no_responsible: true });
+    await home("admin@demo.example");
+    expect(await screen.findByText(NO_RESPONSIBLE)).toBeInTheDocument();
   });
 
   it("при web_lead_reaches_nobody = false строки нет", async () => {
@@ -105,7 +123,7 @@ describe("Строка администратора на «Главной»: с�
     );
     await home("all@demo.example"); // и администратор, и получатель запросов с сайта
     const own = await screen.findByText(
-      "Сигналы о запросах с сайта сейчас приходят вам на почту и в колокольчик.",
+      "Сигналы о запросах с сайта, за которые отвечаете вы, приходят на почту и в колокольчик.",
     );
     const warn = await screen.findByText(LINE);
     expect(warn.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

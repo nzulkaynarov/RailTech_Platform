@@ -11,6 +11,9 @@ import "./telegram-step.css";
 /** Отбор списка сотрудников «Telegram не доходит» (адрес и чип списка) */
 export const TELEGRAM_FAILING_HREF = "/admin/org?view=list&telegram=failing";
 
+/** «Настройки → Люди и доступ → Зоны ответственности» */
+const ZONES_HREF = "/admin/zones";
+
 function useSignalState() {
   const { me } = useAuth();
   const isAdmin = levelOf(me, "admin") !== undefined;
@@ -25,22 +28,28 @@ export function useTelegramSignalPending(): boolean {
 }
 
 /**
- * Жёлтая строка администратору на «Главной» (TG-STAFF-VISIBLE, доска 163): сигнал о новом запросе с сайта не доходит в
- * Telegram ни одному сотруднику. Видна тому, у кого доступен раздел `admin` (запрос чтения тоже только ему); пока данные
- * грузятся и при сбое строки нет. Закрыть нельзя: уйдёт сама, когда сигнал дойдёт хотя бы одному.
+ * Жёлтая строка администратору на «Главной» (TG-STAFF-VISIBLE, доска 163; LEAD-SIGNAL-1): запрос с сайта получает один
+ * ответственный — строка называет, что его нет ни в «Первом контакте», ни в «Продажах», или что у него не работает
+ * Telegram. Видна тому, у кого доступен раздел `admin` (запрос чтения тоже только ему); пока данные
+ * грузятся и при сбое строки нет. Закрыть нельзя: уйдёт сама, когда причина исправлена.
  */
 export function TelegramSignalLine() {
   const { t } = useTranslation("help");
   const { isAdmin, state } = useSignalState();
-  if (!isAdmin || !state.data?.web_lead_reaches_nobody) return null;
+  const data = state.data;
+  if (!isAdmin || !data || !(data.no_responsible || data.web_lead_reaches_nobody)) return null;
+  // Нет ответственного — корень: сначала назначить его, Telegram проверяется уже у него (LEAD-SIGNAL-1)
+  const [text, link, href] = data.no_responsible
+    ? (["telegramSignal.noResponsible", "telegramSignal.assign", ZONES_HREF] as const)
+    : (["telegramSignal.text", "telegramSignal.link", TELEGRAM_FAILING_HREF] as const);
   return (
     <div className="pf-tg-nudge pf-tg-nudge--warn" role="note">
       <span className="pf-tg-nudge-icon">
         <WarningIcon size={16} />
       </span>
-      <span className="pf-tg-nudge-text">{t("telegramSignal.text")}</span>
-      <Link className="pf-tg-nudge-link" to={TELEGRAM_FAILING_HREF}>
-        {t("telegramSignal.link")}
+      <span className="pf-tg-nudge-text">{t(text)}</span>
+      <Link className="pf-tg-nudge-link" to={href}>
+        {t(link)}
       </Link>
     </div>
   );

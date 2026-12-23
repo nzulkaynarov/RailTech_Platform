@@ -33,17 +33,14 @@ from app.domain.staff_notify import (
     lead_dm_text,
     receives_in_telegram,
     refusal_reason,
-    web_lead_audience,
     web_lead_dm_text,
-    web_lead_signal_reaches_nobody,
 )
 from app.domain.stages import lead_number
 from app.models.auth import Role, User, UserRole
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import lead_mail
-from app.repositories import platform_roles as platform_roles_repo
 from app.services import channel_texts as tx
-from app.services.user_platform import leads_handled
+from app.services import lead_signal
 from app.services.web_lead_fallback import SignalKind, WebLeadFallback, WebLeadSignal
 
 logger = structlog.get_logger(__name__)
@@ -82,9 +79,11 @@ class DeliveryCheck:
 class WebLeadSignalState:
     """Куда сейчас идёт сигнал о новом запросе с сайта (для Главной администратора)."""
 
-    recipients: int  # кому он адресован
+    recipients: int  # кому он адресован: 1 (ответственный) или 0 (некому вовсе)
     in_telegram: int  # из них — у кого Telegram работает
-    reaches_nobody: bool  # получателей нет вовсе или ни у одного Telegram не работает
+    reaches_nobody: bool  # получателя нет вовсе или у него Telegram не работает
+    #: Ни в «Первом контакте», ни в «Продажах» нет человека, который может принять запрос.
+    no_responsible: bool = False
 
 
 class Sender(Protocol):
@@ -200,30 +199,23 @@ class StaffNotifier:
         repeat: bool = False,
         request_id: int | None = None,
     ) -> int:
-        """Запрос с сайта (D1-9) → личное сообщение менеджерам с включёнными уведомлениями о лидах.
+        """Запрос с сайта (D1-9) → личное сообщение одному ответственному (LEAD-SIGNAL-1).
 
-        Новый запрос без ответственного — всем подписанным. Повторный (`repeat`) — ответственному
-        за лида; нет ответственного — всем подписанным, как первый запрос, с текстом нового
-        сообщения; ответственным считается только действующий, принимающий лиды и с включёнными
-        уведомлениями о лидах — иначе лид для сигнала «невзят». `request_id` — сообщение, ради
-        которого поставлена задача (нет — последнее). `overdue` — напоминание «никто не
-        взял»: всем подписанным, пока лид не взят. Возвращает число доставленных сообщений; отказ
-        Telegram одному менеджеру остальным не мешает. Кому в Telegram не дошло (не привязан,
-        отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик (`WebLeadFallback`);
-        отказ Telegram ставит сотруднику метку «не доходит» с причиной, сбой связи — нет.
+        Кому — решает `services/lead_signal.recipients`: новый запрос и повторный по невзятому лиду
+        — «Первый контакт», дальше «Продажи», дальше владелец платформы; повторный по взятому —
+        ответственному лида; `overdue` (никто не взял) — тому же, заместителю и куратору зоны.
+        `request_id` — сообщение, ради которого поставлена задача (нет — последнее). Возвращает
+        число доставленных сообщений; отказ Telegram одному остальным не мешает. Кому в Telegram не
+        дошло (не привязан, отказ, сбой связи, бот не подключён) — тому письмом и в колокольчик
+        (`WebLeadFallback`); отказ Telegram ставит метку «не доходит» с причиной, сбой связи — нет.
         """
         async with self._sessions() as session:
             lead = await session.get(Lead, lead_id)
             if lead is None or lead.erased_at is not None:
                 return 0
-            staff = await _staff(session)
+            user_ids = await lead_signal.recipients(session, lead, repeat=repeat, overdue=overdue)
+            by_id = {s.user_id: s for s in await _staff(session)}
             request = await _web_request(session, lead_id, request_id) if repeat else None
-        owner = [s for s in staff if s.user_id == lead.assigned_user_id]
-        if repeat and web_lead_audience(owner):
-            # Повторный запрос по лиду с действующим ответственным: только ему. Невзятый (в том
-            # числе ответственный отключён, не ведёт лиды или не получает уведомления) — всем,
-            # как первый: запрос клиента не теряется.
-            staff = owner
         need = request.text if request else lead.need_summary
         template = (
             tx.WEB_LEAD_OVERDUE_DM
@@ -241,7 +233,7 @@ class StaffNotifier:
             lead_url=links.lead(lead_id),
             lead_id=lead_id,
         )
-        audience = web_lead_audience(staff)
+        audience = [by_id[i] for i in user_ids]
         kind: SignalKind = "overdue" if overdue else "repeat" if repeat else "new"
         signal = WebLeadSignal(
             lead_id=lead_id,
@@ -295,16 +287,18 @@ class StaffNotifier:
             logger.exception("web_lead_fallback_error", lead_id=signal.lead_id)
 
     async def web_lead_signal_state(self) -> WebLeadSignalState:
-        """Доходит ли сигнал о новом запросе с сайта хоть до одного получателя в Telegram."""
+        """Доходит ли сигнал о новом запросе с сайта в Telegram до того, кому он адресован, и есть
+        ли вообще ответственный за первый контакт."""
         async with self._sessions() as session:
-            staff = await _staff(session)
-        audience = web_lead_audience(staff)
-        if self._bot is None:  # бот не подключён или Telegram выключен: не доходит никому
-            return WebLeadSignalState(recipients=len(audience), in_telegram=0, reaches_nobody=True)
+            route = await lead_signal.route_of_new_request(session)
+            person = None if route is None else (await _staff(session, user_id=route.user_id))[0]
+        # Бот не подключён или Telegram выключен: не доходит никому.
+        works = person is not None and self._bot is not None and receives_in_telegram(person)
         return WebLeadSignalState(
-            recipients=len(audience),
-            in_telegram=sum(receives_in_telegram(s) for s in audience),
-            reaches_nobody=web_lead_signal_reaches_nobody(staff),
+            recipients=0 if person is None else 1,
+            in_telegram=int(works),
+            reaches_nobody=not works,
+            no_responsible=route is None or route.seats is None,
         )
 
     async def check_delivery(self, user_id: int) -> DeliveryCheck:
@@ -425,19 +419,15 @@ async def _staff(session: AsyncSession, user_id: int | None = None) -> list[Staf
     roles: dict[int, list[str]] = {}
     for uid, name in (await session.execute(roles_stmt)).all():
         roles.setdefault(uid, []).append(name)
-    platform = await platform_roles_repo.roles_by_user(session)
     return [
         Staff(
             user_id=u.id,
             roles=tuple(roles.get(u.id, ())),
-            # Без ролей Платформы (старые записи) — прежний признак: базовая роль `manager`.
-            handles_leads=leads_handled(platform.get(u.id), roles.get(u.id, ())),
             is_active=u.is_active,
             tg_user_id=u.tg_user_id,
             notify_system=u.notify_system,
             notify_leads=u.notify_leads,
             tg_dm_failed=u.tg_dm_failed_at is not None,
-            is_service=u.is_service,
         )
         for u in users
     ]

@@ -649,7 +649,7 @@
     "require_phone_for_human_request": "A lead without a number asks for a manager — the bot first asks to \"Share the number\" (spam protection) and hands off right after the number. Does not affect customers or handoffs on bot signals.",
     "terms": "A word or the start of a word with * (complain* — complaint, complaints…); Enter — add.",
     "channel_id": "A number with a minus sign, e.g. -100…; the bot must be an admin of the channel.",
-    "duty_user_ids": "They get an @mention in reminders about overdue handoffs.",
+    "duty_user_ids": "They get an @mention in reminders about overdue handoffs. Empty — whoever is responsible for the lead or for first contact is mentioned.",
     "manager_dm_throttle_minutes": "A lead writes several messages in a row — the manager gets one Telegram notification in this time.",
     "holidays": "On these days the response time is not counted and the bot replies with the off-hours text.",
     "daily_usd": "In US dollars. Above it — the dialog switches to the fallback model.",

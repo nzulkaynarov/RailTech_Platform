@@ -480,11 +480,13 @@
     "next": "Continue"
   },
   "telegramNudge": {
-    "text": "Signals about website requests currently reach you by e-mail and in the bell.",
+    "text": "Signals about website requests you are responsible for reach you by e-mail and in the bell.",
     "link": "Link Telegram"
   },
   "telegramSignal": {
-    "text": "The signal about a new web request is not reaching any employee in Telegram.",
+    "noResponsible": "Nobody is responsible for first contact: the signal about a web request goes to the platform owner.",
+    "assign": "Assign a person responsible for first contact",
+    "text": "The signal about a new web request is not reaching the person who should get it in Telegram.",
     "link": "Employees"
   },
   "tour": {

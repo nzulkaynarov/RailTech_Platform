@@ -31,7 +31,7 @@ from app.models.staff_tickets import StaffNotification
 from app.services import mail_templates
 from app.services.staff_notifier import StaffNotifier
 from app.services.web_lead_fallback import WebLeadFallback
-from tests.integration.crm_helpers import login, make_user
+from tests.integration.crm_helpers import login, make_user, seat_zone
 
 pytestmark = pytest.mark.integration
 
@@ -189,14 +189,15 @@ async def test_undelivered_signal_goes_by_mail_and_bell_exactly_once(
     not_linked = await manager(sessions, "nolink", None)
     refused = await manager(sessions, "refused", 9002)
     network = await manager(sessions, "network", 9003)
+    await seat_zone(sessions, not_linked, refused, network)
     bot = Bot({9002: NOT_STARTED, 9003: NETWORK})
     mail = Mail()
     service = notifier(sessions, bot, mail)
 
-    assert await service.web_lead(lead_id, LINKS, 15) == 1
-    assert [chat for chat, _ in bot.sent] == [9001]
+    assert await service.web_lead(lead_id, LINKS, 15, overdue=True) == 0
+    assert bot.sent == []
 
-    assert await bell_of(sessions, delivered) == []
+    assert await bell_of(sessions, delivered) == [], "не на месте ответственного — не получает"
     assert sorted(to for to, _ in mail.sent) == [
         "network@example.com",
         "nolink@example.com",
@@ -205,17 +206,17 @@ async def test_undelivered_signal_goes_by_mail_and_bell_exactly_once(
     for user_id in (not_linked, refused, network):
         [row] = await bell_of(sessions, user_id)
         assert (row.kind, row.tab, row.object_kind, row.object_id) == (
-            "web_lead",
+            "web_lead_overdue",
             "decisions",
             "lead",
             str(lead_id),
         )
-        assert row.title == f"Новый запрос с сайта L-{lead_id:04d}"
+        assert row.title == f"Запрос с сайта L-{lead_id:04d} ждёт ответа"
         assert row.subtitle == "ООО «Пример» · Насосы центробежные, 4 шт."
         assert row.read_at is None
 
     # Повторная обработка того же события: ни второго письма, ни второй строки.
-    await service.web_lead(lead_id, LINKS, 15)
+    await service.web_lead(lead_id, LINKS, 15, overdue=True)
     assert len(mail.sent) == 3
     for user_id in (not_linked, refused, network):
         assert len(await bell_of(sessions, user_id)) == 1
@@ -226,6 +227,7 @@ async def test_delivered_signal_has_no_mail_and_no_bell(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "ok", 9001)
+    await seat_zone(sessions, user_id)
     mail = Mail()
 
     assert await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15) == 1
@@ -238,12 +240,11 @@ async def test_mail_follows_the_board_and_the_employee_language(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    await manager(sessions, "ru", None)
-    await manager(sessions, "uz", None, language="uz")
-    await manager(sessions, "en", None, language="en")
     mail = Mail()
-
-    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
+    for language in ("ru", "uz", "en"):
+        user_id = await manager(sessions, language, None, language=language)
+        await seat_zone(sessions, user_id)
+        await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
 
     by_to = dict(mail.sent)
     number, url = f"L-{lead_id:04d}", LINKS.lead(lead_id)
@@ -266,6 +267,7 @@ async def test_without_the_mail_connector_the_bell_still_carries_the_signal(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "nolink", None)
+    await seat_zone(sessions, user_id)
     mail = Mail(configured=False)
 
     await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
@@ -274,11 +276,12 @@ async def test_without_the_mail_connector_the_bell_still_carries_the_signal(
     assert len(await bell_of(sessions, user_id)) == 1
 
 
-async def test_without_a_bot_everyone_gets_the_fallback(
+async def test_without_a_bot_the_responsible_gets_the_fallback(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "linked", 9001)
+    await seat_zone(sessions, user_id)
     mail = Mail()
 
     assert await notifier(sessions, None, mail).web_lead(lead_id, LINKS, 15) == 0
@@ -292,6 +295,7 @@ async def test_overdue_reminder_has_its_own_fallback_and_is_idempotent(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "nolink", None)
+    await seat_zone(sessions, user_id)
     mail = Mail()
     service = notifier(sessions, Bot(), mail)
 
@@ -382,32 +386,29 @@ async def _take(sessions: async_sessionmaker[AsyncSession], lead_id: int, owner:
         )
 
 
-async def test_repeat_request_on_an_untaken_lead_goes_to_the_whole_audience(
+async def test_repeat_request_on_an_untaken_lead_goes_to_the_first_contact_only(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    in_tg = await manager(sessions, "intg", 9001)
-    no_tg = await manager(sessions, "notg", None)
-    refused = await manager(sessions, "refused", 9002)
-    bot = Bot({9002: NOT_STARTED})
+    responsible = await manager(sessions, "notg", None)
+    other = await manager(sessions, "other", 9001)
+    await seat_zone(sessions, responsible)
+    bot = Bot()
     mail = Mail()
     service = notifier(sessions, bot, mail)
 
     await _repeat_request(sessions, lead_id, "Ещё вопрос")
-    assert await service.web_lead(lead_id, LINKS, 15, repeat=True) == 1
+    assert await service.web_lead(lead_id, LINKS, 15, repeat=True) == 0
 
-    assert [chat for chat, _ in bot.sent] == [9001]
-    assert "Новое сообщение по запросу" in bot.sent[0][1]
-    assert "Ещё вопрос" in bot.sent[0][1]
-    assert await bell_of(sessions, in_tg) == []
-    for user_id in (no_tg, refused):
-        [row] = await bell_of(sessions, user_id)
-        assert row.title == f"Новое сообщение по запросу с сайта L-{lead_id:04d}"
-        assert row.subtitle == "ООО «Пример» · Ещё вопрос"
-    assert sorted(to for to, _ in mail.sent) == ["notg@example.com", "refused@example.com"]
-    for _, letter in mail.sent:
-        assert letter.subject.startswith("Новое сообщение по запросу с сайта")
-        assert "Ещё вопрос" in letter.body
+    assert bot.sent == []
+    assert await bell_of(sessions, other) == []
+    [row] = await bell_of(sessions, responsible)
+    assert row.title == f"Новое сообщение по запросу с сайта L-{lead_id:04d}"
+    assert row.subtitle == "ООО «Пример» · Ещё вопрос"
+    [(to, letter)] = mail.sent
+    assert to == "notg@example.com"
+    assert letter.subject.startswith("Новое сообщение по запросу с сайта")
+    assert "Ещё вопрос" in letter.body
 
 
 async def test_repeat_request_on_a_taken_lead_goes_only_to_the_owner_with_its_own_subject(
@@ -434,23 +435,21 @@ async def test_repeat_signal_on_an_untaken_lead_is_once_per_message_and_recipien
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    first = await manager(sessions, "first", None)
-    second = await manager(sessions, "second", None)
+    user_id = await manager(sessions, "first", None)
+    await seat_zone(sessions, user_id)
     mail = Mail()
     service = notifier(sessions, Bot(), mail)
 
     await _repeat_request(sessions, lead_id, "Первое")
     await service.web_lead(lead_id, LINKS, 15, repeat=True)
     await service.web_lead(lead_id, LINKS, 15, repeat=True)  # повторная обработка того же
-    for user_id in (first, second):
-        assert len(await bell_of(sessions, user_id)) == 1
-    assert len(mail.sent) == 2
+    assert len(await bell_of(sessions, user_id)) == 1
+    assert len(mail.sent) == 1
 
     await _repeat_request(sessions, lead_id, "Второе")
     await service.web_lead(lead_id, LINKS, 15, repeat=True)
-    for user_id in (first, second):
-        assert len(await bell_of(sessions, user_id)) == 2
-    assert len(mail.sent) == 4
+    assert len(await bell_of(sessions, user_id)) == 2
+    assert len(mail.sent) == 2
 
 
 @pytest.mark.parametrize(
@@ -466,6 +465,7 @@ async def test_repeat_mail_and_bell_exist_in_every_language(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", None, language=lang)
+    await seat_zone(sessions, user_id)
     mail = Mail()
     number = f"L-{lead_id:04d}"
 
@@ -490,6 +490,7 @@ async def test_service_account_gets_no_signal_and_is_not_counted(
         await session.execute(
             update(User).where(User.id.in_([service_tg, service_plain])).values(is_service=True)
         )
+    await seat_zone(sessions, service_tg, person, service_plain)
     bot = Bot()
     mail = Mail()
     service = notifier(sessions, bot, mail)
@@ -525,11 +526,10 @@ async def test_two_repeat_requests_in_a_row_give_two_different_signals(
 ) -> None:
     """Оба сообщения записаны раньше первой задачи: каждая задача сигналит о своём."""
     lead_id = await new_lead(sessions)
-    in_tg = await manager(sessions, "intg", 9001)
-    no_tg = await manager(sessions, "notg", None)
+    user_id = await manager(sessions, "intg", 9001)
+    await seat_zone(sessions, user_id)
     bot = Bot()
-    mail = Mail()
-    service = notifier(sessions, bot, mail)
+    service = notifier(sessions, bot, Mail())
 
     first = await _repeat_request(sessions, lead_id, "Первое")
     second = await _repeat_request(sessions, lead_id, "Второе")
@@ -542,19 +542,14 @@ async def test_two_repeat_requests_in_a_row_give_two_different_signals(
     assert "Второе" not in texts[0]
     assert "Второе" in texts[1]
     assert "Первое" not in texts[1]
-    assert await bell_of(sessions, in_tg) == []
-    subtitles = sorted(r.subtitle or "" for r in await bell_of(sessions, no_tg))
-    assert subtitles == ["ООО «Пример» · Второе", "ООО «Пример» · Первое"]
-    assert len(mail.sent) == 2
-    assert sorted("Первое" in letter.body for _, letter in mail.sent) == [False, True]
-    assert all(("Первое" in lt.body) != ("Второе" in lt.body) for _, lt in mail.sent)
+    assert await bell_of(sessions, user_id) == []
 
 
 async def test_a_task_without_request_id_falls_back_to_the_last_message(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    await manager(sessions, "intg", 9001)
+    await seat_zone(sessions, await manager(sessions, "intg", 9001))
     bot = Bot()
     await _repeat_request(sessions, lead_id, "Первое")
     await _repeat_request(sessions, lead_id, "Второе")
@@ -577,6 +572,7 @@ async def test_repeat_request_owner_counts_only_if_he_can_receive_it(
     owner = await manager(sessions, "owner", None)
     other = await manager(sessions, "other", None)
     await _take(sessions, lead_id, owner)
+    await seat_zone(sessions, other)
     async with sessions() as session, session.begin():
         if state == "inactive":
             await session.execute(update(User).where(User.id == owner).values(is_active=False))
@@ -592,7 +588,7 @@ async def test_repeat_request_owner_counts_only_if_he_can_receive_it(
     if state == "active":
         assert [to for to, _ in mail.sent] == ["owner@example.com"]
         assert await bell_of(sessions, other) == []
-    else:  # лид для сигнала невзят: запрос клиента не теряется
+    else:  # лид для сигнала невзят: идёт ответственному за первый контакт
         assert [to for to, _ in mail.sent] == ["other@example.com"]
         assert len(await bell_of(sessions, other)) == 1
 
@@ -609,6 +605,7 @@ async def test_every_telegram_refusal_marks_the_employee_with_the_reason(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001)
+    await seat_zone(sessions, user_id)
 
     await notifier(sessions, Bot({9001: error})).web_lead(lead_id, LINKS, 15)
 
@@ -622,6 +619,7 @@ async def test_a_network_failure_is_not_a_refusal(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001)
+    await seat_zone(sessions, user_id)
 
     await notifier(sessions, Bot({9001: NETWORK})).web_lead(lead_id, LINKS, 15)
 
@@ -633,6 +631,7 @@ async def test_a_network_failure_keeps_an_existing_mark(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001, failed=True)
+    await seat_zone(sessions, user_id)
 
     await notifier(sessions, Bot({9001: NETWORK})).web_lead(lead_id, LINKS, 15)
 
@@ -646,6 +645,7 @@ async def test_successful_delivery_clears_the_mark_and_the_reason(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001, failed=True)
+    await seat_zone(sessions, user_id)
 
     assert await notifier(sessions, Bot()).web_lead(lead_id, LINKS, 15, overdue=True) == 1
 
@@ -657,6 +657,7 @@ async def test_overdue_reminder_marks_a_refusal_too(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001)
+    await seat_zone(sessions, user_id)
 
     await notifier(sessions, Bot({9001: NOT_STARTED})).web_lead(lead_id, LINKS, 15, overdue=True)
 
@@ -666,21 +667,22 @@ async def test_overdue_reminder_marks_a_refusal_too(
 # ── 3. Состояние для администратора и «Проверить ещё раз» ─────────────────────────────────────
 
 
-async def test_state_reaches_nobody_in_three_cases(
+async def test_state_follows_the_one_responsible_person(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     service = notifier(sessions, Bot())
     state = await service.web_lead_signal_state()
     assert (state.recipients, state.in_telegram, state.reaches_nobody) == (0, 0, True)
+    assert state.no_responsible is True
 
-    await manager(sessions, "alpha", 9001, failed=True)
-    await manager(sessions, "bravo", None)
+    await seat_zone(sessions, await manager(sessions, "alpha", 9001, failed=True))
     state = await service.web_lead_signal_state()
-    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (2, 0, True)
+    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (1, 0, True)
+    assert state.no_responsible is False
 
-    await manager(sessions, "charlie", 9003)
+    await seat_zone(sessions, await manager(sessions, "charlie", 9003))
     state = await service.web_lead_signal_state()
-    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (3, 1, False)
+    assert (state.recipients, state.in_telegram, state.reaches_nobody) == (1, 1, False)
 
     state = await notifier(sessions, None).web_lead_signal_state()
     assert state.reaches_nobody is True, "бот не подключён — не доходит никому"
@@ -728,13 +730,19 @@ async def test_admin_api_shows_the_reason_the_state_and_the_recheck(
     admin, password = await make_user(sessions, "adm@example.com", ["admin"])
     auth = login(http, admin.email, password)
     user_id = await manager(sessions, "member", 9001, failed=True)
+    await seat_zone(sessions, user_id)
 
     users = {u["id"]: u for u in http.get("/api/v1/users", headers=auth).json()}
     assert users[user_id]["tg_dm_failed_reason"] == "blocked"
     assert users[admin.id]["tg_dm_failed_reason"] is None
 
     state = http.get("/api/v1/users/telegram-signal", headers=auth).json()
-    assert state == {"web_lead_reaches_nobody": True, "recipients": 1, "in_telegram": 0}
+    assert state == {
+        "web_lead_reaches_nobody": True,
+        "recipients": 1,
+        "in_telegram": 0,
+        "no_responsible": False,
+    }
 
     result = http.post(f"/api/v1/users/{user_id}/telegram-check", headers=auth).json()
     assert (result["delivered"], result["reason"]) == (False, "blocked")
@@ -756,22 +764,22 @@ async def test_a_failure_of_one_recipient_does_not_cancel_the_others(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions)
-    unlinked = await manager(sessions, "nolink", None)
     garbled = await manager(sessions, "garbled", 9001)  # ответ не JSON (502 посредника)
     broken = await manager(sessions, "broken", 9002)  # произвольный сбой клиента
     fine = await manager(sessions, "fine", 9003)
+    await seat_zone(sessions, garbled, broken, fine)
     bot = Bot({9001: DECODE, 9002: RuntimeError("boom")})
     mail = Mail()
 
-    assert await notifier(sessions, bot, mail).web_lead(lead_id, LINKS, 15) == 1
+    sent = await notifier(sessions, bot, mail).web_lead(lead_id, LINKS, 15, overdue=True)
 
+    assert sent == 1
     assert [chat for chat, _ in bot.sent] == [9003]
-    for user_id in (unlinked, garbled, broken):
-        assert len(await bell_of(sessions, user_id)) == 1
-    assert await bell_of(sessions, fine) == []
-    assert len(mail.sent) == 3
     for user_id in (garbled, broken):
+        assert len(await bell_of(sessions, user_id)) == 1
         assert await user_mark(sessions, user_id) == (None, None), "сбой клиента — не отказ"
+    assert await bell_of(sessions, fine) == []
+    assert len(mail.sent) == 2
 
 
 async def test_the_unlinked_get_the_fallback_before_any_telegram_call(
@@ -779,7 +787,7 @@ async def test_the_unlinked_get_the_fallback_before_any_telegram_call(
 ) -> None:
     lead_id = await new_lead(sessions)
     unlinked = await manager(sessions, "nolink", None)
-    await manager(sessions, "linked", 9001)
+    await seat_zone(sessions, unlinked, await manager(sessions, "linked", 9001))
     seen: list[int] = []
 
     class Watching(Bot):
@@ -787,7 +795,7 @@ async def test_the_unlinked_get_the_fallback_before_any_telegram_call(
             seen.append(len(await bell_of(sessions, unlinked)))
             return await super().send_message(chat_id, text, **kw)
 
-    await notifier(sessions, Watching(), Mail()).web_lead(lead_id, LINKS, 15)
+    await notifier(sessions, Watching(), Mail()).web_lead(lead_id, LINKS, 15, overdue=True)
 
     assert seen == [1], "к моменту первой отправки в Telegram непривязанный уже уведомлён"
 
@@ -798,6 +806,7 @@ async def test_a_failed_mark_does_not_change_the_outcome(
     lead_id = await new_lead(sessions)
     refused = await manager(sessions, "refused", 9001)
     delivered = await manager(sessions, "fine", 9002)
+    await seat_zone(sessions, refused, delivered)
     mail = Mail()
     service = notifier(sessions, Bot({9001: NOT_STARTED}), mail)
 
@@ -806,7 +815,7 @@ async def test_a_failed_mark_does_not_change_the_outcome(
 
     monkeypatch.setattr(service, "_mark_dm", broken_mark)
 
-    assert await service.web_lead(lead_id, LINKS, 15) == 1
+    assert await service.web_lead(lead_id, LINKS, 15, overdue=True) == 1
 
     assert len(await bell_of(sessions, refused)) == 1
     assert await bell_of(sessions, delivered) == []
@@ -819,9 +828,10 @@ async def test_a_mail_failure_for_one_recipient_does_not_stop_the_others(
     lead_id = await new_lead(sessions)
     first = await manager(sessions, "first", None)
     second = await manager(sessions, "second", None)
+    await seat_zone(sessions, first, second)
     mail = Mail(fail_for={"first@example.com"})
 
-    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
+    await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15, overdue=True)
 
     assert [to for to, _ in mail.sent] == ["second@example.com"]
     assert len(await bell_of(sessions, first)) == 1, (
@@ -834,8 +844,8 @@ async def test_a_failing_fallback_does_not_break_the_signal_job(
     sessions: async_sessionmaker[AsyncSession], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     lead_id = await new_lead(sessions)
-    await manager(sessions, "nolink", None)
-    await manager(sessions, "fine", 9001)
+    unlinked = await manager(sessions, "nolink", None)
+    await seat_zone(sessions, unlinked, await manager(sessions, "fine", 9001))
     fallback = WebLeadFallback(sessions, Mail())  # type: ignore[arg-type]
 
     async def explode(*_: Any, **__: Any) -> int:
@@ -843,7 +853,10 @@ async def test_a_failing_fallback_does_not_break_the_signal_job(
 
     monkeypatch.setattr(fallback, "deliver", explode)
 
-    assert await StaffNotifier(sessions, Bot(), fallback).web_lead(lead_id, LINKS, 15) == 1
+    assert (
+        await StaffNotifier(sessions, Bot(), fallback).web_lead(lead_id, LINKS, 15, overdue=True)
+        == 1
+    )
 
 
 async def test_overdue_reminder_survives_a_client_failure_too(
@@ -852,6 +865,7 @@ async def test_overdue_reminder_survives_a_client_failure_too(
     lead_id = await new_lead(sessions)
     garbled = await manager(sessions, "garbled", 9001)
     unlinked = await manager(sessions, "nolink", None)
+    await seat_zone(sessions, garbled, unlinked)
     mail = Mail()
 
     await notifier(sessions, Bot({9001: DECODE}), mail).web_lead(lead_id, LINKS, 15, overdue=True)
@@ -871,6 +885,7 @@ async def test_a_bot_fault_marks_nobody_and_falls_back(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "member", 9001)
+    await seat_zone(sessions, user_id)
     mail = Mail()
 
     await notifier(sessions, Bot({9001: error}), mail).web_lead(lead_id, LINKS, 15)
@@ -890,7 +905,7 @@ async def test_line_breaks_in_the_company_name_do_not_break_the_letter(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
     lead_id = await new_lead(sessions, company="ACME\r\nBcc: x@example.org")
-    await manager(sessions, "nolink", None)
+    await seat_zone(sessions, await manager(sessions, "nolink", None))
     mail = Mail()
 
     await notifier(sessions, Bot(), mail).web_lead(lead_id, LINKS, 15)
@@ -905,6 +920,7 @@ async def test_a_bell_write_failure_sends_the_mail_once_and_never_again(
 ) -> None:
     lead_id = await new_lead(sessions)
     user_id = await manager(sessions, "nolink", None)
+    await seat_zone(sessions, user_id)
     mail = Mail(sessions=sessions)
     fallback = WebLeadFallback(sessions, mail)  # type: ignore[arg-type]
 

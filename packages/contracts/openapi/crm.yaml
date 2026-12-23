@@ -11742,6 +11742,9 @@ components:
         in_telegram:
           title: In Telegram
           type: integer
+        no_responsible:
+          title: No Responsible
+          type: boolean
         recipients:
           title: Recipients
           type: integer
@@ -11752,6 +11755,7 @@ components:
       - web_lead_reaches_nobody
       - recipients
       - in_telegram
+      - no_responsible
       title: TelegramSignalState
       type: object
     TelegramStatusOut:
@@ -22284,9 +22288,13 @@ paths:
       - users
   /api/v1/users/telegram-signal:
     get:
-      description: 'Куда идёт сигнал о новом запросе с сайта: `web_lead_reaches_nobody` — получателей нет вовсе
+      description: 'Куда идёт сигнал о новом запросе с сайта: одному ответственному. `no_responsible` — ни в
 
-        или ни у одного нет работающего Telegram (письмо и колокольчик при этом сигнал доносят).'
+        «Первом контакте», ни в «Продажах» нет человека, который может принять запрос (сигнал получает
+
+        владелец платформы); `web_lead_reaches_nobody` — получателя нет вовсе или у него нет
+
+        работающего Telegram (письмо и колокольчик при этом сигнал доносят).'
       operationId: telegram_signal
       responses:
         '200':

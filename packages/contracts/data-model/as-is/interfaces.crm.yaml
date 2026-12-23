@@ -3100,6 +3100,7 @@ schemas:
     meta: {"description": "Доходит ли сигнал «Новый запрос с сайта» в Telegram (для Главной администратора).", "type": "object"}
     properties:
       "in_telegram": {"required": true, "type": "integer"}
+      "no_responsible": {"required": true, "type": "boolean"}
       "recipients": {"required": true, "type": "integer"}
       "web_lead_reaches_nobody": {"required": true, "type": "boolean"}
   "TelegramStatusOut":

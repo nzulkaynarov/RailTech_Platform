@@ -89,7 +89,12 @@ class CrmUsers:
         self.erp_sync_route = router.post(url__regex=rf"{CRM_URL}/api/v1/users/\d+/erp-sync$").mock(
             side_effect=self._erp_sync
         )
-        self.signal_state = {"web_lead_reaches_nobody": True, "recipients": 2, "in_telegram": 0}
+        self.signal_state = {
+            "web_lead_reaches_nobody": True,
+            "recipients": 1,
+            "in_telegram": 0,
+            "no_responsible": False,
+        }
         self.check_result: dict[str, Any] = {
             "delivered": False,
             "reason": "not_started",
@@ -1071,7 +1076,12 @@ async def test_admin_sees_whether_the_web_lead_signal_reaches_telegram(
 
     assert response.status_code == 200, response.text
     check(response, "/admin/telegram/web-lead-signal", "get")
-    assert response.json() == {"web_lead_reaches_nobody": True, "recipients": 2, "in_telegram": 0}
+    assert response.json() == {
+        "web_lead_reaches_nobody": True,
+        "recipients": 1,
+        "in_telegram": 0,
+        "no_responsible": False,
+    }
 
 
 async def test_admin_rechecks_telegram_delivery_of_an_employee(

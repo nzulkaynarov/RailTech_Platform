@@ -133,8 +133,9 @@ class TelegramSignalState(BaseModel):
     """Доходит ли сигнал «Новый запрос с сайта» в Telegram (для Главной администратора)."""
 
     web_lead_reaches_nobody: bool
-    recipients: int  # кому адресован сигнал (получатели лидов с включёнными уведомлениями)
+    recipients: int  # кому адресован сигнал: одному ответственному (1) или некому (0)
     in_telegram: int  # из них у кого Telegram привязан и доставляет
+    no_responsible: bool  # ни в «Первом контакте», ни в «Продажах» нет, кому принять запрос
 
 
 class TelegramCheckOut(BaseModel):
