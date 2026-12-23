@@ -42,6 +42,7 @@ export function CalendarLinkSection() {
     }
   };
 
+  // Кнопки обычные: главная на «Профиле» одна — «Включить» вход с кодом (ui-standard, одна главная на экран).
   return (
     <Section
       title={t("calendarLink.title")}
@@ -56,9 +57,7 @@ export function CalendarLinkSection() {
             </label>
             <Space.Compact style={{ width: "100%", maxWidth: 560 }}>
               <Input id={fieldId} readOnly value={fresh} className="pf-num" />
-              <Button type="primary" onClick={copy}>
-                {t("calendarLink.copy")}
-              </Button>
+              <Button onClick={copy}>{t("calendarLink.copy")}</Button>
             </Space.Compact>
             <p className="pf-hint" style={{ margin: 0 }}>
               {t("calendarLink.once")}
@@ -89,7 +88,6 @@ export function CalendarLinkSection() {
           </Popconfirm>
         ) : (
           <Button
-            type="primary"
             loading={issue.isPending}
             disabled={status.isPending}
             onClick={() => {

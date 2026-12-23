@@ -116,6 +116,8 @@
 | образы bff и web (локальная проверка сборки) | `make -C apps/platform docker-build` |
 | стенд | `make up` → `https://platform.localhost:8088` |
 
+Экран под нагрузкой (E2E-ROOT-4): адрес и рендер опережают экран, пока грузится ленивый раздел. В vitest это ожидание вынесено за срок проверки само (`web/src/test/routerReady.ts`, подключено в `setup.ts`): разделы в тесте заранее не импортировать и сроки не поднимать. В e2e переход внутри приложения — только `spaGoto` из `e2e/support/app.ts` (ждёт, пока экран догонит адрес; сторож `spa-goto.spec.ts`), свой `history.pushState` в спеке не писать; после `login()` без ожидания экрана — `loginAndWait`.
+
 Образ `web` собирается с контекстом `apps/platform/web`: сгенерированный клиент
 (`src/shared/api/generated`) и токены (`src/app/tokens.generated.ts`) коммитятся рядом с кодом, как у CRM;
 `make check-platform` падает, если они расходятся с `platform-bff.yaml` и `packages/ui-tokens`.
