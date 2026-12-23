@@ -178,6 +178,7 @@ export function BrigadesPanel() {
       </QueryState>
       {editing ? (
         <BrigadeForm
+          key={editing === "new" ? "new" : editing.id}
           brigade={editing === "new" ? undefined : editing}
           onClose={() => {
             setEditing(null);

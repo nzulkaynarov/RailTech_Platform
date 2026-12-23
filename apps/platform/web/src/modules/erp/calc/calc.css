@@ -423,7 +423,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  max-width: 220px;
+  max-width: min(220px, 100%);
   min-width: 0;
   text-align: right;
 }
@@ -431,9 +431,6 @@
   display: block;
   max-width: 100%;
   padding: 0;
-  /* the source line carries the price date: wrap instead of cutting it with an ellipsis */
-  white-space: normal;
-  overflow-wrap: anywhere;
   text-align: right;
   background: none;
   border: 0;

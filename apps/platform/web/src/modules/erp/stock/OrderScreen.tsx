@@ -604,7 +604,8 @@ export function OrderScreen({ number }: { number: string }) {
   }
   return (
     <QueryState query={query} labels={labels}>
-      {(order) => <Content order={order} />}
+      {/* key: открытые окна и черновики одного заказа не переживают переход на другой */}
+      {(order) => <Content key={order.number} order={order} />}
     </QueryState>
   );
 }

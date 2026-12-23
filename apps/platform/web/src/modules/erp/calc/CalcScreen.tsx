@@ -474,7 +474,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
                   {t("sheet.copy")}
                 </LinkButton>
               ) : null}
-              <Executor number={sheet.number} labelled />
+              <Executor key={sheet.number} number={sheet.number} labelled />
               {sheet.quote?.can_revise ? null : <CloseRequestButton target={sheet} />}
               {mobile ? (
                 <Button
@@ -638,7 +638,7 @@ export function CalcScreen({ number }: { number: string }) {
     return (
       <div className="pf-calc">
         <PageHeader title={t("close.draftTitle", { number })} />
-        <RequestCard number={number} />
+        <RequestCard key={number} number={number} />
       </div>
     );
   }

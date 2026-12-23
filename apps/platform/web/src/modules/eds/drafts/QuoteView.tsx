@@ -186,7 +186,7 @@ function Content({
         <ApprovalReason quote={quote} />
         <InternalBlock quote={quote} />
         <DecisionCenter legacyTab="approve" legacySheet="approve" label={t("panel.sheetLabel")}>
-          <ApprovalPanel quoteRef={refKey} />
+          <ApprovalPanel key={refKey} quoteRef={refKey} />
         </DecisionCenter>
         <RecordTab tab="facts">
           <Requisites quote={quote} />

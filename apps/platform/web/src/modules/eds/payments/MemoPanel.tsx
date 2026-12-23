@@ -197,12 +197,12 @@ export function MemoSlot({ memoId, brief = false }: { memoId: string; brief?: bo
     <DecisionSlot
       tab="payment"
       sheet="payment"
-      title={<SheetTitle memoId={memoId} />}
+      title={<SheetTitle key={memoId} memoId={memoId} />}
       label={t("memo.panel.sheetLabel")}
       closeLabel={t("panel.sheetClose")}
     >
       {(variant, onDone) => (
-        <MemoPanel memoId={memoId} brief={brief} variant={variant} onDone={onDone} />
+        <MemoPanel key={memoId} memoId={memoId} brief={brief} variant={variant} onDone={onDone} />
       )}
     </DecisionSlot>
   );

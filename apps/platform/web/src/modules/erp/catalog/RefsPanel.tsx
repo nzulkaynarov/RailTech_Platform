@@ -288,6 +288,7 @@ function HsView() {
       </QueryState>
       {editing ? (
         <HsForm
+          key={editing === "new" ? "new" : editing.code}
           code={editing === "new" ? undefined : editing}
           onClose={() => {
             setEditing(null);
@@ -545,6 +546,7 @@ function BrandsView() {
       </QueryState>
       {editing ? (
         <BrandForm
+          key={editing === "new" ? "new" : editing.id}
           brand={editing === "new" ? undefined : editing}
           onClose={() => {
             setEditing(null);

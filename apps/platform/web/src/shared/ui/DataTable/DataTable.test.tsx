@@ -369,4 +369,60 @@ describe("DataTable: итоги, уступающие колонки, групп
     expect(within(list).getByText("Закупка мебели")).toBeInTheDocument();
     width.mockRestore();
   });
+
+  it("shows the whole name when the flexible column gets narrow", () => {
+    for (const [frame, narrow] of [
+      [300, true],
+      [900, false],
+    ] as const) {
+      const width = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue({ width: frame } as DOMRect);
+      renderExtended({ wrap: true });
+      expect(screen.getByRole("table").classList.contains("pf-dt-narrow")).toBe(narrow);
+      width.mockRestore();
+      cleanup();
+    }
+  });
+
+  it("does not repeat a folded group column in the next rows of the group", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    renderExtended({ priority: 1, fold: true, group: true, width: 200 });
+    const table = screen.getByRole("table");
+    expect(table.querySelectorAll('[data-fold="subject"]')).toHaveLength(1);
+    width.mockRestore();
+  });
+
+  it("puts the lead column first on a phone", () => {
+    renderExtended({ lead: true }, true);
+    const fields = screen.getByRole("list", { name: "Документы" }).querySelectorAll("li dl");
+    expect(fields[1]?.querySelector("dd")).toHaveTextContent("Закупка мебели");
+  });
+
+  it("folds columns under the lead column when a number stands before it", () => {
+    const width = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 300 } as DOMRect);
+    setViewportWidth(1512);
+    render(
+      <DataTable
+        tableId="test.lead"
+        caption="Документы"
+        scrollLabel="Таблица документов"
+        columns={COLUMNS.map((c) =>
+          c.id === "subject"
+            ? { ...c, lead: true }
+            : c.id === "amount"
+              ? { ...c, priority: 1, fold: true }
+              : c,
+        )}
+        rows={ROWS}
+        rowKey={(row) => row.id}
+      />,
+    );
+    expect(screen.getByText("Командировка").closest("td")).toHaveTextContent("Сумма750 000");
+    width.mockRestore();
+  });
 });

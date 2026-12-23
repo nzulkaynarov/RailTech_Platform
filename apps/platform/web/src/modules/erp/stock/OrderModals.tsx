@@ -895,26 +895,32 @@ export function EditModal({ order, onClose }: { order: SupplierOrderDetail; onCl
           }
         >
           {kept.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} className="pf-align-end">
               <strong>{l.name}</strong>
-              <InputNumber
-                min={0.001}
-                value={quantities[l.id] ?? l.quantity}
-                aria-label={t("order.edit.quantityLabel", { name: l.name })}
-                onChange={(value) => {
-                  setQuantities((prev) => ({ ...prev, [l.id]: value ?? l.quantity }));
-                }}
-              />
-              {order.rights.prices ? (
-                <Input
-                  inputMode="decimal"
-                  placeholder={t("order.edit.price")}
-                  value={prices[l.id] ?? l.unit_price ?? ""}
-                  aria-label={t("order.edit.priceLabel", { name: l.name })}
-                  onChange={(event) => {
-                    setPrices((prev) => ({ ...prev, [l.id]: event.target.value }));
+              {/* без видимых подписей «100» и «10000.00» на телефоне не отличить */}
+              <label className="pf-calc-crew-field">
+                <span className="pf-hint">{t("order.edit.quantity")}</span>
+                <InputNumber
+                  min={0.001}
+                  value={quantities[l.id] ?? l.quantity}
+                  aria-label={t("order.edit.quantityLabel", { name: l.name })}
+                  onChange={(value) => {
+                    setQuantities((prev) => ({ ...prev, [l.id]: value ?? l.quantity }));
                   }}
                 />
+              </label>
+              {order.rights.prices ? (
+                <label className="pf-calc-crew-field">
+                  <span className="pf-hint">{t("order.edit.price")}</span>
+                  <Input
+                    inputMode="decimal"
+                    value={prices[l.id] ?? l.unit_price ?? ""}
+                    aria-label={t("order.edit.priceLabel", { name: l.name })}
+                    onChange={(event) => {
+                      setPrices((prev) => ({ ...prev, [l.id]: event.target.value }));
+                    }}
+                  />
+                </label>
               ) : null}
               <Button
                 danger
