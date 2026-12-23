@@ -115,7 +115,12 @@ export function routesFor(role: Role): { hidden: string[]; visible: string[] } {
   for (const resource of catalog.resources) {
     const route = ROUTE_OF[resource.key];
     if (!route) continue;
-    (access[resource.key] === undefined ? hidden : visible).push(route);
+    // `/crm/clients` — «Контрагенты»: клиентов открывает `crm.clients`, партнёров на том же экране — `erp.stock`
+    // (доступ раздела в `modules/crm/module`), поэтому снабженцу адрес открыт.
+    const open =
+      access[resource.key] !== undefined ||
+      (resource.key === "crm.clients" && access["erp.stock"] !== undefined);
+    (open ? visible : hidden).push(route);
   }
   return { hidden, visible };
 }
