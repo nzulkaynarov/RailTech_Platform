@@ -901,6 +901,21 @@ tr > td.pf-col-num {
     min-width: 0;
   }
 }
+/* Палец (телефон и планшет): кнопки строки фильтров — 44 px (styles/touch.css), поэтому поля, списки, даты и
+   переключатели той же строки той же высоты (UI-GEOM-1) */
+@media (pointer: coarse) {
+  .pf-filter-bar .ant-segmented-item-label {
+    min-height: calc(var(--rt-density-touch-target-min) - var(--ant-padding-xxs));
+    line-height: calc(var(--rt-density-touch-target-min) - var(--ant-padding-xxs));
+  }
+  .pf-filter-bar .ant-select-single > .ant-select-selector,
+  .pf-filter-bar .ant-input-affix-wrapper,
+  .pf-filter-bar .pf-filter-field > .ant-input,
+  .pf-filter-bar .ant-picker {
+    min-height: var(--rt-density-touch-target-min);
+    align-items: center;
+  }
+}
 /* Вкладки статусов не помещаются на узком экране — прокручиваются вбок, обрезанный край виден (UX-2b) */
 .pf-filter-bar > .ant-segmented {
   max-width: 100%;

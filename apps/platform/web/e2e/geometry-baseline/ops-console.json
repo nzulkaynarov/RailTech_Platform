@@ -1,0 +1,10 @@
+{
+  "chromium › Консоли сервисов и внешние кабинеты › администратор на 1440: «Открыть консоль» и кабинеты, axe": [
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Проверить связь»",
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Ротация ключа»"
+  ],
+  "chromium › Консоли сервисов и внешние кабинеты › администратор на 390: «Открыть консоль» и кабинеты, axe": [
+    "/admin/integrations [ERP]@390 | button-widths | button «Подключить заново» + button «Проверить связь»",
+    "/admin/integrations [ERP]@390 | button-widths | button «Подключить заново» + button «Ротация ключа»"
+  ]
+}

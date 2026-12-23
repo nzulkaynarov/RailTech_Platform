@@ -1,0 +1,15 @@
+{
+  "chromium › запрос цены: предпросмотр и название для партнёра (1440)": [
+    "/erp/calc/:id@1440 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
+    "/erp/calc/:id@1440 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»",
+    "/erp/calc/:id@1440 | row-height | button «Закрыть заявку» + button «Передать коллеге»"
+  ],
+  "chromium › запрос цены: предпросмотр и название для партнёра (1512)": [
+    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
+    "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»"
+  ],
+  "chromium › запрос цены: предпросмотр и название для партнёра (390)": [
+    "/erp/calc/:id [Запросить цену у партнёра ·]@390 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»",
+    "/erp/calc/:id [Запросить цену у партнёра ·]@390 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»"
+  ]
+}

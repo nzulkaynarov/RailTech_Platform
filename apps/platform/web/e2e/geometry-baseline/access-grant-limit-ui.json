@@ -1,0 +1,13 @@
+{
+  "chromium › невладелец платформы, 1440 › «Роли и права»: набор сам выше вашего уровня затенён, причина — отказ выдачи": [
+    "/admin/roles@1440 | button-widths | full width button «Сохранить роль»",
+    "/admin/roles@1440 | button-widths | full width button «Удалить роль»"
+  ],
+  "chromium › невладелец платформы, 1440 › «Роли и права»: набор, который держит человек выше уровня, затенён до нажатия": [
+    "/admin/roles@1440 | button-widths | full width button «Сохранить роль»",
+    "/admin/roles@1440 | button-widths | full width button «Удалить роль»"
+  ],
+  "chromium › невладелец платформы, 1440 › владелец платформы: набор в «Роли и права» доступен": [
+    "/admin/roles@1440 | button-widths | full width button «Удалить роль»"
+  ]
+}

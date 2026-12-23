@@ -1,0 +1,36 @@
+{
+  "chromium › Внешние интеграции: axe и снимки › администратор на 1440: обзор и все карточки без нарушений axe": [
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Проверить связь»",
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Ротация ключа»"
+  ],
+  "chromium › Внешние интеграции: axe и снимки › администратор на 390: обзор и все карточки без нарушений axe": [
+    "/admin/integrations [ERP]@390 | button-widths | button «Подключить заново» + button «Проверить связь»",
+    "/admin/integrations [ERP]@390 | button-widths | button «Подключить заново» + button «Ротация ключа»",
+    "/admin/integrations@390 | button-widths | button «Обновить: Расходы» + button «Открыть: Расходы»",
+    "/admin/integrations@390 | button-widths | button «Обновить: Состояние системы» + button «Открыть: Состояние системы»",
+    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
+    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
+    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
+  ],
+  "chromium › Внешние интеграции: axe и снимки › внешняя копия на Яндекс Диске на 1440: форма, причина проверки, успех (OPS-YADISK)": [
+    "/admin/integrations@1440 | button-widths | button «Изменить подключение» + button «Проверить»"
+  ],
+  "chromium › Внешние интеграции: axe и снимки › внешняя копия на Яндекс Диске на 390: форма, причина проверки, успех (OPS-YADISK)": [
+    "/admin/integrations [Хранилище и бэкапы]@390 | button-widths | button «Изменить подключение» + button «Проверить»"
+  ],
+  "chromium › Внешние интеграции: axe и снимки › здоровье интеграций на 390: группа, подробности, готовый текст, ключ, состояния (W15-H3)": [
+    "/admin/integrations@390 | button-widths | button «Обновить: Расходы» + button «Открыть: Расходы»",
+    "/admin/integrations@390 | button-widths | button «Обновить: Состояние системы» + button «Открыть: Состояние системы»"
+  ],
+  "chromium › Внешние интеграции: администратор › ERP: проверка связи, подключение (неверный пароль, код), ротация ключа с «Что произойдёт»": [
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Проверить связь»",
+    "/admin/integrations@1440 | button-widths | button «Подключить заново» + button «Ротация ключа»"
+  ],
+  "chromium › Внешние интеграции: администратор › Внешняя копия бэкапов: Google Drive — предупреждение про Workspace, ключ JSON и папка, ключ не показывается, axe": [
+    "/admin/integrations@1440 | button-widths | button «Изменить подключение» + button «Проверить»"
+  ],
+  "chromium › Внешние интеграции: администратор › Почта: проверка связи и отправки с итогом словами, журнал доставки CRM и ERP, настройки SMTP": [
+    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
+    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
+  ]
+}
