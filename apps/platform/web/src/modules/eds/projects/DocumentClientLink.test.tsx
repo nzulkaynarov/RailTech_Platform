@@ -163,4 +163,16 @@ describe("Ссылка клиента на договор, счёт и акт", 
       expect(screen.queryByText("Не удалось загрузить ссылки клиента.")).toBeNull();
     });
   });
+
+  it("OUT-D: до получателя не дошло — причина и «Отправить повторно» открывает окно «Отправка»", async () => {
+    window.localStorage.setItem("rt-pf-mock-link-failed", "on");
+    await open("accountant@demo.example");
+    const [, invoice] = await blocks();
+    expect(within(invoice).getByText("Не доставлено: мессенджер не подключён.")).toBeVisible();
+    // «отозвана» о недоставленной ссылке не говорится
+    expect(within(invoice).queryByText(/Ссылка отозвана/)).toBeNull();
+    fireEvent.click(within(invoice).getByRole("button", { name: "Отправить повторно" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    window.localStorage.removeItem("rt-pf-mock-link-failed");
+  });
 });

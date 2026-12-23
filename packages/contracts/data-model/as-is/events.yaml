@@ -452,6 +452,7 @@ defs:
         "code": {"description": "Только `kind=code`. Одноразовый код — секрет: не хранить и не логировать в CRM", "pattern": "^[0-9]{4,12}$", "required": false, "type": "string"}
         "expires_at": {"description": "Только `kind=code`: когда код перестаёт действовать", "format": "date-time", "required": false, "type": "string"}
         "url": {"description": "Только `kind=link`. Личная ссылка получателя (`/d/<токен>`) — секрет: токен знает только получатель", "required": false, "type": "string"}
+        "link_id": {"description": "Только `kind=link`: запись ссылки в ERP (не секрет). Не доставили — CRM возвращает это число в `crm.document_link.delivery_failed`", "required": false, "type": "integer"}
     "ContactSecurityNoticeRequested":
       meta: {"additionalProperties": false, "description": "Кому и о чём прислать уведомление безопасности (FX-4)", "type": "object"}
       properties:
@@ -656,6 +657,19 @@ events:
       "contact": {"ref": "Contact", "ref_file": "_defs.v1.json", "required": true}
       "changed_fields": {"description": "Необязательно: имена изменённых полей снимка (подсказка; подписчик всё равно применяет снимок целиком)", "items": {"pattern": "^[a-z][a-z0-9_]*$", "type": "string"}, "required": false, "type": "array"}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
+  "uz.railtech.crm.document_link.delivery_failed.v1":
+    action: "delivery_failed"
+    domain: "crm"
+    entity: "document_link"
+    publisher: "crm"
+    source: "rt://crm"
+    subscribers: ["erp"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.crm.document_link.delivery_failed.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Бот CRM не смог доставить ссылку из uz.railtech.erp.document_link.telegram_requested.v1 (`kind=link`): у контакта нет привязанного Telegram, бот заблокирован или не настроен, Telegram отклонил сообщение. Временный сбой сети не публикуется: запрос повторяет шина ERP. Без ссылки, адресов и имён.", "type": "object"}
+    properties:
+      "link_id": {"description": "Запись ссылки документа в ERP — из запроса", "required": true, "type": "integer"}
+      "reason": {"description": "Код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable (список открытый — новый код не ломает подписчика)", "pattern": "^[a-z][a-z0-9_]{0,63}$", "required": true, "type": "string"}
+      "failed_at": {"format": "date-time", "required": true, "type": "string"}
   "uz.railtech.crm.import.submitted.v1":
     action: "submitted"
     domain: "crm"
@@ -1101,7 +1115,7 @@ events:
     source: "rt://erp"
     subscribers: ["crm", "platform-bff"]
     version: 1
-    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.document_link.telegram_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): код входа по личной ссылке документа и сама ссылка (КП, договор, счёт, акт; ДК-4) уходят не только письмом, но и в бот, если у получателя привязан Telegram. Бот CRM пишет на привязанный Telegram контакта (`telegram_identity_id`) одно короткое сообщение на его языке: для `kind=code` — только код и срок, без данных документа; для `kind=link` — вид, номер, продавец и кнопка со ссылкой. payload.code и payload.url — секреты: подписчик не пишет их в ленту, журнал, inbox-лог и логи. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; итог доставки не возвращается.", "type": "object"}
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.document_link.telegram_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): код входа по личной ссылке документа и сама ссылка (КП, договор, счёт, акт; ДК-4) уходят не только письмом, но и в бот, если у получателя привязан Telegram. Бот CRM пишет на привязанный Telegram контакта (`telegram_identity_id`) одно короткое сообщение на его языке: для `kind=code` — только код и срок, без данных документа; для `kind=link` — вид, номер, продавец и кнопка со ссылкой. payload.code и payload.url — секреты: подписчик не пишет их в ленту, журнал, inbox-лог и логи. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; успех не возвращается, отказ по ссылке (`kind=link`) — событием `crm.document_link.delivery_failed.v1`.", "type": "object"}
     properties:
       "erp_company_id": {"description": "Компания контакта в ERP", "required": true, "type": "integer"}
       "crm_client_id": {"description": "Клиент в CRM; CRM сверяет, что контакт принадлежит этому клиенту", "required": true, "type": "integer"}

@@ -16781,6 +16781,8 @@ export interface components {
       expires_at: string;
       /** @enum {string} */
       state: "active" | "revoked" | "expired" | "superseded";
+      /** @description Сообщение не дошло до получателя (OUT-D) — код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable, delivery_exhausted, queue_unavailable, mail_not_accepted или причина отказа почты. `null` — отказа нет; отказ, после которого этому получателю ушла новая ссылка, не показывается */
+      delivery_failure?: string | null;
     };
     DocumentClientLinks: {
       links: components["schemas"]["DocumentClientLink"][];

@@ -37843,6 +37843,10 @@ components:
         state:
           type: string
           description: '`active`, `revoked`, `expired` или `superseded`'
+        delivery_failure:
+          type: string
+          nullable: true
+          description: Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка
       required:
       - expires_at
       - first_opened_at

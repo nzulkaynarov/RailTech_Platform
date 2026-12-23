@@ -284,6 +284,13 @@ function InvoiceList({
             objectId={objectId}
             kind="invoice"
             documentId={invoice.id}
+            onResend={
+              maySend && issued(invoice)
+                ? () => {
+                    onSend(invoice);
+                  }
+                : undefined
+            }
           />
         </Fragment>
       ))}
@@ -456,6 +463,13 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             objectId={objectId}
             kind="act"
             documentId={act.id}
+            onResend={
+              act.can_send
+                ? () => {
+                    setActSending("send");
+                  }
+                : undefined
+            }
           />
         </>
       ) : (

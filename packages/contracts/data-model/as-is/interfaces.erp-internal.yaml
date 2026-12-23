@@ -3517,6 +3517,7 @@ schemas:
       "last_opened_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "expires_at": {"format": "date-time", "required": true, "type": "string"}
       "state": {"description": "`active`, `revoked`, `expired` или `superseded`", "required": true, "type": "string"}
+      "delivery_failure": {"description": "Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка", "nullable": true, "required": false, "type": "string"}
   "DocumentSampleRequestRequest":
     used_by: {"request": ["crm_document_samples_create"], "response": []}
     meta: {"type": "object"}

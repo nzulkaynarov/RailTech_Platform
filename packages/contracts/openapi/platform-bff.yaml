@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.154.0
+  version: 0.155.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.155.0 (OUT-D) — добавление: `DocumentClientLink.delivery_failure`** — сообщение получателю не дошло (код причины).
 
     **0.154.0 (OUT-C) — ломающее по oasdiff (до 1.0 допустимо): новое значение `OutboxWindow.kind = act`** — акт уходит клиенту только из окна «Отправка»: `GET /eds/projects/{ref}/act/send-window`, действие `send` у акта, `send_token` в `ProjectActActionIn`; `ProjectAct` — `sent_to_client`, `sent_to_client_on`, `can_send`; в окне — каналы каждого человека, `unreachable` (с `sees_in_portal` — увидит, только сам войдя в Кабинет), `last_sent_on`; `ProjectActRef.sent_to_client`.
 
@@ -29149,6 +29151,12 @@ components:
         state:
           type: string
           enum: [active, revoked, expired, superseded]
+        delivery_failure:
+          type: [string, 'null']
+          description: >-
+            Сообщение не дошло до получателя (OUT-D) — код причины: no_linked_telegram, bot_blocked, bot_not_configured,
+            telegram_rejected, link_unavailable, delivery_exhausted, queue_unavailable, mail_not_accepted или причина отказа
+            почты. `null` — отказа нет; отказ, после которого этому получателю ушла новая ссылка, не показывается
     DocumentClientLinks:
       type: object
       additionalProperties: false

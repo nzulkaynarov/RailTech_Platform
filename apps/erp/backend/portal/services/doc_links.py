@@ -606,6 +606,7 @@ def send_link_telegram(link: DocumentLink, raw_token: str) -> bool:
             number=spec.number(doc) or "",
             seller_name=spec.seller_name(doc) or "",
             url=build_url(raw_token),
+            link_id=link.pk,
         )
     return event is not None
 
@@ -763,15 +764,30 @@ def document_link_rows(kind: str, doc) -> list[dict]:
     return [
         {
             "id": link.pk,
-            "recipient_hint": mask_email(link.recipient_email),
+            # получатель без почты виден по имени: маска пустого адреса ничего не говорит
+            "recipient_hint": mask_email(link.recipient_email) if link.recipient_email else _contact_name(link),
             "sent_at": link.created_at,
             "first_opened_at": link.first_opened_at,
             "last_opened_at": link.last_opened_at,
             "expires_at": link.expires_at,
             "state": link_gone_reason(link) or "active",
+            "delivery_failure": _shown_failure(link),
         }
         for link in links
     ]
+
+
+def _contact_name(link: DocumentLink) -> str:
+    return link.contact.name if link.contact is not None else mask_email(link.recipient_email)
+
+
+def _shown_failure(link: DocumentLink) -> str | None:
+    """«Не доставлено» — только у последней ссылки получателя: повторная отправка снимает прежнее."""
+    from portal.services.doc_delivery import superseded_by_newer
+
+    if link.delivery_failed_at is None or superseded_by_newer(link):
+        return None
+    return link.delivery_failure
 
 
 # ── Что видит отправитель ────────────────────────────────────────────────────────────────────────────────────────

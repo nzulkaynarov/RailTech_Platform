@@ -22,6 +22,13 @@ EVENT_BY_KIND = {
     "invitation": "invitation.email_failed",
     "supplier_order": "supplier_order.email_failed",
 }
+#: Те же строки, когда не дошла ссылка в мессенджере (получателю без почты, OUT-D).
+LINK_EVENT_BY_KIND = {kind: f"{kind}.link_failed" for kind in ("contract", "invoice", "act")}
+LINK_TITLES = {
+    "contract": "Ссылка на договор {name} не доставлена",
+    "invoice": "Ссылка на счёт {name} не доставлена",
+    "act": "Ссылка на акт {name} не доставлена",
+}
 TITLES = {
     "contract": "Письмо с договором {name} не доставлено",
     "invoice": "Письмо со счётом {name} не доставлено",
@@ -40,6 +47,14 @@ REASON_TEXT = {
     "smtp_not_configured": "почта не настроена",
     "secrets_key_missing": "почта не настроена",
     "auth_failed": "почта не приняла логин или пароль",
+    "queue_unavailable": "письмо не поставлено в очередь отправки",
+    "mail_not_accepted": "почтовый сервис не принял письмо",
+    "no_linked_telegram": "у получателя не подключён мессенджер",
+    "bot_blocked": "получатель заблокировал бота",
+    "bot_not_configured": "бот не настроен",
+    "telegram_rejected": "мессенджер не принял сообщение",
+    "link_unavailable": "ссылка не дошла до бота",
+    "delivery_exhausted": "бот не получил ссылку после всех повторов",
 }
 
 #: Совет по классу причины: «проверьте адрес» — только когда виноват адрес. Почта не настроена или не приняла вход —
@@ -48,16 +63,27 @@ REASON_TEXT = {
 _SETTINGS_CODES = frozenset({"smtp_not_configured", "secrets_key_missing", "auth_failed"})
 _ADDRESS_CODES = frozenset({"domain_not_found", "mailbox_not_found"})
 _LATER_CODES = frozenset({"mailbox_full", "rejected"})
+_CONNECT_CODES = frozenset({"no_linked_telegram", "bot_blocked"})
+_AGAIN_CODES = frozenset({"queue_unavailable", "telegram_rejected", "link_unavailable", "delivery_exhausted"})
 ADVICE_SETTINGS = "Подключите почту в Настройках (Подключения · Почта), затем отправьте снова."
 #: Тому, у кого раздела настроек нет (`admin.system` — администратор, в ERP `is_superuser`), экран не советуем
 ADVICE_ASK_ADMIN = "Сообщите администратору."
 ADVICE_ADDRESS = "Проверьте адрес и отправьте снова."
 ADVICE_LATER = "Отправьте снова позже или на другой адрес."
 ADVICE_OTHER = "Отправьте снова позже; причина — в журнале писем."
+ADVICE_CONNECT = "Добавьте получателю почту или попросите подключить бота и отправьте снова."
+ADVICE_AGAIN = "Отправьте снова позже."
+ADVICE_SETTINGS_BOT = "Подключите бота в Настройках (Подключения · Telegram), затем отправьте снова."
 
 
 def advice_for(code: str, *, can_configure: bool = False) -> str:
     """Совет отправителю по коду причины отказа; действие в настройках — только тому, кому они открыты."""
+    if code in _CONNECT_CODES:
+        return ADVICE_CONNECT
+    if code == "bot_not_configured":
+        return ADVICE_SETTINGS_BOT if can_configure else ADVICE_ASK_ADMIN
+    if code in _AGAIN_CODES:
+        return ADVICE_AGAIN
     if code in _SETTINGS_CODES:
         return ADVICE_SETTINGS if can_configure else ADVICE_ASK_ADMIN
     if code in _ADDRESS_CODES:
@@ -67,8 +93,8 @@ def advice_for(code: str, *, can_configure: bool = False) -> str:
     return ADVICE_OTHER
 
 
-def notify_sender(kind: str, ref_id: str, to: list[str], reason: str) -> bool:
-    """Строка в колокольчик отправителю; `True` — отправитель найден и уведомлён."""
+def notify_sender(kind: str, ref_id: str, to: list[str], reason: str, *, by_bot: bool = False) -> bool:
+    """Строка в колокольчик отправителю; `True` — отправитель найден и уведомлён. `by_bot` — не дошла ссылка бота."""
     resolver = _RESOLVERS.get(kind)
     if resolver is None:
         return False
@@ -87,12 +113,12 @@ def notify_sender(kind: str, ref_id: str, to: list[str], reason: str) -> bool:
     advice = advice_for(code, can_configure=bool(getattr(sender, "is_superuser", False)))
     notify_user(
         user=sender,
-        title=TITLES[kind].format(name=name)[:200],
+        title=(LINK_TITLES if by_bot else TITLES)[kind].format(name=name)[:200],
         message=f"{address}: {reason}. {advice}",
         link=link,
         deal=deal,
         type_code="WARNING",
-        event_code=EVENT_BY_KIND[kind],
+        event_code=(LINK_EVENT_BY_KIND if by_bot else EVENT_BY_KIND)[kind],
         event_params={"number": name, "to": address, "reason": reason, "kind": kind},
     )
     return True
@@ -217,7 +243,8 @@ def _cause_gone(kind: str, name: str) -> bool:
 def _unread_failures(user=None):
     from notifications.models import Notification
 
-    qs = Notification.objects.filter(is_read=False, event_code__in=list(EVENT_BY_KIND.values()))
+    codes = [*EVENT_BY_KIND.values(), *LINK_EVENT_BY_KIND.values()]
+    qs = Notification.objects.filter(is_read=False, event_code__in=codes)
     return qs.filter(user=user) if user is not None else qs
 
 
@@ -243,4 +270,14 @@ def clear_after_resend(kind: str, ref_id: str) -> int:
     found = resolver(ref_id) if resolver is not None else None
     if found is None:
         return 0
-    return _unread_failures().filter(event_params__kind=kind, event_params__number=found[1]).update(is_read=True)
+    failed = _unread_failures().filter(event_code=EVENT_BY_KIND[kind])
+    return failed.filter(event_params__kind=kind, event_params__number=found[1]).update(is_read=True)
+
+
+def clear_link_failure(kind: str, ref_id, recipient: str) -> int:
+    """Получателю ушла новая ссылка: «не доставлено» по нему закрыто. Остальных получателей не трогаем."""
+    found = _RESOLVERS[kind](str(ref_id)) if kind in LINK_EVENT_BY_KIND else None
+    if found is None:
+        return 0
+    failed = _unread_failures().filter(event_code=LINK_EVENT_BY_KIND[kind], event_params__number=found[1])
+    return failed.filter(event_params__to=recipient).update(is_read=True)

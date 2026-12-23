@@ -263,6 +263,15 @@
       "expired": "Muddati tugagan.",
       "superseded": "Yangi versiya bilan almaştirilgan."
     },
+    "undelivered": "Yetkazilmadi: {{reason}}.",
+    "resend": "Qayta yuboriş",
+    "failure": {
+      "no_linked_telegram": "messenjer ulanmagan",
+      "bot_blocked": "qabul qiluvçi botni bloklagan",
+      "bot_not_configured": "bot sozlanmagan",
+      "queue_unavailable": "xat navbatga qöyilmadi",
+      "other": "xabar yetib bormadi"
+    },
     "revoke": "Havolani bekor qiliş",
     "confirmText": "Mijoz u orqali endi heç narsani köra olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",
     "confirmText_quote": "Mijoz u orqali endi heç narsani köra olmaydi. TTni qayta yuborsangiz, yangi havola beriladi.",

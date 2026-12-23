@@ -653,6 +653,7 @@ def publish_document_link_telegram(
     code: str = "",
     expires_at: Any = None,
     url: str = "",
+    link_id: Optional[int] = None,
 ) -> Optional[Event]:
     """Событие `document_link.telegram_requested` (ДК-4): код входа или личная ссылка документа — в Telegram получателя.
 
@@ -681,6 +682,8 @@ def publish_document_link_telegram(
         payload["expires_at"] = expires_at.isoformat()
     else:
         payload["url"] = url
+        if link_id:  # не доставили — CRM вернёт это число (`crm.document_link.delivery_failed`)
+            payload["link_id"] = link_id
         if number:
             payload["number"] = number
         if seller_name:

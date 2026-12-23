@@ -73,6 +73,13 @@ def on_mail_failed(event: Event) -> None:
     apply_mail_result(event.type, event.data)
 
 
+@subscribe("uz.railtech.crm.document_link.delivery_failed.v1")
+def on_document_link_delivery_failed(event: Event) -> None:
+    from portal.services.doc_delivery import link_not_delivered
+
+    link_not_delivered(event.data["link_id"], event.data["reason"])
+
+
 @subscribe("uz.railtech.crm.cabinet.message_sent.v1")
 def on_cabinet_message_sent(event: Event) -> None:
     from portal.services.messages import apply_manager_reply

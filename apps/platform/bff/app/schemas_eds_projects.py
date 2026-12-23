@@ -101,6 +101,7 @@ class DocumentClientLink(BaseModel):
     last_opened_at: dt.datetime | None
     expires_at: dt.datetime
     state: Literal["active", "revoked", "expired", "superseded"]
+    delivery_failure: str | None = None
 
 
 class DocumentClientLinks(BaseModel):

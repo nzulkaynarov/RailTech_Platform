@@ -1,4 +1,4 @@
-import { App, Button, Card } from "antd";
+import { App, Button, Card, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -20,6 +20,8 @@ interface Props {
   onRevoke: () => Promise<unknown>;
   /** Сервер отказал в отзыве (права сняли, ссылка уже другая): обновить данные экрана, чтобы кнопка не вводила в заблуждение */
   onRefused?: () => void;
+  /** «Отправить повторно» у получателя, до которого не дошло: то же окно «Отправка»; нет — повторить здесь нельзя */
+  onResend?: (() => void) | undefined;
 }
 
 /**
@@ -35,6 +37,7 @@ export function ClientLinkBlock({
   canRevoke,
   onRevoke,
   onRefused,
+  onResend,
 }: Props) {
   const { t } = useTranslation("ui");
   // ДК-5: у запроса цены и заказа поставщику получатель — партнёр, а не клиент: свои слова в заголовке и строках
@@ -85,12 +88,14 @@ export function ClientLinkBlock({
           ? t("clientLink.state.active", { date: date(expiresAt, "date") })
           : t("clientLink.state.activeNoDate");
   const several = rows.length > 1;
+  const failed = rows.some((row) => row.failure);
   return (
     <Card
       size="small"
       title={<h2 className="pf-dec-title">{t("clientLink.title", { context: who })}</h2>}
     >
-      <p className="pf-dec-note">{line}</p>
+      {/* ссылка, которую не удалось доставить, гаснет сама — «отозвана» о ней было бы неправдой */}
+      {failed && state !== "active" ? null : <p className="pf-dec-note">{line}</p>}
       {rows.map((row) => (
         <div key={row.key} className={several ? "pf-link-lines pf-doc-link-row" : "pf-link-lines"}>
           {row.hint ? <p className="pf-hint">{t("clientLink.to", { to: row.hint })}</p> : null}
@@ -99,14 +104,30 @@ export function ClientLinkBlock({
               {t("clientLink.sent", { date: date(row.sentAt, "datetime") })}
             </p>
           ) : null}
-          {state !== "none" ? (
+          {row.failure ? (
+            <div role="status">
+              <p className="pf-hint">
+                <Typography.Text type="danger">
+                  {t("clientLink.undelivered", {
+                    reason: t(`clientLink.failure.${failureKey(row.failure)}`),
+                  })}
+                </Typography.Text>
+              </p>
+              {onResend ? (
+                <Button size="small" type="primary" onClick={onResend}>
+                  {t("clientLink.resend")}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+          {state !== "none" && !row.failure ? (
             <p className="pf-hint">
               {row.openedAt
                 ? t("clientLink.opened", { date: date(row.openedAt, "datetime"), context: who })
                 : t("clientLink.notOpened", { context: who })}
             </p>
           ) : null}
-          {several && row.state && row.state !== "active" ? (
+          {several && !row.failure && row.state && row.state !== "active" ? (
             <p className="pf-hint">{t(`clientLink.rowState.${row.state}`)}</p>
           ) : null}
         </div>
@@ -120,6 +141,18 @@ export function ClientLinkBlock({
       ) : null}
     </Card>
   );
+}
+
+const FAILURES = [
+  "no_linked_telegram",
+  "bot_blocked",
+  "bot_not_configured",
+  "queue_unavailable",
+] as const;
+
+/** Причина словами; незнакомый код (отказ почты, новый код бота) — общими. */
+function failureKey(code: string) {
+  return FAILURES.find((known) => known === code) ?? "other";
 }
 
 /** Список ссылок не загрузился: блок не пропадает молча — сотрудник должен знать, что ссылки могли уйти. */

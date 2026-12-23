@@ -1602,6 +1602,16 @@ export const edsProjectsHandlers = [
     const id = Number(params["docId"]);
     if (!p || !ownsDocument(p, kind, id)) return notFound();
     if (!ok.writer) return HttpResponse.json({ links: [], can_revoke: false });
+    // OUT-D: ссылка счёта получателю без почты не дошла (флаг сценария)
+    if (kind === "invoice" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on") {
+      const failed = readDocLinks(kind, id).map((l) => ({
+        ...l,
+        recipient_hint: "Мадина Тестова",
+        state: "revoked" as const,
+        delivery_failure: "no_linked_telegram",
+      }));
+      return HttpResponse.json({ links: failed, can_revoke: false });
+    }
     const links = readDocLinks(kind, id);
     return HttpResponse.json({ links, can_revoke: links.some((l) => l.state === "active") });
   }),

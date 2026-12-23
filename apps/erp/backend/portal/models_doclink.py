@@ -119,6 +119,14 @@ class DocumentLink(models.Model):
     first_opened_at = models.DateTimeField(null=True, blank=True)
     last_opened_at = models.DateTimeField(null=True, blank=True)
     open_count = models.PositiveIntegerField(default=0)
+    delivery_failed_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Не доставлено"))
+    delivery_failure = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        verbose_name=_("Почему не доставлено"),
+        help_text=_("Код причины: отказ бота или почты (OUT-D)"),
+    )
     legacy = models.BooleanField(
         default=False,
         verbose_name=_("Выпущена переходом со старой ссылки"),

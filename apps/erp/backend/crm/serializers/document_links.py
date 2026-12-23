@@ -13,6 +13,11 @@ class DocumentRecipientLinkSerializer(serializers.Serializer):
     last_opened_at = serializers.DateTimeField(allow_null=True)
     expires_at = serializers.DateTimeField()
     state = serializers.CharField(help_text="`active`, `revoked`, `expired` или `superseded`")
+    delivery_failure = serializers.CharField(
+        required=False,
+        allow_null=True,
+        help_text="Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка",
+    )
 
 
 class DocumentClientLinksSerializer(serializers.Serializer):

@@ -899,11 +899,15 @@ class DocumentLinkTelegramRequested(BaseModel):
     """
     Только `kind=link`. Личная ссылка получателя (`/d/<токен>`) — секрет: токен знает только получатель
     """
+    link_id: int | None = None
+    """
+    Только `kind=link`: запись ссылки в ERP (не секрет). Не доставили — CRM возвращает это число в `crm.document_link.delivery_failed`
+    """
 
 
 class DocumentLinkTelegramRequestedV1(BaseModel):
     """
-    Тип uz.railtech.erp.document_link.telegram_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): код входа по личной ссылке документа и сама ссылка (КП, договор, счёт, акт; ДК-4) уходят не только письмом, но и в бот, если у получателя привязан Telegram. Бот CRM пишет на привязанный Telegram контакта (`telegram_identity_id`) одно короткое сообщение на его языке: для `kind=code` — только код и срок, без данных документа; для `kind=link` — вид, номер, продавец и кнопка со ссылкой. payload.code и payload.url — секреты: подписчик не пишет их в ленту, журнал, inbox-лог и логи. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; итог доставки не возвращается.
+    Тип uz.railtech.erp.document_link.telegram_requested.v1, источник rt://erp. Поле data конверта (envelope.v1.json). ERP в Telegram не пишет (бот принадлежит CRM): код входа по личной ссылке документа и сама ссылка (КП, договор, счёт, акт; ДК-4) уходят не только письмом, но и в бот, если у получателя привязан Telegram. Бот CRM пишет на привязанный Telegram контакта (`telegram_identity_id`) одно короткое сообщение на его языке: для `kind=code` — только код и срок, без данных документа; для `kind=link` — вид, номер, продавец и кнопка со ссылкой. payload.code и payload.url — секреты: подписчик не пишет их в ленту, журнал, inbox-лог и логи. Публикуется только контакту с привязанным Telegram и сопоставлением с CRM; успех не возвращается, отказ по ссылке (`kind=link`) — событием `crm.document_link.delivery_failed.v1`.
     """
 
     model_config = ConfigDict(

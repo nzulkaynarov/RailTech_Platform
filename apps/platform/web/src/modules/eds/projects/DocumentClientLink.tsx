@@ -20,10 +20,12 @@ export function DocumentClientLink({
   objectId,
   kind,
   documentId,
+  onResend,
 }: {
   objectId: string;
   kind: Kind;
   documentId: number;
+  onResend?: (() => void) | undefined;
 }) {
   const ref = projectRef(objectId);
   const client = useQueryClient();
@@ -45,6 +47,7 @@ export function DocumentClientLink({
     sentAt: link.sent_at,
     openedAt: link.last_opened_at,
     state: link.state,
+    failure: link.delivery_failure ?? null,
   }));
   const live = data.links.filter((link) => link.state === "active").map((link) => link.expires_at);
   const { state, expiresAt } = summarizeLinks(rows, live);
@@ -56,6 +59,7 @@ export function DocumentClientLink({
         expiresAt={expiresAt}
         rows={rows}
         canRevoke={data.can_revoke}
+        onResend={onResend}
         onRefused={() => void query.refetch()}
         onRevoke={() =>
           revoke.mutateAsync({ ref, kind, docId: documentId }).then((next) => {

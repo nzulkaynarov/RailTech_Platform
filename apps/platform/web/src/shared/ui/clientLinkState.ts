@@ -9,6 +9,8 @@ export interface ClientLinkRow {
   sentAt?: string | null;
   openedAt: string | null;
   state?: ClientLinkState;
+  /** Код причины, если сообщение получателю не дошло (OUT-D) */
+  failure?: string | null;
 }
 
 /** Общее состояние по ссылкам документа: живая есть — «действует», иначе причина самой свежей (замена, срок, отзыв). */

@@ -263,6 +263,15 @@
       "expired": "Expired.",
       "superseded": "Replaced by a newer version."
     },
+    "undelivered": "Not delivered: {{reason}}.",
+    "resend": "Send again",
+    "failure": {
+      "no_linked_telegram": "no messenger connected",
+      "bot_blocked": "the recipient blocked the bot",
+      "bot_not_configured": "the bot is not set up",
+      "queue_unavailable": "the letter was not queued",
+      "other": "the message did not arrive"
+    },
     "revoke": "Revoke the link",
     "confirmText": "The client will see nothing with it any more. Sending the document again gives a new link.",
     "confirmText_quote": "The client will see nothing with it any more. Sending the quote again gives a new link.",

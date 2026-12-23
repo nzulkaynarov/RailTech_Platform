@@ -587,7 +587,7 @@ def _client_reachable(contract) -> Optional[bool]:
         return None
     from portal.services import doc_links
 
-    return bool(doc_links.deal_recipients(contract.deal))
+    return bool(doc_links.deal_recipients(contract.deal) or doc_links.bot_only_contacts(contract.deal))
 
 
 def _record_actions(contract, user) -> list:

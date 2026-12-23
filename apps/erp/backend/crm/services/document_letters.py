@@ -57,21 +57,35 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
             try:
                 send_document_link_email.delay(kind, doc_id, email, name, reminder)
             except Exception:  # noqa: BLE001 — недоступный брокер не должен ронять операцию
-                logger.exception("%s #%s: document letter was not enqueued for %s", kind, doc_id, email)
+                logger.exception("%s #%s: document letter was not enqueued", kind, doc_id)
+                _tell_not_sent(kind, doc, email, name)
 
     transaction.on_commit(_enqueue)
     return len(recipients)
 
 
+def _tell_not_sent(kind: str, doc, email: str, name: str) -> None:
+    """Отказ виден отправителю (колокольчик и строка получателя в карточке), а не только в логе (OUT-D)."""
+    from portal.services import doc_delivery
+
+    try:
+        with transaction.atomic():
+            doc_delivery.letter_not_sent(kind, doc, email, name)
+    except Exception:  # noqa: BLE001 — вызывается после коммита: ронять уже сделанную операцию нечем
+        logger.exception("%s #%s: the sender was not told that the letter was not sent", kind, doc.pk)
+
+
 def send_links_to_bot_only(kind: str, doc) -> int:
     """Получателям без почты — короткая ссылка на документ в бот («звонок», без файла); у кого почта есть, тому та же
-    ссылка уходит вместе с письмом (`deliver_document_letter`). Счёт и акт; событие шины — в транзакции отправки.
+    ссылка уходит вместе с письмом (`deliver_document_letter`). Договор, счёт и акт; событие шины — в транзакции отправки.
 
     Частичной отправки нет: не создалась ссылка хотя бы одному — `LinkNotCreated`, транзакция отправки откатывается."""
     from portal.services import auto_messages, doc_links
     from portal.services.doc_link_kinds import spec_of
 
-    if kind not in ("invoice", "act"):
+    from notifications import mail_failure
+
+    if kind not in ("contract", "invoice", "act"):
         return 0
     spec = spec_of(kind)
     sent = 0
@@ -86,6 +100,7 @@ def send_links_to_bot_only(kind: str, doc) -> int:
             logger.error("%s #%s: telegram link event was not published", kind, doc.pk)
             raise LinkNotCreated()
         sent += 1
+        mail_failure.clear_link_failure(kind, doc.pk, contact.name)  # новая ссылка: прежнее «не доставлено» снято
         number = spec.number(doc) or ""
         auto_messages.record_sent(
             spec.deal(doc), title=number, to="", name=contact.name, kind=kind, object_number=number, messenger=True
@@ -95,11 +110,12 @@ def send_links_to_bot_only(kind: str, doc) -> int:
 
 def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, reminder: bool = False) -> dict:
     """Выпустить ссылку получателя и отправить письмо с PDF; вызывается задачей `crm.send_document_link_email`."""
-    from portal.services import doc_links
+    from portal.services import doc_delivery, doc_links
     from portal.services.doc_link_kinds import spec_of
 
     from crm.services.request_executor import reply_to_for, signature_request
     from crm.templatetags.document_format import money
+    from notifications import mail_failure
     from notifications.emails import email_brand, send_templated_email
     from notifications.models import EmailLog
 
@@ -152,11 +168,14 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         # письмо не передано почте: ссылка, которой нет у получателя, не остаётся живой (повторная отправка выпустит новую)
         link.revoked_at = timezone.now()
         link.save(update_fields=["revoked_at"])
+        doc_delivery.mark(link.pk, doc_delivery.NOT_ACCEPTED)
+        mail_failure.notify_sender(kind, str(doc_id), [email], doc_delivery.NOT_ACCEPTED)
         return {"kind": kind, "id": doc_id, "status": "failed", "to": email}
     try:  # ДК-4: та же ссылка — в бот, если у получателя привязан Telegram; письмо уже ушло, сбой бота его не отменяет
         doc_links.send_link_telegram(link, raw)
     except Exception:  # noqa: BLE001
         logger.exception("%s #%s: telegram link event failed for %s", kind, doc_id, email)
+    mail_failure.clear_link_failure(kind, doc_id, name)
     from portal.services import auto_messages
 
     # OUT-A2: автоматическое письмо ушло — исполнитель сделки видит его в журнале проекта

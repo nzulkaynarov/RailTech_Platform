@@ -273,6 +273,9 @@ def _tell_sender(data: dict[str, Any], log) -> None:
     ref = data.get("ref") or {}
     kind, ref_id = str(ref.get("kind") or ""), str(ref.get("id") or "")
     if kind in mail_failure.EVENT_BY_KIND and ref_id:
+        from portal.services.doc_delivery import mail_bounced
+
+        mail_bounced(kind, ref_id, list(log.to_emails or []), str(data.get("reason") or "failed"))
         mail_failure.notify_sender(kind, ref_id, list(log.to_emails or []), _failure_text(data))
 
 

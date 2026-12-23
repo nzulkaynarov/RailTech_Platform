@@ -69,6 +69,10 @@ _DECISIONS = frozenset(
         "act.email_failed",
         "invitation.email_failed",
         "supplier_order.email_failed",
+        # OUT-D: не дошла ссылка в мессенджере получателю без почты.
+        "contract.link_failed",
+        "invoice.link_failed",
+        "act.link_failed",
     }
 )
 # Клиенты: что произошло с клиентом, его заявкой и документами.

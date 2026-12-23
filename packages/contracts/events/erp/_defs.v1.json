@@ -794,6 +794,10 @@
         "url": {
           "type": "string",
           "description": "Только `kind=link`. Личная ссылка получателя (`/d/<токен>`) — секрет: токен знает только получатель"
+        },
+        "link_id": {
+          "type": "integer",
+          "description": "Только `kind=link`: запись ссылки в ERP (не секрет). Не доставили — CRM возвращает это число в `crm.document_link.delivery_failed`"
         }
       },
       "additionalProperties": false
