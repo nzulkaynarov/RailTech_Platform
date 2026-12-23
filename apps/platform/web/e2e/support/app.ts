@@ -126,7 +126,31 @@ export async function spaGoto(page: Page, path: string): Promise<void> {
   await page.evaluate(
     `(() => { window.history.pushState({}, "", ${JSON.stringify(path)}); window.dispatchEvent(new PopStateEvent("popstate")); })()`,
   );
+  await page.waitForFunction(SCREEN_FOLLOWED_ADDRESS);
 }
+
+/**
+ * Адрес меняется раньше экрана (ленивый раздел, переход React): пока новый экран не отрисован, проверки идут по старому и
+ * проходят или краснеют случайно. Признак «экран сменился» — адрес, с которым React отрисовал приложение (`useLocation`,
+ * то есть `LocationContext` react-router), совпал с адресом в браузере. Читаем его из отрисованного дерева React, без правки
+ * кода приложения; если внутренности React или роутера изменятся, ожидание не выполнится ни разу и спек покраснеет явно.
+ */
+const SCREEN_FOLLOWED_ADDRESS = `(() => {
+  const root = document.getElementById("root");
+  const key = root && Object.keys(root).find((name) => name.startsWith("__reactContainer$"));
+  if (!key) return false;
+  const stack = [root[key].stateNode.current];
+  while (stack.length > 0) {
+    const fiber = stack.pop();
+    const value = fiber.memoizedProps?.value;
+    if (value?.navigationType && value.location) {
+      return decodeURI(value.location.pathname + value.location.search) === decodeURI(window.location.pathname + window.location.search);
+    }
+    if (fiber.sibling) stack.push(fiber.sibling);
+    if (fiber.child) stack.push(fiber.child);
+  }
+  return false;
+})()`;
 
 /**
  * Ждёт конца анимаций antd (появление, исчезновение): во время fade-in/out `opacity` меняет вычисленный цвет, и axe
