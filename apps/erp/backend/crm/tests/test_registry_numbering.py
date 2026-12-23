@@ -4,11 +4,13 @@
 транзакции; перенос из EDS (`eds.numbering.snapshot`) кладёт значение вида, только если своего у ERP нет.
 """
 
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from integration.bus_handlers import on_numbering_snapshot
 from integration.tests.bus_support import assert_matches_contract, reset
 from rest_framework.test import APIClient
@@ -177,24 +179,147 @@ def _seller(permissions=None):
     return client
 
 
-@pytest.mark.parametrize("permissions", [None, ["settings.edit"], ["settings.edit", "team.manage"]])
-def test_nobody_writes_the_registry_numbering_directly_in_erp(permissions):
-    """SET-01, срез 1: ERP хранит и раздаёт, пишет EDS (`bus.manage`). Прямой PATCH `registry_*` — 403 всем, в том числе
-    «Руководителю» и держателю `team.manage`: права не шире прежних (прежде — только `bus.manage` в EDS)."""
+# SET-01 «сузить»: пишет только ERP, право на реестр — `team.manage` (прежнее `bus.manage` EDS).
+
+
+@pytest.mark.parametrize("permissions", [None, ["settings.edit", "team.manage"]])
+def test_an_administrator_writes_the_registry_numbering_and_eds_gets_the_event(permissions):
     client = _seller(permissions=permissions)
 
+    response = client.patch(
+        URL,
+        {
+            "type_labels": {"KP": "RFQ"},
+            "registry_labels": {"outgoing": "ISX"},
+            "registry_templates": {"import": "{label}/{yy}/{seq:5}"},
+        },
+        format="json",
+    )
+
+    assert response.status_code == 200, response.content
+    body = response.json()
+    assert body["registry_labels"] == {"outgoing": "ISX"}
+    assert body["registry_templates"] == {"import": "{label}/{yy}/{seq:5}"}
+    year = timezone.localdate().year
+    assert body["registry_samples"] == {"import": f"IMP/{year % 100:02d}/00001"}
+    assert body["type_labels"]["KP"] == "RFQ"
+    envelope = only("numbering.updated")
+    assert envelope["data"]["registry"] == rn.registry_settings()
+    assert envelope["data"]["written_at"]
+    assert_matches_contract(envelope)
+
+
+def test_without_team_manage_the_registry_cannot_be_changed_and_nothing_is_saved():
+    client = _seller(permissions=["settings.edit"])
+
     by_label = client.patch(URL, {"registry_labels": {"outgoing": "ISX"}}, format="json")
-    by_template = client.patch(URL, {"registry_templates": {"import": "{label}-{year}-{seq:4}"}}, format="json")
+    by_template = client.patch(URL, {"registry_templates": {"import": "{label}-{year}-{seq:5}"}}, format="json")
     mixed = client.patch(URL, {"type_labels": {"KP": "RFQ"}, "registry_labels": {"outgoing": "ISX"}}, format="json")
 
     assert by_label.status_code == by_template.status_code == mixed.status_code == 403
     assert rn.registry_settings() == {}
     assert published("numbering.updated") == []
     assert not DocumentNumberingScheme.objects.exists(), "отказ — запрос не сохранён ни частично"
-    assert client.get(URL).status_code == 200, "читать можно"
 
 
-def test_editor_still_saves_other_labels_and_reads_registry_values_that_eds_wrote():
+def test_unchanged_registry_values_do_not_need_team_manage():
+    """Редактор шлёт обозначения всех видов разом: директор меняет обозначение ERP, реестр прежний."""
+    rn.set_registry_settings({"outgoing": "ISX"})
+    reset()
+    client = _seller(permissions=["settings.edit"])
+
+    response = client.patch(
+        URL,
+        {"type_labels": {"KP": "RFQ"}, "registry_labels": {"outgoing": "ISX", "memo": "MEMO"}},
+        format="json",
+    )
+
+    assert response.status_code == 200, response.content
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}, "умолчание не записано, заданное прежнее"
+    assert published("numbering.updated") == []
+
+
+@pytest.mark.parametrize(
+    ("body", "field", "reason"),
+    [
+        ({"registry_labels": {"memo": "IN"}}, "labels.memo", "label_taken"),
+        ({"registry_labels": {"memo": "A B"}}, "labels.memo", "invalid_label"),
+        ({"registry_labels": {"memo": ""}}, "labels.memo", "invalid_label"),
+        ({"registry_labels": {"nonsense": "X"}}, "labels.nonsense", "unknown_kind"),
+        ({"registry_templates": {"import": "{label}-{year}"}}, "templates.import", "invalid_template"),
+        ({"registry_templates": {"import": "{label}-{seq:4}"}}, "templates.import", "invalid_template"),
+        ({"registry_templates": {"letter_in": "{label}-{year}-{seq:4}"}}, "templates.letter_in", "kind_not_supported"),
+        (
+            {"registry_templates": {"import": "{label}{label}{label}{label}-{year}-{seq:9}"}},
+            "templates.import",
+            "too_long",
+        ),
+    ],
+)
+def test_a_refused_registry_value_names_the_field_and_saves_nothing(body, field, reason):
+    client = _seller()
+
+    response = client.patch(URL, {"type_labels": {"KP": "RFQ"}, **body}, format="json")
+
+    assert response.status_code == 400, response.content
+    assert response.json()["detail"] == "INVALID_REGISTRY_NUMBERING"
+    assert response.json()[field] == [reason]
+    assert rn.registry_settings() == {} and published("numbering.updated") == []
+    assert not DocumentNumberingScheme.objects.exclude(registry_settings={}).exists()
+    assert client.get(URL).json()["type_labels"]["KP"] != "RFQ", "ERP-часть того же запроса не сохранена"
+
+
+def test_a_bad_scheme_in_the_same_request_rolls_the_registry_back():
+    client = _seller()
+
+    response = client.patch(URL, {"pattern": "{type}", "registry_labels": {"outgoing": "ISX"}}, format="json")
+
+    assert response.status_code == 400
+    assert rn.registry_settings() == {} and published("numbering.updated") == []
+
+
+def test_every_save_is_later_than_the_previous_one_even_within_one_clock_tick():
+    client = _seller()
+    ahead = "2099-01-01T00:00:00Z"
+    _apply({"outgoing": {"label": "ISX"}}, ahead)  # запись с «убежавшими» часами
+    reset()
+
+    assert client.patch(URL, {"registry_labels": {"outgoing": "ISY"}}, format="json").status_code == 200
+
+    written = only("numbering.updated")["data"]["written_at"]
+    assert datetime.fromisoformat(written) > datetime.fromisoformat(ahead)
+
+
+def test_saving_the_mask_does_not_overwrite_the_registry_saved_meanwhile(monkeypatch):
+    """Платформенная строка одна: сохранение маски, прочитавшее строку до записи реестра, не откатывает её."""
+    client = _seller()
+    rn.set_registry_settings({"outgoing": "OLD"})
+    original = DocumentNumberingScheme.full_clean
+
+    def concurrent_write(self, *args, **kwargs):
+        DocumentNumberingScheme.objects.filter(pk=self.pk).update(registry_settings={"outgoing": {"label": "NEW"}})
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(DocumentNumberingScheme, "full_clean", concurrent_write)
+    assert client.patch(URL, {"padding": 4}, format="json").status_code == 200
+    assert rn.registry_settings() == {"outgoing": {"label": "NEW"}}
+
+
+def test_the_editor_does_not_touch_counters_and_issued_numbers():
+    from documents.models import DocumentSequence as Seq
+
+    with transaction.atomic():
+        issued = next_document_number("KP")
+    before = list(Seq.objects.values_list("doc_type", "period", "last_value"))
+    client = _seller()
+
+    assert client.patch(URL, {"registry_labels": {"outgoing": "ISX"}}, format="json").status_code == 200
+
+    assert list(Seq.objects.values_list("doc_type", "period", "last_value")) == before
+    assert issued.startswith("QT-")
+
+
+def test_editor_still_saves_other_labels_and_reads_registry_values():
     client = _seller()
     _apply({"outgoing": {"label": "ISX"}}, T1)
     assert client.patch(URL, {"type_labels": {"KP": "RFQ"}}, format="json").status_code == 200
@@ -241,6 +366,24 @@ def test_an_old_apply_snapshot_after_a_newer_one_does_not_roll_it_back():
     _apply({"outgoing": {"label": "OLD"}}, T1)  # запоздавший снимок (шина лежала, доставка повторена)
     assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
     assert published("numbering.updated") == []
+
+
+def test_a_copy_resent_with_the_time_erp_already_knows_changes_nothing():
+    """Перенос при старте воркера EDS: время копии не новее известного ERP — расхождение копии настройку не меняет."""
+    _apply({"outgoing": {"label": "ISX"}}, T2)
+    reset()
+    _apply({"outgoing": {"label": "STALE"}}, T2)
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
+    assert published("numbering.updated") == []
+
+
+def test_a_save_made_in_eds_and_never_delivered_wins_over_the_older_erp_value():
+    """Выкладка: копия EDS новее ERP — значения переносятся без ручных шагов и возвращаются в EDS событием."""
+    _apply({"outgoing": {"label": "OLD"}}, T1)
+    reset()
+    _apply({"outgoing": {"label": "ISX"}}, T2)
+    assert rn.registry_settings() == {"outgoing": {"label": "ISX"}}
+    assert only("numbering.updated")["data"]["written_at"] == T2
 
 
 def test_if_absent_transfer_after_an_apply_does_not_roll_it_back():

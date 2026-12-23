@@ -1957,18 +1957,12 @@ export interface paths {
     /**
      * Обозначения номеров документооборота (задача «Н»)
      * @description Обозначения видов номера EDS — входящее, исходящее, служебная записка, заявление, отчёт — и образец первого
-     *     номера года. Задаёт владелец в «Настройки · Нумерация»; по умолчанию латиницей (`IN-001/26`, `OUT-001/26`,
+     *     номера года. Только чтение копии: настройку пишет ERP («Настройки · Нумерация»), EDS получает её событием
+     *     `erp.numbering.updated` и выдаёт номера по копии и при недоступной ERP (SET-01). По умолчанию латиницей (`IN-001/26`, `OUT-001/26`,
      *     `MEMO-2026/001`, `APP-2026/001`, `REP-2026/001`). Номер меняет только разовая перенумерация (`renumber-latin`); прежний номер — в `previous_number`.
      */
     get: operations["getNumberLabels"];
-    /**
-     * Задать обозначения номеров документооборота
-     * @description Только переданные виды. Обозначение — от 1 до 16 знаков, только латинские заглавные буквы и цифры
-     *     (`^[A-Z0-9]{1,16}$`; иначе 422, поле `labels.<вид>` с `invalid_label`); неизвестный вид — 422 `unknown_kind`;
-     *     совпадает с обозначением другого вида — 422 `label_taken`. Новые номера идут с новым обозначением, счётчик года
-     *     продолжается.
-     */
-    put: operations["setNumberLabels"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -2382,21 +2376,6 @@ export interface components {
     };
     NumberLabels: {
       items: components["schemas"]["NumberLabelItem"][];
-    };
-    NumberLabelsIn: {
-      /** @description Вид номера -> обозначение; только меняемые виды */
-      labels: {
-        [key: string]: string;
-      };
-      /**
-       * @description Вид номера -> шаблон (ADR-0034 §2); пока только вид `import`. Ровно один `{seq:N}` (N от 1 до 9), обязательно `{label}`
-       *     и `{year}` или `{yy}`, разделители `- / .`, номер в худшем случае (обозначение 16 знаков) до 64 знаков; иначе 422,
-       *     поле `templates.<вид>` (`seq_required`, `label_required`, `year_required`, `invalid_template`, `too_long`,
-       *     `unknown_kind`, `kind_not_supported`). Выданные номера не меняются.
-       */
-      templates?: {
-        [key: string]: string;
-      };
     };
     Error: {
       /**
@@ -7466,33 +7445,6 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-    };
-  };
-  setNumberLabels: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["NumberLabelsIn"];
-      };
-    };
-    responses: {
-      /** @description Все виды после сохранения */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["NumberLabels"];
-        };
-      };
-      401: components["responses"]["Unauthorized"];
-      403: components["responses"]["Forbidden"];
-      422: components["responses"]["ValidationFailed"];
     };
   };
   listRegistry: {

@@ -6,17 +6,17 @@
 (в той же транзакции, что и сохранение). Счётчиков здесь нет: их держит каждый домен (SET-13, SET-14); выданные номера не
 меняются.
 
-Запись: в срезе 1 пишущая сторона фактически EDS — человек правит настройку там (проверка `bus.manage`), EDS публикует
-`eds.numbering.snapshot` в режиме `apply` с временем записи; ERP хранит и раздаёт (`apply_snapshot`), снимок старше
-`registry_updated_at` не откатывает. Права ERP на запись нет ни у кого — это вопрос среза «сузить».
+Запись — только здесь (срез «сузить»): «Настройки · Нумерация» (`PATCH crm/numbering-scheme/`, `save_registry_settings`),
+право — `team.manage` (код раздела `admin`, прежнее `bus.manage` EDS); EDS только принимает событие.
 
-Перенос: до этого среза настройку держал только EDS. Его снимок `eds.numbering.snapshot` ERP принимает так, что значение
-вида кладётся, ТОЛЬКО если своего у ERP нет, — первая публикация ERP не затирает настроенные в EDS обозначения.
+Перенос: всё, что настроено в EDS до переезда записи, EDS присылает снимком `eds.numbering.snapshot` при старте воркера.
+`if_absent` кладёт значение вида, ТОЛЬКО если своего у ERP нет; `apply` со временем последней записи в EDS принимается,
+только если эта запись новее известной ERP (сохранение в EDS, не дошедшее раньше).
 Номер по обозначению не разбирается: обозначение — латиница и цифры, до 16 знаков (СЦ-5).
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Mapping, Optional
 
 from django.core.exceptions import ValidationError
@@ -36,6 +36,12 @@ EDS_DEFAULT_LABELS = {
     "report": "REP",
     "import": "IMP",
 }
+# Умолчание шаблона настраиваемого вида и ширина столбца номера (`app/services/numbering.py` EDS): негодное там ERP
+# не принимает, иначе EDS молча пропустила бы значение, а экран показывал бы его сохранённым.
+EDS_DEFAULT_TEMPLATES = {"import": "{label}-{year}-{seq:4}"}
+NUMBER_WIDTH = 64
+WORST_SEQ_DIGITS = 7
+MAX_LABEL = 16
 _LABEL = re.compile(r"[A-Z0-9]{1,16}")
 # Шаблон: части {label}, {year}|{yy}, {seq:N} и разделители - / . ; ширину столбца вида проверяет EDS при применении.
 _PART = re.compile(r"\{(label|year|yy|seq:[1-9])\}")
@@ -66,7 +72,23 @@ def _check_template(kind: str, value: Any) -> str:
     )
     if not valid:
         raise _invalid(f"registry_templates.{kind}", "invalid_template")
+    if _worst_length(template) > NUMBER_WIDTH:
+        raise _invalid(f"registry_templates.{kind}", "too_long")
     return template
+
+
+def _worst_length(template: str) -> int:
+    """Длина самого длинного номера по шаблону: обозначение 16 знаков, счётчик не короче `WORST_SEQ_DIGITS` цифр."""
+
+    def part(match: "re.Match[str]") -> str:
+        name = match.group(1)
+        if name == "label":
+            return "X" * MAX_LABEL
+        if name in ("year", "yy"):
+            return "2026" if name == "year" else "26"
+        return "9" * max(int(name.split(":")[1]), WORST_SEQ_DIGITS)
+
+    return len(_PART.sub(part, template))
 
 
 def _row(*, lock: bool = False):
@@ -96,9 +118,16 @@ def registry_settings() -> Dict[str, Dict[str, str]]:
     return {k: dict(v) for k, v in stored.items() if k in REGISTRY_KINDS and isinstance(v, dict) and v}
 
 
+def _accepted_at() -> Optional[datetime]:
+    from documents.models import DocumentNumberingScheme
+
+    row = DocumentNumberingScheme.objects.filter(company__isnull=True).only("registry_updated_at").first()
+    return row.registry_updated_at if row else None
+
+
 @transaction.atomic
 def _publish(settings: Mapping[str, Mapping[str, str]], written_at: Optional[datetime] = None) -> None:
-    """`written_at` — время записи в EDS, которой установлена настройка: по нему EDS отличает запоздавшее подтверждение прежней
+    """`written_at` — время записи, которой установлена настройка: по нему EDS отличает запоздавшее подтверждение прежней
     записи от новой (время публикации здесь «сейчас» и для этого не годится)."""
     from integration.bus import get_bus
 
@@ -115,7 +144,7 @@ def set_registry_settings(
     written_at: Optional[datetime] = None,
 ) -> bool:
     """Запись обозначений и шаблонов видов. Неизвестный вид, не латиница или негодный шаблон — `ValidationError`
-    (ничего не сохраняется). `written_at` — время записи в EDS: запись старше уже принятой не применяется (`False`).
+    (ничего не сохраняется). `written_at` — время записи: запись старше уже принятой не применяется (`False`).
     Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось."""
     labels, templates = labels or {}, templates or {}
     wanted: Dict[str, Dict[str, str]] = {}
@@ -153,10 +182,58 @@ def set_registry_settings(
     return changed
 
 
+def samples(year: int) -> Dict[str, str]:
+    """Образец первого номера года для видов с заданным шаблоном: экран показывает сохранённый шаблон сразу, не дожидаясь,
+    пока событие обновит копию EDS."""
+
+    def first(template: str, label: str) -> str:
+        def part(match: "re.Match[str]") -> str:
+            name = match.group(1)
+            if name == "label":
+                return label
+            if name in ("year", "yy"):
+                return str(year) if name == "year" else f"{year % 100:02d}"
+            return "1".zfill(int(name.split(":")[1]))
+
+        return _PART.sub(part, template)
+
+    return {
+        kind: first(value["template"], value.get("label", EDS_DEFAULT_LABELS[kind]))
+        for kind, value in registry_settings().items()
+        if "template" in value
+    }
+
+
+def differs(labels: Mapping[str, str], templates: Mapping[str, str]) -> bool:
+    """Меняет ли присланное действующую настройку (заданное, иначе умолчание EDS). Редактор шлёт обозначения всех видов
+    разом: сохранение обозначений ERP не должно требовать права на реестр, пока реестр прежний."""
+    stored = registry_settings()
+    for part, sent, defaults in (("label", labels, EDS_DEFAULT_LABELS), ("template", templates, EDS_DEFAULT_TEMPLATES)):
+        for kind, value in sent.items():
+            current = stored.get(kind, {}).get(part, defaults.get(kind))
+            if str(value).strip() != current:
+                return True
+    return False
+
+
+def save_registry_settings(labels: Mapping[str, str], templates: Mapping[str, str]) -> bool:
+    """Сохранение человеком («Настройки · Нумерация»). Время записи растёт строго: по нему EDS отличает позднее событие
+    от запоздавшего, а ERP — снимок EDS с несостоявшейся записью от устаревшего."""
+    with transaction.atomic():
+        previous = _row(lock=True).registry_updated_at
+        moment = datetime.now(timezone.utc)
+        if previous is not None and moment <= previous:
+            moment = previous + timedelta(microseconds=1)
+        return set_registry_settings(labels, templates, written_at=moment)
+
+
 def apply_snapshot(registry: Mapping[str, Mapping[str, Any]], written_at: datetime) -> bool:
-    """Снимок EDS в режиме `apply`: человек правил настройку в EDS — значения кладутся как есть, но не старше уже принятой
-    записи. Негодное значение или вид, обозначение которого занято, пропускается, остальное принимается. `True` — изменилось.
+    """Снимок EDS в режиме `apply`: запись настройки в EDS — значения кладутся как есть, только если она новее уже
+    принятой (равное время — та же запись: её значения здесь уже есть или заменены присланными ERP). Негодное значение или вид, обозначение которого занято, пропускается, остальное принимается. `True` — изменилось.
     """
+    accepted_at = _accepted_at()
+    if accepted_at is not None and written_at <= accepted_at:
+        return False
     labels: Dict[str, str] = {}
     templates: Dict[str, str] = {}
     for kind, parts in (registry or {}).items():

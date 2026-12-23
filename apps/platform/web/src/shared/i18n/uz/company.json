@@ -93,6 +93,7 @@
       "doc_prefix_taken": "Bunday raqamlaş prefiksi boşqa kompaniyada band. Boşqasini tanlang.",
       "already_reviewed": "Sörov allaqaçon körib çiqilgan. Röyxatni yangilang.",
       "invalid_numbering_pattern": "Niqobda majburiy {seq} qismi yöq.",
+      "invalid_registry_numbering": "Belgi yoki raqam şabloni qabul qilinmadi. Belgilangan maydonni tüzating.",
       "file_too_large": "Fayl 2 MB dan katta.",
       "unsupported_type": "PNG, JPEG, WebP yoki SVG fayli kerak.",
       "multipart_required": "Logotip faylini tanlang.",

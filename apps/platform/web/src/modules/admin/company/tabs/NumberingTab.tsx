@@ -159,7 +159,17 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
                 name: name as keyof Values,
                 errors: [t(numberingErrorKey(name, error))],
               })),
-            // Негодный шаблон номера: текст отказа EDS — у самого поля
+            // Отказ по обозначению документооборота — у своего поля, с причиной ERP
+            ...names
+              .filter((name) => name.startsWith("labels."))
+              .map((name) => ({
+                name: ["type_labels", name.slice("labels.".length)] satisfies [
+                  "type_labels",
+                  string,
+                ],
+                errors: [error instanceof Error ? error.message : ""],
+              })),
+            // Негодный шаблон номера: текст отказа ERP — у самого поля
             ...(names.includes("templates.import") && error instanceof Error
               ? [
                   {

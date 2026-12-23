@@ -93,6 +93,7 @@
       "doc_prefix_taken": "Такой префикс нумерации уже занят другой компанией. Выберите другой.",
       "already_reviewed": "Запрос уже рассмотрен. Обновите список.",
       "invalid_numbering_pattern": "В маске нет обязательной части {seq}.",
+      "invalid_registry_numbering": "Обозначение или шаблон номера не приняты. Исправьте отмеченное поле.",
       "file_too_large": "Файл больше 2 МБ.",
       "unsupported_type": "Нужен файл PNG, JPEG, WebP или SVG.",
       "multipart_required": "Выберите файл логотипа.",

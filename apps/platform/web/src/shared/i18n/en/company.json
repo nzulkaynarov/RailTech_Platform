@@ -93,6 +93,7 @@
       "doc_prefix_taken": "This numbering prefix is already taken by another company. Choose another one.",
       "already_reviewed": "The request has already been reviewed. Refresh the list.",
       "invalid_numbering_pattern": "The mask has no required {seq} part.",
+      "invalid_registry_numbering": "The label or number template was not accepted. Fix the marked field.",
       "file_too_large": "The file is larger than 2 MB.",
       "unsupported_type": "A PNG, JPEG, WebP or SVG file is required.",
       "multipart_required": "Choose a logo file.",

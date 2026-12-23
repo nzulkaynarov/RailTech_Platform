@@ -499,13 +499,25 @@ export const adminCompanyHandlers = [
           ["prefix"],
         );
       }
+      // SET-01: обозначение документооборота, занятое другим видом, — отказ ERP у своего поля
+      if (body.type_labels?.["memo"] === "IN") {
+        return HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "Такое обозначение уже у другого вида номера.",
+            source: "erp",
+            details: { fields: ["labels.memo"], reason: "invalid_registry_numbering" },
+          },
+          { status: 422 },
+        );
+      }
       const template = body.type_templates?.["import"];
       if (template !== undefined && !/\{seq:[1-9]\}/.test(template)) {
         return HttpResponse.json(
           {
             code: "VALIDATION_FAILED",
             message: "Шаблон номера: нужен один {seq:N}, N от 1 до 9.",
-            source: "eds",
+            source: "erp",
             details: { fields: ["templates.import"] },
           },
           { status: 422 },

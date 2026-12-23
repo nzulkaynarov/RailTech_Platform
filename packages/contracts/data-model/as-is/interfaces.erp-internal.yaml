@@ -4319,6 +4319,7 @@ schemas:
       "type_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
       "registry_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
       "registry_templates": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
+      "registry_samples": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
   "OfflineClientCreateRequest":
     used_by: {"request": ["accounts_contacts_create"], "response": []}
     meta: {"description": "Flat write payload for the create action (nested read, flat write pattern).", "type": "object"}
@@ -5482,8 +5483,8 @@ schemas:
       "reset_period": {"ref": "ResetPeriodEnum", "required": false}
       "start_value": {"minimum": 0, "required": false, "type": "integer"}
       "type_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
-      "registry_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
-      "registry_templates": {"additionalProperties": {"max_length": 64, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
+      "registry_labels": {"additionalProperties": {"max_length": 32, "type": "string"}, "required": false, "type": "object"}
+      "registry_templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "required": false, "type": "object"}
   "PatchedOrderPatchInRequest":
     used_by: {"request": ["stock_order_update"], "response": []}
     meta: {"type": "object"}
