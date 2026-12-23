@@ -9,7 +9,7 @@ set -euo pipefail
 unset MAKEFLAGS MFLAGS MAKELEVEL args
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ALL=(gitleaks crm contracts tokens infra erp cabinet platform eds rt-bus rt-docs crm-integration crm-build crm-audit platform-e2e cpu-baseline)
+ALL=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout platform eds rt-bus rt-docs crm-integration crm-build crm-audit platform-e2e cpu-baseline)
 GITLEAKS_IMAGE=ghcr.io/gitleaks/gitleaks:v8.30.1
 CADDY_IMAGE=caddy:2.11.7-alpine
 LOGS="$ROOT/.ci-local"
@@ -38,6 +38,7 @@ usage() {
   tokens            make -C packages/ui-tokens check
   infra             docker compose config (dev + observability) и caddy validate
   erp, cabinet      make check-erp | make check-cabinet (до M1/M2 — пропуск внутри цели)
+  cabinet-layout    every Cabinet screen on the portal mock at 1512, 820 and 390: layout rules and axe (Playwright)
   platform          make check-platform (ruff, mypy, pytest bff; eslint, tsc, vitest web; клиент orval и токены свежие)
   eds               make check-eds — сервис документооборота: ruff, mypy --strict, pytest на одноразовом postgres:17 (миграции, шина, вход, права)
   rt-bus            make check-rt-bus — библиотека шины: ruff, mypy, миграция Django, pytest на одноразовом postgres:17
@@ -67,7 +68,7 @@ for a in "$@"; do
     *) STAGES+=("$a") ;;
   esac
 done
-[ ${#STAGES[@]} -eq 0 ] && STAGES=(gitleaks crm contracts tokens infra erp cabinet platform eds rt-bus rt-docs crm-integration crm-build)
+[ ${#STAGES[@]} -eq 0 ] && STAGES=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout platform eds rt-bus rt-docs crm-integration crm-build)
 # platform-e2e всегда после platform: check-platform пересоздаёт src/shared/api/generated (orval), и vite e2e на лету
 # перезапускается/теряет модули (ERR_CONNECTION_REFUSED). Стадии идут строго по одной; порядок фиксируем явно.
 if [[ " ${STAGES[*]} " == *" platform-e2e "* ]]; then
@@ -196,6 +197,10 @@ stage_erp() {
     || { echo "Схема ERP устарела — make -C apps/erp openapi и закоммитьте schema.json и erp-internal.yaml"; return 1; }
 }
 stage_cabinet() { (cd "$ROOT" && make check-cabinet); }
+# Like job cabinet-layout in ci.yml: the portal is a mock (MSW), Playwright starts Vite itself (port E2E_LAYOUT_PORT).
+stage_cabinet-layout() {
+  (cd "$ROOT/apps/cabinet" && npx playwright install chromium && npm run test:e2e:layout)
+}
 stage_platform() { (cd "$ROOT" && make check-platform); }
 # Как job eds в ci.yml; PostgreSQL — одноразовый контейнер apps/eds/scripts/with_pg.sh (стенд не трогается).
 stage_eds() { (cd "$ROOT" && make -C apps/eds install && make check-eds); }

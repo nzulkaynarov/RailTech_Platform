@@ -57,7 +57,7 @@ export function ListToolbar<V extends string>({
             <Button
               key={option.value}
               type="button"
-              size="sm"
+              size="default"
               variant={option.value === value ? 'default' : 'outline'}
               aria-pressed={option.value === value}
               className="rounded-full max-sm:h-auto max-sm:min-h-8 max-sm:py-1 max-sm:whitespace-normal"
@@ -70,7 +70,7 @@ export function ListToolbar<V extends string>({
       ) : null}
       {options && !asPills ? (
         <Select value={value || ALL} onValueChange={(next) => onChange?.((next === ALL ? '' : next) as V)}>
-          <SelectTrigger aria-label={filterLabel} className="w-full sm:w-56">
+          <SelectTrigger aria-label={filterLabel} className="w-full lg:w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -84,7 +84,7 @@ export function ListToolbar<V extends string>({
       ) : null}
       {children}
       {search ? (
-        <div className="relative w-full sm:ml-auto sm:w-72">
+        <div className="relative w-full lg:min-w-96 lg:flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"

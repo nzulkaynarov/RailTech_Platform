@@ -54,7 +54,7 @@ export function ProfilePage() {
   return (
     <>
       <PageHeader title={t('profile.title')} />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>
@@ -143,7 +143,7 @@ function SessionsCard() {
   const otherSessionsCount = sessions.data ? sessions.data.filter((s) => !s.is_current).length : 0;
 
   return (
-    <Card className="md:col-span-2">
+    <Card className="lg:col-span-2">
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
         <div>
           <CardTitle>

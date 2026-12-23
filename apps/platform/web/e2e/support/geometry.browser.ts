@@ -33,7 +33,18 @@ export interface Exclusion {
   reason: string;
 }
 
-export function collectGeometry(groups: readonly Exclusion[]): Geometry {
+/** What another frontend adds to the selectors below; the rules themselves are the same for all. */
+export interface Kit {
+  groups: readonly Exclusion[];
+  /** the open window or side sheet */
+  overlays: string;
+}
+
+export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
+  const kit: Kit = Array.isArray(input)
+    ? { groups: input as readonly Exclusion[], overlays: "" }
+    : (input as Kit);
+  const { groups } = kit;
   const TRANSIENT =
     ".ant-message, .ant-notification, .ant-tooltip, .ant-popover, .ant-dropdown, .ant-select-dropdown, " +
     ".ant-picker-dropdown, .ant-table-measure-row, [aria-hidden='true'], svg, canvas, .textLayer";
@@ -58,7 +69,12 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
   // The open drawer or dialog is the screen: what lies under its mask cannot be used and is checked elsewhere.
   const overlays = Array.from(
     document.querySelectorAll(
-      ".ant-drawer-open .ant-drawer-content, .ant-modal-wrap .ant-modal-content, [role='dialog'][aria-modal='true']",
+      [
+        ".ant-drawer-open .ant-drawer-content, .ant-modal-wrap .ant-modal-content, [role='dialog'][aria-modal='true']",
+        kit.overlays,
+      ]
+        .filter(Boolean)
+        .join(", "),
     ),
   ).filter(visible);
   const overlay = overlays.at(-1) ?? null;

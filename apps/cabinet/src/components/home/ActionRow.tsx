@@ -51,14 +51,16 @@ export function ActionRow({ action, primary, now }: { action: HomeAction; primar
   ].filter(Boolean);
   const label = t(`home.button.${action.kind}`);
   return (
-    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border bg-card p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-5">
+    <li className="@container rounded-lg border bg-card">
+      {/* the button stands beside the text only where the card is wide enough for both */}
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 @lg:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-5">
       <span className="hidden size-10 items-center justify-center rounded-lg bg-accent text-primary sm:flex" aria-hidden="true">
         <Icon className="size-5" />
       </span>
-      <div className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-1">
+      <div className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-1 sm:col-start-2">
         <p className="text-base font-semibold text-foreground">
           {title}
-          {action.number ? <span className="ml-2 font-mono text-sm font-medium text-muted-foreground">{action.number}</span> : null}
+          {action.number ? <span className="ml-2 font-mono text-sm font-medium whitespace-nowrap text-muted-foreground">{action.number}</span> : null}
         </p>
         {action.subject ? (
           <p className="line-clamp-3 text-sm text-muted-foreground wrap-break-word sm:line-clamp-2">{action.subject}</p>
@@ -69,12 +71,13 @@ export function ActionRow({ action, primary, now }: { action: HomeAction; primar
       <Button
         asChild
         variant={primary ? 'default' : 'outline'}
-        className="col-span-2 w-full sm:col-span-1 sm:w-44"
+        className="col-span-2 w-full @sm:col-span-1 @sm:col-start-2 @sm:w-44 @lg:col-start-3 @lg:row-start-1"
       >
         <Link to={actionPath(action)} aria-label={`${label}: ${title}${action.number ? ` ${action.number}` : ''}`}>
           {label}
         </Link>
       </Button>
+      </div>
     </li>
   );
 }

@@ -155,7 +155,7 @@ export function AppShell() {
       <div className="min-h-dvh bg-muted text-foreground md:flex">
         <a
           href="#main"
-          className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-lg bg-primary text-sm text-primary-foreground focus:not-sr-only focus:px-3 focus:py-2 focus:fixed focus:top-2 focus:left-2"
         >
           {t('app.skipToContent')}
         </a>
