@@ -66,12 +66,10 @@ for (const width of WIDTHS) {
     await expect(points.filter({ hasText: /^п\. 3\.1\.2/ })).toHaveCount(1);
     if (width === 390) {
       // текст пункта переносится в карточке, а не уезжает за край
-      const cut = await table
-        .locator(".pf-remark-text")
-        .evaluateAll(
-          (cells) =>
-            cells.filter((c) => c.getBoundingClientRect().right > window.innerWidth).length,
-        );
+      const cut = await page.evaluate<number>(
+        "[...document.querySelectorAll('.pf-remark-text')].filter((c) => c.getBoundingClientRect().right > innerWidth).length",
+      );
+      await expect(table.locator(".pf-remark-text").first()).toBeVisible();
       expect(cut, "обе редакции целиком на экране").toBe(0);
     }
     await table.scrollIntoViewIfNeeded();
