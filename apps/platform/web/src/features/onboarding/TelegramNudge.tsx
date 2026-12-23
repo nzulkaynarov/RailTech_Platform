@@ -8,6 +8,19 @@ import { BellIcon } from "../../shared/ui/icons";
 
 import "./telegram-step.css";
 
+function useNudgeState() {
+  const { me } = useAuth();
+  const receives = canEdit(me, "crm.leads");
+  const settings = useGetNotificationSettings({ query: { enabled: receives, staleTime: 60_000 } });
+  return { receives, settings };
+}
+
+/** Ответ, от которого зависит строка, ещё не пришёл (`useLateOnPath`: куда её ставить). */
+export function useTelegramNudgePending(): boolean {
+  const { receives, settings } = useNudgeState();
+  return receives && settings.isPending;
+}
+
 /**
  * Строка на «Главной» тому, кто получает сигналы о запросах с сайта (право `crm.leads: full` и включённые сигналы о
  * лидах — тот же отбор, что у бота), пока Telegram не привязан или сообщения не доходят: сигналы идут на почту и в
@@ -15,9 +28,7 @@ import "./telegram-step.css";
  */
 export function TelegramNudge() {
   const { t } = useTranslation("help");
-  const { me } = useAuth();
-  const receives = canEdit(me, "crm.leads");
-  const settings = useGetNotificationSettings({ query: { enabled: receives, staleTime: 60_000 } });
+  const { receives, settings } = useNudgeState();
   const data = settings.data;
   if (!receives || !data?.notify_leads) return null;
   if (data.telegram_linked && !data.delivery_failed_at) return null;

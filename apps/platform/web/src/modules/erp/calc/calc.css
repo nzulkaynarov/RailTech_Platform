@@ -293,13 +293,13 @@
   overflow-wrap: anywhere;
 }
 /* Длинное название в карточке переносится, тег справа не уходит за край (UX-2b, Склад на 390). */
-.pf-calc-card-head > .pf-calc-link {
+.pf-calc-card-head .pf-calc-link {
   min-width: 0;
   white-space: normal;
   text-align: left;
   overflow-wrap: anywhere;
 }
-.pf-calc-card-head > .pf-calc-link > span {
+.pf-calc-card-head .pf-calc-link > span {
   white-space: normal;
 }
 .pf-calc-card-head > .ant-tag {
@@ -317,7 +317,7 @@
 .pf-calc-supplier > .ant-tag {
   align-self: flex-start;
 }
-.pf-calc-line-cards .pf-entity__name {
+:is(.pf-calc-line-cards, .pf-calc-card-head) .pf-entity__name {
   white-space: normal;
   overflow-wrap: anywhere;
 }

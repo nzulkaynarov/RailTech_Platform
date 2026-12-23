@@ -887,6 +887,13 @@ tr > td.pf-col-num {
   min-width: 200px;
 }
 @media (max-width: 599px) {
+  /* Счётчики «Главной» на телефоне: подпись — две строки, источник — три, у скелетона и у карточки (HOME-SHIFT-1) */
+  .pf-counters--reserve .pf-counter-label {
+    min-height: 2lh;
+  }
+  .pf-counters--reserve .pf-counter-source {
+    min-height: 3lh;
+  }
   .pf-filter-field,
   .pf-filter-field--grow {
     flex: 1 1 100%;
@@ -1082,9 +1089,27 @@ ul > li.pf-align-end {
   align-items: end;
 }
 
-/* Поиск с кнопкой — один ряд одной высоты: на телефоне поле с кеглем 16 px выходило выше кнопки */
-.ant-input-search input.ant-input:not(.ant-input-lg) {
-  height: var(--rt-density-control-height);
+/* Поиск с кнопкой — один ряд одной высоты. Высоту держит рамка поля: само поле внутри неё с отступами, и заданная ему
+   высота сдвигала текст к нижнему краю. Кнопка выше поля (палец, 44 px) — рамка тянется до неё, текст по центру */
+.ant-input-search > .ant-input-group {
+  display: flex;
+  align-items: stretch;
+}
+.ant-input-search > .ant-input-group > .ant-input-affix-wrapper,
+.ant-input-search > .ant-input-group > .ant-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ant-input-search > .ant-input-group > .ant-input-group-addon {
+  display: flex;
+  flex: none;
+  width: auto;
+}
+.ant-input-search:not(.ant-input-search-large) > .ant-input-group > .ant-input-affix-wrapper,
+.ant-input-search:not(.ant-input-search-large) > .ant-input-group > .ant-input {
+  height: auto;
+  min-height: var(--rt-density-control-height);
+  padding-block: 0;
 }
 
 /* Заголовок страницы (`PageHeader`): название и ряд действий; кнопки ряда одной высоты */
@@ -1118,4 +1143,9 @@ ul > li.pf-align-end {
 /* Шапка карточки с кнопками: воздух до линии */
 .ant-card-small > .ant-card-head:has(.ant-card-extra .ant-btn) {
   padding-block: var(--ant-padding-xs);
+}
+
+/* Экран держит место и грузится, но ещё не показан: полосы над содержимым не вставляются потом (`useKnownWithin`) */
+.pf-held {
+  visibility: hidden;
 }
