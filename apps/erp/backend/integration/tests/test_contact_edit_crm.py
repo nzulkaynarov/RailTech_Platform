@@ -13,7 +13,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from integration.models import CrmContactMapping, IntegrationIdempotencyKey
 from integration.services import crm_projections as projections
-from integration.tests.test_crm_projections import contact_data
+from integration.tests.test_crm_projections import contact_data, deleted_data
 from integration.tests.world import make_company
 from parties.models import Company, Contact
 from parties.persons import PERSON_UPSERTED
@@ -258,3 +258,20 @@ def test_the_old_contact_put_only_fills_the_empty(client, company):
 
     contact.refresh_from_db()
     assert (contact.name, contact.email, contact.phone) == ("Анна", "anna@example.test", "+998901112233")
+
+
+def test_an_erasure_never_outweighs_a_deletion_made_before_it(client):
+    """CRM прочитала контакт, удалили его там, и только потом до ERP дошло стирание: удаление всё равно применяется."""
+    company = make_company(name="Правка Удаление", crm_client_id=44, inn="771100233")
+    contact = mapped(company, 59, phone="+998901234567")
+    make_portal_session(contact, company, "telegram")
+    deleted_at = timezone.now() - timedelta(seconds=30)
+
+    assert put(client, company, 59, {"name": "Анна", "changes": {"phone": ""}}).status_code == 200
+    outcome = projections.apply_contact_deleted(
+        {**deleted_data(59, 44), "deleted_at": deleted_at.isoformat().replace("+00:00", "Z")}
+    )
+
+    contact.refresh_from_db()
+    assert outcome.applied and contact.is_archived
+    assert not PortalSession.objects.filter(contact=contact).exists()

@@ -77,17 +77,19 @@ def _remember(kind: str, crm_id: int, applied_at: datetime, *, deleted: bool = F
     )
 
 
+#: Отметка «поле стёрто сотрудником» — отдельной строкой состояния, а не сдвигом отметки контакта: та решает и судьбу
+#: `contact.deleted`, а стирание удаление не отменяет. Значение вне `choices` — без миграции.
+ERASED = "contact_erased"
+
+
 def outdate_earlier_snapshots(crm_contact_id: int) -> None:
     """Сотрудник намеренно стёр поле контакта: снимки CRM, снятые раньше этой минуты, больше не применяются.
 
-    Иначе поздно дошедший `contact.updated` «дополнил бы пустое» прежним адресом. Сдвиг отметки проекции, а не время правки
-    каждого поля: снимок несёт контакт целиком, и следующий (после правки) всё равно доставит остальные поля; миграция не
-    нужна. Непустые новые значения в защите не нуждаются — заполненное снимок и так не переписывает.
+    Иначе поздно дошедший `contact.updated` «дополнил бы пустое» прежним адресом. Отметка на контакт, а не время правки
+    каждого поля: снимок несёт контакт целиком, и следующий (после правки) всё равно доставит остальные поля. На удаление
+    контакта отметка не действует.
     """
-    now = timezone.now()
-    state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
-    if state is None or (not state.deleted and state.applied_at < now):
-        _remember(CrmProjectionKind.CONTACT, crm_contact_id, now)
+    _remember(ERASED, crm_contact_id, timezone.now())
 
 
 def _log(outcome: Outcome, event_type: str, crm_id: int) -> Outcome:
@@ -243,6 +245,9 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     updated_at = _moment(snapshot["updated_at"])
 
     advisory_lock_contact(crm_contact_id)  # общая с «Создать заявку»: контакт одного человека создаётся один раз
+    erased = _state(ERASED, crm_contact_id)
+    if erased is not None and erased.applied_at > updated_at:
+        return _log(Outcome(SKIPPED_STALE, "поле стёрто сотрудником позже снимка"), event_type, crm_contact_id)
     state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
     if state is not None and state.applied_at >= updated_at and not _primary_still_pending(state, updated_at, snapshot):
         # Удалён позже снимка (надгробие) или снимок уже применён/старее — не применяем.
