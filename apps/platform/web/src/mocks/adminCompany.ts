@@ -365,6 +365,15 @@ const isKind = (value: unknown): value is ReferenceKind =>
   value === "delivery-basis";
 
 /** Моки `/admin/company*` (W13-A3, BFF 0.8.0) с правилами ERP: проверки полей, «используется», решения оператора. */
+/** Отказ ERP по настройке нумерации так, как его отдаёт BFF. */
+const registryRefusal = (field: string, reason: string) => ({
+  backend_status: 400,
+  backend_code: "INVALID_REGISTRY_NUMBERING",
+  reason: "invalid_registry_numbering",
+  fields: [field],
+  field_reasons: { [field]: reason },
+});
+
 export const adminCompanyHandlers = [
   // --- реквизиты и логотип
   http.get("*/admin/company", () => read("read", (_c, s) => s.company)),
@@ -499,14 +508,27 @@ export const adminCompanyHandlers = [
           ["prefix"],
         );
       }
+      // SET-01: обозначение документооборота, занятое другим видом, — отказ ERP у своего поля
+      if (body.type_labels?.["memo"] === "IN") {
+        return HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "Такое обозначение уже у другого вида номера.",
+            source: "erp",
+            details: registryRefusal("labels.memo", "label_taken"),
+          },
+          { status: 422 },
+        );
+      }
       const template = body.type_templates?.["import"];
       if (template !== undefined && !/\{seq:[1-9]\}/.test(template)) {
         return HttpResponse.json(
           {
             code: "VALIDATION_FAILED",
-            message: "Шаблон номера: нужен один {seq:N}, N от 1 до 9.",
-            source: "eds",
-            details: { fields: ["templates.import"] },
+            message:
+              "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), разделители - / .",
+            source: "erp",
+            details: registryRefusal("templates.import", "invalid_template"),
           },
           { status: 422 },
         );
