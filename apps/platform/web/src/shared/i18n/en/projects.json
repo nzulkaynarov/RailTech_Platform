@@ -165,6 +165,13 @@
         "status": "Status",
         "eta": "Expected"
       },
+      "fulfillmentStatus": {
+        "PENDING": "Awaiting shipment",
+        "SHIPPED": "Shipped",
+        "IN_TRANSIT": "In transit",
+        "ACCEPTED": "Accepted by client",
+        "DISPUTED": "Disputed"
+      },
       "lineStatus": {
         "assembling": "Being assembled",
         "in_transit": "On the way to the client",
@@ -709,8 +716,8 @@
       "at": "{{date}}",
       "noReason": "No reason recorded"
     },
-    "sendLabel": "Send invoice {{number}} to the client",
-    "resendLabel": "Send invoice {{number}} again"
+    "sendLabel": "Send to the client: invoice {{number}}",
+    "resendLabel": "Send again: invoice {{number}}"
   },
   "files": {
     "choose": "Choose file",

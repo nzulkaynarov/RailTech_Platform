@@ -1,5 +1,5 @@
 import { Button } from "antd";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProjectContract } from "../../../shared/api/generated/model";
@@ -15,16 +15,19 @@ import { OriginalDialog } from "./SignerDialogs";
 export function PaperOriginalBlock({
   objectId,
   contract,
+  before,
 }: {
   objectId: string;
   contract: ProjectContract;
+  /** Шаг перед оригиналом («На подпись») — в одном ряду с ним: одна ширина и один порядок */
+  before?: ReactNode;
 }) {
   const { t } = useTranslation("projects");
   const { date } = useFormat();
   const [open, setOpen] = useState(false);
   const paper = contract.paper_original;
   const may = contract.original_actions?.includes("record_original") ?? false;
-  if (!paper && !may) return null;
+  if (!paper && !may && !before) return null;
   return (
     <section className="pf-dec-brief" aria-label={t("signer.originalTitle")}>
       {paper ? (
@@ -59,15 +62,18 @@ export function PaperOriginalBlock({
           {paper.visas_skipped ? <p className="pf-hint">{t("signer.visasSkipped")}</p> : null}
         </>
       ) : null}
-      {may ? (
-        <ActionRow>
-          <Button
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            {t("signer.recordOriginal")}
-          </Button>
+      {may || before ? (
+        <ActionRow long>
+          {before}
+          {may ? (
+            <Button
+              onClick={() => {
+                setOpen(true);
+              }}
+            >
+              {t("signer.recordOriginal")}
+            </Button>
+          ) : null}
         </ActionRow>
       ) : null}
       {open ? (

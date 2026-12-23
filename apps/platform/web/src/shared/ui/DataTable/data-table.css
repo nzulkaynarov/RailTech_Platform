@@ -186,7 +186,7 @@
   overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
 }
-.pf-dt-card-fields > dd.pf-dt-card-wide {
+.pf-dt-card-fields > .pf-dt-card-wide {
   grid-column: 1 / -1;
 }
 .pf-dt-card-fields .pf-entity__name {

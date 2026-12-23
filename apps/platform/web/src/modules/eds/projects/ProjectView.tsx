@@ -468,7 +468,18 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
           {f ? (
             <DefinitionList
               items={[
-                { label: t("card.execution.status"), value: f.status_name },
+                {
+                  label: t("card.execution.status"),
+                  value:
+                    f.status === null
+                      ? f.status_name
+                      : f.status === "DELIVERED"
+                        ? // «Доставлено» уже есть подписью даты этой же карточки
+                          t("card.execution.delivered")
+                        : t(`card.execution.fulfillmentStatus.${f.status}`, {
+                            defaultValue: f.status_name ?? f.status,
+                          }),
+                },
                 {
                   label: t("card.execution.expected"),
                   value: f.expected_delivery_date ? date(f.expected_delivery_date) : null,
