@@ -18,7 +18,8 @@ for (const width of WIDTHS) {
     await size(page, width);
     await loginAndWait(page, "admin@demo.example");
     await spaGoto(page, "/admin/templates?tab=contracts");
-    const table = page.getByRole("table", { name: "Шаблоны договоров" });
+    // на телефоне список — карточками (UI-LAYOUT-4)
+    const table = page.getByRole(width < 600 ? "list" : "table", { name: "Шаблоны договоров" });
     await expect(table.getByText("Базовый документ: Договор о партнёрстве")).toBeVisible();
     await expectNoViolations(page, "шаблоны договоров · пометка базового документа");
     await settledScreenshot(page, "osn1-templates");

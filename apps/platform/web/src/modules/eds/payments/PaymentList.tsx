@@ -269,6 +269,7 @@ export function PaymentList() {
         <PageHeader title={title} />
         {tab === "memos" ? (
           <Segmented
+            className="pf-seg-wrap"
             aria-label={t("payments:memo.scope.label")}
             value={memoStatus}
             options={[
@@ -287,6 +288,7 @@ export function PaymentList() {
         ) : (
           <FilterBar tools>
             <Segmented
+              className="pf-seg-wrap"
               aria-label={t("payments:list.tabsLabel")}
               value={tab}
               options={INVOICE_TABS.map((value) => ({

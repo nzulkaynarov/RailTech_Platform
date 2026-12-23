@@ -15,7 +15,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DataTable, type DataColumn } from "../../../shared/ui/DataTable/DataTable";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
-import { ErrorNote, QueryState } from "../../../shared/ui/FormParts";
+import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { clean, useErrorText, useRefreshStock, useStateLabels } from "./api";
 import { ShipUnits } from "./Tracking";
 import { ItemRefCell } from "../../ItemRefCell";
@@ -101,7 +101,7 @@ function NewShipment({ manage }: { manage: boolean }) {
                 />
               ) : (
                 <>
-                  <ul className="pf-stock-receive">
+                  <ul className="pf-fp-lines pf-fp-lines--one">
                     {rows.map((r) => (
                       <li key={r.id}>
                         <div>
@@ -113,16 +113,19 @@ function NewShipment({ manage }: { manage: boolean }) {
                             })}
                           </div>
                         </div>
-                        <InputNumber
-                          min={0}
-                          max={r.remaining}
-                          value={qtyOf(r)}
-                          disabled={!manage}
-                          aria-label={t("shipments.quantityLabel", { name: r.product_name })}
-                          onChange={(value) => {
-                            setQuantities((prev) => ({ ...prev, [r.id]: value ?? 0 }));
-                          }}
-                        />
+                        <FormField id={`pf-ship-qty-${r.id}`} label={t("shipments.submit")}>
+                          <InputNumber
+                            id={`pf-ship-qty-${r.id}`}
+                            min={0}
+                            max={r.remaining}
+                            value={qtyOf(r)}
+                            disabled={!manage}
+                            aria-label={t("shipments.quantityLabel", { name: r.product_name })}
+                            onChange={(value) => {
+                              setQuantities((prev) => ({ ...prev, [r.id]: value ?? 0 }));
+                            }}
+                          />
+                        </FormField>
                         {r.tracking !== "none" && manage && qtyOf(r) > 0 ? (
                           <ShipUnits
                             name={r.product_name}

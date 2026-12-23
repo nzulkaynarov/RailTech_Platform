@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { leadAction } from "./support/leadActions";
 
 // КАН-4 · КАН-5 (LIST 94, владелец 2026-11-30, доски 134–140): в карточке лида видно, куда клиент просил ответить
 // («Куда ответить: почта»), «Запросить номер» просит номер выбранным каналом и ничего не блокирует; лиду только с телефоном
@@ -36,9 +37,11 @@ for (const { width, height } of SIZES) {
       await settledScreenshot(page, "kan45-reply-to");
       await expectNoViolations(page, "карточка · куда ответить");
 
-      await panel.getByRole("button", { name: "Запросить номер" }).click();
+      await leadAction(page, panel, "Запросить номер");
       await expect(panel.getByTestId("lead-reply-to")).toContainText("номер запрошен");
-      await expect(panel.getByRole("button", { name: /^Закрыть: / })).toBeEnabled();
+      await expect(
+        panel.getByRole("button", { name: width > 600 ? /^Закрыть: / : /^Ещё: / }),
+      ).toBeEnabled();
       await settledScreenshot(page, "kan45-phone-asked");
       await expectNoViolations(page, "карточка · номер запрошен");
     });
@@ -55,7 +58,7 @@ for (const { width, height } of SIZES) {
       await settledScreenshot(page, "reply-via-truth-note");
       await expectNoViolations(page, "карточка · выбор и канал разошлись");
 
-      await panel.getByRole("button", { name: "Запросить номер" }).click();
+      await leadAction(page, panel, "Запросить номер");
       await expect(page.getByText("Просьба о номере ушла письмом")).toBeVisible();
       await settledScreenshot(page, "reply-via-truth-toast");
       await expectNoViolations(page, "карточка · просьба ушла письмом");
@@ -68,8 +71,17 @@ for (const { width, height } of SIZES) {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await spaGoto(page, "/crm/leads?lead=L-2077&panel=open&tab=lead");
       const panel = card(page, width);
-      await expect(panel.getByRole("button", { name: "Запросить номер" })).toHaveCount(0);
-      await panel.getByRole("button", { name: "Скопировать ссылку на бота" }).click();
+      // на телефоне оба действия — в «Ещё»: в одном открытом меню и проверка, и нажатие
+      if (width > 600) {
+        await expect(panel.getByRole("button", { name: "Запросить номер" })).toHaveCount(0);
+        await panel.getByRole("button", { name: "Скопировать ссылку на бота" }).click();
+      } else {
+        await panel.getByRole("button", { name: /^Ещё: / }).click();
+        const copy = page.getByRole("menuitem", { name: "Скопировать ссылку на бота" });
+        await expect(copy).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "Запросить номер" })).toHaveCount(0);
+        await copy.click();
+      }
       await expect(page.getByText("Ссылка на бота скопирована")).toBeVisible();
       await settledScreenshot(page, "kan45-bot-link");
       await expectNoViolations(page, "карточка · ссылка на бота");

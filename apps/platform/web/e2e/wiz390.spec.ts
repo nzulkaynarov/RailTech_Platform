@@ -14,7 +14,14 @@ for (const width of [1512, 390] as const) {
     await page.setViewportSize({ width, height: HEIGHT(width) });
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/leads?lead=L-2077&panel=open&tab=card");
-    await page.locator(".pf-crm-actions").getByRole("link", { name: "Создать заявку" }).click();
+    const bar = page.getByTestId("lead-actions");
+    // лида ещё можно взять: на телефоне главная кнопка — «Взять», «Создать заявку» лежит в «Ещё» (UI-LAYOUT-4)
+    if (width === 390) {
+      await bar.getByRole("button", { name: /^Ещё: / }).click();
+      await page.getByRole("menuitem", { name: "Создать заявку" }).click();
+    } else {
+      await bar.getByRole("link", { name: "Создать заявку" }).click();
+    }
     const form = page.getByRole("form", { name: "Создать заявку" });
     await expect(form).toBeVisible();
     // пустой заглушки окна нет ни на одной ширине

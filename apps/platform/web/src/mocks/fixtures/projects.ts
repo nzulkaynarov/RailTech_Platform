@@ -1414,6 +1414,7 @@ export function toCard(
           signing_signer: signingStateOf(c) === "signed" ? MOCK_SIGNER : "",
           signing_signed_at: signingStateOf(c) === "signed" ? MOCK_SIGNED_AT : null,
           client_reachable: c.sent_to_client ? !c.unreachable : null,
+          can_resend: writer && c.status === "project" && c.sent_to_client,
           history: historyOf(p, "contract"),
         }
       : null,
@@ -1453,6 +1454,9 @@ export function toCard(
     // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
     invoices: p.invoices.map((i) => ({
       ...i,
+      // OUT-D: тот же флаг сценария, что у ссылок счёта
+      not_delivered:
+        i.status !== "cancelled" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on",
       actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
     })),
     cancelled_invoices: cancelledOf(p, "invoice"),

@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2331, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2334, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2406,6 +2406,9 @@ tables:
       - {"name": "first_opened_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "last_opened_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "open_count", "type": "int", "native": "integer", "null": false, "default": 0}
+      - {"name": "delivery_failed_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "delivery_failure", "type": "string(40)", "native": "varchar(40)", "null": false, "default": "", "db_default": ""}
+      - {"name": "email_log_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "core_emaillog", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "legacy", "type": "bool", "native": "boolean", "null": false, "default": false}
     constraints:
       - {"kind": "check", "name": "portal_doclink_one_document", "condition": "(OR: (AND: ('kind', 'quote'), ('quote__isnull', False), ('contract__isnull', True), ('invoice__isnull', True), ('act__isnull', True), ('price_request__isnull', True), ('supplier_order__isnull', True)), (AND: ('contract__isnull', False), ('kind', 'contract'), ('quote__isnull', True), ('invoice__isnull', True), ('act__isnull', True), ('price_request__isnull', True), ('supplier_order__isnull', True)), (AND: ('invoice__isnull', False), ('kind', 'invoice'), ('quote__isnull', True), ('contract__isnull', True), ('act__isnull', True), ('price_request__isnull', True), ('supplier_order__isnull', True)), (AND: ('act__isnull', False), ('kind', 'act'), ('quote__isnull', True), ('contract__isnull', True), ('invoice__isnull', True), ('price_request__isnull', True), ('supplier_order__isnull', True)), (AND: ('kind', 'price_request'), ('price_request__isnull', False), ('quote__isnull', True), ('contract__isnull', True), ('invoice__isnull', True), ('act__isnull', True), ('supplier_order__isnull', True)), (AND: ('kind', 'supplier_order'), ('supplier_order__isnull', False), ('quote__isnull', True), ('contract__isnull', True), ('invoice__isnull', True), ('act__isnull', True), ('price_request__isnull', True)))"}

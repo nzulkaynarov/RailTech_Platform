@@ -1,4 +1,5 @@
 import { ChevronDownIcon } from "../../../shared/ui/lucide";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { Alert, Button, Dropdown, Input, Select } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -283,7 +284,7 @@ export function Working({
   const Open = step ? STEPS[step] : null;
   return (
     <div className="pf-mail-actions">
-      <div className="pf-fp-row">
+      <ActionRow pairs>
         {!mine ? (
           <Button
             type={primary ? "default" : "primary"}
@@ -325,7 +326,7 @@ export function Working({
         ) : (
           available.map((action) => button(action, false))
         )}
-      </div>
+      </ActionRow>
       {primary === "register_incoming" || !primary ? (
         <p className="pf-hint pf-mail-what">{t("mail.actions.registerWhat")}</p>
       ) : null}

@@ -263,6 +263,22 @@
       "expired": "Expired.",
       "superseded": "Replaced by a newer version."
     },
+    "undelivered": "Not delivered: {{reason}}.",
+    "failure": {
+      "no_linked_telegram": "no messenger connected",
+      "bot_blocked": "the recipient blocked the bot",
+      "bot_not_configured": "the bot is not set up",
+      "queue_unavailable": "the letter was not queued",
+      "other": "the message did not arrive",
+      "telegram_rejected": "the messenger did not accept the message",
+      "link_unavailable": "the link did not reach the bot",
+      "delivery_exhausted": "the bot did not get the link after all retries",
+      "mail_not_accepted": "the mail service did not accept the letter",
+      "mailbox_not_found": "there is no such mailbox",
+      "mailbox_full": "the recipient’s mailbox is full",
+      "domain_not_found": "there is no such mail domain",
+      "rejected": "the recipient’s mail server rejected the letter"
+    },
     "revoke": "Revoke the link",
     "confirmText": "The client will see nothing with it any more. Sending the document again gives a new link.",
     "confirmText_quote": "The client will see nothing with it any more. Sending the quote again gives a new link.",

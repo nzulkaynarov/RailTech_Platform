@@ -715,7 +715,7 @@ export function ReceiveModal({
       ) : (
         <div className="pf-calc-stack">
           <p className="pf-hint">{t("order.receive.hint")}</p>
-          <ul className="pf-stock-receive">
+          <ul className="pf-fp-lines">
             {open.map((l) => {
               const left = l.quantity - l.received_quantity;
               const draft = draftOf(l.id, left);
@@ -730,30 +730,35 @@ export function ReceiveModal({
                       })}
                     </div>
                   </div>
-                  <InputNumber
-                    min={0}
-                    max={left}
-                    value={draft.quantity}
-                    aria-label={t("order.receive.quantityLabel", { name: l.name })}
-                    onChange={(value) => {
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [l.id]: { ...draft, quantity: value ?? 0 },
-                      }));
-                    }}
-                  />
-                  <Input
-                    value={draft.cell}
-                    maxLength={32}
-                    placeholder={t("order.receive.cell")}
-                    aria-label={t("order.receive.cellLabel", { name: l.name })}
-                    onChange={(event) => {
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [l.id]: { ...draft, cell: event.target.value },
-                      }));
-                    }}
-                  />
+                  <FormField id={`${docId}-${l.id}-qty`} label={t("receipts.receive")}>
+                    <InputNumber
+                      id={`${docId}-${l.id}-qty`}
+                      min={0}
+                      max={left}
+                      value={draft.quantity}
+                      aria-label={t("order.receive.quantityLabel", { name: l.name })}
+                      onChange={(value) => {
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [l.id]: { ...draft, quantity: value ?? 0 },
+                        }));
+                      }}
+                    />
+                  </FormField>
+                  <FormField id={`${docId}-${l.id}-cell`} label={t("order.receive.cell")}>
+                    <Input
+                      id={`${docId}-${l.id}-cell`}
+                      value={draft.cell}
+                      maxLength={32}
+                      aria-label={t("order.receive.cellLabel", { name: l.name })}
+                      onChange={(event) => {
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [l.id]: { ...draft, cell: event.target.value },
+                        }));
+                      }}
+                    />
+                  </FormField>
                   {needsTracking(l) && draft.quantity > 0 ? (
                     <ReceiveTracking
                       line={l}

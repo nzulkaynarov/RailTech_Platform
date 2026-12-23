@@ -33,7 +33,7 @@ import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { DocNumber } from "../../../shared/ui/DocNumber";
 import { EmailProblem } from "../../../shared/ui/EmailProblem";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { ErrorNote } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { InviteWindow } from "../../../shared/ui/Outbox";
@@ -549,14 +549,14 @@ function Body({
         ]}
       />
       {canWrite && !card.do_not_work ? (
-        <div>
+        <ActionRow>
           <LinkButton
             type="primary"
             to={`/crm/clients?client=${String(card.id)}&create=1&panel=open&tab=card`}
           >
             {t("clients:card.newRequest")}
           </LinkButton>
-        </div>
+        </ActionRow>
       ) : canWrite ? (
         <p className="pf-hint">{t("clients:counterparty.doNotWork.newRequestClosed")}</p>
       ) : null}
@@ -589,9 +589,8 @@ function Body({
             }}
           />
         ) : canWrite ? (
-          <div>
+          <ActionRow>
             <Button
-              size="small"
               onClick={() => {
                 setExistingId(null);
                 setAdding(true);
@@ -599,7 +598,7 @@ function Body({
             >
               {t("clients:card.addPerson")}
             </Button>
-          </div>
+          </ActionRow>
         ) : null}
       </section>
 

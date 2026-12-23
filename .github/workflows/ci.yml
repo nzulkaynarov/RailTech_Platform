@@ -129,6 +129,7 @@ jobs:
             # Cabinet: портальный API ERP (типы из erp-portal.yaml) и форма лида CRM (src/api/crm-form.d.ts из crm.yaml).
             cabinet:
               - 'apps/cabinet/**'
+              - 'apps/platform/web/e2e/support/geometry.browser.ts' # the layout rules the Cabinet walk runs
               - 'packages/ui-tokens/**'
               - 'packages/contracts/openapi/erp-portal.yaml'
               - 'packages/contracts/openapi/crm.yaml'
@@ -526,6 +527,34 @@ jobs:
         run: make -C apps/cabinet install
       # eslint + tsc + i18n (ru/uz/en) + токены + типы портального API + vitest/axe
       - run: make check-cabinet
+
+  # Every screen of the Cabinet on the portal mock: layout rules and axe (CAB-LAYOUT-1). The other Cabinet specs stay manual.
+  cabinet-layout:
+    name: Cabinet · layout
+    needs: changes
+    if: needs.changes.outputs.cabinet == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/cabinet/package-lock.json
+      - name: Install (npm ci)
+        run: make -C apps/cabinet install
+      - name: Кэш браузеров Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: cabinet-playwright-${{ runner.os }}-${{ hashFiles('apps/cabinet/package-lock.json') }}
+      - name: Playwright + axe
+        working-directory: apps/cabinet
+        run: |
+          npx playwright install chromium
+          npx playwright install-deps chromium || echo "::warning::Системные пакеты Playwright не поставились (зеркала Ubuntu недоступны) — прогон на библиотеках образа раннера"
+          npm run test:e2e:layout
 
   # ─── Платформа (apps/platform): bff на uv, web на pnpm ─────────────────────────────────────
 
@@ -991,7 +1020,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, gitleaks, crm-lint, crm-unit, crm-integration, crm-build, crm-audit, erp-lint, erp-backend, erp-shards-check, erp-schema, cabinet, platform-lint, platform-types, platform-bff-test, platform-web-test, platform-contract-checks, platform-e2e, eds, contracts, rt-bus, rt-docs, infra, cpu-rules, cpu-common, cpu-image]
+    needs: [changes, gitleaks, crm-lint, crm-unit, crm-integration, crm-build, crm-audit, erp-lint, erp-backend, erp-shards-check, erp-schema, cabinet, cabinet-layout, platform-lint, platform-types, platform-bff-test, platform-web-test, platform-contract-checks, platform-e2e, eds, contracts, rt-bus, rt-docs, infra, cpu-rules, cpu-common, cpu-image]
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

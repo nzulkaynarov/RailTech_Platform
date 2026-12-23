@@ -465,6 +465,7 @@ def test_initial_subscriptions_v1() -> None:
         "uz.railtech.crm.contact.created.v1",
         "uz.railtech.crm.contact.deleted.v1",
         "uz.railtech.crm.contact.updated.v1",
+        "uz.railtech.crm.document_link.delivery_failed.v1",  # OUT-D: бот не доставил ссылку документа
         "uz.railtech.crm.lead.erased.v1",
         "uz.railtech.crm.mail.failed.v1",
         "uz.railtech.crm.mail.sent.v1",

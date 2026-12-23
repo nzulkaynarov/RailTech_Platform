@@ -115,11 +115,13 @@ def test_two_parallel_contract_sends_with_one_token_give_one_letter(pw):
         results = _in_parallel(
             lambda: contract_flow.apply_transition(contract.id, "send_to_client", pw.accountant, send_token=token)[1]
         )
-    assert sorted(results, key=str) == ["CONTRACT_TRANSITION_NOT_ALLOWED", None]
+    # второму договор уже «у клиента»: для него это повтор, а подпись окна устарела (OUT-D)
+    assert sorted(results, key=str) == [None, outbox.WINDOW_STALE]
     assert letter.delay.call_count == len(doc_links.deal_recipients(contract.deal))
 
 
-def test_a_sent_contract_offers_no_window(pw):
-    contract = contract_in(pw, S.PENDING_CLIENT)
+@pytest.mark.parametrize("status", [S.PENDING_MANAGER, S.SIGNED, S.REJECTED, S.CANCELLED])
+def test_a_contract_the_client_is_done_with_offers_no_window(pw, status):
+    contract = contract_in(pw, status)
     response = api(pw.accountant).get(f"/api/v1/crm/contracts/{contract.id}/send-window/")
     assert response.status_code == 409 and response.json()["detail"] == outbox.NOT_SENDABLE

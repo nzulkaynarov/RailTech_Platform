@@ -45,6 +45,7 @@ export function DocumentClientLink({
     sentAt: link.sent_at,
     openedAt: link.last_opened_at,
     state: link.state,
+    failure: link.delivery_failure ?? null,
   }));
   const live = data.links.filter((link) => link.state === "active").map((link) => link.expires_at);
   const { state, expiresAt } = summarizeLinks(rows, live);

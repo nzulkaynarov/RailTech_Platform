@@ -3,6 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 import { chooseOption } from "./support/fields";
+import { openLeadClose } from "./support/leadActions";
 
 // Закрытый лид на MSW: после «Отказа» диалог и карточка одной строкой «Закрыт · Отказ», без «Взять», «Закрыть», поля
 // ответа и «Диалог ведёт бот»; в закрытом списке у строки только «Открыть заново». Обе ширины, axe на каждом экране.
@@ -28,12 +29,13 @@ test.describe("лид закрыт: диалог, карточка, список
       await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
-      // открытый лид: «Закрыть» есть, «Открыть заново» и строки итога нет
-      await expect(page.getByRole("button", { name: /^Закрыть: / })).toBeVisible();
+      // открытый лид: «Закрыть» есть (на телефоне — в «Ещё»), «Открыть заново» и строки итога нет
+      const closer = width < 768 ? /^Ещё: / : /^Закрыть: /;
+      await expect(page.getByRole("button", { name: closer })).toBeVisible();
       await expect(page.getByRole("button", { name: "Открыть заново" })).toHaveCount(0);
       await expect(page.getByTestId("lead-closed")).toHaveCount(0);
 
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       await page.getByRole("menuitem", { name: "Отказ" }).click();
       const dialog = page.getByRole("dialog", { name: "Отказ" });
       // причины — общий справочник ERP, значения «для лида»: список открыт, виден на снимке, проверен axe
@@ -56,7 +58,7 @@ test.describe("лид закрыт: диалог, карточка, список
       await expect(page.getByTestId("lead-closed")).toHaveText("Закрыт · Отказ · Дорого");
       await expect(page.getByRole("button", { name: "Открыть заново" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Ответить", exact: true })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: /^Закрыть: / })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: closer })).toHaveCount(0);
       await shot(page, "closed-card");
       await expectNoViolations(page, `закрытая карточка ${String(width)}`);
 
@@ -94,7 +96,7 @@ test.describe("лид закрыт: диалог, карточка, список
       await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       await page.getByRole("menuitem", { name: "Спам" }).click();
       const dialog = page.getByRole("dialog", { name: "Спам" });
       await expect(dialog).toContainText("Лид закроется как спам. Найти его можно в «Закрытых»");

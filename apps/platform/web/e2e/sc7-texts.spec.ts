@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { openLeadClose } from "./support/leadActions";
 
 // СЦ-7 на MSW: длинное письмо в карточке лида свёрнуто («Показать полностью»), запрос не повторяется вторым блоком;
 // журнал доставки почты — назначение и причина словами. Обе ширины, axe (WCAG 2.1 AA). Данные вымышленные.
@@ -37,7 +38,7 @@ test.describe("СЦ-7: тексты и числа", () => {
       await toggle.first().click();
       await expect(panel.getByRole("button", { name: "Свернуть" }).first()).toBeVisible();
       // «Закрыть» раскрывается в потоке: пункты не накрывают последнее сообщение
-      await panel.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page, panel);
       const spam = page.getByRole("menuitem", { name: "Спам" });
       await expect(spam).toBeVisible();
       await page.getByRole("menuitem", { name: "Дубль" }).scrollIntoViewIfNeeded();

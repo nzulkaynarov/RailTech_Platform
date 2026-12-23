@@ -5,12 +5,15 @@ import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from rt_bus import Event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import runtime
+from app.bus.events import DOCUMENT_LINK_DELIVERY_FAILED
 from app.bus.runtime import build_bus
 from app.services.contact_telegram import ContactTelegramService
 from app.services.document_link_telegram import (
@@ -21,6 +24,7 @@ from tests.integration.test_contact_telegram import (
     USER,
     chat,
     contact,
+    published,
     service,  # noqa: F401 — фикстура
     unlink_event,
 )
@@ -186,3 +190,80 @@ async def test_a_broken_event_reports_no_secret(
         await delivery(sessions, RecordingBot())(event)
 
     assert CODE not in str(caught.value) and caught.value.__cause__ is None
+
+
+# ─── OUT-D: недоставленная ссылка возвращается в ERP ─────────────────────────────────────────────
+
+
+async def failures(sessions: async_sessionmaker[AsyncSession]) -> list[dict[str, Any]]:
+    return await published(sessions, DOCUMENT_LINK_DELIVERY_FAILED)
+
+
+async def test_a_link_for_an_unlinked_contact_is_reported_back(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    await chat(sessions, USER)
+    client_id, contact_id = await contact(sessions)
+
+    deliver = delivery(sessions, RecordingBot())
+    assert await deliver(link_event(client_id, contact_id, link_id=412)) == "skipped"
+
+    (data,) = await failures(sessions)
+    assert data["link_id"] == 412 and data["reason"] == "no_linked_telegram"
+    assert URL not in str(data)
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (TelegramForbiddenError(method=MagicMock(), message="bot was blocked"), "bot_blocked"),
+        (TelegramBadRequest(method=MagicMock(), message="chat not found"), "telegram_rejected"),
+    ],
+)
+async def test_a_refusal_of_the_messenger_is_reported_back(
+    sessions: async_sessionmaker[AsyncSession],
+    service: ContactTelegramService,
+    error: Exception,
+    reason: str,
+) -> None:
+    client_id, contact_id = await linked(sessions, service)
+
+    deliver = delivery(sessions, RecordingBot(error))
+    assert await deliver(link_event(client_id, contact_id, link_id=7)) == "failed"
+
+    assert [(d["link_id"], d["reason"]) for d in await failures(sessions)] == [(7, reason)]
+
+
+async def test_a_missing_bot_and_a_lost_secret_are_reported_back(
+    sessions: async_sessionmaker[AsyncSession], service: ContactTelegramService
+) -> None:
+    client_id, contact_id = await linked(sessions, service)
+
+    async def no_bot() -> None:
+        return None
+
+    deliver = DocumentLinkTelegramDelivery(sessions, no_bot).deliver
+    assert await deliver(link_event(client_id, contact_id, link_id=1)) == "skipped"
+    lost = link_event(client_id, contact_id, link_id=2, url="***")
+    assert await delivery(sessions, RecordingBot())(lost) == "skipped"
+
+    assert [(d["link_id"], d["reason"]) for d in await failures(sessions)] == [
+        (1, "bot_not_configured"),
+        (2, "link_unavailable"),
+    ]
+
+
+async def test_nothing_is_reported_for_a_code_a_success_or_a_network_retry(
+    sessions: async_sessionmaker[AsyncSession], service: ContactTelegramService
+) -> None:
+    client_id, contact_id = await linked(sessions, service)
+
+    assert await delivery(sessions, RecordingBot())(link_event(client_id, contact_id, link_id=3))
+    with pytest.raises(RuntimeError):
+        await delivery(sessions, RecordingBot(TimeoutError()))(
+            link_event(client_id, contact_id, link_id=3)
+        )
+    blocked = TelegramForbiddenError(method=MagicMock(), message="blocked")
+    await delivery(sessions, RecordingBot(blocked))(code_event(client_id, contact_id))
+
+    assert await failures(sessions) == []

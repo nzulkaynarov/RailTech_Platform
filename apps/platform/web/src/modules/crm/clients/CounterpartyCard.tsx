@@ -51,7 +51,7 @@ import { Dialog } from "../../../shared/ui/Dialog";
 import { DoNotWorkStrip } from "../../../shared/ui/DoNotWorkStrip";
 import { PersonCell } from "../../../shared/ui/EntityCell";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { PartnerCard } from "../../erp/catalog/PartnerCard";
 import { ClientPanel } from "./ClientPanel";
@@ -328,77 +328,8 @@ function Loaded({
         </div>
         <div className="pf-cp-title">
           <h3 className="pf-fp-title">{card.name}</h3>
-          {requisitesEditable ? (
-            <Button
-              size="small"
-              onClick={() => {
-                setEditing(true);
-              }}
-            >
-              {t("counterparty.requisites.edit")}
-            </Button>
-          ) : null}
-          {showNotClient ? (
-            <Button
-              size="small"
-              loading={notClientPlan.isRefetching || notClient.isPending}
-              title={t("counterparty.notClient.hint")}
-              onClick={startNotClient}
-            >
-              {t("counterparty.notClient.action")}
-            </Button>
-          ) : null}
-          {requisitesEditable ? (
-            card.do_not_work ? (
-              <Button
-                key="do-not-work-clear"
-                size="small"
-                loading={clearMark.isPending}
-                onClick={() => {
-                  clearMark.mutate({ id: card.id });
-                }}
-              >
-                {t("counterparty.doNotWork.clear")}
-              </Button>
-            ) : (
-              <Button
-                key="do-not-work-set"
-                size="small"
-                type="text"
-                onClick={() => {
-                  setMarking(true);
-                }}
-              >
-                {t("counterparty.doNotWork.set")}
-              </Button>
-            )
-          ) : null}
           {card.is_test ? (
             <Tag title={t("counterparty.test.hint")}>{t("counterparty.test.mark")}</Tag>
-          ) : null}
-          {requisitesEditable ? (
-            card.is_test ? (
-              <Button
-                key="test-clear"
-                size="small"
-                loading={clearTest.isPending}
-                onClick={() => {
-                  clearTest.mutate({ id: card.id });
-                }}
-              >
-                {t("counterparty.test.clear")}
-              </Button>
-            ) : (
-              <Button
-                key="test-set"
-                size="small"
-                type="text"
-                loading={notClientPlan.isRefetching || markTest.isPending}
-                onClick={startTest}
-              >
-                {t("counterparty.test.set")}
-              </Button>
-            )
           ) : null}
         </div>
         <span className="pf-hint">
@@ -407,6 +338,65 @@ function Loaded({
             .join(" · ") || dash}
         </span>
       </div>
+      {requisitesEditable ? (
+        <ActionRow pairs>
+          <Button
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            {t("counterparty.requisites.edit")}
+          </Button>
+          {showNotClient ? (
+            <Button
+              loading={notClientPlan.isRefetching || notClient.isPending}
+              title={t("counterparty.notClient.hint")}
+              onClick={startNotClient}
+            >
+              {t("counterparty.notClient.action")}
+            </Button>
+          ) : null}
+          {card.do_not_work ? (
+            <Button
+              key="do-not-work-clear"
+              loading={clearMark.isPending}
+              onClick={() => {
+                clearMark.mutate({ id: card.id });
+              }}
+            >
+              {t("counterparty.doNotWork.clear")}
+            </Button>
+          ) : (
+            <Button
+              key="do-not-work-set"
+              onClick={() => {
+                setMarking(true);
+              }}
+            >
+              {t("counterparty.doNotWork.set")}
+            </Button>
+          )}
+          {card.is_test ? (
+            <Button
+              key="test-clear"
+              loading={clearTest.isPending}
+              onClick={() => {
+                clearTest.mutate({ id: card.id });
+              }}
+            >
+              {t("counterparty.test.clear")}
+            </Button>
+          ) : (
+            <Button
+              key="test-set"
+              loading={notClientPlan.isRefetching || markTest.isPending}
+              onClick={startTest}
+            >
+              {t("counterparty.test.set")}
+            </Button>
+          )}
+        </ActionRow>
+      ) : null}
       <DoNotWorkStrip mark={card.do_not_work} />
       {clearTest.isError || markTest.isError ? (
         <Alert type="error" showIcon role="alert" message={t("counterparty.test.failed")} />

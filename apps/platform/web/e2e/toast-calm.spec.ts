@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { leadActionHandle } from "./support/leadActions";
 
 // TOAST-CALM (стенд №27, F2): всплывающие уведомления о событиях не закрывают кнопки открытой карточки лида
 // («Взять», «Запросить номер»): не больше двух, левее правой панели (на телефоне — внизу над панелью модулей), информационные
@@ -43,7 +44,7 @@ for (const { width, height } of SIZES) {
         width > 600
           ? page.locator("#pf-context-panel")
           : page.getByRole("dialog", { name: "Карточка лида" });
-      await expect(card.getByRole("button", { name: "Запросить номер" })).toBeVisible();
+      await expect(leadActionHandle(page, card, "Запросить номер")).toBeVisible();
       await ready(page);
 
       for (const title of ["Клиент открыл КП", "Пришло письмо", "Сводка недели готова"]) {
@@ -55,7 +56,7 @@ for (const { width, height } of SIZES) {
       await page.waitForTimeout(500);
 
       // окна не лежат на кнопках панели: действие доступно по проверке попадания (trial click не нажимает)
-      const ask = card.getByRole("button", { name: "Запросить номер" });
+      const ask = leadActionHandle(page, card, "Запросить номер");
       await ask.click({ trial: true, timeout: 2_000 });
       const take = card.getByRole("button", { name: "Взять", exact: true });
       if ((await take.count()) > 0) await take.click({ trial: true, timeout: 2_000 });
@@ -86,7 +87,7 @@ for (const { width, height } of SIZES) {
         width > 600
           ? page.locator("#pf-context-panel")
           : page.getByRole("dialog", { name: "Карточка лида" });
-      await card.getByRole("button", { name: "Запросить номер" }).click({ trial: true });
+      await leadActionHandle(page, card, "Запросить номер").click({ trial: true });
     });
 
     test("окно события и «Платформа обновлена» видны вместе и не перекрываются", async ({

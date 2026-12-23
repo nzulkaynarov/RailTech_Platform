@@ -101,6 +101,8 @@ export interface DataColumn<Row> {
   sortValue?: (row: Row) => SortValue;
   /** В карточке телефона — подпись своей строкой, значение под ней во всю ширину: для абзацев текста */
   cardWide?: boolean;
+  /** В карточке телефона — значение во всю ширину без подписи: название компании говорит само за себя */
+  cardPlain?: boolean;
 }
 
 export interface DataTableProps<Row> {

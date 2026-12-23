@@ -63,5 +63,9 @@ export interface ProjectContract {
   signing_signed_at?: string | null;
   /** БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
   client_reachable?: boolean | null;
+  /** Договор на согласовании у клиента — его можно отправить повторно тем же окном «Отправка» (OUT-D) */
+  can_resend?: boolean;
+  /** Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
+  not_delivered?: boolean;
   history: ProjectJournalEntry[];
 }

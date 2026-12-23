@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { leadActionHandle } from "./support/leadActions";
 
 // CONFIRM-TRIM: окна подтверждения только у необратимого. Подпись — одно окно подтверждения; виза, резолюция, КП без каналов — без окон (юнит-тесты);
 // «Клиент принял» помечает обязательные поля; на телефоне окно уведомления одно.
@@ -103,7 +104,8 @@ test.describe("CONFIRM-TRIM, телефон", () => {
     await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/crm/leads?lead=L-2044&panel=open&tab=lead");
     const card = page.getByRole("dialog", { name: "Карточка лида" });
-    await expect(card.getByRole("button", { name: "Запросить номер" })).toBeVisible();
+    const ask = leadActionHandle(page, card, "Запросить номер");
+    await expect(ask).toBeVisible();
     await ready(page);
     const toasts = page.locator(".ant-notification-notice");
 
@@ -123,9 +125,7 @@ test.describe("CONFIRM-TRIM, телефон", () => {
     await expect(page.getByText("Нужна виза: Договор 3")).toHaveCount(0);
 
     // окно не лежит на кнопках карточки: trial click не нажимает, но проверяет попадание
-    await card
-      .getByRole("button", { name: "Запросить номер" })
-      .click({ trial: true, timeout: 2_000 });
+    await ask.click({ trial: true, timeout: 2_000 });
     await settledScreenshot(page, "confirm-trim-toast-390");
   });
 });

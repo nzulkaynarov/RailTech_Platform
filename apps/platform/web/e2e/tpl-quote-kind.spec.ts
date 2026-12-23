@@ -47,7 +47,8 @@ test.describe("Вид шаблона «КП»", () => {
       await expectNoViolations(page, `вид «КП» ${String(width)}`);
 
       await editor.getByRole("button", { name: "Сохранить" }).click();
-      await expect(page.getByRole("cell", { name: "КП: вступление" }).first()).toBeVisible();
+      // таблица на компьютере, карточка на телефоне: кнопка действий есть в обоих видах
+      await expect(page.getByRole("button", { name: "Действия: КП: вступление" })).toBeVisible();
       await pickRowAction(page, "КП: вступление", "Изменить");
       await expect(
         page.getByRole("checkbox", { name: "Строка подписи и места печати" }),

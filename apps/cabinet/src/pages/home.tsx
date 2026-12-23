@@ -144,18 +144,18 @@ function InProgress({ items }: { items: HomeWork[] }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby="home-work" className="rounded-lg border bg-card p-4 sm:p-5">
+    <section aria-labelledby="home-work" className="@container rounded-lg border bg-card p-4 sm:p-5">
       <h2 id="home-work" className="text-base font-semibold">
         {t('home.inProgress.title')}
       </h2>
       {/* the columns are one grid for all rows: number and status take what their text needs, the subject — the rest */}
-      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] divide-y sm:grid-cols-[max-content_minmax(0,1fr)_fit-content(12rem)_auto]">
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] divide-y @xl:grid-cols-[max-content_minmax(0,1fr)_fit-content(12rem)_auto]">
         {items.map((item) => (
           <li
             key={`${item.kind}-${item.id}`}
             className="relative col-span-full grid grid-cols-subgrid items-center gap-x-4 py-3 hover:bg-accent/30"
           >
-            <div className="grid min-w-0 gap-y-0.5 sm:contents">
+            <div className="grid min-w-0 gap-y-0.5 @xl:contents">
               <span className="font-mono text-sm whitespace-nowrap text-muted-foreground">{item.number}</span>
               <span className="line-clamp-3 min-w-0 text-sm font-medium wrap-break-word">
                 <Link

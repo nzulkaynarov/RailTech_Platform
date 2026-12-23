@@ -101,6 +101,7 @@ class DocumentClientLink(BaseModel):
     last_opened_at: dt.datetime | None
     expires_at: dt.datetime
     state: Literal["active", "revoked", "expired", "superseded"]
+    delivery_failure: str | None = None
 
 
 class DocumentClientLinks(BaseModel):
@@ -433,6 +434,9 @@ class ProjectContract(ProjectContractRef):
     # БЕЗ-КАНАЛА-1: договор отправлен — дошёл ли он до клиента (есть адрес);
     # `False` — клиенту ничего не ушло; `None` — не отправлялся или старый ERP.
     client_reachable: bool | None = None
+    # OUT-D: договор у клиента — можно отправить повторно; последнее сообщение кому-то не дошло
+    can_resend: bool = False
+    not_delivered: bool = False
     history: list[ProjectJournalEntry]
 
 
@@ -448,6 +452,7 @@ class ProjectInvoice(BaseModel):
     has_pdf: bool
     sent_to_client: bool
     sent_to_client_on: dt.date | None
+    not_delivered: bool = False
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
 
 
@@ -479,6 +484,7 @@ class ProjectAct(ProjectActRef):
     has_pdf: bool
     sent_to_client: bool
     sent_to_client_on: dt.date | None
+    not_delivered: bool = False
     can_send: bool
     actions: list[ActActionCode]
     history: list[ProjectJournalEntry]

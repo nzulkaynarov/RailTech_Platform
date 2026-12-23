@@ -1,4 +1,5 @@
 import { Alert, App, Button, Card, Checkbox, Select } from "antd";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -126,7 +127,7 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
         {copy.length > 0 ? (
           <p className="pf-hint pf-mail-what">{t("mail.reply.copy", { list: copy.join(", ") })}</p>
         ) : null}
-        <div className="pf-fp-row">
+        <ActionRow>
           <Button
             loading={pending === "one"}
             disabled={!text || text.length > MAX_TEXT || pending !== null}
@@ -141,7 +142,7 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
           >
             {t("mail.reply.sendAll")}
           </Button>
-        </div>
+        </ActionRow>
         {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
       </div>
     </Card>

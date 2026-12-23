@@ -16,11 +16,11 @@ import { TimeLeft } from "../../../shared/ui/TimeLeft";
 
 /** Ширины колонок: номер и проект, клиент (гибкая), сумма, выставлен, срок, статус, действие (UX-1c, S9) */
 const COLS = {
-  number: 140,
-  amount: 200,
+  number: 180,
+  amount: 170,
   issued: 110,
   due: 140,
-  status: 170,
+  status: 160,
   action: 140,
 };
 
@@ -135,6 +135,7 @@ export function InvoiceRows({
             </p>
             <div className="pf-dec-card-foot">
               <span className="pf-hint">
+                {row.due_date ? `${t("list.columns.due")}: ` : null}
                 <Due row={row} />
               </span>
               <ActionButton row={row} />

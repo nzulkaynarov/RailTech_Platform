@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
+import { openLeadClose } from "./support/leadActions";
 
 // LEAD-CLOSE-PATH на MSW: из карточки лида закрыть можно так, как разрешила CRM. Лид без ведущего — «Взять» и все исходы
 // в «Закрыть»; чужой лид у администратора — те же исходы и строка «Лид ведёт …»; лид только с телефоном — на компьютере
@@ -48,7 +49,7 @@ test.describe("LEAD-CLOSE-PATH: закрыть из карточки", () => {
       await signInAt(page, width, "manager@demo.example");
       await openCard(page, "L-2048", "Новый посетитель");
       await expect(page.getByRole("button", { name: "Взять", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       for (const item of ["Заключено", "Отказ", "Спам", "Тест", "Дубль"]) {
         await expect(page.getByRole("menuitem", { name: item })).toBeVisible();
       }
@@ -65,7 +66,7 @@ test.describe("LEAD-CLOSE-PATH: закрыть из карточки", () => {
       await expect(
         page.getByText("Лид ведёт Демо Менеджеров: закрыв, вы берёте его на себя"),
       ).toBeVisible();
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       await expect(page.getByRole("menuitem", { name: "Тест" })).toBeVisible();
       await page.getByRole("menuitem", { name: "Дубль" }).scrollIntoViewIfNeeded();
       await shot(page, "foreign-lead-menu");
@@ -78,6 +79,7 @@ test.describe("LEAD-CLOSE-PATH: закрыть из карточки", () => {
       await signInAt(page, width, "manager@demo.example");
       await openCard(page, "L-2077", "Звонок Демо");
       if (width <= 600) {
+        await page.getByRole("button", { name: /^Ещё: / }).click();
         await expect(page.getByRole("link", { name: "Позвонить" })).toBeVisible();
         await expect(page.getByRole("button", { name: "Записать звонок" })).toHaveCount(0);
         await shot(page, "phone-call-link");

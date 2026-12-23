@@ -593,6 +593,11 @@ def _by_person(deal, rows: dict[str, dict], planned: list) -> tuple[list[dict], 
         row = rows.setdefault(key, {"name": contact.name, "address": contact.email or "", "channels": []})
         if CHANNEL_TELEGRAM not in row["channels"]:
             row["channels"].insert(0, CHANNEL_TELEGRAM)
+    primary = deal.contact
+    if primary is not None and not primary.is_archived and not doc_links.has_email(primary):
+        key = _key(primary.email, primary.pk)  # контакт сделки без почты назван, даже когда его ничем не достать
+        contacts.setdefault(key, primary)
+        rows.setdefault(key, {"name": primary.name, "address": primary.email or "", "channels": []})
     reached: list[dict] = []
     unreached: list[dict] = []
     for key, row in rows.items():
@@ -640,7 +645,8 @@ def describe_send_contract(contract) -> dict:
         _letter_title("contract", contract),
         letters=letters,
         messenger_letters=messenger,
-        attachment=True,
+        attachment=bool(letters),
+        reach=lambda rows: _by_person(contract.deal, rows, []),
     )
 
 
