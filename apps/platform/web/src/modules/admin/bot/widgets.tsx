@@ -1,6 +1,6 @@
 import { Checkbox, DatePicker, Select, TimePicker } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
-import type { ReactElement } from "react";
+import { type ReactElement, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useListEmployees } from "../../../shared/api/generated/platform-bff";
@@ -21,8 +21,10 @@ interface Field<T> {
 /** `id` от `Form.Item` (связь с подписью) — только если он есть (exactOptionalPropertyTypes). */
 const idProp = (id: string | undefined) => (id ? { id } : {});
 
-function TimeField({ value, onChange, id }: Field<string | null>) {
+export function TimeField({ value, onChange, id }: Field<string | null>) {
   const hhmm = timeToPicker(value);
+  // Тот же объект, пока не сменилось само время: новый на каждой отрисовке стирал набранное (см. `DateField`).
+  const selected = useMemo(() => (hhmm ? dayjs(`1970-01-01T${hhmm}:00`) : null), [hhmm]);
   return (
     <TimePicker
       {...idProp(id)}
@@ -30,7 +32,7 @@ function TimeField({ value, onChange, id }: Field<string | null>) {
       minuteStep={5}
       needConfirm={false}
       allowClear={false}
-      value={hhmm ? dayjs(`1970-01-01T${hhmm}:00`) : null}
+      value={selected}
       onChange={(v: Dayjs | null) => {
         if (v) onChange?.(pickerToTime(v.format("HH:mm")));
       }}
@@ -56,13 +58,15 @@ function WeekdaysField({ value, onChange, label }: Field<number[]>) {
 }
 
 function DatesField({ value, onChange, id }: Field<string[]>) {
+  const key = (value ?? []).join(",");
+  const selected = useMemo(() => (key ? key.split(",").map((d) => dayjs(d)) : []), [key]);
   return (
     <DatePicker
       {...idProp(id)}
       multiple
       format="DD.MM.YYYY"
       style={{ width: "100%" }}
-      value={(value ?? []).map((d) => dayjs(d))}
+      value={selected}
       onChange={(dates: Dayjs[] | null) => {
         onChange?.((dates ?? []).map((d) => d.format("YYYY-MM-DD")).sort());
       }}
