@@ -9,13 +9,12 @@ from datetime import timedelta
 import pytest
 from django.core import mail
 from django.utils import timezone
+from integration.models import CrmContactMapping
 from parties.models import Company, Contact
 from parties.persons import PERSON_UPSERTED
 from portal.models import MagicLinkToken
 from portal.services.magic_link import request_magic_link
 from rest_framework.test import APIClient
-
-from integration.models import CrmContactMapping
 from rt_bus.django.models import Outbox
 
 pytestmark = pytest.mark.django_db

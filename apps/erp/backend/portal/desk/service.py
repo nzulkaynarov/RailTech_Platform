@@ -17,8 +17,8 @@ from django.utils import timezone
 from integration.models import CrmUserMapping
 from integration.services import partner_client
 from integration.services.partner_client import crm_client_state, lock_company, request_client_in_crm
-from parties.company_admin import ensure_company_admin
 from parties import persons
+from parties.company_admin import ensure_company_admin
 from parties.do_not_work import fresh, is_marked
 from parties.models import (
     Company,
