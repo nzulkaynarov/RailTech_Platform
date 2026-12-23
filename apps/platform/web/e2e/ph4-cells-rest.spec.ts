@@ -52,8 +52,11 @@ test.describe("ЕД-3 и ЕД-4: хвосты органайзера и скла
       await expect(page.getByText("Товар принят")).toBeVisible();
 
       await spaGoto(page, "/erp/stock?view=receipts");
-      const journal = page.getByRole("list", { name: "Последние приёмки" });
-      await expect(journal.locator(".pf-stock-receipt-lines .pf-entity").first()).toBeVisible();
+      // таблица, на телефоне — карточки строк
+      const journal = page
+        .getByRole("table", { name: "Последние приёмки" })
+        .or(page.getByRole("list", { name: "Последние приёмки" }));
+      await expect(journal.locator(".pf-entity").first()).toBeVisible();
       await expect(journal.locator('img[src*="/thumbnail?v="]').first()).toBeVisible();
       await settledScreenshot(page, "stock-receipts-journal");
       await expectNoViolations(page, `журнал приёмок ${String(width)}`);

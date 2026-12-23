@@ -82,6 +82,7 @@ def test_done_receipt_lines_reservations_shipments_and_trace_carry_the_item(worl
 
     done = api(world["supply"]).get(f"{STOCK}receipts/").json()["done"][0]["lines"]
     assert {line["name"]: line["item"] for line in done}[rail.name] == _expected(rail, photo)
+    assert all(line["unit"] for line in done), "журнал приёмок показывает единицу строки заказа"
 
     reservations = api(world["supply"]).get(f"{STOCK}reservations/", {"deal_id": stocked["deal"].pk}).json()["results"]
     assert {r["product_id"]: r["item"] for r in reservations}[rail.pk] == _expected(rail, photo)

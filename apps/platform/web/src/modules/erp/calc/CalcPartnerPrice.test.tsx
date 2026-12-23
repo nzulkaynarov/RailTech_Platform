@@ -30,8 +30,9 @@ describe("Расчёт · закупка по цене партнёра (РАС�
   it("снабженец видит, чья цена стоит в закупке, от какой даты и до какой она действует", async () => {
     await openCalc("supply@demo.example");
     const source = within(lineRow(RAIL)).getByTestId("partner-source");
-    // В строке — коротко, полный текст — в подсказке
-    expect(source).toHaveTextContent("ООО «Вымышленная Сталь» · до 31.12.2026 · 45 дн.");
+    // В строке — две строки (партнёр; сроки), полный текст — в подсказке
+    expect(within(source).getByText("ООО «Вымышленная Сталь»")).toBeInTheDocument();
+    expect(source).toHaveTextContent("ООО «Вымышленная Сталь»до 31.12.2026 · 45 дн.");
     expect(within(source).getByRole("button")).toHaveAttribute(
       "title",
       expect.stringMatching(/Цена партнёра ООО «Вымышленная Сталь» от .*20.*действует до .*31/),
@@ -57,7 +58,7 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     patchCalcMock(NUMBER, { lines });
     await openCalc("supply@demo.example");
     const source = within(lineRow(RAIL)).getByTestId("partner-source");
-    expect(source).toHaveTextContent(/ООО «Вымышленная Сталь» · от \d{2}\.\d{2}\.\d{4} · 45 дн\./);
+    expect(source).toHaveTextContent(/ООО «Вымышленная Сталь»от \d{2}\.\d{2}\.\d{4} · 45 дн\./);
     expect(source).not.toHaveTextContent(/до \d/);
   });
 
@@ -69,7 +70,7 @@ describe("Расчёт · закупка по цене партнёра (РАС�
     });
     await openCalc("supply@demo.example");
     const source = within(lineRow(RAIL)).getByTestId("partner-source");
-    expect(source).toHaveTextContent("ООО «Вымышленная Сталь» · до 31.12.2026");
+    expect(source).toHaveTextContent("ООО «Вымышленная Сталь»до 31.12.2026");
     expect(source).not.toHaveTextContent(/дн\./);
   });
 

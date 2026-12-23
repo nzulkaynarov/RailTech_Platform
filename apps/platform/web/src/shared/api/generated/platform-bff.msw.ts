@@ -53682,6 +53682,10 @@ export const getCreateSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -54032,6 +54036,10 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -54376,6 +54384,10 @@ export const getGetSupplierOrderResponseMock = (
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
           item: faker.helpers.arrayElement([{ ...getGetSupplierOrderResponseItemRefMock() }, null]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -54723,6 +54735,10 @@ export const getUpdateSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -55070,6 +55086,10 @@ export const getSendSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -55619,6 +55639,10 @@ export const getConfirmSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -55966,6 +55990,10 @@ export const getShipSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -56313,6 +56341,10 @@ export const getCancelSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -56702,6 +56734,10 @@ export const getReceiveSupplierOrderResponseMock = (
             null,
           ]),
           quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+          unit: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            undefined,
+          ]),
           cell: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -56840,6 +56876,10 @@ export const getListStockReceiptsResponseMock = (
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         item: faker.helpers.arrayElement([{ ...getListStockReceiptsResponseItemRefMock() }, null]),
         quantity: faker.number.float({ min: 0, fractionDigits: 2 }),
+        unit: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
         cell: faker.helpers.arrayElement([
           faker.string.alpha({ length: { min: 10, max: 20 } }),
           null,

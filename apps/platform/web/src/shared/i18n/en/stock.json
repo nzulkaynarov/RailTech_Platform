@@ -335,6 +335,7 @@
       "date": "Expected date",
       "note": "Internal note",
       "partnerNote": "Comment to the partner",
+      "quantity": "Quantity",
       "quantityLabel": "Quantity, “{{name}}”",
       "remove": "Remove",
       "removeLabel": "Remove line “{{name}}”",
@@ -431,6 +432,7 @@
     "pendingCaption": "Confirmed order lines waiting for goods",
     "pendingScroll": "Table of lines waiting for receiving",
     "doneTitle": "Latest receipts",
+    "doneScroll": "Recent receipts table",
     "doneEmpty": "No receipts yet.",
     "doc": "waybill {{doc}}",
     "columns": {
@@ -473,7 +475,8 @@
     "columns": {
       "number": "Waybill",
       "request": "Project",
-      "lines": "Lines",
+      "lines": "Item",
+      "quantity": "Quantity",
       "tracking": "Tracking",
       "when": "When"
     },

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { patchOrderMock } from "../../../mocks/erpStock";
+import { patchOrderMock, seedDraftOrder } from "../../../mocks/erpStock";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
@@ -849,12 +849,14 @@ describe("Склад · приёмка и отгрузки", () => {
       ),
     );
     await openStock("supply@demo.example", "receipts");
-    const journal = await screen.findByRole("list", { name: "Последние приёмки" });
-    const entities = journal.querySelectorAll(".pf-stock-receipt-lines .pf-entity");
-    expect(entities).toHaveLength(2);
+    const journal = await screen.findByRole("table", { name: "Последние приёмки" });
+    expect(journal.querySelectorAll("tbody td:nth-child(2) .pf-entity")).toHaveLength(2);
     expect(within(journal).getByText("RT-00031")).toBeVisible();
     expect(within(journal).getByText("RT-00042")).toBeVisible();
     expect(journal.querySelectorAll('img[src*="/thumbnail?v="]')).toHaveLength(2);
+    // заказ, партнёр и накладная — один раз на приёмку
+    expect(within(journal).getAllByRole("link", { name: ORDER })).toHaveLength(1);
+    expect(within(journal).getByText("накладная НКЛ-12")).toBeVisible();
     expect(journal.textContent).not.toContain("; ");
   });
 
@@ -1173,6 +1175,9 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
     const edit = await screen.findByRole("dialog");
     const price = within(edit).getByRole("textbox", { name: /^Цена, «Насос центробежный/ });
+    // видимые подписи над полями: без них на телефоне «3» и «10000.00» не различить
+    expect(within(edit).getByText("Количество", { selector: ".pf-hint" })).toBeVisible();
+    expect(within(edit).getByText("Цена", { selector: ".pf-hint" })).toBeVisible();
     fireEvent.change(price, { target: { value: "185000" } });
     fillDate(within(edit).getByLabelText("Ожидаемая дата"), FUTURE);
     fireEvent.click(within(edit).getByRole("button", { name: "Сохранить" }));
@@ -1385,5 +1390,36 @@ describe("Склад · ссылка партнёра в Кабинете (ДК-
       await within(card).findByText(/Ссылка отозвана: партнёр по ней ничего не откроет/),
     ).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Отозвать ссылку" })).toBeNull();
+  });
+});
+
+describe("Склад · карточка заказа: переход между заказами", () => {
+  it("начатая правка одного заказа не переезжает в другой", async () => {
+    patchOrderMock(ORDER, {
+      status: "draft",
+      sentAt: null,
+      sentTo: null,
+      confirmedAt: null,
+      expectedDate: FUTURE,
+    });
+    const other = seedDraftOrder();
+    patchOrderMock(other, { note: "Примечание второго заказа" });
+    const otherPath = `/erp/stock/${encodeURIComponent(other)}`;
+    signIn("supply@demo.example");
+    // второй заказ уже открывали: он в кэше, и при переходе карточка не уходит в скелетон
+    const { router } = renderAt(otherPath);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${other}` });
+    await router.navigate(ORDER_PATH);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
+    fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
+    const edit = await screen.findByRole("dialog");
+    fireEvent.change(within(edit).getByLabelText("Внутреннее примечание"), {
+      target: { value: "Набрано в первом заказе" },
+    });
+    await router.navigate(otherPath);
+    await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${other}` });
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue("Набрано в первом заказе")).toBeNull();
+    });
   });
 });

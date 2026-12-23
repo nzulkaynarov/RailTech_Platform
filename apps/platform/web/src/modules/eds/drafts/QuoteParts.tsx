@@ -39,6 +39,8 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
         rows={quote.lines}
         rowKey={(line) => String(line.position)}
         toolsTarget={null}
+        flexMin={200}
+        cards
         columns={[
           {
             id: "position",
@@ -51,6 +53,8 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             id: "name",
             header: t("card.columns.name"),
             width: null,
+            lead: true,
+            wrap: true,
             cell: (line) => (
               <>
                 <ItemRefCell item={line.item} name={line.name} />
@@ -77,35 +81,39 @@ export function QuoteLines({ quote }: { quote: QuoteApprovalCard }) {
             ),
           },
           {
+            id: "term",
+            header: t("card.columns.term"),
+            width: 110,
+            numeric: true,
+            priority: 2,
+            fold: true,
+            cell: (line) =>
+              positiveOrNull(line.lead_time_days) === null
+                ? dash
+                : t("card.days", { count: line.lead_time_days }),
+          },
+          {
             id: "quantity",
             header: t("card.columns.quantity"),
             width: 110,
             numeric: true,
+            priority: 1,
+            fold: true,
             cell: (line) => `${qty(line.quantity)}${line.unit ? ` ${line.unit}` : ""}`,
           },
           {
             id: "price",
             header: t("card.columns.price"),
-            width: 150,
+            width: 176,
             numeric: true,
             cell: (line) => money(line.unit_price),
           },
           {
             id: "amount",
             header: t("card.columns.amount"),
-            width: 150,
+            width: 192,
             numeric: true,
             cell: (line) => money(line.amount),
-          },
-          {
-            id: "term",
-            header: t("card.columns.term"),
-            width: 110,
-            numeric: true,
-            cell: (line) =>
-              positiveOrNull(line.lead_time_days) === null
-                ? dash
-                : t("card.days", { count: line.lead_time_days }),
           },
         ]}
       />

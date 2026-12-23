@@ -335,6 +335,7 @@
       "date": "Kutilayotgan sana",
       "note": "Içki izoh",
       "partnerNote": "Hamkorga izoh",
+      "quantity": "Miqdori",
       "quantityLabel": "Miqdor, «{{name}}»",
       "remove": "Olib taşlaş",
       "removeLabel": "«{{name}}» qatorini olib taşlaş",
@@ -431,6 +432,7 @@
     "pendingCaption": "Tovar kutayotgan tasdiqlangan buyurtma qatorlari",
     "pendingScroll": "Qabul kutayotgan qatorlar jadvali",
     "doneTitle": "Sönggi qabullar",
+    "doneScroll": "Oxirgi qabullar jadvali",
     "doneEmpty": "Qabul hali bölmagan.",
     "doc": "yuk xati {{doc}}",
     "columns": {
@@ -473,7 +475,8 @@
     "columns": {
       "number": "Yuk xati",
       "request": "Loyiha",
-      "lines": "Qatorlar",
+      "lines": "Pozitsiya",
+      "quantity": "Miqdori",
       "tracking": "Trek",
       "when": "Qaçon"
     },
