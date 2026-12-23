@@ -14523,6 +14523,8 @@ export interface components {
       status: "project" | "returned" | "issued" | "signed" | "cancelled";
       /** @description Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете */
       has_scan: boolean;
+      /** @description Акт передан клиенту из окна «Отправка» (OUT-C) */
+      sent_to_client: boolean;
     };
     ProjectDocuments: {
       quote: components["schemas"]["ProjectQuoteRef"] | null;
@@ -16337,6 +16339,16 @@ export interface components {
       channels: string[];
       /** @description Получателей нет: отправлять некому */
       reaches_nobody: boolean;
+      /** @description Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются */
+      unreachable: {
+        name: string;
+        address: string;
+      }[];
+      /**
+       * Format: date
+       * @description Акт: когда отправляли в последний раз
+       */
+      last_sent_on?: string | null;
       /** @description Исполнитель сделки; пусто — подпишет компания */
       from_name: string;
       /** @description Почта исполнителя сделки; нет — только ящик компании */
