@@ -182,7 +182,7 @@ export function PaymentPanel({
   const labels = useStateLabels();
   return (
     <QueryState query={query} labels={labels} level={3} compact>
-      {(card) => <Body card={card} variant={variant} brief={brief} onDone={onDone} />}
+      {(card) => <Body key={card.id} card={card} variant={variant} brief={brief} onDone={onDone} />}
     </QueryState>
   );
 }

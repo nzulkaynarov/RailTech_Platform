@@ -155,6 +155,7 @@ export function ResolutionPanel({
     <QueryState query={query} labels={labels} level={3} compact>
       {(letter) => (
         <PanelBody
+          key={letter.id}
           letter={letter}
           variant={variant}
           brief={brief}

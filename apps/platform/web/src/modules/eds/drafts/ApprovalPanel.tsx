@@ -96,7 +96,7 @@ export function ApprovalPanel({ quoteRef: ref }: { quoteRef: string }) {
   const labels = useStateLabels();
   return (
     <QueryState query={query} labels={labels} level={3} compact>
-      {(quote) => <PanelBody quote={quote} />}
+      {(quote) => <PanelBody key={quote.id} quote={quote} />}
     </QueryState>
   );
 }

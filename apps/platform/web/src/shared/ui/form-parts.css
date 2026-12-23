@@ -56,16 +56,14 @@
   width: 100%;
   margin: 0;
 }
-.pf-fp-actions-long {
-  container-type: inline-size;
+.pf-fp-actions-long.pf-fp-stacked > .pf-fp-actions {
+  flex-direction: column;
+  align-items: stretch;
+  width: max-content;
+  max-width: 100%;
 }
-@container (max-width: 520px) {
-  .pf-fp-actions-long > .pf-fp-actions {
-    flex-direction: column;
-    align-items: stretch;
-    width: max-content;
-    max-width: 100%;
-  }
+.pf-fp-actions > .pf-signing-why {
+  flex-basis: 100%;
 }
 /*
  * Подвал любого окна (стандарт интерфейса §4): 8 px между кнопками и при переносе, одна высота; на телефоне кнопки
@@ -84,7 +82,8 @@
 }
 @media (max-width: 767px) {
   .pf-fp-actions,
-  .pf-fp-actions-long > .pf-fp-actions {
+  .pf-fp-actions-long > .pf-fp-actions,
+  .pf-fp-actions-long.pf-fp-stacked > .pf-fp-actions {
     flex-direction: column;
     align-items: stretch;
     width: auto;
@@ -108,6 +107,60 @@
   }
   .ant-modal-root .ant-modal-body:has(+ .ant-modal-footer > .ant-btn + .ant-btn + .ant-btn) {
     --pf-dialog-extra: calc(2 * (var(--ant-control-height) + var(--ant-margin-xs)));
+  }
+  /*
+   * Заголовок страницы (`pf-head`, ui.css) на телефоне: несколько кнопок — одним столбцом и одной ширины. Одинокая
+   * ссылка, кнопка или метка остаётся рядом с названием, пока помещается.
+   */
+  .pf-head-actions:has(
+    .ant-btn ~ .ant-btn,
+    .ant-btn ~ * .ant-btn,
+    .ant-space-item ~ .ant-space-item .ant-btn
+  ),
+  .pf-head-actions:has(
+      .ant-btn ~ .ant-btn,
+      .ant-btn ~ * .ant-btn,
+      .ant-space-item ~ .ant-space-item .ant-btn
+    )
+    > div:not(.pf-head-note),
+  .pf-head-actions:has(
+      .ant-btn ~ .ant-btn,
+      .ant-btn ~ * .ant-btn,
+      .ant-space-item ~ .ant-space-item .ant-btn
+    )
+    .pf-fp-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .pf-head-actions:has(
+      .ant-btn ~ .ant-btn,
+      .ant-btn ~ * .ant-btn,
+      .ant-space-item ~ .ant-space-item .ant-btn
+    )
+    .ant-space-item
+    > .ant-btn {
+    width: 100%;
+  }
+  .pf-head-actions:has(
+      .ant-btn ~ .ant-btn,
+      .ant-btn ~ * .ant-btn,
+      .ant-space-item ~ .ant-space-item .ant-btn
+    )
+    .ant-tag {
+    align-self: flex-start;
+  }
+  .pf-head-actions:has(
+      .ant-btn ~ .ant-btn,
+      .ant-btn ~ * .ant-btn,
+      .ant-space-item ~ .ant-space-item .ant-btn
+    )
+    .pf-head-note {
+    order: 0;
+    flex-basis: auto;
+  }
+  .pf-head-note > .ant-btn {
+    flex: 1 1 100%;
   }
 }
 /* Колонка формы: сам блок — во всю ширину, поля внутри не растягиваются (стандарт интерфейса §4, §8) */

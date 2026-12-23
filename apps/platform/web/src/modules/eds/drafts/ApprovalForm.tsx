@@ -7,7 +7,7 @@ import type { QuoteApprovalCard, QuoteSendChannel } from "../../../shared/api/ge
 import { useDecideQuoteApproval } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { Checklist } from "../../../shared/ui/Checklist";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { decisionReason, failedCodes, isTerminal, useRefreshApprovals } from "../decision/errors";
 import { AddEmailLink } from "./AddEmailLink";
 import { InviteToCabinetLink } from "./InviteToCabinetLink";
@@ -256,30 +256,23 @@ export function ApprovalForm({
       />
 
       <div className="pf-dec-actions">
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={decide.isPending && pendingAction === "approve"}
-          disabled={!canApprove || decide.isPending}
-          aria-describedby={blockedText ? id("blocked") : undefined}
-        >
-          {quote.acting_for
-            ? t(chosen.length > 0 ? "form.submitFor" : "form.submitForNoChannels", {
-                name: quote.acting_for.full_name,
-              })
-            : chosen.length > 0
-              ? t("form.submit")
-              : t("form.submitNoChannels")}
-        </Button>
-        {blockedText ? (
-          <p className="pf-hint" id={id("blocked")}>
-            {blockedText}
-          </p>
-        ) : null}
-        <div className="pf-dec-secondary pf-dec-secondary--single">
+        <ActionRow long>
           <Button
-            block
+            type="primary"
+            htmlType="submit"
+            loading={decide.isPending && pendingAction === "approve"}
+            disabled={!canApprove || decide.isPending}
+            aria-describedby={blockedText ? id("blocked") : undefined}
+          >
+            {quote.acting_for
+              ? t(chosen.length > 0 ? "form.submitFor" : "form.submitForNoChannels", {
+                  name: quote.acting_for.full_name,
+                })
+              : chosen.length > 0
+                ? t("form.submit")
+                : t("form.submitNoChannels")}
+          </Button>
+          <Button
             loading={decide.isPending && pendingAction === "return"}
             disabled={!canReturn || decide.isPending || comment === ""}
             aria-describedby={comment === "" ? id("disabled") : undefined}
@@ -291,7 +284,12 @@ export function ApprovalForm({
           >
             {t("form.other.return")}
           </Button>
-        </div>
+        </ActionRow>
+        {blockedText ? (
+          <p className="pf-hint" id={id("blocked")}>
+            {blockedText}
+          </p>
+        ) : null}
         {comment === "" ? (
           <p className="pf-hint" id={id("disabled")}>
             {t("form.other.disabled")}

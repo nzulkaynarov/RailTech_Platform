@@ -1,5 +1,5 @@
 import { Button, Card, Skeleton } from "antd";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
@@ -7,7 +7,7 @@ import type { TFunction } from "i18next";
 import { INVOICES_TO_ISSUE_PATH, invoiceCardPath } from "../../objectLinks";
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
-import { WhoCan } from "../../../features/capabilities/WhoCan";
+import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
 import { SendInvoiceWindow } from "../payments/SendInvoiceWindow";
 import { useSentText } from "../payments/SentState";
 import { ApiError } from "../../../shared/api/errors";
@@ -171,8 +171,14 @@ function InvoiceList({
       },
     });
   };
+  // Причина отказа по счетам называется один раз под строками, а не у каждой кнопки и пометки
+  const projectsDenied = useDeniedReason("eds.projects", "full");
+  const paymentsDenied = useDeniedReason("eds.payments", "full");
+  const deniedText = paymentsDenied ?? projectsDenied;
+  const noteId = useId();
+  const note = deniedText === null ? undefined : { id: noteId, text: deniedText };
   const action = (invoice: ProjectInvoice) => (
-    <>
+    <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
       {maySend && issued(invoice) ? (
         <Button
           size="small"
@@ -203,8 +209,8 @@ function InvoiceList({
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
-      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} />
-    </>
+      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+    </InvoiceCancelBlock>
   );
   // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
   // остаток без НДС здесь точно не посчитать — поле остаётся пустым (QUOTE-V2-CLIENT)
@@ -266,22 +272,22 @@ function InvoiceList({
                   <span role="status">
                     {invoice.due_date && invoice.status !== "paid" ? " · " : null}
                     {sentText(invoice)}
-                    {!maySend && !invoice.sent_to_client ? (
-                      <>
-                        {" "}
-                        <WhoCan resource="eds.payments" />
-                      </>
-                    ) : null}
                   </span>
                 ) : null}
               </>
             }
             action={action(invoice)}
           />
-          <InvoiceCancelBlock objectId={objectId} invoice={invoice} />
           <DocumentClientLink objectId={objectId} kind="invoice" documentId={invoice.id} />
         </Fragment>
       ))}
+      {note ? (
+        <li className="pf-doc pf-doc--note">
+          <p className="pf-hint" id={note.id} data-testid="signing-why">
+            {note.text}
+          </p>
+        </li>
+      ) : null}
       {create}
       {linkable ? null : (
         <li className="pf-doc pf-doc--note">
@@ -354,6 +360,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           />
           <li className="pf-doc pf-doc--detail">
             <ContractPanel
+              key={contract.id}
               card={card}
               objectId={objectId}
               onSend={() => {
@@ -384,7 +391,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             focused={focus === `act:${String(act.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
-            <ActPanel card={card} objectId={objectId} />
+            <ActPanel key={act.id} card={card} objectId={objectId} />
           </li>
           <DocumentClientLink objectId={objectId} kind="act" documentId={act.id} />
         </>
@@ -648,7 +655,8 @@ export function ProjectView({ objectId }: { objectId: string }) {
   }
   return (
     <QueryState query={query} labels={labels}>
-      {(card) => <Content card={card} objectId={objectId} />}
+      {/* key: другой проект — другие формы, введённое и открытое на прежнем не переносятся */}
+      {(card) => <Content key={card.number} card={card} objectId={objectId} />}
     </QueryState>
   );
 }

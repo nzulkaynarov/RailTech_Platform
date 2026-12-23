@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ProjectContract } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { OriginalDialog } from "./SignerDialogs";
 
 /**
@@ -59,13 +60,15 @@ export function PaperOriginalBlock({
         </>
       ) : null}
       {may ? (
-        <Button
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          {t("signer.recordOriginal")}
-        </Button>
+        <ActionRow>
+          <Button
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("signer.recordOriginal")}
+          </Button>
+        </ActionRow>
       ) : null}
       {open ? (
         <OriginalDialog
