@@ -47,7 +47,17 @@ export function CardRows<Row>({
             <dt className={column.cardWide ? `${label} pf-dt-card-wide` : label}>
               {column.header}
             </dt>
-            <dd className={wide ? "pf-dt-card-wide" : undefined}>{value}</dd>
+            <dd
+              className={
+                wide
+                  ? column.headerHidden && !head
+                    ? "pf-dt-card-wide pf-dt-card-action"
+                    : "pf-dt-card-wide"
+                  : undefined
+              }
+            >
+              {value}
+            </dd>
           </Fragment>
         );
       })}

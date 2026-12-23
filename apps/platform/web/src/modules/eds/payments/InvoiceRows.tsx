@@ -135,6 +135,7 @@ export function InvoiceRows({
             </p>
             <div className="pf-dec-card-foot">
               <span className="pf-hint">
+                {row.due_date ? `${t("list.columns.due")}: ` : null}
                 <Due row={row} />
               </span>
               <ActionButton row={row} />

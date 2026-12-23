@@ -1,5 +1,5 @@
 import { Button, Skeleton } from "antd";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
@@ -22,6 +22,7 @@ import { useParamChanger } from "../common/params";
 import { LeadAbout, LeadHead } from "./LeadAbout";
 import { LeadActionBar } from "./LeadActionBar";
 import { LeadDialog } from "./LeadDialog";
+import { type ComposerDraft, type DraftState, emptyDraft } from "../messages/draft";
 import { LeadSimilar } from "./LeadSimilar";
 import { hasSimilar, LEAD_TABS, type LeadTabKey, parseLeadTab } from "./leadTabs";
 
@@ -45,6 +46,14 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
   const [params] = useSearchParams();
   const slotTab = useContext(PanelSlotContext)?.tab;
   const wanted = parseLeadTab(params.get("tab"));
+  // Набранный ответ переживает вкладки; по номеру лида — чтобы не оказаться у другого
+  const [drafts, setDrafts] = useState<Readonly<Record<string, ComposerDraft>>>({});
+  const draft: DraftState = [
+    drafts[lead],
+    (change) => {
+      setDrafts((prev) => ({ ...prev, [lead]: change(prev[lead] ?? emptyDraft()) }));
+    },
+  ];
 
   if (query.isPending) {
     return (
@@ -111,6 +120,7 @@ export function LeadPanel({ lead, onClose }: { lead: string; onClose: () => void
       canReply={canReply}
       canTriage={canTriage}
       closed={closed}
+      draft={draft}
     />
   ) : conversation.isPending ? (
     <Skeleton active paragraph={{ rows: 4 }} title={false} />

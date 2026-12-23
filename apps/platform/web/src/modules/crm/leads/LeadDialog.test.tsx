@@ -520,3 +520,32 @@ describe("итог неудачной отправки", () => {
     });
   });
 });
+
+describe("черновик ответа переживает вкладки, но не переходит к другому лиду (UI-LAYOUT-4)", () => {
+  for (const width of [1440, 390]) {
+    it(`ширина ${String(width)}: «О лиде» и обратно — текст на месте, у другого лида поле пустое`, async () => {
+      setViewportWidth(width);
+      const view = await open("manager@demo.example", "?lead=L-2081");
+      fireEvent.click(await screen.findByRole("radio", { name: "Заметка команде" }));
+      fireEvent.change(field(), { target: { value: "Перезвонить после обеда" } });
+
+      fireEvent.click(screen.getByRole("tab", { name: "О лиде" }));
+      await waitFor(() => {
+        expect(screen.queryByLabelText("Заметка для команды")).toBeNull();
+      });
+      fireEvent.click(screen.getByRole("tab", { name: "Переписка" }));
+      expect(await screen.findByLabelText("Заметка для команды")).toHaveValue(
+        "Перезвонить после обеда",
+      );
+
+      // другой лид — своё пустое поле
+      void view.router.navigate("/crm/leads?lead=L-2070&panel=open&tab=dialog");
+      expect(
+        await screen.findByRole("heading", { level: 3, name: "ООО «Пример-Снаб»" }),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(field()).toHaveValue("");
+      });
+    });
+  }
+});

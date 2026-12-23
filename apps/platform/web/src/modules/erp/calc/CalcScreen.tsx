@@ -343,9 +343,11 @@ function Ready({ sheet }: { sheet: CalcSheet }) {
   if (stateOf(sheet) === "at_director") {
     return (
       <div className="pf-calc-ready">
-        <StatusTag kind="quote" status="at_director">
-          {t("ready.done")}
-        </StatusTag>
+        <div>
+          <StatusTag kind="quote" status="at_director">
+            {t("ready.done")}
+          </StatusTag>
+        </div>
       </div>
     );
   }

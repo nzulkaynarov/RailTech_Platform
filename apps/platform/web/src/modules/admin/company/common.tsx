@@ -527,6 +527,8 @@ export function ListTable<T extends object>({
       rows={data}
       rowKey={rowKey}
       pageSize={pageSize}
+      // На телефоне строки — карточками: ни одна колонка настроек не уходит за край (UI-LAYOUT-4)
+      cards
       {...(onRowClick
         ? {
             rowAttrs: (row: T) => ({

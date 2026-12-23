@@ -7,6 +7,7 @@ import { takeLineText } from "../common/TakeLine";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useMediaQuery } from "../../../app/shell/useViewport";
 import type { ConversationCard, LeadCard } from "../../../shared/api/generated/model";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { CloseMenu } from "../messages/CloseMenu";
 import { HandOverButton, ReassignButton } from "../messages/HandOver";
@@ -82,78 +83,80 @@ export function LeadActionBar({
             {t("leads:actions.clientGets", { text: my.return_notice })}
           </p>
         ) : null}
-        {canCreate ? (
-          <LinkButton
-            // одна главная кнопка: пока лида можно взять — главная «Взять»
-            {...(card.request || take ? {} : { type: "primary" as const })}
-            to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=dialog`}
-          >
-            {t(card.request ? "leads:actions.another" : "leads:actions.create")}
-          </LinkButton>
-        ) : null}
-        {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
-        {take ? (
-          <Button type="primary" loading={actions.taking} onClick={actions.take}>
-            {t("leads:actions.take")}
-          </Button>
-        ) : null}
-        {conversation && returnable && !closed ? (
-          <Button loading={actions.returning} onClick={actions.returnToBot}>
-            {t("messages:actions.returnToBot")}
-          </Button>
-        ) : null}
-        {(dialog?.reassign || rules.reassign) && !closed ? (
-          <ReassignButton lead={card.lead} name={card.name} />
-        ) : null}
-        {callOnly && !closed && tab !== "dialog" ? (
-          phoneLink ? (
-            <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
-              {t("leads:actions.call")}
+        <ActionRow pairs>
+          {handable && !closed ? <HandOverButton lead={card.lead} name={card.name} /> : null}
+          {take ? (
+            <Button type="primary" loading={actions.taking} onClick={actions.take}>
+              {t("leads:actions.take")}
             </Button>
-          ) : (
+          ) : null}
+          {canCreate ? (
+            <LinkButton
+              // одна главная кнопка: пока лида можно взять — главная «Взять»
+              {...(card.request || take ? {} : { type: "primary" as const })}
+              to={`/crm/leads?lead=${card.lead}&create=1&panel=open&tab=dialog`}
+            >
+              {t(card.request ? "leads:actions.another" : "leads:actions.create")}
+            </LinkButton>
+          ) : null}
+          {conversation && returnable && !closed ? (
+            <Button loading={actions.returning} onClick={actions.returnToBot}>
+              {t("messages:actions.returnToBot")}
+            </Button>
+          ) : null}
+          {(dialog?.reassign || rules.reassign) && !closed ? (
+            <ReassignButton lead={card.lead} name={card.name} />
+          ) : null}
+          {callOnly && !closed && tab !== "dialog" ? (
+            phoneLink ? (
+              <Button href={`tel:${callOnly.replace(/[^\d+]/g, "")}`}>
+                {t("leads:actions.call")}
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  setLogging(true);
+                }}
+              >
+                {t("leads:actions.logCall")}
+              </Button>
+            )
+          ) : null}
+          {rules.edit && canRequestPhone(card, closed) ? (
+            <Button loading={replyChannel.requesting} onClick={replyChannel.requestPhone}>
+              {t("leads:actions.requestPhone")}
+            </Button>
+          ) : null}
+          {rules.edit && canCopyBotLink(card, closed) ? (
+            <Button loading={replyChannel.copying} onClick={replyChannel.copyBotLink}>
+              {t("leads:actions.copyBotLink")}
+            </Button>
+          ) : null}
+          {closed || tab === "dialog" ? null : (
             <Button
               onClick={() => {
-                setLogging(true);
+                onTab("dialog");
               }}
             >
-              {t("leads:actions.logCall")}
+              {t(
+                triage || noChannel || callOnly || my?.reply !== true
+                  ? "leads:actions.openChat"
+                  : "leads:actions.reply",
+              )}
             </Button>
-          )
-        ) : null}
-        {rules.edit && canRequestPhone(card, closed) ? (
-          <Button loading={replyChannel.requesting} onClick={replyChannel.requestPhone}>
-            {t("leads:actions.requestPhone")}
-          </Button>
-        ) : null}
-        {rules.edit && canCopyBotLink(card, closed) ? (
-          <Button loading={replyChannel.copying} onClick={replyChannel.copyBotLink}>
-            {t("leads:actions.copyBotLink")}
-          </Button>
-        ) : null}
-        {closed || tab === "dialog" ? null : (
-          <Button
-            onClick={() => {
-              onTab("dialog");
-            }}
-          >
-            {t(
-              triage || noChannel || callOnly || my?.reply !== true
-                ? "leads:actions.openChat"
-                : "leads:actions.reply",
-            )}
-          </Button>
-        )}
-        {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
-        <CloseMenu
-          key={card.lead}
-          lead={card.lead}
-          name={card.name}
-          close={rules.close}
-          discard={rules.discard}
-          ledBy={rules.ledBy}
-          inline
-        />
-        {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
+          )}
+          {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
+          <CloseMenu
+            key={card.lead}
+            lead={card.lead}
+            name={card.name}
+            close={rules.close}
+            discard={rules.discard}
+            ledBy={rules.ledBy}
+            inline
+          />
+          {sheet ? <Button onClick={onClose}>{t("leads:card.close")}</Button> : null}
+        </ActionRow>
       </div>
       {logging ? (
         <CallLogDialog

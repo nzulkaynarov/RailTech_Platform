@@ -20,7 +20,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
-import { FormField, QueryState } from "../../../shared/ui/FormParts";
+import { ActionRow, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { FormPanel, PanelTable, PriceCell, ValidityTag } from "./common";
 import { errorFields } from "./errors";
 import { queryLabels } from "./labels";
@@ -98,7 +98,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
               ]}
             />
             {editable ? (
-              <div className="pf-cat-actions">
+              <ActionRow pairs>
                 <Button
                   onClick={() => {
                     setEditCard(true);
@@ -135,7 +135,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                 >
                   {t("items.uploadPrice")}
                 </Button>
-              </div>
+              </ActionRow>
             ) : null}
             <SupplierCabinetAccess key={id} supplierId={id} />
             <h3 className="pf-cat-section">{t("suppliers.offers")}</h3>

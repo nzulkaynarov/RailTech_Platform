@@ -189,9 +189,14 @@
 .pf-dt-card-fields > .pf-dt-card-wide {
   grid-column: 1 / -1;
 }
-.pf-dt-card-fields .pf-entity__name {
+.pf-dt-card-fields .pf-entity__name,
+.pf-calc-cards .pf-entity__name {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Действия строки (столбец без подписи) — у правого края карточки, а не отдельной кнопкой слева */
+.pf-dt-card-fields > .pf-dt-card-action {
+  justify-self: end;
 }
 .pf-dt-card-totals {
   background: var(--rt-color-surface-subtle);
@@ -246,7 +251,8 @@
 }
 
 /* Название строки — кнопка открытия карточки: выглядит ссылкой, без полей кнопки (вместо кнопки «Открыть» в каждой строке) */
-.pf-dt-table .ant-btn.pf-dt-link {
+.pf-dt-table .ant-btn.pf-dt-link,
+.pf-dt-cards .ant-btn.pf-dt-link {
   height: auto;
   padding: 0;
   text-align: left;

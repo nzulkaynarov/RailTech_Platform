@@ -49,7 +49,7 @@
     "caption": "Invoices",
     "scroll": "Invoices table",
     "columns": {
-      "number": "Invoice and project",
+      "number": "Invoice",
       "client": "Customer",
       "amount": "Amount",
       "issued": "Issued",
