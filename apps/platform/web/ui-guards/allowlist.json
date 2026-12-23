@@ -297,11 +297,6 @@
       "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
     },
     {
-      "path": "src/features/profile/profile.css",
-      "count": 2,
-      "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"
-    },
-    {
       "path": "src/modules/admin/articles/articles.css",
       "count": 1,
       "reason": "own button-row spacing from before ActionRow (UI-LAYOUT-1); moves to shared ActionRow"

@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 
 import "./profile.css";
+import "../../shared/ui/card-column.css";
 
 /** Блок страницы /me: карточка с заголовком второго уровня и пояснением. */
 export function Section({
@@ -23,11 +24,7 @@ export function Section({
         </h2>
       </div>
       <div className="pf-profile-body">
-        {lead ? (
-          <p className="pf-hint" style={{ margin: "0 0 12px" }}>
-            {lead}
-          </p>
-        ) : null}
+        {lead ? <p className="pf-hint">{lead}</p> : null}
         {children}
       </div>
     </section>

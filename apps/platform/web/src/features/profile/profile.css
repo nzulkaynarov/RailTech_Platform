@@ -5,9 +5,6 @@
   gap: 16px;
   max-width: 720px;
 }
-.pf-profile-body {
-  padding: 16px 24px 24px;
-}
 .pf-profile-identity {
   display: flex;
   gap: 24px;
@@ -20,17 +17,15 @@
   align-items: flex-start;
   gap: 8px;
 }
-.pf-profile-photo-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .pf-profile-fields {
+  display: flex;
   flex: 1 1 260px;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
 .pf-profile-readonly {
-  margin: 0 0 12px;
+  margin: 0;
 }
 .pf-profile-readonly dt {
   color: var(--rt-color-text-tertiary);
@@ -38,24 +33,14 @@
   line-height: 20px;
 }
 .pf-profile-readonly dd {
-  margin: 0 0 8px;
+  margin: 0;
 }
-.pf-profile-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.pf-profile-readonly dd + dt {
   margin-top: 8px;
 }
 /* Бар несохранённого в конце формы раздела (UX-1b, S6): место держит всегда, прилипает к низу экрана */
 .pf-profile-save-dock {
   margin-top: 8px;
-}
-.pf-profile-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 .pf-profile-qr {
   display: flex;
@@ -68,16 +53,11 @@
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 .pf-profile-deputy-row > * {
   flex: 1 1 160px;
   min-width: 0;
-}
-@media (max-width: 480px) {
-  .pf-profile-body {
-    padding: 16px;
-  }
 }
 .pf-profile-part {
   display: flex;

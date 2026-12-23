@@ -35,7 +35,7 @@
       "value": 765
     },
     "css-lines-outside-shared": {
-      "value": 8649
+      "value": 8629
     },
     "dm-contract-enums-not-lower-case": {
       "value": 38
@@ -295,7 +295,7 @@
       }
     },
     "inline-styles": {
-      "value": 565
+      "value": 539
     },
     "mail-template-files": {
       "value": 87,
@@ -419,7 +419,7 @@
       "value": 51
     },
     "px-literals": {
-      "value": 2606
+      "value": 2598
     },
     "refusal-codes-without-text": {
       "value": 186,

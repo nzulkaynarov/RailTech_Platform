@@ -1,0 +1,57 @@
+/*
+ * Тело карточки страницы «Профиль» (`features/profile/Section`): всё в нём — одной колонкой с одним шагом, своих отступов
+ * у абзацев и плашек нет (стандарт интерфейса §4; UI-LAYOUT-5).
+ */
+.pf-profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-sm);
+  padding: var(--ant-padding) var(--ant-padding-lg) var(--ant-padding-lg);
+}
+.pf-profile-body p {
+  margin: 0;
+}
+/* Кнопки и то, что их объясняет, — вместе */
+.pf-profile-action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-xs);
+}
+.pf-profile-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ant-margin-sm);
+}
+.pf-profile-switch-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ant-margin);
+  align-items: flex-start;
+}
+.pf-profile-covering {
+  margin: 0;
+  padding-inline-start: var(--ant-padding-md);
+}
+.pf-profile-link {
+  max-width: 35rem;
+}
+.pf-profile-photo-hint {
+  max-width: 14rem;
+}
+/* Первая область «Моих возможностей» начинается от края блока, без второго отступа сверху */
+.pf-cap-group:first-child > .pf-cap-group-title {
+  margin-top: 0;
+}
+/* Телефон: тело карточки и её заголовок начинаются с одной линии, кнопки фото — во всю ширину, как остальные */
+@media (max-width: 767px) {
+  .pf-profile-body {
+    padding: var(--ant-padding);
+  }
+  .pf-profile-photo {
+    flex: 1 1 100%;
+    align-items: stretch;
+  }
+  .pf-profile-photo > :first-child {
+    align-self: flex-start;
+  }
+}

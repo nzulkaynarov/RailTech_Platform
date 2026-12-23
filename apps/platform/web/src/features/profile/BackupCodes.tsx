@@ -1,4 +1,5 @@
 import { App, Button, Alert, Space } from "antd";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -42,7 +43,10 @@ export function BackupCodes({ codes, onSaved }: { codes: string[]; onSaved: () =
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <Space wrap>
+      <ActionRow>
+        <Button type="primary" onClick={onSaved}>
+          {t("secondFactor.saved")}
+        </Button>
         <Button onClick={download}>{t("secondFactor.download")}</Button>
         <Button
           onClick={() => {
@@ -52,10 +56,7 @@ export function BackupCodes({ codes, onSaved }: { codes: string[]; onSaved: () =
         >
           {t("secondFactor.copy")}
         </Button>
-        <Button type="primary" onClick={onSaved}>
-          {t("secondFactor.saved")}
-        </Button>
-      </Space>
+      </ActionRow>
     </Space>
   );
 }
