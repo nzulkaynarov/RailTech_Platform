@@ -7599,6 +7599,7 @@ schemas:
       "name": {"required": true, "type": "string"}
       "item": {"description": "Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки", "nullable": true, "ref": "ItemRef", "required": true}
       "quantity": {"required": true, "type": "number"}
+      "unit": {"description": "Единица строки заказа", "required": false, "type": "string"}
       "cell": {"nullable": true, "required": true, "type": "string"}
       "units": {"description": "Серийные номера или номер партии", "items": {"type": "string"}, "required": true, "type": "array"}
       "expiry_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
@@ -7825,7 +7826,7 @@ schemas:
       "received_by": {"description": "Сотрудник со ссылкой на справочник (СУЩ-3)", "nullable": true, "ref": "PersonRef", "required": true}
       "supplier_doc": {"nullable": true, "required": true, "type": "string"}
       "quantity": {"required": true, "type": "number"}
-      "lines": {"items": {"additionalProperties": false, "properties": {"cell": {"nullable": true, "required": true, "type": "string"}, "doc_number": {"nullable": true, "required": true, "type": "string"}, "doc_valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}, "expiry_date": {"format": "date", "nullable": true, "required": true, "type": "string"}, "item": {"description": "Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки", "nullable": true, "ref": "ItemRef", "required": true}, "name": {"required": true, "type": "string"}, "quantity": {"required": true, "type": "number"}, "units": {"description": "Серийные номера или номер партии", "items": {"type": "string"}, "required": true, "type": "array"}}, "type": "object"}, "required": true, "type": "array"}
+      "lines": {"items": {"additionalProperties": false, "properties": {"cell": {"nullable": true, "required": true, "type": "string"}, "doc_number": {"nullable": true, "required": true, "type": "string"}, "doc_valid_until": {"format": "date", "nullable": true, "required": true, "type": "string"}, "expiry_date": {"format": "date", "nullable": true, "required": true, "type": "string"}, "item": {"description": "Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки", "nullable": true, "ref": "ItemRef", "required": true}, "name": {"required": true, "type": "string"}, "quantity": {"required": true, "type": "number"}, "unit": {"description": "Единица строки заказа", "required": false, "type": "string"}, "units": {"description": "Серийные номера или номер партии", "items": {"type": "string"}, "required": true, "type": "array"}}, "type": "object"}, "required": true, "type": "array"}
   "StockReceipts":
     used_by: {"request": [], "response": ["listStockReceipts"]}
     meta: {"additionalProperties": false, "description": "Приёмка — строки подтверждённых заказов, ждущие товара, и последние приёмки", "type": "object"}
