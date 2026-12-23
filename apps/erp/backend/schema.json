@@ -151,6 +151,38 @@
                 }
             }
         },
+        "/api/integration/v1/companies/{erp_company_id}/contacts/{crm_contact_id}": {
+            "put": {
+                "operationId": "api_integration_v1_companies_contacts_update",
+                "description": "PUT /api/integration/v1/companies/{erp_company_id}/contacts/{crm_contact_id} — правка сотрудником из CRM (PTY-16)",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "crm_contact_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "erp_company_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "api"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/integration/v1/companies/{erp_company_id}/deals": {
             "get": {
                 "operationId": "api_integration_v1_companies_deals_retrieve",

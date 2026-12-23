@@ -264,6 +264,9 @@
           "contact_exists": "Bu manzil boşqa kontaktda bor.",
           "invalid_email": "E-mail manzilni tekşiring.",
           "invalid_phone": "Telefon raqamini tekşiring.",
+          "erp_unavailable": "Hisob javob bermayapti, özgarişlar saqlanmadi. Keyinroq qayta urinib köring.",
+          "contact_other_company": "Bu kontakt hisobda boşqa kompaniyaga yozilgan. Özgarişlar saqlanmadi.",
+          "contact_refused": "Hisob özgarişlarni qabul qilmadi. Maydonlarni tekşiring.",
           "other": "Saqlab bölmadi. Qayta urining.",
           "other_create": "Qöşib bölmadi. Qayta urining."
         },

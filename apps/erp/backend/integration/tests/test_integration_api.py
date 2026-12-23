@@ -225,13 +225,14 @@ def test_client_handoff_success_and_idempotency(auth_client):
 # ─── 4. Contacts (PUT /contacts/{crm_contact_id}) ──────────────────────────────
 
 
-def test_upsert_contact_updates_fields(auth_client):
+def test_upsert_contact_fills_the_empty_and_never_overwrites(auth_client):
+    """PTY-16: старый PUT ведёт себя как снимок CRM — имя, телефон и e-mail только дополняют пустое."""
     company = Company.objects.create(name="Contact Test Co", inn="999888777")
     contact = Contact.objects.create(
         company=company,
         name="Старое Имя",
         email="old@test.uz",
-        phone="+998900000000",
+        phone="",
         language="ru",
         is_primary=True,
     )
@@ -255,8 +256,9 @@ def test_upsert_contact_updates_fields(auth_client):
     )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["name"] == "Новое Имя"
-    assert data["email"] == "new@test.uz"
+    assert data["name"] == "Старое Имя"
+    assert data["email"] == "old@test.uz"
+    assert data["phone"] == "+998911112233"
     assert data["telegram_user_id"] == 987654321
     assert data["language"] == "uz"
     assert data["preferred_channel"] == "telegram"
@@ -264,7 +266,7 @@ def test_upsert_contact_updates_fields(auth_client):
     assert data["erp_company_id"] == company.id
 
     contact.refresh_from_db()
-    assert contact.name == "Новое Имя"
+    assert (contact.name, contact.email) == ("Старое Имя", "old@test.uz")
     assert contact.telegram_user_id == 987654321
 
 

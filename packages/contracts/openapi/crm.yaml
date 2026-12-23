@@ -1729,6 +1729,18 @@ components:
 
         409 `contact_matches_existing`; `new_person` — сотрудник выбрал «другой человек».'
       properties:
+        edited_fields:
+          anyOf:
+          - items:
+              enum:
+              - full_name
+              - position
+              - email
+              - phone
+              type: string
+            type: array
+          - type: 'null'
+          title: Edited Fields
         email:
           anyOf:
           - maxLength: 255
@@ -1816,6 +1828,18 @@ components:
     ContactIn:
       description: Телефон — в любом виде с кодом страны, сервер приводит к E.164; пустая строка — нет.
       properties:
+        edited_fields:
+          anyOf:
+          - items:
+              enum:
+              - full_name
+              - position
+              - email
+              - phone
+              type: string
+            type: array
+          - type: 'null'
+          title: Edited Fields
         email:
           anyOf:
           - maxLength: 255

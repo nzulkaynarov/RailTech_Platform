@@ -38,6 +38,7 @@ from app.services.lead_messenger import LeadMessenger
 from app.services.leads import LeadService
 from app.services.settings import SettingsService
 from app.services.users import UserPatch, UserService
+from tests.erp_contacts_fake import FakeErpContacts
 from tests.integration.crm_helpers import PASSWORD, login, make_user
 
 pytestmark = pytest.mark.integration
@@ -180,7 +181,7 @@ async def test_contact_created_updated_deleted(
         session.add(identity)
         await session.flush()
         identity_id = identity.id
-    service = ClientContactService(sessions)
+    service = ClientContactService(sessions, FakeErpContacts())
 
     contact_id = await service.create(
         who,
@@ -194,8 +195,12 @@ async def test_contact_created_updated_deleted(
             telegram_identity_id=identity_id,
         ),
     )
+    # стирание у переданного клиента — только явное: не присланное поле остаётся
     await service.update(
-        who, client_id, contact_id, ContactIn(full_name="Иван П. Петров", is_primary=True)
+        who,
+        client_id,
+        contact_id,
+        ContactIn(full_name="Иван П. Петров", phone=None, is_primary=True),
     )
     await service.delete(who, client_id, contact_id)
 
@@ -251,7 +256,7 @@ async def test_dirty_stored_values_are_normalised_and_never_break_the_change(
         await session.flush()
         contact_id = contact.id
     clients = ClientService(sessions)
-    contacts = ClientContactService(sessions)
+    contacts = ClientContactService(sessions, FakeErpContacts())
 
     await clients.update(who, client_id, {"is_active": False})
     await contacts.update(
@@ -631,7 +636,7 @@ async def test_a_publish_failure_rolls_back_a_contact_and_a_lead(
     runtime.set_bus(BrokenBus())  # type: ignore[arg-type]
     try:
         with pytest.raises(RuntimeError, match="bus is down"):
-            await ClientContactService(sessions).create(
+            await ClientContactService(sessions, FakeErpContacts()).create(
                 who, client_id, ContactIn(full_name="Не создастся")
             )
         with pytest.raises(RuntimeError, match="bus is down"):
@@ -696,7 +701,7 @@ async def test_contacts_that_lose_the_primary_flag_are_published_too(
         session.add(client)
         await session.flush()
         client_id = client.id
-    service = ClientContactService(sessions)
+    service = ClientContactService(sessions, FakeErpContacts())
     first = await service.create(who, client_id, ContactIn(full_name="Первый", is_primary=True))
     await clear_outbox(sessions)
 
@@ -731,7 +736,7 @@ async def test_events_are_laid_out_only_for_the_subscribers_of_the_file(
     clients = ClientService(sessions)
     client_id = await clients.create(who, "ООО Раскладка", None, None)
     await clients.update(who, client_id, {"inn": "123456789"})
-    await ClientContactService(sessions).create(
+    await ClientContactService(sessions, FakeErpContacts()).create(
         who, client_id, ContactIn(full_name="Контакт", is_primary=True)
     )
     await UserService(sessions).create(Actor.system(), "u@railtech.uz", "Сотрудник", ["viewer"])

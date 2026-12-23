@@ -9,6 +9,7 @@ import type {
   ClientRequestOut,
   CloseReason,
   CompanyContact,
+  CompanyContactEdit,
   CompanySummary,
   Contact,
   ContactIn,
@@ -16,6 +17,7 @@ import type {
   DealListItem,
   Document,
   DocumentLink,
+  EditCompanyContact200,
   ExternalServiceCode,
   ExternalSwitchIn,
   ExternalSwitchState,
@@ -197,6 +199,7 @@ export const getUpsertContactUrl = (crmContactId: number) => {
 };
 
 /**
+ * С PTY-16 `name`, `phone` и `email` только дополняют пустое: заполненное в ERP этой операцией не переписывается и не стирается (как снимком `crm.contact.*`). Ответ несёт действующие значения ERP.
  * @summary Обновление контакта или его Telegram-привязки
  */
 export const upsertContact = async (
@@ -256,6 +259,52 @@ export const listCompanyContacts = async (
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: CompanyContact[] = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getEditCompanyContactUrl = (erpCompanyId: number, crmContactId: number) => {
+  return `/companies/${erpCompanyId}/contacts/${crmContactId}`;
+};
+
+/**
+ * Явная правка человеком: в `changes` только изменённые поля (пустая строка — стереть), остальные значения ERP не меняются. Сопоставления нет — контакт с тем же e-mail без сопоставления получает его, иначе заводится с именем `name`. Изменённые поля помечаются в событии `erp.person.upserted` (`links[].edited`).
+ * @summary Правка контакта переданного клиента сотрудником из CRM (PTY-16)
+ */
+export const editCompanyContact = async (
+  erpCompanyId: number,
+  crmContactId: number,
+  companyContactEdit: CompanyContactEdit,
+  options?: RequestInit,
+): Promise<EditCompanyContact200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  const res = await fetch(getEditCompanyContactUrl(erpCompanyId, crmContactId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(companyContactEdit),
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: EditCompanyContact200 = body ? JSON.parse(body) : {};
   return data;
 };
 

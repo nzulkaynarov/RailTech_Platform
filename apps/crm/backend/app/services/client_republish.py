@@ -24,6 +24,7 @@ from app.bus import events as bus_events
 from app.domain.lead_sources import normalize_phone_e164
 from app.models.clients import Client, ClientContact
 from app.security.audit import Actor
+from app.services import contact_person
 
 logger = structlog.get_logger(__name__)
 
@@ -160,7 +161,7 @@ async def republish_handed_over_contacts(
             ):
                 value, bad = _phone_state(contact.phone_e164)
                 if not bad and contact.phone_e164 is not None and value != contact.phone_e164:
-                    contact.phone_e164 = value
+                    contact_person.write(contact, {"phone_e164": value})
             await session.flush()
             for cid in batch:
                 done, _ = await republish_contacts_of_client(session, cid, actor)

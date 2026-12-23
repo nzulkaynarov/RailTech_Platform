@@ -256,6 +256,8 @@ class ContactIn(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     telegram_identity_id: int | None = Field(default=None, gt=0)
     preferred_channel: Literal["telegram", "email", "both"] | None = None
+    #: Правка: какие данные человека сотрудник изменил; без него — те, что отличаются от записанных
+    edited_fields: list[Literal["full_name", "position", "email", "phone"]] | None = None
 
 
 class ContactCreateIn(ContactIn):

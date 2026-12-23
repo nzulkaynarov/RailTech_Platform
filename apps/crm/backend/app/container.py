@@ -1156,9 +1156,13 @@ class Container:
 
     @cached_property
     def contact_service(self) -> "ClientContactService":
+        from app.integrations.erp_contacts import HttpxErpContactsClient
         from app.services.client_contacts import ClientContactService
 
-        return ClientContactService(self.session_factory)
+        erp = HttpxErpContactsClient(
+            self.secrets_store, self.settings, self.settings_service, http=self.erp_http
+        )
+        return ClientContactService(self.session_factory, erp)
 
     @cached_property
     def document_service(self) -> "DocumentService":

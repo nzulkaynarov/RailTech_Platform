@@ -39,6 +39,7 @@ from .serializers import (
     CloseReasonSerializer,
     CompanyContactSerializer,
     CompanySummarySerializer,
+    ContactEditInSerializer,
     ContactInSerializer,
     ContactSerializer,
     DealListItemSerializer,
@@ -66,6 +67,8 @@ from .serializers import (
 from .services import bootstrap, pairing
 from .services.catalog import search_published_catalog
 from .services.client_requests import create_client_request
+from .services.contact_edit import apply_staff_edit
+from .services.crm_projections import keep_filled
 from .services.handoff import _cabinet_url, process_client_handoff
 from .services.provision import provision_crm_user, revoke_crm_user_sessions
 from .services.summary import (
@@ -222,9 +225,17 @@ class ContactDetailView(BaseIntegrationView):
 
         data = serializer.validated_data
         contact = mapping.contact
-        contact.name = data["name"].strip()
-        contact.phone = (data.get("phone") or "").strip()
-        contact.email = (data.get("email") or "").strip().lower()
+        # как снимок CRM (PTY-16): пустое дополняется, заполненное человеком в ERP не переписывается
+        fields = {
+            "name": data["name"].strip(),
+            "phone": (data.get("phone") or "").strip(),
+            "email": (data.get("email") or "").strip().lower(),
+        }
+        kept = keep_filled(contact, fields)
+        if kept:
+            logger.warning("contact_values_kept crm_contact_id=%s fields=%s", crm_contact_id, ",".join(kept))
+        for key, value in fields.items():
+            setattr(contact, key, value)
         if "telegram_user_id" in data:
             contact.telegram_user_id = data.get("telegram_user_id")
         contact.language = data.get("language") or contact.language
@@ -275,6 +286,22 @@ class CompanyContactsView(BaseIntegrationView):
                 }
             )
         return Response(data=CompanyContactSerializer(rows, many=True).data, status=status.HTTP_200_OK)
+
+
+class CompanyContactView(BaseIntegrationView):
+    """PUT /api/integration/v1/companies/{erp_company_id}/contacts/{crm_contact_id} — правка сотрудником из CRM (PTY-16)"""
+
+    @handle_idempotency
+    def put(self, request, erp_company_id: int, crm_contact_id: int, *args, **kwargs):
+        serializer = ContactEditInSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise IntegrationValidationError("VALIDATION_ERROR")
+        company = Company.objects.filter(pk=erp_company_id).first()
+        if company is None:
+            raise IntegrationNotFound("NOT_FOUND")
+        contact = apply_staff_edit(company, crm_contact_id, **serializer.validated_data)
+        # только номер: ответ хранится под ключом идемпотентности, имя, почта и телефон туда не попадают
+        return Response(data={"erp_contact_id": contact.pk}, status=status.HTTP_200_OK)
 
 
 class CompanySummaryView(BaseIntegrationView):

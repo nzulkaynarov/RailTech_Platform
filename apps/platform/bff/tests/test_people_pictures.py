@@ -10,6 +10,7 @@ import json
 from typing import Any
 
 import httpx
+import pytest
 import respx
 
 from tests.conftest import ContractChecker, Web
@@ -365,7 +366,17 @@ async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: We
         "note": "ключевой",
         "telegram_identity_id": 9,
         "preferred_channel": "telegram",
+        "edited_fields": ["email"],
     }
+
+    put.mock(
+        return_value=httpx.Response(
+            409, json={"code": "conflict", "details": {"reason": "erp_unavailable"}}
+        )
+    )
+    down = await web.send("PATCH", "/api/v1/people/contacts/31", json={"email": "y@b.example.uz"})
+    assert down.status_code == 503
+    assert down.json()["details"]["reason"] == "erp_unavailable"
 
     put.mock(
         return_value=httpx.Response(
@@ -722,3 +733,54 @@ async def test_primary_retry_without_crm_demoted_when_the_snapshot_already_clear
 
     assert done.status_code == 200, done.text
     assert [b.get("crm_demoted") for b in bodies] == [None, [502], None]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [httpx.ReadTimeout("slow"), httpx.RemoteProtocolError("cut"), httpx.Response(502)],
+    ids=["timeout", "cut", "502"],
+)
+async def test_contact_edit_names_a_silent_erp(web: Web, be: Any, failure: Any) -> None:
+    """Первый вызов правки — в ERP: обрыв, таймаут и 502 называются так же, как отказ через CRM."""
+    await web.login(["DIRECTOR"])
+    route = be.router.patch(f"{API}/parties/people/31/")
+    if isinstance(failure, httpx.Response):
+        route.mock(return_value=failure)
+    else:
+        route.mock(side_effect=failure)
+
+    response = await web.send("PATCH", "/api/v1/people/contacts/31", json={"position": "Юрист"})
+
+    assert response.status_code == 503, response.text
+    assert response.json()["code"] == "BACKEND_UNAVAILABLE"
+    assert response.json()["details"]["reason"] == "erp_unavailable"
+
+
+@pytest.mark.parametrize(
+    ("reason", "answered", "status"),
+    [("contact_other_company", 409, 409), ("contact_refused", 422, 422)],
+)
+async def test_a_refusal_of_erp_is_not_called_unavailable(
+    web: Web, be: Any, reason: str, answered: int, status: int
+) -> None:
+    await web.login(["DIRECTOR"])
+    be.router.patch(f"{API}/parties/people/31/").mock(
+        return_value=httpx.Response(
+            409, json={"detail": "CONTACT_OWNED_BY_CRM", "crm_client_id": 77, "crm_contact_id": 501}
+        )
+    )
+    be.router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(
+            200, json={"contacts": [{"id": 501, "full_name": "A", "is_primary": False}]}
+        )
+    )
+    be.router.put(f"{CRM_URL}/api/v1/clients/77/contacts/501").mock(
+        return_value=httpx.Response(
+            answered, json={"code": "x", "details": {"failure_code": reason}}
+        )
+    )
+
+    response = await web.send("PATCH", "/api/v1/people/contacts/31", json={"position": "Юрист"})
+
+    assert response.status_code == status, response.text
+    assert response.json()["details"]["reason"] == reason

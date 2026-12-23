@@ -28,10 +28,12 @@ from datetime import datetime
 from typing import Any, Mapping, Optional
 
 from django.db import transaction
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from parties import persons
 from parties.company_admin import ensure_company_admin
 from parties.models import Company, Contact
+from parties.person_keys import normalize_phone
 
 from core import provenance
 
@@ -73,6 +75,21 @@ def _remember(kind: str, crm_id: int, applied_at: datetime, *, deleted: bool = F
     CrmProjectionState.objects.update_or_create(
         kind=kind, crm_id=crm_id, defaults={"applied_at": applied_at, "deleted": deleted}
     )
+
+
+#: Отметка «поле стёрто сотрудником» — отдельной строкой состояния, а не сдвигом отметки контакта: та решает и судьбу
+#: `contact.deleted`, а стирание удаление не отменяет. Значение вне `choices` — без миграции.
+ERASED = "contact_erased"
+
+
+def outdate_earlier_snapshots(crm_contact_id: int) -> None:
+    """Сотрудник намеренно стёр поле контакта: снимки CRM, снятые раньше этой минуты, больше не применяются.
+
+    Иначе поздно дошедший `contact.updated` «дополнил бы пустое» прежним адресом. Отметка на контакт, а не время правки
+    каждого поля: снимок несёт контакт целиком, и следующий (после правки) всё равно доставит остальные поля. На удаление
+    контакта отметка не действует.
+    """
+    _remember(ERASED, crm_contact_id, timezone.now())
 
 
 def _log(outcome: Outcome, event_type: str, crm_id: int) -> Outcome:
@@ -178,6 +195,25 @@ def _telegram_fields(snapshot: Mapping[str, Any], contact: Optional[Contact]) ->
     }
 
 
+def keep_filled(contact: Contact, fields: dict[str, Any]) -> list[str]:
+    """Снимок CRM дополняет пустые поля контакта ERP и не трогает разные непустые (PTY-16, срез 3); вернуть оставленные."""
+    kept = []
+    for name in ("name", "position", "phone", "email"):
+        current = (getattr(contact, name) or "").strip()
+        if not current:
+            continue
+        incoming = fields.pop(name, None)
+        if incoming is not None and not _same_value(name, current, incoming):
+            kept.append(name)
+    return kept
+
+
+def _same_value(name: str, left: str, right: str) -> bool:
+    if name == "phone":
+        return (normalize_phone(left) or left) == (normalize_phone(right) or right.strip())
+    return left.casefold() == right.strip().casefold()
+
+
 def _primary_still_pending(state: CrmProjectionState, updated_at: datetime, snapshot: Mapping[str, Any]) -> bool:
     """Снимок с тем же `updated_at` и `is_primary=true`, а контакт в ERP не главный: прошлое применение подавило
     отметку (главным был контакт ERP), и теперь его нет или ему сняли отметку перед явной отметкой контакта CRM.
@@ -209,6 +245,9 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     updated_at = _moment(snapshot["updated_at"])
 
     advisory_lock_contact(crm_contact_id)  # общая с «Создать заявку»: контакт одного человека создаётся один раз
+    erased = _state(ERASED, crm_contact_id)
+    if erased is not None and erased.applied_at > updated_at:
+        return _log(Outcome(SKIPPED_STALE, "поле стёрто сотрудником позже снимка"), event_type, crm_contact_id)
     state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
     if state is not None and state.applied_at >= updated_at and not _primary_still_pending(state, updated_at, snapshot):
         # Удалён позже снимка (надгробие) или снимок уже применён/старее — не применяем.
@@ -219,6 +258,14 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     if mapping is not None:
         contact = mapping.contact
         fields = {**_contact_fields(snapshot), **_telegram_fields(snapshot, contact)}
+        kept = keep_filled(contact, fields)
+        if kept:  # расхождение: ведёт первая правка человеком; значения в журнал не пишутся
+            logger.warning(
+                "contact_values_kept crm_contact_id=%s erp_contact_id=%s fields=%s",
+                crm_contact_id,
+                contact.pk,
+                ",".join(kept),
+            )
         moved = _move_to_new_client(contact, crm_client_id, fields)
         _apply_primary(contact.company_id, contact.pk, fields)
         for key, value in fields.items():
@@ -251,7 +298,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     CrmContactMapping.objects.create(crm_contact_id=crm_contact_id, contact=contact)
     # Первый снимок человека ушёл до сопоставления: повторяем, чтобы связь несла `crm_contact_id` (PTY-16, срез 2)
     if contact.person_id:
-        persons.publish_person(contact.person)
+        persons.republish(contact.person)
     _remember(CrmProjectionKind.CONTACT, crm_contact_id, updated_at)
     return _log(Outcome(APPLIED, f"контакт #{contact.pk} создан"), event_type, crm_contact_id)
 

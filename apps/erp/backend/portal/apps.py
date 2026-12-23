@@ -6,3 +6,8 @@ class PortalConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "portal"
     verbose_name = _("Клиентский портал")
+
+    def ready(self):
+        from portal.services import email_change
+
+        email_change.connect()

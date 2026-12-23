@@ -18,6 +18,7 @@ from app.models.leads import Lead, TelegramIdentity
 from app.schemas.clients import ContactCreateIn
 from app.security.principal import Principal
 from app.services.client_contacts import ClientContactService
+from tests.erp_contacts_fake import FakeErpContacts
 from tests.integration.crm_helpers import login, make_user
 
 pytestmark = pytest.mark.integration
@@ -291,7 +292,7 @@ async def test_two_parallel_creates_of_one_phone_make_one_contact(
     client_id, _ = await _client_with_lead(sessions, display_name="Гонка")
     account, _ = await make_user(sessions, "race@railtech.uz", ["admin"])
     who = Principal(user_id=account.id, full_name="Админ Админов", roles=("admin",))
-    service = ClientContactService(sessions)
+    service = ClientContactService(sessions, FakeErpContacts())
 
     results = await asyncio.gather(
         service.create(who, client_id, ContactCreateIn(full_name="А", phone="+998 90 777 88 99")),

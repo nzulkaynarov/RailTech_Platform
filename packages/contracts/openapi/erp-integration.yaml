@@ -241,6 +241,9 @@ paths:
       tags: [contacts]
       operationId: upsertContact
       summary: Обновление контакта или его Telegram-привязки
+      description: >-
+        С PTY-16 `name`, `phone` и `email` только дополняют пустое: заполненное в ERP этой операцией не переписывается и не
+        стирается (как снимком `crm.contact.*`). Ответ несёт действующие значения ERP.
       parameters:
         - $ref: '#/components/parameters/CrmContactId'
       requestBody:
@@ -290,6 +293,51 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /companies/{erp_company_id}/contacts/{crm_contact_id}:
+    put:
+      tags: [contacts]
+      operationId: editCompanyContact
+      summary: Правка контакта переданного клиента сотрудником из CRM (PTY-16)
+      description: >-
+        Явная правка человеком: в `changes` только изменённые поля (пустая строка — стереть), остальные значения ERP не
+        меняются. Сопоставления нет — контакт с тем же e-mail без сопоставления получает его, иначе заводится с именем
+        `name`. Изменённые поля помечаются в событии `erp.person.upserted` (`links[].edited`).
+      parameters:
+        - $ref: '#/components/parameters/ErpCompanyId'
+        - $ref: '#/components/parameters/CrmContactId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyContactEdit'
+      responses:
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '200':
+          description: Принято; значения контакта в ответе не повторяются
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [erp_contact_id]
+                properties:
+                  erp_contact_id:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONTACT_EXISTS`, `CONTACT_EMAIL_AMBIGUOUS`, `CONTACT_IN_OTHER_COMPANY` или `IDEMPOTENCY_CONFLICT` (в `detail`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /companies/{erp_company_id}/summary:
     get:
@@ -1002,7 +1050,7 @@ components:
       properties:
         detail:
           type: string
-          examples: [NOT_FOUND, IDEMPOTENCY_CONFLICT, EMAIL_CONFLICT, VALIDATION_ERROR, TOO_MANY_REQUESTS, PAIRING_CODE_INVALID, PAIRING_CODE_EXPIRED, PAIRING_CODE_USED, PAIRING_PROOF_INVALID, PAIRING_PROOF_EXPIRED, PAIRING_PROOF_REPLAYED, BOOTSTRAP_CLOSED, PAIRING_PARTIAL_REPEAT, INVITE_NOT_ACTIVE, INVITE_USED]
+          examples: [NOT_FOUND, IDEMPOTENCY_CONFLICT, EMAIL_CONFLICT, VALIDATION_ERROR, TOO_MANY_REQUESTS, PAIRING_CODE_INVALID, PAIRING_CODE_EXPIRED, PAIRING_CODE_USED, PAIRING_PROOF_INVALID, PAIRING_PROOF_EXPIRED, PAIRING_PROOF_REPLAYED, BOOTSTRAP_CLOSED, PAIRING_PARTIAL_REPEAT, INVITE_NOT_ACTIVE, INVITE_USED, CONTACT_EXISTS, CONTACT_EMAIL_AMBIGUOUS, CONTACT_IN_OTHER_COMPANY]
       additionalProperties: false
 
     Language:
@@ -1114,6 +1162,29 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    CompanyContactEdit:
+      type: object
+      required: [name, changes]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Текущее имя в CRM — нужно, только если контакта в ERP ещё нет
+        previous_email:
+          type: string
+          maxLength: 254
+          description: Прежний адрес в CRM — по нему находят ещё не сопоставленный контакт
+        changes:
+          type: object
+          additionalProperties: false
+          properties:
+            name: {type: string, minLength: 1, maxLength: 255}
+            position: {type: string, maxLength: 255}
+            email: {type: string, maxLength: 254}
+            phone: {type: string, maxLength: 50}
 
     Attachment:
       type: object

@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.errors import PlatformError, backend_reason, from_backend
+from app.errors import PlatformError, backend_reason, backend_unavailable, from_backend
 from app.schemas_bank_changes import (
     BankChangeItem,
     PartnerBankAccountOnBehalfRequest,
@@ -1005,6 +1005,29 @@ def _taken() -> PlatformError:
     )
 
 
+_ERP_REFUSED = {
+    "contact_other_company": ("CONFLICT", status.HTTP_409_CONFLICT),
+    "contact_refused": ("VALIDATION_FAILED", status.HTTP_422_UNPROCESSABLE_CONTENT),
+}
+
+
+def _failure_code(response: httpx.Response) -> str:
+    try:
+        return str(response.json()["details"]["failure_code"])
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
+async def _ask_erp_to_edit(authed: Authed, id: str, changes: dict[str, Any]) -> httpx.Response:
+    """Первый вызов правки: обрыв, таймаут и 502 — «учёт не отвечает», а не общий отказ."""
+    try:
+        return await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
+    except PlatformError as exc:
+        if exc.body.source == "erp" and exc.status_code == status.HTTP_503_SERVICE_UNAVAILABLE:
+            raise backend_unavailable("erp", "erp_unavailable") from exc
+        raise
+
+
 async def _edit_in_crm(
     authed: Authed, owner: dict[str, Any], changes: dict[str, Any]
 ) -> dict[str, Any]:
@@ -1030,12 +1053,27 @@ async def _edit_in_crm(
         "note": row.get("note"),
         "telegram_identity_id": row.get("telegram_identity_id"),
         "preferred_channel": row.get("preferred_channel"),
+        # Что правил сотрудник: у переданного клиента CRM отдаёт в ERP только это
+        "edited_fields": [name for name in ("position", "phone", "email") if name in changes],
     }
     done = await authed.call("crm", "PUT", f"{base}/{owner['crm_contact_id']}", json=body)
     if done.status_code >= 400:
         reason = backend_reason(done)
         if reason == "email_taken":
             raise _taken()
+        if reason and reason.startswith("erp_"):
+            # переданный клиент: правка идёт через ERP; отказала — ничего не сохранено
+            raise backend_unavailable("erp", "erp_unavailable")
+        if (refused := _failure_code(done)) in _ERP_REFUSED:
+            # переданный клиент: ERP отказала по существу — это не «не отвечает»
+            code, state = _ERP_REFUSED[refused]
+            raise PlatformError(
+                code,
+                "Изменения не приняты.",
+                status_code=state,
+                source="erp",
+                details={"reason": refused},
+            )
         if reason in ("invalid_email", "invalid_phone"):
             raise PlatformError(
                 "VALIDATION_FAILED",
@@ -1088,7 +1126,7 @@ async def edit_contact(
         k: (v.strip() if isinstance(v, str) else v)
         for k, v in body.model_dump(exclude_none=True).items()
     }
-    response = await authed.call("erp", "PATCH", f"/api/v1/parties/people/{id}/", json=changes)
+    response = await _ask_erp_to_edit(authed, id, changes)
     if response.status_code == status.HTTP_409_CONFLICT and changes.get("is_primary") is True:
         response = await _demote_crm_primaries_then_retry(authed, id, changes, response)
     if response.status_code == status.HTTP_409_CONFLICT:

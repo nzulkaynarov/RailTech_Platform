@@ -307,6 +307,7 @@ WRITE_PATHS = {
     ("POST", "/clients/{crm_client_id}/invite/revoke"),
     ("POST", "/partner-applications"),
     ("PUT", "/contacts/{crm_contact_id}"),
+    ("PUT", "/companies/{erp_company_id}/contacts/{crm_contact_id}"),
     ("POST", "/users/provision"),
     ("DELETE", "/users/{crm_user_id}/sessions"),
     ("POST", "/pairing/accept"),
@@ -417,6 +418,10 @@ THROTTLE_CASES = {
         {"requested_by": "Менеджер Демо"},
     ),
     ("POST", "/partner-applications"): ("/partner-applications", partner_application_body(8398)),
+    ("PUT", "/companies/{erp_company_id}/contacts/{crm_contact_id}"): (
+        "/companies/999999/contacts/1",
+        {"name": "Анна", "changes": {}},
+    ),
     ("PUT", "/contacts/{crm_contact_id}"): ("/contacts/999999", handoff_body(8301, "830100001")["contacts"][0]),
     ("POST", "/users/provision"): ("/users/provision", provision_body(8901, "guard-8901@railtech.uz")),
     ("DELETE", "/users/{crm_user_id}/sessions"): ("/users/999999/sessions", None),
@@ -504,6 +509,25 @@ def exercise_all(client, world):
         out.append(("POST", requests_path, expected, json.loads(response.content)))
     hit("POST", requests_path, "/clients/8101/requests", 422, body={"crm_request_id": 8113})
     hit("POST", requests_path, "/clients/8101/requests", 401, api=anonymous, body=client_request_body(8114))
+
+    # PUT /companies/{id}/contacts/{crm_contact_id}: 200 → 404 → 409 (адрес занят) → 422 → 401
+    edit_path = "/companies/{erp_company_id}/contacts/{crm_contact_id}"
+    edit_url = f"/companies/{created['erp_company_id']}/contacts/8190"
+
+    def put(url, body, expected, api=None):
+        response = (api or client).put(PREFIX + url, body, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+        assert response.status_code == expected, f"PUT {url}: {response.status_code} {response.content[:300]!r}"
+        out.append(("PUT", edit_path, expected, json.loads(response.content)))
+
+    put(edit_url, {"name": "Новый человек", "changes": {"email": "edit-guard@example.test"}}, 200)
+    put("/companies/999999/contacts/8190", {"name": "Анна", "changes": {}}, 404)
+    put(
+        f"/companies/{created['erp_company_id']}/contacts/8192",
+        {"name": "Двойник", "changes": {"email": "edit-guard@example.test"}},
+        409,
+    )
+    put(edit_url, {"changes": {}}, 422)
+    put(edit_url, {"name": "Анна", "changes": {}}, 401, api=anonymous)
 
     # POST /partner-applications (ЛП-1): 201 → 200 (повтор по номеру лида) → 409 (ключ с другим телом) → 422 → 401
     partners_path = "/partner-applications"
@@ -675,7 +699,7 @@ def exercised(client, world, catalog_product, monkeypatch):
 
 def test_every_operation_has_a_throttle_case():
     assert set(THROTTLE_CASES) == set(contract_operations()), "каждой операции контракта нужен вызов на 429"
-    assert len(THROTTLE_CASES) == 22
+    assert len(THROTTLE_CASES) == 23
 
 
 @pytest.mark.parametrize(("method", "path"), sorted(THROTTLE_CASES), ids=lambda value: str(value))
@@ -755,6 +779,9 @@ def test_error_codes_are_the_documented_ones(exercised):
             "IDEMPOTENCY_CONFLICT",
             "INVITE_NOT_ACTIVE",
             "INVITE_USED",
+            "CONTACT_EXISTS",
+            "CONTACT_EMAIL_AMBIGUOUS",
+            "CONTACT_IN_OTHER_COMPANY",
         }
         and codes[409]
     )

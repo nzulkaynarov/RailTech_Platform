@@ -19,6 +19,7 @@ from app.models.clients import ClientContact
 from app.models.leads import Lead, LeadNote, TelegramIdentity
 from app.security import audit
 from app.security.audit import Actor
+from app.services import contact_person
 
 CONFLICT_NOTE = (
     "У контакта компании уже указан другой адрес или телефон — измените в карточке контакта."
@@ -71,7 +72,7 @@ async def sync_to_contact(
             continue
         current = getattr(contact, attr)
         if not current:
-            setattr(contact, attr, value)
+            contact_person.write(contact, {attr: value})
         elif current.lower() != value.lower():
             conflict = True
     if conflict:
