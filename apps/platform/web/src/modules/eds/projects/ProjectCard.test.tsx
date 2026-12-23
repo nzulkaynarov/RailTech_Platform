@@ -17,6 +17,9 @@ import ruProjects from "../../../shared/i18n/ru/projects.json";
 import { server } from "../../../test/server";
 
 import { panelEl, renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+// Раздел грузится лениво (`router`): без этой строки первый тест файла оплачивает преобразование и импорт всего раздела
+// внутри своего ожидания в 5 с и краснеет на нагруженной машине. Здесь это время фазы импорта, а не проверки.
+import "..";
 
 setupProjectTests();
 
