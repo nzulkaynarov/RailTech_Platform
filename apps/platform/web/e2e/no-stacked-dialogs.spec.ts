@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { login, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // DIALOGS (стенд №24, находки A4 и A7): шаги решения по подписи и визе сменяют друг друга в одном окне — на экране
@@ -11,6 +11,13 @@ const SIGNING = "d1a00000-0000-4000-8000-000000000001";
 async function at(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 }
+
+test.beforeEach(async ({ page }) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setCPUThrottlingRate", {
+    rate: Number(process.env["THROTTLE"] ?? "4"),
+  });
+});
 
 test.describe("Одно окно за раз", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
@@ -52,7 +59,7 @@ test.describe("«Платформа обновлена» и правая пан�
     await at(page, 1440);
     await page.goto("/login");
     await page.evaluate('window.localStorage.setItem("rt-pf-mock-whats-new", "pending")');
-    await login(page, "manager@demo.example");
+    await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/eds/documents?scope=mine");
     await page.getByRole("link", { name: "Открыть документ: Командировка в Самарканд" }).click();
     const decision = page.getByRole("link", { name: "Перейти к решению" }).first();
