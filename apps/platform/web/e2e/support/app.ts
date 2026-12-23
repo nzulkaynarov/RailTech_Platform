@@ -76,7 +76,13 @@ export async function login(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Электронная почта").fill(email);
   await page.getByLabel("Пароль").fill(DEMO_PASSWORD);
+  // Возвращаемся, когда вход отвечен: клик ответа не ждёт, и следующий `fetch` или `goto` спека под нагрузкой уходил без сессии.
+  const answered = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" && response.url().endsWith("/api/v1/auth/login"),
+  );
   await page.getByRole("button", { name: "Войти" }).click();
+  await answered;
 }
 
 export async function loginAndWait(page: Page, email: string): Promise<void> {

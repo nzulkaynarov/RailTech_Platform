@@ -1,7 +1,9 @@
 """Нумерация реестра (runbook §2.1): форматы, год по Ташкенту, без пропусков и дублей при параллельных созданиях."""
 
 import asyncio
+import copy
 from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 import pytest
@@ -9,7 +11,8 @@ import pytest
 from app.clock import company_year
 from app.container import Container
 from app.services.numbering import NumberKind, allocate, check_template, format_number
-from tests.domain import Person
+from tests.domain import Person, deliver_erp
+from tests.helpers import example
 
 T0 = datetime(2026, 10, 26, 8, 0, tzinfo=UTC)
 
@@ -122,8 +125,15 @@ async def test_fifty_parallel_allocations_have_no_gaps_or_duplicates(container: 
 # --- обозначения номеров (задача «Н», решение владельца 2026-11-13) -------------------------------------------------
 
 
+def erp_numbering(registry: dict[str, Any]) -> dict[str, Any]:
+    envelope = copy.deepcopy(example("erp/numbering.updated.v1"))
+    envelope["data"] = {"registry": registry}
+    envelope["time"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    return envelope
+
+
 @pytest.mark.pg
-async def test_labels_are_latin_by_default_and_editable_by_the_admin(
+async def test_labels_are_latin_by_default_and_follow_the_erp_event(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
     url = "/api/v1/numbering-labels"
@@ -138,58 +148,37 @@ async def test_labels_are_latin_by_default_and_editable_by_the_admin(
         "import": ("IMP", f"IMP-{2000 + year}-0001"),
     }
 
-    assert (
-        await client.put(url, json={"labels": {"memo": "SZ"}}, headers=staff["registrar"].headers)
-    ).status_code == 403
-    saved = await client.put(url, json={"labels": {"memo": " SZ "}}, headers=staff["admin"].headers)
-    assert saved.status_code == 200
-    assert {i["kind"]: i["label"] for i in saved.json()["items"]}["memo"] == "SZ"
+    await deliver_erp(client, container, erp_numbering({"memo": {"label": "SZ"}}))
 
+    after = (await client.get(url, headers=staff["registrar"].headers)).json()
+    assert {i["kind"]: i["label"] for i in after["items"]}["memo"] == "SZ"
     async with container.session_factory() as session, session.begin():
         number = await allocate(session, NumberKind.MEMO, datetime.now(UTC))
     assert number.startswith("SZ-"), "новый номер — с новым обозначением, счётчик года продолжается"
 
 
 @pytest.mark.pg
-@pytest.mark.parametrize(
-    ("labels", "reason"),
-    [
-        ({"memo": "A B"}, "invalid_label"),
-        ({"memo": "A-B"}, "invalid_label"),
-        ({"memo": ""}, "invalid_label"),
-        ({"nonsense": "X"}, "unknown_kind"),
-        ({"memo": "IN"}, "label_taken"),  # нынешнее обозначение входящих
-        ({"memo": "ВХ"}, "invalid_label"),  # кириллица (СЦ-5): обозначение только латиницей
-        ({"memo": "СZ"}, "invalid_label"),  # латинская Z, кириллическая С — смешение алфавитов
-        ({"memo": "sz"}, "invalid_label"),
-        ({"memo": "A" * 17}, "invalid_label"),
-    ],
-)
-async def test_bad_or_taken_label_is_refused(
-    client: httpx.AsyncClient, staff: dict[str, Person], labels: dict[str, str], reason: str
-) -> None:
-    response = await client.put("/api/v1/numbering-labels", json={"labels": labels}, headers=staff["admin"].headers)
-    assert response.status_code == 422
-    assert reason in {f["message"] for f in response.json()["details"]["fields"]}
+async def test_eds_has_no_way_to_write_the_setting(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
+    """SET-01: настройку пишет только ERP — записи в EDS нет даже у администратора."""
+    response = await client.put(
+        "/api/v1/numbering-labels", json={"labels": {"memo": "SZ"}}, headers=staff["admin"].headers
+    )
+    assert response.status_code == 405
 
 
 @pytest.mark.pg
-async def test_import_template_is_a_setting_not_code(
+async def test_import_template_from_erp_keeps_the_year_counter(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    """ADR-0034 §2: шаблон номера импорта хранится в настройках, меняет администратор; счётчик года продолжается."""
-    url = "/api/v1/numbering-labels"
+    """ADR-0034 §2: шаблон номера импорта — настройка; счётчик года продолжается, другие виды прежние."""
     year = company_year(datetime.now(UTC))
-    got = {i["kind"]: i for i in (await client.get(url, headers=staff["registrar"].headers)).json()["items"]}
-    assert (got["import"]["template"], got["import"]["example"]) == ("{label}-{year}-{seq:4}", f"IMP-{year}-0001")
     async with container.session_factory() as session, session.begin():
         assert await allocate(session, NumberKind.IMPORT, datetime.now(UTC)) == f"IMP-{year}-0001"
 
-    body = {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}}
-    assert (await client.put(url, json=body, headers=staff["registrar"].headers)).status_code == 403
-    saved = await client.put(url, json={**body, "labels": {"import": "IM"}}, headers=staff["admin"].headers)
-    assert saved.status_code == 200, saved.text
-    item = {i["kind"]: i for i in saved.json()["items"]}["import"]
+    await deliver_erp(client, container, erp_numbering({"import": {"label": "IM", "template": "{label}/{yy}/{seq:5}"}}))
+
+    got = (await client.get("/api/v1/numbering-labels", headers=staff["registrar"].headers)).json()
+    item = {i["kind"]: i for i in got["items"]}["import"]
     assert (item["label"], item["template"], item["example"]) == (
         "IM",
         "{label}/{yy}/{seq:5}",
@@ -197,31 +186,19 @@ async def test_import_template_is_a_setting_not_code(
     )
     async with container.session_factory() as session, session.begin():
         assert await allocate(session, NumberKind.IMPORT, datetime.now(UTC)) == f"IM/{year % 100:02d}/00002"
-        assert await allocate(session, NumberKind.MEMO, datetime.now(UTC)) == f"MEMO-{year}/001", (
-            "другие виды — прежние"
-        )
+        assert await allocate(session, NumberKind.MEMO, datetime.now(UTC)) == f"MEMO-{year}/001"
 
 
-@pytest.mark.pg
 @pytest.mark.parametrize(
-    ("templates", "reason"),
+    ("template", "reason"),
     [
-        ({"import": "{label}-{year}"}, "seq_required"),
-        ({"import": "IMP-{seq:4}"}, "label_required"),
-        ({"import": "{label} {seq:4}"}, "invalid_template"),
-        ({"nonsense": "{label}-{seq:4}"}, "unknown_kind"),
-        ({"import": "{label}-{seq:4}"}, "year_required"),
-        ({"import": "{label}-{label}-{label}-{label}-{year}-{seq:9}"}, "too_long"),
-        ({"import": "{label}{label}{label}{year}{seq:1}-----------"}, "too_long"),
-        ({"letter_in": "{label}-{year}-{seq:4}"}, "kind_not_supported"),
+        ("{label}-{year}", "seq_required"),
+        ("IMP-{seq:4}", "label_required"),
+        ("{label} {seq:4}", "invalid_template"),
+        ("{label}-{seq:4}", "year_required"),
+        ("{label}-{label}-{label}-{label}-{year}-{seq:9}", "too_long"),
+        ("{label}{label}{label}{year}{seq:1}-----------", "too_long"),
     ],
 )
-async def test_bad_template_is_422_and_changes_nothing(
-    client: httpx.AsyncClient, staff: dict[str, Person], templates: dict[str, str], reason: str
-) -> None:
-    url = "/api/v1/numbering-labels"
-    response = await client.put(url, json={"labels": {}, "templates": templates}, headers=staff["admin"].headers)
-    assert response.status_code == 422
-    assert reason in {f["message"] for f in response.json()["details"]["fields"]}
-    after = {i["kind"]: i["template"] for i in (await client.get(url, headers=staff["admin"].headers)).json()["items"]}
-    assert after["import"] == "{label}-{year}-{seq:4}"
+def test_bad_template_is_named(template: str, reason: str) -> None:
+    assert check_template(template) == reason

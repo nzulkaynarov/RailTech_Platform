@@ -201,7 +201,7 @@
       "value": 1
     },
     "dm-split-store-entities": {
-      "value": 8,
+      "value": 7,
       "items": {
         "AUD-05": 1,
         "COM-07": 1,
@@ -209,8 +209,7 @@
         "DOC-07": 1,
         "PTY-01": 1,
         "PTY-06": 1,
-        "PTY-11": 1,
-        "SET-01": 1
+        "PTY-11": 1
       }
     },
     "dm-text-instead-of-ref-contract-properties": {
@@ -296,7 +295,7 @@
       }
     },
     "inline-styles": {
-      "value": 568
+      "value": 565
     },
     "mail-template-files": {
       "value": 87,

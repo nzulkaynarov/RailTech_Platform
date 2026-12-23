@@ -185,14 +185,17 @@ def _moment(value) -> datetime:
 @subscribe("uz.railtech.eds.numbering.snapshot.v1")
 def on_numbering_snapshot(event: Event) -> None:
     """SET-01 (DM-NUMBERING-1). Режим `if_absent` (по умолчанию, разовый перенос): значение вида кладётся, только если у
-    ERP его нет. Режим `apply`: человек правил настройку в EDS (право `bus.manage` проверила EDS) — значения принимаются
-    как есть, если запись не старше уже принятой (`written_at`, иначе время события)."""
+    ERP его нет. Режим `apply`: запись настройки, сделанная в EDS до переезда записи в ERP, — значения принимаются как
+    есть, если она новее уже принятой (`written_at`, иначе время события). Ничего не принято, а копия EDS расходится с
+    настройкой ERP — ERP отправляет настройку ещё раз."""
     from crm.services import registry_numbering
 
     data = event.data or {}
     registry = data.get("registry") or {}
     if data.get("mode") != "apply":
-        registry_numbering.accept_transfer(registry)
-        return
-    written_at = _moment(data.get("written_at") or getattr(event, "time", None))
-    registry_numbering.apply_snapshot(registry, written_at)
+        changed = registry_numbering.accept_transfer(registry)
+    else:
+        written_at = _moment(data.get("written_at") or getattr(event, "time", None))
+        changed = registry_numbering.apply_snapshot(registry, written_at)
+    if not changed:
+        registry_numbering.resend_if_differs(registry)
