@@ -333,6 +333,7 @@ function PartnerSource({
 }) {
   const { t } = useTranslation("calc");
   const { date, money } = useFormat();
+  const { mobile } = useViewport();
   const [open, setOpen] = useState(false);
   const part = line.partner_price;
   if (!part || line.zone === "services") return null;
@@ -419,7 +420,8 @@ function PartnerSource({
           trigger="click"
           open={open}
           onOpenChange={setOpen}
-          placement="bottomRight"
+          // на телефоне кнопка стоит в середине карточки: окно по центру кнопки сдвигается в экран, от правого края — уходит за него
+          placement={mobile ? "bottom" : "bottomRight"}
         >
           <button
             type="button"

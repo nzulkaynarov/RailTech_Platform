@@ -166,6 +166,13 @@ test("цены есть, но не подходят строке: причина
     await expect(
       page.getByRole("option").filter({ hasText: "цена ещё не действует" }),
     ).toBeVisible();
+    // Окно списка целиком в экране: на телефоне оно уходило за правый край
+    await expect
+      .poll(async () => {
+        const box = await page.locator(".pf-calc-partner-menu").boundingBox();
+        return box !== null && box.x >= 0 && box.x + box.width <= width;
+      })
+      .toBe(true);
     await settledScreenshot(page, `partner-misfit-${String(width)}`);
   }
 });
