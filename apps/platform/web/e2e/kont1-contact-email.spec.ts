@@ -62,7 +62,7 @@ for (const width of [1512, 390]) {
     // ERP не отвечает: отказ назван, набранное в форме остаётся
     await panel.getByLabel("E-mail").fill("erp-down@rel.example");
     await panel.getByRole("button", { name: "Сохранить" }).click();
-    await expect(panel.getByText(/Бэк-офис недоступен/)).toBeVisible();
+    await expect(panel.getByText(/Учёт не отвечает/)).toBeVisible();
     await expect(panel.getByLabel("E-mail")).toHaveValue("erp-down@rel.example");
     await expect(panel.getByLabel("Должность")).toHaveValue("Начальник снабжения");
     await settledScreenshot(page, "kont1-card-erp-down");

@@ -264,7 +264,7 @@
           "contact_exists": "This address belongs to another contact.",
           "invalid_email": "Check the email address.",
           "invalid_phone": "Check the phone number.",
-          "erp_unavailable": "The back office is unavailable, nothing was saved. Try again later.",
+          "erp_unavailable": "Accounting is not responding, nothing was saved. Try again later.",
           "other": "Could not save. Try again.",
           "other_create": "Could not add. Try again."
         },
