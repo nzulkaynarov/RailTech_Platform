@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Awaitable, Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
@@ -215,8 +216,8 @@ async def test_a_link_for_an_unlinked_contact_is_reported_back(
 @pytest.mark.parametrize(
     ("error", "reason"),
     [
-        (TelegramForbiddenError(method=None, message="bot was blocked"), "bot_blocked"),
-        (TelegramBadRequest(method=None, message="chat not found"), "telegram_rejected"),
+        (TelegramForbiddenError(method=MagicMock(), message="bot was blocked"), "bot_blocked"),
+        (TelegramBadRequest(method=MagicMock(), message="chat not found"), "telegram_rejected"),
     ],
 )
 async def test_a_refusal_of_the_messenger_is_reported_back(
@@ -262,7 +263,7 @@ async def test_nothing_is_reported_for_a_code_a_success_or_a_network_retry(
         await delivery(sessions, RecordingBot(TimeoutError()))(
             link_event(client_id, contact_id, link_id=3)
         )
-    blocked = TelegramForbiddenError(method=None, message="blocked")
+    blocked = TelegramForbiddenError(method=MagicMock(), message="blocked")
     await delivery(sessions, RecordingBot(blocked))(code_event(client_id, contact_id))
 
     assert await failures(sessions) == []
