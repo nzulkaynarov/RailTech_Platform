@@ -44,7 +44,14 @@ for (const width of [1512, 390]) {
     await expect(request).toContainText("Заявка RQ-2026-040 создана");
     await expect(request.getByRole("link", { name: "Открыть заявку" })).toBeVisible();
     await expect(panel.getByRole("link", { name: "Создать заявку", exact: true })).toHaveCount(0);
-    await expect(panel.getByRole("link", { name: "Ещё одна заявка" })).toBeVisible();
+    // на телефоне вторая заявка — в «Ещё» (UI-LAYOUT-4)
+    if (width === 390) {
+      await panel.getByRole("button", { name: /^Ещё: / }).click();
+      await expect(page.getByRole("menuitem", { name: "Ещё одна заявка" })).toBeVisible();
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(panel.getByRole("link", { name: "Ещё одна заявка" })).toBeVisible();
+    }
     await expect(panel).not.toContainText("both");
     await settledScreenshot(page, "klient1-lead-after-request");
   });
