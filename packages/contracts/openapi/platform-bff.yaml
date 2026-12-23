@@ -24919,21 +24919,31 @@ components:
     WebLeadSignalState:
       type: object
       additionalProperties: false
-      required: [web_lead_reaches_nobody, recipients, in_telegram]
+      required: [web_lead_reaches_nobody, recipients, in_telegram, no_responsible, responsible_invited]
       properties:
         web_lead_reaches_nobody:
           type: boolean
           description: >-
-            Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram ни одному сотруднику: получателей нет вовсе, или у
-            каждого Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят.
+            Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram тому, кому он адресован: получателя нет вовсе, у него
+            Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят.
         recipients:
           type: integer
           minimum: 0
-          description: Кому адресован сигнал (получатели запросов с сайта с включёнными уведомлениями о лидах); 0 — получателей нет
+          description: Кому адресован сигнал — одному ответственному (1) или некому вовсе (0)
         in_telegram:
           type: integer
           minimum: 0
           description: Из них у скольких Telegram привязан и доставляет
+        no_responsible:
+          type: boolean
+          description: >-
+            Ни в зоне «Первый контакт», ни в «Продажах» нет человека, который может принять запрос; сигнал получает
+            владелец платформы. Нужно назначить ответственного за первый контакт.
+        responsible_invited:
+          type: boolean
+          description: >-
+            Принять запрос некому потому, что названный в зоне сотрудник приглашён и ещё не входил в Платформу (пароль
+            временный). Всегда вместе с `no_responsible`.
     TelegramCheckResult:
       type: object
       additionalProperties: false

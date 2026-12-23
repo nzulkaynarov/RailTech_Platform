@@ -649,7 +649,7 @@
     "require_phone_for_human_request": "Raqamsiz lid menejerni söraydi — bot avval «Raqamni ulaşiş» ni söraydi (spamdan himoya) va raqamdan keyin darhol uzatadi. Mijozlarga va bot signallari böyiça uzatişlarga tegmaydi.",
     "terms": "Söz yoki söz boşi * bilan (şikoyat* — şikoyat, şikoyati…); Enter — qöşiş.",
     "channel_id": "Minus işorali son, masalan -100…; bot kanal administratori bölişi kerak.",
-    "duty_user_ids": "Muddati ötgan uzatişlar haqidagi eslatmalarda @eslatma oladilar.",
+    "duty_user_ids": "Muddati ötgan uzatişlar haqidagi eslatmalarda @eslatma oladilar. Böş bölsa — lid yoki birinçi aloqa uçun javobgar eslatiladi.",
     "manager_dm_throttle_minutes": "Lid ketma-ket bir neçta xabar yozadi — menejer şu vaqt içida Telegramda bitta bildirişnoma oladi.",
     "holidays": "Bu kunlarda javob muddati hisoblanmaydi, bot iş vaqtidan taşqari matn bilan javob beradi.",
     "daily_usd": "AQSH dollarida. Yuqorisi — suhbat zaxira modelga ötadi.",

@@ -7,7 +7,8 @@ import { expectNoViolations } from "./support/axe";
 // запросы с сайта, и отсутствие старого «Подключить уведомления на телефон». Снимки 1440 и 390 и axe 0
 // (`E2E_SCREENSHOT_DIR=docs/screens/tg-staff-step`).
 const WIDTHS = [1440, 390] as const;
-const NOTE = "Сигналы о запросах с сайта сейчас приходят вам на почту и в колокольчик.";
+const NOTE =
+  "Сигналы о запросах с сайта, за которые отвечаете вы, приходят на почту и в колокольчик.";
 
 async function sized(page: Page, name: string, ready: () => Promise<void>): Promise<void> {
   for (const width of WIDTHS) {
