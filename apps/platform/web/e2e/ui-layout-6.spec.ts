@@ -79,6 +79,17 @@ test.describe("UI-LAYOUT-6 · шапка карточки контрагента
         await spaGoto(page, path);
         const card = page.locator(".pf-cp");
         await expect(card.locator(".pf-cp-head h3")).toBeVisible();
+        // форма нового человека на вкладке клиента: кнопки не слипаются ни с ней, ни с подвалом листа
+        if (kind !== "partner") {
+          await page.getByRole("tab", { name: "Заявки и проекты" }).click();
+          const add = card.getByRole("button", { name: "Добавить человека" });
+          await add.scrollIntoViewIfNeeded();
+          await settledScreenshot(page, `${kind}-contacts`);
+          await add.click();
+          await expect(add).toHaveCount(0);
+          await settledScreenshot(page, `${kind}-addperson`);
+          await expectNoViolations(page, `${kind} новый человек ${String(width)}`);
+        }
         const overview = page.getByRole("tab", { name: "Обзор" });
         await overview.click();
         await expect(page.getByRole("heading", { name: "Люди" })).toBeVisible();

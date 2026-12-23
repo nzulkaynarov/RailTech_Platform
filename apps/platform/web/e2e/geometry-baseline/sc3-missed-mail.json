@@ -1,17 +1,13 @@
 {
   "chromium › @mobile пропущенные письма уходят одной кнопкой · 390": [
-    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
-    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
-    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
+    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»"
   ],
   "mobile › @mobile пропущенные письма уходят одной кнопкой · 1440": [
     "/admin/mail@1440 | row-height | ant-select-selector «# дней» + button «Загрузить»",
     "/admin/mail@1440 | row-height | ant-select-selector «Выберите» + button «Добавить правило»"
   ],
   "mobile › @mobile пропущенные письма уходят одной кнопкой · 390": [
-    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
     "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
-    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»",
     "/admin/mail@390 | row-height | ant-select-selector «# дней» + button «Загрузить»"
   ]
 }

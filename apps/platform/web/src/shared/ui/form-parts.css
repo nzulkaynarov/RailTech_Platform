@@ -441,3 +441,8 @@
   padding-top: var(--ant-margin-xs);
   border-top: 0;
 }
+
+/* Подвал листа внутри вкладки замыкает её содержимое, а не висит поверх него вплотную к кнопкам (UI-LAYOUT-6) */
+.ant-tabs-tabpane .pf-crm-actions[data-sheet="true"] {
+  position: static;
+}
