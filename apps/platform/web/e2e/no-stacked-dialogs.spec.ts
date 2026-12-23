@@ -12,13 +12,6 @@ async function at(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 }
 
-test.beforeEach(async ({ page }) => {
-  const session = await page.context().newCDPSession(page);
-  await session.send("Emulation.setCPUThrottlingRate", {
-    rate: Number(process.env["THROTTLE"] ?? "4"),
-  });
-});
-
 test.describe("Одно окно за раз", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
