@@ -216,18 +216,23 @@ test.describe("Polish pw2 · раскладка на 1512 и 1280", () => {
     await settledScreenshot(page, "create-window");
   });
 
-  test("снимки 1512 и 390 и axe", async ({ page }) => {
-    await loginAndWait(page, "director@demo.example");
-    for (const screen of SCREENS) {
+  // По тесту на экран: одним тестом на все экраны это 34 прогона axe (≈45 с на свободной машине), на нагруженной он не
+  // укладывался в бюджет теста.
+  for (const screen of SCREENS) {
+    test(`снимки 1512 и 390 и axe: ${screen.name}`, async ({ page }) => {
+      await loginAndWait(page, "director@demo.example");
+      const title = page.locator("main h1").first();
+      const home = await title.innerText();
       await spaGoto(page, screen.path);
-      await expect(page.locator("main h1").first()).toBeVisible();
+      // адрес меняется раньше экрана: без этого axe проверял бы ещё не убранную «Главную»
+      if (screen.name !== "home") await expect(title).not.toHaveText(home);
+      await expect(title).toBeVisible();
       await page.waitForLoadState("networkidle");
       for (const width of [1512, 390] as const) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 982 });
         await expectNoViolations(page, `${screen.name} ${String(width)}`);
         await settledScreenshot(page, screen.name);
       }
-      await page.setViewportSize({ width: 1440, height: 900 });
-    }
-  });
+    });
+  }
 });

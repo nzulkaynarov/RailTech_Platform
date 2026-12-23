@@ -63,6 +63,9 @@ test.describe("Тупики пути сделки называют, кто мо�
       expect(status).toBe(200);
       await page.waitForTimeout(5_500); // кеш карточки живёт `staleTime` клиента
       await spaGoto(page, "/eds/projects");
+      // Ждём список: адрес меняется раньше экрана, и без этого проверки ниже проходили по ещё не убранной карточке, а
+      // список подменял её уже во время прокрутки («Element is not attached to the DOM»).
+      await expect(page.getByRole("heading", { level: 1, name: "Проекты" })).toBeVisible();
       await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
       const blocker = page.getByTestId("contract-send-blocker");
       await expect(blocker).toContainText("Визу «Право» поставить некому.");
