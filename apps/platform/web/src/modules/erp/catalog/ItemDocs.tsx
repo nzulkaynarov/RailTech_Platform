@@ -121,6 +121,7 @@ export function ItemDocs({ card, editable }: { card: CatalogItemDetail; editable
       ) : null}
       {editing ? (
         <EditDocForm
+          key={editing.id}
           card={card}
           doc={editing}
           onClose={() => {

@@ -44,7 +44,7 @@ function OriginText({ origin }: { origin: Ref }) {
   return (
     <>
       {importId ? (
-        <ImportRef id={importId} />
+        <ImportRef key={importId} id={importId} />
       ) : (
         t(`provenance.origin.${kind}`, { defaultValue: kind })
       )}

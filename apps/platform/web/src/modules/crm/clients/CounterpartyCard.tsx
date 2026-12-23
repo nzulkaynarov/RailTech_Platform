@@ -95,12 +95,13 @@ export function CounterpartyCard({
   if (query.isPending) return <Skeleton active paragraph={{ rows: 6 }} title={false} />;
   if (query.isError) {
     // Клиент CRM ещё не передан в ERP (или сотруднику компании ERP не видны): карточка клиента как есть
-    if (clientId != null) return <ClientPanel id={clientId} onClose={onClose} />;
-    if (companyId) return <PartnerCard id={companyId} />;
+    if (clientId != null) return <ClientPanel key={clientId} id={clientId} onClose={onClose} />;
+    if (companyId) return <PartnerCard key={companyId} id={companyId} />;
     return null;
   }
   return (
     <Loaded
+      key={query.data.id}
       card={query.data}
       clientId={clientId ?? query.data.crm_client_id}
       entry={companyId && !wantsClient ? "supplier" : "client"}
@@ -287,7 +288,7 @@ function Loaded({
           {
             key: "client",
             label: t("counterparty.tabs.client"),
-            children: <ClientPanel id={clientId} onClose={onClose} embedded />,
+            children: <ClientPanel key={clientId} id={clientId} onClose={onClose} embedded />,
           },
         ]
       : []),
@@ -296,7 +297,7 @@ function Loaded({
           {
             key: "supplier",
             label: t("counterparty.tabs.supplier"),
-            children: <PartnerCard id={card.id} embedded />,
+            children: <PartnerCard key={card.id} id={card.id} embedded />,
           },
         ]
       : []),

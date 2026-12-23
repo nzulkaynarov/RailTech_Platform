@@ -244,6 +244,7 @@ export function ReceiptsTab() {
       </QueryState>
       {receiving ? (
         <ReceiveModal
+          key={receiving.order_number}
           number={receiving.order_number}
           line={receiving.order_line_id}
           onClose={() => {

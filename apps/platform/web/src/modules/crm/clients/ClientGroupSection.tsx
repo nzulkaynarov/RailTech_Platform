@@ -57,7 +57,7 @@ export function ClientGroupSection({ clientId }: { clientId: number }) {
       ) : null}
       {open && group.lead ? (
         <div className="pf-tgg-feed">
-          <Thread lead={group.lead} name={group.title} />
+          <Thread key={group.lead} lead={group.lead} name={group.title} />
           <p className="pf-hint">{t("tgGroups.card.replyInGroup")}</p>
         </div>
       ) : null}

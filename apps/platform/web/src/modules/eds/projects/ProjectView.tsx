@@ -278,7 +278,12 @@ function InvoiceList({
             }
             action={action(invoice)}
           />
-          <DocumentClientLink objectId={objectId} kind="invoice" documentId={invoice.id} />
+          <DocumentClientLink
+            key={`invoice:${String(invoice.id)}`}
+            objectId={objectId}
+            kind="invoice"
+            documentId={invoice.id}
+          />
         </Fragment>
       ))}
       {note ? (
@@ -368,7 +373,12 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               }}
             />
           </li>
-          <DocumentClientLink objectId={objectId} kind="contract" documentId={contract.id} />
+          <DocumentClientLink
+            key={`contract:${String(contract.id)}`}
+            objectId={objectId}
+            kind="contract"
+            documentId={contract.id}
+          />
         </>
       ) : (
         <DocRow
@@ -393,7 +403,12 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           <li className="pf-doc pf-doc--detail">
             <ActPanel key={act.id} card={card} objectId={objectId} />
           </li>
-          <DocumentClientLink objectId={objectId} kind="act" documentId={act.id} />
+          <DocumentClientLink
+            key={`act:${String(act.id)}`}
+            objectId={objectId}
+            kind="act"
+            documentId={act.id}
+          />
         </>
       ) : (
         <DocRow

@@ -90,6 +90,7 @@ export function MailImport({
         <div className="pf-fp-row">
           {number ? (
             <ReviewLink
+              key={mail.import_id}
               importId={mail.import_id}
               assigneeMine={mail.assignee != null && String(mail.assignee.id) === me.id}
             />

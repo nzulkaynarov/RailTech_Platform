@@ -422,6 +422,7 @@ function ReviewBody({
       ) : null}
       {state === "applied" && !(type === REQUEST && requestNumber) ? (
         <CreatedBlock
+          key={review.import_id}
           importId={review.import_id}
           result={review.result}
           client={review.request?.company?.name ?? null}
@@ -575,6 +576,7 @@ function ReviewBody({
       </div>
       {compare ? (
         <CompareSheet
+          key={compare.row.id}
           importId={review.import_id}
           rowId={compare.row.id}
           productId={compare.productId}

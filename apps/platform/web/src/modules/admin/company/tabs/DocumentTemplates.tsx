@@ -208,6 +208,7 @@ export function DocumentTemplates() {
           ) : null}
           {editing !== null ? (
             <DocumentEditor
+              key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
               samples={items.filter((item) => item.is_sample)}
               readOnly={readOnly}
@@ -223,6 +224,7 @@ export function DocumentTemplates() {
           ) : null}
           {copying !== null ? (
             <CopyModal
+              key={copying.id}
               row={copying}
               onClose={() => {
                 setCopying(null);

@@ -399,6 +399,7 @@ function AccessBody({ supplierId, data }: { supplierId: string; data: AccessData
       )}
       {contactForm ? (
         <ContactForm
+          key={contactForm === "new" ? "new" : contactForm.id}
           supplierId={supplierId}
           contact={contactForm === "new" ? undefined : contactForm}
           onClose={() => {

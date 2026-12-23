@@ -240,6 +240,7 @@ export function BalancesTab() {
       </Card>
       {open ? (
         <ProductDrawer
+          key={open.product_id}
           row={open}
           onClose={() => {
             setOpen(null);

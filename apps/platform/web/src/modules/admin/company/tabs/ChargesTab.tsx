@@ -192,6 +192,7 @@ export function ChargesTab() {
       </ReadOnlyFence>
       {editing !== null ? (
         <ChargeModal
+          key={editing === "new" ? "new" : editing.id}
           row={editing === "new" ? null : editing}
           onClose={() => {
             setEditing(null);
