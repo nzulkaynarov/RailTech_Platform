@@ -360,6 +360,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           />
           <li className="pf-doc pf-doc--detail">
             <ContractPanel
+              key={contract.id}
               card={card}
               objectId={objectId}
               onSend={() => {
@@ -390,7 +391,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             focused={focus === `act:${String(act.id)}`}
           />
           <li className="pf-doc pf-doc--detail">
-            <ActPanel card={card} objectId={objectId} />
+            <ActPanel key={act.id} card={card} objectId={objectId} />
           </li>
           <DocumentClientLink objectId={objectId} kind="act" documentId={act.id} />
         </>
@@ -654,7 +655,8 @@ export function ProjectView({ objectId }: { objectId: string }) {
   }
   return (
     <QueryState query={query} labels={labels}>
-      {(card) => <Content card={card} objectId={objectId} />}
+      {/* key: другой проект — другие формы, введённое и открытое на прежнем не переносятся */}
+      {(card) => <Content key={card.number} card={card} objectId={objectId} />}
     </QueryState>
   );
 }

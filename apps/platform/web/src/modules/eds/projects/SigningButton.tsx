@@ -71,19 +71,18 @@ export function SigningButton({
     // если ERP их назвал: «Отправляет на визы: …», иначе — слова о том, какой возможности не хватает
     const names = holders.map((h) => h.name).join(", ");
     const reason = note?.text ?? denied;
+    // Одна связь с причиной: строка под счетами уже на экране — ссылаемся на неё, иначе причина — имя обёртки
+    const why = note ? { "aria-describedby": note.id } : { "aria-label": reason };
     return (
       <>
         <Tooltip title={reason} trigger={["hover", "focus"]}>
-          <span
-            className="pf-signing-denied"
-            tabIndex={0}
-            role="group"
-            aria-label={reason}
-            aria-describedby={note?.id}
-          >
-            <Button size={size} disabled>
-              {t("signing.action")}
-            </Button>
+          {/* внешний span — для `Tooltip`: он ставит прямому потомку свой `aria-describedby` и затёр бы нашу связь */}
+          <span>
+            <span className="pf-signing-denied" tabIndex={0} role="group" {...why}>
+              <Button size={size} disabled>
+                {t("signing.action")}
+              </Button>
+            </span>
           </span>
         </Tooltip>
         {note ? null : (

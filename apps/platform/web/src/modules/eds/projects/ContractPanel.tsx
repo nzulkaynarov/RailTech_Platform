@@ -407,6 +407,8 @@ function ContractBody({
       ) : null}
       {contract.term ? (
         <ContractTermBlock
+          // префикс: у соседнего `ToggleRow` тот же id договора
+          key={`term:${String(contract.id)}`}
           term={contract.term}
           renewReceives={card.client_receives.renew_by_agreement}
           busy={busy}
