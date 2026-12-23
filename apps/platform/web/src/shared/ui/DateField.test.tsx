@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -47,7 +47,53 @@ function Controlled(props: {
   );
 }
 
+/** Экран перерисовался сам по себе (пришёл ответ запроса), пока человек печатает. */
+function Rerendering({ commit }: { commit: (tick: () => void) => void }) {
+  const [value, setValue] = useState("2026-12-27");
+  const [, setTick] = useState(0);
+  commit(() => {
+    setTick((x) => x + 1);
+  });
+  return (
+    <>
+      <DateField aria-label="Срок" value={value} onChange={setValue} />
+      <output hidden data-testid="value">
+        {value}
+      </output>
+    </>
+  );
+}
+
 describe("DateField", () => {
+  it.each(["Enter", "Tab", "уход из поля"])(
+    "набранная дата не теряется, если экран перерисовался до подтверждения: %s",
+    async (commit) => {
+      let rerender: () => void = () => undefined;
+      renderUi(
+        <Rerendering
+          commit={(tick) => {
+            rerender = tick;
+          }}
+        />,
+      );
+      const input = screen.getByLabelText("Срок");
+      openCalendar(input);
+      act(() => {
+        input.focus();
+      });
+      fireEvent.change(input, { target: { value: "12.01.2027" } });
+      act(rerender);
+      if (commit !== "уход из поля") fireEvent.keyDown(input, { key: commit });
+      act(() => {
+        input.blur();
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("value")).toHaveTextContent("2027-01-12");
+      });
+      expect(input).toHaveValue("12.01.2027");
+    },
+  );
+
   it("показывает ДД.ММ.ГГГГ, подпись связана с полем, подсказка — через aria-describedby", () => {
     renderUi(<Controlled initial="2026-10-31" />);
     const input = screen.getByLabelText("Срок");
