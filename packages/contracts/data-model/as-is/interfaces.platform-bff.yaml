@@ -3973,7 +3973,7 @@ schemas:
       "start_value": {"description": "Первый номер = значение + 1", "minimum": 0, "required": false, "type": "integer"}
       "type_labels": {"ref": "NumberingLabels", "required": false}
       "prefix": {"max_length": 16, "pattern": "^[A-Za-z0-9_-]*$", "required": false, "type": "string"}
-      "type_templates": {"additionalProperties": {"max_length": 100, "type": "string"}, "description": "Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = [\"templates.import\"]` и текст EDS.", "required": false, "type": "object"}
+      "type_templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "description": "Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = [\"templates.import\"]` и текст EDS.", "required": false, "type": "object"}
   "NumberingPreviewIn":
     used_by: {"request": ["previewNumbering"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

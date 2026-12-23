@@ -93,6 +93,7 @@
       "doc_prefix_taken": "This numbering prefix is already taken by another company. Choose another one.",
       "already_reviewed": "The request has already been reviewed. Refresh the list.",
       "invalid_numbering_pattern": "The mask has no required {seq} part.",
+      "invalid_registry_numbering": "The label or number template was not accepted. Fix the marked field.",
       "file_too_large": "The file is larger than 2 MB.",
       "unsupported_type": "A PNG, JPEG, WebP or SVG file is required.",
       "multipart_required": "Choose a logo file.",
@@ -227,6 +228,12 @@
     "counterTitle": "Counter",
     "labelsTitle": "Number labels",
     "labelsHint": "A number is the same in every language: Latin letters and digits only.",
+    "refusal": {
+      "label_taken": "Another number type already uses this label.",
+      "invalid_label": "Label: up to 16 characters, Latin letters and digits only.",
+      "invalid_template": "Number template: {label}, {year} or {yy} and one {seq:N} (N from 1 to 9), separators - / .",
+      "too_long": "The template or its number is longer than 64 characters. Shorten the template."
+    },
     "labelInvalid": "Latin letters and digits only",
     "save": "Save numbering",
     "saved": "Numbering saved",

@@ -417,7 +417,12 @@ def set_company_scheme(company, *, pattern=None, padding=None, reset_period=None
         merged.update({code: value for code, value in type_labels.items() if code in DEFAULT_TYPE_LABELS})
         row.type_labels = merged
     row.full_clean()
-    row.save()
+    if row._state.adding:
+        row.save()
+    else:
+        # Только поля редактора схемы: в платформенной строке живёт и настройка реестра EDS (SET-01), сохранение маски
+        # не должно перезаписать её прочитанным ранее значением.
+        row.save(update_fields=["pattern", "padding", "reset_period", "start_value", "type_labels", "updated_at"])
     return row
 
 
