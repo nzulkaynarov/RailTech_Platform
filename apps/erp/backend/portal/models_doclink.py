@@ -124,8 +124,18 @@ class DocumentLink(models.Model):
         max_length=40,
         blank=True,
         default="",
+        db_default="",  # прежний код между migrate и up и после отката пишет строки без этой колонки
         verbose_name=_("Почему не доставлено"),
         help_text=_("Код причины: отказ бота или почты (OUT-D)"),
+    )
+    email_log = models.ForeignKey(
+        "core.EmailLog",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("Письмо с этой ссылкой"),
+        help_text=_("Отказ почты отмечает ссылку своего письма; у прежних записей пусто (OUT-D)"),
     )
     legacy = models.BooleanField(
         default=False,

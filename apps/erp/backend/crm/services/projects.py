@@ -577,8 +577,16 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
         "signing_signed_at": contract_visas.signing_signed_at(contract),
         # БЕЗ-КАНАЛА-1: дошёл ли договор до клиента — письмо уходит по адресам сделки (`email_document`).
         "client_reachable": _client_reachable(contract),
+        "can_resend": contract_flow.can_resend(contract, user),
+        "not_delivered": _not_delivered("contract", contract),
         "history": _history_for(journal, "contract", contract.number),
     }
+
+
+def _not_delivered(kind: str, doc) -> bool:
+    from portal.services import doc_delivery
+
+    return doc_delivery.has_undelivered(kind, doc)
 
 
 def _client_reachable(contract) -> Optional[bool]:
@@ -714,6 +722,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "due_date": invoice.due_date,
         "has_pdf": bool(invoice.pdf_file),
         **dict(zip(("sent_to_client", "sent_to_client_on"), invoice_lifecycle.client_sending(invoice))),
+        "not_delivered": _not_delivered("invoice", invoice),
     }
 
 
@@ -769,6 +778,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "sent_to_client": act.sent_to_client_at is not None,
         "sent_to_client_on": act.sent_to_client_at,
         "can_send": act.status_code == ActStatusCode.ISSUED and act_flow.may_issue_acts(user),
+        "not_delivered": _not_delivered("act", act),
         "actions": act_flow.allowed_actions(act, user),
         "cancel_actions": act_flow.cancel_actions(act, user),
         "history": _history_for(journal, "act", act.number),

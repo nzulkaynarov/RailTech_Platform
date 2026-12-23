@@ -26856,6 +26856,9 @@ components:
           format: date
           nullable: true
           description: Когда передан первый раз; не передан — null
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         can_send:
           type: boolean
           description: Выпущенный акт можно отправить клиенту этому сотруднику
@@ -31688,6 +31691,12 @@ components:
           nullable: true
           description: 'OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал
             не вносили'
+        can_resend:
+          type: boolean
+          description: 'Договор на согласовании у клиента: этому сотруднику можно отправить его повторно'
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         client_reachable:
           type: boolean
           nullable: true
@@ -39542,6 +39551,9 @@ components:
         sent_to_client:
           type: boolean
           description: Счёт передан клиенту через окно «Отправка»
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         sent_to_client_on:
           type: string
           format: date

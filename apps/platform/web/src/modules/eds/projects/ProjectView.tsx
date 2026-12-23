@@ -1,4 +1,4 @@
-import { Button, Card, Skeleton } from "antd";
+import { Button, Card, Skeleton, Typography } from "antd";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -95,6 +95,17 @@ interface Sending {
   id: number;
   number: string;
   has_pdf: boolean;
+}
+
+/** Оговорка к «Отправлен клиенту»: последнее сообщение кому-то из получателей не дошло (OUT-D). */
+function Undelivered() {
+  const { t } = useTranslation("projects");
+  return (
+    <Typography.Text type="danger" style={{ fontSize: "inherit" }}>
+      {" "}
+      {t("card.documents.notDelivered")}
+    </Typography.Text>
+  );
 }
 
 function InvoiceRows({ card, objectId }: { card: ProjectCard; objectId: string }) {
@@ -273,6 +284,7 @@ function InvoiceList({
                   <span role="status">
                     {invoice.due_date && invoice.status !== "paid" ? " · " : null}
                     {sentText(invoice)}
+                    {invoice.not_delivered ? <Undelivered /> : null}
                   </span>
                 ) : null}
               </>
@@ -284,13 +296,6 @@ function InvoiceList({
             objectId={objectId}
             kind="invoice"
             documentId={invoice.id}
-            onResend={
-              maySend && issued(invoice)
-                ? () => {
-                    onSend(invoice);
-                  }
-                : undefined
-            }
           />
         </Fragment>
       ))}
@@ -382,6 +387,20 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             type={t("card.documents.contractType")}
             status={<ContractStatusTag contract={contract} />}
             focused={focus === `contract:${String(contract.id)}`}
+            note={contract.not_delivered ? <Undelivered /> : undefined}
+            action={
+              contract.can_resend ? (
+                <Button
+                  size="small"
+                  aria-label={t("contract.resendLabel", { number: contract.number })}
+                  onClick={() => {
+                    setSending(contract);
+                  }}
+                >
+                  {tp("send.resubmit")}
+                </Button>
+              ) : null
+            }
           />
           <li className="pf-doc pf-doc--detail">
             <ContractPanel
@@ -425,6 +444,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
                   {act.sent_to_client_on
                     ? t("act.send.sentOn", { date: date(act.sent_to_client_on) })
                     : t("act.send.sent")}
+                  {act.not_delivered ? <Undelivered /> : null}
                 </span>
               ) : undefined
             }
@@ -463,13 +483,6 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             objectId={objectId}
             kind="act"
             documentId={act.id}
-            onResend={
-              act.can_send
-                ? () => {
-                    setActSending("send");
-                  }
-                : undefined
-            }
           />
         </>
       ) : (

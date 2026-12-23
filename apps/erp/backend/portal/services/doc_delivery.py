@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+from django.db import transaction
 from django.utils import timezone
 from portal.models_doclink import DocumentLink
 
@@ -41,6 +42,7 @@ def superseded_by_newer(link: DocumentLink) -> bool:
     return later.filter(recipient_email=link.recipient_email).exists()
 
 
+@transaction.atomic  # отметка без уведомления потеряла бы его навсегда: следующий проход отмеченную не берёт
 def link_not_delivered(link_id: int, reason: str) -> bool:
     """Бот не доставил ссылку. Только получателю без почты: у кого есть почта, тот получил письмо, бот — копия."""
     link = DocumentLink.objects.select_related("contact", *KINDS).filter(pk=link_id).first()
@@ -50,6 +52,12 @@ def link_not_delivered(link_id: int, reason: str) -> bool:
         return False
     name = link.contact.name if link.contact is not None else ""
     return mail_failure.notify_sender(link.kind, str(link.document.pk), [name], reason, by_bot=True)
+
+
+def has_undelivered(kind: str, doc) -> bool:
+    """Есть получатель, до которого последнее сообщение о документе не дошло: строка не скажет просто «отправлен»."""
+    failed = DocumentLink.objects.filter(kind=kind, delivery_failed_at__isnull=False, **{kind: doc})
+    return any(not superseded_by_newer(link) for link in failed)
 
 
 def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQUEUED) -> None:
@@ -62,36 +70,53 @@ def letter_not_sent(kind: str, doc, email: str, name: str, reason: str = NOT_ENQ
     mail_failure.notify_sender(kind, str(doc.pk), [email], reason)
 
 
-def mail_bounced(kind: str, ref_id: str, emails: list[str], reason: str) -> None:
-    """Отказ почты от CRM: отметить последнюю ссылку этих адресов (уведомление шлёт вызывающий)."""
-    if kind not in KINDS or not str(ref_id).isdigit():
-        return
-    for email in emails:
-        link = (
-            DocumentLink.objects.filter(kind=kind, recipient_email=email.strip().lower(), **{f"{kind}_id": int(ref_id)})
-            .order_by("-pk")
-            .first()
-        )
-        if link is not None:
-            mark(link.pk, reason)
+def mail_bounced(log_id: int, reason: str) -> None:
+    """Отказ почты: отметить ссылку именно этого письма (уведомление шлёт вызывающий).
+
+    Запоздалый возврат первого письма не трогает дошедшее второе; у ссылок без связи с письмом (прежние) — ничего.
+    """
+    for pk in DocumentLink.objects.filter(email_log_id=log_id).values_list("pk", flat=True):
+        mark(pk, reason)
 
 
 def report_dead_deliveries() -> int:
-    """Запросы боту в состоянии `dead` за неделю: CRM их не получила или так и не смогла передать (повторы кончились)."""
+    """Что шина за неделю так и не доставила в CRM (повторы кончились): запросы боту и письма с документом."""
     from datetime import timedelta
 
     from integration.services.event_builders import event_type_name
     from rt_bus.django.models import Delivery, Outbox
 
+    from notifications.mail_bus import MAIL_REQUESTED
+
+    bot_request = event_type_name("document_link.telegram_requested")
     dead = Delivery.objects.filter(
         status="dead",
         subscriber="crm",
-        event_type=event_type_name("document_link.telegram_requested"),
+        event_type__in=[bot_request, MAIL_REQUESTED],
         updated_at__gte=timezone.now() - timedelta(days=7),
     ).values_list("event_id", flat=True)
     reported = 0
-    for envelope in Outbox.objects.filter(pk__in=list(dead)).values_list("envelope", flat=True):
-        link_id = envelope["data"]["payload"].get("link_id")
-        if link_id and link_not_delivered(link_id, EXHAUSTED):
-            reported += 1
+    for event_type, envelope in Outbox.objects.filter(pk__in=list(dead)).values_list("type", "envelope"):
+        data = envelope["data"]
+        try:  # по одному: сбой на одной записи не теряет остальные, а свою оставляет на следующий проход
+            if event_type == MAIL_REQUESTED:
+                reported += _letter_exhausted(data)
+            elif link_id := data["payload"].get("link_id"):
+                reported += link_not_delivered(link_id, EXHAUSTED)
+        except Exception:  # noqa: BLE001
+            logger.exception("undelivered %s was not reported", event_type)
     return reported
+
+
+@transaction.atomic
+def _letter_exhausted(data: dict) -> bool:
+    """Запрос письма с документом не дошёл до почтового сервиса: то же, что отказ принять письмо."""
+    from notifications.mail_bus import EMAIL_LOG_KEY
+
+    ref, match = data.get("ref") or {}, EMAIL_LOG_KEY.match(str(data.get("request_key", "")))
+    if ref.get("kind") not in KINDS or match is None:
+        return False
+    link = DocumentLink.objects.filter(email_log_id=int(match.group(1))).first()
+    if link is None or not mark(link.pk, NOT_ACCEPTED) or superseded_by_newer(link):
+        return False
+    return mail_failure.notify_sender(link.kind, str(ref["id"]), [link.recipient_email], NOT_ACCEPTED)

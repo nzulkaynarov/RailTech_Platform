@@ -152,18 +152,23 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
         **_facts(kind, doc, code, money),
         **email_brand(doc_links._seller_company(link)),
     }
-    log = send_templated_email(
-        "document_link_sent",
-        context,
-        to=[email.strip().lower()],
-        channel="transactional",
-        language=language,
-        reply_to=reply_to_for(doc.deal),
-        signature=signature_request(doc.deal),
-        attachments=attachments,
-        ref=(kind, doc_id),  # отказ почты вернётся отправителю документа (notifications.mail_failure)
-        fail_silently=True,
-    )
+    # письмо и его связь со ссылкой — одной транзакцией: отказ почты не должен прийти раньше связи
+    with transaction.atomic():
+        log = send_templated_email(
+            "document_link_sent",
+            context,
+            to=[email.strip().lower()],
+            channel="transactional",
+            language=language,
+            reply_to=reply_to_for(doc.deal),
+            signature=signature_request(doc.deal),
+            attachments=attachments,
+            ref=(kind, doc_id),  # отказ почты вернётся отправителю документа (notifications.mail_failure)
+            fail_silently=True,
+        )
+        if log is not None and log.pk:
+            link.email_log_id = log.pk
+            link.save(update_fields=["email_log"])
     if getattr(log, "status", "") == EmailLog.STATUS_FAILED:
         # письмо не передано почте: ссылка, которой нет у получателя, не остаётся живой (повторная отправка выпустит новую)
         link.revoked_at = timezone.now()

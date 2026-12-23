@@ -75,6 +75,7 @@ schemas:
       "rejection_reason": {"required": true, "type": "string"}
       "has_pdf": {"required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда передан первый раз; не передан — null", "format": "date", "nullable": true, "required": true, "type": "string"}
+      "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "can_send": {"description": "Выпущенный акт можно отправить клиенту этому сотруднику", "required": true, "type": "boolean"}
       "actions": {"items": {"ref": "ActCardActionsEnum"}, "required": true, "type": "array"}
       "cancel_actions": {"description": "DOC-CANCEL: `cancel` — «Аннулировать акт» (проект или выпущен; причина обязательна)", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
@@ -1551,6 +1552,8 @@ schemas:
       "record_actions": {"description": "КЛИЕНТ-ЗАМЕЧАНИЯ: `record_remark` — «Записать замечания клиента», пока договор у клиента и есть право `contract.manage`", "items": {"ref": "ContractCardRecordActionsEnum"}, "required": false, "type": "array"}
       "original_actions": {"description": "OBL-1: `record_original` — «Внести подписанный оригинал», пока договор не подписан и есть право `contract.sign`", "items": {"ref": "OriginalActionsEnum"}, "required": false, "type": "array"}
       "paper_original": {"allOf": [{"ref": "PaperOriginalCard"}], "description": "OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал не вносили", "nullable": true, "required": false}
+      "can_resend": {"description": "Договор на согласовании у клиента: этому сотруднику можно отправить его повторно", "required": false, "type": "boolean"}
+      "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "client_reachable": {"description": "БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у него адрес, куда дошло письмо с личной ссылкой в Кабинет; `false` — клиенту ничего не ушло, договор нужно передать иначе; `null` — договор клиенту не отправлялся", "nullable": true, "required": false, "type": "boolean"}
       "history": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
   "ContractCardActionsEnum":
@@ -4060,6 +4063,7 @@ schemas:
       "due_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "has_pdf": {"required": true, "type": "boolean"}
       "sent_to_client": {"description": "Счёт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
+      "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
   "InvoiceItem":

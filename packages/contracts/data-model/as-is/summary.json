@@ -14,8 +14,8 @@
     "erp": {
       "tables": 176,
       "views": 1,
-      "columns": 2333,
-      "foreign_keys": 429,
+      "columns": 2334,
+      "foreign_keys": 430,
       "constraints": 163,
       "indexes": 27,
       "soft_delete_tables": 39,
@@ -35,8 +35,8 @@
   "total": {
     "tables": 281,
     "views": 1,
-    "columns": 3586,
-    "foreign_keys": 553,
+    "columns": 3587,
+    "foreign_keys": 554,
     "constraints": 305,
     "indexes": 175,
     "soft_delete_tables": 50,

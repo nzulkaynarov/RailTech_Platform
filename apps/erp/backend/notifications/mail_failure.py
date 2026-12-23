@@ -262,8 +262,11 @@ def reconcile(user) -> int:
     return Notification.objects.filter(pk__in=done).update(is_read=True)
 
 
-def clear_after_resend(kind: str, ref_id: str) -> int:
-    """Письмо по документу ушло: прежние строки «не доставлено» по нему закрыты."""
+def clear_after_resend(kind: str, ref_id: str, to: list[str]) -> int:
+    """Письмо по документу ушло на `to`: прежние строки «не доставлено» этому получателю закрыты.
+
+    У договора, счёта и акта получателей несколько — успех одного не снимает отказ другого.
+    """
     if kind == "invitation":
         return 0  # у приглашения «имя» — имя контакта, не уникальное; закрывается вручную, чужие строки не трогаем
     resolver = _RESOLVERS.get(kind)
@@ -271,7 +274,10 @@ def clear_after_resend(kind: str, ref_id: str) -> int:
     if found is None:
         return 0
     failed = _unread_failures().filter(event_code=EVENT_BY_KIND[kind])
-    return failed.filter(event_params__kind=kind, event_params__number=found[1]).update(is_read=True)
+    failed = failed.filter(event_params__kind=kind, event_params__number=found[1])
+    if kind in _DONE_CODES:
+        failed = failed.filter(event_params__to__in=[*to, *(address.lower() for address in to)])
+    return failed.update(is_read=True)
 
 
 def clear_link_failure(kind: str, ref_id, recipient: str) -> int:

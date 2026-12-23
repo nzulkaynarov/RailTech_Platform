@@ -197,6 +197,11 @@ def allowed_actions(contract, user) -> list:
     return actions
 
 
+def can_resend(contract, user) -> bool:
+    """«Отправить повторно»: договор у клиента на согласовании — та же редакция тем же окном, статус не меняется."""
+    return bool(_status_code(contract) == S.PENDING_CLIENT and is_staff(user) and may(user, "contract.manage"))
+
+
 #: Причины блокировки отправки по правилам шаблона (ДОК-10); визы — коды `contract_visas` (Х-1).
 TEMPLATE_BLOCKER_WORDS = {
     "CONTRACT_DEVIATION_PENDING": "Отступление от шаблона ждёт решения: отправить договор клиенту можно после него.",
@@ -412,6 +417,8 @@ def apply_transition(
     if not (is_staff(actor) and may(actor, transition.permission)):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     before = _status_code(contract) or ""
+    if action == "send_to_client" and before == S.PENDING_CLIENT:
+        return _resend(contract, actor, send_token)
     if before not in transition.sources:
         return None, "CONTRACT_TRANSITION_NOT_ALLOWED"
     if transition.needs_our_signature and not signed_by_us(contract):
@@ -487,6 +494,18 @@ def apply_transition(
         apply_at_signing(contract)
         events.publish_contract_signed(contract, by="both", actor=events.build_actor(actor) if actor else None)
         _after_signed(contract)
+    return contract, None
+
+
+def _resend(contract, actor, send_token: Optional[str]):
+    """Повтор отправки: только письмо и ссылка бота — без статуса, событий и нового файла."""
+    from . import outbox
+    from .document_letters import email_document
+
+    if refusal := outbox.confirmed("contract", contract, send_token if actor is not None else None):
+        return None, refusal
+    with outbox.permit("contract", contract.pk):
+        email_document("contract", contract)
     return contract, None
 
 

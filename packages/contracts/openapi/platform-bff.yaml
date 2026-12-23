@@ -8,7 +8,7 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.155.0 (OUT-D) — добавление: `DocumentClientLink.delivery_failure`** — сообщение получателю не дошло (код причины).
+    **0.155.0 (OUT-D) — добавление: `DocumentClientLink.delivery_failure`** — сообщение получателю не дошло (код причины); `not_delivered` у договора, счёта и акта в карточке, `ProjectContract.can_resend` — повтор отправки договора на согласовании.
 
     **0.154.0 (OUT-C) — ломающее по oasdiff (до 1.0 допустимо): новое значение `OutboxWindow.kind = act`** — акт уходит клиенту только из окна «Отправка»: `GET /eds/projects/{ref}/act/send-window`, действие `send` у акта, `send_token` в `ProjectActActionIn`; `ProjectAct` — `sent_to_client`, `sent_to_client_on`, `can_send`; в окне — каналы каждого человека, `unreachable` (с `sees_in_portal` — увидит, только сам войдя в Кабинет), `last_sent_on`; `ProjectActRef.sent_to_client`.
 
@@ -26532,6 +26532,12 @@ components:
           oneOf:
             - type: boolean
             - type: 'null'
+        can_resend:
+          type: boolean
+          description: Договор на согласовании у клиента — его можно отправить повторно тем же окном «Отправка» (OUT-D)
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         history:
           items:
             $ref: '#/components/schemas/ProjectJournalEntry'
@@ -26749,6 +26755,9 @@ components:
           type: [string, 'null']
           format: date
           description: 'Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)'
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         has_pdf:
           type: boolean
         actions:
@@ -26843,6 +26852,9 @@ components:
           format: date
           type: [string, 'null']
           description: Когда передан первый раз; не передан — `null`
+        not_delivered:
+          type: boolean
+          description: Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)
         can_send:
           type: boolean
           description: Выпущенный акт этот сотрудник может отправить (или отправить повторно)

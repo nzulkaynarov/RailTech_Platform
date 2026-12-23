@@ -20,8 +20,6 @@ interface Props {
   onRevoke: () => Promise<unknown>;
   /** Сервер отказал в отзыве (права сняли, ссылка уже другая): обновить данные экрана, чтобы кнопка не вводила в заблуждение */
   onRefused?: () => void;
-  /** «Отправить повторно» у получателя, до которого не дошло: то же окно «Отправка»; нет — повторить здесь нельзя */
-  onResend?: (() => void) | undefined;
 }
 
 /**
@@ -37,7 +35,6 @@ export function ClientLinkBlock({
   canRevoke,
   onRevoke,
   onRefused,
-  onResend,
 }: Props) {
   const { t } = useTranslation("ui");
   // ДК-5: у запроса цены и заказа поставщику получатель — партнёр, а не клиент: свои слова в заголовке и строках
@@ -107,17 +104,12 @@ export function ClientLinkBlock({
           {row.failure ? (
             <div role="status">
               <p className="pf-hint">
-                <Typography.Text type="danger">
+                <Typography.Text type="danger" style={{ fontSize: "inherit" }}>
                   {t("clientLink.undelivered", {
                     reason: t(`clientLink.failure.${failureKey(row.failure)}`),
                   })}
                 </Typography.Text>
               </p>
-              {onResend ? (
-                <Button size="small" type="primary" onClick={onResend}>
-                  {t("clientLink.resend")}
-                </Button>
-              ) : null}
             </div>
           ) : null}
           {state !== "none" && !row.failure ? (
@@ -147,10 +139,18 @@ const FAILURES = [
   "no_linked_telegram",
   "bot_blocked",
   "bot_not_configured",
+  "telegram_rejected",
+  "link_unavailable",
+  "delivery_exhausted",
   "queue_unavailable",
+  "mail_not_accepted",
+  "mailbox_not_found",
+  "mailbox_full",
+  "domain_not_found",
+  "rejected",
 ] as const;
 
-/** Причина словами; незнакомый код (отказ почты, новый код бота) — общими. */
+/** Причина словами; незнакомый код (новый отказ почты или бота) — общими. */
 function failureKey(code: string) {
   return FAILURES.find((known) => known === code) ?? "other";
 }

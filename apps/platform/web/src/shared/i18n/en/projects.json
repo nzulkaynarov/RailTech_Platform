@@ -143,7 +143,8 @@
       "issueInvoice": "To issue",
       "payments": "Finance",
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
-      "invoiceHint": "Issuing and confirming payment are in “Finance”."
+      "invoiceHint": "Issuing and confirming payment are in “Finance”.",
+      "notDelivered": "Not everyone received it."
     },
     "execution": {
       "title": "Fulfilment",
@@ -604,7 +605,8 @@
       "sentOn": "Already sent to the client on {{date}}.",
       "sent": "Already sent to the client.",
       "answerLost": "No answer received, the contract may have gone. Refresh the card: it shows whether it was sent."
-    }
+    },
+    "resendLabel": "Send contract {{number}} again"
   },
   "act": {
     "number": "Act {{number}}",

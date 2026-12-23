@@ -674,6 +674,11 @@ function sortedBy(rows: ProjectRow[], sort: string | null): ProjectRow[] {
   return [...filled, ...empty];
 }
 
+/** Подпись окна «Отправка» договора: после отправки прежняя не проходит (ERP: версия документа в подписи). */
+function windowTokenOf(c: { id: number; sent_to_client: boolean }): string {
+  return `${contractWindowToken(c.id)}${c.sent_to_client ? "-resend" : ""}`;
+}
+
 export const edsProjectsHandlers = [
   http.get("*/eds/projects", ({ request }) => {
     const ok = guard("read");
@@ -770,8 +775,10 @@ export const edsProjectsHandlers = [
     const p = findProject(refOf(request));
     if (!p) return notFound();
     if (!p.contract) return conflict("document_changed", "Договор изменился.");
-    // Уже отправленный договор действующего окна не даёт (как ERP)
-    if (p.contract.sent_to_client) return conflict("send_not_available", "Договор уже отправлен.");
+    // Окно — у неотправленного и у ждущего согласования клиента (повтор, как ERP)
+    if (p.contract.sent_to_client && p.contract.status !== "project") {
+      return conflict("send_not_available", "Договор уже отправлен.");
+    }
     const window: OutboxWindow = {
       kind: "contract",
       number: p.contract.number,
@@ -787,7 +794,7 @@ export const edsProjectsHandlers = [
       reply_to_company_mailbox: true,
       language: "ru",
       attachment_pdf: true,
-      token: contractWindowToken(p.contract.id),
+      token: windowTokenOf(p.contract),
     };
     return HttpResponse.json(window);
   }),
@@ -889,14 +896,15 @@ export const edsProjectsHandlers = [
       return conflict("term_no_new_edition", "Новой утверждённой редакции шаблона нет.");
     }
     // OUTBOX: клиенту договор уходит только из окна «Отправка» — с её подписью
-    if (
-      body.action === "send_to_client" &&
-      body.send_token !== contractWindowToken(p.contract.id)
-    ) {
+    if (body.action === "send_to_client" && body.send_token !== windowTokenOf(p.contract)) {
       return conflict(
         "send_window_stale",
         "Получатели или каналы изменились: откройте окно «Отправка» заново.",
       );
+    }
+    // OUT-D: повтор отправки — только сообщение клиенту, статус и файл те же
+    if (body.action === "send_to_client" && stateOf(p) === "project:sent") {
+      return HttpResponse.json(toCard(p, ok.writer, ok.marker, ok.approver));
     }
     const rule = TRANSITIONS[body.action];
     // Одна проверка ERP (`contract_flow.send_blocker`): правила шаблона (ДОК-10) отвечают своим кодом, визы (Х-1) — 409
@@ -1604,13 +1612,16 @@ export const edsProjectsHandlers = [
     if (!ok.writer) return HttpResponse.json({ links: [], can_revoke: false });
     // OUT-D: ссылка счёта получателю без почты не дошла (флаг сценария)
     if (kind === "invoice" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on") {
+      // ссылка при отказе бота действует, как на сервере: её можно отозвать
       const failed = readDocLinks(kind, id).map((l) => ({
         ...l,
         recipient_hint: "Мадина Тестова",
-        state: "revoked" as const,
         delivery_failure: "no_linked_telegram",
       }));
-      return HttpResponse.json({ links: failed, can_revoke: false });
+      return HttpResponse.json({
+        links: failed,
+        can_revoke: failed.some((l) => l.state === "active"),
+      });
     }
     const links = readDocLinks(kind, id);
     return HttpResponse.json({ links, can_revoke: links.some((l) => l.state === "active") });

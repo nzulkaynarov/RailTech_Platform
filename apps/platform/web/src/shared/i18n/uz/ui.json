@@ -264,13 +264,20 @@
       "superseded": "Yangi versiya bilan almaştirilgan."
     },
     "undelivered": "Yetkazilmadi: {{reason}}.",
-    "resend": "Qayta yuboriş",
     "failure": {
       "no_linked_telegram": "messenjer ulanmagan",
       "bot_blocked": "qabul qiluvçi botni bloklagan",
       "bot_not_configured": "bot sozlanmagan",
       "queue_unavailable": "xat navbatga qöyilmadi",
-      "other": "xabar yetib bormadi"
+      "other": "xabar yetib bormadi",
+      "telegram_rejected": "messenjer xabarni qabul qilmadi",
+      "link_unavailable": "havola botga yetib bormadi",
+      "delivery_exhausted": "bot barça urinişlardan keyin ham havolani olmadi",
+      "mail_not_accepted": "poçta xizmati xatni qabul qilmadi",
+      "mailbox_not_found": "bunday poçta qutisi yöq",
+      "mailbox_full": "qabul qiluvçining poçta qutisi töla",
+      "domain_not_found": "bunday poçta domeni yöq",
+      "rejected": "qabul qiluvçining poçtasi xatni rad etdi"
     },
     "revoke": "Havolani bekor qiliş",
     "confirmText": "Mijoz u orqali endi heç narsani köra olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",

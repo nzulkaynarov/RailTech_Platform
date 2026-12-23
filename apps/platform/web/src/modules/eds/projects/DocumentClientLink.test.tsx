@@ -164,15 +164,15 @@ describe("Ссылка клиента на договор, счёт и акт", 
     });
   });
 
-  it("OUT-D: до получателя не дошло — причина и «Отправить повторно» открывает окно «Отправка»", async () => {
+  it("OUT-D: до получателя не дошло — причина в блоке, оговорка в строке, повтор один — в строке", async () => {
     window.localStorage.setItem("rt-pf-mock-link-failed", "on");
     await open("accountant@demo.example");
     const [, invoice] = await blocks();
     expect(within(invoice).getByText("Не дошло: мессенджер не подключён.")).toBeVisible();
-    // «отозвана» о недоставленной ссылке не говорится
-    expect(within(invoice).queryByText(/Ссылка отозвана/)).toBeNull();
-    fireEvent.click(within(invoice).getByRole("button", { name: "Отправить повторно" }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // ссылка при отказе бота действует: её можно отозвать, а второй кнопки повтора в блоке нет
+    expect(within(invoice).getByRole("button", { name: "Отозвать ссылку" })).toBeVisible();
+    expect(within(invoice).queryByRole("button", { name: /Отправить/ })).toBeNull();
+    expect(screen.getByText("Дошло не до всех.")).toBeVisible();
     window.localStorage.removeItem("rt-pf-mock-link-failed");
   });
 });
