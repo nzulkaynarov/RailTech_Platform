@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from typing import Any
 
 import pytest
+import structlog
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from structlog.testing import capture_logs
@@ -224,7 +225,11 @@ async def test_state_names_the_missing_first_contact(
 
 async def test_without_zones_and_a_marked_owner_the_request_is_not_lost(
     sessions: async_sessionmaker[AsyncSession],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The module logger caches its processors on first use; after another test reconfigures logging
+    # `capture_logs` no longer sees it, so this test takes a fresh one.
+    monkeypatch.setattr(lead_signal, "logger", structlog.get_logger())
     lead_id = await new_lead(sessions)
     await manager(sessions, "worker", 9001)
     first, _ = await make_user(sessions, "adm1@example.com", ["admin"])
