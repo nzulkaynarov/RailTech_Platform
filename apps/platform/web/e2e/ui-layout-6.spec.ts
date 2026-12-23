@@ -56,7 +56,7 @@ async function check(page: Page, width: number): Promise<void> {
   expect(Math.abs(head.nameTop - head.logoTop), "логотип по верху названия").toBeLessThanOrEqual(4);
   expect(Math.abs((head.buttons[0]?.left ?? -99) - head.left), "левый край").toBeLessThanOrEqual(1);
   head.buttons.slice(1).forEach((next, index) => {
-    const prev = head.buttons[index] as Head["buttons"][number];
+    const prev = head.buttons[index];
     if (Math.abs(next.top - prev.top) > 1) return;
     expect(next.left - prev.right, "зазор между кнопками").toBeGreaterThanOrEqual(7.5);
     expect(next.left - prev.right, "зазор между кнопками").toBeLessThanOrEqual(12.5);
