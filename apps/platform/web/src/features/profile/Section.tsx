@@ -23,11 +23,7 @@ export function Section({
         </h2>
       </div>
       <div className="pf-profile-body">
-        {lead ? (
-          <p className="pf-hint" style={{ margin: "0 0 12px" }}>
-            {lead}
-          </p>
-        ) : null}
+        {lead ? <p className="pf-hint">{lead}</p> : null}
         {children}
       </div>
     </section>

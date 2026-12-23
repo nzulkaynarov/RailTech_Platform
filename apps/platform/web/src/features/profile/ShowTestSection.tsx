@@ -33,7 +33,7 @@ export function ShowTestSection({ profile }: { profile: Profile }) {
   });
   return (
     <Section title={t("showTest.title")} lead={t("showTest.hint")} testId="profile-show-test">
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div className="pf-profile-toggle">
         <Switch
           aria-labelledby={labelId}
           checked={profile.show_test ?? false}
@@ -50,7 +50,6 @@ export function ShowTestSection({ profile }: { profile: Profile }) {
           showIcon
           role="alert"
           message={profileErrorText(t, "data", update.error)}
-          style={{ marginTop: 12 }}
         />
       ) : null}
     </Section>

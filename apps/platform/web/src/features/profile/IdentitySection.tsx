@@ -14,6 +14,7 @@ import {
 } from "../../shared/api/generated/platform-bff";
 import { LANGUAGES } from "../../shared/i18n";
 import { FilePicker } from "../../shared/ui/FileField";
+import { ActionRow, FormItemField } from "../../shared/ui/FormParts";
 import { StaffAvatar } from "../../shared/ui/StaffAvatar";
 import { ContextualSaveBar } from "../../shared/ui/ContextualSaveBar";
 import { AvatarCropper } from "./AvatarCropper";
@@ -127,7 +128,7 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
       <div className="pf-profile-identity">
         <div className="pf-profile-photo">
           <StaffAvatar initials={me.initials} src={me.avatar_url} size={96} fontSize={28} />
-          <div className="pf-profile-photo-actions">
+          <ActionRow>
             <FilePicker
               accept={ACCEPTED.join(",")}
               inputLabel={t("photo.choose")}
@@ -146,10 +147,8 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
                 {t("photo.remove")}
               </Button>
             ) : null}
-          </div>
-          <span className="pf-hint" style={{ maxWidth: 220 }}>
-            {t("photo.hint")}
-          </span>
+          </ActionRow>
+          <span className="pf-hint pf-profile-photo-hint">{t("photo.hint")}</span>
           {fileError ? <Alert type="error" showIcon role="alert" message={fileError} /> : null}
           {remove.isError ? (
             <Alert
@@ -168,7 +167,6 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
               showIcon
               role="alert"
               message={profileErrorText(t, "data", update.error)}
-              style={{ marginBottom: 12 }}
             />
           ) : null}
           <dl className="pf-profile-readonly">
@@ -179,34 +177,34 @@ export function IdentitySection({ me, profile }: { me: Me; profile: Profile }) {
           </dl>
           <Form<Values>
             form={form}
-            layout="vertical"
+            className="pf-fp-stack"
             requiredMark={false}
             initialValues={baseline}
             onFinish={save}
           >
-            <Form.Item
+            <FormItemField
               name="name"
               label={t("data.name")}
               rules={[{ required: true, whitespace: true, message: t("data.nameRequired") }]}
             >
               <Input autoComplete="name" maxLength={255} />
-            </Form.Item>
-            <Form.Item
+            </FormItemField>
+            <FormItemField
               name="phone"
               label={t("data.phone")}
-              extra={t("data.phoneHint")}
+              hint={t("data.phoneHint")}
               rules={[{ pattern: /^$|^\+?[\d\s().-]{7,25}$/, message: t("data.phoneInvalid") }]}
             >
               <Input type="tel" autoComplete="tel" inputMode="tel" maxLength={40} />
-            </Form.Item>
-            <Form.Item name="language" label={t("data.language")}>
+            </FormItemField>
+            <FormItemField name="language" label={t("data.language")}>
               <Select
                 options={LANGUAGES.map((value) => ({ value, label: tShell(`languages.${value}`) }))}
               />
-            </Form.Item>
-            <Form.Item name="timezone" label={t("data.timezone")} extra={t("data.timezoneHint")}>
+            </FormItemField>
+            <FormItemField name="timezone" label={t("data.timezone")} hint={t("data.timezoneHint")}>
               <Select showSearch options={options} optionFilterProp="label" />
-            </Form.Item>
+            </FormItemField>
           </Form>
         </div>
       </div>

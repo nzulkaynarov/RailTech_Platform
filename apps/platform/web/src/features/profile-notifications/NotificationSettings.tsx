@@ -19,6 +19,7 @@ import {
 } from "../../shared/notify/browserNotify";
 import { useNotify } from "../../shared/notify/NotifyProvider";
 import { useNotifyPrefs } from "../../shared/notify/prefs";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { testErrorKey } from "./errors";
 
 function Row({
@@ -39,14 +40,7 @@ function Row({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
+    <div className="pf-profile-switch-row">
       <div>
         <label htmlFor={id}>{label}</label>
         <div className="pf-hint">{hint}</div>
@@ -97,8 +91,15 @@ export function NotificationSettings({ me }: { me: Me }) {
     setPermission(result);
     setPrefs({ browser: result === "granted" });
   };
+  // Почему браузерные недоступны — под их переключателем, а не отдельным абзацем ниже
+  const blocked =
+    permission === "denied"
+      ? ` ${t("profile.browserDenied")}`
+      : permission === "unsupported"
+        ? ` ${t("profile.browserUnsupported")}`
+        : "";
   const local = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 16 }}>
+    <>
       <Row
         id={`${base}-popups`}
         label={t("profile.popups")}
@@ -124,7 +125,7 @@ export function NotificationSettings({ me }: { me: Me }) {
       <Row
         id={`${base}-browser`}
         label={t("profile.browser")}
-        hint={t("profile.browserHint")}
+        hint={`${t("profile.browserHint")}${blocked}`}
         checked={prefs.browser && permission === "granted"}
         disabled={permission === "unsupported" || permission === "denied"}
         loading={false}
@@ -132,11 +133,7 @@ export function NotificationSettings({ me }: { me: Me }) {
           void turnBrowser(value);
         }}
       />
-      {permission === "denied" ? <div className="pf-hint">{t("profile.browserDenied")}</div> : null}
-      {permission === "unsupported" ? (
-        <div className="pf-hint">{t("profile.browserUnsupported")}</div>
-      ) : null}
-    </div>
+    </>
   );
 
   let body;
@@ -167,7 +164,7 @@ export function NotificationSettings({ me }: { me: Me }) {
     const telegramOnly = (hint: string) => (linked ? hint : `${hint} ${t("profile.telegramOnly")}`);
     const errorKey = test.isError ? testErrorKey(test.error) : null;
     body = (
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <>
         {!linked ? (
           <Alert
             type="info"
@@ -234,32 +231,32 @@ export function NotificationSettings({ me }: { me: Me }) {
             }}
           />
         ) : null}
-        <div>
-          <Button
-            loading={test.isPending}
-            disabled={!linked}
-            onClick={() => {
-              test.mutate();
-            }}
-          >
-            {t("profile.test")}
-          </Button>
+        <div className="pf-profile-action">
+          <ActionRow>
+            <Button
+              loading={test.isPending}
+              disabled={!linked}
+              onClick={() => {
+                test.mutate();
+              }}
+            >
+              {t("profile.test")}
+            </Button>
+          </ActionRow>
           <div className="pf-hint">{telegramOnly(t("profile.testHint"))}</div>
         </div>
         {errorKey ? (
           <Alert type="error" showIcon role="alert" message={t(`profile.errors.${errorKey}`)} />
         ) : null}
-      </div>
+      </>
     );
   }
 
   return (
-    <div>
-      <p className="pf-hint" style={{ margin: "0 0 12px" }}>
-        {t("profile.intro")}
-      </p>
+    <>
+      <p className="pf-hint">{t("profile.intro")}</p>
       {local}
       {body}
-    </div>
+    </>
   );
 }

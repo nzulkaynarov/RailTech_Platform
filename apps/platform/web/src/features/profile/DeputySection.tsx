@@ -12,6 +12,7 @@ import {
   useSetDeputy,
 } from "../../shared/api/generated/platform-bff";
 import { useFormat } from "../../shared/lib/useFormat";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { ContextualSaveBar } from "../../shared/ui/ContextualSaveBar";
 import { DEPUTY_ISO as ISO, DeputyFields } from "./DeputyFields";
 import { profileErrorText } from "./errors";
@@ -80,7 +81,7 @@ export function DeputySection({ profile }: { profile: Profile }) {
 
   return (
     <Section title={t("deputy.title")} lead={t("deputy.lead")} testId="profile-deputy">
-      <p style={{ margin: "0 0 12px" }} data-testid="deputy-sentence">
+      <p data-testid="deputy-sentence">
         {deputy
           ? t("deputy.sentence", {
               name: deputy.name,
@@ -89,9 +90,7 @@ export function DeputySection({ profile }: { profile: Profile }) {
             })
           : t("deputy.none")}
       </p>
-      {error ? (
-        <Alert type="error" showIcon role="alert" message={error} style={{ marginBottom: 12 }} />
-      ) : null}
+      {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
       <DeputyFields
         base={base}
         who={who}
@@ -118,7 +117,7 @@ export function DeputySection({ profile }: { profile: Profile }) {
         }}
       />
       {deputy ? (
-        <div className="pf-profile-actions">
+        <ActionRow>
           <Button
             danger
             loading={clear.isPending}
@@ -128,10 +127,10 @@ export function DeputySection({ profile }: { profile: Profile }) {
           >
             {t("deputy.clear")}
           </Button>
-        </div>
+        </ActionRow>
       ) : null}
       {profile.covering.length > 0 ? (
-        <ul style={{ margin: "16px 0 0", paddingLeft: 20 }} data-testid="covering-list">
+        <ul className="pf-profile-covering" data-testid="covering-list">
           {profile.covering.map((c) => (
             <li key={c.user_id}>
               {t("deputy.covering", {

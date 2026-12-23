@@ -72,6 +72,9 @@
   font-size: 12px;
   font-weight: 400;
 }
+.pf-cap-group:first-child > .pf-cap-group-title {
+  margin-top: 0;
+}
 .pf-cap-rows {
   margin: 0;
   padding: 0;

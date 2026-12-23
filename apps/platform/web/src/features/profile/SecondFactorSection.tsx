@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Form, Input, QRCode, Space, Typography } from "antd";
+import { Alert, App, Button, Form, Input, QRCode, Typography } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +14,7 @@ import {
 import type { SecondFactorSetup } from "../../shared/api/generated/model";
 import { useFormat } from "../../shared/lib/useFormat";
 import { Dialog } from "../../shared/ui/Dialog";
+import { ActionRow } from "../../shared/ui/FormParts";
 import { BackupCodes } from "./BackupCodes";
 import { Section } from "./Section";
 
@@ -84,8 +85,8 @@ export function SecondFactorSection() {
           }}
         />
       ) : setup ? (
-        <Space direction="vertical" size={12} style={{ width: "100%" }}>
-          <p style={{ margin: 0 }}>{t("secondFactor.scan")}</p>
+        <>
+          <p>{t("secondFactor.scan")}</p>
           <QRCode
             type="svg"
             value={setup.otpauth_uri}
@@ -93,7 +94,7 @@ export function SecondFactorSection() {
             bordered={false}
             aria-label={t("secondFactor.qrLabel")}
           />
-          <p className="pf-hint" style={{ margin: 0 }}>
+          <p className="pf-hint">
             {t("secondFactor.manual")}{" "}
             <Typography.Text code copyable className="pf-num">
               {setup.secret}
@@ -124,11 +125,11 @@ export function SecondFactorSection() {
                 type="error"
                 showIcon
                 role="alert"
+                className="pf-profile-form-error"
                 message={reasonText(t, enable.error)}
-                style={{ marginBottom: 12 }}
               />
             ) : null}
-            <Space wrap>
+            <ActionRow>
               <Button
                 type="primary"
                 htmlType="submit"
@@ -144,49 +145,49 @@ export function SecondFactorSection() {
               >
                 {t("secondFactor.cancel")}
               </Button>
-            </Space>
+            </ActionRow>
           </Form>
-        </Space>
+        </>
       ) : enabled ? (
-        <Space direction="vertical" size={12}>
-          <p style={{ margin: 0 }}>
+        <>
+          <p>
             {t("secondFactor.on", {
               date: status.data?.enabled_at ? date(status.data.enabled_at) : "",
               left: status.data?.backup_codes_left ?? 0,
             })}
           </p>
           {required ? (
-            <p className="pf-hint" style={{ margin: 0 }}>
-              {t("secondFactor.requiredNote")}
-            </p>
+            <p className="pf-hint">{t("secondFactor.requiredNote")}</p>
           ) : (
-            <Button
-              onClick={() => {
-                setDisabling(true);
-              }}
-            >
-              {t("secondFactor.disable")}
-            </Button>
+            <ActionRow>
+              <Button
+                onClick={() => {
+                  setDisabling(true);
+                }}
+              >
+                {t("secondFactor.disable")}
+              </Button>
+            </ActionRow>
           )}
-        </Space>
+        </>
       ) : (
-        <Space direction="vertical" size={12}>
-          <p style={{ margin: 0 }}>
-            {t(required ? "secondFactor.offRequired" : "secondFactor.off")}
-          </p>
+        <>
+          <p>{t(required ? "secondFactor.offRequired" : "secondFactor.off")}</p>
           {start.isError ? (
             <Alert type="error" showIcon role="alert" message={reasonText(t, start.error)} />
           ) : null}
-          <Button
-            type="primary"
-            loading={start.isPending || status.isPending}
-            onClick={() => {
-              start.mutate();
-            }}
-          >
-            {t("secondFactor.enable")}
-          </Button>
-        </Space>
+          <ActionRow>
+            <Button
+              type="primary"
+              loading={start.isPending || status.isPending}
+              onClick={() => {
+                start.mutate();
+              }}
+            >
+              {t("secondFactor.enable")}
+            </Button>
+          </ActionRow>
+        </>
       )}
       <Dialog
         open={disabling}

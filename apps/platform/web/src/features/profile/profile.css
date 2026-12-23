@@ -5,8 +5,39 @@
   gap: 16px;
   max-width: 720px;
 }
+/* Всё в карточке — одной колонкой с одним шагом 12 px: своих отступов у абзацев и плашек нет */
 .pf-profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 16px 24px 24px;
+}
+.pf-profile-body p {
+  margin: 0;
+}
+/* Кнопки и то, что их объясняет, — вместе: 8 px */
+.pf-profile-action {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pf-profile-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pf-profile-switch-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+.pf-profile-form-error {
+  margin-bottom: 12px;
+}
+.pf-profile-covering {
+  margin: 4px 0 0;
+  padding-left: 20px;
 }
 .pf-profile-identity {
   display: flex;
@@ -20,17 +51,18 @@
   align-items: flex-start;
   gap: 8px;
 }
-.pf-profile-photo-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.pf-profile-photo-hint {
+  max-width: 220px;
 }
 .pf-profile-fields {
+  display: flex;
   flex: 1 1 260px;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
 .pf-profile-readonly {
-  margin: 0 0 12px;
+  margin: 0;
 }
 .pf-profile-readonly dt {
   color: var(--rt-color-text-tertiary);
@@ -38,24 +70,14 @@
   line-height: 20px;
 }
 .pf-profile-readonly dd {
-  margin: 0 0 8px;
+  margin: 0;
 }
-.pf-profile-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.pf-profile-readonly dd + dt {
   margin-top: 8px;
 }
 /* Бар несохранённого в конце формы раздела (UX-1b, S6): место держит всегда, прилипает к низу экрана */
 .pf-profile-save-dock {
   margin-top: 8px;
-}
-.pf-profile-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 .pf-profile-qr {
   display: flex;
@@ -68,13 +90,14 @@
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 .pf-profile-deputy-row > * {
   flex: 1 1 160px;
   min-width: 0;
 }
-@media (max-width: 480px) {
+/* Телефон: тело карточки и её заголовок (ui.css) начинаются с одной линии */
+@media (max-width: 767px) {
   .pf-profile-body {
     padding: 16px;
   }
