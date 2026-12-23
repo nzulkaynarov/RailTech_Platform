@@ -14711,6 +14711,10 @@ export interface components {
       signing_signed_at?: string | null;
       /** @description БЕЗ-КАНАЛА-1: договор отправлен клиенту — есть ли у клиента адрес, куда дошло письмо с личной ссылкой в Кабинет; false — клиенту ничего не ушло, договор нужно передать иначе; null — не отправлялся. Считает ERP */
       client_reachable?: boolean | null;
+      /** @description Договор на согласовании у клиента — его можно отправить повторно тем же окном «Отправка» (OUT-D) */
+      can_resend?: boolean;
+      /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
+      not_delivered?: boolean;
       history: components["schemas"]["ProjectJournalEntry"][];
     };
     /** @description ДП-1: замечания контрагента к редакции договора. Разбор DOCX («что изменилось») и права считает ERP. */
@@ -14879,6 +14883,8 @@ export interface components {
        * @description Дата передачи клиенту; `null` — не передан или точная дата не записана (перенесена при переходе на окно «Отправка»)
        */
       sent_to_client_on: string | null;
+      /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
+      not_delivered?: boolean;
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
@@ -14927,6 +14933,8 @@ export interface components {
        * @description Когда передан первый раз; не передан — `null`
        */
       sent_to_client_on: string | null;
+      /** @description Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
+      not_delivered?: boolean;
       /** @description Выпущенный акт этот сотрудник может отправить (или отправить повторно) */
       can_send: boolean;
       /** @description Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
