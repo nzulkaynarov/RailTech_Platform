@@ -280,7 +280,8 @@ const CASES: Case[] = [
     name: "a band across the card and a centred empty state are not an edge",
     bad: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 24px"><h2>Documents</h2></div><button style="margin-left:16px">Add</button></div>`,
     good: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 24px"><h2>Documents</h2></div>
-      <div style="background:#eef;padding:8px 24px">Focused row</div><p style="padding-left:100px">Empty</p></div>`,
+      <div style="background:#eef;padding:8px 24px">Focused row</div><p style="padding-left:100px">Empty</p>
+      <p style="text-align:center;margin:0 4px">A centred line of an empty state, nearly as wide as the card</p></div>`,
   },
 ];
 

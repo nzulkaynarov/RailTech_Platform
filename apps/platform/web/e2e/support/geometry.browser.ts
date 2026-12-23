@@ -595,22 +595,27 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
     const edge = card.getBoundingClientRect().left;
     const under = (el: Element): boolean => card.contains(el) && el !== card && !head.contains(el);
     const lefts = [
-      ...texts.filter(({ el }) => under(el)).map(({ el, rect }) => painted(el, rect)?.left),
+      ...texts
+        // a centred line (an empty state) has no left edge of its own
+        .filter(({ el }) => under(el) && getComputedStyle(el).textAlign !== "center")
+        .map(({ el, rect }) => ({ el, left: painted(el, rect)?.left })),
       // a box that reaches the frame of the card is a band across it, not the edge of the content
       ...shown
         .filter((el) => under(el) && framed(el))
-        .map((el) => painted(el, el.getBoundingClientRect())?.left)
-        .filter((left) => left !== undefined && left - edge > 2.5),
-    ].filter((left): left is number => left !== undefined);
-    if (lefts.length === 0) continue;
-    const body = Math.min(...lefts);
+        .map((el) => ({ el, left: painted(el, el.getBoundingClientRect())?.left }))
+        .filter(({ left }) => left !== undefined && left - edge > 2.5),
+    ].filter((item): item is { el: HTMLElement; left: number } => item.left !== undefined);
+    const first = lefts.sort((a, b) => a.left - b.left)[0];
+    if (!first) continue;
+    const body = first.left;
     const start = title.getBoundingClientRect().left;
     // content centred in the card (an empty state) has no left edge of its own
     if (body - edge > 48 || Math.abs(body - start) <= 1.5) continue;
     report(
       "card-edge",
       `card «${textOf(title)}»`,
-      `title ${(start - edge).toFixed(0)}, body ${(body - edge).toFixed(0)}`,
+      // the element that stands there, to find it on the screen
+      `title ${(start - edge).toFixed(0)}, body ${(body - edge).toFixed(0)} at ${describe(first.el)}`,
     );
   }
 

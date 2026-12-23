@@ -105,16 +105,6 @@ tr > td.pf-col-num {
 .ant-form-item-extra {
   margin-top: var(--ant-margin-xxs);
 }
-/* На телефоне и в узком блоке заголовок карточки и то, что под ним, начинаются с одной линии — 16 px */
-@media (max-width: 767px) {
-  .pf-card-head,
-  .pf-queue-row {
-    padding-inline: var(--ant-padding);
-  }
-  .pf-doc {
-    padding-inline: var(--ant-padding);
-  }
-}
 .pf-card-title {
   margin: 0;
   font-size: 14px;
@@ -1187,4 +1177,15 @@ ul > li.pf-align-end {
 /* Экран держит место и грузится, но ещё не показан: полосы над содержимым не вставляются потом (`useKnownWithin`) */
 .pf-held {
   visibility: hidden;
+}
+
+/* На телефоне и в узком блоке заголовок карточки и то, что под ним, начинаются с одной линии — 16 px */
+@media (max-width: 767px) {
+  .pf-card-head,
+  .pf-queue-row {
+    padding-inline: var(--ant-padding);
+  }
+  .pf-doc {
+    padding-inline: var(--ant-padding);
+  }
 }
