@@ -1820,9 +1820,11 @@ schemas:
     used_by: {"request": [], "response": ["getWebLeadSignalState"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "web_lead_reaches_nobody": {"description": "Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram ни одному сотруднику: получателей нет вовсе, или у каждого Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят.", "required": true, "type": "boolean"}
-      "recipients": {"description": "Кому адресован сигнал (получатели запросов с сайта с включёнными уведомлениями о лидах); 0 — получателей нет", "minimum": 0, "required": true, "type": "integer"}
+      "web_lead_reaches_nobody": {"description": "Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram тому, кому он адресован: получателя нет вовсе, у него Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят.", "required": true, "type": "boolean"}
+      "recipients": {"description": "Кому адресован сигнал — одному ответственному (1) или некому вовсе (0)", "minimum": 0, "required": true, "type": "integer"}
       "in_telegram": {"description": "Из них у скольких Telegram привязан и доставляет", "minimum": 0, "required": true, "type": "integer"}
+      "no_responsible": {"description": "Ни в зоне «Первый контакт», ни в «Продажах» нет человека, который может принять запрос; сигнал получает владелец платформы. Нужно назначить ответственного за первый контакт.", "required": true, "type": "boolean"}
+      "responsible_invited": {"description": "Принять запрос некому потому, что названный в зоне сотрудник приглашён и ещё не входил в Платформу (пароль временный). Всегда вместе с `no_responsible`.", "required": true, "type": "boolean"}
   "TelegramCheckResult":
     used_by: {"request": [], "response": ["checkEmployeeTelegram"]}
     meta: {"additionalProperties": false, "type": "object"}

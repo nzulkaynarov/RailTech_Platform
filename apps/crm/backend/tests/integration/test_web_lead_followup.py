@@ -36,7 +36,7 @@ from app.services.lead_intake import LeadIntakeService, WebLeadFollowUp
 from app.services.lead_merge import merge_with_lead
 from app.services.mail import MailService
 from app.services.staff_notifier import StaffNotifier
-from tests.integration.crm_helpers import FakeSender, login, make_user
+from tests.integration.crm_helpers import FakeSender, login, make_user, seat_zone
 from tests.integration.test_lead_intake import web_body
 
 OLD_CRM = LinkBase(platform=None, crm="https://crm.example.com")
@@ -502,7 +502,7 @@ async def test_overdue_is_reported_once_and_only_while_nobody_took_the_lead(
     assert detail["first_response_overdue"] is True
 
 
-async def test_new_web_lead_is_sent_to_subscribed_managers_in_telegram(
+async def test_new_web_lead_goes_past_an_unsubscribed_responsible_to_the_deputy(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
@@ -517,6 +517,7 @@ async def test_new_web_lead_is_sent_to_subscribed_managers_in_telegram(
             update(User).where(User.id == silent.id).values(tg_user_id=8002, notify_leads=False)
         )
         assert no_telegram.id
+    await seat_zone(sessions, silent.id, subscribed.id)
 
     bot = FakeSender()
     delivered = await StaffNotifier(sessions, bot).web_lead(lead_id, OLD_CRM, 15)
@@ -532,7 +533,7 @@ async def test_new_web_lead_is_sent_to_subscribed_managers_in_telegram(
     assert f"#{lead_id}" not in text
 
 
-async def test_overdue_reminder_goes_to_everyone_subscribed(
+async def test_overdue_reminder_goes_to_the_responsible_and_the_deputy(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
@@ -543,6 +544,7 @@ async def test_overdue_reminder_goes_to_everyone_subscribed(
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == one.id).values(tg_user_id=8101))
         await session.execute(update(User).where(User.id == two.id).values(tg_user_id=8102))
+    await seat_zone(sessions, one.id, two.id)
     bot = FakeSender()
 
     sent = await StaffNotifier(sessions, bot).web_lead(lead_id, OLD_CRM, 15, overdue=True)
@@ -603,7 +605,7 @@ async def test_erasing_the_lead_removes_the_confirmation_and_its_letter(
         ).all() == []
 
 
-async def test_repeat_request_goes_to_the_audience_if_untaken_and_to_the_owner_if_taken(
+async def test_repeat_request_goes_to_the_first_contact_if_untaken_and_to_the_owner_if_taken(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
@@ -614,13 +616,14 @@ async def test_repeat_request_goes_to_the_audience_if_untaken_and_to_the_owner_i
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == manager_a.id).values(tg_user_id=8301))
         await session.execute(update(User).where(User.id == manager_b.id).values(tg_user_id=8302))
+    await seat_zone(sessions, manager_b.id)
     post_web(client, live_settings, text="Ещё вопрос")
     bot = FakeSender()
     notifier = StaffNotifier(sessions, bot)
 
-    # Невзятый лид: повторный запрос идёт всей аудитории, с текстом нового сообщения.
-    assert await notifier.web_lead(lead_id, OLD_CRM, 15, repeat=True) == 2
-    assert sorted(chat for chat, _ in bot.sent) == [8301, 8302]
+    # Невзятый лид: повторный запрос идёт ответственному за первый контакт, с текстом нового.
+    assert await notifier.web_lead(lead_id, OLD_CRM, 15, repeat=True) == 1
+    assert [chat for chat, _ in bot.sent] == [8302]
     assert all("Ещё вопрос" in text for _, text in bot.sent)
 
     # Взятый лид: только ответственному.
@@ -688,6 +691,7 @@ async def test_new_web_lead_does_not_reach_an_admin_by_the_legacy_base_role(
         ).one()
         session.add(UserPlatformRole(user_id=admin_only.id, role_id=admin_role.id))
 
+    await seat_zone(sessions, admin_only.id, handler.id)
     bot = FakeSender()
     delivered = await StaffNotifier(sessions, bot).web_lead(lead_id, OLD_CRM, 15)
 
@@ -709,6 +713,7 @@ async def test_new_web_lead_for_legacy_users_without_platform_roles_goes_to_the_
         for user, tg in ((manager, 8301), (viewer, 8302), (admin, 8303)):
             await session.execute(update(User).where(User.id == user.id).values(tg_user_id=tg))
 
+    await seat_zone(sessions, viewer.id, manager.id)
     bot = FakeSender()
     delivered = await StaffNotifier(sessions, bot).web_lead(lead_id, OLD_CRM, 15)
 

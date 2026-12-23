@@ -10,6 +10,7 @@ from typing import Final
 from sqlalchemy import ColumnElement, Date, Select, and_, exists, func, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.lead_signal import ZoneSeats
 from app.models.responsibility_zones import ResponsibilityZone as Zone
 
 _TZ: Final = "Asia/Tashkent"
@@ -46,6 +47,18 @@ def team_ids(me: int) -> Select[tuple[int]]:
         select(sub.c.curator_user_id.label("uid")),
     ).subquery()
     return select(people.c.uid).where(people.c.uid.is_not(None), people.c.uid != me)
+
+
+async def seats(session: AsyncSession) -> list[ZoneSeats]:
+    """People of the lead zones that are in term, in the order of `LEAD_ZONES` (first contact
+    before sales)."""
+    rows = await session.execute(
+        select(
+            Zone.code, Zone.responsible_user_id, Zone.deputy_user_id, Zone.curator_user_id
+        ).where(Zone.code.in_(LEAD_ZONES), _in_term())
+    )
+    by_code = {code: ZoneSeats(resp, deputy, curator) for code, resp, deputy, curator in rows}
+    return [by_code[code] for code in LEAD_ZONES if code in by_code]
 
 
 async def holds_zone(session: AsyncSession, me: int) -> bool:
