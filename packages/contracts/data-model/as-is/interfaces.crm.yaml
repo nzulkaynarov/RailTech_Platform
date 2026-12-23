@@ -498,6 +498,7 @@ schemas:
     used_by: {"request": ["create_client_contact"], "response": []}
     meta: {"description": "Новый контакт. Человек, уже известный компании (тот же телефон, почта или Telegram), —", "type": "object"}
     properties:
+      "edited_fields": {"items": {"enum": ["full_name", "position", "email", "phone"], "type": "string"}, "nullable": true, "required": false, "type": "array"}
       "email": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
       "full_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
       "is_primary": {"default": false, "required": false, "type": "boolean"}
@@ -519,6 +520,7 @@ schemas:
     used_by: {"request": ["update_client_contact"], "response": []}
     meta: {"description": "Телефон — в любом виде с кодом страны, сервер приводит к E.164; пустая строка — нет.", "type": "object"}
     properties:
+      "edited_fields": {"items": {"enum": ["full_name", "position", "email", "phone"], "type": "string"}, "nullable": true, "required": false, "type": "array"}
       "email": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
       "full_name": {"max_length": 255, "min_length": 1, "required": true, "type": "string"}
       "is_primary": {"default": false, "required": false, "type": "boolean"}

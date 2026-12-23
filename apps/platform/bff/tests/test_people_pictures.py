@@ -365,7 +365,17 @@ async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: We
         "note": "ключевой",
         "telegram_identity_id": 9,
         "preferred_channel": "telegram",
+        "edited_fields": ["email"],
     }
+
+    put.mock(
+        return_value=httpx.Response(
+            409, json={"code": "conflict", "details": {"reason": "erp_unavailable"}}
+        )
+    )
+    down = await web.send("PATCH", "/api/v1/people/contacts/31", json={"email": "y@b.example.uz"})
+    assert down.status_code == 503
+    assert down.json()["details"]["reason"] == "erp_unavailable"
 
     put.mock(
         return_value=httpx.Response(

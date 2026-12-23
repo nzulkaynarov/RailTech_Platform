@@ -1,16 +1,20 @@
-"""Связи «человек — компания» из ERP (PTY-16, срез 3): только чтение.
+"""Связи «человек — компания» в ERP (PTY-16, срез 3): чтение и правка сотрудником.
 
 `GET /api/integration/v1/companies/{erp_company_id}/contacts` → `CompanyContact[]` (CONTRACTS §2).
 Читатель терпимый: лишние поля игнорируются.
 """
 
+import re
 from datetime import datetime
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from app.domain.errors import Reason, UpstreamUnavailableError
+from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
 from app.integrations.erp_http import ErpIntegrationHttp, bad_response
+
+#: Отказы ERP «адрес занят» (`detail` ответа 409)
+_ADDRESS_TAKEN = re.compile("CONTACT_EXISTS|CONTACT_EMAIL_AMBIGUOUS")
 
 
 class ErpContactLink(BaseModel):
@@ -33,6 +37,18 @@ class ErpContactsReader(Protocol):
     async def company_contacts(self, erp_company_id: int) -> list[ErpContactLink] | None: ...
 
 
+class ErpContactsWriter(Protocol):
+    async def edit_contact(
+        self,
+        erp_company_id: int,
+        crm_contact_id: int,
+        *,
+        name: str,
+        changes: dict[str, str],
+        idempotency_key: str,
+    ) -> None: ...
+
+
 class HttpxErpContactsClient(ErpIntegrationHttp):
     async def company_contacts(self, erp_company_id: int) -> list[ErpContactLink] | None:
         """Связи компании; `None` — компании в ERP нет."""
@@ -47,3 +63,26 @@ class HttpxErpContactsClient(ErpIntegrationHttp):
             raise UpstreamUnavailableError(
                 f"bad json from erp: {exc.error_count()} errors", reason=Reason.ERP_BAD_RESPONSE
             ) from exc
+
+    async def edit_contact(
+        self,
+        erp_company_id: int,
+        crm_contact_id: int,
+        *,
+        name: str,
+        changes: dict[str, str],
+        idempotency_key: str,
+    ) -> None:
+        """Правка сотрудником: ERP принимает только изменённые поля."""
+        response = await self._send(
+            "PUT",
+            f"/companies/{int(erp_company_id)}/contacts/{int(crm_contact_id)}",
+            json={"name": name, "changes": changes},
+            extra_headers={"Idempotency-Key": idempotency_key},
+        )
+        if response.status_code == 409 and _ADDRESS_TAKEN.search(response.text):
+            raise ConflictError(
+                "email is used by another contact", reason=Reason.EMAIL_TAKEN, field="email"
+            )
+        if response.status_code != 200:
+            raise bad_response(response)

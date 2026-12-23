@@ -23,7 +23,7 @@ from django.db.models import Q
 from django.utils import timezone
 from integration.models import CrmContactMapping
 from integration.services.partner_client import lock_company, request_client_in_crm
-from parties import test_companies
+from parties import persons, test_companies
 from parties.company_admin import ensure_company_admin
 from parties.models import (
     Company,
@@ -465,7 +465,8 @@ def invite_candidate(pk: int, data: dict, user) -> dict:
         app.save(update_fields=["email", "updated_at"])
         if (contact.email or "").strip().lower() != email:
             contact.email = email
-            contact.save(update_fields=["email"])
+            with persons.edited_by(user):
+                contact.save(update_fields=["email"])
         outcome = invite_contact(contact, actor=user, channel="email", language=contact.language)
         if outcome.error:
             raise AccessError(outcome.error)

@@ -18,6 +18,7 @@ from integration.models import CrmUserMapping
 from integration.services import partner_client
 from integration.services.partner_client import crm_client_state, lock_company, request_client_in_crm
 from parties.company_admin import ensure_company_admin
+from parties import persons
 from parties.do_not_work import fresh, is_marked
 from parties.models import (
     Company,
@@ -256,7 +257,8 @@ def update_contact(company: Company, contact_id: int, data: dict, user) -> Conta
     before = {name: getattr(contact, name) for name in CONTACT_FIELDS}
     for name, value in clean.items():
         setattr(contact, name, value)
-    contact.save(update_fields=[*clean.keys(), "updated_at"] if clean else ["updated_at"])
+    with persons.edited_by(user):
+        contact.save(update_fields=[*clean.keys(), "updated_at"] if clean else ["updated_at"])
     record(
         user,
         entity="supplier_access",

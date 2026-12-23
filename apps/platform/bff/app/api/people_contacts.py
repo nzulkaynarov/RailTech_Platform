@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.clients.erp_company import ErpCompany, erp_error
 from app.deps import Authed, require, require_any
-from app.errors import PlatformError, backend_reason, from_backend
+from app.errors import PlatformError, backend_reason, backend_unavailable, from_backend
 from app.schemas_bank_changes import (
     BankChangeItem,
     PartnerBankAccountOnBehalfRequest,
@@ -1030,12 +1030,17 @@ async def _edit_in_crm(
         "note": row.get("note"),
         "telegram_identity_id": row.get("telegram_identity_id"),
         "preferred_channel": row.get("preferred_channel"),
+        # Что правил сотрудник: у переданного клиента CRM отдаёт в ERP только это
+        "edited_fields": [name for name in ("position", "phone", "email") if name in changes],
     }
     done = await authed.call("crm", "PUT", f"{base}/{owner['crm_contact_id']}", json=body)
     if done.status_code >= 400:
         reason = backend_reason(done)
         if reason == "email_taken":
             raise _taken()
+        if reason and reason.startswith("erp_"):
+            # переданный клиент: правка идёт через ERP; отказала — ничего не сохранено
+            raise backend_unavailable("erp", "erp_unavailable")
         if reason in ("invalid_email", "invalid_phone"):
             raise PlatformError(
                 "VALIDATION_FAILED",

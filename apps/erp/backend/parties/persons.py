@@ -68,8 +68,22 @@ def _text(value: Any, limit: int) -> Optional[str]:
     return text[:limit] or None
 
 
-def person_data(person, user=None) -> Dict[str, Any]:
-    """`data` события: человек и все его связи целиком."""
+#: Поля связи, значения которых CRM держит копией (PTY-16, срез 3)
+_LINK_VALUES = ("name", "email", "phone", "position")
+#: Правило системы, за которым стоит явная правка сотрудника (из CRM, синхронным запросом)
+STAFF_EDIT_RULE = "crm_staff_edit"
+
+
+def _by_a_person() -> bool:
+    """Правит человек, а не автоматика: только такие правки CRM переносит поверх своих непустых значений."""
+    author = _editor.get()
+    if author is None:
+        return False
+    return author.kind != provenance.AuthorKind.SYSTEM_RULE or author.ref == STAFF_EDIT_RULE
+
+
+def person_data(person, user=None, edited: Optional[Dict[int, list]] = None) -> Dict[str, Any]:
+    """`data` события: человек и все его связи целиком; `edited` — поля связи, которые сейчас правил человек."""
     from integration.models import CrmContactMapping
     from integration.services.event_builders import build_actor
 
@@ -101,13 +115,14 @@ def person_data(person, user=None) -> Dict[str, Any]:
                 "phone": _text(link.phone, 50),
                 "position": _text(link.position, 255),
                 "archived": link.archived_at is not None,
+                **({"edited": edited[link.pk]} if edited and edited.get(link.pk) else {}),
             }
             for link in links
         ],
     }
 
 
-def publish_person(person, user=None):
+def publish_person(person, user=None, edited: Optional[Dict[int, list]] = None):
     """Снимок человека в outbox текущей транзакции."""
     from integration.bus import get_bus
 
@@ -116,7 +131,9 @@ def publish_person(person, user=None):
     try:
         # Точка сохранения: частично записанное событие не остаётся в outbox. Схема проверяется шиной до записи в outbox.
         with transaction.atomic():
-            return get_bus().publish(PERSON_UPSERTED, person_data(person, user), subject=f"person/{int(person.pk)}")
+            return get_bus().publish(
+                PERSON_UPSERTED, person_data(person, user, edited), subject=f"person/{int(person.pk)}"
+            )
     except EventValidationError:
         # Связь и человек уже записаны: сохранение контакта из-за снимка не падает. Ошибка схемы — в лог (`person_event_invalid`),
         # повтор — `manage.py publish_person_snapshots --person <id>` после исправления данных.
@@ -276,7 +293,7 @@ def _touch(person) -> None:
     person.refresh_from_db(fields=["updated_at"])
 
 
-def sync_contact(contact, *, link_changed: bool = True) -> None:
+def sync_contact(contact, *, link_changed: bool = True, edited: Optional[list] = None) -> None:
     """Привести человека связи в порядок: подобрать по ключу или завести, обновить поля, при изменении — событие.
 
     `link_changed` — менялось ли то, что уходит в снимок связи (организация, должность, архив, человек); без изменений и без
@@ -325,7 +342,7 @@ def sync_contact(contact, *, link_changed: bool = True) -> None:
         if changed or link_changed:
             if not changed:
                 _touch(person)  # связи изменились, поля нет: порядок снимков — по `updated_at`
-            publish_person(person)
+            publish_person(person, edited={contact.pk: edited} if edited else None)
         if left is not None:
             _touch(left)
             publish_person(left)
@@ -353,7 +370,10 @@ def _sync_after_save(sender, instance, created, raw=False, **kwargs) -> None:
         )
     if not created and before is not None and before == current:
         return
-    sync_contact(instance, link_changed=link_changed)
+    edited = None
+    if not created and before is not None and _by_a_person():
+        edited = [name for name in _LINK_VALUES if before[name] != current[name]]
+    sync_contact(instance, link_changed=link_changed, edited=edited)
 
 
 def _after_delete(sender, instance, **kwargs) -> None:

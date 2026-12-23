@@ -921,6 +921,13 @@ class DocumentLinkTelegramRequestedV1(BaseModel):
     payload: DocumentLinkTelegramRequested
 
 
+class EditedEnum(StrEnum):
+    name = "name"
+    email = "email"
+    phone = "phone"
+    position = "position"
+
+
 class En(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -1389,6 +1396,10 @@ class Link(BaseModel):
     position: Annotated[str | None, Field(max_length=255)]
     """
     Должность в этой организации, текстом (справочник должностей — для сотрудников, не для людей контрагента)
+    """
+    edited: list[EditedEnum] | None = None
+    """
+    Поля этой связи, которые человек изменил той правкой, что породила снимок: только их CRM переносит поверх своих непустых значений (пустое значение — стёрто намеренно). Нет поля — правки человеком не было
     """
     archived: bool
     """

@@ -254,6 +254,12 @@ export const counterpartyHandlers = [
         fields: ["email"],
       });
     }
+    // Переданный клиент, ERP не отвечает: правка отклоняется целиком (PTY-16)
+    if (email === "erp-down@rel.example") {
+      return failure(503, "UPSTREAM_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
+        reason: "erp_unavailable",
+      });
+    }
     const used = readLeads().clients.some((row) =>
       row.contacts.some(
         (c) => String(c.id) !== id && (contactEdits.get(String(c.id))?.email ?? c.email) === email,

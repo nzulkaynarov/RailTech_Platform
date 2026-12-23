@@ -142,20 +142,41 @@ def test_new_crm_contact_with_the_phone_of_an_existing_admin_is_created_apart(co
     assert created.pk != admin.pk and created.email == "evil@other.test" and not created.is_admin
 
 
-def test_contact_updated_changes_only_the_fields_owned_by_crm(company):
-    projections.apply_contact_snapshot(contact_data(), "contact.created")
+def test_contact_updated_fills_the_empty_and_keeps_what_erp_already_has(company, caplog):
+    """PTY-16, срез 3: снимок CRM — автоматическая запись, разные непустые значения не переписываются."""
+    projections.apply_contact_snapshot(contact_data(position="", phone_e164=None), "contact.created")
     contact = CrmContactMapping.objects.get(crm_contact_id=58).contact
-    Contact.objects.filter(pk=contact.pk).update(can_act=True)
+    Contact.objects.filter(pk=contact.pk).update(can_act=True, name="Имя из ERP", email="erp@example.test")
 
-    outcome = projections.apply_contact_snapshot(
-        contact_data(at=T0 + timedelta(minutes=1), full_name="Иван П. Петров", position="Директор", phone_e164=None),
-        "contact.updated",
-    )
+    with caplog.at_level("WARNING"):
+        outcome = projections.apply_contact_snapshot(
+            contact_data(
+                at=T0 + timedelta(minutes=1),
+                full_name="Иван П. Петров",
+                position="Директор",
+                phone_e164="+998901234567",
+                email="crm@example.test",
+                preferred_channel="telegram",
+            ),
+            "contact.updated",
+        )
 
     contact.refresh_from_db()
-    assert outcome.applied and contact.name == "Иван П. Петров" and contact.position == "Директор"
-    assert contact.phone == ""
+    assert outcome.applied
+    assert (contact.name, contact.email) == ("Имя из ERP", "erp@example.test")
+    assert (contact.position, contact.phone) == ("Директор", "+998901234567")
+    assert contact.preferred_channel == "telegram", "канал связи по-прежнему ведёт CRM"
     assert contact.can_act is True, "права в Cabinet — своё ERP, снимком CRM не трогаются"
+    assert "fields=name,email" in caplog.text and "erp@example.test" not in caplog.text
+
+
+def test_a_repeated_and_a_reordered_snapshot_do_not_move_the_values(company):
+    projections.apply_contact_snapshot(contact_data(position=""), "contact.created")
+    newer = contact_data(at=T0 + timedelta(minutes=2), position="Директор")
+    older = contact_data(at=T0 + timedelta(minutes=1), position="Снабженец")
+    for data in (newer, older, newer):
+        projections.apply_contact_snapshot(data, "contact.updated")
+    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.position == "Директор"
 
 
 def test_an_older_contact_snapshot_is_not_applied(company):
@@ -455,10 +476,11 @@ def test_a_contact_moved_to_an_unknown_client_stays_and_leaves_a_log(company, ca
     assert "не передан в ERP" in caplog.text
 
 
-def test_the_email_of_crm_replaces_the_one_of_the_erp(company):
+def test_an_empty_crm_value_never_clears_the_erp_one(company):
     projections.apply_contact_snapshot(contact_data(), "contact.created")
+    before = CrmContactMapping.objects.get(crm_contact_id=58).contact.email
     projections.apply_contact_snapshot(contact_data(at=T0 + timedelta(minutes=1), email=None), "contact.updated")
-    assert CrmContactMapping.objects.get(crm_contact_id=58).contact.email == ""
+    assert before and CrmContactMapping.objects.get(crm_contact_id=58).contact.email == before
 
 
 def test_a_newer_snapshot_after_deletion_creates_the_contact_again(company):

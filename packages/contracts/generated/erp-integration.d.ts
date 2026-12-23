@@ -119,6 +119,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/companies/{erp_company_id}/contacts/{crm_contact_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Правка контакта переданного клиента сотрудником из CRM (PTY-16)
+     * @description Явная правка человеком: в `changes` только изменённые поля (пустая строка — стереть), остальные значения ERP не меняются. Сопоставления нет — контакт с тем же e-mail без сопоставления получает его, иначе заводится с именем `name`. Изменённые поля помечаются в событии `erp.person.upserted` (`links[].edited`).
+     */
+    put: operations["editCompanyContact"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/companies/{erp_company_id}/summary": {
     parameters: {
       query?: never;
@@ -517,6 +537,9 @@ export interface components {
        * @example PAIRING_PARTIAL_REPEAT
        * @example INVITE_NOT_ACTIVE
        * @example INVITE_USED
+       * @example CONTACT_EXISTS
+       * @example CONTACT_EMAIL_AMBIGUOUS
+       * @example CONTACT_IN_OTHER_COMPANY
        */
       detail: string;
     };
@@ -584,6 +607,16 @@ export interface components {
       archived: boolean;
       /** Format: date-time */
       updated_at: string;
+    };
+    CompanyContactEdit: {
+      /** @description Текущее имя в CRM — нужно, только если контакта в ERP ещё нет */
+      name: string;
+      changes: {
+        name?: string;
+        position?: string;
+        email?: string;
+        phone?: string;
+      };
     };
     /** @description Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе */
     Attachment: {
@@ -1434,6 +1467,49 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  editCompanyContact: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description UUID запроса; ERP хранит ключ 7 дней и возвращает первый ответ на повтор. */
+        "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        erp_company_id: components["parameters"]["ErpCompanyId"];
+        crm_contact_id: components["parameters"]["CrmContactId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompanyContactEdit"];
+      };
+    };
+    responses: {
+      /** @description Связь после правки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyContact"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      /** @description `CONTACT_EXISTS`, `CONTACT_EMAIL_AMBIGUOUS`, `CONTACT_IN_OTHER_COMPANY` или `IDEMPOTENCY_CONFLICT` (в `detail`) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationError"];
       429: components["responses"]["TooManyRequests"];
     };
   };

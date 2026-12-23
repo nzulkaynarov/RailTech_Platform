@@ -16,6 +16,7 @@ from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.schemas.client_requests import RequestContactIn
 from app.security.principal import Principal
+from app.services import contact_person
 
 
 async def lead_identity(session: AsyncSession, lead: Lead | None) -> TelegramIdentity | None:
@@ -172,7 +173,7 @@ async def request_contact(
                 contact_name=found.full_name,
                 contact_channel=channel,
             )
-        contact = ClientContact(
+        contact = contact_person.new_contact(
             client_id=client.id,
             full_name=(data.full_name or "").strip(),
             position=(data.position or "").strip() or None,

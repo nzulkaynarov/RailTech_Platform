@@ -39,6 +39,7 @@ from .serializers import (
     CloseReasonSerializer,
     CompanyContactSerializer,
     CompanySummarySerializer,
+    ContactEditInSerializer,
     ContactInSerializer,
     ContactSerializer,
     DealListItemSerializer,
@@ -66,6 +67,7 @@ from .serializers import (
 from .services import bootstrap, pairing
 from .services.catalog import search_published_catalog
 from .services.client_requests import create_client_request
+from .services.contact_edit import apply_staff_edit
 from .services.handoff import _cabinet_url, process_client_handoff
 from .services.provision import provision_crm_user, revoke_crm_user_sessions
 from .services.summary import (
@@ -250,6 +252,22 @@ class ContactDetailView(BaseIntegrationView):
         return Response(data=out_serializer.data, status=status.HTTP_200_OK)
 
 
+def company_contact(link: Contact) -> dict:
+    """Строка `CompanyContact` контракта."""
+    mapping = CrmContactMapping.objects.filter(contact=link).first()
+    return {
+        "erp_contact_id": link.pk,
+        "erp_person_id": link.person_id,
+        "crm_contact_id": mapping.crm_contact_id if mapping else None,
+        "name": link.name,
+        "email": link.email or None,
+        "phone": link.phone or None,
+        "position": link.position or None,
+        "archived": link.archived_at is not None,
+        "updated_at": link.updated_at,
+    }
+
+
 class CompanyContactsView(BaseIntegrationView):
     """GET /api/integration/v1/companies/{erp_company_id}/contacts — только чтение (сверка CRM, PTY-16)"""
 
@@ -257,24 +275,24 @@ class CompanyContactsView(BaseIntegrationView):
         company = Company.objects.filter(pk=erp_company_id).first()
         if company is None:
             raise IntegrationNotFound("NOT_FOUND")
-        links = Contact.objects.filter(company=company).select_related("crm_contact_mapping").order_by("pk")
-        rows = []
-        for link in links:
-            mapping = getattr(link, "crm_contact_mapping", None)
-            rows.append(
-                {
-                    "erp_contact_id": link.pk,
-                    "erp_person_id": link.person_id,
-                    "crm_contact_id": mapping.crm_contact_id if mapping else None,
-                    "name": link.name,
-                    "email": link.email or None,
-                    "phone": link.phone or None,
-                    "position": link.position or None,
-                    "archived": link.archived_at is not None,
-                    "updated_at": link.updated_at,
-                }
-            )
+        links = Contact.objects.filter(company=company).order_by("pk")
+        rows = [company_contact(link) for link in links]
         return Response(data=CompanyContactSerializer(rows, many=True).data, status=status.HTTP_200_OK)
+
+
+class CompanyContactView(BaseIntegrationView):
+    """PUT /api/integration/v1/companies/{erp_company_id}/contacts/{crm_contact_id} — правка сотрудником из CRM (PTY-16)"""
+
+    @handle_idempotency
+    def put(self, request, erp_company_id: int, crm_contact_id: int, *args, **kwargs):
+        serializer = ContactEditInSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise IntegrationValidationError("VALIDATION_ERROR")
+        company = Company.objects.filter(pk=erp_company_id).first()
+        if company is None:
+            raise IntegrationNotFound("NOT_FOUND")
+        contact = apply_staff_edit(company, crm_contact_id, **serializer.validated_data)
+        return Response(data=CompanyContactSerializer(company_contact(contact)).data, status=status.HTTP_200_OK)
 
 
 class CompanySummaryView(BaseIntegrationView):

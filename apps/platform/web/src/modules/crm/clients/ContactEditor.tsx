@@ -24,11 +24,14 @@ type Fields = { name: string; email: string; phone: string; position: string };
 /** Причина отказа для подписи под формой: занятый адрес и неверный формат называются, остальное — общей строкой. */
 function failureKey(
   error: unknown,
-): "contact_exists" | "invalid_email" | "invalid_phone" | "other" {
+): "contact_exists" | "invalid_email" | "invalid_phone" | "erp_unavailable" | "other" {
   const reason = error instanceof ApiError ? error.details["reason"] : null;
   // CRM называет занятый адрес `email_taken`, ERP — `contact_exists`: для сотрудника это одно и то же
   if (reason === "email_taken") return "contact_exists";
-  return reason === "contact_exists" || reason === "invalid_email" || reason === "invalid_phone"
+  return reason === "contact_exists" ||
+    reason === "invalid_email" ||
+    reason === "invalid_phone" ||
+    reason === "erp_unavailable"
     ? reason
     : "other";
 }

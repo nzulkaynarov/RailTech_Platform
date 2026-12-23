@@ -1,19 +1,18 @@
-"""Ссылка на человека ERP у контакта CRM (PTY-16, срез 2 «расширить и перенести»).
+"""Человек ERP у контакта CRM (PTY-16): ссылка и копия значений.
 
 ERP публикует `uz.railtech.erp.person.upserted.v1` — полный снимок человека и его связей с
-организациями. CRM не хранит человека у себя, а записывает у контакта
-(`client_contacts.erp_person_id`) ссылку на него; копия имени, телефона и e-mail контакта остаётся
-до среза 3.
+организациями. CRM записывает у контакта ссылку на человека (`client_contacts.erp_person_id`) и
+переносит в копию значения связи по правилам `contact_person`. Событий `crm.contact.*` применение
+снимка не порождает — петли нет.
 
 Какому контакту ссылка: связи снимка с `crm_contact_id` — по нему (ERP знает сопоставление); иначе
 — по ключу человека (e-mail в нижнем регистре, затем телефон E.164, `app/domain/person_keys.py`,
 то же правило, что в ERP) среди контактов без ссылки или уже со ссылкой на этого же человека.
-Контакта нет — не ошибка: контакт живёт без ссылки, пока ERP не пришлёт человека, а CRM ничего не
-просит у ERP.
+Значения переносятся только по `crm_contact_id`: у связей одного человека они различаются.
+Контакта нет — не ошибка.
 
-Идемпотентность: повтор доставки одного события отсекает inbox шины по id события; снимок не новее
-уже применённого (`erp_person_at >= person.updated_at`) не применяется, поэтому и повтор той же
-правды с новым id ничего не меняет, а запоздавший старый снимок не откатывает новый.
+Порядок: повтор доставки отсекает inbox шины по id события; более старый снимок не применяется;
+снимок того же момента только дополняет пустое.
 """
 
 from datetime import datetime
@@ -28,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.person_keys import normalize_email, normalize_phone, person_key
 from app.models.clients import ClientContact
+from app.services import contact_person
 
 logger = structlog.get_logger(__name__)
 
@@ -91,19 +91,32 @@ async def apply(session: AsyncSession, event: Event) -> int:
     found: dict[int, ClientContact] = {}
     for contact in [*await _by_link(session, data), *await _by_key(session, data)]:
         found.setdefault(contact.id, contact)
+    links = contact_person.links_by_contact(data)
     changed = 0
     for contact in found.values():
-        if contact.erp_person_at is not None and contact.erp_person_at >= at:
+        applied_at = contact.erp_person_at
+        if applied_at is not None and applied_at > at:
             logger.info(
                 "person_snapshot_stale",
                 event_id=event.id,
                 contact_id=contact.id,
-                applied_at=contact.erp_person_at.isoformat(),
+                applied_at=applied_at.isoformat(),
             )
             continue
-        contact.erp_person_id = data.erp_person_id
-        contact.erp_person_at = at
-        changed += 1
+        newer = applied_at is None or applied_at < at
+        written: list[str] = []
+        if (link := links.get(contact.id)) is not None:
+            # повтор того же снимка только дополняет пустое: правку человека второй раз не вносим
+            edited = contact_person.edited_of(link) if newer else set()
+            written, kept = contact_person.apply_erp_link(contact, link, edited)
+            if written or kept:
+                logger.info(
+                    "person_values", contact_id=contact.id, written=written, kept_different=kept
+                )
+        if newer:
+            contact.erp_person_id = data.erp_person_id
+            contact.erp_person_at = at
+        changed += int(newer or bool(written))
     if not found:
         logger.info(
             "person_snapshot_without_contacts", event_id=event.id, erp_person_id=data.erp_person_id

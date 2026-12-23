@@ -22,6 +22,8 @@ export * from "./clientRequestOut";
 export * from "./closeReason";
 export * from "./closeReasonName";
 export * from "./companyContact";
+export * from "./companyContactEdit";
+export * from "./companyContactEditChanges";
 export * from "./companySummary";
 export * from "./contact";
 export * from "./contactDecision";

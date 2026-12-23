@@ -32,6 +32,7 @@ from django.utils.dateparse import parse_datetime
 from parties import persons
 from parties.company_admin import ensure_company_admin
 from parties.models import Company, Contact
+from parties.person_keys import normalize_phone
 
 from core import provenance
 
@@ -178,6 +179,25 @@ def _telegram_fields(snapshot: Mapping[str, Any], contact: Optional[Contact]) ->
     }
 
 
+def _keep_filled(contact: Contact, fields: dict[str, Any]) -> list[str]:
+    """Снимок CRM дополняет пустые поля контакта ERP и не трогает разные непустые (PTY-16, срез 3); вернуть оставленные."""
+    kept = []
+    for name in ("name", "position", "phone", "email"):
+        current = (getattr(contact, name) or "").strip()
+        if not current:
+            continue
+        incoming = fields.pop(name, None)
+        if incoming is not None and not _same_value(name, current, incoming):
+            kept.append(name)
+    return kept
+
+
+def _same_value(name: str, left: str, right: str) -> bool:
+    if name == "phone":
+        return (normalize_phone(left) or left) == (normalize_phone(right) or right.strip())
+    return left.casefold() == right.strip().casefold()
+
+
 def _primary_still_pending(state: CrmProjectionState, updated_at: datetime, snapshot: Mapping[str, Any]) -> bool:
     """Снимок с тем же `updated_at` и `is_primary=true`, а контакт в ERP не главный: прошлое применение подавило
     отметку (главным был контакт ERP), и теперь его нет или ему сняли отметку перед явной отметкой контакта CRM.
@@ -219,6 +239,14 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     if mapping is not None:
         contact = mapping.contact
         fields = {**_contact_fields(snapshot), **_telegram_fields(snapshot, contact)}
+        kept = _keep_filled(contact, fields)
+        if kept:  # расхождение: ведёт первая правка человеком; значения в журнал не пишутся
+            logger.warning(
+                "contact_values_kept crm_contact_id=%s erp_contact_id=%s fields=%s",
+                crm_contact_id,
+                contact.pk,
+                ",".join(kept),
+            )
         moved = _move_to_new_client(contact, crm_client_id, fields)
         _apply_primary(contact.company_id, contact.pk, fields)
         for key, value in fields.items():

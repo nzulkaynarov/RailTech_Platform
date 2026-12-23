@@ -6,7 +6,7 @@ service (Rule 8: search-before-create de-dup, reachability guard).
 """
 
 from drf_spectacular.utils import extend_schema, inline_serializer
-from parties import test_companies
+from parties import persons, test_companies
 from portal.services.invitation import invite_contact_to_portal
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
@@ -101,6 +101,10 @@ class ContactViewSet(RoleGatedViewMixin, viewsets.ModelViewSet):
         if getattr(user, "is_superuser", False):
             return queryset
         return queryset.filter(company__in=seller_clients(user))
+
+    def perform_update(self, serializer):
+        with persons.edited_by(self.request.user):
+            serializer.save()
 
     @extend_schema(request=OfflineClientCreateSerializer, responses={201: ContactSerializer})
     def create(self, request, *args, **kwargs):

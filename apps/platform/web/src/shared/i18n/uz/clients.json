@@ -264,6 +264,7 @@
           "contact_exists": "Bu manzil boşqa kontaktda bor.",
           "invalid_email": "E-mail manzilni tekşiring.",
           "invalid_phone": "Telefon raqamini tekşiring.",
+          "erp_unavailable": "Bek-ofis bilan aloqa yöq, özgarişlar saqlanmadi. Keyinroq qayta urinib köring.",
           "other": "Saqlab bölmadi. Qayta urining.",
           "other_create": "Qöşib bölmadi. Qayta urining."
         },

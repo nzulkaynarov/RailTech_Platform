@@ -4,14 +4,24 @@
 частичный уникальный индекс `uq_client_contacts_primary` страхует от гонки.
 """
 
+from collections.abc import Sequence
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.domain.contacts import contact_email, contact_phone, suggested_name
-from app.domain.errors import ConflictError, NotFoundError, Reason, ValidationFailedError
+from app.domain.errors import (
+    ConflictError,
+    ErpRateLimitedError,
+    NotFoundError,
+    Reason,
+    UpstreamUnavailableError,
+    ValidationFailedError,
+)
+from app.integrations.erp_contacts import ErpContactsWriter
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.schemas.clients import (
@@ -23,7 +33,7 @@ from app.schemas.clients import (
 )
 from app.security import audit
 from app.security.principal import Principal
-from app.services import bounces
+from app.services import bounces, contact_person
 from app.services.request_contacts import (
     CONTACT_MATCHES_EXISTING,
     lead_identity,
@@ -40,6 +50,15 @@ AUDITED = (
     "telegram_identity_id",
     "preferred_channel",
 )
+
+
+#: Имя поля в `ContactIn.edited_fields` → колонка
+_EDITED_FIELDS = {
+    "full_name": "full_name",
+    "position": "position",
+    "email": "email",
+    "phone": "phone_e164",
+}
 
 
 def _values(body: ContactIn) -> dict[str, Any]:
@@ -104,8 +123,9 @@ def lead_contact_values(
 
 
 class ClientContactService:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], erp: ErpContactsWriter) -> None:
         self._sessions = sessions
+        self._erp = erp
 
     async def overview(self, client_id: int) -> ClientContacts:
         async with self._sessions() as session:
@@ -206,6 +226,7 @@ class ClientContactService:
         self, who: Principal, client_id: int, contact_id: int, body: ContactIn
     ) -> None:
         values = _values(body)
+        sent = await self._edit_in_erp(client_id, contact_id, values, body.edited_fields)
         async with self._sessions() as session, session.begin():
             await _client(session, client_id, lock=True)
             row = await _contact(session, client_id, contact_id)
@@ -217,8 +238,14 @@ class ClientContactService:
                 if values["is_primary"] and not row.is_primary
                 else []
             )
-            for key, value in values.items():
-                setattr(row, key, value)
+            if sent is not None:
+                # переданный клиент: из данных человека пишется только то, что принял ERP
+                values = {
+                    k: v
+                    for k, v in values.items()
+                    if k not in contact_person.PERSON_FIELDS or k in sent
+                }
+            contact_person.write(row, values)
             await audit.record(
                 session,
                 who.actor,
@@ -230,6 +257,44 @@ class ClientContactService:
             )
             await bus_events.contact_updated(session, row, who.actor)
             await _publish_demoted(session, demoted, who)
+
+    async def _edit_in_erp(
+        self,
+        client_id: int,
+        contact_id: int,
+        values: dict[str, Any],
+        edited: Sequence[str] | None,
+    ) -> set[str] | None:
+        """Правка сотрудником у переданного клиента — сначала в ERP, только изменённые поля.
+
+        `None` — клиент не передан: CRM пишет сама. Иначе колонки, принятые ERP. ERP отказала или
+        недоступна — исключение, в CRM не меняется ничего. Транзакция на время запроса не держится.
+        """
+        async with self._sessions() as session:
+            client = await _client(session, client_id)
+            if client.erp_company_id is None:
+                return None
+            row = await _contact(session, client_id, contact_id)
+            await _check_identity(session, client_id, values["telegram_identity_id"])
+            await _check_email_free(session, client_id, values["email"], contact_id)
+            if edited is None:
+                changed = {k for k in contact_person.PERSON_FIELDS if values[k] != getattr(row, k)}
+            else:
+                changed = {_EDITED_FIELDS[name] for name in edited}
+            company_id, name, version = client.erp_company_id, row.full_name, row.updated_at
+        if not changed:
+            return changed
+        changes = {contact_person.ERP_NAMES[k]: values[k] or "" for k in sorted(changed)}
+        # повтор той же правки после обрыва связи получает тот же ответ, а не вторую запись
+        key = uuid5(NAMESPACE_URL, f"crm-contact/{contact_id}/{version.isoformat()}/{changes}")
+        try:
+            await self._erp.edit_contact(
+                company_id, contact_id, name=name, changes=changes, idempotency_key=str(key)
+            )
+        except (UpstreamUnavailableError, ErpRateLimitedError) as exc:
+            # 409, а не 502: причину должен увидеть BFF — ответы 5xx он заменяет общим отказом
+            raise ConflictError("erp is unavailable", reason=Reason.ERP_UNAVAILABLE) from exc
+        return changed
 
     async def delete(self, who: Principal, client_id: int, contact_id: int) -> None:
         async with self._sessions() as session, session.begin():
@@ -266,7 +331,7 @@ async def _insert(
 ) -> int:
     await _check_email_free(session, client_id, values["email"], None)
     demoted = await _clear_primary(session, client_id) if values["is_primary"] else []
-    row = ClientContact(client_id=client_id, **values)
+    row = contact_person.new_contact(client_id=client_id, **values)
     session.add(row)
     await session.flush()
     extra = {"from_lead": lead_id} if lead_id is not None else {}

@@ -49,8 +49,8 @@ from app.models.clients import Client, ClientContact
 from app.models.deals import Deal
 from app.models.leads import Lead, TelegramIdentity
 from app.security import audit
+from app.services import contact_person, partner_clients, portal_invites
 from app.services import deals as deals_service
-from app.services import partner_clients, portal_invites
 from app.services.client_republish import republish_contacts_of_client
 
 logger = structlog.get_logger(__name__)
@@ -290,7 +290,7 @@ async def _contacts_payload(
     available = [i for i in identities if i.notifications_off_at is None]
     primary_identity = available[0] if available else None
     if not rows:
-        primary = ClientContact(
+        primary = contact_person.new_contact(
             client_id=client.id,
             full_name=lead.display_name or client.name,
             phone_e164=primary_identity.phone_e164

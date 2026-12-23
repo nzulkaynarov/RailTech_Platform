@@ -50,6 +50,20 @@ class CompanyContactSerializer(serializers.Serializer):
     updated_at = serializers.DateTimeField()
 
 
+class ContactChangesSerializer(serializers.Serializer):
+    """Только изменённые поля; пустая строка — стереть (имя не стирается)."""
+
+    name = serializers.CharField(max_length=255, required=False)
+    position = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=50, required=False, allow_blank=True)
+
+
+class ContactEditInSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    changes = ContactChangesSerializer()
+
+
 class AttachmentInSerializer(serializers.Serializer):
     name = serializers.CharField()
     url = serializers.URLField()

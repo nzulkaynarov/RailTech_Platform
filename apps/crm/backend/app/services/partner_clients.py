@@ -59,7 +59,7 @@ from app.models.clients import Client, ClientContact, PartnerClientRequest
 from app.models.leads import Lead
 from app.security import audit
 from app.security.principal import Principal
-from app.services import staff_notifications
+from app.services import contact_person, staff_notifications
 from app.services.staff_tickets import admin_user_ids
 
 logger = structlog.get_logger(__name__)
@@ -741,7 +741,7 @@ class PartnerClientService:
                     .limit(1)
                 )
                 if row is None:
-                    row = ClientContact(
+                    row = contact_person.new_contact(
                         client_id=client.id,
                         full_name=item.full_name.strip(),
                         email=email,
