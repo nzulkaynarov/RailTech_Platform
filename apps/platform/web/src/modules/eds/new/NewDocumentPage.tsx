@@ -1079,7 +1079,6 @@ function DocumentForm({
             <div className="pf-newdoc-letter-form">{form}</div>
             <Card className="pf-newdoc-letter-pdf">
               <LetterPdfPanel
-                key={savedId}
                 documentId={savedId}
                 initial={draft?.letter?.pdf ?? null}
                 prepare={prepare}

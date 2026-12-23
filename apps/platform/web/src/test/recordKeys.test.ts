@@ -14,6 +14,8 @@ const SRC = join(__dirname, "..");
 /** `файл Компонент` — почему `key` не нужен */
 const BY_ADDRESS = "карточка по адресу: ключ даёт каркас";
 const COVERED: Record<string, string> = {
+  "modules/eds/new/NewDocumentPage.tsx LetterPdfPanel":
+    "номер появляется с первым сохранением той же формы: key пересоздал бы панель; другой документ — другая форма",
   "app/RequireAccess.tsx Forbidden": "не запись: текст отказа по правилу доступа",
   "features/tickets/MyRequests.tsx MyRequest": "номер из адреса `/help/…`, формы нет",
   "modules/admin/index.tsx EmployeeCapabilitiesPage": BY_ADDRESS,
