@@ -419,7 +419,7 @@
       "value": 51
     },
     "px-literals": {
-      "value": 2598
+      "value": 2596
     },
     "refusal-codes-without-text": {
       "value": 186,
@@ -692,6 +692,10 @@
         "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1,
         "apps/platform/web/src/modules/eds/inbox/ResolutionTemplatePicker.tsx": 1
       }
+    },
+    "ui-geometry-spacing": {
+      "value": 0,
+      "items": {}
     },
     "ui-geometry-violations": {
       "value": 89,

@@ -2,11 +2,11 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/erp-integration.yaml"
-operations: {"total": 21, "with_operation_id": 21}
+operations: {"total": 22, "with_operation_id": 22}
 extensions: {}
 schemas:
   "Error":
-    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyDeals", "listDealDocuments", "listStaffPositions", "provisionUser", "revokeClientInvite", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
+    used_by: {"request": [], "response": ["acceptPairing", "createClientRequest", "createPartnerApplication", "getAiUsage", "getCompanySummary", "getDeal", "getDocumentLink", "getIntegrationHealth", "handoffClient", "inviteClientContact", "listCloseReasons", "listCompanyContacts", "listCompanyDeals", "listDealDocuments", "listStaffPositions", "provisionUser", "revokeClientInvite", "revokeUserSessions", "rotatePairing", "searchCatalog", "setExternalSwitch", "upsertContact"]}
     meta: {"additionalProperties": false, "description": "Формат ошибки ERP: `{\"detail\": \"<CODE>\"}`.", "type": "object"}
     properties:
       "detail": {"required": true, "type": "string"}
@@ -46,6 +46,19 @@ schemas:
   "Contact":
     used_by: {"request": [], "response": ["upsertContact"]}
     meta: {"allOf": [{"ref": "ContactFields"}, {"properties": {"cabinet_invited_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}, "erp_company_id": {"format": "int64", "required": true, "type": "integer"}, "erp_contact_id": {"format": "int64", "required": true, "type": "integer"}}, "type": "object"}]}
+  "CompanyContact":
+    used_by: {"request": [], "response": ["listCompanyContacts"]}
+    meta: {"description": "Связь «человек — компания» в ERP (`parties.Contact`)", "type": "object"}
+    properties:
+      "erp_contact_id": {"format": "int64", "required": true, "type": "integer"}
+      "erp_person_id": {"format": "int64", "nullable": true, "required": true, "type": "integer"}
+      "crm_contact_id": {"description": "Контакт CRM, сопоставленный со связью; null — сопоставления нет", "format": "int64", "nullable": true, "required": true, "type": "integer"}
+      "name": {"required": true, "type": "string"}
+      "email": {"nullable": true, "required": true, "type": "string"}
+      "phone": {"nullable": true, "required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
+      "archived": {"required": true, "type": "boolean"}
+      "updated_at": {"format": "date-time", "required": true, "type": "string"}
   "Attachment":
     used_by: {"request": ["handoffClient"], "response": []}
     meta: {"additionalProperties": false, "description": "Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе", "type": "object"}

@@ -303,15 +303,27 @@ def _outbox_bypass() -> Result:
 
 
 # ---------------------------------------------------------------- UI-STANDARD
-def _geometry_violations() -> Result:
+# Проверки раскладки, добавленные после первой волны (DECISIONS 2026-12-23): у них свой счётчик
+_SPACING_RULES = ("note-gap", "card-edge")
+
+
+def _geometry_keys(spacing: bool) -> Result:
     """Разные ключи списка нарушений раскладки (e2e/geometry-baseline). Элементы — сами ключи: заменить старое
     нарушение новым при том же числе нельзя."""
     keys: set[str] = set()
     for p in tracked():
         if re.match(r"apps/platform/web/e2e/geometry-baseline/[^/]+\.json$", p):
             for found in json.loads(read(p)).values():
-                keys.update(found)
+                keys.update(k for k in found if (k.split(" | ")[1] in _SPACING_RULES) == spacing)
     return len(keys), {key: 1 for key in sorted(keys)}
+
+
+def _geometry_violations() -> Result:
+    return _geometry_keys(spacing=False)
+
+
+def _geometry_spacing() -> Result:
+    return _geometry_keys(spacing=True)
 
 
 def _css(scope: str) -> list[str]:
@@ -544,6 +556,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("ui-geometry-violations", "UI-STANDARD", "разные нарушения раскладки на экранах Платформы: ключи «экран@ширина | правило | элемент» в apps/platform/web/e2e/geometry-baseline (проверяет каждый `settledScreenshot`)",
             "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_violations,
             "нарушений раскладки"),
+    Counter("ui-geometry-spacing", "UI-STANDARD", "подписи и подсказки впритык к полю (note-gap) и заголовок карточки не в одну линию с телом (card-edge): ключи тех же списков apps/platform/web/e2e/geometry-baseline",
+            "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_spacing,
+            "отступов не по стандарту"),
     Counter("px-literals", "UI-STANDARD", "значения `px` литералами в CSS Платформы (apps/platform/web/src)",
             "размер и отступ — из токенов (var(--rt-*)), не литералом px", _px_in_platform_css, "значений px литералами"),
     Counter("css-lines-outside-shared", "UI-STANDARD", "строк в CSS Платформы вне src/shared",

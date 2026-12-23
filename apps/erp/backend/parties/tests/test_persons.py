@@ -107,6 +107,9 @@ def test_a_new_contact_gets_a_person_with_the_beginning_and_the_event():
             "erp_contact_id": contact.pk,
             "erp_company_id": contact.company_id,
             "crm_contact_id": None,
+            "name": contact.name,
+            "email": contact.email,
+            "phone": contact.phone or None,
             "position": "Закупки",
             "archived": False,
         }
@@ -193,6 +196,20 @@ def test_position_change_and_archive_go_out_in_the_links():
     assert len(published(SHORT)) == before + 2
     link = only_last_links()[0]
     assert (link["position"], link["archived"]) == ("Главный инженер", True)
+
+
+def test_each_link_carries_its_own_values_and_their_change_goes_out():
+    first = _contact(email="anna@example.test", name="Анна", phone="+998901112233")
+    second = _contact(company=first.company, email="anna@example.test", name="Анна К.")
+    links = only_last_links()
+    assert [(link["name"], link["phone"]) for link in links] == [("Анна", "+998901112233"), ("Анна К.", None)]
+
+    before = len(published(SHORT))
+    second.name = "Анна Каримова"  # the person keeps the non-empty name: only the link changes
+    second.save()
+    assert len(published(SHORT)) == before + 1
+    assert only_last_links()[1]["name"] == "Анна Каримова"
+    assert only_last_links()[0]["erp_contact_id"] == first.pk
 
 
 def test_crm_contact_mapping_is_in_the_link():
