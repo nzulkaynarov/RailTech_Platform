@@ -1198,11 +1198,24 @@ ul > li.pf-align-end {
   }
 }
 
-/* Заголовок карточки и то, что под ним, — с одной линии (проверка card-edge). Обычная карточка с таблицей или списком:
-   их текст в 16 px от края, там же заголовок. Малая карточка: всё в 12 px, как её заголовок */
-.ant-card:not(.ant-card-small):has(> .ant-card-body > :is(.pf-dt, .pf-data-block, .pf-bus-list))
-  > .ant-card-head {
-  padding-inline: var(--ant-padding);
+/* Заголовок карточки и то, что под ним, — с одной линии (проверка card-edge). Обычная карточка: заголовок в 24 px, как у
+   соседних карточек, поэтому крайние ячейки таблицы и строки списка — тоже в 24 px. Малая карточка: всё в 12 px */
+.ant-card:not(.ant-card-small):has(> .ant-card-head)
+  > .ant-card-body
+  > :is(.pf-dt, .pf-data-block)
+  :is(.pf-dt-table tr > :first-child, .pf-dt-cards > li),
+.ant-card:not(.ant-card-small):has(> .ant-card-head) > .ant-card-body > .pf-bus-list > li {
+  padding-inline-start: var(--ant-padding-lg);
+}
+.ant-card:not(.ant-card-small):has(> .ant-card-head)
+  > .ant-card-body
+  > :is(.pf-dt, .pf-data-block)
+  :is(.pf-dt-table tr > :last-child, .pf-dt-cards > li),
+.ant-card:not(.ant-card-small):has(> .ant-card-head) > .ant-card-body > .pf-bus-list > li {
+  padding-inline-end: var(--ant-padding-lg);
+}
+.ant-card:not(.ant-card-small):has(> .ant-card-head) > .ant-card-body > .pf-filter-bar--inset {
+  padding-inline: var(--ant-padding-lg);
 }
 .ant-card-small > .ant-card-body :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards) > li,
 .ant-card-small > .ant-card-body .pf-calc-empty {
