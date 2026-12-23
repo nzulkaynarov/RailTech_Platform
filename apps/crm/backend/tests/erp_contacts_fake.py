@@ -15,6 +15,7 @@ class FakeErpContacts:
         *,
         name: str,
         changes: dict[str, str],
+        previous_email: str | None,
         idempotency_key: str,
     ) -> None:
         if self.error is not None:
@@ -25,6 +26,7 @@ class FakeErpContacts:
                 "contact": crm_contact_id,
                 "name": name,
                 "changes": changes,
+                "previous_email": previous_email,
                 "key": idempotency_key,
             }
         )

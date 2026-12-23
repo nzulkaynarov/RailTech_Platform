@@ -90,7 +90,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Обновление контакта или его Telegram-привязки */
+    /**
+     * Обновление контакта или его Telegram-привязки
+     * @description С PTY-16 `name`, `phone` и `email` только дополняют пустое: заполненное в ERP этой операцией не переписывается и не стирается (как снимком `crm.contact.*`). Ответ несёт действующие значения ERP.
+     */
     put: operations["upsertContact"];
     post?: never;
     delete?: never;
@@ -611,6 +614,8 @@ export interface components {
     CompanyContactEdit: {
       /** @description Текущее имя в CRM — нужно, только если контакта в ERP ещё нет */
       name: string;
+      /** @description Прежний адрес в CRM — по нему находят ещё не сопоставленный контакт */
+      previous_email?: string;
       changes: {
         name?: string;
         position?: string;
@@ -1489,13 +1494,15 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Связь после правки */
+      /** @description Принято; значения контакта в ответе не повторяются */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["CompanyContact"];
+          "application/json": {
+            erp_contact_id: number;
+          };
         };
       };
       401: components["responses"]["Unauthorized"];

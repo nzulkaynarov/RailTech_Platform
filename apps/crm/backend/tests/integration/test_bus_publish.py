@@ -195,8 +195,12 @@ async def test_contact_created_updated_deleted(
             telegram_identity_id=identity_id,
         ),
     )
+    # стирание у переданного клиента — только явное: не присланное поле остаётся
     await service.update(
-        who, client_id, contact_id, ContactIn(full_name="Иван П. Петров", is_primary=True)
+        who,
+        client_id,
+        contact_id,
+        ContactIn(full_name="Иван П. Петров", phone=None, is_primary=True),
     )
     await service.delete(who, client_id, contact_id)
 

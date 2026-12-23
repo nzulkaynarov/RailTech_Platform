@@ -47,7 +47,7 @@ schemas:
     used_by: {"request": [], "response": ["upsertContact"]}
     meta: {"allOf": [{"ref": "ContactFields"}, {"properties": {"cabinet_invited_at": {"format": "date-time", "nullable": true, "required": false, "type": "string"}, "erp_company_id": {"format": "int64", "required": true, "type": "integer"}, "erp_contact_id": {"format": "int64", "required": true, "type": "integer"}}, "type": "object"}]}
   "CompanyContact":
-    used_by: {"request": [], "response": ["editCompanyContact", "listCompanyContacts"]}
+    used_by: {"request": [], "response": ["listCompanyContacts"]}
     meta: {"description": "Связь «человек — компания» в ERP (`parties.Contact`)", "type": "object"}
     properties:
       "erp_contact_id": {"format": "int64", "required": true, "type": "integer"}
@@ -64,6 +64,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "name": {"description": "Текущее имя в CRM — нужно, только если контакта в ERP ещё нет", "max_length": 255, "min_length": 1, "required": true, "type": "string"}
+      "previous_email": {"description": "Прежний адрес в CRM — по нему находят ещё не сопоставленный контакт", "max_length": 254, "required": false, "type": "string"}
       "changes": {"additionalProperties": false, "properties": {"email": {"max_length": 254, "required": false, "type": "string"}, "name": {"max_length": 255, "min_length": 1, "required": false, "type": "string"}, "phone": {"max_length": 50, "required": false, "type": "string"}, "position": {"max_length": 255, "required": false, "type": "string"}}, "required": true, "type": "object"}
   "Attachment":
     used_by: {"request": ["handoffClient"], "response": []}

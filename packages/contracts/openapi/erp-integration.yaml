@@ -241,6 +241,9 @@ paths:
       tags: [contacts]
       operationId: upsertContact
       summary: Обновление контакта или его Telegram-привязки
+      description: >-
+        С PTY-16 `name`, `phone` и `email` только дополняют пустое: заполненное в ERP этой операцией не переписывается и не
+        стирается (как снимком `crm.contact.*`). Ответ несёт действующие значения ERP.
       parameters:
         - $ref: '#/components/parameters/CrmContactId'
       requestBody:
@@ -314,11 +317,15 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '200':
-          description: Связь после правки
+          description: Принято; значения контакта в ответе не повторяются
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CompanyContact'
+                type: object
+                required: [erp_contact_id]
+                properties:
+                  erp_contact_id:
+                    type: integer
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -1166,6 +1173,10 @@ components:
           minLength: 1
           maxLength: 255
           description: Текущее имя в CRM — нужно, только если контакта в ERP ещё нет
+        previous_email:
+          type: string
+          maxLength: 254
+          description: Прежний адрес в CRM — по нему находят ещё не сопоставленный контакт
         changes:
           type: object
           additionalProperties: false

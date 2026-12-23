@@ -18,10 +18,13 @@ from core import provenance
 
 from ..exceptions import IntegrationConflict
 from ..models import CrmContactMapping
+from .crm_projections import outdate_earlier_snapshots
 from .handoff import advisory_lock_contact
 
 
-def apply_staff_edit(company: Company, crm_contact_id: int, *, name: str, changes: Mapping[str, Any]) -> Contact:
+def apply_staff_edit(
+    company: Company, crm_contact_id: int, *, name: str, changes: Mapping[str, Any], previous_email: str = ""
+) -> Contact:
     clean = {field: (value or "").strip() for field, value in changes.items()}
     if "email" in clean:
         clean["email"] = clean["email"].lower()
@@ -30,7 +33,9 @@ def apply_staff_edit(company: Company, crm_contact_id: int, *, name: str, change
         mapping = CrmContactMapping.objects.select_related("contact").filter(crm_contact_id=crm_contact_id).first()
         if mapping is not None and mapping.contact.company_id != company.pk:
             raise IntegrationConflict("CONTACT_IN_OTHER_COMPANY")
-        contact = mapping.contact if mapping else _adopt(company, clean.get("email", ""))
+        contact = (
+            mapping.contact if mapping else _adopt(company, previous_email.strip().lower(), clean.get("email", ""))
+        )
         if clean.get("email"):
             _check_email(company, contact, clean["email"])
         if contact is None:
@@ -45,16 +50,22 @@ def apply_staff_edit(company: Company, crm_contact_id: int, *, name: str, change
             CrmContactMapping.objects.create(crm_contact_id=crm_contact_id, contact=contact)
             contact.refresh_from_db()
             if contact.person_id:  # связь должна нести `crm_contact_id` и правку
-                persons.publish_person(contact.person, edited={contact.pk: sorted(clean)} if clean else None)
+                persons.republish(contact.person, edited={contact.pk: sorted(clean)} if clean else None)
+        if "" in clean.values():
+            outdate_earlier_snapshots(crm_contact_id)
     return contact
 
 
-def _adopt(company: Company, email: str) -> Contact | None:
-    if not email:
-        return None
-    return Contact.objects.filter(
-        company=company, email__iexact=email, archived_at__isnull=True, crm_contact_mapping__isnull=True
-    ).first()
+def _adopt(company: Company, *emails: str) -> Contact | None:
+    """Несопоставленный контакт компании по прежнему адресу, затем по новому: второго не заводим, а приглашение на
+    прежний адрес гасится сменой адреса."""
+    for email in filter(None, emails):
+        found = Contact.objects.filter(
+            company=company, email__iexact=email, archived_at__isnull=True, crm_contact_mapping__isnull=True
+        ).first()
+        if found is not None:
+            return found
+    return None
 
 
 def _check_email(company: Company, contact: Contact | None, email: str) -> None:

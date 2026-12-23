@@ -68,6 +68,7 @@ from .services import bootstrap, pairing
 from .services.catalog import search_published_catalog
 from .services.client_requests import create_client_request
 from .services.contact_edit import apply_staff_edit
+from .services.crm_projections import keep_filled
 from .services.handoff import _cabinet_url, process_client_handoff
 from .services.provision import provision_crm_user, revoke_crm_user_sessions
 from .services.summary import (
@@ -224,9 +225,17 @@ class ContactDetailView(BaseIntegrationView):
 
         data = serializer.validated_data
         contact = mapping.contact
-        contact.name = data["name"].strip()
-        contact.phone = (data.get("phone") or "").strip()
-        contact.email = (data.get("email") or "").strip().lower()
+        # как снимок CRM (PTY-16): пустое дополняется, заполненное человеком в ERP не переписывается
+        fields = {
+            "name": data["name"].strip(),
+            "phone": (data.get("phone") or "").strip(),
+            "email": (data.get("email") or "").strip().lower(),
+        }
+        kept = keep_filled(contact, fields)
+        if kept:
+            logger.warning("contact_values_kept crm_contact_id=%s fields=%s", crm_contact_id, ",".join(kept))
+        for key, value in fields.items():
+            setattr(contact, key, value)
         if "telegram_user_id" in data:
             contact.telegram_user_id = data.get("telegram_user_id")
         contact.language = data.get("language") or contact.language
@@ -252,22 +261,6 @@ class ContactDetailView(BaseIntegrationView):
         return Response(data=out_serializer.data, status=status.HTTP_200_OK)
 
 
-def company_contact(link: Contact) -> dict:
-    """Строка `CompanyContact` контракта."""
-    mapping = CrmContactMapping.objects.filter(contact=link).first()
-    return {
-        "erp_contact_id": link.pk,
-        "erp_person_id": link.person_id,
-        "crm_contact_id": mapping.crm_contact_id if mapping else None,
-        "name": link.name,
-        "email": link.email or None,
-        "phone": link.phone or None,
-        "position": link.position or None,
-        "archived": link.archived_at is not None,
-        "updated_at": link.updated_at,
-    }
-
-
 class CompanyContactsView(BaseIntegrationView):
     """GET /api/integration/v1/companies/{erp_company_id}/contacts — только чтение (сверка CRM, PTY-16)"""
 
@@ -275,8 +268,23 @@ class CompanyContactsView(BaseIntegrationView):
         company = Company.objects.filter(pk=erp_company_id).first()
         if company is None:
             raise IntegrationNotFound("NOT_FOUND")
-        links = Contact.objects.filter(company=company).order_by("pk")
-        rows = [company_contact(link) for link in links]
+        links = Contact.objects.filter(company=company).select_related("crm_contact_mapping").order_by("pk")
+        rows = []
+        for link in links:
+            mapping = getattr(link, "crm_contact_mapping", None)
+            rows.append(
+                {
+                    "erp_contact_id": link.pk,
+                    "erp_person_id": link.person_id,
+                    "crm_contact_id": mapping.crm_contact_id if mapping else None,
+                    "name": link.name,
+                    "email": link.email or None,
+                    "phone": link.phone or None,
+                    "position": link.position or None,
+                    "archived": link.archived_at is not None,
+                    "updated_at": link.updated_at,
+                }
+            )
         return Response(data=CompanyContactSerializer(rows, many=True).data, status=status.HTTP_200_OK)
 
 
@@ -292,7 +300,8 @@ class CompanyContactView(BaseIntegrationView):
         if company is None:
             raise IntegrationNotFound("NOT_FOUND")
         contact = apply_staff_edit(company, crm_contact_id, **serializer.validated_data)
-        return Response(data=CompanyContactSerializer(company_contact(contact)).data, status=status.HTTP_200_OK)
+        # только номер: ответ хранится под ключом идемпотентности, имя, почта и телефон туда не попадают
+        return Response(data={"erp_contact_id": contact.pk}, status=status.HTTP_200_OK)
 
 
 class CompanySummaryView(BaseIntegrationView):

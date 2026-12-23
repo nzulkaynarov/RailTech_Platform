@@ -265,6 +265,8 @@
           "invalid_email": "Check the email address.",
           "invalid_phone": "Check the phone number.",
           "erp_unavailable": "Accounting is not responding, nothing was saved. Try again later.",
+          "contact_other_company": "Accounting lists this contact under another company. Nothing was saved.",
+          "contact_refused": "Accounting did not accept the changes. Check the fields.",
           "other": "Could not save. Try again.",
           "other_create": "Could not add. Try again."
         },

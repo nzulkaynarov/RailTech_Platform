@@ -61,6 +61,7 @@ class ContactChangesSerializer(serializers.Serializer):
 
 class ContactEditInSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
+    previous_email = serializers.CharField(required=False, allow_blank=True, max_length=254)
     changes = ContactChangesSerializer()
 
 

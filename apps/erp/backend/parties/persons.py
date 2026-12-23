@@ -293,6 +293,13 @@ def _touch(person) -> None:
     person.refresh_from_db(fields=["updated_at"])
 
 
+def republish(person, edited: Optional[Dict[int, list]] = None) -> None:
+    """Повторный снимок того же человека (появилось сопоставление): с новым моментом, иначе получатель примет его за
+    повтор первого и не внесёт пометки `edited`."""
+    _touch(person)
+    publish_person(person, edited=edited)
+
+
 def sync_contact(contact, *, link_changed: bool = True, edited: Optional[list] = None) -> None:
     """Привести человека связи в порядок: подобрать по ключу или завести, обновить поля, при изменении — событие.
 

@@ -256,7 +256,7 @@ export const counterpartyHandlers = [
     }
     // Переданный клиент, ERP не отвечает: правка отклоняется целиком (PTY-16)
     if (email === "erp-down@rel.example") {
-      return failure(503, "UPSTREAM_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
+      return failure(503, "BACKEND_UNAVAILABLE", "Сервис временно недоступен.", "erp", {
         reason: "erp_unavailable",
       });
     }

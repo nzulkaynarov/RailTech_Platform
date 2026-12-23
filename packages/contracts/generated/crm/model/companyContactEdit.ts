@@ -11,5 +11,10 @@ export interface CompanyContactEdit {
    * @maxLength 255
    */
   name: string;
+  /**
+   * Прежний адрес в CRM — по нему находят ещё не сопоставленный контакт
+   * @maxLength 254
+   */
+  previous_email?: string;
   changes: CompanyContactEditChanges;
 }

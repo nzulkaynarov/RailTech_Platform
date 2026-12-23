@@ -41,6 +41,7 @@ export * from "./deliveryStatus";
 export * from "./document";
 export * from "./documentKind";
 export * from "./documentLink";
+export * from "./editCompanyContact200";
 export * from "./erpPermission";
 export * from "./error";
 export * from "./externalService";

@@ -10,7 +10,12 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
-from app.domain.errors import ConflictError, Reason, UpstreamUnavailableError
+from app.domain.errors import (
+    ConflictError,
+    Reason,
+    UpstreamUnavailableError,
+    ValidationFailedError,
+)
 from app.integrations.erp_http import ErpIntegrationHttp, bad_response
 
 #: Отказы ERP «адрес занят» (`detail` ответа 409)
@@ -45,6 +50,7 @@ class ErpContactsWriter(Protocol):
         *,
         name: str,
         changes: dict[str, str],
+        previous_email: str | None,
         idempotency_key: str,
     ) -> None: ...
 
@@ -71,18 +77,27 @@ class HttpxErpContactsClient(ErpIntegrationHttp):
         *,
         name: str,
         changes: dict[str, str],
+        previous_email: str | None,
         idempotency_key: str,
     ) -> None:
         """Правка сотрудником: ERP принимает только изменённые поля."""
         response = await self._send(
             "PUT",
             f"/companies/{int(erp_company_id)}/contacts/{int(crm_contact_id)}",
-            json={"name": name, "changes": changes},
+            json={"name": name, "changes": changes, "previous_email": previous_email or ""},
             extra_headers={"Idempotency-Key": idempotency_key},
         )
         if response.status_code == 409 and _ADDRESS_TAKEN.search(response.text):
             raise ConflictError(
                 "email is used by another contact", reason=Reason.EMAIL_TAKEN, field="email"
             )
+        if response.status_code == 409 and "CONTACT_IN_OTHER_COMPANY" in response.text:
+            # `failure_code`, а не `Reason`: новое значение перечня — ломающее изменение контракта
+            raise ConflictError(
+                "erp keeps this contact under another company",
+                failure_code="contact_other_company",
+            )
+        if response.status_code == 422:
+            raise ValidationFailedError("erp refused the edit", failure_code="contact_refused")
         if response.status_code != 200:
             raise bad_response(response)

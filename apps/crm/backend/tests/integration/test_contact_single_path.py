@@ -178,3 +178,41 @@ async def test_edits_of_a_person_move_and_late_or_repeated_snapshots_do_not(
         (await session.get(ClientContact, contact_id)).email = "mine@example.test"  # type: ignore[union-attr]
     await apply(harness, newer)
     assert (await contact_of(harness, contact_id)).email == "mine@example.test"
+
+
+async def test_a_field_the_caller_did_not_send_is_not_an_erasure(harness: Harness) -> None:
+    contact_id = await seed(harness, position="Закупки", phone_e164="+998901112233")
+    erp = FakeErpContacts()
+
+    await ClientContactService(harness.sessions, erp).update(
+        WHO, await client_of(harness, contact_id), contact_id, body(position="Директор")
+    )
+
+    assert [e["changes"] for e in erp.edits] == [{"position": "Директор"}]
+    assert (await contact_of(harness, contact_id)).phone_e164 == "+998901112233"
+
+
+async def test_an_erased_field_stays_erased_and_the_edit_event_comes_after_erp(
+    harness: Harness,
+) -> None:
+    """Вторая половина «стёр → поздний снимок → событие правки» (первая — в тестах ERP)."""
+    contact_id = await seed(harness, email="old@example.test", phone_e164="+998901112233")
+    erp = FakeErpContacts()
+
+    await ClientContactService(harness.sessions, erp).update(
+        WHO,
+        await client_of(harness, contact_id),
+        contact_id,
+        body(phone="+998901112233", email=None, edited_fields=["email"]),
+    )
+    await apply(harness, snapshot(links=[valued(contact_id, ["email"], phone="+998901112233")]))
+
+    assert erp.edits[0]["changes"] == {"email": ""}
+    assert erp.edits[0]["previous_email"] == "old@example.test"
+    row = await contact_of(harness, contact_id)
+    assert row.email is None
+    async with harness.sessions() as session:
+        sent = await session.scalar(
+            text("SELECT envelope FROM rt_bus_outbox ORDER BY created_at DESC, id DESC LIMIT 1")
+        )
+    assert not sent["data"]["contact"].get("email")

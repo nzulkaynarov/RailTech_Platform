@@ -17,6 +17,7 @@ import type {
   DealListItem,
   Document,
   DocumentLink,
+  EditCompanyContact200,
   ExternalServiceCode,
   ExternalSwitchIn,
   ExternalSwitchState,
@@ -198,6 +199,7 @@ export const getUpsertContactUrl = (crmContactId: number) => {
 };
 
 /**
+ * С PTY-16 `name`, `phone` и `email` только дополняют пустое: заполненное в ERP этой операцией не переписывается и не стирается (как снимком `crm.contact.*`). Ответ несёт действующие значения ERP.
  * @summary Обновление контакта или его Telegram-привязки
  */
 export const upsertContact = async (
@@ -273,7 +275,7 @@ export const editCompanyContact = async (
   crmContactId: number,
   companyContactEdit: CompanyContactEdit,
   options?: RequestInit,
-): Promise<CompanyContact> => {
+): Promise<EditCompanyContact200> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -302,7 +304,7 @@ export const editCompanyContact = async (
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: CompanyContact = body ? JSON.parse(body) : {};
+  const data: EditCompanyContact200 = body ? JSON.parse(body) : {};
   return data;
 };
 

@@ -4,7 +4,6 @@
 частичный уникальный индекс `uq_client_contacts_primary` страхует от гонки.
 """
 
-from collections.abc import Sequence
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
@@ -226,7 +225,7 @@ class ClientContactService:
         self, who: Principal, client_id: int, contact_id: int, body: ContactIn
     ) -> None:
         values = _values(body)
-        sent = await self._edit_in_erp(client_id, contact_id, values, body.edited_fields)
+        sent = await self._edit_in_erp(client_id, contact_id, values, body)
         async with self._sessions() as session, session.begin():
             await _client(session, client_id, lock=True)
             row = await _contact(session, client_id, contact_id)
@@ -263,7 +262,7 @@ class ClientContactService:
         client_id: int,
         contact_id: int,
         values: dict[str, Any],
-        edited: Sequence[str] | None,
+        body: ContactIn,
     ) -> set[str] | None:
         """Правка сотрудником у переданного клиента — сначала в ERP, только изменённые поля.
 
@@ -277,11 +276,17 @@ class ClientContactService:
             row = await _contact(session, client_id, contact_id)
             await _check_identity(session, client_id, values["telegram_identity_id"])
             await _check_email_free(session, client_id, values["email"], contact_id)
-            if edited is None:
-                changed = {k for k in contact_person.PERSON_FIELDS if values[k] != getattr(row, k)}
+            if body.edited_fields is None:
+                # не присланное поле — не стирание: прежние клиенты API шлют не все поля
+                changed = {
+                    column
+                    for name, column in _EDITED_FIELDS.items()
+                    if name in body.model_fields_set and values[column] != getattr(row, column)
+                }
             else:
-                changed = {_EDITED_FIELDS[name] for name in edited}
+                changed = {_EDITED_FIELDS[name] for name in body.edited_fields}
             company_id, name, version = client.erp_company_id, row.full_name, row.updated_at
+            previous_email = row.email
         if not changed:
             return changed
         changes = {contact_person.ERP_NAMES[k]: values[k] or "" for k in sorted(changed)}
@@ -289,7 +294,12 @@ class ClientContactService:
         key = uuid5(NAMESPACE_URL, f"crm-contact/{contact_id}/{version.isoformat()}/{changes}")
         try:
             await self._erp.edit_contact(
-                company_id, contact_id, name=name, changes=changes, idempotency_key=str(key)
+                company_id,
+                contact_id,
+                name=name,
+                changes=changes,
+                previous_email=previous_email,
+                idempotency_key=str(key),
             )
         except (UpstreamUnavailableError, ErpRateLimitedError) as exc:
             # 409, а не 502: причину должен увидеть BFF — ответы 5xx он заменяет общим отказом

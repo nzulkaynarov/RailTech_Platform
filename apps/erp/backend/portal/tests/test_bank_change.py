@@ -301,8 +301,9 @@ def test_rolled_back_submission_leaves_no_event_or_notice(client_company, client
 
 
 def test_contact_without_email_gets_cabinet_and_telegram(portal_client, client_contact, people, crm_paired):
+    # без сохранения модели: смена адреса завершает сессии Кабинета (PTY-16), а здесь нужен контакт, у которого его нет
+    type(client_contact).objects.filter(pk=client_contact.pk).update(email="")
     client_contact.email = ""
-    client_contact.save(update_fields=["email"])
 
     _submit(portal_client)
 

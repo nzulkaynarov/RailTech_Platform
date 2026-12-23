@@ -28,6 +28,7 @@ from datetime import datetime
 from typing import Any, Mapping, Optional
 
 from django.db import transaction
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from parties import persons
 from parties.company_admin import ensure_company_admin
@@ -74,6 +75,19 @@ def _remember(kind: str, crm_id: int, applied_at: datetime, *, deleted: bool = F
     CrmProjectionState.objects.update_or_create(
         kind=kind, crm_id=crm_id, defaults={"applied_at": applied_at, "deleted": deleted}
     )
+
+
+def outdate_earlier_snapshots(crm_contact_id: int) -> None:
+    """Сотрудник намеренно стёр поле контакта: снимки CRM, снятые раньше этой минуты, больше не применяются.
+
+    Иначе поздно дошедший `contact.updated` «дополнил бы пустое» прежним адресом. Сдвиг отметки проекции, а не время правки
+    каждого поля: снимок несёт контакт целиком, и следующий (после правки) всё равно доставит остальные поля; миграция не
+    нужна. Непустые новые значения в защите не нуждаются — заполненное снимок и так не переписывает.
+    """
+    now = timezone.now()
+    state = _state(CrmProjectionKind.CONTACT, crm_contact_id)
+    if state is None or (not state.deleted and state.applied_at < now):
+        _remember(CrmProjectionKind.CONTACT, crm_contact_id, now)
 
 
 def _log(outcome: Outcome, event_type: str, crm_id: int) -> Outcome:
@@ -179,7 +193,7 @@ def _telegram_fields(snapshot: Mapping[str, Any], contact: Optional[Contact]) ->
     }
 
 
-def _keep_filled(contact: Contact, fields: dict[str, Any]) -> list[str]:
+def keep_filled(contact: Contact, fields: dict[str, Any]) -> list[str]:
     """Снимок CRM дополняет пустые поля контакта ERP и не трогает разные непустые (PTY-16, срез 3); вернуть оставленные."""
     kept = []
     for name in ("name", "position", "phone", "email"):
@@ -239,7 +253,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     if mapping is not None:
         contact = mapping.contact
         fields = {**_contact_fields(snapshot), **_telegram_fields(snapshot, contact)}
-        kept = _keep_filled(contact, fields)
+        kept = keep_filled(contact, fields)
         if kept:  # расхождение: ведёт первая правка человеком; значения в журнал не пишутся
             logger.warning(
                 "contact_values_kept crm_contact_id=%s erp_contact_id=%s fields=%s",
@@ -279,7 +293,7 @@ def apply_contact_snapshot(data: Mapping[str, Any], event_type: str = "contact.u
     CrmContactMapping.objects.create(crm_contact_id=crm_contact_id, contact=contact)
     # Первый снимок человека ушёл до сопоставления: повторяем, чтобы связь несла `crm_contact_id` (PTY-16, срез 2)
     if contact.person_id:
-        persons.publish_person(contact.person)
+        persons.republish(contact.person)
     _remember(CrmProjectionKind.CONTACT, crm_contact_id, updated_at)
     return _log(Outcome(APPLIED, f"контакт #{contact.pk} создан"), event_type, crm_contact_id)
 
