@@ -3,23 +3,21 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from html import escape
-from typing import Any, Final
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.platform_links import LinkBase
 from app.domain.stages import lead_number
-from app.models.auth import Role, User, UserRole
+from app.models.auth import User
 from app.models.kb import Product
 from app.models.leads import Conversation, Lead, Message, TelegramIdentity
 from app.models.qualification import Escalation
 from app.schemas.settings import AppSettings
 from app.services import channel_texts as tx
+from app.services import lead_signal
 from app.services.channel_card import CardData
-
-# Дежурных нет → упоминаем активных менеджеров с Telegram, но не больше стольких.
-MENTION_CAP: Final = 5
 
 
 def lead_link(links: LinkBase, lead_id: int) -> str:
@@ -73,20 +71,15 @@ async def load_card(
     return escalation, card
 
 
-async def mentions(session: AsyncSession, duty_user_ids: Sequence[int]) -> str:
-    """Дежурные; если их нет — активные менеджеры с привязанным Telegram (до MENTION_CAP)."""
-    if duty_user_ids:
-        stmt = select(User).where(User.id.in_(duty_user_ids), User.is_active.is_(True))
-    else:
-        stmt = (
-            select(User)
-            .join(UserRole, UserRole.user_id == User.id)
-            .join(Role, Role.id == UserRole.role_id)
-            .where(Role.name == "manager", User.is_active.is_(True), User.tg_user_id.is_not(None))
-            .order_by(User.id)
-            .limit(MENTION_CAP)
-        )
-    users = (await session.scalars(stmt)).unique().all()
+async def mentions(session: AsyncSession, duty_user_ids: Sequence[int], lead_id: int) -> str:
+    """Кого упомянуть в напоминании о лиде: названные администратором дежурные, а если их нет —
+    тот же один ответственный, что получает сигналы о лиде (LEAD-SIGNAL-1), не все менеджеры."""
+    ids = list(duty_user_ids)
+    if not ids:
+        lead = await session.get(Lead, lead_id)
+        ids = [] if lead is None else await lead_signal.recipients(session, lead, repeat=True)
+    stmt = select(User).where(User.id.in_(ids), User.is_active.is_(True))
+    users = (await session.scalars(stmt.order_by(User.id))).all()
     return " ".join(
         f'<a href="tg://user?id={u.tg_user_id}">{escape(u.full_name)}</a>'
         for u in users

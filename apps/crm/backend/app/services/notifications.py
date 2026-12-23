@@ -238,7 +238,7 @@ class NotificationService:
         if channel is None:
             return
         async with self._sessions() as session:
-            people = await mentions(session, cfg.notifications.duty_user_ids)
+            people = await mentions(session, cfg.notifications.duty_user_ids, row.lead_id)
         lead = lead_link(await self._settings.links(), row.lead_id)
         waited = duration(datetime.now(UTC) - row.created_at)
         text = template.format(lead=lead, waited=waited) + (f"\n{people}" if people else "")

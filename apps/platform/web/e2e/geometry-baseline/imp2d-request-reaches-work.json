@@ -1,0 +1,6 @@
+{
+  "chromium › ИМП-2Г: заявка из импорта доходит до работы › на 390: «Создать заявку» закрыта, пока предложенные строки не приняты": [
+    "/eds/imports@390 | row-height | ant-select-selector «Единица» + pf-rv-input «Кол-во, строка #»",
+    "/eds/imports@390 | row-height | ant-select-selector «шт.» + pf-rv-input «Кол-во, строка #»"
+  ]
+}

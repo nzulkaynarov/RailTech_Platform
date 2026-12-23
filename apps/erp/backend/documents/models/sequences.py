@@ -166,8 +166,17 @@ class DocumentNumberingScheme(models.Model):
         blank=True,
         verbose_name=_("Время записи нумерации реестра"),
         help_text=_(
-            "SET-01: время записи в EDS, которой установлена нынешняя настройка реестра; снимок EDS старше этого времени "
+            "SET-01: время записи, которой установлена нынешняя настройка реестра; снимок EDS старше этого времени "
             "её не откатывает."
+        ),
+    )
+    registry_label_history = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("Обозначения реестра за год"),
+        help_text=_(
+            "DM-NUMBERING-3: у каких видов побывало обозначение в текущем году — {год: {обозначение: [виды]}}. Другому "
+            "виду такое обозначение не даётся: номера повторились бы."
         ),
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("Создан"))

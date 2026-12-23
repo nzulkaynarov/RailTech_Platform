@@ -6,10 +6,12 @@ from typing import Any
 
 import pyotp
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.close_reasons import CloseReason
 from app.models.qualification import Escalation
+from app.models.responsibility_zones import ResponsibilityZone
 from app.repositories import leads as repo
 from app.security.audit import Actor
 from app.services.users import UserService
@@ -72,6 +74,33 @@ async def make_user(
         await service.change_password(Actor.system(), view.id, temporary, PASSWORD)
         return Account(view.id, view.email), PASSWORD
     return Account(view.id, view.email), temporary
+
+
+async def seat_zone(
+    sessions: async_sessionmaker[AsyncSession],
+    responsible: int | None = None,
+    deputy: int | None = None,
+    curator: int | None = None,
+    *,
+    code: str = "first_contact",
+    **fields: Any,
+) -> None:
+    """The zone of the lead desk gets these people (LEAD-SIGNAL-1: who receives a lead signal)."""
+    values = {
+        "responsible_user_id": responsible,
+        "deputy_user_id": deputy,
+        "curator_user_id": curator,
+        **fields,
+    }
+    async with sessions() as session, session.begin():
+        zone = await session.scalar(
+            select(ResponsibilityZone).where(ResponsibilityZone.code == code)
+        )
+        if zone is None:
+            zone = ResponsibilityZone(code=code, name_ru=code, name_uz=code, name_en=code)
+            session.add(zone)
+        for name, value in values.items():
+            setattr(zone, name, value)
 
 
 def login(client: TestClient, email: str, password: str) -> dict[str, str]:

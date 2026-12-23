@@ -185,6 +185,8 @@ class WebLeadSignalState(BaseModel):
     web_lead_reaches_nobody: bool
     recipients: int = Field(ge=0)
     in_telegram: int = Field(ge=0)
+    no_responsible: bool
+    responsible_invited: bool
 
 
 class TelegramCheckResult(BaseModel):

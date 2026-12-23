@@ -21,6 +21,7 @@ from typing import Any, Dict, Mapping, Optional
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.timezone import localdate
 
 NUMBERING_UPDATED = "uz.railtech.erp.numbering.updated.v1"
 # Виды номеров реестра EDS (`app/services/numbering.py` EDS) и виды, шаблон которых правится.
@@ -109,6 +110,27 @@ def _label_taken(kind: str, current: Mapping[str, Mapping[str, str]], label: str
     )
 
 
+def _this_year(row) -> Dict[str, list]:
+    """Счётчики реестра EDS сбрасываются по календарному году (по времени компании)."""
+    return (row.registry_label_history or {}).get(str(localdate().year), {})
+
+
+def _holders(row, before: Mapping[str, str], label: str) -> set:
+    """Виды, у которых обозначение было в этом году или есть сейчас."""
+    return set(_this_year(row).get(label, [])) | {kind for kind, held in before.items() if held == label}
+
+
+def _remember(row, before: Mapping[str, str], moved: Mapping[str, str]) -> None:
+    """Записать в историю года и прежнее, и новое обозначение видов, у которых оно сменилось; прошлые годы не нужны."""
+    if not moved:
+        return
+    year = {label: set(kinds) for label, kinds in _this_year(row).items()}
+    for kind, label in moved.items():
+        year.setdefault(before[kind], set()).add(kind)
+        year.setdefault(label, set()).add(kind)
+    row.registry_label_history = {str(localdate().year): {k: sorted(v) for k, v in year.items()}}
+
+
 def registry_settings() -> Dict[str, Dict[str, str]]:
     """Заданные человеком значения по видам реестра: `{вид: {label?, template?}}`; неизвестное в хранилище отбрасывается."""
     from documents.models import DocumentNumberingScheme
@@ -142,10 +164,13 @@ def set_registry_settings(
     templates: Optional[Mapping[str, str]] = None,
     *,
     written_at: Optional[datetime] = None,
+    check_history: bool = False,
 ) -> bool:
     """Запись обозначений и шаблонов видов. Неизвестный вид, не латиница или негодный шаблон — `ValidationError`
     (ничего не сохраняется). `written_at` — время записи: запись старше уже принятой не применяется (`False`).
-    Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось."""
+    Публикует снимок в той же транзакции, если что-то изменилось; `True` — изменилось. `check_history` — сохранение
+    человеком: обозначение, побывавшее в этом году у другого вида, не даётся. Переносы из EDS записывают уже случившееся
+    и не проверяются, но в историю попадают."""
     labels, templates = labels or {}, templates or {}
     wanted: Dict[str, Dict[str, str]] = {}
     for kind, value in labels.items():
@@ -170,19 +195,27 @@ def set_registry_settings(
             if merged != current.get(kind):
                 current[kind], changed = merged, True
         # Форма шлёт все обозначения разом: отказ стоит у тех видов, чьё обозначение меняли, а не у давнего владельца.
-        taken = {
-            f"registry_labels.{kind}": "label_taken"
+        moved = {
+            kind: parts["label"]
             for kind, parts in wanted.items()
-            if "label" in parts and parts["label"] != before[kind] and _label_taken(kind, current, parts["label"])
+            if "label" in parts and parts["label"] != before[kind]
         }
-        if taken:
-            raise ValidationError(taken)
+        refused: Dict[str, str] = {}
+        for kind, label in moved.items():
+            if _label_taken(kind, current, label):
+                refused[f"registry_labels.{kind}"] = "label_taken"
+            elif check_history and (others := _holders(row, before, label) - {kind}):
+                # Вид-прежний владелец — в самом коде причины: экран называет его в тексте отказа.
+                refused[f"registry_labels.{kind}"] = f"label_used_by_{min(others)}"
+        if refused:
+            raise ValidationError(refused)
         stamp = written_at is not None and written_at != row.registry_updated_at
         if changed or stamp:
             row.registry_settings = current
+            _remember(row, before, moved)
             if written_at is not None:
                 row.registry_updated_at = written_at
-            row.save(update_fields=["registry_settings", "registry_updated_at", "updated_at"])
+            row.save(update_fields=["registry_settings", "registry_label_history", "registry_updated_at", "updated_at"])
         if changed:
             _publish(registry_settings(), row.registry_updated_at)
     return changed
@@ -230,7 +263,7 @@ def save_registry_settings(labels: Mapping[str, str], templates: Mapping[str, st
         moment = datetime.now(timezone.utc)
         if previous is not None and moment <= previous:
             moment = previous + timedelta(microseconds=1)
-        return set_registry_settings(labels, templates, written_at=moment)
+        return set_registry_settings(labels, templates, written_at=moment, check_history=True)
 
 
 def resend_if_differs(registry: Mapping[str, Mapping[str, Any]]) -> bool:
@@ -293,6 +326,7 @@ def accept_transfer(registry: Mapping[str, Mapping[str, Any]]) -> bool:
     with transaction.atomic():
         row = _row(lock=True)
         current = {k: dict(v) for k, v in (row.registry_settings or {}).items()}
+        before = {kind: current.get(kind, {}).get("label", default) for kind, default in EDS_DEFAULT_LABELS.items()}
         for kind, parts in (registry or {}).items():
             if kind not in REGISTRY_KINDS or not isinstance(parts, Mapping):
                 continue
@@ -310,6 +344,12 @@ def accept_transfer(registry: Mapping[str, Mapping[str, Any]]) -> bool:
                 accepted.setdefault(kind, {})[part] = value
         if accepted:
             row.registry_settings = current
-            row.save(update_fields=["registry_settings", "updated_at"])
+            moved = {
+                kind: parts["label"]
+                for kind, parts in accepted.items()
+                if "label" in parts and parts["label"] != before[kind]
+            }
+            _remember(row, before, moved)
+            row.save(update_fields=["registry_settings", "registry_label_history", "updated_at"])
             _publish(registry_settings(), row.registry_updated_at)
     return bool(accepted)

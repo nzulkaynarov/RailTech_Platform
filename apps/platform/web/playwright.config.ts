@@ -28,7 +28,13 @@ export default defineConfig({
   retries: 0,
   // CI: два воркера на шард; локально — один (стабильные снимки).
   workers: process.env["CI"] ? 2 : 1,
-  reporter: process.env["CI"] ? [["github"], ["html", { open: "never" }]] : "list",
+  // Последний репортёр — список нарушений геометрии только сокращается (UI-GEOM-1, e2e/support/geometry-reporter.ts).
+  reporter: [
+    ...(process.env["CI"]
+      ? ([["github"], ["html", { open: "never" }]] as const)
+      : ([["list"]] as const)),
+    ["./e2e/support/geometry-reporter.ts"],
+  ],
   use: {
     baseURL: process.env["BASE_URL"] ?? `http://localhost:${String(PORT)}`,
     trace: "retain-on-failure",
