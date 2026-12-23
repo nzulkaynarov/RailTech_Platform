@@ -128,6 +128,7 @@ class NumberingSchemeView(RoleGatedViewMixin, APIView):
             "(EDS registry kinds, SET-01) are written here only and published to EDS; changing them also needs "
             "team.manage (else 403), sending them unchanged does not. An invalid value → 400 "
             '{"detail": "INVALID_REGISTRY_NUMBERING", "labels.<kind>"|"templates.<kind>": ["<reason>"]}. '
+            "A label another kind has held this year is refused (label_used_by_<kind>): numbers would repeat. "
             "settings.edit + seller."
         ),
         request=NumberingSchemeWriteSerializer,
