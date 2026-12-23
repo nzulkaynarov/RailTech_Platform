@@ -37,7 +37,9 @@ const receives = (title: string) => ({
   template: "letter.contract",
   code: "letter.contract",
   title,
-  recipients: [{ name: "Азамат Тестов", channels: ["email" as const] }],
+  recipients: [
+    { name: "Азамат Тестов", address: "demo@example.test", channels: ["email" as const] },
+  ],
   reaches_nobody: false,
   attachment_pdf: false,
 });

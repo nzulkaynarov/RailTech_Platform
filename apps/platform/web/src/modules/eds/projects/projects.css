@@ -149,13 +149,3 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-
-/* Длинное имя файла переносится внутри кнопки, а не уезжает за край телефона */
-.pf-proj-files > .ant-btn {
-  max-width: 100%;
-  height: auto;
-  min-height: var(--ant-control-height-sm);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: start;
-}
