@@ -403,8 +403,8 @@
       "nothing": "This click sent nothing."
     },
     "pdfOnRelease": "The PDF is made when the act is issued and goes as an attachment.",
-    "unreachable": "{{name}} — will not know: no email, Telegram or Cabinet access",
-    "unreachableAddress": "{{name}} · {{address}} — will not know: no letters, no Telegram or Cabinet access",
+    "unreachable": "{{name}} — will not know: no email, messenger or portal access",
+    "unreachableAddress": "{{name}} · {{address}} — will not know: no letters, no messenger or portal access",
     "sentBefore": "Last sent on {{date}}. Send again?"
   }
 }

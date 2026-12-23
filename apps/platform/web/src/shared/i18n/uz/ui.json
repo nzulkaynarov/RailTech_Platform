@@ -403,8 +403,8 @@
       "nothing": "Bu bosişda heç narsa yuborilmadi."
     },
     "pdfOnRelease": "PDF dalolatnoma çiqarilganda tayyorlanadi va ilova qilib yuboriladi.",
-    "unreachable": "{{name}} — xabar topmaydi: pocta, Telegram va Kabinetga kiriş yöq",
-    "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, Telegram va Kabinetga kiriş yöq",
+    "unreachable": "{{name}} — xabar topmaydi: pocta, messenjer va Kabinetga kiriş yöq",
+    "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, messenjer va Kabinetga kiriş yöq",
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
   }
 }
