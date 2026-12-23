@@ -7,7 +7,7 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import "dayjs/locale/en-gb";
 import "dayjs/locale/ru";
 import "dayjs/locale/uz-latn";
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 dayjs.extend(customParseFormat);
@@ -89,6 +89,9 @@ export function DateField({
   const { t, i18n } = useTranslation("ui");
   const ref = useRef<PickerHandle>(null);
   const marked = useRef(false);
+  // Один и тот же объект, пока не сменился сам ключ: rc-picker на новый объект значения сбрасывает набранное, но ещё не
+  // подтверждённое, и любая перерисовка экрана (пришёл ответ запроса) молча теряла дату — на blur возвращалась прежняя.
+  const selected = useMemo(() => toDay(value), [value]);
   const invalid = ariaInvalid === true || ariaInvalid === "true";
   const locale = PICKER_LOCALES[i18n.language.slice(0, 2)] ?? ruRU;
   const outOfRange = (key: string) =>
@@ -125,7 +128,7 @@ export function DateField({
       locale={locale}
       format={DATE_INPUT_FORMATS}
       placeholder={placeholder ?? t("date.placeholder")}
-      value={toDay(value)}
+      value={selected}
       allowClear={allowClear}
       disabled={disabled}
       status={status}
