@@ -2,13 +2,14 @@ import { Button, Input } from "antd";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { ProjectContractRemark } from "../../../shared/api/generated/model";
+import type { ProjectCard, ProjectContractRemark } from "../../../shared/api/generated/model";
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { settingByKey } from "../../admin/settingsRegistry";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { useFormat } from "../../../shared/lib/useFormat";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
 
@@ -54,6 +55,7 @@ export function RemarkBlock({
   pending,
   error,
   send,
+  receives,
 }: {
   remark: ProjectContractRemark;
   fileHref: ReactNode;
@@ -61,6 +63,8 @@ export function RemarkBlock({
   pending: string | null;
   error: string | null;
   send: Send;
+  /** Что уйдёт клиенту — у той кнопки, которая это отправляет */
+  receives: ProjectCard["client_receives"];
 }) {
   const { t } = useTranslation("projects");
   const { me } = useAuth();
@@ -129,6 +133,7 @@ export function RemarkBlock({
           scrollLabel={t("contract.remark.compare")}
           flexMin={200}
           nested
+          cards
           rows={remark.items}
           rowKey={(item) =>
             `${item.kind}-${item.point}-${item.ours.slice(0, 24)}-${item.theirs.slice(0, 24)}`
@@ -152,6 +157,7 @@ export function RemarkBlock({
               id: "ours",
               header: t("contract.remark.col.ours"),
               width: null,
+              cardWide: true,
               cell: (item) => (
                 <span className="pf-remark-text">
                   {item.kind === "changed" ? (
@@ -166,6 +172,7 @@ export function RemarkBlock({
               id: "theirs",
               header: t("contract.remark.col.theirs"),
               width: null,
+              cardWide: true,
               cell: (item) => (
                 <span className="pf-remark-text">
                   {item.kind === "changed" ? (
@@ -221,7 +228,8 @@ export function RemarkBlock({
               {t("contract.remark.vote.needWords")}
             </p>
           ) : null}
-          <div className="pf-fp-row">
+          {may("decide") ? null : <ClientReceives info={receives.remark_vote} />}
+          <ActionRow long>
             <Button
               type="primary"
               loading={pending === "remark_vote"}
@@ -242,7 +250,7 @@ export function RemarkBlock({
             >
               {t("contract.remark.votes.disagree")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       ) : null}
 
@@ -266,7 +274,8 @@ export function RemarkBlock({
           )}
           {may("decide") ? (
             <div className="pf-fp-form">
-              <div className="pf-fp-row">
+              <ClientReceives info={receives.remark_accept} />
+              <ActionRow long>
                 <Button
                   type="primary"
                   disabled={busy}
@@ -285,7 +294,7 @@ export function RemarkBlock({
                 >
                   {t("contract.remark.decide.counter")}
                 </Button>
-              </div>
+              </ActionRow>
               {mode === "counter" ? (
                 <>
                   <FormField
@@ -304,16 +313,19 @@ export function RemarkBlock({
                       }}
                     />
                   </FormField>
-                  <Button
-                    type="primary"
-                    disabled={busy || !counter.trim()}
-                    loading={pending === "remark_decide"}
-                    onClick={() => {
-                      send("remark_decide", { approve: false, text: counter.trim() });
-                    }}
-                  >
-                    {t("contract.remark.decide.send")}
-                  </Button>
+                  <ClientReceives info={receives.remark_answer} />
+                  <ActionRow>
+                    <Button
+                      type="primary"
+                      disabled={busy || !counter.trim()}
+                      loading={pending === "remark_decide"}
+                      onClick={() => {
+                        send("remark_decide", { approve: false, text: counter.trim() });
+                      }}
+                    >
+                      {t("contract.remark.decide.send")}
+                    </Button>
+                  </ActionRow>
                 </>
               ) : null}
             </div>

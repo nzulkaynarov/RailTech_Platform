@@ -97,6 +97,8 @@ export interface DataColumn<Row> {
   sortKey?: string;
   /** Значение для сортировки на клиенте; без него столбец не сортируется на клиенте (на сервере нужен только `sortKey`) */
   sortValue?: (row: Row) => SortValue;
+  /** В карточке телефона — подпись своей строкой, значение под ней во всю ширину: для абзацев текста */
+  cardWide?: boolean;
 }
 
 export interface DataTableProps<Row> {
