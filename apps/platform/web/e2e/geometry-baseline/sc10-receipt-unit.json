@@ -1,9 +1,1 @@
-{
-  "chromium › приёмка в единице строки заказа (1440)": [
-    "/erp/stock/:id@1440 | card-edge | card «Приёмки»",
-    "/erp/stock/:id@1440 | card-edge | card «Состав заказа»"
-  ],
-  "chromium › приёмка в единице строки заказа (390)": [
-    "/erp/stock/:id@390 | card-edge | card «Состав заказа»"
-  ]
-}
+{}

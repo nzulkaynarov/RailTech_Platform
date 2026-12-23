@@ -1,11 +1,5 @@
 {
   "chromium › Оферта и политика › директор читает, правит черновик, публикует и видит журнал принятий": [
-    "/admin/legal@1440 | card-edge | card «Кто принял»",
-    "/admin/legal@1440 | card-edge | card «Редакции»",
-    "/admin/legal@1440 | note-gap | ant-input «Вводный абзац» + pf-hint «Абзацы — с новой строки; пун»",
-    "/admin/legal@1440 | note-gap | ant-input «Название редакции» + pf-hint «Например, дата: #-#-#. Видно»",
-    "/admin/legal@1440 | overlap | ant-input-affix-wrapper «Имя, адрес или организация» + ant-select «Все редакции»",
-    "/admin/legal@390 | note-gap | ant-input «Вводный абзац» + pf-hint «Абзацы — с новой строки; пун»",
-    "/admin/legal@390 | note-gap | ant-input «Название редакции» + pf-hint «Например, дата: #-#-#. Видно»"
+    "/admin/legal@1440 | overlap | ant-input-affix-wrapper «Имя, адрес или организация» + ant-select «Все редакции»"
   ]
 }

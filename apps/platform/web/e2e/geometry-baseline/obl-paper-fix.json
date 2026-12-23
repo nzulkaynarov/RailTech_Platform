@@ -1,18 +1,1 @@
-{
-  "chromium › OBL-PAPER-FIX: одна форма и честная причина › наша подпись уже стоит: окно просит только скан клиента и дату, подписант остаётся": [
-    "/eds/projects/:id [Скан, подписанный клиентом]@1440 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»",
-    "/eds/projects/:id [Скан, подписанный клиентом]@390 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»"
-  ],
-  "chromium › OBL-PAPER-FIX: одна форма и честная причина › реестр не подключён: окно говорит «Повтор не поможет»": [
-    "/eds/projects/:id [Подписанный оригинал]@1440 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»",
-    "/eds/projects/:id [Подписанный оригинал]@1440 | note-gap | ant-select-selector «Кто подписал» + label «Дата подписания»",
-    "/eds/projects/:id [Подписанный оригинал]@390 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»",
-    "/eds/projects/:id [Подписанный оригинал]@390 | note-gap | ant-select-selector «Кто подписал» + label «Дата подписания»"
-  ],
-  "chromium › OBL-PAPER-FIX: одна форма и честная причина › страница договора: одна форма, окно со списком подписантов вносит оригинал": [
-    "/eds/projects/:id [Подписанный оригинал]@1440 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»",
-    "/eds/projects/:id [Подписанный оригинал]@1440 | note-gap | ant-select-selector «Демо Директоров» + label «Дата подписания»",
-    "/eds/projects/:id [Подписанный оригинал]@390 | note-gap | ant-picker «ДД.ММ.ГГГГ» + label «Скан»",
-    "/eds/projects/:id [Подписанный оригинал]@390 | note-gap | ant-select-selector «Демо Директоров» + label «Дата подписания»"
-  ]
-}
+{}

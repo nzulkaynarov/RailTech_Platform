@@ -1,20 +1,5 @@
 {
-  "chromium › HIDDEN-HINT: receipts, «Показывать тестовые» = false (1440)": [
-    "/erp/stock@1440 | card-edge | card «Последние приёмки»"
-  ],
-  "chromium › HIDDEN-HINT: receipts, «Показывать тестовые» = false (390)": [
-    "/erp/stock@390 | card-edge | card «Ждут товара»",
-    "/erp/stock@390 | card-edge | card «Последние приёмки»"
-  ],
-  "chromium › HIDDEN-HINT: receipts, «Показывать тестовые» = true (1440)": [
-    "/erp/stock@1440 | card-edge | card «Последние приёмки»"
-  ],
-  "chromium › HIDDEN-HINT: receipts, «Показывать тестовые» = true (390)": [
-    "/erp/stock@390 | card-edge | card «Ждут товара»",
-    "/erp/stock@390 | card-edge | card «Последние приёмки»"
-  ],
   "chromium › HIDDEN-HINT: shipments, «Показывать тестовые» = false (390)": [
-    "/erp/stock@390 | card-edge | card «Отгрузки»",
     "/erp/stock@390 | row-height | ant-input «Номер проекта» + button «Найти резервы»"
   ],
   "chromium › HIDDEN-HINT: shipments, «Показывать тестовые» = true (390)": [

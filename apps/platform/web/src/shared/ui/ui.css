@@ -57,7 +57,7 @@ tr > td.pf-col-num {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.125rem;
+  gap: var(--ant-margin-xxs);
 }
 
 .pf-row-take-hint {
@@ -1196,4 +1196,35 @@ ul > li.pf-align-end {
   .pf-doc {
     padding-inline: var(--ant-padding);
   }
+}
+
+/* Заголовок карточки и то, что под ним, — с одной линии (проверка card-edge). Обычная карточка с таблицей или списком:
+   их текст в 16 px от края, там же заголовок. Малая карточка: всё в 12 px, как её заголовок */
+.ant-card:not(.ant-card-small):has(> .ant-card-body > :is(.pf-dt, .pf-data-block, .pf-bus-list)) > .ant-card-head {
+  padding-inline: var(--ant-padding);
+}
+.ant-card-small > .ant-card-body :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards) > li,
+.ant-card-small > .ant-card-body .pf-calc-empty {
+  padding-inline: var(--ant-padding-sm);
+}
+.ant-card-small > .ant-card-body:not([style]) :is(.pf-dt-cards, .pf-calc-cards, .pf-calc-line-cards) > li {
+  padding-inline: 0;
+}
+/* Таблица в малой карточке без отступа тела: крайние ячейки — в 12 px, как заголовок */
+.ant-card-small > .ant-card-body[style*="padding: 0"] :is(.pf-dt-table, .pf-calc-table) tr > :first-child {
+  padding-inline-start: var(--ant-padding-sm);
+}
+
+/* Подсказка под полем и подпись следующего поля не прижаты к полю (проверка геометрии note-gap) */
+:is(input.ant-input, textarea.ant-input) + div.pf-hint {
+  margin-top: var(--ant-margin-xxs);
+}
+:is(.ant-modal-body, fieldset, .pf-pr-preview) > .pf-fp-field + .pf-fp-field {
+  margin-top: var(--ant-margin-sm);
+}
+.ant-segmented + .ant-form-item {
+  margin-top: var(--ant-margin-xs);
+}
+.pf-rv-label + .ant-select {
+  margin-inline-start: var(--ant-margin-xs);
 }

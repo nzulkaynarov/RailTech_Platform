@@ -3,9 +3,5 @@
     "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
     "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
     "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
-  ],
-  "chromium › Настройки: порядок и навигация (SET-IA) › подменю: «Состояние» и пять групп; ⚙ «Документов» ведёт в «Правила работы»; Ctrl K находит настройки": [
-    "/admin/bus@1440 | card-edge | card «CRM отправляет»",
-    "/admin/bus@1440 | card-edge | card «ERP отправляет»"
   ]
 }

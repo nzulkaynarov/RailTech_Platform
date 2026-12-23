@@ -1,13 +1,9 @@
 {
   "chromium › закупка берёт цену партнёра, другую цену выбирают из списка": [
-    "/erp/calc/:id@1440 | note-gap | pf-calc-input «Дней работы бригады для «Мон» + pf-hint «Дней»",
-    "/erp/calc/:id@1440 | note-gap | pf-calc-input «Ставка бригады для «Монтаж и» + pf-hint «Ставка бригады, сум/день»",
     "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Насос це» + pf-calc-input «Маржа, %: Насос центробежный»",
-    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»",
-    "/erp/calc/:id@390 | card-edge | card «Строки расчёта Добавить стро»"
+    "/erp/calc/:id@1440 | row-height | button «Подтвердить строку «Привод з» + pf-calc-input «Маржа, %: Привод задвижки эл»"
   ],
   "chromium › расчёт на 13 строк: цены партнёров, истёкшая и отсутствующая цена, предупреждение о марже": [
-    "/erp/calc/:id@1280 | card-edge | card «Строки расчёта Добавить стро»",
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Автомати» + pf-calc-input «Маржа, %: Автоматический вык»",
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Датчик д» + pf-calc-input «Маржа, %: Датчик давления из»",
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Задвижка» + pf-calc-input «Маржа, %: Задвижка клиновая»",
@@ -20,7 +16,6 @@
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Преобраз» + pf-calc-input «Маржа, %: Преобразователь ча»",
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Редуктор» + pf-calc-input «Маржа, %: Редуктор цилиндрич»",
     "/erp/calc/:id@1280 | row-height | button «Подтвердить строку «Фильтр с» + pf-calc-input «Маржа, %: Фильтр сетчатый ос»",
-    "/erp/calc/:id@1512 | card-edge | card «Строки расчёта Добавить стро»",
     "/erp/calc/:id@1512 | row-height | button «Закрыть заявку» + button «Передать коллеге»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Автомати» + pf-calc-input «Маржа, %: Автоматический вык»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Датчик д» + pf-calc-input «Маржа, %: Датчик давления из»",
@@ -33,8 +28,7 @@
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Подшипни» + pf-calc-input «Маржа, %: Подшипниковый узел»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Преобраз» + pf-calc-input «Маржа, %: Преобразователь ча»",
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Редуктор» + pf-calc-input «Маржа, %: Редуктор цилиндрич»",
-    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Фильтр с» + pf-calc-input «Маржа, %: Фильтр сетчатый ос»",
-    "/erp/calc/:id@390 | card-edge | card «Строки расчёта Добавить стро»"
+    "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Фильтр с» + pf-calc-input «Маржа, %: Фильтр сетчатый ос»"
   ],
   "chromium › цены есть, но не подходят строке: причина в списке, подпись честная": [
     "/erp/calc/:id@1512 | row-height | button «Подтвердить строку «Автомати» + pf-calc-input «Маржа, %: Автоматический вык»",

@@ -1,14 +1,1 @@
-{
-  "chromium › черновик без цены и даты (1440)": [
-    "/erp/stock/:id [Изменить заказ ЗП-#-#]@1440 | note-gap | ant-input «Цена, «Насос центробежный Н#» + pf-hint «Цена»",
-    "/erp/stock/:id [Изменить заказ ЗП-#-#]@1440 | note-gap | ant-input-number «Количество, «Насос центробеж» + pf-hint «Количество»",
-    "/erp/stock/:id@1440 | card-edge | card «Приёмки»",
-    "/erp/stock/:id@1440 | card-edge | card «Состав заказа»"
-  ],
-  "chromium › черновик без цены и даты (390)": [
-    "/erp/stock/:id [Изменить заказ ЗП-#-#]@390 | note-gap | ant-input «Цена, «Насос центробежный Н#» + pf-hint «Цена»",
-    "/erp/stock/:id [Изменить заказ ЗП-#-#]@390 | note-gap | ant-input-number «Количество, «Насос центробеж» + pf-hint «Количество»",
-    "/erp/stock/:id@390 | card-edge | card «Приёмки»",
-    "/erp/stock/:id@390 | card-edge | card «Состав заказа»"
-  ]
-}
+{}
