@@ -753,6 +753,7 @@ def scheme_json(**extra: Any) -> dict[str, Any]:
         "type_labels": {"KP": "КП", "CT": "ДОГ", "INV": "СЧ", "ACT": "АКТ", "DOC": "ПИС", "X": "?"},
         "registry_labels": {},
         "registry_templates": {},
+        "registry_samples": {},
         **extra,
     }
 
@@ -2627,16 +2628,16 @@ async def test_bank_account_field_errors_and_read_only_role(
     assert (await web.client.get("/api/v1/admin/company/bank-accounts")).status_code == 403
 
 
-async def test_numbering_patch_splits_labels_between_erp_and_eds(
+async def test_numbering_patch_writes_the_registry_kinds_to_erp_only(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
-    """Задача «Н2»: обозначения документооборота уходят в EDS, остальные — в ERP; EDS — первым."""
+    """SET-01: обозначения документооборота пишет ERP одним вызовом с остальными; копия EDS ещё
+    старая — ответ показывает сохранённое."""
     await web.login(["DIRECTOR"])
-    eds_put = erp.put(EDS_LABELS_URL).mock(
-        return_value=httpx.Response(200, json=eds_labels_json(letter_in="INC"))
-    )
+    erp.get(EDS_LABELS_URL).mock(return_value=httpx.Response(200, json=eds_labels_json()))
+    eds_put = erp.put(EDS_LABELS_URL).mock(return_value=httpx.Response(200))
     erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
-        return_value=httpx.Response(200, json=scheme_json())
+        return_value=httpx.Response(200, json=scheme_json(registry_labels={"letter_in": "INC"}))
     )
 
     response = await web.send(
@@ -2647,83 +2648,22 @@ async def test_numbering_patch_splits_labels_between_erp_and_eds(
 
     assert response.status_code == 200, response.text
     check(response, "/admin/company/numbering", "patch")
-    assert sent(eds_put) == {"labels": {"letter_in": "INC"}}
-    assert sent(erp_patch) == {"type_labels": {"KP": "QT"}}
+    assert not eds_put.called, "в EDS настройка не пишется"
+    assert sent(erp_patch) == {"registry_labels": {"letter_in": "INC"}, "type_labels": {"KP": "QT"}}
     assert response.json()["type_labels"]["letter_in"] == "INC"
 
 
-async def test_numbering_registry_values_go_only_to_eds_never_to_erp(
-    web: Web, erp: respx.MockRouter
-) -> None:
-    """SET-01, срез 1: реестр пишет EDS (`bus.manage`), ERP получает его по шине; BFF прямой записью
-    в ERP права не расширяет. Повторное сохранение (шина лежала) снова уходит только в EDS."""
-    await web.login(["DIRECTOR"])
-    eds_put = erp.put(EDS_LABELS_URL).mock(
-        return_value=httpx.Response(200, json=eds_labels_json(outgoing="ISX"))
-    )
-    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
-        return_value=httpx.Response(200, json=scheme_json())
-    )
-
-    first = await web.send(
-        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"outgoing": "ISX"}}
-    )
-    second = await web.send(
-        "PATCH",
-        "/api/v1/admin/company/numbering",
-        json={"type_templates": {"import": "{label}/{yy}/{seq:5}"}},
-    )
-
-    assert first.status_code == 200
-    assert second.status_code == 200
-    assert eds_put.call_count == 2
-    assert not erp_patch.called, "в ERP registry_* не уходит: ни обозначения, ни шаблоны"
-
-
-async def test_numbering_import_kind_is_edited_like_the_other_eds_kinds(
-    web: Web, erp: respx.MockRouter
-) -> None:
-    """ИМП-1: вид `import` виден в «Нумерации» и уходит в EDS, а не теряется как незнакомый."""
-    await web.login(["DIRECTOR"])
-    eds_put = erp.put(EDS_LABELS_URL).mock(
-        return_value=httpx.Response(200, json=eds_labels_json(**{"import": "IM"}))
-    )
-    erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
-        return_value=httpx.Response(200, json=scheme_json())
-    )
-
-    response = await web.send(
-        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"import": "IM"}}
-    )
-
-    assert response.status_code == 200, response.text
-    assert sent(eds_put) == {"labels": {"import": "IM"}}
-    assert not erp_patch.called
-    assert response.json()["type_labels"]["import"] == "IM"
-
-
-async def test_numbering_import_template_goes_to_eds_and_comes_back(
+async def test_numbering_import_template_goes_to_erp_and_the_sample_follows(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
-    """ИМП-1г: шаблон номера импорта уходит в EDS одним вызовом, затем в ERP (SET-01)."""
+    """ИМП-1г: шаблон номера импорта уходит в ERP; образец — по сохранённому, не по копии."""
     await web.login(["DIRECTOR"])
-    eds_put = erp.put(EDS_LABELS_URL).mock(
-        return_value=httpx.Response(
-            200,
-            json={
-                "items": [
-                    {
-                        "kind": "import",
-                        "label": "IMP",
-                        "template": "{label}/{yy}/{seq:5}",
-                        "example": "IMP-26-00001",
-                    }
-                ]
-            },
-        )
-    )
+    stored = {
+        "registry_templates": {"import": "{label}/{yy}/{seq:5}"},
+        "registry_samples": {"import": "IMP/26/00001"},
+    }
     erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(
-        return_value=httpx.Response(200, json=scheme_json())
+        return_value=httpx.Response(200, json=scheme_json(**stored))
     )
 
     response = await web.send(
@@ -2734,25 +2674,46 @@ async def test_numbering_import_template_goes_to_eds_and_comes_back(
 
     assert response.status_code == 200, response.text
     check(response, "/admin/company/numbering", "patch")
-    assert sent(eds_put) == {"labels": {}, "templates": {"import": "{label}/{yy}/{seq:5}"}}
-    assert not erp_patch.called
+    assert sent(erp_patch) == {"registry_templates": {"import": "{label}/{yy}/{seq:5}"}}
     assert response.json()["type_templates"] == {"import": "{label}/{yy}/{seq:5}"}
 
 
-async def test_numbering_import_template_refusal_names_the_field(
+async def test_numbering_preview_shows_the_saved_template_before_the_copy_catches_up(
     web: Web, erp: respx.MockRouter
 ) -> None:
     await web.login(["DIRECTOR"])
-    erp.put(EDS_LABELS_URL).mock(
+    erp.get(f"{API}/crm/numbering-scheme/").mock(
         return_value=httpx.Response(
-            422,
-            json={
-                "code": "VALIDATION_FAILED",
-                "message": "Шаблон номера: нужен один {seq:N}.",
-                "details": {
-                    "fields": [{"field": "templates.import", "message": "no_seq", "type": "x"}]
-                },
-            },
+            200, json=scheme_json(registry_samples={"import": "IMP/26/00001"})
+        )
+    )
+    erp.post(f"{API}/crm/numbering-scheme/preview/").mock(
+        return_value=httpx.Response(200, json={"results": []})
+    )
+
+    response = await web.send(
+        "POST",
+        "/api/v1/admin/company/numbering/preview",
+        json={
+            "pattern": "{prefix}{type}-{YYYY}/{seq}",
+            "padding": 3,
+            "reset_period": "yearly",
+            "start_value": 0,
+        },
+    )
+
+    numbers = {i["kind"]: i["number"] for i in response.json()["items"]}
+    assert numbers["import"] == "IMP/26/00001"
+
+
+async def test_numbering_registry_refusal_of_erp_names_the_field(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.patch(f"{API}/crm/numbering-scheme/").mock(
+        return_value=httpx.Response(
+            400,
+            json={"detail": "INVALID_REGISTRY_NUMBERING", "templates.import": ["invalid_template"]},
         )
     )
 
@@ -2761,33 +2722,40 @@ async def test_numbering_import_template_refusal_names_the_field(
     )
 
     assert response.status_code == 422
-    assert response.json()["message"] == "Шаблон номера: нужен один {seq:N}."
+    check(response, "/admin/company/numbering", "patch")
     assert response.json()["details"]["fields"] == ["templates.import"]
+    assert response.json()["message"].startswith("Шаблон номера:")
 
 
-async def test_numbering_eds_refusal_keeps_erp_untouched(web: Web, erp: respx.MockRouter) -> None:
+async def test_numbering_erp_unavailable_is_reported_and_nothing_is_written_elsewhere(
+    web: Web, erp: respx.MockRouter
+) -> None:
     await web.login(["DIRECTOR"])
-    erp.put(EDS_LABELS_URL).mock(
-        return_value=httpx.Response(
-            422,
-            json={
-                "code": "VALIDATION_FAILED",
-                "message": "Такое обозначение уже у другого вида номера.",
-                "details": {
-                    "fields": [{"field": "labels.memo", "message": "x", "type": "value_error"}]
-                },
-            },
-        )
+    erp.patch(f"{API}/crm/numbering-scheme/").mock(side_effect=httpx.ConnectError("down"))
+    eds_put = erp.put(EDS_LABELS_URL).mock(return_value=httpx.Response(200))
+
+    response = await web.send(
+        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"outgoing": "ISX"}}
     )
+
+    assert response.status_code in (502, 503), response.text
+    assert response.json()["code"] == "BACKEND_UNAVAILABLE"
+    assert not eds_put.called
+
+
+async def test_numbering_eds_unavailable_refuses_before_anything_is_saved(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    """Копия EDS нужна для показа: без неё отказ приходит до записи, а не после сохранения."""
+    await web.login(["DIRECTOR"])
+    erp.get(EDS_LABELS_URL).mock(side_effect=httpx.ConnectError("down"))
     erp_patch = erp.patch(f"{API}/crm/numbering-scheme/").mock(return_value=httpx.Response(200))
 
     response = await web.send(
-        "PATCH",
-        "/api/v1/admin/company/numbering",
-        json={"type_labels": {"memo": "IN", "quote": "QT"}},
+        "PATCH", "/api/v1/admin/company/numbering", json={"type_labels": {"outgoing": "ISX"}}
     )
 
-    assert response.status_code == 422
+    assert response.status_code in (502, 503), response.text
     assert not erp_patch.called
 
 
