@@ -31,6 +31,8 @@ export interface ColumnsMenuProps {
   /** Ширина с клавиатуры: −1 — уже, +1 — шире */
   onWidth: (id: string, delta: number) => void;
   onReset: () => void;
+  /** Кнопка стоит в строке фильтров: высота как у её полей и кнопок, не мельче */
+  inRow?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ export function ColumnsMenu({
   onPinned,
   onWidth,
   onReset,
+  inRow = false,
 }: ColumnsMenuProps) {
   const { t } = useTranslation("ui");
   const [open, setOpen] = useState(false);
@@ -172,7 +175,12 @@ export function ColumnsMenu({
       open={open}
       onOpenChange={setOpen}
     >
-      <Button size="small" type="text" icon={<GearIcon aria-hidden />} aria-expanded={open}>
+      <Button
+        size={inRow ? "middle" : "small"}
+        type="text"
+        icon={<GearIcon aria-hidden />}
+        aria-expanded={open}
+      >
         {t("table.columns")}
       </Button>
     </Popover>

@@ -138,6 +138,10 @@
   white-space: normal;
   overflow-wrap: break-word;
 }
+/* Узкий столбец названия (`pf-dt-narrow`): название целиком, сколько бы строк ни вышло */
+.pf-dt-table.pf-dt-narrow .pf-cell-wrap .pf-entity__name {
+  display: block;
+}
 /* Значение уступившего место столбца (`fold`) — с подписью под первым столбцом */
 .pf-dt-fold {
   display: grid;

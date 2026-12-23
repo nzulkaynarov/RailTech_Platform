@@ -159,7 +159,9 @@ export function Entry({ item, canAnswer }: { item: PriceRequest; canAnswer: bool
           <MailFact subject={t("order.price.letter")} state="failed" reason={item.error} />
         </p>
       ) : null}
-      {item.status !== "failed" ? <PriceRequestPartnerLinks requestId={item.id} /> : null}
+      {item.status !== "failed" ? (
+        <PriceRequestPartnerLinks key={item.id} requestId={item.id} />
+      ) : null}
       {item.answer_note ? (
         <p className="pf-hint">{t("priceRequest.answerNote", { note: item.answer_note })}</p>
       ) : null}

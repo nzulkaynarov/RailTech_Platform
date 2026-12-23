@@ -137,7 +137,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
                 </Button>
               </div>
             ) : null}
-            <SupplierCabinetAccess supplierId={id} />
+            <SupplierCabinetAccess key={id} supplierId={id} />
             <h3 className="pf-cat-section">{t("suppliers.offers")}</h3>
             {!card.prices_visible ? <p className="pf-cat-note">{t("offers.pricesNote")}</p> : null}
             {card.offers.length === 0 ? (
@@ -284,6 +284,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
             ) : null}
             {history ? (
               <OfferHistoryModal
+                key={history.id}
                 supplierId={id}
                 offer={history}
                 onClose={() => {
@@ -301,6 +302,7 @@ export function PartnerCard({ id, embedded = false }: { id: string; embedded?: b
             ) : null}
             {editing ? (
               <OfferForm
+                key={editing.id}
                 supplierId={id}
                 offer={editing}
                 pricesVisible={card.prices_visible}

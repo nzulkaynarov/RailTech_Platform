@@ -473,6 +473,7 @@ export function ItemsPanel() {
       ) : null}
       {selected ? (
         <ItemDrawer
+          key={selected}
           id={selected}
           onClose={() => {
             open(null);
@@ -549,7 +550,7 @@ function ItemDrawer({ id, onClose }: { id: string; onClose: () => void }) {
         ]}
       >
         {tab === "provenance" ? (
-          <ProvenanceTab itemId={id} />
+          <ProvenanceTab key={id} itemId={id} />
         ) : (
           <QueryState query={query} labels={queryLabels(t)} level={3} compact>
             {(card) => (

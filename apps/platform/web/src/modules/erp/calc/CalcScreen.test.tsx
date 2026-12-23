@@ -137,7 +137,9 @@ describe("Расчёт по заявке", () => {
     expect(within(rail).getByText("Товар под заказ")).toBeVisible();
     expect(within(rail).getByText("На складе · 1")).toBeVisible();
     expect(
-      within(rail).getByText(/ООО «Вымышленная Сталь» · до 31\.12\.2026 · 45 дн\./),
+      within(rail).getByRole("button", {
+        name: /ООО «Вымышленная Сталь»\s·\sдо\s31\.12\.2026\s·\s45\sдн\./,
+      }),
     ).toBeVisible();
     expect(
       within(rail).getByLabelText("Закупка за единицу для «Насос центробежный Н65 марки 1/11»"),

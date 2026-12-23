@@ -214,7 +214,7 @@ function Content({
           legacySheet="resolution"
           label={t("panel.sheetLabel")}
         >
-          <ResolutionPanel letterRef={refKey} />
+          <ResolutionPanel key={refKey} letterRef={refKey} />
         </DecisionCenter>
         <Decision letter={letter} />
         <OfficeDecision letter={letter} />

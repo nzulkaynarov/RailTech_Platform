@@ -202,12 +202,18 @@ export function PaymentSlot({ invoiceId, brief = false }: { invoiceId: number; b
     <DecisionSlot
       tab="payment"
       sheet="payment"
-      title={<SheetTitle invoiceId={invoiceId} />}
+      title={<SheetTitle key={invoiceId} invoiceId={invoiceId} />}
       label={t("panel.sheetLabel")}
       closeLabel={t("panel.sheetClose")}
     >
       {(variant, onDone) => (
-        <PaymentPanel invoiceId={invoiceId} brief={brief} variant={variant} onDone={onDone} />
+        <PaymentPanel
+          key={invoiceId}
+          invoiceId={invoiceId}
+          brief={brief}
+          variant={variant}
+          onDone={onDone}
+        />
       )}
     </DecisionSlot>
   );

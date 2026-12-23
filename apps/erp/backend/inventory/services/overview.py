@@ -271,6 +271,7 @@ def present_receipt_line(rl, photos: Optional[dict[int, int]] = None) -> dict:
         "name": rl.order_line.name,
         "item": item_ref(product, photos) if product is not None else None,
         "quantity": rl.quantity,
+        "unit": rl.order_line.unit,
         "cell": rl.cell or None,
         "units": [u.number for u in rl.trace_units.all()],
         "expiry_date": next((u.expiry_date for u in rl.trace_units.all() if u.expiry_date), None),

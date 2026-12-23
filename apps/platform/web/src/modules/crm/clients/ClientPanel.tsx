@@ -670,7 +670,7 @@ function Body({
         <ErrorNote message={leadFailure} />
       </section>
 
-      <ClientGroupSection clientId={card.id} />
+      <ClientGroupSection key={card.id} clientId={card.id} />
 
       <section className="pf-fp-block" aria-labelledby={`pf-client-${String(card.id)}-requests`}>
         <h4 id={`pf-client-${String(card.id)}-requests`}>{t("clients:card.requests")}</h4>
