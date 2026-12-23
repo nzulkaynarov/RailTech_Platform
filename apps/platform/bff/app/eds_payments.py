@@ -75,6 +75,10 @@ _CONFLICTS: dict[str, tuple[str, str]] = {
     ),
     "SEND_NOT_AVAILABLE": ("send_not_available", "Отправить можно только выставленный счёт."),
     "SEND_NO_RECIPIENTS": ("send_no_recipients", "Получателей нет: отправлять некому."),
+    "SEND_LINK_FAILED": (
+        "send_link_failed",
+        "Ссылку создать не удалось, документ не отправлен. Повторите.",
+    ),
     "INVOICE_NOT_OPEN": ("not_open", "Счёт не ждёт оплаты: он оплачен, отменён или не выставлен."),
     "INVOICE_CANCELLED": ("cancelled", "Счёт отменён."),
     "PAYMENT_REFERENCE_CONFLICT": (

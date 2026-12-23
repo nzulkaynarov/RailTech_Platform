@@ -89,6 +89,9 @@ _ERP_REASONS: dict[str, str] = {
     ),
     "SEND_CONFIRMATION_REQUIRED": "Отправка подтверждается в окне «Отправка».",
     "SEND_WINDOW_STALE": "Получатели или каналы изменились: откройте окно «Отправка» заново.",
+    "SEND_NOT_AVAILABLE": "Документ уже изменился: отправлять сейчас нечего. Обновите страницу.",
+    "SEND_NO_RECIPIENTS": "Отправлять некому: у клиента нет ни одного получателя.",
+    "SEND_LINK_FAILED": "Ссылку создать не удалось, документ не отправлен. Повторите.",
     "CONTRACT_ALREADY_SENT": "Договор уже ушёл клиенту.",
     "CONTRACT_ALREADY_SIGNED_BY_US": "Договор уже подписан от компании.",
     "CONTRACT_NOT_FROM_TEMPLATE": "Договор собран не по шаблону.",
@@ -578,8 +581,9 @@ class ErpProjects:
 
     async def act_action(self, ref: str, body: ActActionIn) -> ProjectCard:
         card = await self.raw_card(ref)
+        confirmed = {"send_token": body.send_token} if body.send_token else {}
         if body.action == "issue":
-            await self._issue_act(card)
+            await self._issue_act(card, confirmed)
         else:
             if card.act is None:
                 raise not_found()
@@ -589,8 +593,9 @@ class ErpProjects:
             elif body.action == "cancel":  # DOC-CANCEL: аннулировать акт; статус и право решает ERP
                 payload = {"reason": (body.reason or "").strip()}
                 await self._json("POST", f"{API}/acts/{card.act.id}/cancel/", json=payload)
-            else:
-                await self._json("POST", f"{API}/acts/{card.act.id}/reissue/")
+            else:  # reissue и send: подпись окна «Отправка» проверяет ERP
+                url = f"{API}/acts/{card.act.id}/{body.action}/"
+                await self._json("POST", url, json=confirmed)
         return await self.card(ref)
 
     async def cancel_invoice(self, ref: str, invoice_id: int, reason: str) -> ProjectCard:
@@ -639,7 +644,7 @@ class ErpProjects:
             raise backend_unavailable("erp", "bad_response:invoice")
         return await self.card(ref)
 
-    async def _issue_act(self, card: RawCard) -> None:
+    async def _issue_act(self, card: RawCard, confirmed: dict[str, str]) -> None:
         """Акт выпускается по самому свежему выставленному счёту проекта (статус и право — ERP)."""
         if card.act_blocker == "forbidden":
             raise PlatformError(
@@ -666,6 +671,13 @@ class ErpProjects:
                 source="erp",
                 details={"reason": "not_delivered"},
             )
+        invoice = self._act_invoice(card)
+        url = f"{API}/invoices/{invoice.id}/generate-act/"
+        await self._json("POST", url, ok=(201,), json=confirmed)
+
+    @staticmethod
+    def _act_invoice(card: RawCard) -> Any:
+        """Счёт, по которому выпускается акт: выставленный, последний; нет — 409 `no_invoice`."""
         issuable = [
             i for i in card.invoices if i.status in ("issued", "partial", "paid", "overdue")
         ]
@@ -677,8 +689,16 @@ class ErpProjects:
                 source="erp",
                 details={"reason": "no_invoice"},
             )
-        invoice = max(issuable, key=lambda i: i.id)
-        await self._json("POST", f"{API}/invoices/{invoice.id}/generate-act/", ok=(201,))
+        return max(issuable, key=lambda i: i.id)
+
+    async def act_send_window(self, ref: str) -> dict[str, Any]:
+        """Окно «Отправка» акта: у проекта без акта — по счёту, иначе по самому акту."""
+        card = await self.raw_card(ref)
+        if card.act is None:
+            url = f"{API}/invoices/{self._act_invoice(card).id}/act-send-window/"
+        else:
+            url = f"{API}/acts/{card.act.id}/send-window/"
+        return dict(await self._json("GET", url))
 
     async def act_scan(self, ref: str, content: bytes, content_type: str) -> ProjectCard:
         card = await self.raw_card(ref)

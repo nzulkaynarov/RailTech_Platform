@@ -71,6 +71,9 @@ def act_card(**over: Any) -> dict[str, Any]:
         "rejection_reason": "",
         "has_pdf": True,
         "has_scan": False,
+        "sent_to_client": True,
+        "sent_to_client_on": "2026-10-26",
+        "can_send": True,
         "actions": ["attach_scan", "mark_accepted", "return"],
         "history": [],
     }

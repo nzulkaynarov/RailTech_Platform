@@ -456,7 +456,8 @@
       "send_confirmation_required": "Yuboriş oynada tasdiqlanadi. Oynani qaytadan oçing.",
       "send_window_stale": "Qabul qiluvçilar yoki kanallar özgardi: yuboriş oynasini qaytadan oçing.",
       "send_not_available": "Faqat çiqarilgan hisobni yuborib bölady.",
-      "send_no_recipients": "Qabul qiluvçilar yöq: yuboradigan odam yöq."
+      "send_no_recipients": "Qabul qiluvçilar yöq: yuboradigan odam yöq.",
+      "send_link_failed": "Havolani yaratib bölmadi, hujjat yuborilmadi. Qaytadan urinib köring."
     },
     "doneNotSent": "{{number}} hisobi rasmiylaştirildi. Mijoz uni hali körmayapti.",
     "alreadyIssued": "Hisob allaqaçon rasmiylaştirilgan."

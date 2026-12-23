@@ -366,6 +366,7 @@
     "replyMailbox": "the company inbox",
     "noRecipients": "No recipients: there is nobody to send to.",
     "issueOnly": "Issue only",
+    "releaseOnly": "Issue only",
     "loading": "Preparing the send window…",
     "loadFailed": "Could not open the send window. Try again.",
     "pdfOnIssue": "The PDF is made on issue and attached to the letter.",
@@ -374,7 +375,11 @@
       "invoice": "Send invoice {{number}} to the client?",
       "invoiceDraft": "Issue the invoice and send it to the client?",
       "contract": "Send contract {{number}} to the client?",
-      "invoiceIssueOnly": "Issue the invoice?"
+      "invoiceIssueOnly": "Issue the invoice?",
+      "act": "Send act {{number}} to the client?",
+      "actDraft": "Issue and send the act to the client?",
+      "actReissue": "Re-issue and send act {{number}} to the client?",
+      "actIssueOnly": "Issue the act?"
     },
     "channels": {
       "email": "Email",
@@ -396,6 +401,12 @@
       "text": "The document was changed or cancelled while this window was open. This click sent nothing.",
       "reopen": "Open again",
       "nothing": "This click sent nothing."
-    }
+    },
+    "pdfOnRelease": "The PDF is made when the act is issued and goes as an attachment.",
+    "unreachable": "{{name}} — will not know: no email, messenger or portal access",
+    "unreachableAddress": "{{name}} · {{address}} — will not know: no letters, no messenger or portal access",
+    "portalOnly": "{{name}} — will see it only after signing in to the portal themselves",
+    "portalOnlyAddress": "{{name}} · {{address}} — will see it only after signing in to the portal themselves",
+    "sentBefore": "Last sent on {{date}}. Send again?"
   }
 }

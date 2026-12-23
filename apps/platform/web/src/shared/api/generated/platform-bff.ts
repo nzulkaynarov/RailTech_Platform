@@ -14264,7 +14264,7 @@ export const getActEdsProjectActUrl = (ref: string) => {
 };
 
 /**
- * `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
+ * `issue` — выпустить акт по самому свежему выставленному счёту проекта (ERP `POST /crm/invoices/{id}/generate-act/`; счёта нет — 409 `no_invoice`, акт уже есть — 409 `act_already_exists`); `return` — записать возврат акта заказчиком (ERP `POST /crm/acts/{id}/record-return/`, `reason` обязательна — 422 в BFF до ERP); `reissue` — выпустить возвращённый акт заново; `send` — отправить выпущенный акт клиенту (ERP `POST /crm/acts/{id}/send/`, только с `send_token` окна «Отправка»); `cancel` — аннулировать акт, пока он не согласован обеими сторонами (ERP `POST /crm/acts/{id}/cancel/`, `reason` обязательна — 422 в BFF до ERP). Право `fulfillment.act`. Раздел `eds.projects` — полный. Ответ — обновлённая карточка.
  * @summary EDS · Проект: действие по акту
  */
 export const actEdsProjectAct = async (
@@ -14390,6 +14390,180 @@ export const useActEdsProjectAct = <
 > => {
   return useMutation(getActEdsProjectActMutationOptions(options), queryClient);
 };
+
+export const getGetEdsProjectActSendWindowUrl = (ref: string) => {
+  return `/api/v1/eds/projects/${ref}/act/send-window`;
+};
+
+/**
+ * Что увидит человек перед «Выпустить акт», «Выпустить заново» и «Отправить»: кому (люди контрагента с адресом и каналами), как, от кого (исполнитель сделки), адрес для ответа, язык, PDF. Акта ещё нет — ERP `GET /crm/invoices/{id}/act-send-window/` по счёту, по которому выпускается акт, иначе `GET /crm/acts/{id}/send-window/`. `token` — подпись показанного: действие акта с устаревшим — 409 `send_window_stale`. Выпустить или отправить сейчас нечего — 409 `document_changed`; 404 — нет самого проекта. Раздел `eds.projects` — полный, право `fulfillment.act`.
+ * @summary EDS · Проект: окно «Отправка» акта
+ */
+export const getEdsProjectActSendWindow = async (
+  ref: string,
+  options?: Parameters<typeof http>[1],
+): Promise<OutboxWindow> => {
+  return http<OutboxWindow>(getGetEdsProjectActSendWindowUrl(ref), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetEdsProjectActSendWindowQueryKey = (ref: string) => {
+  return [`/api/v1/eds/projects/${ref}/act/send-window`] as const;
+};
+
+export const getGetEdsProjectActSendWindowQueryOptions = <
+  TData = Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetEdsProjectActSendWindowQueryKey(ref);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>> = ({
+    signal,
+  }) => getEdsProjectActSendWindow(ref, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: ref !== null && ref !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetEdsProjectActSendWindowQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getEdsProjectActSendWindow>>
+>;
+export type GetEdsProjectActSendWindowQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ProjectConflictResponse
+  | BackendUnavailableResponse
+>;
+
+export function useGetEdsProjectActSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsProjectActSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsProjectActSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+          TError,
+          Awaited<ReturnType<typeof getEdsProjectActSendWindow>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetEdsProjectActSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Проект: окно «Отправка» акта
+ */
+
+export function useGetEdsProjectActSendWindow<
+  TData = Awaited<ReturnType<typeof getEdsProjectActSendWindow>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ProjectConflictResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  ref: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getEdsProjectActSendWindow>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetEdsProjectActSendWindowQueryOptions(ref, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getScanEdsProjectActUrl = (ref: string) => {
   return `/api/v1/eds/projects/${ref}/act/scan`;

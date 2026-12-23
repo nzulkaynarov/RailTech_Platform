@@ -550,6 +550,27 @@ async def test_act_is_issued_after_payment_and_reissued_after_a_return(
                 act={"id": 3, "number": "АКТ-2027/003", "status": "returned"},
                 problems=["act_returned"],
             ),
+            project(
+                102,
+                step="PAYMENT",
+                client_status="fulfilling",
+                contract=contract("signed"),
+                invoice=paid,
+                act={
+                    "id": 4,
+                    "number": "АКТ-2027/004",
+                    "status": "issued",
+                    "sent_to_client": False,
+                },
+            ),  # выпущен, но не отправлен — отправить
+            project(
+                103,
+                step="PAYMENT",
+                client_status="awaiting_acceptance",
+                contract=contract("signed"),
+                invoice=paid,
+                act={"id": 5, "number": "АКТ-2027/005", "status": "issued", "sent_to_client": True},
+            ),
         ],
     }
     await web.login(["ACCOUNTANT"])
@@ -559,6 +580,7 @@ async def test_act_is_issued_after_payment_and_reissued_after_a_return(
     assert [i["title"] for i in acts] == [
         "Выпустить акт по ПР-2027-097",
         "Выпустить заново акт АКТ-2027/003 по ПР-2027-099",
+        "Отправить клиенту акт АКТ-2027/004 по ПР-2027-102",
     ]
     assert all(
         i["object"]["path"].startswith("/eds/projects/") and "panel=open" not in i["object"]["path"]

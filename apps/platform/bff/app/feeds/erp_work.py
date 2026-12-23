@@ -395,9 +395,23 @@ def _contract_step(row: RawRow) -> tuple[QueueItemKind, str, str] | None:
 
 
 def _act_step(row: RawRow) -> tuple[str, str] | None:
-    """Акт к выпуску: заказчик вернул акт — выпустить заново; счета оплачены, акта нет — выпустить
+    """Акт к действию: выпущен и не отправлен клиенту — отправить; заказчик вернул акт —
+    выпустить заново; счета оплачены, акта нет — выпустить
     (выпуск по выставленному счёту и право решает ERP)."""
     act, invoice = row.documents.act, row.documents.invoice
+    if act is not None and act.status == "issued" and not act.sent_to_client:
+        return (
+            tr(
+                f"Отправить клиенту акт {act.number} по",
+                f"{act.number} aktni mijozga yuboriş:",
+                f"Send act {act.number} to the client —",
+            ),
+            tr(
+                "акт выпущен, клиент его не получил",
+                "akt çiqarilgan, mijoz uni olmagan",
+                "issued, the client has not got it",
+            ),
+        )
     if act is not None and act.status == "returned":
         return (
             tr(

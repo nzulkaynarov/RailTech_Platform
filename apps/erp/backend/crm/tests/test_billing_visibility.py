@@ -175,6 +175,7 @@ def billing_docs(world):
         invoice=invoice,
         number="ACT-BILL-001",
         status=ActStatus.objects.get(code="ISSUED"),
+        sent_to_client_at=timezone.localdate(),
         total_amount=Decimal("112"),
     )
     fulfillment = Fulfillment.objects.create(

@@ -1,10 +1,11 @@
-"""Окно «Отправка» для счёта и договора (OUTBOX): что уходит, кому, как, от кого, на каком языке.
+"""Окно «Отправка» (OUTBOX): что уходит, кому, как, от кого, на каком языке (счёт, договор, акт).
 
 Описание строит ERP (`crm.services.outbox.window`) из того же кода, которым документ уходит на
 самом деле; экран правил не имеет. `token` — подпись показанного: запрос отправки без неё или
 с устаревшей ERP отклоняет.
 """
 
+import datetime as dt
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,13 +13,22 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas_client_receives import ClientReceivesPerson
 
 
+class OutboxUnreachable(BaseModel):
+    """Кого ничем не достать: нет почты, Telegram и доступа в Кабинет."""
+
+    name: str
+    address: str = ""
+
+
 class OutboxWindow(BaseModel):
-    kind: Literal["invoice", "contract"]
+    kind: Literal["invoice", "contract", "act"]
     number: str = ""
     title: str  # тема письма — ровно та, что увидит получатель
     recipients: list[ClientReceivesPerson]
     channels: list[str]
     reaches_nobody: bool = False
+    unreachable: list[OutboxUnreachable] = Field(default_factory=list)
+    last_sent_on: dt.date | None = None  # акт: когда отправляли в последний раз
     from_name: str = ""  # исполнитель сделки; пусто — подпишет компания
     reply_to: list[str] = Field(default_factory=list)
     reply_to_company_mailbox: bool = True

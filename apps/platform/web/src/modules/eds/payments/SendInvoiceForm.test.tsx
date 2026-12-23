@@ -99,6 +99,7 @@ describe("Счёт: отправка клиенту только из окна �
           recipients: [],
           channels: [],
           reaches_nobody: true,
+          unreachable: [],
           from_name: "",
           reply_to: [],
           reply_to_company_mailbox: true,
@@ -111,6 +112,62 @@ describe("Счёт: отправка клиенту только из окна �
 
     fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
     await screen.findByText("Получателей нет: отправлять некому.");
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
+  });
+
+  it("ссылку создать не удалось: сказано, что документ не отправлен, и счёт не числится отправленным", async () => {
+    const panel = await openIssued();
+    server.use(
+      http.post("*/eds/payments/:id/send", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "Ссылку создать не удалось, документ не отправлен. Повторите.",
+            source: "erp",
+            details: { backend_status: 409, reason: "send_link_failed" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    await screen.findByText("Азамат Тестов");
+    await confirmSend();
+
+    expect(
+      await screen.findByText("Ссылку создать не удалось, документ не отправлен. Повторите."),
+    ).toBeInTheDocument();
+    expect(sentInvoices).toEqual([]);
+  });
+
+  it("кто увидит, только войдя в Кабинет, назван отдельно и получателем не считается", async () => {
+    const panel = await openIssued();
+    server.use(
+      http.get("*/eds/payments/:id/send-window", () =>
+        HttpResponse.json({
+          kind: "invoice",
+          number: ISSUED,
+          title: "Счёт",
+          recipients: [],
+          channels: [],
+          reaches_nobody: true,
+          unreachable: [{ name: "Мадина Тестова", address: "", sees_in_portal: true }],
+          from_name: "",
+          reply_to: [],
+          reply_to_company_mailbox: true,
+          language: "ru",
+          attachment_pdf: false,
+          token: "t-12345678",
+        }),
+      ),
+    );
+
+    fireEvent.click(await within(panel).findByRole("button", { name: "Отправить клиенту" }));
+    expect(
+      await screen.findByText("Мадина Тестова — увидит, только если сам войдёт в Кабинет"),
+    ).toBeInTheDocument();
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Отправить" })).toBeDisabled();
   });

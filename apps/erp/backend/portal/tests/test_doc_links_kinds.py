@@ -104,6 +104,7 @@ def invoice(deal, contract):
 @pytest.fixture
 def act(deal, contract, invoice):
     row = Act.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal,
         contract=contract,
         invoice=invoice,

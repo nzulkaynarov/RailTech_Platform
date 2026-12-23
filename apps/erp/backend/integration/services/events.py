@@ -457,6 +457,14 @@ def publish_contract_status_changed(
     )
 
 
+def _company_telegram_ids(company_id: int) -> List[int]:
+    return list(
+        Contact.objects.filter(active_contact_q(), company_id=company_id, telegram_user_id__isnull=False).values_list(
+            "telegram_user_id", flat=True
+        )
+    )
+
+
 def publish_invoice_event(
     event_type: str,
     invoice: Any,
@@ -493,11 +501,7 @@ def publish_invoice_event(
     silent: Optional[List[int]] = None
     if event_type == "invoice.issued":
         # OUTBOX: выставление не пишет контрагенту — бот молчит, уведомление и письмо уходят из окна «Отправка».
-        silent = list(
-            Contact.objects.filter(
-                active_contact_q(), company_id=company_id, telegram_user_id__isnull=False
-            ).values_list("telegram_user_id", flat=True)
-        )
+        silent = _company_telegram_ids(company_id)
     event = publish_event(
         event_type,
         erp_company_id=company_id,
@@ -587,10 +591,16 @@ def publish_act_event(
     if erp_document_id:
         payload["erp_document_id"] = erp_document_id
 
-    event = publish_event(event_type, erp_company_id=deal.company_id, payload=payload, deal=deal, actor=actor)
-    if event_type == "act.issued":
-        notice_sources.act_issued(act, bot_reaches=event is not None)
-    return event
+    # OUTBOX: выпуск акта не пишет контрагенту — бот молчит, уведомление и письмо уходят из окна «Отправка».
+    silent = _company_telegram_ids(deal.company_id) if event_type == "act.issued" else None
+    return publish_event(
+        event_type,
+        erp_company_id=deal.company_id,
+        payload=payload,
+        deal=deal,
+        actor=actor,
+        extra_muted_telegram_user_ids=silent,
+    )
 
 
 def publish_invite_sent(contact: Any, channels: List[str], actor: Optional[Dict[str, Any]] = None) -> Optional[Event]:

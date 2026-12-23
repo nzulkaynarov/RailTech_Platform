@@ -116,6 +116,7 @@ class ActRefSerializer(serializers.Serializer):
     has_scan = serializers.BooleanField(
         help_text="Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете"
     )
+    sent_to_client = serializers.BooleanField(help_text="Акт передан клиенту из окна «Отправка»")
 
 
 class ProjectDocumentsSerializer(serializers.Serializer):
@@ -476,6 +477,9 @@ class ActCardSerializer(ActRefSerializer):
     signed_at = serializers.DateTimeField(allow_null=True)
     rejection_reason = serializers.CharField(allow_blank=True)
     has_pdf = serializers.BooleanField()
+    sent_to_client = serializers.BooleanField(help_text="Акт передан клиенту через окно «Отправка»")
+    sent_to_client_on = serializers.DateField(allow_null=True, help_text="Когда передан первый раз; не передан — null")
+    can_send = serializers.BooleanField(help_text="Выпущенный акт можно отправить клиенту этому сотруднику")
     actions = serializers.ListField(child=serializers.ChoiceField(choices=ACT_ACTIONS))
     cancel_actions = serializers.ListField(
         child=serializers.ChoiceField(choices=["cancel"]),
@@ -826,14 +830,29 @@ class OutboxRecipientSerializer(serializers.Serializer):
     channels = serializers.ListField(child=serializers.CharField(), help_text="`email`, `telegram`, `cabinet`.")
 
 
+class OutboxUnreachableSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    address = serializers.CharField(allow_blank=True)
+    sees_in_portal = serializers.BooleanField(
+        required=False, help_text="Увидит, только если сам войдёт в Кабинет; получателем не считается"
+    )
+
+
 class OutboxWindowSerializer(serializers.Serializer):
-    """Окно «Отправка» для счёта или договора (OUTBOX): что, кому, как, от кого, на каком языке."""
+    """Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке."""
 
     kind = serializers.ChoiceField(choices=["invoice", "contract"])
     number = serializers.CharField(allow_blank=True)
     title = serializers.CharField(help_text="Тема письма — ровно та, что увидит получатель.")
     recipients = OutboxRecipientSerializer(many=True)
     channels = serializers.ListField(child=serializers.CharField())
+    unreachable = OutboxUnreachableSerializer(
+        many=True,
+        help_text="Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.",
+    )
+    last_sent_on = serializers.DateField(
+        allow_null=True, help_text="Когда отправляли в последний раз (акт); иначе null."
+    )
     reaches_nobody = serializers.BooleanField(help_text="Получателей нет: отправлять некому.")
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
     reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")
@@ -841,6 +860,12 @@ class OutboxWindowSerializer(serializers.Serializer):
     language = serializers.CharField(help_text="Язык письма: `ru`, `uz`, `en`.")
     attachment_pdf = serializers.BooleanField()
     token = serializers.CharField(help_text="Подпись показанного: возвращается в запросе отправки.")
+
+
+class ActOutboxWindowSerializer(OutboxWindowSerializer):
+    """То же окно для акта. Отдельная схема: новое значение в `kind` прежних окон сломало бы их потребителей."""
+
+    kind = serializers.ChoiceField(choices=["act"])
 
 
 class OutboxSendInSerializer(serializers.Serializer):

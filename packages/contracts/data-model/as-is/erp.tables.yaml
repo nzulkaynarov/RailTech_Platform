@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2329, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2331, "foreign_keys": 429, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -1282,6 +1282,7 @@ tables:
       - {"name": "rejection_reason", "type": "text", "native": "text", "null": false}
       - {"name": "cancellation_reason", "type": "text", "native": "text", "null": false}
       - {"name": "reminder_sent_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "sent_to_client_at", "type": "date", "native": "date", "null": true}
       - {"name": "pdf_file", "type": "file", "native": "varchar(100)", "null": true}
       - {"name": "frozen_template_body", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "wording_selections", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}
@@ -1324,6 +1325,7 @@ tables:
       - {"name": "rejection_reason", "type": "text", "native": "text", "null": false}
       - {"name": "cancellation_reason", "type": "text", "native": "text", "null": false}
       - {"name": "reminder_sent_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "sent_to_client_at", "type": "date", "native": "date", "null": true}
       - {"name": "pdf_file", "type": "file", "native": "varchar(100)", "null": true}
       - {"name": "frozen_template_body", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "wording_selections", "type": "json", "native": "jsonb", "null": false, "default": "callable:builtins.dict"}

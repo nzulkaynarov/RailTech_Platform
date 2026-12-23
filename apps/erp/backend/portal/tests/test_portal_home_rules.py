@@ -76,6 +76,7 @@ def make_world_deals(company, contact, count: int) -> None:
             total_incl_vat=Decimal("1000"),
         )
         Act.objects.create(
+            sent_to_client_at=SENT_ON,
             deal=deal,
             contract=contract,
             invoice=invoice,

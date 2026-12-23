@@ -494,6 +494,21 @@ Caddy (`no_erp_internal` в `Caddyfile.prod`/`Caddyfile.dev`) отвечает 4
    связи `user_platform_roles` восстанавливаются из резервной таблицы миграции.
 4. Повторное `alembic upgrade head` безопасно: на стенде перенос дал те же права, сверка — 0 расхождений.
 
+### 3.2. Акты и окно «Отправка» (ERP `finance.0010_act_sent_to_client_at`, OUT-C)
+
+- **Откат только кода** (штатный, п. 3): колонка остаётся. Акты, выпущенные прежней версией, отмечает следующая выкладка
+  (`post_migrate` → `act_sending.mark_delivered_acts`): только те, по которым клиенту выдавалась ссылка. «Только выпустить»
+  остаётся неотправленным.
+- **Между `migrate` и `up`** ещё работает прежняя версия: выпущенный ею в эти минуты акт остаётся «не отправлен», хотя письмо
+  ушло. Entrypoint на проде не мигрирует (`AUTO_MIGRATE=false`), поэтому сама отметка не доедет: после `up` выполните ещё раз
+  `python manage.py migrate --noinput` в `erp-backend` (ничего не меняет в схеме, повторяет отметку).
+- **Откат схемы до `finance 0009`** удаляет колонку, и повторный накат считает отправленными все выставленные, принятые и
+  возвращённые акты — «только выпустить» по данным отличить нельзя. Поэтому **до** отката схемы сохраните список:
+  `CREATE TABLE finance_act_unsent_keep AS SELECT id FROM finance_act WHERE sent_to_client_at IS NULL;`
+  а **после** повторного наката верните признак тем, кому с тех пор ничего не выдавали, и удалите таблицу:
+  `UPDATE finance_act SET sent_to_client_at = NULL WHERE id IN (SELECT id FROM finance_act_unsent_keep) AND id NOT IN
+  (SELECT act_id FROM portal_documentlink WHERE act_id IS NOT NULL);` `DROP TABLE finance_act_unsent_keep;`
+
 ## 4. Бэкапы и восстановление
 
 - **WAL-архив и восстановление на момент времени (S0-3, ADR-0017):** `postgres` на VPS 2 непрерывно шлёт журнал транзакций (`archive_timeout` 60 с → RPO ≤ 5 мин)

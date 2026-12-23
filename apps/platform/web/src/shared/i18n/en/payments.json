@@ -456,7 +456,8 @@
       "send_confirmation_required": "Sending is confirmed in the window. Open it again.",
       "send_window_stale": "Recipients or channels changed: open the send window again.",
       "send_not_available": "Only an issued invoice can be sent.",
-      "send_no_recipients": "No recipients: there is nobody to send to."
+      "send_no_recipients": "No recipients: there is nobody to send to.",
+      "send_link_failed": "Could not create the link, so the document was not sent. Try again."
     },
     "doneNotSent": "Invoice {{number}} issued. The client does not see it yet.",
     "alreadyIssued": "The invoice has already been issued."

@@ -11,4 +11,5 @@ export const ProjectActActionInAction = {
   return: "return",
   reissue: "reissue",
   cancel: "cancel",
+  send: "send",
 } as const;

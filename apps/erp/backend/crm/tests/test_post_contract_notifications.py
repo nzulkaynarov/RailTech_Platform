@@ -147,7 +147,13 @@ def test_seller_is_notified_when_a_payment_is_recorded(chain, django_capture_on_
 
 
 def test_buyer_is_notified_when_an_act_is_issued(chain, django_capture_on_commit_callbacks):
-    from crm.services.billing import generate_act
+    from parties.models import Contact
+
+    from crm.tests.delivery_support import issue_and_send
+
+    deal = chain["invoice"].deal
+    deal.contact = Contact.objects.create(company=deal.company, name="Buyer Contact", email="contact@buyer.example")
+    deal.save(update_fields=["contact"])
 
     chain["invoice"].status = InvoiceStatus.objects.get(code="PAID")
     chain["invoice"].amount_paid = Decimal("112")
@@ -155,7 +161,7 @@ def test_buyer_is_notified_when_an_act_is_issued(chain, django_capture_on_commit
 
     with django_capture_on_commit_callbacks(execute=True):
         mark_delivered(chain["invoice"].deal)
-        act, error = generate_act(chain["invoice"].id, actor=chain["seller_user"])
+        act, error = issue_and_send(chain["invoice"], chain["seller_user"])
     assert error is None, error
 
     buyer_notifications = [n for n in _notifications_for(chain["buyer_user"]) if n.title == "Акт выставлен"]
