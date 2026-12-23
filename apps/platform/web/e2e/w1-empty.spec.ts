@@ -64,7 +64,7 @@ test.describe("Расчёт: цена партнёра без срока", () =>
   }
 });
 
-// Состав КП: у услуги нет срока поставки — «—», а не «0 дн.».
+// Состав КП: у услуги нет срока поставки — «—» (на телефоне строки нет), а не «0 дн.».
 test.describe("Состав КП: срок", () => {
   for (const width of WIDTHS) {
     test(`карточка КП на ${String(width)}: срок услуги «—», нет «0 дн.», axe чист`, async ({
@@ -88,9 +88,14 @@ test.describe("Состав КП: срок", () => {
         headers.indexOf("Срок") >= 0
           ? service.getByRole("cell").nth(headers.indexOf("Срок"))
           : service.locator('dt:text-is("Срок") + dd, [data-fold="term"] > div');
-      await term.scrollIntoViewIfNeeded();
       await expect(term).toHaveText("—");
-      await expect(term).toBeInViewport();
+      if (card) {
+        // в карточке на телефоне строка без значения не показывается (UI-LAYOUT-4)
+        await expect(term).toBeHidden();
+      } else {
+        await term.scrollIntoViewIfNeeded();
+        await expect(term).toBeInViewport();
+      }
       await settledScreenshot(page, "quote-term");
       await expectNoViolations(page, `состав КП ${String(width)}`);
     });
