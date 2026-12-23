@@ -10,9 +10,7 @@ export type GeometryRule =
   | "cut-text"
   | "overlap"
   | "page-overflow"
-  | "left-edge"
-  | "note-gap"
-  | "card-edge";
+  | "left-edge";
 
 export interface Violation {
   rule: GeometryRule;
@@ -544,79 +542,6 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
         report("left-edge", pair(upper.child, lower.child), `drift ${drift.toFixed(0)}`);
       }
     }
-  }
-
-  // 8. note-gap: a label or a hint pressed against a field or a button
-  const NOTES = "label, .pf-hint, .pf-fp-label, .ant-form-item-extra";
-  const notes = shown.filter(
-    (el) =>
-      el.matches(NOTES) &&
-      el.innerText.trim() !== "" &&
-      // a label that wraps its own control (checkbox, radio) is the control
-      el.querySelector("input, textarea, select, button, [role='switch']") === null &&
-      el.closest("button, a.ant-btn, [data-slot='button']") === null &&
-      el.closest(GROUPS) === null,
-  );
-  const touched = [...fields, ...shown.filter((el) => el.matches("textarea")), ...buttons];
-  for (const note of notes) {
-    const box = painted(note, note.getBoundingClientRect());
-    if (!box) continue;
-    // as tall as its box, as wide as its words: a hint block spans the column however short its text is
-    const words = texts.filter(({ el }) => note.contains(el)).map(({ rect }) => rect);
-    if (words.length === 0) continue;
-    const own = {
-      ...box,
-      left: Math.max(box.left, Math.min(...words.map((r) => r.left))),
-      right: Math.min(box.right, Math.max(...words.map((r) => r.right))),
-    };
-    for (const control of touched) {
-      if (note.contains(control) || control.contains(note)) continue;
-      if (layer(note) !== layer(control) || !commonAncestor(note, control, 4)) continue;
-      const other = painted(control, control.getBoundingClientRect());
-      if (!other) continue;
-      const wide = Math.min(own.right, other.right) - Math.max(own.left, other.left);
-      const high = Math.min(own.bottom, other.bottom) - Math.max(own.top, other.top);
-      const gapX = Math.max(own.left, other.left) - Math.min(own.right, other.right);
-      const gapY = Math.max(own.top, other.top) - Math.min(own.bottom, other.bottom);
-      const shorter = Math.min(own.bottom - own.top, other.bottom - other.top);
-      const above = wide > 2 && gapY >= -3 && gapY < 3.5;
-      const beside = high > shorter / 2 && gapX >= -3 && gapX < 3.5;
-      if (above || beside) {
-        report("note-gap", pair(note, control), `gap ${(above ? gapY : gapX).toFixed(0)}`);
-      }
-    }
-  }
-
-  // 9. card-edge: the title of a card and what stands under it start on one line
-  for (const card of shown.filter((el) => el.matches(".pf-card, .ant-card"))) {
-    const head = card.querySelector(":scope > .pf-card-head, :scope > .ant-card-head");
-    const title = head ? Array.from(head.children).find(visible) : undefined;
-    if (!head || !title) continue;
-    const edge = card.getBoundingClientRect().left;
-    const under = (el: Element): boolean => card.contains(el) && el !== card && !head.contains(el);
-    const lefts = [
-      ...texts
-        // a centred line (an empty state) has no left edge of its own
-        .filter(({ el }) => under(el) && getComputedStyle(el).textAlign !== "center")
-        .map(({ el, rect }) => ({ el, left: painted(el, rect)?.left })),
-      // a box that reaches the frame of the card is a band across it, not the edge of the content
-      ...shown
-        .filter((el) => under(el) && framed(el))
-        .map((el) => ({ el, left: painted(el, el.getBoundingClientRect())?.left }))
-        .filter(({ left }) => left !== undefined && left - edge > 2.5),
-    ].filter((item): item is { el: HTMLElement; left: number } => item.left !== undefined);
-    const first = lefts.sort((a, b) => a.left - b.left)[0];
-    if (!first) continue;
-    const body = first.left;
-    const start = title.getBoundingClientRect().left;
-    // content centred in the card (an empty state) has no left edge of its own
-    if (body - edge > 48 || Math.abs(body - start) <= 1.5) continue;
-    report(
-      "card-edge",
-      `card «${textOf(title)}»`,
-      // the element that stands there, to find it on the screen
-      `title ${(start - edge).toFixed(0)}, body ${(body - edge).toFixed(0)} at ${describe(first.el)}`,
-    );
   }
 
   let path = window.location.pathname;

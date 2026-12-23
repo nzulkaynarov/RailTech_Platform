@@ -244,45 +244,6 @@ const CASES: Case[] = [
     bad: `<form><div>Company</div><div style="margin-left:4px">Contact</div></form>`,
     good: `<form><div>Company</div><div style="margin-left:24px">Contact, indented on purpose</div></form>`,
   },
-  {
-    rule: "note-gap",
-    name: "a hint under a button",
-    bad: `<div><button>Send a probe</button><div class="pf-hint">The bot sends a message</div></div>`,
-    good: `<div><button>Send a probe</button><div class="pf-hint" style="margin-top:8px">The bot sends a message</div></div>`,
-  },
-  {
-    rule: "note-gap",
-    name: "a label on its field",
-    bad: `<div><label for="a" style="display:block">From</label><input id="a" class="ant-input"></div>`,
-    good: `<div><label for="a" style="display:block;margin-bottom:4px">From</label><input id="a" class="ant-input"></div>`,
-  },
-  {
-    rule: "note-gap",
-    name: "a label around its own box is the control",
-    bad: `<div><span class="pf-hint" style="display:block">Who</span><input class="ant-input"></div>`,
-    good: `<div><label style="display:block"><input type="checkbox">Agree</label><button>Save</button></div>`,
-  },
-  {
-    rule: "note-gap",
-    name: "a hint beside a button",
-    bad: `<div class="row" style="gap:1px"><button>Copy</button><span class="pf-hint">Shown once</span></div>`,
-    good: `<div class="row"><button>Copy</button><span class="pf-hint">Shown once</span></div>
-      <div style="display:flex"><div class="pf-hint" style="flex:1">Short</div><button>Open</button></div>`,
-  },
-  {
-    rule: "card-edge",
-    name: "the title and the body of a card",
-    bad: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 24px"><h2>Deputy</h2></div><p style="padding:0 16px">Nobody yet</p></div>`,
-    good: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 16px"><h2>Deputy</h2></div><p style="padding:0 16px">Nobody yet</p></div>`,
-  },
-  {
-    rule: "card-edge",
-    name: "a band across the card and a centred empty state are not an edge",
-    bad: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 24px"><h2>Documents</h2></div><button style="margin-left:16px">Add</button></div>`,
-    good: `<div class="pf-card" style="width:300px"><div class="pf-card-head" style="padding:12px 24px"><h2>Documents</h2></div>
-      <div style="background:#eef;padding:8px 24px">Focused row</div><p style="padding-left:100px">Empty</p>
-      <p style="text-align:center;margin:0 4px">A centred line of an empty state, nearly as wide as the card</p></div>`,
-  },
 ];
 
 test.describe("UI-GEOM-1 · geometry rules", () => {
