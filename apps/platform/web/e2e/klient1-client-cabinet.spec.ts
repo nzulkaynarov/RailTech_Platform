@@ -52,6 +52,9 @@ for (const width of [1512, 390]) {
     if (width === 390) {
       await panel.getByRole("button", { name: /^Ещё: / }).click();
       await expect(page.getByRole("menuitem", { name: "Ещё одна заявка" })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Создать заявку", exact: true })).toHaveCount(
+        0,
+      );
       await page.keyboard.press("Escape");
     } else {
       await expect(panel.getByRole("link", { name: "Ещё одна заявка" })).toBeVisible();

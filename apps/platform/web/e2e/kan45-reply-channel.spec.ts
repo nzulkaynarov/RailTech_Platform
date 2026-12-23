@@ -71,8 +71,17 @@ for (const { width, height } of SIZES) {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await spaGoto(page, "/crm/leads?lead=L-2077&panel=open&tab=lead");
       const panel = card(page, width);
-      await expect(panel.getByRole("button", { name: "Запросить номер" })).toHaveCount(0);
-      await leadAction(page, panel, "Скопировать ссылку на бота");
+      // на телефоне оба действия — в «Ещё»: в одном открытом меню и проверка, и нажатие
+      if (width > 600) {
+        await expect(panel.getByRole("button", { name: "Запросить номер" })).toHaveCount(0);
+        await panel.getByRole("button", { name: "Скопировать ссылку на бота" }).click();
+      } else {
+        await panel.getByRole("button", { name: /^Ещё: / }).click();
+        const copy = page.getByRole("menuitem", { name: "Скопировать ссылку на бота" });
+        await expect(copy).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "Запросить номер" })).toHaveCount(0);
+        await copy.click();
+      }
       await expect(page.getByText("Ссылка на бота скопирована")).toBeVisible();
       await settledScreenshot(page, "kan45-bot-link");
       await expectNoViolations(page, "карточка · ссылка на бота");
