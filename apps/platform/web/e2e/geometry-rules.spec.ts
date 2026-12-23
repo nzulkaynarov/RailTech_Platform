@@ -1,0 +1,350 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import {
+  BASELINE_DIR,
+  GONE_ATTACHMENT,
+  type GeometryRule,
+  type SpecBaseline,
+  assessScreen,
+  readGeometry,
+} from "./support/geometry";
+
+interface ListedSuite {
+  title: string;
+  file: string;
+  specs: { title: string; tests: { projectName: string }[] }[];
+  suites?: ListedSuite[];
+}
+
+// UI-GEOM-1: the check is proven on small pages of its own — every rule goes red on a bad page and stays green on a
+// good one. No application is loaded: the markup carries the class names the rules look at.
+
+const BASE = `<style>
+  body { margin: 0; padding: 16px; font: 14px/20px sans-serif; }
+  button, input { box-sizing: border-box; height: 32px; margin: 0; border: 1px solid #888; background: #fff; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+</style>`;
+
+interface Case {
+  rule: GeometryRule;
+  name: string;
+  bad: string;
+  good: string;
+  width?: number;
+}
+
+const CASES: Case[] = [
+  {
+    rule: "buttons-stuck",
+    name: "side by side",
+    bad: `<div class="row" style="gap:2px"><button>Save</button><button>Cancel</button></div>`,
+    good: `<div class="row"><button>Save</button><button>Cancel</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "stacked",
+    bad: `<div class="col" style="gap:0"><button>Save</button><button>Save</button></div>`,
+    good: `<div class="col"><button>Save</button><button>Save</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "a named group is left alone",
+    bad: `<div class="row" style="gap:0"><button>Day</button><button>Week</button></div>`,
+    good: `<div class="row ant-segmented" style="gap:0"><button>Day</button><button>Week</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "one over the other by two pixels",
+    bad: `<div class="row" style="gap:0"><button>Save</button><button style="margin-left:-2px">Cancel</button></div>`,
+    good: `<div class="row"><button>Save</button><button>Cancel</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "stacked over each other by three pixels",
+    bad: `<div class="col" style="gap:0"><button>Save</button><button style="margin-top:-3px">Back</button></div>`,
+    good: `<div class="col"><button>Save</button><button>Back</button></div>`,
+  },
+  {
+    rule: "buttons-stuck",
+    name: "wrapped two-line buttons",
+    bad: `<div class="row" style="gap:2px"><button style="height:54px;width:80px">Send the document</button><button style="height:54px">Back</button></div>`,
+    good: `<div class="row"><button style="height:54px;width:80px">Send the document</button><button style="height:54px">Back</button></div>`,
+  },
+  {
+    rule: "row-height",
+    name: "a wrapped button beside a field",
+    bad: `<div class="row"><input class="ant-input" placeholder="Name"><button style="height:54px;width:80px">Find the company</button></div>`,
+    good: `<div class="row"><input class="ant-input" placeholder="Name"><button style="width:160px">Find the company</button></div>`,
+  },
+  {
+    rule: "row-height",
+    name: "field and button",
+    bad: `<div class="row"><input class="ant-input" placeholder="Name"><button style="height:24px">Find</button></div>`,
+    good: `<div class="row"><input class="ant-input" placeholder="Name"><button>Find</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "stacked",
+    bad: `<div class="col"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col"><button style="width:120px">Send</button><button style="width:120px">Back</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "a wide button over a row of two is a grid",
+    bad: `<div class="col"><button style="width:200px">Approve</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col" style="width:200px"><button style="width:200px">Approve</button>
+      <div class="row"><button style="width:96px">Back</button><button style="width:96px">Reject</button></div></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "full width on a wide screen",
+    bad: `<div style="width:600px"><button class="ant-btn ant-btn-block" style="width:100%">Send</button></div>`,
+    good: `<div style="width:300px"><button class="ant-btn ant-btn-block" style="width:100%">Send</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "the single action of a narrow centred form is an exception",
+    bad: `<form style="width:350px"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
+    good: `<form style="width:350px;margin:0 auto"><button class="ant-btn ant-btn-block" style="width:100%">Sign in</button></form>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "16 px apart is one stack, 24 px is two blocks",
+    bad: `<div class="col" style="gap:16px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col" style="gap:24px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "a line between them makes two blocks",
+    bad: `<div class="col" style="gap:8px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col" style="gap:8px"><button style="width:120px">Send</button><hr style="align-self:stretch;margin:0;border:0;border-top:1px solid #888"><button style="width:90px">Back</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "the border of the next block is a line too",
+    bad: `<div class="col"><button style="width:120px">Send</button><div style="padding-top:8px"><button style="width:90px">Back</button></div></div>`,
+    good: `<div class="col"><button style="width:120px">Send</button><div style="align-self:stretch;padding-top:8px;border-top:1px solid #888"><button style="width:90px">Back</button></div></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "a column as wide as its longest label",
+    bad: `<div class="col" style="width:600px;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    good: `<div class="col" style="width:max-content;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "a button on its own across the panel",
+    bad: `<div style="width:600px"><button class="ant-btn" style="width:100%">Copy the text</button></div>`,
+    good: `<div style="width:600px"><button class="ant-btn" style="padding:0 15px">Copy the text</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "button-widths",
+    name: "a column of long labels of different widths",
+    bad: `<div class="col"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    good: `<div class="col" style="width:max-content;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
+      <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "cut-text",
+    name: "no ellipsis",
+    bad: `<div style="width:80px;overflow:hidden;white-space:nowrap">A rather long company name</div>`,
+    good: `<div style="width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A rather long company name</div>`,
+  },
+  {
+    rule: "cut-text",
+    name: "a table cut by its container",
+    bad: `<div style="width:120px;overflow:hidden"><table style="width:400px"><tr><td style="width:200px">One</td><td>Two</td></tr></table></div>`,
+    good: `<div style="width:120px;overflow:auto"><table style="width:400px"><tr><td style="width:200px">One</td><td>Two</td></tr></table></div>`,
+  },
+  {
+    rule: "cut-text",
+    name: "a hint instead of an ellipsis",
+    bad: `<div style="width:80px;overflow:hidden;white-space:nowrap">A rather long company name</div>`,
+    good: `<div title="A rather long company name" style="width:80px;overflow:hidden;white-space:nowrap">A rather long company name</div>`,
+  },
+  {
+    rule: "overlap",
+    name: "text on a button",
+    bad: `<button style="width:120px">Send</button><div style="margin-top:-26px">Waiting for the answer</div>`,
+    good: `<button style="width:120px">Send</button><div style="margin-top:8px">Waiting for the answer</div>`,
+  },
+  {
+    rule: "cut-text",
+    name: "a skip link parked above the page is not cut",
+    bad: `<a style="position:absolute;left:8px;top:8px;width:40px;overflow:hidden;white-space:nowrap">Skip to the content</a>`,
+    good: `<a style="position:absolute;left:8px;top:-48px;width:40px;overflow:hidden;white-space:nowrap">Skip to the content</a>`,
+  },
+  {
+    rule: "overlap",
+    name: "the folded body of details is not painted",
+    bad: `<details open style="height:20px"><summary>More</summary>Server log line</details><div>Name</div>`,
+    good: `<details><summary>More</summary>Server log line</details><div>Name</div>`,
+  },
+  {
+    rule: "left-edge",
+    name: "blocks held by the right edge",
+    bad: `<form style="width:300px"><div style="width:200px">One</div><div style="width:200px;margin-left:4px">Two</div></form>`,
+    good: `<form style="width:300px"><div style="width:200px;margin-left:96px">Name</div><div style="width:196px;margin-left:100px">Hello</div></form>`,
+  },
+  {
+    rule: "overlap",
+    name: "a drop-down of its own lies over the page",
+    bad: `<div style="height:0"><div style="position:relative">Found clients</div></div><div>Name of the page</div>`,
+    good: `<div style="height:0"><div style="position:absolute;z-index:10;background:#fff">Found clients</div></div><div>Name of the page</div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "a mark under a button is not a stack",
+    bad: `<div class="col"><button style="width:200px">Add a remark</button><button style="width:90px">Remove</button></div>`,
+    good: `<div class="col"><button style="width:200px">Add a remark</button><button style="width:40px">×</button></div>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "sideways",
+    bad: `<div style="width:3000px;height:10px"></div>`,
+    good: `<div style="width:100%;height:10px"></div>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "the inner scroll container of the shell",
+    bad: `<main style="overflow:auto;height:200px"><div style="width:3000px;height:10px"></div></main>`,
+    good: `<main style="overflow:auto;height:200px"><div class="ant-table-content" style="overflow:auto">
+      <div style="width:3000px;height:10px"></div></div></main>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "the body of an open window",
+    bad: `<div role="dialog" aria-modal="true" style="width:300px;height:200px"><div class="ant-modal-body" style="overflow:auto">
+      <div style="width:900px;height:10px"></div></div></div>`,
+    good: `<div role="dialog" aria-modal="true" style="width:300px;height:200px"><div class="ant-modal-body" style="overflow:auto">
+      <div style="width:200px;height:10px"></div></div></div>`,
+  },
+  {
+    rule: "page-overflow",
+    name: "the document with a window open",
+    bad: `<div style="width:3000px;height:10px"></div><div role="dialog" aria-modal="true" style="width:300px;height:100px">Note</div>`,
+    good: `<div role="dialog" aria-modal="true" style="width:300px;height:100px">Note</div>`,
+  },
+  {
+    rule: "left-edge",
+    name: "drift in a column",
+    bad: `<form><div>Company</div><div style="margin-left:4px">Contact</div></form>`,
+    good: `<form><div>Company</div><div style="margin-left:24px">Contact, indented on purpose</div></form>`,
+  },
+];
+
+test.describe("UI-GEOM-1 · geometry rules", () => {
+  for (const item of CASES) {
+    test(`${item.rule}: ${item.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: item.width ?? 1024, height: 700 });
+      const rulesOn = async (body: string): Promise<GeometryRule[]> => {
+        await page.setContent(`<!doctype html>${BASE}${body}`);
+        return (await readGeometry(page)).violations.map((v) => v.rule);
+      };
+      expect(await rulesOn(item.bad)).toContain(item.rule);
+      expect(await rulesOn(item.good)).not.toContain(item.rule);
+    });
+  }
+
+  test("an element without a name keeps its key through a class rename", async ({ page }) => {
+    const elements = async (cell: string): Promise<string[]> => {
+      await page.setContent(`<!doctype html>${BASE}<table><thead><tr><th>Margin</th><th>Visa</th></tr></thead>
+        <tbody><tr><td style="display:flex;gap:8px"><span class="${cell}"><input class="ant-input"></span>
+        <button style="height:24px">Confirm</button></td><td></td></tr></tbody></table>`);
+      return (await readGeometry(page)).violations.map((v) => v.element);
+    };
+    const before = await elements("pf-col-num");
+    expect(before).toEqual(["button «Confirm» + field in column «Margin»"]);
+    expect(await elements("pf-calc-margin")).toEqual(before);
+  });
+
+  test("a screen that never settles only warns about a new violation", async ({ page }) => {
+    const stuck = `<div class="row" style="gap:0"><button>Probe one</button><button>Probe two</button></div>`;
+    await page.setContent(`<!doctype html>${BASE}${stuck}`);
+    const still = await assessScreen(page);
+    expect(still.fresh).toHaveLength(1);
+    expect(still.unsure).toEqual([]);
+    await page.setContent(
+      `<!doctype html>${BASE}${stuck}<div class="ant-spin-spinning">Loading</div>`,
+    );
+    const spinning = await assessScreen(page);
+    expect(spinning.fresh).toEqual([]);
+    expect(spinning.unsure).toHaveLength(1);
+  });
+
+  test("an open dialog is the screen, the page under it is not read", async ({ page }) => {
+    await page.setContent(`<!doctype html>${BASE}
+      <div class="row" style="gap:0"><button>Under</button><button>Mask</button></div>
+      <div role="dialog" aria-modal="true" style="position:fixed;inset:100px;background:#fff">
+        <h2>Order 15</h2><div class="row"><button>Save</button><button>Cancel</button></div>
+      </div>`);
+    const geometry = await readGeometry(page);
+    expect(geometry.screen).toContain("[Order #]");
+    expect(geometry.violations).toEqual([]);
+  });
+});
+
+/** `spec › project › titles` of every test there is, whatever shard runs it (`--list` starts no server). */
+function allTests(): Set<string> {
+  const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {
+    cwd: join(BASELINE_DIR, "..", ".."),
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const names = new Set<string>();
+  const walk = (suite: ListedSuite, titles: string[]): void => {
+    const spec = basename(suite.file).replace(/\.spec\.ts$/, "");
+    for (const item of suite.specs) {
+      for (const { projectName } of item.tests) {
+        names.add(`${spec} › ${projectName} › ${[...titles, item.title].join(" › ")}`);
+      }
+    }
+    for (const child of suite.suites ?? []) walk(child, [...titles, child.title]);
+  };
+  // the outermost suite of each file is the file itself, not part of the title
+  for (const file of (JSON.parse(out) as { suites: ListedSuite[] }).suites) walk(file, []);
+  return names;
+}
+
+// A warning like any stale entry; the update run removes such entries.
+test("UI-GEOM-1 · entries of tests that are gone", async ({ isMobile }) => {
+  test.skip(isMobile, "one look at the files is enough");
+  const names = allTests();
+  const update = Boolean(process.env["GEOMETRY_UPDATE"]);
+  const gone: string[] = [];
+  for (const file of readdirSync(BASELINE_DIR)) {
+    const spec = basename(file, ".json");
+    const path = join(BASELINE_DIR, file);
+    const listed = JSON.parse(readFileSync(path, "utf8")) as SpecBaseline;
+    const kept = Object.entries(listed).filter(([name]) => names.has(`${spec} › ${name}`));
+    if (kept.length === Object.keys(listed).length) continue;
+    gone.push(
+      ...Object.keys(listed)
+        .map((name) => `${spec} › ${name}`)
+        .filter((name) => !names.has(name)),
+    );
+    if (!update) continue;
+    if (kept.length === 0) rmSync(path);
+    else writeFileSync(path, `${JSON.stringify(Object.fromEntries(kept), null, 2)}\n`);
+  }
+  // the reporter prints the warning
+  if (gone.length > 0 && !update) {
+    await test.info().attach(GONE_ATTACHMENT, {
+      body: JSON.stringify(gone),
+      contentType: "application/json",
+    });
+  }
+});

@@ -45,8 +45,15 @@ test.describe("Гигиена телефона @mobile", () => {
     }) => {
       await page.setViewportSize(size);
       await loginAndWait(page, "director@demo.example");
-      for (const route of ["/dashboard/queue", "/eds/inbox", "/eds/approvals", "/erp/calc"]) {
+      // the address each route lands on: two of them redirect, and a redirect still pending would override the next hop
+      for (const [route, landing] of [
+        ["/dashboard/queue", /\/dashboard\/queue$/],
+        ["/eds/inbox", /\/eds\/inbox$/],
+        ["/eds/approvals", /\/eds\/documents\?box=internal$/],
+        ["/erp/calc", /\/erp\/requests\?mine=1$/],
+      ] as const) {
         await spaGoto(page, route);
+        await expect(page).toHaveURL(landing);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         const overflow = await page.evaluate(
           "document.documentElement.scrollWidth - document.documentElement.clientWidth",

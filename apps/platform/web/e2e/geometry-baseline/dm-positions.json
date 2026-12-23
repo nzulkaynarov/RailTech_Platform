@@ -1,0 +1,13 @@
+{
+  "chromium › DM-POSITIONS · должности сотрудников › администратор разбирает очередь «Не из справочника» и выбирает должность в карточке": [
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Бухгалтер» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Главный инженер» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Директор» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Заместитель генеральног» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Инженер по проектам» + button «Это: Инженер по проектам»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Исполняющий обязанности» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Менеджер по продажам» + button «Это: Менеджер по продажам»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Системный администратор» + button «Добавить в справочник»",
+    "/admin/dictionaries@390 | row-height | ant-input «Код: Специалист по снабжению» + button «Добавить в справочник»"
+  ]
+}
