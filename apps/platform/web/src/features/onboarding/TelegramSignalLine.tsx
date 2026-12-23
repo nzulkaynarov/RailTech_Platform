@@ -11,6 +11,19 @@ import "./telegram-step.css";
 /** Отбор списка сотрудников «Telegram не доходит» (адрес и чип списка) */
 export const TELEGRAM_FAILING_HREF = "/admin/org?view=list&telegram=failing";
 
+function useSignalState() {
+  const { me } = useAuth();
+  const isAdmin = levelOf(me, "admin") !== undefined;
+  const state = useGetWebLeadSignalState({ query: { enabled: isAdmin, staleTime: 60_000 } });
+  return { isAdmin, state };
+}
+
+/** Ответ, от которого зависит строка, ещё не пришёл (`useLateOnPath`: куда её ставить). */
+export function useTelegramSignalPending(): boolean {
+  const { isAdmin, state } = useSignalState();
+  return isAdmin && state.isPending;
+}
+
 /**
  * Жёлтая строка администратору на «Главной» (TG-STAFF-VISIBLE, доска 163): сигнал о новом запросе с сайта не доходит в
  * Telegram ни одному сотруднику. Видна тому, у кого доступен раздел `admin` (запрос чтения тоже только ему); пока данные
@@ -18,9 +31,7 @@ export const TELEGRAM_FAILING_HREF = "/admin/org?view=list&telegram=failing";
  */
 export function TelegramSignalLine() {
   const { t } = useTranslation("help");
-  const { me } = useAuth();
-  const isAdmin = levelOf(me, "admin") !== undefined;
-  const state = useGetWebLeadSignalState({ query: { enabled: isAdmin, staleTime: 60_000 } });
+  const { isAdmin, state } = useSignalState();
   if (!isAdmin || !state.data?.web_lead_reaches_nobody) return null;
   return (
     <div className="pf-tg-nudge pf-tg-nudge--warn" role="note">

@@ -16,7 +16,7 @@ import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
-import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { useRefreshApprovals } from "../decision/errors";
 import { WithdrawQuote } from "./WithdrawQuote";
@@ -49,29 +49,29 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
           {t("card.withdraw.openCalc")}
         </Link>
       ) : null}
-      {decision.can_record ? (
-        <div className="pf-dec-row">
-          <Button
-            type="primary"
-            onClick={() => {
-              setOpen("accept");
-            }}
-          >
-            {t("card.clientDecision.accept")}
-          </Button>
-          <Button
-            onClick={() => {
-              setOpen("reject");
-            }}
-          >
-            {t("card.clientDecision.reject")}
-          </Button>
-        </div>
-      ) : null}
-      {decision.can_withdraw ? (
-        <div className="pf-dec-row">
-          <WithdrawQuote quote={quote} />
-        </div>
+      {decision.can_record || decision.can_withdraw ? (
+        <ActionRow>
+          {decision.can_record ? (
+            <>
+              <Button
+                type="primary"
+                onClick={() => {
+                  setOpen("accept");
+                }}
+              >
+                {t("card.clientDecision.accept")}
+              </Button>
+              <Button
+                onClick={() => {
+                  setOpen("reject");
+                }}
+              >
+                {t("card.clientDecision.reject")}
+              </Button>
+            </>
+          ) : null}
+          {decision.can_withdraw ? <WithdrawQuote quote={quote} /> : null}
+        </ActionRow>
       ) : null}
       {open ? (
         <ClientDecisionDialog

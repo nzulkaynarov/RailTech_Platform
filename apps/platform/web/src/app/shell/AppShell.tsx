@@ -14,11 +14,8 @@ import type { SectionConfig } from "../../modules/types";
 import { useImportCounter } from "../../modules/eds/imports/useImportCounter";
 import { SetupBanner } from "../../features/first-run/SetupBanner";
 import { MaintenanceBanner } from "../../features/maintenance/MaintenanceBanner";
-import {
-  useLateSetupBanner,
-  useScreenSettled,
-  useSetupKnown,
-} from "../../features/first-run/useSetupKnown";
+import { useLateSetupBanner, useSetupKnown } from "../../features/first-run/useSetupKnown";
+import { useScreenSettled } from "../../shared/lib/useLateArrival";
 import { GlobalSearch } from "../../features/global-search/GlobalSearch";
 import { HelpDrawer } from "../../features/help/HelpDrawer";
 import { WhatsNewNotice } from "../../features/help/WhatsNewNotice";

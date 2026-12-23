@@ -83,15 +83,21 @@ function Rows({ items, onOpen }: { items: readonly StockRow[]; onOpen: (row: Sto
         {items.map((row) => (
           <li key={row.product_id}>
             <div className="pf-calc-card-head">
-              <Button
-                type="link"
-                className="pf-calc-link"
-                onClick={() => {
-                  onOpen(row);
-                }}
-              >
-                {row.name}
-              </Button>
+              <ItemRefCell
+                item={row.item}
+                name={row.name}
+                title={
+                  <Button
+                    type="link"
+                    className="pf-calc-link"
+                    onClick={() => {
+                      onOpen(row);
+                    }}
+                  >
+                    {row.name}
+                  </Button>
+                }
+              />
               <Free row={row} />
             </div>
             <p className="pf-hint">
