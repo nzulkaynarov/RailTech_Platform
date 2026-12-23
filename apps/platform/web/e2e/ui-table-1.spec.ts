@@ -51,6 +51,9 @@ const MISALIGNED = `Array.from(document.querySelectorAll("table.pf-dt-table")).f
     const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
       if (!node.textContent.trim() || node.parentElement.closest(".pf-sr-only, .ant-input-number, .ant-select")) continue;
+      // у обрезанной многоточием строки прямоугольники текста длиннее видимого: край — у самого блока
+      const clipped = node.parentElement.closest(".pf-line-clip");
+      if (clipped) { rects.push(clipped.getBoundingClientRect()); continue; }
       const range = document.createRange();
       range.selectNodeContents(node);
       rects.push(...range.getClientRects());

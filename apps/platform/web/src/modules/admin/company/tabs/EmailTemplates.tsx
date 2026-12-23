@@ -160,6 +160,7 @@ export function EmailTemplates() {
           ) : null}
           {editing !== null ? (
             <EmailEditor
+              key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
               readOnly={readOnly}
               onClose={() => {

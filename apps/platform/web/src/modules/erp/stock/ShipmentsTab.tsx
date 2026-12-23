@@ -1,11 +1,10 @@
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { WhoCan } from "../../../features/capabilities/WhoCan";
-import { App, Button, Card, Input, InputNumber } from "antd";
+import { App, Button, Card, Flex, Input, InputNumber } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
-import { useViewport } from "../../../app/shell/useViewport";
 import type { StockReservation, StockShipment } from "../../../shared/api/generated/model";
 import {
   useListStockReservations,
@@ -27,14 +26,6 @@ function unitsText(units: readonly { number: string; quantity: number }[]): stri
   if (units.length === 0) return "";
   return ` · ${units.map((u) => (u.quantity > 1 ? `${u.number} ×${String(u.quantity)}` : u.number)).join(", ")}`;
 }
-
-/** Ширины колонок: накладная, заявка, строки (гибкая), трек, когда (UX-1c, S9) */
-const COLS = {
-  number: 130,
-  request: 180,
-  tracking: 180,
-  when: 170,
-};
 
 function NewShipment({ manage }: { manage: boolean }) {
   const { t } = useTranslation("stock");
@@ -224,51 +215,38 @@ function NewShipment({ manage }: { manage: boolean }) {
   );
 }
 
+/** Отгрузки таблицей: строка на позицию; накладная, проект, трек и «когда» — один раз на отгрузку. */
 function Rows({ items }: { items: readonly StockShipment[] }) {
   const { t } = useTranslation("stock");
   const { activity, qty } = useFormat();
-  const { mobile } = useViewport();
-  if (mobile) {
-    return (
-      <ul className="pf-calc-cards" aria-label={t("shipments.caption")}>
-        {items.map((s) => (
-          <li key={s.id}>
-            <div className="pf-calc-card-head">
-              <span className="pf-num pf-calc-number">{s.number}</span>
-              <Link className="pf-focusable" to={s.request.path}>
-                {s.request.number}
-              </Link>
-            </div>
-            <p className="pf-hint">
-              {s.lines.map((l) => `${l.name} · ${qty(l.quantity)}${unitsText(l.units)}`).join("; ")}
-            </p>
-            <p className="pf-hint">
-              {[s.tracking, s.carrier, activity(s.shipped_at)].filter(Boolean).join(" · ")}
-            </p>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  // Ширины по типу (COLS, T1); остальное — настройка сотрудника в «Столбцах» (пункт «Т»).
-  const columns: DataColumn<StockShipment>[] = [
+  type Row = { key: string; shipment: StockShipment; line: StockShipment["lines"][number] };
+  const rows: Row[] = items.flatMap((shipment) =>
+    shipment.lines.map((line, index) => ({
+      key: `${shipment.id}:${String(index)}`,
+      shipment,
+      line,
+    })),
+  );
+  const columns: DataColumn<Row>[] = [
     {
       id: "number",
       header: t("shipments.columns.number"),
-      width: COLS.number,
+      width: 160,
+      group: true,
       cellClassName: "pf-num",
-      cell: (s) => s.number,
+      cell: ({ shipment }) => shipment.number,
     },
     {
       id: "request",
       header: t("shipments.columns.request"),
-      width: COLS.request,
-      cell: (s) => (
+      width: 160,
+      group: true,
+      cell: ({ shipment }) => (
         <>
-          <Link className="pf-focusable" to={s.request.path}>
-            {s.request.number}
+          <Link className="pf-focusable" to={shipment.request.path}>
+            {shipment.request.number}
           </Link>
-          <div className="pf-hint">{s.request.client ?? "—"}</div>
+          <div className="pf-hint">{shipment.request.client ?? "—"}</div>
         </>
       ),
     },
@@ -276,54 +254,71 @@ function Rows({ items }: { items: readonly StockShipment[] }) {
       id: "lines",
       header: t("shipments.columns.lines"),
       width: null,
-      cell: (s) => (
+      wrap: true,
+      cell: ({ line }) => (
         <>
-          {s.lines.map((l, index) => (
-            <div key={index}>
-              <ItemRefCell item={l.item} name={l.name} /> ·{" "}
-              <span className="pf-num">{qty(l.quantity)}</span>
-              {l.cell ? <span className="pf-hint"> ({l.cell})</span> : null}
-              {l.units.length > 0 ? (
-                <div className="pf-hint pf-num">{unitsText(l.units).slice(3)}</div>
-              ) : null}
-            </div>
-          ))}
+          <ItemRefCell item={line.item} name={line.name} />
+          {line.units.length > 0 ? (
+            <div className="pf-hint pf-num">{unitsText(line.units).slice(3)}</div>
+          ) : null}
         </>
+      ),
+    },
+    {
+      id: "quantity",
+      header: t("shipments.columns.quantity"),
+      width: 120,
+      numeric: true,
+      cell: ({ line }) => (
+        <span className="pf-cell-break">
+          {qty(line.quantity)}
+          {line.cell ? ` (${line.cell})` : ""}
+        </span>
       ),
     },
     {
       id: "tracking",
       header: t("shipments.columns.tracking"),
-      width: COLS.tracking,
-      cell: (s) => (
+      width: 168,
+      group: true,
+      priority: 1,
+      fold: true,
+      cell: ({ shipment }) => (
         <>
-          {s.tracking ?? "—"}
-          {s.carrier ? <div className="pf-hint">{s.carrier}</div> : null}
+          {shipment.tracking ?? "—"}
+          {shipment.carrier ? <div className="pf-hint">{shipment.carrier}</div> : null}
         </>
       ),
     },
     {
       id: "when",
       header: t("shipments.columns.when"),
-      width: COLS.when,
-      cell: (s) => (
+      width: 212,
+      group: true,
+      priority: 2,
+      fold: true,
+      wrap: true,
+      cell: ({ shipment }) => (
         <>
-          {activity(s.shipped_at)}
-          {s.shipped_by ? <PersonRefCell person={s.shipped_by} caption={null} /> : null}
+          <span className="pf-num">{activity(shipment.shipped_at)}</span>
+          {shipment.shipped_by ? (
+            <PersonRefCell person={shipment.shipped_by} caption={null} />
+          ) : null}
         </>
       ),
     },
   ];
   return (
-    <DataTable
+    <DataTable<Row>
       tableId="erp.stock.shipments"
       caption={t("shipments.caption")}
       scrollLabel={t("shipments.scroll")}
-      className="pf-calc-table"
       flexMin={240}
       columns={columns}
-      rows={items}
-      rowKey={(s) => s.id}
+      rows={rows}
+      rowKey={(row) => row.key}
+      groupBy={(row) => row.shipment.id}
+      cards
     />
   );
 }
@@ -334,7 +329,7 @@ export function ShipmentsTab() {
   const labels = useStateLabels();
   const query = useListStockShipments();
   return (
-    <div className="pf-calc-stack">
+    <Flex vertical gap="large">
       <NewShipment manage={query.data?.rights.ship ?? false} />
       <Card
         size="small"
@@ -354,6 +349,6 @@ export function ShipmentsTab() {
           }
         </QueryState>
       </Card>
-    </div>
+    </Flex>
   );
 }

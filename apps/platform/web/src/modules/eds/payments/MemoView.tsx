@@ -55,7 +55,7 @@ function Content({ memo }: { memo: PaymentMemoCard }) {
           legacySheet="payment"
           label={t("memo.panel.sheetLabel")}
         >
-          <MemoPanel memoId={memo.id} />
+          <MemoPanel key={memo.id} memoId={memo.id} />
         </DecisionCenter>
         <RecordTab tab="facts">
           <DefinitionList

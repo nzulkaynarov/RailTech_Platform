@@ -145,6 +145,7 @@ export function LeadActionBar({
         )}
         {rules.reopen ? <ReopenButton lead={card.lead} /> : null}
         <CloseMenu
+          key={card.lead}
           lead={card.lead}
           name={card.name}
           close={rules.close}

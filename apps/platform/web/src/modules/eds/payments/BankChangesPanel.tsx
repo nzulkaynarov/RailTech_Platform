@@ -90,6 +90,7 @@ export function BankChangesPanel() {
       {body}
       {approving ? (
         <ApproveModal
+          key={approving.id}
           item={approving}
           onClose={() => {
             setApproving(null);
@@ -98,6 +99,7 @@ export function BankChangesPanel() {
       ) : null}
       {rejecting ? (
         <RejectModal
+          key={rejecting.id}
           item={rejecting}
           onClose={() => {
             setRejecting(null);

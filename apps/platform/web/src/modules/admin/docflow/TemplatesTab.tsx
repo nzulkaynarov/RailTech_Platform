@@ -188,6 +188,7 @@ export function TemplatesTab({ readOnly }: { readOnly: boolean }) {
       />
       {editing !== null ? (
         <TemplateModal
+          key={editing === "new" ? "new" : editing.id}
           template={editing === "new" ? null : editing}
           onClose={() => {
             setEditing(null);

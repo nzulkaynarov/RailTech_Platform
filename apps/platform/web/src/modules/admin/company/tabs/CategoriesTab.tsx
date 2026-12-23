@@ -553,6 +553,7 @@ function RequestList() {
               />
               {deciding !== null ? (
                 <DecisionModal
+                  key={deciding.row.id}
                   row={deciding.row}
                   action={deciding.action}
                   onClose={() => {

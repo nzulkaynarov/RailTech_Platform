@@ -129,6 +129,7 @@ export function LegalPage() {
     body = (
       <Card>
         <LegalReader
+          key={reading}
           id={reading}
           onClose={() => {
             open(VIEW, null);
@@ -140,6 +141,7 @@ export function LegalPage() {
     body = (
       <Card>
         <LegalEditor
+          key={editing}
           id={editing}
           onClose={(saved) => {
             if (saved) setNotice(t("editor.saved"));

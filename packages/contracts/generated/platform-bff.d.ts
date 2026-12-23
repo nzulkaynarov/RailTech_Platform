@@ -21428,6 +21428,8 @@ export interface components {
       /** @description Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки */
       item: components["schemas"]["ItemRef"] | null;
       quantity: number;
+      /** @description Единица строки заказа */
+      unit?: string;
       cell: string | null;
       /** @description Серийные номера или номер партии */
       units: string[];
@@ -21772,6 +21774,8 @@ export interface components {
         /** @description Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки */
         item: components["schemas"]["ItemRef"] | null;
         quantity: number;
+        /** @description Единица строки заказа */
+        unit?: string;
         cell: string | null;
         /** @description Серийные номера или номер партии */
         units: string[];

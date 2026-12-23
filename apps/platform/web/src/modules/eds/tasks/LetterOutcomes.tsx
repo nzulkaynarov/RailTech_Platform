@@ -392,6 +392,7 @@ export function RequestSheet({
       error={error ? <Alert type="error" showIcon role="alert" message={error} /> : undefined}
     >
       <RequestForm
+        key={letter.id}
         lead={null}
         clientId={null}
         letterFile={file ? { id: file.id, name: file.name } : null}

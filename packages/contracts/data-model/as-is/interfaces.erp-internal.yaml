@@ -3638,6 +3638,7 @@ schemas:
       "name": {"required": true, "type": "string"}
       "item": {"allOf": [{"ref": "ItemRef"}], "description": "Позиция каталога (ЕД-4); null — строка без карточки", "nullable": true, "required": true}
       "quantity": {"description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)", "required": true, "type": "number"}
+      "unit": {"description": "Единица строки заказа", "required": true, "type": "string"}
       "cell": {"nullable": true, "required": true, "type": "string"}
       "units": {"description": "Принятые серийные или номер партии", "items": {"type": "string"}, "required": true, "type": "array"}
       "expiry_date": {"format": "date", "nullable": true, "required": true, "type": "string"}
@@ -6577,6 +6578,7 @@ schemas:
       "name": {"required": true, "type": "string"}
       "item": {"allOf": [{"ref": "ItemRef"}], "description": "Позиция каталога (ЕД-4); null — строка без карточки", "nullable": true, "required": true}
       "quantity": {"description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)", "required": true, "type": "number"}
+      "unit": {"description": "Единица строки заказа", "required": true, "type": "string"}
       "cell": {"nullable": true, "required": true, "type": "string"}
       "units": {"description": "Принятые серийные или номер партии", "items": {"type": "string"}, "required": true, "type": "array"}
       "expiry_date": {"format": "date", "nullable": true, "required": true, "type": "string"}

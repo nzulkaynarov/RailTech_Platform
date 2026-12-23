@@ -240,6 +240,7 @@ class StockDoneReceiptLine(BaseModel):
     name: str
     item: ItemRef | None = None
     quantity: float
+    unit: str = ""
     cell: str | None
     units: list[str]
     expiry_date: dt.date | None

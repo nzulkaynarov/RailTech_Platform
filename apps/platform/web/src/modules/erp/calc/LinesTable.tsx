@@ -291,7 +291,6 @@ function Stock({
         <span className="pf-stock-reserve">
           {wanted > reserved ? (
             <Button
-              size="small"
               disabled={actions.pending}
               aria-label={t("lines.reserveLabel", { count: wanted, name: line.name })}
               onClick={() => {
@@ -303,7 +302,6 @@ function Stock({
           ) : null}
           {reserved > 0 ? (
             <Button
-              size="small"
               type="text"
               disabled={actions.pending}
               aria-label={t("lines.releaseLabel", { name: line.name })}
@@ -339,9 +337,9 @@ function PartnerSource({
   if (!part || line.zone === "services") return null;
   const source = part.source;
   const days = line.lead_days ? t("lines.days", { count: line.lead_days }) : null;
-  const short = source
+  // подпись — две строки: партнёр (длинное название с многоточием, целиком в подсказке), под ним срок цены и поставки
+  const terms = source
     ? [
-        source.supplier,
         // срок действия не задан (ответ партнёра без срока) — подпись «от даты цены»: видно, чья цена и когда получена
         source.valid_until
           ? t("partner.until", { date: date(source.valid_until) })
@@ -427,9 +425,16 @@ function PartnerSource({
             type="button"
             className="pf-calc-partner-line pf-hint"
             title={full}
-            aria-label={`${short || t("partner.pick")}. ${t("partner.pickLabel", { name: line.name })}`}
+            aria-label={`${source ? `${source.supplier} · ${terms}` : t("partner.pick")}. ${t("partner.pickLabel", { name: line.name })}`}
           >
-            {short || t("partner.pick")}
+            {source ? (
+              <>
+                <span className="pf-line-clip">{source.supplier}</span>
+                <span className="pf-line-clip">{terms}</span>
+              </>
+            ) : (
+              t("partner.pick")
+            )}
           </button>
         </Popover>
       ) : null}
@@ -535,7 +540,6 @@ function Purchase({
           она видна и меняется здесь же — иначе сумма в сумах считалась в долларах (прод, ЗВ-2026-002). */}
       {line.can_edit ? (
         <Select
-          size="small"
           aria-label={t("lines.currencyLabel", { name: line.name })}
           value={currency}
           disabled={actions.pending}
@@ -576,7 +580,6 @@ function Visa({ line, actions }: { line: CalcLine; actions: Actions }) {
     return (
       <span className="pf-calc-visa">
         <Button
-          size="small"
           onClick={() => {
             actions.sign(line);
           }}
@@ -738,7 +741,6 @@ function Quantity({ line, actions }: { line: CalcLine; actions: Actions }) {
       />
       {line.can_edit && units.length ? (
         <Select
-          size="small"
           showSearch
           optionFilterProp="label"
           aria-label={t("lines.unitLabel", { name: line.name })}
@@ -786,7 +788,7 @@ function MobileTotals({ sheet }: { sheet: CalcSheet }) {
         </span>
       ) : null}
       <span>
-        {t("lines.columns.client")}: <MoneyText value={client} />
+        {t("lines.columns.client")}: <MoneyText value={client} currency={false} />
       </span>
       {margin !== null ? (
         <span>
@@ -851,7 +853,7 @@ function DesktopLines({
     {
       id: "purchase",
       header: t("lines.columns.purchase"),
-      width: 144,
+      width: 176,
       numeric: true,
       cell: (line) => <Purchase line={line} actions={actions} onRequestPrice={onRequestPrice} />,
     },
@@ -977,6 +979,7 @@ export function LinesTable({
 
   const matchModal = matching ? (
     <MatchModal
+      key={matching.line.id}
       sheet={sheet}
       line={matching.line}
       initialQuery={matching.query}

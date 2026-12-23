@@ -128,6 +128,7 @@ export function LetterTemplates() {
       ) : null}
       {editing !== null ? (
         <TemplateEditor
+          key={editing === "new" ? "new" : editing.id}
           row={editing === "new" ? null : editing}
           readOnly={!editable}
           onClose={() => {

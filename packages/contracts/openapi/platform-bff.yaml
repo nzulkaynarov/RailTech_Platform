@@ -36078,6 +36078,7 @@ components:
           oneOf: [{$ref: '#/components/schemas/ItemRef'}, {type: 'null'}]
           description: Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки
         quantity: {type: number, exclusiveMinimum: 0}
+        unit: {type: string, description: 'Единица строки заказа'}
         cell: {type: [string, 'null']}
         units: {type: array, items: {type: string}, description: 'Серийные номера или номер партии'}
         expiry_date: {type: [string, 'null'], format: date}
@@ -36460,6 +36461,7 @@ components:
                 oneOf: [{$ref: '#/components/schemas/ItemRef'}, {type: 'null'}]
                 description: Позиция каталога строки (ЕД-4) — миниатюра через BFF и наш артикул; `null` — строка без карточки
               quantity: {type: number, exclusiveMinimum: 0}
+              unit: {type: string, description: 'Единица строки заказа'}
               cell: {type: [string, 'null']}
               units: {type: array, items: {type: string}, description: 'Серийные номера или номер партии'}
               expiry_date: {type: [string, 'null'], format: date}

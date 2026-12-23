@@ -223,7 +223,7 @@ function Content({ card }: { card: PaymentCard }) {
           <ProofsBlock card={card} heading={false} />
         </Card>
         <DecisionCenter legacyTab="payment" legacySheet="payment" label={t("panel.sheetLabel")}>
-          <PaymentPanel invoiceId={card.id} />
+          <PaymentPanel key={card.id} invoiceId={card.id} />
         </DecisionCenter>
         <RecordTab tab="facts">
           <InvoiceFacts card={card} />

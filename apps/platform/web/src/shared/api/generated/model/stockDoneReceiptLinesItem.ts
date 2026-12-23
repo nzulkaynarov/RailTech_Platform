@@ -10,6 +10,8 @@ export type StockDoneReceiptLinesItem = {
   item: ItemRef | null;
   /** @exclusiveMinimum 0 */
   quantity: number;
+  /** Единица строки заказа */
+  unit?: string;
   /** @nullable */
   cell: string | null;
   /** Серийные номера или номер партии */
