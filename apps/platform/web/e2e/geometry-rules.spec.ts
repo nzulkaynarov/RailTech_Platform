@@ -116,6 +116,24 @@ const CASES: Case[] = [
   },
   {
     rule: "button-widths",
+    name: "16 px apart is one stack, 24 px is two blocks",
+    bad: `<div class="col" style="gap:16px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col" style="gap:24px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "a line between them makes two blocks",
+    bad: `<div class="col" style="gap:8px"><button style="width:120px">Send</button><button style="width:90px">Back</button></div>`,
+    good: `<div class="col" style="gap:8px"><button style="width:120px">Send</button><hr style="align-self:stretch;margin:0;border:0;border-top:1px solid #888"><button style="width:90px">Back</button></div>`,
+  },
+  {
+    rule: "button-widths",
+    name: "the border of the next block is a line too",
+    bad: `<div class="col"><button style="width:120px">Send</button><div style="padding-top:8px"><button style="width:90px">Back</button></div></div>`,
+    good: `<div class="col"><button style="width:120px">Send</button><div style="align-self:stretch;padding-top:8px;border-top:1px solid #888"><button style="width:90px">Back</button></div></div>`,
+  },
+  {
+    rule: "button-widths",
     name: "a column as wide as its longest label",
     bad: `<div class="col" style="width:600px;align-items:stretch"><button class="ant-btn" style="padding:0 15px">Mark that the payment order has been asked for from the client</button>
       <button class="ant-btn" style="padding:0 15px">Copy</button></div>`,

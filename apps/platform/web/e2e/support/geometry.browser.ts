@@ -211,6 +211,31 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
     });
   };
 
+  const visibleLine = (el: Element): boolean =>
+    el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  // A line drawn between two buttons (a border, `hr`, a divider) puts them in different blocks.
+  const ruled = (box: Element, a: DOMRect, b: DOMRect): boolean => {
+    const [upper, lower] = a.top <= b.top ? [a, b] : [b, a];
+    const solid = (width: string, style: string, color: string): boolean =>
+      parseFloat(width) > 0 &&
+      style !== "none" &&
+      color !== "transparent" &&
+      !/,\s*0\)$/.test(color);
+    return [box, ...box.querySelectorAll("*")].some((el) => {
+      if (el.closest("button, a.ant-btn, [data-slot='button']") || !visibleLine(el)) return false;
+      const r = el.getBoundingClientRect();
+      if (Math.min(r.right, upper.right) <= Math.max(r.left, upper.left)) return false;
+      const cs = getComputedStyle(el);
+      const between = (y: number): boolean => y >= upper.bottom - 0.5 && y <= lower.top + 0.5;
+      return (
+        (solid(cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor) && between(r.top)) ||
+        (solid(cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor) &&
+          between(r.bottom))
+      );
+    });
+  };
+
   // 1. buttons-stuck, 3. button-widths
   for (let i = 0; i < loose.length; i += 1) {
     for (let j = i + 1; j < loose.length; j += 1) {
@@ -238,9 +263,10 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
         (style.display.includes("flex") && style.flexDirection === "column");
       // a one-character mark («×») beside a button is not a second button of a stack
       const texts = a.innerText.trim().length > 1 && b.innerText.trim().length > 1;
-      // a button that shares its line with another one is a wrapped toolbar or a grid, not a stack
-      if (column && texts && wide > 2 && gapY >= -1 && gapY <= 24 && alone(a) && alone(b)) {
-        if (Math.abs(ra.width - rb.width) > 2) {
+      // a button that shares its line with another one is a wrapped toolbar or a grid, not a stack;
+      // 24 px is the space between blocks (ui-standard §4), so is a drawn line
+      if (column && texts && wide > 2 && gapY >= -1 && gapY < 23.5 && alone(a) && alone(b)) {
+        if (Math.abs(ra.width - rb.width) > 2 && !ruled(box, ra, rb)) {
           report("button-widths", pair(a, b), `${ra.width.toFixed(0)} vs ${rb.width.toFixed(0)}`);
         }
       }
