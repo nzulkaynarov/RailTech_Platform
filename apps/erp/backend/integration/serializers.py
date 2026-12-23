@@ -38,6 +38,18 @@ class ContactSerializer(ContactInSerializer):
     cabinet_invited_at = serializers.DateTimeField(allow_null=True, required=False)
 
 
+class CompanyContactSerializer(serializers.Serializer):
+    erp_contact_id = serializers.IntegerField()
+    erp_person_id = serializers.IntegerField(allow_null=True)
+    crm_contact_id = serializers.IntegerField(allow_null=True)
+    name = serializers.CharField()
+    email = serializers.CharField(allow_null=True)
+    phone = serializers.CharField(allow_null=True)
+    position = serializers.CharField(allow_null=True)
+    archived = serializers.BooleanField()
+    updated_at = serializers.DateTimeField()
+
+
 class AttachmentInSerializer(serializers.Serializer):
     name = serializers.CharField()
     url = serializers.URLField()

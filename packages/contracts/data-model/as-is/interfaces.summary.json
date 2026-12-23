@@ -238,7 +238,7 @@
         "actor_email": 1,
         "client_email": 2,
         "contact_email": 2,
-        "email": 112,
+        "email": 114,
         "email_log_id": 5,
         "email_problem": 2,
         "email_request_key": 2,
@@ -254,7 +254,7 @@
         "uploaded_by_email": 1,
         "user_email": 1
       },
-      "occurrences": 176,
+      "occurrences": 178,
       "pattern": "(.*_)?(e_?mail)(_.*)?"
     },
     "inn": {
@@ -355,7 +355,7 @@
       "names": {
         "client_phone_e164": 1,
         "company_phone": 2,
-        "phone": 76,
+        "phone": 78,
         "phone_code": 1,
         "phone_e164": 5,
         "phone_mask": 1,
@@ -364,7 +364,7 @@
         "require_phone_for_human_request": 2,
         "take_asks_phone": 6
       },
-      "occurrences": 97,
+      "occurrences": 99,
       "pattern": "(.*_)?(phone|tel|telephone|mobile|msisdn)(_.*)?"
     },
     "product_ref": {
@@ -376,14 +376,14 @@
         "line": 5,
         "line_id": 8,
         "line_ids": 4,
-        "position": 93,
+        "position": 94,
         "position_code": 10,
         "product": 20,
         "product_id": 30,
         "product_name": 5,
         "sku": 14
       },
-      "occurrences": 222,
+      "occurrences": 223,
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
@@ -505,11 +505,11 @@
         "password_updated_at": 4,
         "token_updated_at": 2,
         "updated": 3,
-        "updated_at": 66,
+        "updated_at": 67,
         "webhook_secret_previous_updated_at": 1,
         "webhook_secret_updated_at": 1
       },
-      "occurrences": 81,
+      "occurrences": 82,
       "pattern": "(updated|modified|update_date|date_updated)(_(at|on|date))?|.*_(updated|modified)_at"
     }
   },
@@ -520,14 +520,14 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 136,
     "openapi_files": 6,
-    "openapi_schemas": 2789,
-    "operations": 1818,
-    "operations_with_operation_id": 1818,
-    "properties_all_nested": 15442,
-    "properties_all_nested_events": 790,
-    "properties_with_description": 5235,
+    "openapi_schemas": 2790,
+    "operations": 1819,
+    "operations_with_operation_id": 1819,
+    "properties_all_nested": 15454,
+    "properties_all_nested_events": 793,
+    "properties_with_description": 5239,
     "properties_with_extension": 19,
-    "properties_with_max_length": 1481,
+    "properties_with_max_length": 1484,
     "properties_with_pattern": 426
   },
   "enum_case": {
@@ -585,7 +585,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3887,
+        "Error": 3890,
         "ErrorDetail": 1583,
         "ErrorOut": 287,
         "Health": 2,
@@ -744,7 +744,7 @@
         "ref:ItemRef": 14,
         "ref:ProductRef": 1,
         "ref:StockTraceProduct": 1,
-        "string": 119
+        "string": 120
       }
     }
   },
@@ -778,11 +778,11 @@
     "erp-integration": {
       "extensions": 0,
       "openapi": "3.1.0",
-      "operations": 21,
-      "operations_with_operation_id": 21,
-      "properties_all_nested": 234,
-      "properties_top_level": 195,
-      "schemas": 56
+      "operations": 22,
+      "operations_with_operation_id": 22,
+      "properties_all_nested": 243,
+      "properties_top_level": 204,
+      "schemas": 57
     },
     "erp-internal": {
       "extensions": 8,

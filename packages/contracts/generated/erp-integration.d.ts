@@ -99,6 +99,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/companies/{erp_company_id}/contacts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Связи «человек — компания» с их значениями, для сверки копии CRM (PTY-16)
+     * @description Только чтение. Все связи компании, включая архивные и без сопоставления с CRM, по возрастанию `erp_contact_id`. CRM сравнивает их со своими контактами переданного клиента (`python -m app contacts-reconcile`).
+     */
+    get: operations["listCompanyContacts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/companies/{erp_company_id}/summary": {
     parameters: {
       query?: never;
@@ -545,6 +565,25 @@ export interface components {
       erp_company_id: number;
       /** Format: date-time */
       cabinet_invited_at?: string | null;
+    };
+    /** @description Связь «человек — компания» в ERP (`parties.Contact`) */
+    CompanyContact: {
+      /** Format: int64 */
+      erp_contact_id: number;
+      /** Format: int64 */
+      erp_person_id: number | null;
+      /**
+       * Format: int64
+       * @description Контакт CRM, сопоставленный со связью; null — сопоставления нет
+       */
+      crm_contact_id: number | null;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      position: string | null;
+      archived: boolean;
+      /** Format: date-time */
+      updated_at: string;
     };
     /** @description Вложение из CRM — подписанная ссылка на файл в хранилище CRM, ERP копирует к себе */
     Attachment: {
@@ -1370,6 +1409,31 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
       422: components["responses"]["ValidationError"];
+      429: components["responses"]["TooManyRequests"];
+    };
+  };
+  listCompanyContacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        erp_company_id: components["parameters"]["ErpCompanyId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Связи компании */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyContact"][];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
     };
   };

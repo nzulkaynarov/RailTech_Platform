@@ -16,6 +16,7 @@
 - `republish-clients [--client-id N] [--dry-run]` — снимки клиентов (`client.updated`) на шину;
 - `reapply-known-contacts [--apply] [--lead-id N]` — лиды известных контактов, без флага счёт;
 - `mark-service-users EMAIL... [--unmark] [--apply]` — служебные записи, без флага счёт;
+- `contacts-reconcile` — контакты переданных клиентов против связей ERP, по полям (только чтение);
 - `republish-contacts [--apply]` — контакты переданных клиентов (`contact.updated`), без флага счёт;
 - `republish-ai-policy` — политика защиты данных для ИИ на шину заново (воркер делает сам);
 - `renumber-latin MAPPING [--apply]` — копии номеров CRM в латиницу по маппингу (СЦ-5);
@@ -166,6 +167,9 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "staff-phones-check", help="отчёт: телефоны сотрудников, не приводимые к E.164"
     )
+    commands.add_parser(
+        "contacts-reconcile", help="сверить контакты переданных клиентов с ERP (только чтение)"
+    )
     republish_clients = commands.add_parser(
         "republish-clients", help="переопубликовать снимки клиентов (client.updated) на шину"
     )
@@ -266,6 +270,10 @@ async def _run_cli(args: argparse.Namespace) -> int:
         from app.cli import staff_phones_check
 
         return await staff_phones_check.run(args)
+    if args.command == "contacts-reconcile":
+        from app.cli import contacts_reconcile
+
+        return await contacts_reconcile.run(args)
     if args.command == "republish-identity":
         from app.cli import republish_identity
 

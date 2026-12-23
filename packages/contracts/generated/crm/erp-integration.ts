@@ -8,6 +8,7 @@ import type {
   ClientRequestIn,
   ClientRequestOut,
   CloseReason,
+  CompanyContact,
   CompanySummary,
   Contact,
   ContactIn,
@@ -232,6 +233,29 @@ export const upsertContact = async (
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: Contact = body ? JSON.parse(body) : {};
+  return data;
+};
+
+export const getListCompanyContactsUrl = (erpCompanyId: number) => {
+  return `/companies/${erpCompanyId}/contacts`;
+};
+
+/**
+ * Только чтение. Все связи компании, включая архивные и без сопоставления с CRM, по возрастанию `erp_contact_id`. CRM сравнивает их со своими контактами переданного клиента (`python -m app contacts-reconcile`).
+ * @summary Связи «человек — компания» с их значениями, для сверки копии CRM (PTY-16)
+ */
+export const listCompanyContacts = async (
+  erpCompanyId: number,
+  options?: RequestInit,
+): Promise<CompanyContact[]> => {
+  const res = await fetch(getListCompanyContactsUrl(erpCompanyId), {
+    ...options,
+    method: "GET",
+  });
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: CompanyContact[] = body ? JSON.parse(body) : {};
   return data;
 };
 
