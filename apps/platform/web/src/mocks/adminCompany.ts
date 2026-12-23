@@ -364,16 +364,16 @@ const isKind = (value: unknown): value is ReferenceKind =>
   value === "units" ||
   value === "delivery-basis";
 
-/** Моки `/admin/company*` (W13-A3, BFF 0.8.0) с правилами ERP: проверки полей, «используется», решения оператора. */
 /** Отказ ERP по настройке нумерации так, как его отдаёт BFF. */
-const registryRefusal = (field: string, reason: string) => ({
+const registryRefusal = (reasons: Record<string, string>) => ({
   backend_status: 400,
   backend_code: "INVALID_REGISTRY_NUMBERING",
   reason: "invalid_registry_numbering",
-  fields: [field],
-  field_reasons: { [field]: reason },
+  fields: Object.keys(reasons),
+  field_reasons: reasons,
 });
 
+/** Моки `/admin/company*` (W13-A3, BFF 0.8.0) с правилами ERP: проверки полей, «используется», решения оператора. */
 export const adminCompanyHandlers = [
   // --- реквизиты и логотип
   http.get("*/admin/company", () => read("read", (_c, s) => s.company)),
@@ -508,6 +508,21 @@ export const adminCompanyHandlers = [
           ["prefix"],
         );
       }
+      // DM-NUMBERING-3: обмен обозначениями двух видов — номера повторились бы, отказ у обоих полей
+      if (body.type_labels?.["letter_in"] === "OUT" && body.type_labels["outgoing"] === "IN") {
+        return HttpResponse.json(
+          {
+            code: "VALIDATION_FAILED",
+            message: "Это обозначение в этом году было у другого вида — номера повторятся.",
+            source: "erp",
+            details: registryRefusal({
+              "labels.letter_in": "label_used_by_outgoing",
+              "labels.outgoing": "label_used_by_letter_in",
+            }),
+          },
+          { status: 422 },
+        );
+      }
       // SET-01: обозначение документооборота, занятое другим видом, — отказ ERP у своего поля
       if (body.type_labels?.["memo"] === "IN") {
         return HttpResponse.json(
@@ -515,7 +530,7 @@ export const adminCompanyHandlers = [
             code: "VALIDATION_FAILED",
             message: "Такое обозначение уже у другого вида номера.",
             source: "erp",
-            details: registryRefusal("labels.memo", "label_taken"),
+            details: registryRefusal({ "labels.memo": "label_taken" }),
           },
           { status: 422 },
         );
@@ -528,7 +543,7 @@ export const adminCompanyHandlers = [
             message:
               "Шаблон номера: {label}, {year} или {yy} и один {seq:N} (N от 1 до 9), разделители - / .",
             source: "erp",
-            details: registryRefusal("templates.import", "invalid_template"),
+            details: registryRefusal({ "templates.import": "invalid_template" }),
           },
           { status: 422 },
         );

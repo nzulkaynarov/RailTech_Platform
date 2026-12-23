@@ -5269,7 +5269,7 @@ export interface paths {
     head?: never;
     /**
      * Изменить схему нумерации
-     * @description Действует на будущие номера; выданные не меняются. Префикс хранится в настройках компании ERP, схема — в нумерации: BFF сохраняет префикс, затем схему. Неверная маска — 422 `VALIDATION_FAILED` (`details.reason = invalid_numbering_pattern`). Обозначения и шаблон видов документооборота пишутся только в ERP (SET-01), EDS получает их по шине; изменить их может администратор (ERP `team.manage`, иначе 403), негодное значение — 422 (`details.reason = invalid_registry_numbering`, `details.fields` — `labels.<вид>` или `templates.<вид>`). Раздел `company.settings` — полный.
+     * @description Действует на будущие номера; выданные не меняются. Префикс хранится в настройках компании ERP, схема — в нумерации: BFF сохраняет префикс, затем схему. Неверная маска — 422 `VALIDATION_FAILED` (`details.reason = invalid_numbering_pattern`). Обозначения и шаблон видов документооборота пишутся только в ERP (SET-01), EDS получает их по шине; изменить их может администратор (ERP `team.manage`, иначе 403), негодное значение или обозначение, побывавшее в этом году у другого вида (`field_reasons`: `label_used_by_<вид>`), — 422 (`details.reason = invalid_registry_numbering`, `details.fields` — `labels.<вид>` или `templates.<вид>`). Раздел `company.settings` — полный.
      */
     patch: operations["updateNumberingScheme"];
     trace?: never;
@@ -13792,12 +13792,16 @@ export interface components {
      */
     TelegramRefusalReason: "not_started" | "blocked" | "other";
     WebLeadSignalState: {
-      /** @description Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram ни одному сотруднику: получателей нет вовсе, или у каждого Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят. */
+      /** @description Сигнал «Новый запрос с сайта» сейчас не доходит в Telegram тому, кому он адресован: получателя нет вовсе, у него Telegram не привязан либо отказывает, или бот не подключён. Письмо и колокольчик сигнал при этом доносят. */
       web_lead_reaches_nobody: boolean;
-      /** @description Кому адресован сигнал (получатели запросов с сайта с включёнными уведомлениями о лидах); 0 — получателей нет */
+      /** @description Кому адресован сигнал — одному ответственному (1) или некому вовсе (0) */
       recipients: number;
       /** @description Из них у скольких Telegram привязан и доставляет */
       in_telegram: number;
+      /** @description Ни в зоне «Первый контакт», ни в «Продажах» нет человека, который может принять запрос; сигнал получает владелец платформы. Нужно назначить ответственного за первый контакт. */
+      no_responsible: boolean;
+      /** @description Принять запрос некому потому, что названный в зоне сотрудник приглашён и ещё не входил в Платформу (пароль временный). Всегда вместе с `no_responsible`. */
+      responsible_invited: boolean;
     };
     TelegramCheckResult: {
       delivered: boolean;

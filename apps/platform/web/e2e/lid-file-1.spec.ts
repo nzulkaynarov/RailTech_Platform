@@ -82,8 +82,8 @@ for (const width of WIDTHS) {
   test(`файл, приложенный к лиду, виден в его переписке, ${String(width)} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
     await loginAndWait(page, "manager@demo.example");
-    await spaGoto(page, "/crm/leads?lead=L-2041&panel=open&tab=dialog");
-    // тот же вызов, что делает «Создать · Лид»; мок кладёт файл в переписку, как CRM
+    // тот же вызов, что делает «Создать · Лид»; мок кладёт файл в переписку, как CRM. До открытия переписки: уже открытая
+    // тот же адрес не перечитывает
     const status = await page.evaluate(async () => {
       const body = new FormData();
       body.append(

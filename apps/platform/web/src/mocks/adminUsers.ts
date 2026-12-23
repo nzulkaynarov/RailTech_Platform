@@ -22,6 +22,8 @@ import { deputyRefusal } from "./profileHandlers";
 import { patchProfile, readProfile } from "./profileStore";
 import { positionFields, withPosition } from "./staffPositions";
 
+export const NO_RESPONSIBLE_KEY = "rt-pf-mock-no-first-contact";
+
 export function failure(
   status: number,
   code: string,
@@ -148,8 +150,11 @@ export const adminUsersHandlers = [
     const inTelegram = active.filter((e) => e.telegram === "linked").length;
     return HttpResponse.json({
       web_lead_reaches_nobody: inTelegram === 0,
-      recipients: active.length,
-      in_telegram: inTelegram,
+      recipients: 1,
+      in_telegram: Math.min(inTelegram, 1),
+      // e2e: «ни в одной зоне лидов некому принять запрос»; "invited" — назначенный ещё не вошёл
+      no_responsible: window.localStorage.getItem(NO_RESPONSIBLE_KEY) !== null,
+      responsible_invited: window.localStorage.getItem(NO_RESPONSIBLE_KEY) === "invited",
     });
   }),
 

@@ -7,7 +7,7 @@ import { expectNoViolations } from "./support/axe";
 // «Telegram», чипом отбора и «Проверить ещё раз», итог проверки. Снимки 1440 и 390 и axe 0
 // (`E2E_SCREENSHOT_DIR=docs/screens/tg-staff-visible`).
 const WIDTHS = [1440, 390] as const;
-const LINE = "Сигнал о новом запросе с сайта не доходит в Telegram ни одному сотруднику.";
+const LINE = "Сигнал о новом запросе с сайта не доходит в Telegram тому, кто должен его получить.";
 
 type State = ["linked"] | ["not_linked"] | ["blocked", "not_started" | "blocked" | "other"];
 

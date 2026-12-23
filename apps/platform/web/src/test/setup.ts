@@ -1,13 +1,38 @@
 import "@testing-library/jest-dom/vitest";
-import { configure } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll, expect } from "vitest";
+import { configure, getConfig } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, expect, vi } from "vitest";
 
 import i18n from "../shared/i18n";
 import { humanTextProblems, missingKeys, recordMissingKey, visibleText } from "./humanText";
 import { ALLOWED_HUMAN_TEXT, ALLOWED_MISSING_KEYS } from "./humanTextAllowList";
+import { forgetRouters, routersReady } from "./routerReady";
 import { server } from "./server";
 
 configure({ asyncUtilTimeout: 5_000 });
+
+// Ленивые разделы грузятся вне срока проверки — см. `routerReady.ts`.
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  const { trackRouter } = await import("./routerReady");
+  return {
+    ...actual,
+    createMemoryRouter: (...args: Parameters<typeof actual.createMemoryRouter>) =>
+      trackRouter(actual.createMemoryRouter(...args)),
+    createBrowserRouter: (...args: Parameters<typeof actual.createBrowserRouter>) =>
+      trackRouter(actual.createBrowserRouter(...args)),
+  };
+});
+
+const config = getConfig();
+const wrapAsync = config.asyncWrapper.bind(config);
+configure({
+  asyncWrapper: (callback) =>
+    wrapAsync(async (): Promise<unknown> => {
+      await routersReady();
+      return (await callback()) as unknown;
+    }),
+});
+afterEach(forgetRouters);
 
 // jsdom не реализует matchMedia/ResizeObserver, а Ant Design их использует.
 Object.defineProperty(window, "matchMedia", {
