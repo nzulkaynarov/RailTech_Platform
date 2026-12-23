@@ -215,6 +215,7 @@ def _foreign_documents(world) -> dict:
         currency=world["uzs"],
     )
     act = Act.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=other_deal,
         invoice=invoice,
         number="ACT-CHAT-other",

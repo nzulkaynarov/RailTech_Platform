@@ -4502,6 +4502,7 @@ export const getListEdsProjectsResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -4713,6 +4714,7 @@ export const getGetEdsProjectResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -5114,6 +5116,12 @@ export const getGetEdsProjectResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -5678,6 +5686,7 @@ export const getCreateEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -6085,6 +6094,12 @@ export const getCreateEdsProjectContractResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -6682,6 +6697,7 @@ export const getActEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -7089,6 +7105,12 @@ export const getActEdsProjectContractResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -7542,7 +7564,7 @@ export const getActEdsProjectContractResponseMock = (
 export const getGetEdsProjectContractSendWindowResponseMock = (
   overrideResponse: Partial<Extract<OutboxWindow, object>> = {},
 ): OutboxWindow => ({
-  kind: faker.helpers.arrayElement(["invoice", "contract"] as const),
+  kind: faker.helpers.arrayElement(["invoice", "contract", "act"] as const),
   number: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
@@ -7559,6 +7581,14 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
   reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -7714,6 +7744,7 @@ export const getScanEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -8121,6 +8152,12 @@ export const getScanEdsProjectContractResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -8731,6 +8768,7 @@ export const getRecordEdsProjectContractOriginalResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -9138,6 +9176,12 @@ export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -9735,6 +9779,7 @@ export const getRecordEdsProjectContractRemarksResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -10142,6 +10187,12 @@ export const getRecordEdsProjectContractRemarksResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -10739,6 +10790,7 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -11146,6 +11198,12 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -11743,6 +11801,7 @@ export const getRequestEdsProjectSigningResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -12150,6 +12209,12 @@ export const getRequestEdsProjectSigningResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -12770,6 +12835,7 @@ export const getCreateEdsProjectInvoiceResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -13177,6 +13243,12 @@ export const getCreateEdsProjectInvoiceResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -13774,6 +13846,7 @@ export const getCancelEdsProjectInvoiceResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -14181,6 +14254,12 @@ export const getCancelEdsProjectInvoiceResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -14778,6 +14857,7 @@ export const getActEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -15179,6 +15259,12 @@ export const getActEdsProjectActResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -15614,6 +15700,45 @@ export const getActEdsProjectActResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetEdsProjectActSendWindowResponseMock = (
+  overrideResponse: Partial<Extract<OutboxWindow, object>> = {},
+): OutboxWindow => ({
+  kind: faker.helpers.arrayElement(["invoice", "contract", "act"] as const),
+  number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    undefined,
+  ]),
+  title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+    }),
+  ),
+  channels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+  from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  reply_to_company_mailbox: faker.datatype.boolean(),
+  language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  attachment_pdf: faker.datatype.boolean(),
+  token: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
 export const getScanEdsProjectActResponseProjectMoneyMock = (
   overrideResponse: Partial<ProjectMoney> = {},
 ): ProjectMoney => ({
@@ -15758,6 +15883,7 @@ export const getScanEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -16165,6 +16291,12 @@ export const getScanEdsProjectActResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -16750,6 +16882,7 @@ export const getMarkEdsProjectDeliveryResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -17157,6 +17290,12 @@ export const getMarkEdsProjectDeliveryResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -17751,6 +17890,7 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -18158,6 +18298,12 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -18755,6 +18901,7 @@ export const getAcceptEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -19162,6 +19309,12 @@ export const getAcceptEdsProjectActResponseProjectActMock = (
     ]),
     has_pdf: faker.datatype.boolean(),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
+    sent_to_client_on: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 10),
+      null,
+    ]),
+    can_send: faker.datatype.boolean(),
     actions: faker.helpers.arrayElements([
       "attach_scan",
       "mark_accepted",
@@ -26599,7 +26752,7 @@ export const getIssuePaymentResponseMock = (
 export const getGetPaymentSendWindowResponseMock = (
   overrideResponse: Partial<Extract<OutboxWindow, object>> = {},
 ): OutboxWindow => ({
-  kind: faker.helpers.arrayElement(["invoice", "contract"] as const),
+  kind: faker.helpers.arrayElement(["invoice", "contract", "act"] as const),
   number: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
@@ -26616,6 +26769,14 @@ export const getGetPaymentSendWindowResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
   reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sees_in_portal: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -71942,6 +72103,30 @@ export const getActEdsProjectActMockHandler = (
   );
 };
 
+export const getGetEdsProjectActSendWindowMockHandler = (
+  overrideResponse?:
+    | OutboxWindow
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<OutboxWindow> | OutboxWindow),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/projects/:ref/act/send-window",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetEdsProjectActSendWindowResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getScanEdsProjectActMockHandler = (
   overrideResponse?:
     | ProjectCard
@@ -84722,6 +84907,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getCreateEdsProjectInvoiceMockHandler(),
   getCancelEdsProjectInvoiceMockHandler(),
   getActEdsProjectActMockHandler(),
+  getGetEdsProjectActSendWindowMockHandler(),
   getScanEdsProjectActMockHandler(),
   getMarkEdsProjectDeliveryMockHandler(),
   getRecordEdsProjectDeliveryClientMockHandler(),

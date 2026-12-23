@@ -77,6 +77,7 @@ def isolation_data(db, client_company, other_company, client_contact, other_cont
         total_incl_vat=Decimal("1000000"),
     )
     act_a = Act.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal_a,
         contract=contract_a,
         invoice=invoice_a,
@@ -121,6 +122,7 @@ def isolation_data(db, client_company, other_company, client_contact, other_cont
         total_incl_vat=Decimal("5000000"),
     )
     act_b = Act.objects.create(
+        sent_to_client_at=_SENT_ON,
         deal=deal_b,
         contract=contract_b,
         invoice=invoice_b,

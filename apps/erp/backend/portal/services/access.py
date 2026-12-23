@@ -136,6 +136,20 @@ def contact_in_cabinet(contact) -> bool:
     return contact is not None and (contact.invited_at is not None or contact.last_login_at is not None)
 
 
+def can_sign_in_now(contact) -> bool:
+    """Может ли человек войти в кабинет сегодня (OUT-C): есть почта для письма со ссылкой и кодом, привязан Telegram
+    (вход из Mini App) или жива его сессия. `contact_in_cabinet` этого не говорит: приглашённый мог с тех пор лишиться
+    почты или отвязать Telegram."""
+    from portal.models import PortalSession
+    from portal.services.doc_links import has_email
+
+    if contact.archived_at is not None or not company_has_cabinet_access(contact.company_id):
+        return False
+    if has_email(contact) or contact.telegram_user_id:
+        return True
+    return PortalSession.objects.filter(contact=contact, guest=False, expires_at__gt=timezone.now()).exists()
+
+
 def in_cabinet_q(prefix: str = "") -> models.Q:
     """Тот же признак `contact_in_cabinet` для выборок: приглашён или входил."""
     return models.Q(**{f"{prefix}invited_at__isnull": False}) | models.Q(**{f"{prefix}last_login_at__isnull": False})

@@ -22,7 +22,7 @@ from core.permissions import (
     RoleGatedViewMixin,
 )
 from crm import services as crm_services
-from crm.constants import DEFAULT_INVOICE_DUE_DAYS, ContractStatusCode, InvoiceStatusCode
+from crm.constants import DEFAULT_INVOICE_DUE_DAYS, ActStatusCode, ContractStatusCode, InvoiceStatusCode
 from crm.models import Act, ActivityLog, Contract, Fulfillment, Invoice, Payment
 from crm.serializers import (
     ActSerializer,
@@ -32,6 +32,7 @@ from crm.serializers import (
     PaymentSerializer,
 )
 from crm.serializers.projects import (
+    ActOutboxWindowSerializer,
     ContractFlowSerializer,
     ContractSignerInSerializer,
     OutboxSendInOptionalSerializer,
@@ -52,6 +53,17 @@ _PDF_DOC_TYPE = {
     "Payment": "receipt",
     "Fulfillment": "delivery_note",
 }
+
+
+def _send_token(request) -> str | None:
+    """`send_token` окна «Отправка» из тела запроса; тела нет или оно не объект — подтверждения нет."""
+    body = request.data
+    return (str(body.get("send_token") or "") or None) if hasattr(body, "get") else None
+
+
+def _window_refusal(err: str) -> Response:
+    """Отказ окна (`SEND_*`) — 409, остальные отказы действия — 400."""
+    return Response({"detail": err}, status=409 if err.startswith("SEND_") else 400)
 
 
 def _stream_or_render_pdf(obj):
@@ -103,7 +115,10 @@ def _seller_side_q(user):
 def act_visibility_q(user, request):
     """Полная Q видимости АКТОВ для не-админа: покупательская сторона ∪ сторона продавца."""
     user_company_ids = list(user.memberships.filter(is_active=True).values_list("company_id", flat=True))
-    buyer_q = Q(deal__company_id__in=user_company_ids)
+    # Покупатель видит акт с отправки из окна «Отправка» (OUT-C) или уже принятый; выпущенный, но не отправленный — нет.
+    buyer_q = Q(deal__company_id__in=user_company_ids) & (
+        Q(sent_to_client_at__isnull=False) | Q(status__code=ActStatusCode.SIGNED)
+    )
     seller_q = _seller_side_q(user)
     return buyer_q if seller_q is None else (buyer_q | seller_q)
 
@@ -942,14 +957,44 @@ class InvoiceViewSet(
             PaymentSerializer(payment).data, status=200 if getattr(payment, "idempotent_replay", False) else 201
         )
 
-    @extend_schema(summary="Generate Act for this invoice", tags=["CRM"])
+    @extend_schema(
+        summary="Окно «Отправка» перед «Выпустить акт» по этому счёту: кому уйдёт акт (OUTBOX)",
+        responses={200: ActOutboxWindowSerializer},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="act-send-window", permission_classes=[IsAuthenticated])
+    def act_send_window(self, request, pk=None):
+        from crm.services import act_sending
+        from crm.services.act_flow import may_issue_acts
+        from crm.services.invoice_lifecycle import _assert_seller_may_act_on_invoice
+
+        target = self.get_object()
+        if not may_issue_acts(request.user):
+            return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
+        if err := _assert_seller_may_act_on_invoice(target, request.user):
+            return Response({"detail": err}, status=403)
+        window, err = act_sending.window_before_issue(target.pk)
+        if err:
+            return Response({"detail": err}, status=409)
+        return Response(window)
+
+    @extend_schema(
+        summary="Выпустить акт по счёту (OUTBOX: отправка — только с подписью окна)",
+        description=(
+            "С `send_token` окна «Отправка» акт выпускается и отправляется одним действием. Без него выпуск возможен, "
+            "только когда отправлять некому (клиенту ничего не уходит), иначе 409 `SEND_CONFIRMATION_REQUIRED`."
+        ),
+        request=OutboxSendInOptionalSerializer,
+        tags=["CRM"],
+    )
     @action(detail=True, methods=["post"], url_path="generate-act", permission_classes=[IsAuthenticated])
     def generate_act(self, request, pk=None):
-        act, err = crm_services.generate_act(int(pk), actor=request.user)
+        from crm.services import act_sending
+
+        act, err = act_sending.issue_act_from_window(int(pk), request.user, _send_token(request))
         if err:
-            return Response(
-                {"detail": err}, status=(404 if err == "NOT_FOUND" else 409 if err == "ACT_NOT_DELIVERED" else 400)
-            )
+            conflict = err == "ACT_NOT_DELIVERED" or err.startswith("SEND_")
+            return Response({"detail": err}, status=404 if err == "NOT_FOUND" else 409 if conflict else 400)
         return Response(ActSerializer(act).data, status=201)
 
 
@@ -1017,6 +1062,7 @@ class ActViewSet(
         "cancel": "fulfillment.act",
         "reissue": "fulfillment.act",
         "remind": "fulfillment.act",
+        "send": "fulfillment.act",
         "attach_scan": "fulfillment.act",  # D2-5: скан подписанного акта
         "record_return": "fulfillment.act",
         "mark_accepted": "fulfillment.act",  # КЛИЕНТ-ЗА-2: клиент принял акт (заметка или скан)
@@ -1054,25 +1100,59 @@ class ActViewSet(
         return stream_file_field(self.get_object().signed_file)
 
     @extend_schema(
+        summary="Окно «Отправка» для акта: кому, как, от кого, на каком языке (OUTBOX)",
+        responses={200: ActOutboxWindowSerializer},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="send-window", permission_classes=[IsAuthenticated])
+    def send_window(self, request, pk=None):
+        from crm.services import act_sending
+        from crm.services.act_flow import may_issue_acts
+
+        target = self.get_object()
+        if not may_issue_acts(request.user):
+            return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
+        window, err = act_sending.window_for(target)
+        if err:
+            return Response({"detail": err}, status=409)
+        return Response(window)
+
+    @extend_schema(
+        summary="Отправить выпущенный акт клиенту (только из подтверждённого окна «Отправка»)",
+        request=OutboxSendInSerializer,
+        responses={200: ActSerializer},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["post"], url_path="send", permission_classes=[IsAuthenticated])
+    def send(self, request, pk=None):
+        from crm.services import act_sending
+
+        act, err = act_sending.send_act(self.get_object().id, request.user, _send_token(request))
+        if err:
+            return _window_refusal(err)
+        return Response(ActSerializer(act, context=self.get_serializer_context()).data)
+
+    @extend_schema(
         summary="Remind the customer that the act awaits acceptance (issuer side)",
         description=(
             "Исполнитель повторно приглашает заказчика ответить по выставленному акту. Уходит "
             "ТО ЖЕ письмо «акт ждёт подтверждения», а не новый его вид — число писем на отрезке "
             "не растёт (аналог Resend у DocuSign). Не чаще раза в сутки на документ: ограничение "
-            "взято у PandaDoc, иначе кнопка становится инструментом спама."
+            "взято у PandaDoc, иначе кнопка становится инструментом спама. Как и отправка, только с подписью окна "
+            "«Отправка» (`send_token`)."
         ),
-        request=None,
+        request=OutboxSendInOptionalSerializer,
         responses={
             200: ActSerializer,
-            400: OpenApiResponse(description="ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED"),
+            400: OpenApiResponse(description="ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED / ACT_NOT_SENT"),
         },
         tags=["CRM"],
     )
     @action(detail=True, methods=["post"], url_path="remind")
     def remind(self, request, pk=None):
-        act, err = crm_services.remind_act_acceptance(self.get_object().id, request.user)
+        act, err = crm_services.remind_act_acceptance(self.get_object().id, request.user, _send_token(request))
         if err:
-            return Response({"detail": err}, status=400)
+            return _window_refusal(err)
         return Response(ActSerializer(act, context=self.get_serializer_context()).data)
 
     @extend_schema(
@@ -1103,9 +1183,10 @@ class ActViewSet(
             "Заказчик вернул акт с причиной, исполнитель исправил и выпускает ЗАНОВО. Тот же "
             "документ и тот же номер — второй акт по счёту не создаётся (эталон Odoo: "
             "исправленный черновик подтверждают, а не плодят рядом второй). Редакция шаблона "
-            "и формулировки замораживаются заново — это новая выдача."
+            "и формулировки замораживаются заново — это новая выдача. Клиенту уходит только с `send_token` окна "
+            "«Отправка»; без него выпуск возможен, когда отправлять некому."
         ),
-        request=None,
+        request=OutboxSendInOptionalSerializer,
         responses={
             200: ActSerializer,
             400: OpenApiResponse(description="ACT_REISSUE_NOT_ALLOWED / ACT_ISSUER_SIDE_REQUIRED"),
@@ -1114,9 +1195,11 @@ class ActViewSet(
     )
     @action(detail=True, methods=["post"], url_path="reissue")
     def reissue(self, request, pk=None):
-        act, err = crm_services.reissue_act(self.get_object().id, request.user)
+        from crm.services import act_sending
+
+        act, err = act_sending.reissue_act_from_window(self.get_object().id, request.user, _send_token(request))
         if err:
-            return Response({"detail": err}, status=400)
+            return _window_refusal(err)
         return Response(ActSerializer(act, context=self.get_serializer_context()).data)
 
 

@@ -17,6 +17,7 @@
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -122,6 +123,9 @@ def _signed_act(world):
     mark_delivered(invoice.deal)
     act, error = generate_act(invoice.id, actor=world["seller"])
     assert error is None, error
+    mark_sent = type(act).objects.filter(pk=act.pk)
+    mark_sent.update(sent_to_client_at=timezone.localdate())  # клиент видит акт после отправки (OUT-C)
+    act.refresh_from_db()
     return invoice, act
 
 

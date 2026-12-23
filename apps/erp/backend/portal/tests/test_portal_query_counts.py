@@ -149,6 +149,7 @@ def test_document_list_loads_deal_refs_in_the_same_queries(
             currency=contract_world["uzs"],
         )
         Act.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=deal,
             invoice=invoice,
             number=f"ACT-N1-{index}",

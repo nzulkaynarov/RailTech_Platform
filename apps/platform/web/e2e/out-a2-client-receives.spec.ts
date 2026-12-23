@@ -4,7 +4,7 @@ import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // OUT-A2 (программа OUTBOX, DECISIONS 2026-12-16): кто получит и как — до нажатия: у счёта и договора это окно «Отправка»
-// (OUT-B), у акта и отметок поставки — строка «Клиенту уйдёт». Описание приходит с сервера (моки повторяют ответ ERP). Снимки 1440 и 390 и axe —
+// (OUT-B) и акта (OUT-C), у отметок поставки — строка «Клиенту уйдёт». Описание приходит с сервера (моки повторяют ответ ERP). Снимки 1440 и 390 и axe —
 // `docs/screens/out-a2` (`E2E_SCREENSHOT_DIR`).
 const WIDTHS = [1440, 390] as const;
 
@@ -46,7 +46,9 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, `карточка проекта, ${String(width)}`);
   });
 
-  test(`проект: поставка и акт — строки «Клиенту уйдёт» (${String(width)})`, async ({ page }) => {
+  test(`проект: поставка и акт — «Клиенту уйдёт» и окно акта (${String(width)})`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await loginAndWait(page, "director@demo.example");
     await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-098")}`);
@@ -59,9 +61,10 @@ for (const width of WIDTHS) {
     const dialog = page.getByRole("dialog", { name: "Доставлено клиенту" });
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(dialog).toHaveCount(0);
-    const act = page.getByTestId("client-receives").filter({ hasText: "Акт" });
-    await expect(act.first()).toContainText("Клиенту уйдёт: «Акт");
-    await act.first().scrollIntoViewIfNeeded();
+    // OUT-C: у акта вместо строки «Клиенту уйдёт» — то же окно «Отправка», что у счёта и договора
+    await page.getByRole("button", { name: "Выпустить акт по проекту" }).click();
+    const sendWindow = page.getByRole("dialog", { name: "Выпустить и отправить акт клиенту?" });
+    await expect(sendWindow.getByText("Почта, Кабинет")).toBeVisible();
     await settledScreenshot(page, "project-act");
     await expectNoViolations(page, `проект: поставка и акт, ${String(width)}`);
   });

@@ -1,5 +1,6 @@
 """Tests for Portal Permissions (can_act guard and unauthenticated 401)."""
 
+import datetime
 import uuid
 from decimal import Decimal
 
@@ -40,6 +41,7 @@ def client_resources(db, client_company, client_contact):
         total_amount=Decimal("1000000"),
     )
     act = Act.objects.create(
+        sent_to_client_at=datetime.date(2026, 1, 1),
         deal=deal,
         contract=contract,
         number="ACT-PERM-001",

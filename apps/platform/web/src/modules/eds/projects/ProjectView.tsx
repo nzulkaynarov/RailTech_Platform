@@ -41,9 +41,10 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DeliveryActions } from "./DeliveryMarks";
 import { MarksHint, MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
-import { signingStep } from "./model";
+import { signingStep, actNotSent } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
+import { type ActSendMode, ActSendWindow } from "./ActSendWindow";
 import { ContractCreateButton, ContractPanel } from "./ContractPanel";
 import { ContractSendWindow } from "./ContractSendWindow";
 import { DocumentClientLink } from "./DocumentClientLink";
@@ -315,6 +316,8 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const canIssueAct = act === null && card.act_blocker === null;
   // OUTBOX: окно договора держится здесь — отменённый договор не уносит его вместе со строкой
   const [sending, setSending] = useState<ProjectContract | null>(null);
+  const [actSending, setActSending] = useState<ActSendMode | null>(null);
+  const { t: tp } = useTranslation("payments");
   // Поиск ведёт к договору или акту его строкой в проекте: `?focus=contract:<id>|act:<id>`. Строка текущего договора/акта
   // выделяется только при совпадении id: у сделки их несколько, старый не должен подсветить текущий.
   const focus = useSearchParams()[0].get("focus");
@@ -328,6 +331,16 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           current={contract}
           onClose={() => {
             setSending(null);
+          }}
+        />
+      ) : null}
+      {actSending ? (
+        <ActSendWindow
+          objectId={objectId}
+          mode={actSending}
+          act={act}
+          onClose={() => {
+            setActSending(null);
           }}
         />
       ) : null}
@@ -399,9 +412,44 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             type={t("card.documents.actType")}
             status={<ActStatusTag act={act} />}
             focused={focus === `act:${String(act.id)}`}
+            note={
+              act.status === "issued" && act.sent_to_client ? (
+                <span role="status">
+                  {act.sent_to_client_on
+                    ? t("act.send.sentOn", { date: date(act.sent_to_client_on) })
+                    : t("act.send.sent")}
+                </span>
+              ) : undefined
+            }
+            action={
+              act.can_send ? (
+                <Button
+                  size="small"
+                  type={act.sent_to_client ? "default" : "primary"}
+                  aria-label={t(
+                    act.sent_to_client ? "act.send.resendLabel" : "act.send.sendLabel",
+                    {
+                      number: act.number,
+                    },
+                  )}
+                  onClick={() => {
+                    setActSending("send");
+                  }}
+                >
+                  {tp(act.sent_to_client ? "send.resubmit" : "send.submit")}
+                </Button>
+              ) : null
+            }
           />
           <li className="pf-doc pf-doc--detail">
-            <ActPanel key={act.id} card={card} objectId={objectId} />
+            <ActPanel
+              key={act.id}
+              card={card}
+              objectId={objectId}
+              onReissue={() => {
+                setActSending("reissue");
+              }}
+            />
           </li>
           <DocumentClientLink
             key={`act:${String(act.id)}`}
@@ -419,12 +467,15 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               {actHint(card.act_blocker, t, contract !== null, card.who_can.issue_act)}
             </span>
           }
-          note={
+          action={
             canIssueAct ? (
-              <ClientReceives inline info={card.client_receives.issue_act} />
-            ) : undefined
+              <ActIssueButton
+                onOpen={() => {
+                  setActSending("issue");
+                }}
+              />
+            ) : null
           }
-          action={canIssueAct ? <ActIssueButton objectId={objectId} /> : null}
         />
       )}
     </DocList>
@@ -569,10 +620,12 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     card.contract.status === "project"
       ? signingStep(card.contract.signing_state)
       : null;
-  const headerWord = (): string =>
-    signingStepNow === null
+  const headerWord = (): string => {
+    if (actNotSent(card.act)) return t("act.notSentStatus");
+    return signingStepNow === null
       ? t(`clientStatus.${card.client_status}`)
       : t(`signingStatus.${signingStepNow}`);
+  };
   // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»
   const awaiting = card.awaiting;
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет

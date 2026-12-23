@@ -346,6 +346,7 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
         ("draft", ActStatusCode.DRAFT, {}),  # черновик без причины возврата — клиенту не показывается
     ):
         acts[key] = Act.objects.create(
+            sent_to_client_at=_SENT_ON,
             deal=main,
             contract=contracts["signed"],
             invoice=invoices["paid"],

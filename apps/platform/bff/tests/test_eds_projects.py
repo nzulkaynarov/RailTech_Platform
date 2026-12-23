@@ -530,6 +530,76 @@ async def test_send_window_of_a_contract_cancelled_meanwhile_says_it_changed(
     assert response.json()["details"]["reason"] == "document_changed"
 
 
+# OUT-C: акт — только из окна «Отправка»
+def _window(kind: str) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "number": "АКТ-1",
+        "title": "Акт № АКТ-1",
+        "recipients": [{"name": "Азамат", "address": "a@client.example", "channels": ["email"]}],
+        "channels": ["email"],
+        "reaches_nobody": False,
+        "from_name": "Менеджер",
+        "reply_to": [],
+        "reply_to_company_mailbox": True,
+        "language": "ru",
+        "attachment_pdf": True,
+        "token": "window-token-1",
+    }
+
+
+@pytest.mark.parametrize(
+    ("act", "path"),
+    [
+        (None, f"invoices/{INVOICE_ID}/act-send-window/"),
+        (act_card(), f"acts/{ACT_ID}/send-window/"),
+    ],
+)
+async def test_act_send_window_is_the_invoice_before_issue_and_the_act_after(
+    web: Web,
+    erp: ProjectsFake,
+    check: ContractChecker,
+    act: dict[str, Any] | None,
+    path: str,
+) -> None:
+    erp.cards[DEAL] = card(act=act, invoices=[invoice_card()])
+    erp.answer("GET", path, httpx.Response(200, json=_window("act")))
+    await _as(web, "ACCOUNTANT")
+    response = await web.client.get(f"{BASE}/{NUMBER}/act/send-window")
+    assert response.status_code == 200, response.json()
+    check(response, "/eds/projects/{ref}/act/send-window", "get")
+    assert response.json()["kind"] == "act"
+
+
+@pytest.mark.parametrize(
+    ("action", "path"),
+    [
+        ("issue", f"invoices/{INVOICE_ID}/generate-act/"),
+        ("reissue", f"acts/{ACT_ID}/reissue/"),
+        ("send", f"acts/{ACT_ID}/send/"),
+    ],
+)
+async def test_act_token_of_the_window_goes_to_the_erp(
+    web: Web, erp: ProjectsFake, action: str, path: str
+) -> None:
+    erp.cards[DEAL] = card(act=None if action == "issue" else act_card(), invoices=[invoice_card()])
+    status = 201 if action == "issue" else 200
+    erp.answer("POST", path, httpx.Response(status, json={}))
+    await _as(web, "ACCOUNTANT")
+    body = {"action": action, "send_token": "window-token-1"}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/act", json=body)
+    assert response.status_code == 200, response.json()
+    assert json.loads(erp.posts()[-1].content) == {"send_token": "window-token-1"}
+
+
+async def test_act_send_without_the_window_token_is_refused(web: Web, erp: ProjectsFake) -> None:
+    erp.cards[DEAL] = card(act=act_card(), invoices=[invoice_card()])
+    await _as(web, "ACCOUNTANT")
+    response = await web.send("POST", f"{BASE}/{NUMBER}/act", json={"action": "send"})
+    assert response.status_code == 422
+    assert not erp.posts()
+
+
 # ДП-1: «Подписан» заметкой и замечания контрагента — BFF лишь переводит тело в вызов ERP
 async def test_mark_signed_needs_a_note_and_goes_to_the_erp(web: Web, erp: ProjectsFake) -> None:
     await _as(web, "ACCOUNTANT")

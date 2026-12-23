@@ -283,6 +283,9 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     mark_delivered(invoice.deal)
     act, error = generate_act(invoice.id, manager)
     assert error is None, error
+    from crm.services.act_sending import _deliver
+
+    _deliver(Act.objects.get(pk=act.pk))  # CRM узнаёт об акте с отправкой (права окна проверяет test_outbox_act)
     assert reject_act(act.id, None, "Не совпадает количество", portal_contact=contact)[1] is None
     Act.objects.filter(pk=act.pk).update(status=ActStatus.objects.get(code="ISSUED"), rejection_reason="")
     assert sign_act(act.id, None, portal_contact=contact)[1] is None
@@ -370,6 +373,14 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     assert Quote.objects.filter(deal=deal).exists()
 
 
+def _send_act(act, user) -> None:
+    from crm.services import act_sending, outbox
+
+    token = outbox.window("act", Act.objects.get(pk=act.pk))["token"]
+    error = act_sending.send_act(act.pk, user, token)[1]
+    assert error is None, error
+
+
 def test_reissue_of_a_returned_act_publishes_act_issued_again(world, mapped_world):  # noqa: F811
     from crm.services.billing import reissue_act
 
@@ -377,6 +388,8 @@ def test_reissue_of_a_returned_act_publishes_act_issued_again(world, mapped_worl
     Act.objects.filter(pk=act.pk).update(status=ActStatus.objects.get(code="DRAFT"), rejection_reason="Не те позиции")
     reissued, error = reissue_act(act.pk, world["seller_user"])
     assert error is None and reissued.status.code == "ISSUED"
+    assert not bus_support.published("act.issued")  # выпуск без отправки CRM о нём не сообщает
+    _send_act(reissued, world["seller_user"])
     issued = bus_support.only("act.issued")
     bus_support.assert_matches_contract(issued)
     assert issued["data"]["payload"]["erp_act_id"] == act.pk and "reason" not in issued["data"]["payload"]

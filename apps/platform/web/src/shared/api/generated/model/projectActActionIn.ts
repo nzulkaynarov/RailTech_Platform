@@ -5,7 +5,7 @@
 import type { ProjectActActionInAction } from "./projectActActionInAction";
 
 /**
- * Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают.
+ * Действие по акту. `reason` обязательна для `return` и `cancel`: возврат и аннулирование без причины не бывают. `send_token` — подпись окна «Отправка» (`GET …/act/send-window`): `send` без неё — 422; `issue` и `reissue` без неё проходят, только когда отправлять некому, иначе 409 `send_confirmation_required`.
  */
 export interface ProjectActActionIn {
   action: ProjectActActionInAction;
@@ -14,4 +14,11 @@ export interface ProjectActActionIn {
    * @nullable
    */
   reason?: string | null;
+  /**
+   * `token` окна «Отправка»
+   * @minLength 8
+   * @maxLength 200
+   * @nullable
+   */
+  send_token?: string | null;
 }

@@ -591,10 +591,6 @@ def generate_act(
         issuer_signer=actor,
         issuer_signed_at=timezone.now(),
     )
-    # События шины (rt_bus) — в транзакции выпуска акта: сбой публикации откатывает выпуск.
-    from integration.services import document_events, events
-
-    events.publish_act_event("act.issued", act)
     ActivityLog.objects.create(
         action="Акт выпущен",
         detail=f"Акт {act.number} по сделке #{act.deal_id}",
@@ -607,20 +603,14 @@ def generate_act(
         deal=act.deal,
         company_id=act.deal.company_id,
     )
-    document_events.publish_document_issued("act", act, was_issued=False)
     # Render off the request thread, after commit (F1.6 — avoids orphan PDFs on
     # rollback). The download endpoint renders lazily if a download races ahead.
     from ..tasks import render_document_pdf
 
     act_id = act.id
     transaction.on_commit(lambda: render_document_pdf.delay("act", act_id))
-    # Покупателя о выставленном акте не извещал никто — он не мог узнать, что от него ждут
-    # подпись, кроме как открыв реестр (который ему к тому же закрыт).
-    from .deal_emails import email_act_awaiting_acceptance
-    from .deal_notifications import notify_act_issued
-
-    transaction.on_commit(lambda: notify_act_issued(act))
-    email_act_awaiting_acceptance(act)
+    # OUTBOX: выпуск ничего не отправляет контрагенту — письмо, уведомление и Кабинет дают только окно «Отправка»
+    # (`act_sending`).
     return act, None
 
 
@@ -893,6 +883,8 @@ def reject_act(
         return None, "ACT_SIGN_NOT_ALLOWED"
     if act_viewer_side(actor, act, portal_contact) != "acceptor":
         return None, "ACT_ACCEPTOR_SIDE_REQUIRED"
+    if act.sent_to_client_at is None:  # акт клиенту не отправляли: возвращать нечего (OUT-C)
+        return None, "ACT_NOT_SENT"
     return apply_act_return(act, actor, clean_reason, portal_contact=portal_contact), None
 
 
@@ -909,6 +901,10 @@ def apply_act_return(act, actor, reason: str, *, portal_contact=None):
     # Лицо — клиент из портала (`portal_contact`), иначе система.
     from integration.services import events
 
+    if (
+        act.sent_to_client_at is None
+    ):  # возврат записал сотрудник, а из окна акт не уходил: CRM сначала узнаёт о выпуске
+        events.publish_act_event("act.issued", act)
     events.publish_act_event(
         "act.returned",
         act,
@@ -994,6 +990,8 @@ def reissue_act(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optio
     # Причина прошлого отказа снимается с документа, но НЕ пропадает: она осталась в журнале
     # и в уведомлении — иначе на выпущенном заново акте висел бы чужой отказ.
     act.rejection_reason = ""
+    act.sent_to_client_at = None  # новая выдача клиенту ещё не передана (OUTBOX)
+    act.reminder_sent_at = None  # и напоминаний о ней не было
     act.frozen_template_body = frozen_body_for(seller_company, "ACT")
     act.wording_selections = _act_wordings(seller_company)
     act.save(
@@ -1003,14 +1001,13 @@ def reissue_act(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optio
             "issuer_signer",
             "issuer_signed_at",
             "rejection_reason",
+            "sent_to_client_at",
+            "reminder_sent_at",
             "frozen_template_body",
             "wording_selections",
             "updated_at",
         ]
     )
-    from integration.services import events
-
-    events.publish_act_event("act.issued", act)  # шина rt_bus, в транзакции повторного выпуска
     ActivityLog.objects.create(
         action="Акт выпущен заново",
         detail=f"Акт {act.number} по сделке #{act.deal_id}",
@@ -1023,18 +1020,16 @@ def reissue_act(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optio
     )
 
     from ..tasks import render_document_pdf
-    from .deal_emails import email_act_awaiting_acceptance
-    from .deal_notifications import notify_act_issued
 
     act_id_value = act.id
     transaction.on_commit(lambda: render_document_pdf.delay("act", act_id_value))
-    transaction.on_commit(lambda: notify_act_issued(act))
-    email_act_awaiting_acceptance(act)
     return act, None
 
 
 @transaction.atomic
-def remind_act_acceptance(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optional[str]]:
+def remind_act_acceptance(
+    act_id: int, actor: CustomUser, token: Optional[str] = None
+) -> Tuple[Optional[object], Optional[str]]:
     """Исполнитель напоминает заказчику, что акт ждёт ответа.
 
     ВАЖНО: это ПОВТОР уже существующего письма «акт ждёт подтверждения», а не новый его вид —
@@ -1049,33 +1044,30 @@ def remind_act_acceptance(act_id: int, actor: CustomUser) -> Tuple[Optional[obje
     act = _locked_act(act_id)
     if act.status_code != ActStatusCode.ISSUED:
         return None, "ACT_REMINDER_NOT_ALLOWED"
+    if act.sent_to_client_at is None:  # напоминать не о чем: первая отправка — «Отправить клиенту»
+        return None, "ACT_NOT_SENT"
     if act_viewer_side(actor, act) != "issuer":
         return None, "ACT_ISSUER_SIDE_REQUIRED"
     if act.reminder_sent_at and timezone.now() - act.reminder_sent_at < timedelta(hours=act_reminder_hours()):
         return None, "ACT_REMINDER_TOO_SOON"
 
-    act.reminder_sent_at = timezone.now()
-    act.save(update_fields=["reminder_sent_at", "updated_at"])
+    # Напоминание — то же письмо, что и отправка: только из окна «Отправка» (OUTBOX).
+    from .act_sending import send_act
+
+    sent, error = send_act(act.id, actor, token)
+    if error:
+        return None, error
     ActivityLog.objects.create(
         action="Напоминание по акту",
-        detail=f"Акт {act.number} по сделке #{act.deal_id}: заказчику отправлено напоминание",
+        detail=f"Акт {sent.number} по сделке #{sent.deal_id}: заказчику отправлено напоминание",
         event_code="act.reminded",
-        event_params={"number": act.number, "deal_id": act.deal_id},
+        event_params={"number": sent.number, "deal_id": sent.deal_id},
         user=actor,
         level="INFO",
-        deal=act.deal,
-        company_id=act.deal.company_id,
+        deal=sent.deal,
+        company_id=sent.deal.company_id,
     )
-    from portal.services import notice_sources
-
-    from .deal_emails import email_act_awaiting_acceptance
-    from .deal_notifications import notify_act_issued
-
-    transaction.on_commit(lambda: notify_act_issued(act))
-    email_act_awaiting_acceptance(act)
-    # Колокольчик и письмо контактам заказчика (NOTIFY-2): напоминание — новая строка ленты, событие шины не публикуется.
-    notice_sources.act_issued(act, reminder=True)
-    return act, None
+    return sent, None
 
 
 @transaction.atomic
@@ -1116,7 +1108,8 @@ def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Option
     )
     from .deal_notifications import notify_act_cancelled
 
-    transaction.on_commit(lambda: notify_act_cancelled(act, actor, clean_reason))
+    if act.sent_to_client_at is not None:  # об акте, который клиенту не отправляли, ему не сообщаем (OUT-C)
+        transaction.on_commit(lambda: notify_act_cancelled(act, actor, clean_reason))
     # Аннулирование последнего открытого акта (остальные подписаны, счета оплачены) закрывает проект.
     from .projects import log_project_done_once
 

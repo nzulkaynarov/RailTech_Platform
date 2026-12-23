@@ -254,6 +254,7 @@ def _act_and_pending_shipment(won_deal, invoice_status="PAID"):
         invoice=invoice,
         number="ACT-G1-PENDING",
         status=ActStatus.objects.get(code="ISSUED"),
+        sent_to_client_at=timezone.localdate(),
         total_amount=Decimal("112"),
     )
     Fulfillment.objects.create(

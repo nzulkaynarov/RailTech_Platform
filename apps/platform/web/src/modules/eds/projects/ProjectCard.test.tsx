@@ -1386,6 +1386,10 @@ describe("Проект: акт (строка документа)", () => {
     expect(await within(panel).findByText(/Клиент вернул акт с причиной/)).toBeVisible();
     expect(within(panel).getByText("Причина возврата: Опечатка в сумме")).toBeVisible();
     fireEvent.click(within(panel).getByRole("button", { name: "Выпустить заново" }));
+    // Клиенту ничего не уходит, пока не нажато «Отправить» в окне (OUT-C). Окно «грузится» и готовое — разные модалки.
+    expect(await screen.findByText(/Выпустить заново и отправить акт/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Клиент вернул акт с причиной/)).toBeVisible();
+    fireEvent.click(await screen.findByText("Отправить", { selector: "button span" }));
     expect(await within(panel).findByText(/Акт у клиента на приёмке/)).toBeVisible();
   });
 
@@ -1417,6 +1421,37 @@ describe("Проект: акт (строка документа)", () => {
     expect(
       await within(panel).findByRole("button", { name: "Выпустить акт по проекту" }),
     ).toBeVisible();
+  });
+
+  it("получателей нет: «Только выпустить», акт помечен неотправленным и его можно отправить (OUT-C)", async () => {
+    const project = readProjects().find((p) => p.id === 97);
+    if (!project?.fulfillment) throw new Error("нет исполнения проекта 97");
+    writeProject({
+      ...project,
+      act: null,
+      fulfillment: { ...project.fulfillment, status: "DELIVERED", status_name: "Доставлено" },
+    });
+    window.localStorage.setItem("rt-pf-mock-act-nobody", "on");
+    try {
+      const { panel } = await openCard("accountant@demo.example", 97);
+      fireEvent.click(
+        await within(panel).findByRole("button", { name: "Выпустить акт по проекту" }),
+      );
+      fireEvent.click(
+        await screen.findByText(
+          "Только выпустить",
+          { selector: "button span" },
+          { timeout: 5_000 },
+        ),
+      );
+      expect(
+        await within(panel).findByText("Акт выпущен. Клиенту он ещё не отправлен."),
+      ).toBeVisible();
+      expect(screen.getByText("Акт выпущен, не отправлен клиенту")).toBeVisible();
+      expect(within(panel).getByRole("button", { name: /^Отправить клиенту акт/ })).toBeVisible();
+    } finally {
+      window.localStorage.removeItem("rt-pf-mock-act-nobody");
+    }
   });
 });
 

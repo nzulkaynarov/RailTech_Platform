@@ -29,6 +29,7 @@ type IssueReason =
   | "send_window_stale"
   | "send_not_available"
   | "send_no_recipients"
+  | "send_link_failed"
   | "forbidden"
   | "not_found"
   | "unavailable"
@@ -43,7 +44,8 @@ function issueReason(error: unknown): IssueReason {
       reason === "send_confirmation_required" ||
       reason === "send_window_stale" ||
       reason === "send_not_available" ||
-      reason === "send_no_recipients"
+      reason === "send_no_recipients" ||
+      reason === "send_link_failed"
     )
       return reason;
   }

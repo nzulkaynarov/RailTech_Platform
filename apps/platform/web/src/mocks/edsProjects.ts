@@ -119,6 +119,16 @@ const now = () => new Date().toISOString();
 
 /** Подпись окна «Отправка» договора (как ERP `outbox.window`): человек видел именно это описание. */
 const contractWindowToken = (id: number) => `contract-${String(id)}-azamat`;
+const actWindowToken = (project: number) => `act-${String(project)}-azamat`;
+
+/** Режим «у клиента нет ни одного получателя»: `localStorage["rt-pf-mock-act-nobody"] = "on"` — только «Только выпустить». */
+function actReachesNobody(): boolean {
+  try {
+    return window.localStorage.getItem("rt-pf-mock-act-nobody") === "on";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Режим «у компании есть утверждённые шаблоны договоров» (ДОК-10): `localStorage["rt-pf-mock-contract-template"] = "on"`
@@ -771,6 +781,7 @@ export const edsProjectsHandlers = [
       ],
       channels: ["email", "cabinet"],
       reaches_nobody: false,
+      unreachable: [],
       from_name: "Демо Менеджеров",
       reply_to: ["manager@demo.example"],
       reply_to_company_mailbox: true,
@@ -1087,6 +1098,41 @@ export const edsProjectsHandlers = [
 
   // --- акт --------------------------------------------------------------------------------------------------
 
+  http.get("*/eds/projects/:ref/act/send-window", ({ request }) => {
+    const ok = guard("full");
+    if (ok.error) return ok.error;
+    const p = findProject(refOf(request));
+    if (!p) return notFound();
+    const a = p.act;
+    if (a && a.status !== "issued" && a.status !== "returned") {
+      return conflict("send_not_available", "Отправить можно только выставленный акт.");
+    }
+    const nobody = actReachesNobody();
+    // контакт только с Telegram: письма нет, вложения нет, ссылку шлёт бот
+    const botOnly = localStorage.getItem("rt-pf-mock-act-telegram") === "on";
+    const number = a?.number ?? "";
+    const person: OutboxWindow["recipients"][number] = botOnly
+      ? { name: "Азамат Тестов", address: "", channels: ["telegram"] }
+      : { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] };
+    const window: OutboxWindow = {
+      kind: "act",
+      number,
+      title: `Акт${number ? ` № ${number}` : ""} ждёт вашего ответа`,
+      recipients: nobody ? [] : [person],
+      channels: nobody ? [] : person.channels,
+      reaches_nobody: nobody,
+      unreachable: nobody ? [{ name: "Мадина Тестова", address: "" }] : [],
+      last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
+      from_name: "Демо Менеджеров",
+      reply_to: ["manager@demo.example"],
+      reply_to_company_mailbox: true,
+      language: "ru",
+      attachment_pdf: !nobody && !botOnly,
+      token: actWindowToken(p.id),
+    };
+    return HttpResponse.json(window);
+  }),
+
   http.post("*/eds/projects/:ref/act", async ({ request }) => {
     const ok = guard("full");
     if (ok.error) return ok.error;
@@ -1098,6 +1144,16 @@ export const edsProjectsHandlers = [
         fields: ["reason"],
       });
     }
+    // OUTBOX: без подписи окна «Отправка» клиенту ничего не уходит (как ERP)
+    const token = body.send_token ?? null;
+    const needsWindow = ["issue", "reissue", "send"].includes(body.action) && !actReachesNobody();
+    if (needsWindow && token !== actWindowToken(p.id)) {
+      return conflict(
+        token === null ? "send_confirmation_required" : "send_window_stale",
+        "Отправка подтверждается в окне «Отправка».",
+      );
+    }
+    const sentOn = token === null ? null : now().slice(0, 10);
     if (body.action === "issue") {
       if (p.act) return conflict("act_already_exists", "Акт по этому проекту уже есть.");
       if (!p.invoices.some((i) => ["issued", "partial", "paid", "overdue"].includes(i.status))) {
@@ -1122,6 +1178,7 @@ export const edsProjectsHandlers = [
             signed_at: null,
             rejection_reason: "",
             has_scan: false,
+            sent_to_client_on: sentOn,
           },
         },
         "act.issued",
@@ -1173,10 +1230,16 @@ export const edsProjectsHandlers = [
       writeProject(next);
       return HttpResponse.json(toCard(next, ok.writer, ok.marker, ok.approver));
     }
+    if (body.action === "send") {
+      if (a.status !== "issued") return conflict("send_not_available", "Отправить нечего.");
+      const delivered = { ...p, act: { ...a, sent_to_client_on: a.sent_to_client_on ?? sentOn } };
+      writeProject(delivered);
+      return HttpResponse.json(toCard(delivered, ok.writer, ok.marker, ok.approver));
+    }
     if (a.status !== "returned")
       return conflict("act_sign_not_allowed", "Акт сейчас в другом статусе.");
     const next = logged(
-      { ...p, act: { ...a, status: "issued" } },
+      { ...p, act: { ...a, status: "issued", sent_to_client_on: sentOn } },
       "act.issued",
       "act",
       a.number,

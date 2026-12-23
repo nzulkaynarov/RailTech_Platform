@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from django.template.loader import render_to_string
 from django.utils import translation
@@ -125,7 +125,7 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "act_issued",
-            "«Выставить акт» / «Выставить заново» / «Напомнить»",
+            "Акт в окне «Отправка»: отправка и «Напомнить»",
             TRIGGER_ACTION,
             _BUYER,
             _ALL,
@@ -287,7 +287,7 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "letter.act",
-            "«Выставить акт» / «Выставить заново» / «Напомнить»",
+            "Акт в окне «Отправка»: отправка и «Напомнить»",
             TRIGGER_ACTION,
             _BUYER,
             _DOC_LETTER,
@@ -507,6 +507,7 @@ def _build(
     planned: Iterable[notice_sources.PlannedNotice] = (),
     attachment: bool = False,
     bot_event_muted: bool = False,
+    reach: Optional[Callable[[dict[str, dict]], tuple[list[dict], list[dict]]]] = None,
 ) -> dict:
     """Строки получателей по тем каналам, которыми сообщение уходит на самом деле: письмо, ссылка в мессенджер
     (`send_link_telegram`), уведомление Кабинета, сообщение бота CRM по событию шины."""
@@ -531,16 +532,17 @@ def _build(
                 bot = _bot_channel(contact, bot_event)
                 if bot is not None and not _has(rows, _key(contact.email, contact.pk), CHANNEL_TELEGRAM):
                     rows.add(_key(contact.email, contact.pk), contact.name, contact.email or "", bot)
-    people = rows.rows()
-    for row in people:  # «подключён» не показываем рядом с определённым «пишет»
+    for row in rows.rows():  # «подключён» не показываем рядом с определённым «пишет»
         if CHANNEL_TELEGRAM in row["channels"] and CHANNEL_TELEGRAM_IF_CONNECTED in row["channels"]:
             row["channels"].remove(CHANNEL_TELEGRAM_IF_CONNECTED)
+    people, unreachable = reach(rows._rows) if reach else (rows.rows(), [])
     return {
         "code": code,
         "title": title,
         "attachment_pdf": attachment,
         "recipients": people,
         "reaches_nobody": not people,
+        "unreachable": unreachable,
     }
 
 
@@ -563,16 +565,47 @@ def _document_message(
     по событию шины — как у `email_document`, `send_link_telegram` и `notice_sources`."""
     from portal.services.doc_link_kinds import spec_of
 
-    letters, messenger = _letter_people(spec_of(kind).deal(doc))
+    deal = spec_of(kind).deal(doc)
+    letters, messenger = _letter_people(deal)
     return _build(
         code,
         _letter_title(kind, doc, reminder=reminder),
         letters=letters,
         messenger_letters=messenger,
         planned=planned,
-        attachment=True,
+        attachment=bool(letters),  # файл прикладывается только к письму
         bot_event_muted=bot_event_muted,
+        reach=lambda rows: _by_person(deal, rows, planned),
     )
+
+
+def _by_person(deal, rows: dict[str, dict], planned: list) -> tuple[list[dict], list[dict]]:
+    """Канал — у каждого человека свой (OUT-C): получателю без почты бот шлёт ссылку. Получатель — только тот, до кого
+    сообщение доходит само (письмо или бот). Во втором списке остальные: кто увидит документ, лишь сам войдя в Кабинет
+    (`sees_in_portal`), и кого ничем не достать."""
+    from portal.services import doc_links
+    from portal.services.access import can_sign_in_now, contact_in_cabinet
+
+    contacts = {_key(plan.contact.email, plan.contact.pk): plan.contact for item in planned for plan in item.plans}
+    for contact in doc_links.bot_only_contacts(deal):
+        key = _key(contact.email, contact.pk)
+        contacts[key] = contact
+        row = rows.setdefault(key, {"name": contact.name, "address": contact.email or "", "channels": []})
+        if CHANNEL_TELEGRAM not in row["channels"]:
+            row["channels"].insert(0, CHANNEL_TELEGRAM)
+    reached: list[dict] = []
+    unreached: list[dict] = []
+    for key, row in rows.items():
+        if any(channel != CHANNEL_CABINET for channel in row["channels"]):
+            if CHANNEL_CABINET in row["channels"]:  # без письма «Кабинет» обещаем только тому, кого в него позвали
+                invited = CHANNEL_EMAIL in row["channels"] or contact_in_cabinet(contacts[key])
+                if not (invited and can_sign_in_now(contacts[key])):
+                    row["channels"].remove(CHANNEL_CABINET)
+            reached.append(row)
+        else:
+            sees = key in contacts and can_sign_in_now(contacts[key])
+            unreached.append({"name": row["name"], "address": row["address"], "sees_in_portal": sees})
+    return reached, unreached
 
 
 def describe_issue_invoice(invoice) -> dict:
@@ -592,10 +625,11 @@ def draft_act(deal):
 
 
 def describe_issue_act(act) -> dict:
-    """«Выставить акт» (и «Выставить заново»): письмо с актом (PDF), ссылка в мессенджер, уведомление и сообщение бота."""
+    """Отправка акта (окно «Отправка»): письмо с актом (PDF), ссылка в мессенджер, уведомление в Кабинете. Бот по событию
+    шины при выпуске молчит (`events.publish_act_event`), поэтому канала бота здесь нет."""
     with notice_sources.previewing() as sink:
-        notice_sources.act_issued(act)
-    return _document_message("act", act, "act_issued", sink)
+        notice_sources.act_issued(act, bot_reaches=False)
+    return _document_message("act", act, "act_issued", sink, bot_event_muted=True)
 
 
 def describe_send_contract(contract) -> dict:
@@ -674,7 +708,9 @@ def describe_change_delivery_term(deal) -> dict:
 _SUPPLIER_KINDS = ("partner_", "letter.supplier_order", "letter.price_request", "letter.partner_document")
 
 
-def record_sent(deal, *, title: str, to: str, name: str = "", kind: str = "", object_number: str = "") -> None:
+def record_sent(
+    deal, *, title: str, to: str, name: str = "", kind: str = "", object_number: str = "", messenger: bool = False
+) -> None:
     """Записать в журнал проекта, что автоматическое письмо ушло контрагенту: исполнитель сделки видит его в карточке.
 
     Поставщику (заказ, запрос цены, партнёрские события) — «Поставщику ушло письмо», остальным — «Клиенту ушло письмо».
@@ -687,8 +723,9 @@ def record_sent(deal, *, title: str, to: str, name: str = "", kind: str = "", ob
         who = f"{name} <{to}>" if name and to else (name or to)
         audience = "Поставщику" if kind.startswith(_SUPPLIER_KINDS) else "Клиенту"
         number = object_number or projections.deal_number(deal)
+        what = f"ушла ссылка в Telegram на документ {title}" if messenger else f"ушло письмо «{title}»"
         ActivityLog.objects.create(
-            action=f"{audience} ушло письмо «{title}» — {who}",
+            action=f"{audience} {what} — {who}",
             detail=f"Сделка #{deal.pk}",
             event_code=JOURNAL_EVENT,
             event_params={

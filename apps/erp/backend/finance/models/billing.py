@@ -415,6 +415,15 @@ class Act(models.Model):
         blank=True,
         verbose_name=_("Напоминание отправлено"),
     )
+    sent_to_client_at = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name=_("Передан клиенту"),
+        help_text=_(
+            "Дата первой отправки акта клиенту через окно «Отправка». Пока пусто, клиент выпущенный акт не видит: ни в "
+            "Кабинете, ни в сводке бота. Выпуск признак не ставит, повторный выпуск снимает."
+        ),
+    )
 
     pdf_file = models.FileField(
         upload_to=act_pdf_path,
