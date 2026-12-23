@@ -696,7 +696,7 @@
       }
     },
     "ui-geometry-violations": {
-      "value": 188,
+      "value": 186,
       "items": {
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Обновить»": 1,
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Скачать»": 1,
@@ -781,7 +781,6 @@
         "/eds/projects/:id@1440 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»": 1,
         "/eds/projects/:id@1440 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»": 1,
         "/eds/projects/:id@1440 | button-widths | button «На подпись» + button «Отменить договор…»": 1,
-        "/eds/projects/:id@1440 | button-widths | full width button «Отправить ответ»": 1,
         "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить клиенту счёт СЧ-#/»": 1,
         "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»": 1,
         "/eds/projects/:id@1440 | buttons-stuck | button «PDF» + button «Финансы»": 1,
@@ -793,7 +792,6 @@
         "/eds/projects/:id@1512 | button-widths | button «Записать отказ клиента от пр» + button «Отказаться от продления»": 1,
         "/eds/projects/:id@1512 | button-widths | button «Клиент отклонил договор…» + button «Отменить договор…»": 1,
         "/eds/projects/:id@1512 | button-widths | button «На подпись» + button «Отменить договор…»": 1,
-        "/eds/projects/:id@1512 | button-widths | full width button «Отправить ответ»": 1,
         "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Отправить клиенту счёт СЧ-#/»": 1,
         "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Отправить повторно счёт СЧ-#»": 1,
         "/eds/projects/:id@1512 | buttons-stuck | button «PDF» + button «Финансы»": 1,
