@@ -229,7 +229,7 @@
     "labelsTitle": "Raqam turlarining belgilari",
     "labelsHint": "Raqam barça tillarda bir xil: faqat lotin harflari va raqamlar.",
     "refusal": {
-      "label_used": "Bu belgi şu yili «{{kind}}» turida bölgan — raqamlar takrorlanadi.",
+      "label_used": "Bu belgi şu yili «{{holder}}» turida bölgan — raqamlar takrorlanadi.",
       "label_taken": "Bu belgi boşqa raqam turida bor.",
       "invalid_label": "Belgi: 16 tagaça, faqat lotin harflari va raqamlar.",
       "invalid_template": "Raqam şabloni: {label}, {year} yoki {yy} va bitta {seq:N} (N 1 dan 9 gaça), ajratgiçlar - / .",

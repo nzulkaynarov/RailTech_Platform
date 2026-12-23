@@ -167,7 +167,7 @@ function NumberingForm({ scheme }: { scheme: NumberingScheme }) {
             const held = reasons[name]?.startsWith(USED_BY)
               ? KINDS.find((k) => k === reasons[name]?.slice(USED_BY.length))
               : undefined;
-            if (held) return t("numbering.refusal.label_used", { kind: t(`kinds.${held}`) });
+            if (held) return t("numbering.refusal.label_used", { holder: t(`kinds.${held}`) });
             const code = REFUSALS.find((r) => r === reasons[name]);
             return t(
               code ? `numbering.refusal.${code}` : "errors.reason.invalid_registry_numbering",
