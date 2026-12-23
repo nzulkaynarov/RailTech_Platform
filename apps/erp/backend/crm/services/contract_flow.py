@@ -504,6 +504,7 @@ def _resend(contract, actor, send_token: Optional[str]):
 
     if refusal := outbox.confirmed("contract", contract, send_token if actor is not None else None):
         return None, refusal
+    contract.save(update_fields=["updated_at"])  # та же подпись окна второй раз не пройдёт (двойное нажатие)
     with outbox.permit("contract", contract.pk):
         email_document("contract", contract)
     return contract, None

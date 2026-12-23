@@ -166,7 +166,7 @@ def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, remin
             ref=(kind, doc_id),  # отказ почты вернётся отправителю документа (notifications.mail_failure)
             fail_silently=True,
         )
-        if log is not None and log.pk:
+        if isinstance(log, EmailLog) and log.pk:
             link.email_log_id = log.pk
             link.save(update_fields=["email_log"])
     if getattr(log, "status", "") == EmailLog.STATUS_FAILED:

@@ -402,5 +402,7 @@ def test_a_contract_waiting_for_the_client_is_sent_again_without_a_status_change
 
     assert error is None, error
     assert publish.call_args.kwargs["document_kind"] == "contract"
+    _, error = contract_flow.apply_transition(contract.pk, "send_to_client", actor, send_token=token)
+    assert error == outbox.WINDOW_STALE  # та же подпись окна второй раз письма не даёт
     contract.refresh_from_db()
     assert contract.status.code == "PENDING_CLIENT"
