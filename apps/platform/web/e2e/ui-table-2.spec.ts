@@ -73,3 +73,45 @@ test.describe("КП и расчёт: цифры и подписи в своих 
     });
   }
 });
+
+/** Просветы между соседними блоками вкладки склада. */
+const GAPS = `Array.from(document.querySelectorAll("main .ant-card")).slice(1).map((card, i) =>
+  Math.round(card.getBoundingClientRect().top -
+    document.querySelectorAll("main .ant-card")[i].getBoundingClientRect().bottom))`;
+
+test.describe("Склад: журналы приёмок и отгрузок, правка заказа", () => {
+  test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
+
+  for (const view of ["receipts", "shipments"]) {
+    test(`${view}: между блоками 24 px`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, `/erp/stock?view=${view}`);
+      await expect.poll(() => page.evaluate<number[]>(GAPS)).toEqual([24]);
+    });
+  }
+
+  test("приёмки заказа на 1280 с панелью: названию — свободная ширина, есть единица", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, "/erp/stock?view=receipts");
+    // приёмок в моках нет — принимаем первую ждущую строку
+    await page
+      .getByRole("button", { name: /^Принять «/ })
+      .first()
+      .click();
+    const receive = page.getByRole("dialog");
+    await receive.getByRole("button", { name: "Принять" }).click();
+    await expect(receive).toHaveCount(0);
+    const journal = page.getByRole("table", { name: "Последние приёмки" });
+    await expect(journal.getByRole("cell", { name: "30 компл." }).first()).toBeVisible();
+    const path = await journal.getByRole("link").first().getAttribute("href");
+    await spaGoto(page, `${String(path)}?panel=open`);
+    const table = page.getByRole("table", { name: "Приёмки по заказу" });
+    const name = table.locator("tbody td", { has: page.locator(".pf-entity__name") }).first();
+    await expect.poll(async () => (await name.boundingBox())?.width ?? 0).toBeGreaterThan(240);
+    await expect(table.getByRole("cell", { name: "30 компл." }).first()).toBeVisible();
+  });
+});

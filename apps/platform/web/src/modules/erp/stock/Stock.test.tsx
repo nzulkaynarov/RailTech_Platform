@@ -1175,6 +1175,9 @@ describe("Склад · заказ без цены и даты не уходит
     fireEvent.click(screen.getByRole("button", { name: "Изменить" }));
     const edit = await screen.findByRole("dialog");
     const price = within(edit).getByRole("textbox", { name: /^Цена, «Насос центробежный/ });
+    // видимые подписи над полями: без них на телефоне «3» и «10000.00» не различить
+    expect(within(edit).getByText("Количество", { selector: ".pf-hint" })).toBeVisible();
+    expect(within(edit).getByText("Цена", { selector: ".pf-hint" })).toBeVisible();
     fireEvent.change(price, { target: { value: "185000" } });
     fillDate(within(edit).getByLabelText("Ожидаемая дата"), FUTURE);
     fireEvent.click(within(edit).getByRole("button", { name: "Сохранить" }));
