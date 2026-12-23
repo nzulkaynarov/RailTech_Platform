@@ -56,7 +56,11 @@ test.describe("MAIL-DEAL: письмо и лид из него", () => {
       await expectNoViolations(page, `карточка лида ${String(width)}`);
 
       await spaGoto(page, "/crm/leads?lead=L-2091&create=1&panel=open&tab=lead");
-      await expect(page.getByRole("link", { name: "Открыть письмо" }).first()).toBeVisible();
+      // Ждём сам мастер: он грузится отдельным куском, до этого на экране прежняя карточка лида с такой же ссылкой. Ссылка
+      // мастера лежит в свёрнутом заполненном шаге «Запрос».
+      await expect(page.getByRole("heading", { name: "Создать заявку", level: 3 })).toBeVisible();
+      await page.getByRole("button", { name: /^Запрос/ }).click();
+      await expect(page.getByRole("link", { name: "Открыть письмо" })).toBeVisible();
       await expect(page.getByText("Без основания обработки данных заявку не создать")).toHaveCount(
         0,
       );
