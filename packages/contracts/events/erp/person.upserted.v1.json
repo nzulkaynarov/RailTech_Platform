@@ -106,6 +106,30 @@
             "minimum": 1,
             "description": "Контакт CRM, сопоставленный со связью (`CrmContactMapping`); null — сопоставления нет"
           },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255,
+            "description": "Имя в этой связи (PTY-16, срез 3): у человека с несколькими связями значения связей различаются; поля нет — издатель старее изменения"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 254,
+            "description": "E-mail этой связи; null — нет"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50,
+            "description": "Телефон этой связи, как введён; null — нет"
+          },
           "position": {
             "type": [
               "string",
