@@ -168,7 +168,7 @@ describe("Ссылка клиента на договор, счёт и акт", 
     window.localStorage.setItem("rt-pf-mock-link-failed", "on");
     await open("accountant@demo.example");
     const [, invoice] = await blocks();
-    expect(within(invoice).getByText("Не доставлено: мессенджер не подключён.")).toBeVisible();
+    expect(within(invoice).getByText("Не дошло: мессенджер не подключён.")).toBeVisible();
     // «отозвана» о недоставленной ссылке не говорится
     expect(within(invoice).queryByText(/Ссылка отозвана/)).toBeNull();
     fireEvent.click(within(invoice).getByRole("button", { name: "Отправить повторно" }));

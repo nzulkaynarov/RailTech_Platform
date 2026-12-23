@@ -209,9 +209,8 @@ def test_the_contract_link_goes_to_a_telegram_only_contact(act_world, outgoing):
 def test_a_letter_the_mail_service_did_not_take_is_reported(
     act_world, contacts, outgoing, django_capture_on_commit_callbacks
 ):
-    from notifications.models import EmailLog
-
     from crm.services.document_letters import deliver_document_letter
+    from notifications.models import EmailLog
 
     _send_from_window(act_world, django_capture_on_commit_callbacks)
     act = _act(act_world)
