@@ -179,6 +179,7 @@ export function SentMail() {
       {body}
       {open ? (
         <SentMailDrawer
+          key={open.id}
           row={open}
           onClose={() => {
             setOpen(null);

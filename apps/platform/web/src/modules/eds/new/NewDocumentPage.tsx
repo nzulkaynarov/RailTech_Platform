@@ -1079,6 +1079,7 @@ function DocumentForm({
             <div className="pf-newdoc-letter-form">{form}</div>
             <Card className="pf-newdoc-letter-pdf">
               <LetterPdfPanel
+                key={savedId}
                 documentId={savedId}
                 initial={draft?.letter?.pdf ?? null}
                 prepare={prepare}
@@ -1215,10 +1216,16 @@ export function NewDocumentPage() {
     setGeneration((value) => value + 1);
   }
   const draft = parseDocumentId(params.get("draft"));
-  if (draft) return <ContinueDraft id={draft} />;
+  if (draft) return <ContinueDraft key={draft} id={draft} />;
   const replyId = parseDocumentId(params.get("reply_id"));
   if (replyId && kindFromParam(params.get("type")) === "letter_out") {
-    return <ReplyDraft id={replyId} number={params.get("reply_to")?.trim().slice(0, 32) ?? ""} />;
+    return (
+      <ReplyDraft
+        key={replyId}
+        id={replyId}
+        number={params.get("reply_to")?.trim().slice(0, 32) ?? ""}
+      />
+    );
   }
   // «Передать в работу» с экрана поручения (план 1.9): `?type=memo&handover=<поручение>&from=ВХ-112/26`
   const instruction = parseDocumentId(params.get("handover"));

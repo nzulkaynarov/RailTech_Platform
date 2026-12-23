@@ -371,6 +371,7 @@ export function PartnerApplicationsPanel({
 
       {remarksRow ? (
         <RecordRemarksModal
+          key={remarksRow.id}
           item={remarksRow}
           onDone={() => {
             invalidate();
@@ -383,6 +384,7 @@ export function PartnerApplicationsPanel({
       ) : null}
       {prepareRow ? (
         <PrepareContractModal
+          key={prepareRow.id}
           item={prepareRow}
           onDone={() => {
             invalidate();
@@ -396,6 +398,7 @@ export function PartnerApplicationsPanel({
 
       {decisionRow ? (
         <ContractDecisionModal
+          key={decisionRow.id}
           item={decisionRow}
           onDone={() => {
             invalidate();
@@ -409,6 +412,7 @@ export function PartnerApplicationsPanel({
 
       {sendContractRow ? (
         <SendContractModal
+          key={sendContractRow.id}
           item={sendContractRow}
           onDone={() => {
             invalidate();
@@ -422,6 +426,7 @@ export function PartnerApplicationsPanel({
 
       {approveRow ? (
         <ApproveModal
+          key={approveRow.id}
           item={approveRow}
           onDone={() => {
             invalidate();
@@ -435,6 +440,7 @@ export function PartnerApplicationsPanel({
 
       {archiveRow ? (
         <FromArchiveModal
+          key={archiveRow.id}
           item={archiveRow}
           onDone={() => {
             invalidate();
@@ -448,6 +454,7 @@ export function PartnerApplicationsPanel({
 
       {inviteRow ? (
         <InviteModal
+          key={inviteRow.id}
           item={inviteRow}
           onDone={() => {
             invalidate();
@@ -461,6 +468,7 @@ export function PartnerApplicationsPanel({
 
       {rejectRow ? (
         <RejectModal
+          key={rejectRow.id}
           item={rejectRow}
           onDone={() => {
             invalidate();

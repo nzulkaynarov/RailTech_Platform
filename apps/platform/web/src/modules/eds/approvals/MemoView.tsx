@@ -82,7 +82,7 @@ function Content({ memo, refKey }: { memo: MemoApprovalCard; refKey: string }) {
           <Files memo={memo} />
         </Card>
         <DecisionCenter legacyTab="agree" legacySheet="agree" label={t("panel.sheetLabel")}>
-          <AgreePanel memoRef={refKey} />
+          <AgreePanel key={refKey} memoRef={refKey} />
         </DecisionCenter>
         <RecordTab tab="facts">
           <DefinitionList

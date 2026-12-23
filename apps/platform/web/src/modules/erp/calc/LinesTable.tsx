@@ -975,6 +975,7 @@ export function LinesTable({
 
   const matchModal = matching ? (
     <MatchModal
+      key={matching.line.id}
       sheet={sheet}
       line={matching.line}
       initialQuery={matching.query}

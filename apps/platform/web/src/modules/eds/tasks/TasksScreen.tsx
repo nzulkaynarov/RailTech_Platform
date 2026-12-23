@@ -79,7 +79,8 @@ function NoTask({ letter }: { letter: LetterCard }) {
   const { t } = useTranslation("letters");
   const { me } = useAuth();
   if (letter.status === "awaiting_resolution") {
-    if (canEdit(me, "eds.inbox")) return <ResolutionPanel letterRef={letterRef(letter.id)} />;
+    if (canEdit(me, "eds.inbox"))
+      return <ResolutionPanel key={letter.id} letterRef={letterRef(letter.id)} />;
     return (
       <EmptyState
         level={2}

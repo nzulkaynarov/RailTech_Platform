@@ -494,7 +494,7 @@ function RolesEditorPage({
       ) : null}
       {selected ? (
         <PanelPortal tab="journal">
-          <RoleJournal role={selected} />
+          <RoleJournal key={selected.id} role={selected} />
         </PanelPortal>
       ) : null}
     </PageFrame>

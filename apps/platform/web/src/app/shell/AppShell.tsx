@@ -1,10 +1,11 @@
 import { Button, Drawer, Layout } from "antd";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
 
 import { MODULES, matchSection } from "../../modules/registry";
+import { recordRouteKey } from "../../modules/recordRouteKey";
 import { findNavItem, visibleItems, type NavItem } from "../../modules/navigation";
 import { MODULE_SETTINGS } from "../../modules/admin/moduleSettings";
 import { SETTINGS_HOME } from "../../modules/admin/module";
@@ -697,7 +698,10 @@ export function AppShell() {
             {setupBannerLate ? null : <SetupBanner />}
             {sectionTabs && tabsSlot ? createPortal(sectionTabs, tabsSlot) : sectionTabs}
             <PageTabsSlotContext.Provider value={tabsSlotValue}>
-              <Outlet />
+              {/* другая запись по адресу — новый экран (`recordRouteKey`) */}
+              <Fragment key={recordRouteKey(location.pathname, location.search)}>
+                <Outlet />
+              </Fragment>
             </PageTabsSlotContext.Provider>
             {/* Чек-лист ответил после показа экрана — баннер под экраном, готовый экран не сдвигается (UX-2b) */}
             {setupBannerLate && screenSettled ? <SetupBanner /> : null}

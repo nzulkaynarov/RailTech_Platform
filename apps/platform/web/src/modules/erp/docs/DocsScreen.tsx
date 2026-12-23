@@ -278,6 +278,7 @@ export function DocsScreen() {
         </QueryState>
         {opened ? (
           <DocDrawer
+            key={opened}
             id={opened}
             docs={query.data?.items ?? []}
             onClose={() => {

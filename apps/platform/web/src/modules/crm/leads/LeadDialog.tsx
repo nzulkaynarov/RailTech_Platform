@@ -55,12 +55,13 @@ export function LeadDialog({
         />
       ) : null}
       <Thread
+        key={`thread:${card.lead}`}
         lead={card.lead}
         name={card.name}
         canCreate={canCreateFromLead(me, card.my?.create_request)}
       />
       {closed ? null : canReply ? (
-        <Composer card={card} />
+        <Composer key={`composer:${card.lead}`} card={card} />
       ) : (
         <p className="pf-msg-readonly">
           {t(canTriage ? "composer.managerReplies" : "composer.readOnly")}

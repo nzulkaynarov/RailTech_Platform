@@ -160,7 +160,7 @@ function TaskPanel({ number, brief }: { number: string; brief: boolean }) {
   // Номер ЗВ ведёт сюда отовсюду (B-UIA-1): у заявки без резолюции задания ещё нет — говорим это, а не «не загрузился»
   if (query.error instanceof ApiError && query.error.status === 404) {
     // Задания расчёта нет (черновик из передачи лида): карточка заявки с «Закрыть заявку» или «заявки нет вовсе»
-    return <RequestCard number={number} compact />;
+    return <RequestCard key={number} number={number} compact />;
   }
   return (
     <QueryState query={query} labels={labels} level={3} compact>
@@ -176,7 +176,7 @@ function TaskPanel({ number, brief }: { number: string; brief: boolean }) {
 export function TaskSlot({ number, brief = false }: { number: string; brief?: boolean }) {
   return (
     <PanelPortal tab="task">
-      <TaskPanel number={number} brief={brief} />
+      <TaskPanel key={number} number={number} brief={brief} />
     </PanelPortal>
   );
 }

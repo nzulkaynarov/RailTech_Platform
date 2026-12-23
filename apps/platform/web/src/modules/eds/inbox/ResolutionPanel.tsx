@@ -187,12 +187,13 @@ export function ResolutionSlot({
     <DecisionSlot
       tab="resolution"
       sheet="resolution"
-      title={<SheetTitle letterRef={ref} />}
+      title={<SheetTitle key={ref} letterRef={ref} />}
       label={t("panel.sheetLabel")}
       closeLabel={t("panel.sheetClose")}
     >
       {(variant, onDone) => (
         <ResolutionPanel
+          key={ref}
           letterRef={ref}
           brief={brief}
           variant={variant}
