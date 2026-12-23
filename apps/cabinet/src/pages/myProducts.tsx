@@ -380,7 +380,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (value: 
     onSearch(value.trim());
   };
   return (
-    <form role="search" onSubmit={submit} className="flex w-full gap-2 sm:flex-1 sm:basis-64">
+    <form role="search" onSubmit={submit} className="flex w-full gap-2 sm:flex-1 sm:basis-80">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <Label htmlFor="partner-search" className="sr-only">
           {t('partner.searchLabel')}
