@@ -1,0 +1,9 @@
+{
+  "chromium › Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4) › «Что произойдёт»: «1 сотрудник потеряет», «2 сотрудника потеряют»": [
+    "/admin/roles@1440 | button-widths | full width button «Удалить роль»"
+  ],
+  "chromium › Роли: хвосты QA (R3-D-1, R3-D-3, R3-D-4) › форма приглашения переживает 1440 → 390 → 1440": [
+    "/admin/org@1440 | button-widths | full width button «Отмена»",
+    "/admin/org@1440 | button-widths | full width button «Отправить приглашение»"
+  ]
+}

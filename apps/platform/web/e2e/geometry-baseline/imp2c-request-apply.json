@@ -1,0 +1,7 @@
+{
+  "chromium › ИМП-2В: создание заявки из импорта › на 390: клиент из найденных, единица, «Создать заявку», просмотр со ссылкой": [
+    "/eds/imports@390 | row-height | ant-select-selector «Единица» + pf-rv-input «Кол-во, строка #»",
+    "/eds/imports@390 | row-height | ant-select-selector «компл.» + pf-rv-input «Кол-во, строка #»",
+    "/eds/imports@390 | row-height | ant-select-selector «шт.» + pf-rv-input «Кол-во, строка #»"
+  ]
+}
