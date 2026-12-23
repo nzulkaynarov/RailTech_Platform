@@ -422,7 +422,7 @@
       "value": 2596
     },
     "refusal-codes-without-text": {
-      "value": 185,
+      "value": 186,
       "items": {
         "bff:access_not_derivable": 1,
         "bff:access_not_materialized": 1,
@@ -447,6 +447,7 @@
         "crm:group_is_client_group": 1,
         "crm:kb_unavailable": 1,
         "crm:no_code": 1,
+        "crm:no_linked_telegram": 1,
         "crm:not_the_clients_request": 1,
         "crm:not_this_client": 1,
         "crm:smalltalk": 1,
