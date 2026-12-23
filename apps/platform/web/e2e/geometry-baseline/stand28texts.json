@@ -1,7 +1,5 @@
 {
   "chromium › тексты стенда 28 › почта: «Состояние» приёма · 390": [
-    "/admin/mail@390 | button-widths | button «Добавить значение» + button «Скачать»",
-    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»",
-    "/admin/mail@390 | buttons-stuck | button «Добавить значение» + button «Скачать»"
+    "/admin/mail@390 | button-widths | button «Настроить SMTP» + button «Проверить отправку»"
   ]
 }

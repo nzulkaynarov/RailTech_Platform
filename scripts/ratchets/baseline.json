@@ -698,7 +698,7 @@
       "items": {}
     },
     "ui-geometry-violations": {
-      "value": 89,
+      "value": 85,
       "items": {
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Обновить»": 1,
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Скачать»": 1,
@@ -742,10 +742,6 @@
         "/admin/tickets/:id [TK-# · Нужен доступ к раздел]@390 | button-widths | button «Ответить и отметить решённым» + button «Отметить решённым»": 1,
         "/crm/clients/:id [Карточка контрагента]@390 | row-height | ant-select-selector «Почта» + button «Отправить ещё раз»": 1,
         "/crm/clients/:id [Карточка контрагента]@390 | row-height | ant-select-selector «Почта» + button «Пригласить»": 1,
-        "/crm/clients/:id@1440 | button-widths | full width button «Новый счёт со слов клиента»": 1,
-        "/crm/clients/:id@1512 | button-widths | full width button «Новый счёт со слов клиента»": 1,
-        "/crm/clients@1440 | button-widths | full width button «Новый счёт со слов партнёра»": 1,
-        "/crm/clients@1512 | button-widths | full width button «Новый счёт со слов клиента»": 1,
         "/crm/kb@1440 | button-widths | button «Выключить документ» + button «Переиндексировать»": 1,
         "/crm/kb@1440 | button-widths | button «Игнорировать» + button «Привязать к документу»": 1,
         "/crm/kb@1440 | button-widths | button «Привязать к документу» + button «Создать документ из вопроса»": 1,
