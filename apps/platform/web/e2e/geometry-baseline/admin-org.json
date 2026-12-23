@@ -1,0 +1,14 @@
+{
+  "chromium › Оргструктура: axe и скриншоты › список с карточкой сотрудника на 1280: axe без нарушений": [
+    "/admin/org@1280 | button-widths | full width button «Отмена»",
+    "/admin/org@1280 | button-widths | full width button «Отправить приглашение»"
+  ],
+  "chromium › Оргструктура: axe и скриншоты › список с карточкой сотрудника на 1440: axe без нарушений": [
+    "/admin/org@1440 | button-widths | full width button «Отмена»",
+    "/admin/org@1440 | button-widths | full width button «Отправить приглашение»"
+  ],
+  "chromium › Оргструктура: приглашение › пригласить по почте: проверка полей, блок «Что произойдёт», новый сотрудник в списке": [
+    "/admin/org@1440 | button-widths | full width button «Отмена»",
+    "/admin/org@1440 | button-widths | full width button «Отправить приглашение»"
+  ]
+}
