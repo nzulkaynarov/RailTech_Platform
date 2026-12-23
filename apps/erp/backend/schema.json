@@ -30198,7 +30198,7 @@
             },
             "patch": {
                 "operationId": "crm_numbering_scheme_partial_update",
-                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` (EDS registry kinds, SET-01) are not written here: always 403 — EDS writes them, ERP stores and publishes. settings.edit + seller.",
+                "description": "Upsert the seller company's numbering scheme. An invalid mask (missing {seq}, empty) → 400 {\"detail\": \"INVALID_NUMBERING_PATTERN\"}; a label outside Latin A-Z 0-9 (1-16) → 400 {\"detail\": \"INVALID_NUMBERING_LABEL\", \"type_labels\": [...]}. Applies to FUTURE numbers only; already-issued numbers are snapshots and never change. `registry_labels`/`registry_templates` (EDS registry kinds, SET-01) are written here only and published to EDS; changing them also needs team.manage (else 403), sending them unchanged does not. An invalid value → 400 {\"detail\": \"INVALID_REGISTRY_NUMBERING\", \"labels.<kind>\"|\"templates.<kind>\": [\"<reason>\"]}. settings.edit + seller.",
                 "summary": "Update numbering scheme",
                 "tags": [
                     "CRM"
@@ -30239,7 +30239,7 @@
                         "description": ""
                     },
                     "400": {
-                        "description": "INVALID_NUMBERING_PATTERN or INVALID_NUMBERING_LABEL (type_labels: Latin A-Z 0-9, up to 16)",
+                        "description": "INVALID_NUMBERING_PATTERN, INVALID_NUMBERING_LABEL (type_labels: Latin A-Z 0-9, up to 16) or INVALID_REGISTRY_NUMBERING",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -30249,7 +30249,7 @@
                         }
                     },
                     "403": {
-                        "description": "Not a seller / no settings.edit",
+                        "description": "Not a seller / no settings.edit / registry change without team.manage",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -63075,6 +63075,13 @@
                             "type": "string"
                         },
                         "readOnly": true
+                    },
+                    "registry_samples": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "readOnly": true
                     }
                 },
                 "required": [
@@ -63083,6 +63090,7 @@
                     "pattern",
                     "prefix",
                     "registry_labels",
+                    "registry_samples",
                     "registry_templates",
                     "reset_period",
                     "start_value",
@@ -67814,7 +67822,6 @@
                         "type": "object",
                         "additionalProperties": {
                             "type": "string",
-                            "minLength": 1,
                             "maxLength": 32
                         }
                     },
@@ -67822,7 +67829,6 @@
                         "type": "object",
                         "additionalProperties": {
                             "type": "string",
-                            "minLength": 1,
                             "maxLength": 64
                         }
                     }

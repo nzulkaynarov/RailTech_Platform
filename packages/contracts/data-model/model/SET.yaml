@@ -13,12 +13,12 @@ entities:
     key: {rule: "вид документа", status: proposed}
     decisions: ["DECISIONS 2026-11-13 (номера на латинице)", "DECISIONS 2026-11-19 (выданные номера — латиницей)", "ORCHESTRATOR §3 п. 14 (прямые вызовы между доменами только на чтение: выдача номера — запись, счётчик домена остаётся у домена)", "ADR-0024 (номер исходящего выдаёт подпись в EDS)"]
     tables:
-      record: [erp.documents_documentnumberingscheme, eds.number_labels]
+      record: [erp.documents_documentnumberingscheme]
+      copy: [eds.number_labels]
     contracts:
       events: [erp.numbering.updated.v1, eds.numbering.snapshot.v1]
-    transition: "DM-NUMBERING-1, срез 1 из 2 («расширить») сделан: ERP хранит обозначения и шаблон видов реестра EDS (documents_documentnumberingscheme.registry_settings) и публикует erp.numbering.updated; eds.number_labels — копия для выдачи номера (пишется обработчиком события, выдача работает при лежащей ERP); текущие значения EDS перенесены в ERP событием eds.numbering.snapshot (кладётся только то, чего у ERP нет). Срез 2 («сузить»): убрать запись в EDS (PUT /numbering-labels), eds.number_labels — в `tables.copy` и расхождение закрыто."
     since: "0.2.0"
-    notes: "Решено архитектором (Q-04): ERP ведёт только настройку, домены читают её копию по шине. Расхождение D1 (запись в EDS number_labels через PUT) остаётся до среза «сузить»; запись в несколько систем не атомарна; год номера берётся не по поясу компании. Обозначение — латиница и цифры, номер по нему не разбирается, выданные номера не меняются."
+    notes: "Решено архитектором (Q-04): ERP ведёт настройку, домены читают её копию по шине. Запись только в ERP (DM-NUMBERING-1); eds.number_labels — копия для выдачи номера, eds.numbering.snapshot переносит настроенное в EDS до переезда записи. Год номера берётся не по поясу компании. Обозначение — латиница и цифры, номер по нему не разбирается, выданные номера не меняются."
 
   - id: SET-13
     area: SET

@@ -103,6 +103,7 @@ from app.schemas_company import (
     to_platform_settings,
     to_quote_defaults,
     to_reference_item,
+    with_registry,
 )
 
 router = APIRouter(tags=["admin"])
@@ -375,10 +376,10 @@ async def download_document_sample(id: SampleId, authed: Reader) -> Response:
 _EDS_LABELS = "/api/v1/numbering-labels"
 
 
-async def _eds_labels(authed: Authed, method: str = "GET", **kw: Any) -> list[Any]:
-    """Обозначения номеров документооборота (EDS, задача «Н2»): EDS отвечает ошибкой — она уходит
-    сотруднику (`source = eds`)."""
-    response = await authed.call("eds", method, _EDS_LABELS, **kw)
+async def _eds_labels(authed: Authed) -> list[Any]:
+    """Обозначения и образцы номеров документооборота из копии EDS и умолчания: только чтение.
+    EDS отвечает ошибкой — она уходит сотруднику (`source = eds`)."""
+    response = await authed.call("eds", "GET", _EDS_LABELS)
     if response.status_code != 200:
         raise eds_error(response)
     try:
@@ -426,11 +427,12 @@ async def _ticket_label(
     raise from_backend("crm", response)
 
 
-def _with_eds(
-    scheme: NumberingScheme, rows: list[Any], ticket: tuple[str, str] | None = None
-) -> NumberingScheme:
+def _scheme_of(raw: Any, rows: list[Any], ticket: tuple[str, str] | None = None) -> NumberingScheme:
+    """Схема экрана: ERP (настройка, в том числе реестра EDS) поверх умолчаний копии EDS."""
+    scheme = to_numbering(raw)
+    rows = with_registry(rows, raw)
     scheme.type_labels.update({kind: label for kind, label, _, _ in rows})
-    # Шаблон номера правится только у вида `import` (ИМП-1): остальные виды EDS не отдают на правку.
+    # Шаблон номера правится только у вида `import` (ИМП-1): остальные виды не отдаются на правку.
     scheme.type_templates = {kind: template for kind, _, _, template in rows if kind == "import"}
     if ticket is not None:
         scheme.type_labels[TICKET_KIND] = ticket[0]
@@ -441,8 +443,8 @@ def _with_eds(
     "/admin/company/numbering", response_model=NumberingScheme, operation_id="getNumberingScheme"
 )
 async def get_numbering(authed: Reader) -> NumberingScheme:
-    scheme = to_numbering(await _erp(authed).data("GET", "crm/numbering-scheme/"))
-    return _with_eds(scheme, await _eds_labels(authed), await _ticket_label(authed))
+    raw = await _erp(authed).data("GET", "crm/numbering-scheme/")
+    return _scheme_of(raw, await _eds_labels(authed), await _ticket_label(authed))
 
 
 @router.patch(
@@ -451,6 +453,9 @@ async def get_numbering(authed: Reader) -> NumberingScheme:
 async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingScheme:
     erp = _erp(authed)
     sent = body.sent()
+    # Копия EDS нужна только для показа и читается до записей: отказ EDS после них выдал бы
+    # сохранённое за несохранённое.
+    eds_rows = await _eds_labels(authed)
     prefix = sent.pop("prefix", None)
     if prefix is not None:
         # Префикс — настройка компании в ERP (`doc_number_prefix`): с ним схема действует.
@@ -459,11 +464,9 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
             await erp.company_path("settings/"),
             json={"doc_number_prefix": prefix.strip()},
         )
-    eds_rows = None
     ticket = None
-    templates: dict[str, str] = sent.pop("type_templates", None) or {}
-    if templates and "type_labels" not in sent:
-        sent["type_labels"] = {}  # шаблон уходит тем же вызовом EDS, что и обозначения
+    if templates := sent.pop("type_templates", None):
+        sent["registry_templates"] = templates
     if "type_labels" in sent:
         labels = sent.pop("type_labels")
         wanted = str(labels.get(TICKET_KIND) or "").strip()
@@ -474,26 +477,15 @@ async def update_numbering(body: NumberingUpdate, authed: Writer) -> NumberingSc
             current = await _ticket_label(authed)
             if current is None or current[0] != wanted.upper():
                 ticket = await _ticket_label(authed, "PUT", strict=True, json={"label": wanted})
-        eds_part = {k: v for k, v in labels.items() if k in EDS_KINDS}
-        if (
-            eds_part or templates
-        ):  # сначала EDS: отказ EDS (обозначение занято) не оставляет ERP наполовину сохранённым
-            eds_body: dict[str, Any] = {"labels": eds_part}
-            if templates:
-                eds_body["templates"] = templates
-            eds_rows = await _eds_labels(authed, "PUT", json=eds_body)
-            # SET-01, срез 1: в ERP реестр не пишется — снимок публикует EDS.
-        erp_part = labels_to_erp(labels)
-        if erp_part:
+        # SET-01: виды реестра EDS пишутся в ERP (единственный источник), EDS получает их по шине.
+        if registry := {k: v for k, v in labels.items() if k in EDS_KINDS}:
+            sent["registry_labels"] = registry
+        if erp_part := labels_to_erp(labels):
             sent["type_labels"] = erp_part
-    scheme = await erp.data("PATCH", "crm/numbering-scheme/", json=sent) if sent else None
-    if scheme is None:
-        scheme = await erp.data("GET", "crm/numbering-scheme/")
-    return _with_eds(
-        to_numbering(scheme),
-        eds_rows if eds_rows is not None else await _eds_labels(authed),
-        ticket or await _ticket_label(authed),
-    )
+    raw = await erp.data("PATCH", "crm/numbering-scheme/", json=sent) if sent else None
+    if raw is None:
+        raw = await erp.data("GET", "crm/numbering-scheme/")
+    return _scheme_of(raw, eds_rows, ticket or await _ticket_label(authed))
 
 
 @router.post(
@@ -507,7 +499,9 @@ async def preview_numbering(body: NumberingPreviewIn, authed: Reader) -> Numberi
         payload["type_labels"] = labels_to_erp(payload["type_labels"])
     data = await _erp(authed).data("POST", "crm/numbering-scheme/preview/", json=payload)
     preview = to_numbering_preview(data)
-    preview.items.extend(eds_preview(await _eds_labels(authed), body.type_labels))
+    registry = await _erp(authed).data("GET", "crm/numbering-scheme/")
+    rows = with_registry(await _eds_labels(authed), registry)
+    preview.items.extend(eds_preview(rows, body.type_labels))
     ticket = await _ticket_label(authed)
     if ticket is not None:
         preview.items.append(ticket_preview(*ticket, body.type_labels))

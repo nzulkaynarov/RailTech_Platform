@@ -28,6 +28,7 @@ class NumberingSchemeSerializer(serializers.Serializer):
     # SET-01: обозначения и шаблоны видов реестра EDS, заданные человеком (нет вида — действует умолчание EDS).
     registry_labels = serializers.DictField(child=serializers.CharField(), read_only=True)
     registry_templates = serializers.DictField(child=serializers.CharField(), read_only=True)
+    registry_samples = serializers.DictField(child=serializers.CharField(), read_only=True)
 
 
 class NumberingSchemeWriteSerializer(serializers.Serializer):
@@ -40,8 +41,13 @@ class NumberingSchemeWriteSerializer(serializers.Serializer):
     reset_period = serializers.ChoiceField(choices=DocumentNumberingScheme.RESET_PERIOD_CHOICES, required=False)
     start_value = serializers.IntegerField(min_value=0, required=False)
     type_labels = serializers.DictField(child=serializers.CharField(max_length=32), required=False)
-    registry_labels = serializers.DictField(child=serializers.CharField(max_length=32), required=False)
-    registry_templates = serializers.DictField(child=serializers.CharField(max_length=64), required=False)
+    # Пустое значение доходит до правил реестра и получает причину по своему полю (`labels.<вид>`).
+    registry_labels = serializers.DictField(
+        child=serializers.CharField(max_length=32, allow_blank=True), required=False
+    )
+    registry_templates = serializers.DictField(
+        child=serializers.CharField(max_length=64, allow_blank=True), required=False
+    )
 
 
 class NumberingPreviewRequestSerializer(serializers.Serializer):
