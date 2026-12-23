@@ -70,7 +70,9 @@ export function SendInvoiceWindow({
       void refresh();
       const reason = error instanceof ApiError ? errorReason(error) : null;
       setFailure(
-        reason === "send_confirmation_required" || reason === "send_no_recipients"
+        reason === "send_confirmation_required" ||
+          reason === "send_no_recipients" ||
+          reason === "send_link_failed"
           ? t(`issue.reasons.${reason}`)
           : statusReason(error) === "forbidden"
             ? [t("issue.reasons.forbidden"), whoCanSentence(tc, error)].filter(Boolean).join(" ")

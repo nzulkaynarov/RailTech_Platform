@@ -82,7 +82,7 @@ ContractActionCode = Literal[
 ]
 RemarkActionCode = Literal["vote", "decide"]
 RemarkKind = Literal["changed", "added", "removed"]
-ActAction = Literal["issue", "return", "reissue", "cancel"]
+ActAction = Literal["issue", "return", "reissue", "cancel", "send"]
 ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue", "cancel"]
 DeliveryLineAction = Literal["accept", "claim", "settle"]
 ActBlocker = Literal["no_invoice", "act_exists", "forbidden", "not_delivered"]
@@ -206,6 +206,8 @@ class ProjectActRef(BaseModel):
     status: ActWord
     # ERP before СЦ-8 P6 does not send it in list rows; no scan is the safe reading.
     has_scan: bool = False
+    # Акт передан клиенту из окна «Отправка». ERP до OUT-C не присылает — считаем переданным.
+    sent_to_client: bool = True
 
 
 class ProjectDocuments(BaseModel):
@@ -475,6 +477,9 @@ class ProjectAct(ProjectActRef):
     signed_at: dt.datetime | None
     rejection_reason: str | None
     has_pdf: bool
+    sent_to_client: bool
+    sent_to_client_on: dt.date | None
+    can_send: bool
     actions: list[ActActionCode]
     history: list[ProjectJournalEntry]
 
@@ -690,11 +695,14 @@ class ActActionIn(BaseModel):
 
     action: ActAction
     reason: str | None = Field(default=None, max_length=1000)
+    send_token: str | None = Field(default=None, min_length=8, max_length=200)
 
     @model_validator(mode="after")
     def _reason_for_return(self) -> "ActActionIn":
         if self.action in ("return", "cancel") and not (self.reason or "").strip():
             raise ValueError("reason")
+        if self.action == "send" and self.send_token is None:
+            raise ValueError("send_token")
         return self
 
 

@@ -23,6 +23,8 @@ from typing import Optional
 
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -111,6 +113,48 @@ def letter_goes_to_messenger(deal, email: str) -> bool:
     те же условия — «Клиент получит» (OUT-A2) показывает это до нажатия."""
     contact = deal_recipient_contact(deal, email.strip(), "")
     return contact is not None and _telegram_ready(contact) and _telegram_documents_wanted(contact)
+
+
+def bot_only_contacts(deal) -> list[Contact]:
+    """Получатели без почты, до которых достаёт бот (OUT-C): тот же круг, что у письма-уведомления (контакт сделки,
+    получатель её документов, приглашённый в кабинет), с привязанным Telegram и не отключивший сообщения о документах.
+    """
+    if deal.company_id is None:
+        return []
+    known = set(document_contact_ids(deal))
+    contacts = Contact.objects.filter(
+        active_contact_q(), company_id=deal.company_id, telegram_user_id__isnull=False
+    ).order_by("pk")
+    return [
+        contact
+        for contact in contacts
+        if not has_email(contact)
+        and (contact.pk in known or contact_in_cabinet(contact))
+        and _telegram_ready(contact)
+        and _telegram_documents_wanted(contact)
+    ]
+
+
+def has_email(contact: Contact) -> bool:
+    try:
+        validate_email((contact.email or "").strip())
+    except ValidationError:
+        return False
+    return True
+
+
+def mint_contact_link(kind: str, doc, contact: Contact) -> tuple[DocumentLink, str]:
+    """Ссылка на договор, счёт или акт получателю без почты (уходит только в его Telegram)."""
+    raw = generate_token()
+    link = DocumentLink.objects.create(
+        token_hash=hash_token(raw),
+        kind=kind,
+        **{kind: doc},
+        contact=contact,
+        recipient_email="",
+        expires_at=spec_of(kind).expiry(doc),
+    )
+    return link, raw
 
 
 def mint_document_link(kind: str, doc, email: str, name: str, *, created_by=None) -> tuple[DocumentLink, str]:

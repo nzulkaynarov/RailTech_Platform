@@ -374,17 +374,24 @@ def invoice_status(invoice, days_by_seller: Optional[dict] = None) -> str:
 
 
 def client_acts_q() -> Q:
-    """Акты, которые видит клиент: выставленные и принятые, а также возвращённые им с причиной (ERP хранит возврат
-    черновиком с `rejection_reason`; запись прежнего портала с пустым статусом и причиной — тоже возврат). Черновик
-    без причины и аннулированный акт — нет."""
+    """Акты, которые видит клиент: принятые, а также переданные ему через окно «Отправка» (`sent_to_client_at`; выпуск
+    признак не ставит) — ждущие приёмки и возвращённые им с причиной (ERP хранит возврат черновиком с
+    `rejection_reason`; запись прежнего портала с пустым статусом и причиной — тоже возврат). Черновик без причины и
+    аннулированный акт — нет."""
     returned = (Q(status__isnull=True) | Q(status__code=ActStatusCode.DRAFT)) & ~Q(rejection_reason="")
-    return Q(status__code__in=(ActStatusCode.ISSUED, ActStatusCode.SIGNED)) | returned
+    return Q(status__code=ActStatusCode.SIGNED) | (
+        Q(sent_to_client_at__isnull=False) & (Q(status__code=ActStatusCode.ISSUED) | returned)
+    )
 
 
 def client_acts_visible(act) -> bool:
     """Тот же ответ, что `client_acts_q`, для одной записи (список документов и `document_id` спрашивают его)."""
     code = act.status.code if act.status else None
-    if code in (ActStatusCode.ISSUED, ActStatusCode.SIGNED):
+    if code == ActStatusCode.SIGNED:
+        return True
+    if act.sent_to_client_at is None:
+        return False
+    if code == ActStatusCode.ISSUED:
         return True
     return code in (None, ActStatusCode.DRAFT) and bool(act.rejection_reason)
 

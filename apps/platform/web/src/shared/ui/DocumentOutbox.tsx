@@ -5,13 +5,14 @@ import { useTranslation } from "react-i18next";
 
 import { isDocumentChanged } from "../api/documentChanged";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
+import { useFormat } from "../lib/useFormat";
 import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
 
 /**
- * Окно «Отправка» для документа (счёт, договор): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
+ * Окно «Отправка» для документа (счёт, договор, акт): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
  * каналами, исполнитель, язык), экран правил не имеет. «Отправить» отдаёт `token` описания, которое человек видел: запрос
  * отправки без него или с устаревшим сервер отклоняет. Нет получателей — «Отправить» недоступна.
  */
@@ -25,6 +26,7 @@ export function DocumentOutbox({
   error = null,
   onOk,
   onIssueOnly,
+  issueOnlyLabel,
   stale = false,
   fact,
   onStale,
@@ -45,6 +47,8 @@ export function DocumentOutbox({
    * его не получает и не видит.
    */
   onIssueOnly?: () => void;
+  /** Подпись «только выставить» у другого документа («Только выпустить») */
+  issueOnlyLabel?: string;
   /** Сервер отклонил отправку: документ изменился, пока окно было открыто */
   stale?: boolean;
   /** Что с документом сейчас — строка окна «Документ изменился» */
@@ -56,6 +60,7 @@ export function DocumentOutbox({
   onCancel: () => void;
 }) {
   const { t } = useTranslation("ui");
+  const { date } = useFormat();
   const query = useQuery({
     queryKey,
     queryFn: load,
@@ -105,14 +110,33 @@ export function DocumentOutbox({
       </Dialog>
     );
   }
-  const channels = data.channels
-    .map((channel) => t(`outbox.channels.${channel}`, channel))
-    .join(", ");
+  const lost = data.unreachable.length ? (
+    <ul className="pf-outbox-people pf-outbox-lost">
+      {data.unreachable.map((person) => (
+        <li key={`${person.name}:${person.address}`}>
+          {t(
+            person.sees_in_portal
+              ? person.address
+                ? "outbox.portalOnlyAddress"
+                : "outbox.portalOnly"
+              : person.address
+                ? "outbox.unreachableAddress"
+                : "outbox.unreachable",
+            { name: person.name, address: person.address },
+          )}
+        </li>
+      ))}
+    </ul>
+  ) : null;
+  // Письмо есть — только тогда есть вложение и «Ответ придёт».
+  const letter = !data.reaches_nobody && data.attachment_pdf;
   return (
     <OutboxWindow
       title={title(data)}
       okLabel={
-        data.reaches_nobody && onIssueOnly ? t("outbox.issueOnly") : (okLabel ?? t("outbox.send"))
+        data.reaches_nobody && onIssueOnly
+          ? (issueOnlyLabel ?? t("outbox.issueOnly"))
+          : (okLabel ?? t("outbox.send"))
       }
       okDisabled={data.reaches_nobody && !onIssueOnly}
       loading={loading}
@@ -123,13 +147,26 @@ export function DocumentOutbox({
       }}
       onCancel={onCancel}
       recipient={
-        data.reaches_nobody ? t("outbox.noRecipients") : <OutboxPeople people={data.recipients} />
+        <>
+          {data.reaches_nobody ? (
+            t("outbox.noRecipients")
+          ) : (
+            <OutboxPeople people={data.recipients} />
+          )}
+          {lost}
+        </>
       }
-      channel={channels}
       from={data.from_name || t("outbox.fromCompany")}
-      replyTo={replyTo}
+      replyTo={letter ? replyTo : undefined}
       language={t(`outbox.languages.${data.language}`, data.language)}
-      file={pdf}
+      file={letter ? pdf : undefined}
+      note={
+        data.last_sent_on ? (
+          <p className="pf-hint" role="note">
+            {t("outbox.sentBefore", { date: date(data.last_sent_on) })}
+          </p>
+        ) : null
+      }
     />
   );
 }

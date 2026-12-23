@@ -12,15 +12,27 @@ import logging
 
 from django.db import transaction
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.exceptions import APIException
+
+from core.cache import CacheUnavailable
 
 logger = logging.getLogger(__name__)
+
+
+class LinkNotCreated(APIException):
+    """Получатель, названный в окне «Отправка», не получил своего канала: откатывается вся отправка (OUT-C)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "SEND_LINK_FAILED"
+    default_code = "send_link_failed"
 
 
 def email_document(kind: str, doc, *, reminder: bool = False) -> int:
     """Поставить письма с документом в очередь после коммита; возвращает число получателей.
 
-    Счёт и договор — только внутри `outbox.permit` (окно «Отправка» подтверждено человеком, OUTBOX); без разрешения письмо
-    не уходит и пишется в лог. Напоминание по таймеру (`reminder`) и акт — прежним путём.
+    Счёт, договор и акт — только внутри `outbox.permit` (окно «Отправка» подтверждено человеком, OUTBOX); без разрешения
+    письмо не уходит и пишется в лог. Напоминание по таймеру (`reminder`) — прежним путём.
     """
     from portal.services import doc_links
     from portal.services.doc_link_kinds import spec_of
@@ -31,6 +43,8 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
         logger.warning("%s #%s: letter refused — no confirmed «Отправка» window", kind, doc.pk)
         return 0
 
+    if not reminder and kind in outbox.WINDOW_KINDS:
+        send_links_to_bot_only(kind, doc)
     recipients = doc_links.deal_recipients(spec_of(kind).deal(doc))
     if not recipients:
         return 0
@@ -47,6 +61,36 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
 
     transaction.on_commit(_enqueue)
     return len(recipients)
+
+
+def send_links_to_bot_only(kind: str, doc) -> int:
+    """Получателям без почты — короткая ссылка на документ в бот («звонок», без файла); у кого почта есть, тому та же
+    ссылка уходит вместе с письмом (`deliver_document_letter`). Счёт и акт; событие шины — в транзакции отправки.
+
+    Частичной отправки нет: не создалась ссылка хотя бы одному — `LinkNotCreated`, транзакция отправки откатывается."""
+    from portal.services import auto_messages, doc_links
+    from portal.services.doc_link_kinds import spec_of
+
+    if kind not in ("invoice", "act"):
+        return 0
+    spec = spec_of(kind)
+    sent = 0
+    for contact in doc_links.bot_only_contacts(spec.deal(doc)):
+        # Получатель назван в окне: либо его канал появляется в той же транзакции, либо откатывается вся отправка.
+        try:
+            link, raw = doc_links.mint_contact_link(kind, doc, contact)
+            published = doc_links.send_link_telegram(link, raw)
+        except CacheUnavailable as exc:  # ссылку негде хранить до доставки боту
+            raise LinkNotCreated() from exc
+        if not published:
+            logger.error("%s #%s: telegram link event was not published", kind, doc.pk)
+            raise LinkNotCreated()
+        sent += 1
+        number = spec.number(doc) or ""
+        auto_messages.record_sent(
+            spec.deal(doc), title=number, to="", name=contact.name, kind=kind, object_number=number, messenger=True
+        )
+    return sent
 
 
 def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, reminder: bool = False) -> dict:

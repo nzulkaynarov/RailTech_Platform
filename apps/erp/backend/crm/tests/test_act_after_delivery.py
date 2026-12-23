@@ -21,7 +21,11 @@ def _paid_invoice(pw):  # noqa: F811
 
 
 def _issue(pw, invoice):  # noqa: F811
-    return api(pw.accountant).post(f"/api/v1/crm/invoices/{invoice.id}/generate-act/")
+    client = api(pw.accountant)
+    window = client.get(f"/api/v1/crm/invoices/{invoice.id}/act-send-window/")
+    shown = window.json() if window.status_code == 200 else {}
+    body = {"send_token": shown["token"]} if shown and not shown["reaches_nobody"] else {}
+    return client.post(f"/api/v1/crm/invoices/{invoice.id}/generate-act/", body, format="json")
 
 
 @pytest.mark.parametrize("status", [None, "PENDING", "SHIPPED", "IN_TRANSIT", "DISPUTED"])

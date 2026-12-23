@@ -13,8 +13,8 @@ export interface OutboxRow {
 export interface OutboxRowsProps {
   /** «Кому»: люди контрагента */
   recipient: ReactNode;
-  /** «Как»: почта, Кабинет, Telegram */
-  channel: ReactNode;
+  /** «Как»: почта, Кабинет, Telegram; нет — каналы названы рядом с каждым человеком в «Кому» */
+  channel?: ReactNode;
   /** «От кого»: исполнитель; нет — подпишет компания */
   from?: ReactNode;
   /** «Ответ придёт»: адрес менеджера и входящий ящик компании */
@@ -33,14 +33,22 @@ export interface OutboxRowsProps {
 export function OutboxPeople({
   people,
 }: {
-  people: readonly { name: string; address?: string | null }[];
+  people: readonly { name: string; address?: string | null; channels?: readonly string[] }[];
 }) {
+  const { t } = useTranslation("ui");
   return (
     <ul className="pf-outbox-people">
       {people.map((person) => (
         <li key={`${person.name}:${person.address ?? ""}`}>
           {person.name}
           {person.address ? <span className="pf-hint"> · {person.address}</span> : null}
+          {person.channels?.length ? (
+            <span className="pf-hint pf-outbox-channels">
+              {person.channels
+                .map((channel) => t(`outbox.channels.${channel}`, channel))
+                .join(", ")}
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -74,7 +82,7 @@ export function OutboxRows({
     <DefinitionList
       items={[
         { label: t("outbox.to"), value: recipient },
-        { label: t("outbox.how"), value: channel },
+        ...optional(t("outbox.how"), channel),
         ...optional(t("outbox.from"), from),
         ...optional(t("outbox.replyTo"), replyTo),
         ...optional(t("outbox.language"), language),
@@ -99,8 +107,11 @@ export function OutboxWindow({
   error = null,
   onOk,
   onCancel,
+  note,
   ...rows
 }: OutboxRowsProps & {
+  /** Под строками: что переспросить перед отправкой («уже отправляли …») */
+  note?: ReactNode;
   title: string;
   open?: boolean;
   okLabel?: string;
@@ -122,6 +133,7 @@ export function OutboxWindow({
       onCancel={onCancel}
     >
       <OutboxRows {...rows} />
+      {note}
       <ErrorNote message={error} />
     </Dialog>
   );

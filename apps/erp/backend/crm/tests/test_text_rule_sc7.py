@@ -97,9 +97,9 @@ def test_payment_and_act_mails_show_money_like_screens(world, django_capture_on_
     paid = _invoice(world, "PAID", paid=Decimal("112"))
     with django_capture_on_commit_callbacks(execute=True):
         mark_delivered(paid.deal)
-        from crm.services.billing import generate_act
+        from crm.tests.delivery_support import issue_and_send
 
-        act, error = generate_act(paid.id, actor=world["seller_user"])
+        act, error = issue_and_send(paid, world["seller_user"])
     assert error is None, error
     template, context = _letter_context("act", act, contact.email)
     text, _html = _render_all(template, context)
@@ -108,11 +108,13 @@ def test_payment_and_act_mails_show_money_like_screens(world, django_capture_on_
 
 def test_bell_messages_of_the_act_and_payment_path_name_the_deal_by_number(world, django_capture_on_commit_callbacks):
     from crm.services import deal_notifications as dn
-    from crm.services.billing import generate_act, record_payment
+    from crm.services.billing import record_payment
     from crm.services.invoice_lifecycle import issue_invoice
+    from crm.tests.delivery_support import issue_and_send
 
     deal = world["deal"]
     assert deal.number
+    _deal_contact(world)
     invoice = _invoice(world, "DRAFT")
     invoice.total_incl_vat = Decimal("2500000")
     invoice.save()
@@ -123,7 +125,7 @@ def test_bell_messages_of_the_act_and_payment_path_name_the_deal_by_number(world
         paid = _invoice(world, "PAID", paid=Decimal("112"))
         with django_capture_on_commit_callbacks(execute=True):
             mark_delivered(paid.deal)
-            act, _error = generate_act(paid.id, actor=world["seller_user"])
+            act, _error = issue_and_send(paid, world["seller_user"])
     dn.notify_act_signed(act, world["seller_user"], accepted_by_client=True)
     dn.notify_act_signed(act, world["seller_user"])
     dn.notify_act_rejected(act, world["buyer_user"], "Неверная сумма")

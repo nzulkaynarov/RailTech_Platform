@@ -224,7 +224,7 @@ def test_recording_a_payment_emails_the_seller(world, django_capture_on_commit_c
 
 
 def test_issuing_an_act_emails_the_deal_contact(world, django_capture_on_commit_callbacks):
-    from crm.services.billing import generate_act
+    from crm.tests.delivery_support import issue_and_send
 
     contact = _deal_contact(world)
     invoice = _invoice(world, "PAID", paid=Decimal("112"))
@@ -234,7 +234,7 @@ def test_issuing_an_act_emails_the_deal_contact(world, django_capture_on_commit_
     ):
         with django_capture_on_commit_callbacks(execute=True):
             mark_delivered(invoice.deal)
-            act, error = generate_act(invoice.id, actor=world["seller_user"])
+            act, error = issue_and_send(invoice, world["seller_user"])
 
     assert error is None, error
     assert act is not None
@@ -429,18 +429,21 @@ def test_issuing_an_invoice_emails_contacts_without_telegram(world, contacts, dj
     assert _contact_mail(contact_mail) == ["tg@buyer-g3.example"]
 
 
-def test_issuing_an_act_emails_contacts_without_telegram(world, contacts, django_capture_on_commit_callbacks):
-    from crm.services.billing import generate_act
+def test_issuing_an_act_emails_the_letter_and_the_notice_of_the_telegram_contact(
+    world, contacts, django_capture_on_commit_callbacks
+):
+    from crm.tests.delivery_support import issue_and_send
 
     invoice = _invoice(world, "PAID", paid=Decimal("112"))
     with patch("crm.tasks.send_document_link_email") as letter, patch("portal.tasks.send_notice_email") as contact_mail:
         with django_capture_on_commit_callbacks(execute=True):
             mark_delivered(invoice.deal)
-            act, error = generate_act(invoice.id, actor=world["seller_user"])
+            act, error = issue_and_send(invoice, world["seller_user"])
 
     assert error is None, error
     assert _letters(letter) == [("act", "plain@buyer-g3.example")]
-    assert _contact_mail(contact_mail) == []
+    # OUTBOX: бот при выпуске молчит, поэтому контакту с Telegram уведомление Кабинета идёт письмом
+    assert _contact_mail(contact_mail) == ["tg@buyer-g3.example"]
 
 
 def test_payment_reminder_reaches_every_contact(world, contacts, django_capture_on_commit_callbacks):

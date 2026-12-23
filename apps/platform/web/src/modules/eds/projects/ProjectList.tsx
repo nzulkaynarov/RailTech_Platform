@@ -4,6 +4,8 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
+import { actNotSent } from "./model";
+
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
 import type { ProjectRow, ProjectStage } from "../../../shared/api/generated/model";
@@ -113,6 +115,9 @@ function StepTag({ step }: { step: ProjectStage }) {
 
 function Rows({ items }: { items: readonly ProjectRow[] }) {
   const { t } = useTranslation("projects");
+  // выпущенный, но не отправленный акт: приёмки от клиента не ждут, и список говорит почему
+  const statusText = (row: ProjectRow) =>
+    actNotSent(row.documents.act) ? t("act.notSentStatus") : t(`clientStatus.${row.client_status}`);
   const { date } = useFormat();
   const { mobile } = useViewport();
 
@@ -134,7 +139,7 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
                 test={row.is_test}
               />
             </p>
-            <p className="pf-hint">{t(`clientStatus.${row.client_status}`)}</p>
+            <p className="pf-hint">{statusText(row)}</p>
             <Documents row={row} />
             <Problems row={row} />
             <div className="pf-dec-card-foot">
@@ -210,7 +215,7 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
       id: "status",
       header: t("list.columns.status"),
       width: COLS.status,
-      cell: (row) => <>{t(`clientStatus.${row.client_status}`)}</>,
+      cell: (row) => <>{statusText(row)}</>,
     },
     {
       id: "documents",

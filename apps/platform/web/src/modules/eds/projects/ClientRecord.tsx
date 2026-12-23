@@ -322,14 +322,21 @@ function ClientDeliveryDialog({
 }
 
 /** Акт «Клиент принял»: заметка ИЛИ скан и источник — как «Отметить: подписан» у договора. */
-export function ActAcceptedButton({ objectId }: { objectId: string }) {
+export function ActAcceptedButton({
+  objectId,
+  primary = true,
+}: {
+  objectId: string;
+  /** `false` — главное действие экрана сейчас другое («Отправить клиенту») */
+  primary?: boolean;
+}) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState(false);
   return (
     <>
       <ActionRow>
         <Button
-          type="primary"
+          type={primary ? "primary" : "default"}
           onClick={() => {
             setOpen(true);
           }}

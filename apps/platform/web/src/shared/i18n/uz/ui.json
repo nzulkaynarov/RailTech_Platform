@@ -366,6 +366,7 @@
     "replyMailbox": "kompaniyaning kiruvçi qutisi",
     "noRecipients": "Qabul qiluvçi yöq: yuboradigan kimsa yöq.",
     "issueOnly": "Faqat çiqariş",
+    "releaseOnly": "Faqat çiqariş",
     "loading": "Yuboriş oynasi tayyorlanmoqda…",
     "loadFailed": "Yuboriş oynasini oçib bölmadi. Qayta urining.",
     "pdfOnIssue": "PDF rasmiylaştirilganda tayyorlanadi va xatga ilova qilinadi.",
@@ -374,7 +375,11 @@
       "invoice": "{{number}} hisobi mijozga yuborilsinmi?",
       "invoiceDraft": "Hisob rasmiylaştirilib mijozga yuborilsinmi?",
       "contract": "{{number}} şartnomasi mijozga yuborilsinmi?",
-      "invoiceIssueOnly": "Hisob rasmiylaştirilsinmi?"
+      "invoiceIssueOnly": "Hisob rasmiylaştirilsinmi?",
+      "act": "{{number}} dalolatnomani mijozga yuborasizmi?",
+      "actDraft": "Dalolatnomani çiqarib, mijozga yuborasizmi?",
+      "actReissue": "{{number}} dalolatnomani qayta çiqarib, mijozga yuborasizmi?",
+      "actIssueOnly": "Dalolatnomani çiqarasizmi?"
     },
     "channels": {
       "email": "Poçta",
@@ -396,6 +401,12 @@
       "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Bu bosişda heç narsa yuborilmadi.",
       "reopen": "Qayta oçiş",
       "nothing": "Bu bosişda heç narsa yuborilmadi."
-    }
+    },
+    "pdfOnRelease": "PDF dalolatnoma çiqarilganda tayyorlanadi va ilova qilib yuboriladi.",
+    "unreachable": "{{name}} — xabar topmaydi: pocta, messenjer va Kabinetga kiriş yöq",
+    "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, messenjer va Kabinetga kiriş yöq",
+    "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
+    "portalOnlyAddress": "{{name}} · {{address}} — faqat özi Kabinetga kirsa köradi",
+    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
   }
 }

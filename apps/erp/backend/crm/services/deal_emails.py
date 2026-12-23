@@ -109,14 +109,3 @@ def email_payment_reminder(invoice) -> int:
     from .document_letters import email_document
 
     return email_document("invoice", invoice, reminder=True)
-
-
-def email_act_awaiting_acceptance(act) -> int:
-    """Контактам сделки: акт выставлен и ждёт ответа — принять или вернуть с причиной (ДК-3).
-
-    Аналог «invitation to sign» у PandaDoc/DocuSign: письмо с PDF и личной ссылкой получателя; решение — в Кабинете
-    по коду из письма.
-    """
-    from .document_letters import email_document
-
-    return email_document("act", act)

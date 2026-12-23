@@ -1104,6 +1104,14 @@ tr > td.pf-col-num {
   list-style: none;
 }
 
+.pf-outbox-channels {
+  display: block;
+}
+
+.pf-outbox-lost {
+  margin-top: var(--rt-space-xs);
+}
+
 /* Одна строка блока с многоточием; полный текст вызывающий кладёт в подсказку (`title`) */
 .pf-line-clip {
   display: block;

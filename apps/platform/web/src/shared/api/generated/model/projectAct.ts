@@ -23,6 +23,15 @@ export interface ProjectAct {
   rejection_reason: string | null;
   has_pdf: boolean;
   has_scan: boolean;
+  /** Акт передан клиенту через окно «Отправка» */
+  sent_to_client: boolean;
+  /**
+   * Когда передан первый раз; не передан — `null`
+   * @nullable
+   */
+  sent_to_client_on: string | null;
+  /** Выпущенный акт этот сотрудник может отправить (или отправить повторно) */
+  can_send: boolean;
   /** Что можно сделать СЕЙЧАС с актом: прикрепить скан или записать возврат (выпущен), выпустить заново (возвращён) */
   actions: ProjectActActionsItem[];
   history: ProjectJournalEntry[];

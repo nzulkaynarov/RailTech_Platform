@@ -219,6 +219,8 @@ def test_company_without_crm_mapping_gets_email_even_with_telegram(
     act = contract_world["acts"]["accepted"]
     with django_capture_on_commit_callbacks(execute=True):
         assert events.publish_act_event("act.issued", act) is None
+        # OUTBOX: уведомление Кабинета даёт отправка из окна «Отправка», а не выпуск
+        notice_sources.act_issued(act, bot_reaches=False)
     row = PortalNotice.objects.get(kind="act_issued", object_id=act.pk, contact=readonly_contact)
     assert row.channel == NoticeChannel.EMAIL and row.action == "awaiting_acceptance"
     assert row.pk in enqueued

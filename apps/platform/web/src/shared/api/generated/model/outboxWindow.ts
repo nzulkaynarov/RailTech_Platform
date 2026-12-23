@@ -4,9 +4,10 @@
  */
 import type { ClientReceivesPerson } from "./clientReceivesPerson";
 import type { OutboxWindowKind } from "./outboxWindowKind";
+import type { OutboxWindowUnreachableItem } from "./outboxWindowUnreachableItem";
 
 /**
- * Окно «Отправка» счёта или договора (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит
+ * Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит
  */
 export interface OutboxWindow {
   kind: OutboxWindowKind;
@@ -17,6 +18,13 @@ export interface OutboxWindow {
   channels: string[];
   /** Получателей нет: отправлять некому */
   reaches_nobody: boolean;
+  /** Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются */
+  unreachable: OutboxWindowUnreachableItem[];
+  /**
+   * Акт: когда отправляли в последний раз
+   * @nullable
+   */
+  last_sent_on?: string | null;
   /** Исполнитель сделки; пусто — подпишет компания */
   from_name: string;
   /** Почта исполнителя сделки; нет — только ящик компании */
