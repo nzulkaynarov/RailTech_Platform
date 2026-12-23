@@ -9,6 +9,8 @@ interface Geometry {
   heightGap: number;
   offCentre: number;
   spare: number;
+  /** Lists next to the field: the frame against the place it takes, and the arrow against the middle of the frame */
+  lists: { spill: number; arrowOffCentre: number }[];
 }
 
 // The e2e project is typed without DOM: the measuring code goes to the page as a string.
@@ -30,6 +32,17 @@ const MEASURE = `(() => {
           ["borderTopWidth", "borderBottomWidth", "paddingTop", "paddingBottom"].reduce((sum, key) => sum + parseFloat(css[key]), 0) -
           line) * 100,
       ) / 100,
+    lists: [...document.querySelectorAll(".pf-filter-bar .ant-select-single")]
+      .filter((select) => select.offsetParent)
+      .map((select) => {
+        const place = select.getBoundingClientRect();
+        const box = select.querySelector(".ant-select-selector").getBoundingClientRect();
+        const arrow = select.querySelector(".ant-select-arrow")?.getBoundingClientRect();
+        return {
+          spill: Math.abs(box.height - place.height),
+          arrowOffCentre: arrow ? Math.abs(arrow.top + arrow.height / 2 - (box.top + box.height / 2)) : 0,
+        };
+      }),
   };
 })()`;
 
@@ -39,10 +52,13 @@ const SCREENS = [
   ["/erp/stock?view=shipments", "shipments"],
   ["/erp/requests", "requests"],
   ["/eds/mail", "mail"],
+  ["/crm/leads", "leads"],
+  ["/eds/projects", "projects"],
 ] as const;
 
 for (const [mode, use] of [
   ["touch-390", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+  ["touch-820", { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }],
   ["390", { viewport: { width: 390, height: 844 } }],
   ["1440", { viewport: { width: 1440, height: 900 } }],
 ] as const) {
@@ -59,6 +75,10 @@ for (const [mode, use] of [
         expect(box.heightGap, `${name}: field and button height`).toBeLessThanOrEqual(1);
         expect(box.offCentre, `${name}: text off centre`).toBeLessThanOrEqual(1);
         expect(box.spare, `${name}: text line fits`).toBeGreaterThanOrEqual(0);
+        for (const list of box.lists) {
+          expect(list.spill, `${name}: list frame outside its place`).toBeLessThanOrEqual(1);
+          expect(list.arrowOffCentre, `${name}: list arrow off centre`).toBeLessThanOrEqual(1);
+        }
       }
     });
   });
