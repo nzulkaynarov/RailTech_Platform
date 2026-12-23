@@ -40,6 +40,9 @@ export interface Kit {
   groups: readonly Exclusion[];
   /** the open window or side sheet */
   overlays: string;
+  /** a card and its head, for `card-edge` */
+  card?: string;
+  cardHead?: string;
 }
 
 export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
@@ -604,8 +607,15 @@ export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
   }
 
   // 9. card-edge: the title of a card and what stands under it start on one line
-  for (const card of shown.filter((el) => el.matches(".pf-card, .ant-card"))) {
-    const head = card.querySelector(":scope > .pf-card-head, :scope > .ant-card-head");
+  const CARDS = [".pf-card, .ant-card", kit.card].filter(Boolean).join(", ");
+  const CARD_HEADS = [
+    ":scope > .pf-card-head, :scope > .ant-card-head",
+    kit.cardHead && `:scope > ${kit.cardHead}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  for (const card of shown.filter((el) => el.matches(CARDS))) {
+    const head = card.querySelector(CARD_HEADS);
     const title = head ? Array.from(head.children).find(visible) : undefined;
     if (!head || !title) continue;
     const edge = card.getBoundingClientRect().left;

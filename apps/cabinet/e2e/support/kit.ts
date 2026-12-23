@@ -7,5 +7,6 @@ export const CABINET_KIT: Kit = {
     { selector: '[data-slot="select-trigger"]', reason: "the selector's own marks" },
   ],
   overlays: "[data-slot='dialog-content'], [data-slot='sheet-content']",
-
+  card: "[data-slot='card']",
+  cardHead: "[data-slot='card-header']",
 };
