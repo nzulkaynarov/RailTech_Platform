@@ -20,6 +20,14 @@ beforeEach(() => {
 
 const SLOW = { timeout: 8000 };
 
+/**
+ * Строки таблицы (шапка и страница) — обычным обходом DOM: `getAllByRole("row")` на сотнях строк считает для каждой
+ * доступность через `getComputedStyle` jsdom и повторяется на каждое изменение — тест упирался в свои 20 с.
+ */
+const rows = () => Array.from(document.querySelectorAll("table tr:not([aria-hidden])"));
+/** По той же причине кнопку берём по тексту, а не по роли: поиск по роли обходит всю таблицу. */
+const moreButton = (label: string) => screen.getByText(label).closest("button") as HTMLElement;
+
 async function openBig() {
   signIn("registrar@demo.example");
   renderAt(`/eds/imports?review=${BIG_PRICE}`);
@@ -43,11 +51,11 @@ function recordJobs(): string[] {
 describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", () => {
   it("строки приходят страницей: сразу сотня, остальные — «Ещё N», итоги по всем строкам", async () => {
     await openBig();
-    expect(screen.getAllByRole("row")).toHaveLength(101); // шапка + страница
+    expect(rows()).toHaveLength(101); // шапка + страница
     expect(screen.getByText(/Строк: 1000/)).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Ещё 900" }));
+    fireEvent.click(moreButton("Ещё 900"));
     await waitFor(() => {
-      expect(screen.getAllByRole("row")).toHaveLength(201);
+      expect(rows()).toHaveLength(201);
     });
   });
 
@@ -115,7 +123,7 @@ describe("Окно проверки на 1000 строк (IMPORT-REVIEW-FAST)", 
     await screen.findByTestId("price-report-done", {}, SLOW);
     expect(kinds.filter((kind) => kind === "apply")).toHaveLength(1);
     // окно завершённого импорта — только просмотр: полей для правки нет
-    expect(within(screen.getAllByRole("row")[1] as HTMLElement).queryByRole("textbox")).toBeNull();
+    expect(within(rows()[1] as HTMLElement).queryByRole("textbox")).toBeNull();
   });
 });
 
