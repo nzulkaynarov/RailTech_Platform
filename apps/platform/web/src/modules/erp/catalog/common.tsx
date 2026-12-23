@@ -193,6 +193,8 @@ export function PanelTable<T extends object>({
       scrollLabel={label}
       className="pf-cat-offers"
       flexMin={140}
+      // на телефоне строки — карточками: восемь столбцов предложений не помещаются (UI-LAYOUT-4)
+      cards
       rows={rows}
       rowKey={rowKey}
       columns={columns}

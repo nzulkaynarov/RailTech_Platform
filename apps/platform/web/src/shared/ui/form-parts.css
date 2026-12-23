@@ -91,12 +91,68 @@
   margin-inline-start: 0;
 }
 @media (max-width: 767px) {
+  /* Название — своей строкой, поля под ним по два в ряд */
+  .pf-fp-lines > li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf-fp-lines > li > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .pf-msg-composer-tools {
+    width: 100%;
+  }
+  .pf-msg-composer-tools > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* Переключатель из многих значений: по два в ряд, все видны, а не обрезаны краем */
+  .pf-seg-wrap.ant-segmented,
+  .pf-filter-bar > .pf-seg-wrap.ant-segmented {
+    width: 100%;
+    overflow: visible;
+  }
+  .pf-seg-wrap .ant-segmented-group {
+    flex-wrap: wrap;
+  }
+  .pf-seg-wrap .ant-segmented-item {
+    flex: 1 1 calc(50% - var(--ant-margin-xxs));
+  }
   .pf-fp-actions,
   .pf-fp-actions-long > .pf-fp-actions,
   .pf-fp-actions-long.pf-fp-stacked > .pf-fp-actions {
     flex-direction: column;
     align-items: stretch;
     width: auto;
+  }
+  /* Пары: кнопки по половине ряда, одинокая — во всю ширину; всё прочее (меню, причины) — своей строкой */
+  .pf-fp-actions.pf-fp-pairs {
+    flex-direction: row;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .pf-fp-pairs > * {
+    flex: 1 1 100%;
+  }
+  .pf-fp-pairs > .ant-btn {
+    flex: 1 1 calc(50% - var(--ant-margin-xs));
+    min-width: 0;
+  }
+  /* Причины и пояснения — после кнопок, чтобы не рвать пару между ними */
+  .pf-fp-pairs > p {
+    order: 1;
+  }
+  /* Плашка с кнопкой: кнопка под текстом, текст на всю ширину, а не столбиком по слову рядом с ней */
+  .ant-alert:has(> .ant-alert-action) {
+    flex-wrap: wrap;
+    row-gap: var(--ant-margin-xs);
+  }
+  .ant-alert > .ant-alert-content:has(~ .ant-alert-action) {
+    flex: 1 1 calc(100% - var(--ant-margin-xl));
+  }
+  .ant-alert > .ant-alert-action {
+    flex: 1 0 100%;
+    margin-inline-start: 0;
+    padding-inline-start: var(--ant-margin-lg);
   }
   .ant-modal-confirm .ant-modal-confirm-btns,
   .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
@@ -333,4 +389,49 @@
 /* Линия между блоками действий: отступ даёт `gap` родителя */
 .pf-fp-sep.ant-divider-horizontal {
   margin: 0;
+}
+
+/* Ряд действий внутри чужой полосы (действия лида, помощник письма) занимает её целиком */
+.pf-crm-actions > .pf-fp-row.pf-fp-actions,
+.pf-new-assist > .pf-fp-row {
+  flex: 1 1 100%;
+}
+
+/* Строки с полями и видимыми подписями (приёмка, отгрузка): название и поля начинаются на одной высоте (UI-LAYOUT-4) */
+.pf-fp-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ant-margin-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-fp-lines > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 8rem));
+  align-items: start;
+  gap: var(--ant-margin-xs);
+}
+.pf-fp-lines--one > li {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 8rem);
+}
+.pf-fp-lines > li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-fp-lines .ant-input-number {
+  width: 100%;
+}
+.pf-fp-lines .pf-entity__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Полоса действий лида на телефоне: одна строка над нижним краем, поле ответа под ней не прячется (UI-LAYOUT-4) */
+.pf-crm-sheet [data-testid="lead-actions"][data-sheet="true"] {
+  flex-wrap: nowrap;
+  padding-bottom: calc(var(--ant-padding-sm) + env(safe-area-inset-bottom));
+}
+.pf-crm-sheet .ant-drawer-body {
+  scroll-padding-bottom: calc(var(--rt-density-spacing-unit) * 20 + env(safe-area-inset-bottom));
 }

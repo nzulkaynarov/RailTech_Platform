@@ -96,6 +96,7 @@ export function TemplateCatalog() {
         scrollLabel={t("catalog.scroll")}
         flexMin={220}
         nested
+        cards
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}

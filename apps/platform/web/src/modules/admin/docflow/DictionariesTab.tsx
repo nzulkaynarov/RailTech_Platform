@@ -44,6 +44,7 @@ import { Sheet } from "../../../shared/ui/Sheet";
 import { useSheetPanel } from "../../../shared/ui/useSheetPanel";
 import { ConfirmModal, ListTable, TabHeader } from "../company/common";
 import { DictionaryFile } from "./DictionaryFile";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { dictionaryErrorText } from "./errors";
 import { NameCode } from "../../../shared/ui/NameCode";
 import { UnitLabel } from "../../../shared/ui/UnitLabel";
@@ -227,7 +228,7 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
 
   return (
     <>
-      <div className="pf-co-actions">
+      <ActionRow>
         {source ? (
           <span className="pf-co-hint">
             {t("settings.dict.source.line", {
@@ -250,7 +251,7 @@ function DictionaryTable({ dictionary, readOnly }: { dictionary: Dictionary; rea
         ) : null}
         {add}
         <DictionaryFile dictionary={dictionary} readOnly={readOnly} />
-      </div>
+      </ActionRow>
       {error ? (
         <Alert type="error" showIcon role="alert" message={dictionaryErrorText(t, error)} />
       ) : null}

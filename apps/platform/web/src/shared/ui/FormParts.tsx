@@ -153,13 +153,20 @@ export function ScrollRegion({ label, children }: { label: string; children: Rea
  */
 export function ActionRow({
   long = false,
+  pairs = false,
   children,
 }: {
   /** Кнопки, не входящие в блок одной строкой, стоят столбиком и одной ширины, а не переносятся вразнобой */
   long?: boolean;
+  /** Много равноправных действий: на телефоне по две в ряд одной ширины (одинокая — во всю), а не высоким столбиком */
+  pairs?: boolean;
   children: ReactNode;
 }) {
-  const row = <div className="pf-fp-row pf-fp-actions">{children}</div>;
+  const row = (
+    <div className={pairs ? "pf-fp-row pf-fp-actions pf-fp-pairs" : "pf-fp-row pf-fp-actions"}>
+      {children}
+    </div>
+  );
   return long ? <StackWhenWrapped>{row}</StackWhenWrapped> : row;
 }
 

@@ -1,10 +1,9 @@
 import { Button, Dropdown, Menu } from "antd";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-
 import { ChevronDownIcon } from "../../../shared/ui/lucide";
-import { useGetCrmCloseOptions } from "../../../shared/api/generated/platform-bff";
 import { CloseDialog, type CloseKind } from "./CloseDialogs";
+import { useCloseItems } from "./closeItems";
 
 /**
  * Одно меню «Закрыть» над лидом (LH-1): «Заключено» и «Отказ» — если лид взят этим сотрудником, «Спам», «Тест», «Дубль» —
@@ -30,29 +29,10 @@ export function CloseMenu({
 }) {
   const { t } = useTranslation("messages");
   const [open, setOpen] = useState<CloseKind | null>(null);
-  // Варианты закрытия нужны только тому, у кого есть «Закрыть»: без права запрос даёт тихий 403 (F4)
-  // Итог из учёта: «Заключено» ставит сам учёт (сделка в ERP), пункта в меню нет — иначе окно открывалось с мёртвой кнопкой
-  const wonByErp = useGetCrmCloseOptions({ query: { enabled: close } }).data?.won_by_erp === true;
+  const items = useCloseItems(close, discard);
   const [expanded, setExpanded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const items = [
-    ...(close
-      ? [
-          ...(wonByErp ? [] : [{ key: "won", label: t("close.won") }]),
-          { key: "lost", label: t("close.lost") },
-          { key: "partner", label: t("close.partner") },
-        ]
-      : []),
-    ...(close && discard ? [{ type: "divider" as const }] : []),
-    ...(discard
-      ? [
-          { key: "spam", label: t("discard.spam.title") },
-          { key: "test", label: t("discard.test.title") },
-          { key: "duplicate", label: t("discard.duplicate.title") },
-        ]
-      : []),
-  ];
   if (!close && !discard) return null;
   const note = ledBy ? (
     <p className="pf-hint pf-crm-close-note" style={{ margin: 0 }}>

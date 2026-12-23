@@ -26,9 +26,13 @@ for (const width of [1512, 390]) {
     const panel =
       width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
     await expect(panel.getByRole("heading", { name: "Азиз Демо" })).toBeVisible();
-    await expect(panel.getByRole("link", { name: "Создать заявку", exact: true })).toBeVisible();
-
-    await panel.getByRole("link", { name: "Создать заявку", exact: true }).click();
+    // на телефоне главная кнопка — «Взять», «Создать заявку» лежит в «Ещё» (UI-LAYOUT-4)
+    if (width === 390) {
+      await panel.getByRole("button", { name: /^Ещё: / }).click();
+      await page.getByRole("menuitem", { name: "Создать заявку" }).click();
+    } else {
+      await panel.getByRole("link", { name: "Создать заявку", exact: true }).click();
+    }
     const form = (
       width === 390 ? page.getByRole("dialog", { name: "Создать заявку" }) : panel
     ).getByRole("form", { name: "Создать заявку" });
@@ -44,7 +48,17 @@ for (const width of [1512, 390]) {
     await expect(request).toContainText("Заявка RQ-2026-040 создана");
     await expect(request.getByRole("link", { name: "Открыть заявку" })).toBeVisible();
     await expect(panel.getByRole("link", { name: "Создать заявку", exact: true })).toHaveCount(0);
-    await expect(panel.getByRole("link", { name: "Ещё одна заявка" })).toBeVisible();
+    // на телефоне вторая заявка — в «Ещё» (UI-LAYOUT-4)
+    if (width === 390) {
+      await panel.getByRole("button", { name: /^Ещё: / }).click();
+      await expect(page.getByRole("menuitem", { name: "Ещё одна заявка" })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Создать заявку", exact: true })).toHaveCount(
+        0,
+      );
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(panel.getByRole("link", { name: "Ещё одна заявка" })).toBeVisible();
+    }
     await expect(panel).not.toContainText("both");
     await settledScreenshot(page, "klient1-lead-after-request");
   });

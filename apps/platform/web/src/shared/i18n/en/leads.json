@@ -74,7 +74,8 @@
     "another": "Another request",
     "logCall": "Log a call",
     "requestPhone": "Ask for phone",
-    "copyBotLink": "Copy bot link"
+    "copyBotLink": "Copy bot link",
+    "more": "More"
   },
   "paging": {
     "label": "Lead pages",
@@ -102,7 +103,6 @@
   },
   "card": {
     "label": "Lead card",
-    "close": "Back",
     "contacts": "Contacts",
     "about": "About the lead",
     "facts": "What the bot learned",

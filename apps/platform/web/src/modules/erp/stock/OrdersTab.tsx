@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
-import { useViewport } from "../../../app/shell/useViewport";
 import type { SupplierOrderRow, SupplierOrderStatus } from "../../../shared/api/generated/model";
 import { useListSupplierOrders } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -96,42 +95,6 @@ function Requests({ row }: { row: SupplierOrderRow }) {
 
 function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: boolean }) {
   const { t } = useTranslation("stock");
-  const { mobile } = useViewport();
-  if (mobile) {
-    return (
-      <ul className="pf-calc-cards" aria-label={t("orders.caption")}>
-        {items.map((row) => (
-          <li key={row.number}>
-            <div className="pf-calc-card-head">
-              <Link className="pf-focusable pf-calc-number" to={row.path}>
-                {row.number}
-              </Link>
-              <OrderStatusTag status={row.status} mailState={row.mail_state} />
-            </div>
-            <p className="pf-calc-card-title">
-              <CompanyCell
-                name={row.supplier?.name ?? t("orders.noSupplier")}
-                logoUrl={row.supplier?.logo_url ?? null}
-              />
-            </p>
-            <p className="pf-hint">
-              <Expected row={row} />
-            </p>
-            <div className="pf-calc-card-foot">
-              <Receipt row={row} />
-              <LinkButton
-                size="small"
-                to={row.path}
-                aria-label={t("orders.openLabel", { number: row.number })}
-              >
-                {t("orders.open")}
-              </LinkButton>
-            </div>
-          </li>
-        ))}
-      </ul>
-    );
-  }
   // Ширины по типу (T1); сумма — только у тех, кому видны цены; остальное — настройка сотрудника в «Столбцах» (пункт «Т»).
   const columns: DataColumn<SupplierOrderRow>[] = [
     {
@@ -148,6 +111,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
     {
       id: "supplier",
       header: t("orders.columns.supplier"),
+      cardPlain: true,
       width: null,
       cellClassName: "pf-ell",
       cellTitle: (row) => row.supplier?.name ?? t("orders.noSupplier"),
@@ -219,6 +183,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       columns={columns}
       rows={items}
       rowKey={(row) => row.number}
+      cards
     />
   );
 }

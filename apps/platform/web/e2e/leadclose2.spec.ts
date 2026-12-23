@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { openLeadClose } from "./support/leadActions";
 
 // LEAD-CLOSE-2 на MSW: «Закрыть» → «Передан партнёру» в карточке лида. Окно с выбором партнёра и комментарием; закрытая
 // карточка называет компанию ссылкой; в «Истории» карточки партнёра — переданный лид со ссылкой назад. Обе ширины, axe на
@@ -28,7 +29,7 @@ test.describe("LEAD-CLOSE-2: лид передан партнёру", () => {
       await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=lead");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       await page.getByRole("menuitem", { name: "Передан партнёру" }).click();
       const dialog = page.getByRole("dialog", { name: "Передан партнёру" });
       await expect(dialog).toBeVisible();

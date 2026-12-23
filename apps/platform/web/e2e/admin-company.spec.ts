@@ -504,6 +504,10 @@ test.describe("Компания: категории, запросы, платф�
   });
 });
 
+// на телефоне списки настроек — карточками, а не строками таблицы (UI-LAYOUT-4)
+const rowOf = (scope: Page | Locator, width: number, text: RegExp) =>
+  scope.getByRole(width < 600 ? "listitem" : "row").filter({ hasText: text });
+
 test.describe("Курс USD → UZS: ручной ввод (W13C-F6)", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
@@ -515,9 +519,10 @@ test.describe("Курс USD → UZS: ручной ввод (W13C-F6)", () => {
       await loginAndWait(page, "admin@demo.example");
       await openCompany(page, "platform");
       const section = page.getByRole("region", { name: "Курс валюты к суму" });
+      const journal = section.getByRole(width < 600 ? "list" : "region", { name: "Журнал курса" });
       await expect(section.getByText(/1 USD = 12\s650,50 сум/)).toBeVisible();
       await expect(section.getByText("Автозагрузка (ЦБ РУз)")).toBeVisible();
-      await expect(section.getByRole("region", { name: "Журнал курса" })).toBeVisible();
+      await expect(journal).toBeVisible();
       await expectNoViolations(page, `fx default ${String(width)}`);
       await settledScreenshot(page, "fx-rate-default");
 
@@ -536,12 +541,10 @@ test.describe("Курс USD → UZS: ручной ввод (W13C-F6)", () => {
       await expect(
         section.locator(".ant-tag", { hasText: "Введён вручную" }).first(),
       ).toBeVisible();
-      await expect(
-        section.getByRole("row", { name: /12\s700,50/ }).getByText("Ввод вручную"),
-      ).toBeVisible();
+      await expect(rowOf(section, width, /12\s700,50/).getByText("Ввод вручную")).toBeVisible();
       await expectNoViolations(page, `fx saved ${String(width)}`);
       await settledScreenshot(page, "fx-rate-saved");
-      await section.getByRole("region", { name: "Журнал курса" }).scrollIntoViewIfNeeded();
+      await journal.scrollIntoViewIfNeeded();
       await settledScreenshot(page, "fx-rate-journal");
     });
   }
@@ -613,19 +616,19 @@ test.describe("Компания: axe и снимки", () => {
       await editor.getByRole("button", { name: "Отмена" }).click();
 
       await page.getByRole("tab", { name: "Письма" }).click();
-      await expect(page.getByRole("row", { name: /invoice_issued/ })).toBeVisible();
+      await expect(rowOf(page, width, /invoice_issued/)).toBeVisible();
       await expectNoViolations(page, `email templates ${String(width)}`);
       await settledScreenshot(page, "company-templates-emails");
 
       await openCompany(page, "reference");
       await pickList(page, "Базисы поставки");
-      await expect(page.getByRole("row", { name: /DAP/ })).toBeVisible();
+      await expect(rowOf(page, width, /DAP/)).toBeVisible();
       await expectNoViolations(page, `reference ${String(width)}`);
       await settledScreenshot(page, "company-reference-basis");
 
       await openCompany(page, "categories");
       await page.locator(".ant-segmented-item-label", { hasText: "Запросы (2)" }).click();
-      await expect(page.getByRole("row", { name: /Кабели силовые/ })).toBeVisible();
+      await expect(rowOf(page, width, /Кабели силовые/)).toBeVisible();
       await expectNoViolations(page, `requests ${String(width)}`);
       await settledScreenshot(page, "company-category-requests-list");
       await page.getByRole("button", { name: "Отклонить запрос: Кабели силовые" }).click();

@@ -33,9 +33,21 @@ import { PAGE_SIZE, fillTemplate } from "./logic";
 import { ReplyState } from "./ReplyState";
 import { newMessageKey } from "./sla";
 
+import { type ComposerDraft, type ComposerMode, type DraftState, emptyDraft } from "./draft";
+
 import "../../eds/new/new.css";
 
-export type ComposerMode = "self" | "note";
+/** Черновик из `external` (панель лида) или свой, если поле ответа никто не переживает. */
+function useDraft(external: DraftState | undefined) {
+  const [own, setOwn] = useState(emptyDraft);
+  const [fresh] = useState(emptyDraft);
+  const draft = external ? (external[0] ?? fresh) : own;
+  const patch = (next: Partial<ComposerDraft>) => {
+    if (external) external[1]((prev) => ({ ...prev, ...next }));
+    else setOwn((prev) => ({ ...prev, ...next }));
+  };
+  return [draft, patch] as const;
+}
 
 /**
  * Поле ответа: «От себя» (уходит клиенту в канал его последнего сообщения — Telegram или кабинет, CHAT-1; подпись под
@@ -59,34 +71,49 @@ function blockedReason(t: TFunction, card: ConversationCard): string {
   return t("composer.readOnly");
 }
 
-export function Composer({ card }: { card: ConversationCard }) {
+export function Composer({ card, draft }: { card: ConversationCard; draft?: DraftState }) {
   const { t } = useTranslation(["messages", "leads"]);
   const { me } = useAuth();
   const { message } = App.useApp();
   const refresh = useRefreshMessages();
   const fieldId = useId();
   const hintId = useId();
-  const [chosen, setMode] = useState<ComposerMode>("self");
+  const [value, patch] = useDraft(draft);
+  const chosen = value.mode;
   const area = useRef<TextAreaRef>(null);
   // CH-1: канал ответа решает CRM; отвечать некуда — поля «От себя» нет, остаётся «Заметка команде».
   const via = card.reply_via ?? null;
   const mode: ComposerMode = via ? chosen : "note";
   // Канал, который экран показал: CRM откажет, если к отправке он уже другой (409 `reply_channel_changed`)
   const shownVia = via === "telegram" || via === "cabinet" || via === "email" ? via : undefined;
-  const [text, setText] = useState("");
+  const { text, doc, key, failed, notice } = value;
+  const setText = (next: string) => {
+    patch({ text: next });
+  };
+  const setDoc = (next: BodyNode) => {
+    patch({ doc: next });
+  };
+  const setKey = (next: string) => {
+    patch({ key: next });
+  };
+  const setFailed = (next: SendFailure | null) => {
+    patch({ failed: next });
+  };
+  const setNotice = (next: string | null) => {
+    patch({ notice: next });
+  };
   // Редактор — только для письма клиенту: в мессенджере оформления нет, заметка — простой текст
   const rich = mode === "self" && via === "email";
   const { i18n } = useTranslation();
-  const [doc, setDoc] = useState<BodyNode>(emptyDoc());
   const [revision, setRevision] = useState(0);
-  const [lang, setLang] = useState<BodyLang>(bodyLang(i18n.language));
+  const lang = value.lang ?? bodyLang(i18n.language);
+  const setLang = (next: BodyLang) => {
+    patch({ lang: next });
+  };
   const letter = toBody(doc, lang);
   const filled = rich ? bodyText(letter).trim() !== "" : text.trim() !== "";
-  const [key, setKey] = useState(newMessageKey);
-  const [failed, setFailed] = useState<SendFailure | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   // Копия ответа по почте (CONV-1): по умолчанию — адреса последнего письма клиента, каждый можно убрать
-  const [dropped, setDropped] = useState<string[]>([]);
+  const { dropped } = value;
   const copy = (card.reply_cc ?? []).filter((address) => !dropped.includes(address));
   // Тот же запрос, что у ленты (общий кэш): последнее письмо клиента — контекст помощника ответа по почте
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
@@ -201,8 +228,8 @@ export function Composer({ card }: { card: ConversationCard }) {
           <Segmented<ComposerMode>
             aria-label={t("composer.mode")}
             value={mode}
-            onChange={(value) => {
-              setMode(value);
+            onChange={(next) => {
+              patch({ mode: next });
               setFailed(null);
             }}
             options={[
@@ -217,7 +244,6 @@ export function Composer({ card }: { card: ConversationCard }) {
               aria-label={t("composer.templates")}
               placeholder={t("composer.templatesPlaceholder")}
               value={null}
-              size="small"
               style={{ minWidth: 180 }}
               showSearch
               optionFilterProp="label"
@@ -238,7 +264,6 @@ export function Composer({ card }: { card: ConversationCard }) {
             />
             {rich ? null : (
               <Button
-                size="small"
                 loading={assist.isPending}
                 onClick={() => {
                   assist.mutate({
@@ -280,7 +305,7 @@ export function Composer({ card }: { card: ConversationCard }) {
                   closable={!blocked}
                   closeIcon={<span aria-label={t("composer.copyRemove", { address })}>×</span>}
                   onClose={() => {
-                    setDropped((prev) => [...prev, address]);
+                    patch({ dropped: [...dropped, address] });
                     touched();
                   }}
                 >

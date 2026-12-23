@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { loginAndWait, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
+import { openLeadClose } from "./support/leadActions";
 
 // PARTNER-PICK на MSW: окно «Передан партнёру» ищет среди тех же компаний, что «Контрагенты → Партнёры» (в том числе
 // поставщик без отношения «партнёр с кабинетом»), поиск по названию — на сервере; клиент без этой роли в списке не
@@ -26,7 +27,7 @@ test.describe("PARTNER-PICK: партнёр в окне «Передан пар�
       await spaGoto(page, "/crm/leads?lead=L-2050&panel=open&tab=card");
       await expect(page.getByRole("heading", { level: 3, name: "Отабек Демо" })).toBeVisible();
 
-      await page.getByRole("button", { name: /^Закрыть: / }).click();
+      await openLeadClose(page);
       await page.getByRole("menuitem", { name: "Передан партнёру" }).click();
       const dialog = page.getByRole("dialog", { name: "Передан партнёру" });
       await expect(dialog).toBeVisible();

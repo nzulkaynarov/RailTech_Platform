@@ -108,7 +108,8 @@ for (const width of WIDTHS) {
       page,
     }) => {
       await spaGoto(page, "/admin/templates?tab=contracts");
-      const table = page.getByRole("table", { name: "Шаблоны договоров" });
+      // на телефоне список — карточками (UI-LAYOUT-4)
+      const table = page.getByRole(width < 600 ? "list" : "table", { name: "Шаблоны договоров" });
       await expect(table).toBeVisible();
       await page.locator(".ant-segmented-item-label", { hasText: "UZ" }).click();
       await table.getByRole("button", { name: "Действия: Договор с клиентом · поставка" }).click();

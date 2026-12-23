@@ -57,7 +57,7 @@ export function HandOverButton({
   );
 }
 
-function HandOverDialog({ lead, onClose }: { lead: string; onClose: () => void }) {
+export function HandOverDialog({ lead, onClose }: { lead: string; onClose: () => void }) {
   const { t } = useTranslation("messages");
   const { message } = App.useApp();
   const refresh = useRefreshMessages();
@@ -201,7 +201,7 @@ export function ReassignButton({ lead, name }: { lead: string; name: string }) {
   );
 }
 
-function ReassignDialog({ lead, onClose }: { lead: string; onClose: () => void }) {
+export function ReassignDialog({ lead, onClose }: { lead: string; onClose: () => void }) {
   const { t } = useTranslation("messages");
   const refresh = useRefreshMessages();
   const id = useId();

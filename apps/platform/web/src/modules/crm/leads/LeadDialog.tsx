@@ -4,6 +4,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { ConversationCard, MessageInboxItem } from "../../../shared/api/generated/model";
 import { canCreateFromLead } from "../common/access";
 import { Composer } from "../messages/Composer";
+import type { DraftState } from "../messages/draft";
 import { HandoffNoteBox } from "../messages/HandoffNoteBox";
 import { Thread } from "../messages/Thread";
 import { useReplyFocus } from "../messages/useReplyFocus";
@@ -31,6 +32,7 @@ export function LeadDialog({
   canReply,
   canTriage,
   closed,
+  draft,
 }: {
   card: ConversationCard;
   item: MessageInboxItem | undefined;
@@ -38,6 +40,8 @@ export function LeadDialog({
   /** Первая линия (`crm.leads.triage`, D17G-1): «Передать менеджеру» вместо «Взять» и ответа */
   canTriage: boolean;
   closed: boolean;
+  /** Черновик ответа этого лида: держит панель, чтобы смена вкладки его не стирала */
+  draft?: DraftState;
 }) {
   const { t } = useTranslation("messages");
   const { me } = useAuth();
@@ -61,7 +65,7 @@ export function LeadDialog({
         canCreate={canCreateFromLead(me, card.my?.create_request)}
       />
       {closed ? null : canReply ? (
-        <Composer key={`composer:${card.lead}`} card={card} />
+        <Composer key={`composer:${card.lead}`} card={card} {...(draft ? { draft } : {})} />
       ) : (
         <p className="pf-msg-readonly">
           {t(canTriage ? "composer.managerReplies" : "composer.readOnly")}

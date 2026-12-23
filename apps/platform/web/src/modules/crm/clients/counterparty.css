@@ -21,7 +21,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 .pf-cp-roles,
@@ -53,8 +52,4 @@
 }
 .pf-cp-tabs .ant-tabs-tab {
   padding-inline: 0;
-}
-/* Не работать — тихое действие в шапке, а не красная метка; состояние «не работаем» — одна строка ниже */
-.pf-cp-title .ant-btn-text {
-  color: var(--rt-color-text-secondary);
 }

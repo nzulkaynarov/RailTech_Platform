@@ -916,10 +916,12 @@ tr > td.pf-col-num {
     line-height: calc(var(--rt-density-touch-target-min) - var(--ant-padding-xxs));
   }
   /* Высота — у самого списка, рамка заполняет его: иначе рамка выше своего места, соседи слипаются, стрелка не по центру */
-  .pf-filter-bar .ant-select-single {
+  .pf-filter-bar .ant-select-single,
+  .pf-msg-composer-tools .ant-select-single {
     height: var(--rt-density-touch-target-min);
   }
-  .pf-filter-bar .ant-select-single > .ant-select-selector {
+  .pf-filter-bar .ant-select-single > .ant-select-selector,
+  .pf-msg-composer-tools .ant-select-single > .ant-select-selector {
     height: 100%;
     align-items: center;
   }

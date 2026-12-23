@@ -74,7 +74,8 @@
     "another": "Yana bir ariza",
     "logCall": "Qönğiroqni yozib qöyiş",
     "requestPhone": "Raqamni söraş",
-    "copyBotLink": "Bot havolasini nusxalaş"
+    "copyBotLink": "Bot havolasini nusxalaş",
+    "more": "Yana"
   },
   "paging": {
     "label": "Lidlar sahifalari",
@@ -102,7 +103,6 @@
   },
   "card": {
     "label": "Lid kartasi",
-    "close": "Orqaga",
     "contacts": "Kontaktlar",
     "about": "Lid haqida",
     "facts": "Bot aniqlagan maʼlumotlar",

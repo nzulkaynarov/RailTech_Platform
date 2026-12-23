@@ -1,4 +1,5 @@
 import { Alert, App, Button, Input, Spin } from "antd";
+import { ActionRow } from "../../../shared/ui/FormParts";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { useState } from "react";
@@ -85,24 +86,26 @@ export function LetterAssist({
 
   return (
     <div className="pf-new-assist">
-      <Button
-        onClick={() => {
-          setOpen("draft");
-        }}
-      >
-        {t("form.assist.draft")}
-      </Button>
-      {lang !== "en" ? (
+      <ActionRow>
         <Button
-          disabled={blank}
           onClick={() => {
-            setOpen("translate");
-            void run("translate");
+            setOpen("draft");
           }}
         >
-          {t("form.assist.translate")}
+          {t("form.assist.draft")}
         </Button>
-      ) : null}
+        {lang !== "en" ? (
+          <Button
+            disabled={blank}
+            onClick={() => {
+              setOpen("translate");
+              void run("translate");
+            }}
+          >
+            {t("form.assist.translate")}
+          </Button>
+        ) : null}
+      </ActionRow>
 
       {open === "draft" ? (
         <Dialog
