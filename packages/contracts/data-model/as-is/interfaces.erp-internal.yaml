@@ -4676,6 +4676,7 @@ schemas:
     properties:
       "name": {"required": true, "type": "string"}
       "address": {"required": true, "type": "string"}
+      "sees_in_portal": {"description": "Увидит, только если сам войдёт в Кабинет; получателем не считается", "required": false, "type": "boolean"}
   "OutboxWindow":
     used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.", "type": "object"}
