@@ -81,7 +81,7 @@ export function NotificationSettingsCard() {
   ];
 
   return (
-    <Card className="md:col-span-2" id="notification-settings-matrix">
+    <Card className="lg:col-span-2" id="notification-settings-matrix">
       <CardHeader>
         <CardTitle>
           <h2 className="text-base flex items-center gap-2">
@@ -116,16 +116,16 @@ export function NotificationSettingsCard() {
                 <table className="w-full text-left text-sm border-collapse max-sm:block">
                   <thead className="max-sm:sr-only">
                     <tr className="border-b border-border/60 bg-muted/40 text-xs text-muted-foreground">
-                      <th className="p-3 font-medium">
+                      <th className="px-2 py-3 font-medium">
                         {t('profile.notifications.colGroup', 'Категория событий')}
                       </th>
-                      <th className="p-3 font-medium text-center w-28">
+                      <th className="px-2 py-3 font-medium text-center w-28">
                         {t('profile.notifications.channelInApp', 'В кабинете')}
                       </th>
-                      <th className="p-3 font-medium text-center w-28">
+                      <th className="px-2 py-3 font-medium text-center w-28">
                         {t('profile.notifications.channelEmail', 'E-mail')}
                       </th>
-                      <th className="p-3 font-medium text-center w-28">
+                      <th className="px-2 py-3 font-medium text-center w-28">
                         {t('profile.notifications.channelTelegram', 'Telegram')}
                       </th>
                     </tr>
@@ -139,7 +139,7 @@ export function NotificationSettingsCard() {
 
                       return (
                         <tr key={group} className="hover:bg-accent/30 transition-colors max-sm:grid max-sm:grid-cols-3">
-                          <td className="px-2 py-3 max-sm:col-span-3 sm:p-3">
+                          <td className="px-2 py-3 max-sm:col-span-3 sm:px-2 sm:py-3">
                             <div className="flex flex-col gap-0.5">
                               <div className="font-medium flex items-center gap-1.5">
                                 {isSecurity && <Shield className="size-3.5 text-primary" aria-hidden="true" />}
@@ -157,7 +157,7 @@ export function NotificationSettingsCard() {
                           </td>
 
                           {/* В кабинете — всегда активно */}
-                          <td className="px-2 py-2 text-center sm:p-3">
+                          <td className="px-2 py-2 text-center sm:px-2 sm:py-3">
                             <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
                               {t('profile.notifications.channelInApp', 'В кабинете')}
                             </span>
@@ -169,7 +169,7 @@ export function NotificationSettingsCard() {
                           </td>
 
                           {/* Email */}
-                          <td className="px-2 py-2 text-center sm:p-3">
+                          <td className="px-2 py-2 text-center sm:px-2 sm:py-3">
                             <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
                               {t('profile.notifications.channelEmail', 'E-mail')}
                             </span>
@@ -184,7 +184,7 @@ export function NotificationSettingsCard() {
                           </td>
 
                           {/* Telegram */}
-                          <td className="px-2 py-2 text-center sm:p-3">
+                          <td className="px-2 py-2 text-center sm:px-2 sm:py-3">
                             <span className="mb-1 block text-xs text-muted-foreground sm:hidden" aria-hidden="true">
                               {t('profile.notifications.channelTelegram', 'Telegram')}
                             </span>

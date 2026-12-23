@@ -89,7 +89,7 @@ export function TelegramNotifications({ autoStart = false }: { autoStart?: boole
     });
 
   return (
-    <Card id="notifications" className="scroll-mt-20 md:col-span-2">
+    <Card id="notifications" className="scroll-mt-20 lg:col-span-2">
       <CardHeader>
         <CardTitle>
           <h2 className="text-base">{t('profile.notifications.title')}</h2>

@@ -35,7 +35,21 @@ export interface Exclusion {
   reason: string;
 }
 
-export function collectGeometry(groups: readonly Exclusion[]): Geometry {
+/** What another frontend adds to the selectors below; the rules themselves are the same for all. */
+export interface Kit {
+  groups: readonly Exclusion[];
+  /** the open window or side sheet */
+  overlays: string;
+  /** a card and its head, for `card-edge` */
+  card?: string;
+  cardHead?: string;
+}
+
+export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
+  const kit: Kit = Array.isArray(input)
+    ? { groups: input as readonly Exclusion[], overlays: "" }
+    : (input as Kit);
+  const { groups } = kit;
   const TRANSIENT =
     ".ant-message, .ant-notification, .ant-tooltip, .ant-popover, .ant-dropdown, .ant-select-dropdown, " +
     ".ant-picker-dropdown, .ant-table-measure-row, [aria-hidden='true'], svg, canvas, .textLayer";
@@ -60,7 +74,12 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
   // The open drawer or dialog is the screen: what lies under its mask cannot be used and is checked elsewhere.
   const overlays = Array.from(
     document.querySelectorAll(
-      ".ant-drawer-open .ant-drawer-content, .ant-modal-wrap .ant-modal-content, [role='dialog'][aria-modal='true']",
+      [
+        ".ant-drawer-open .ant-drawer-content, .ant-modal-wrap .ant-modal-content, [role='dialog'][aria-modal='true']",
+        kit.overlays,
+      ]
+        .filter(Boolean)
+        .join(", "),
     ),
   ).filter(visible);
   const overlay = overlays.at(-1) ?? null;
@@ -588,8 +607,15 @@ export function collectGeometry(groups: readonly Exclusion[]): Geometry {
   }
 
   // 9. card-edge: the title of a card and what stands under it start on one line
-  for (const card of shown.filter((el) => el.matches(".pf-card, .ant-card"))) {
-    const head = card.querySelector(":scope > .pf-card-head, :scope > .ant-card-head");
+  const CARDS = [".pf-card, .ant-card", kit.card].filter(Boolean).join(", ");
+  const CARD_HEADS = [
+    ":scope > .pf-card-head, :scope > .ant-card-head",
+    kit.cardHead && `:scope > ${kit.cardHead}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  for (const card of shown.filter((el) => el.matches(CARDS))) {
+    const head = card.querySelector(CARD_HEADS);
     const title = head ? Array.from(head.children).find(visible) : undefined;
     if (!head || !title) continue;
     const edge = card.getBoundingClientRect().left;

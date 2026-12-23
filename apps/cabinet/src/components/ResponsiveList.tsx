@@ -243,12 +243,12 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
             data-focused-row={focus === String(getRowId(row)) ? 'true' : undefined}
             aria-current={focus === String(getRowId(row)) ? 'true' : undefined}
             className={cn(
-              'relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4',
+              'group/card relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4',
               rowClassName?.(row),
               focus === String(getRowId(row)) && FOCUSED_ROW,
             )}
           >
-            <div className="min-w-0 text-sm [overflow-wrap:anywhere] [&_*]:whitespace-normal">
+            <div className="min-w-0 text-sm [overflow-wrap:anywhere] group-has-[[data-slot=card-actions]>[aria-haspopup=menu]:only-child]/card:pr-12 [&_*]:whitespace-normal">
               <TitleLink href={href} stretched>
                 {title.cell(row)}
               </TitleLink>
@@ -267,8 +267,8 @@ function MobileCards<T>({ label, rows, getRowId, title, rowHref, columns, action
             {detailNode ? <div className="relative z-10 min-w-0 border-t pt-3">{detailNode}</div> : null}
             {actionNodes ? (
               // two or more buttons with a menu do not fit one line of a phone: a column of one width, the menu beside the last
-              // one (the visual order stays the DOM order)
-              <div className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3 has-[>:nth-child(3)]:grid has-[>:nth-child(3)]:grid-cols-[minmax(0,1fr)_2rem] has-[>:nth-child(3)]:*:col-start-1 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:col-start-2">
+              // one (the visual order stays the DOM order). A menu alone takes no line of its own: it stands beside the title
+              <div data-slot="card-actions" className="relative z-10 flex flex-wrap justify-end gap-2 border-t pt-3 has-[>[aria-haspopup=menu]:only-child]:absolute has-[>[aria-haspopup=menu]:only-child]:top-2 has-[>[aria-haspopup=menu]:only-child]:right-2 has-[>[aria-haspopup=menu]:only-child]:border-t-0 has-[>[aria-haspopup=menu]:only-child]:pt-0 has-[>:nth-child(3)]:grid has-[>:nth-child(3)]:grid-cols-[minmax(0,1fr)_2rem] has-[>:nth-child(3)]:*:col-start-1 has-[>:nth-child(3)]:[&>[aria-haspopup=menu]]:col-start-2">
                 {actionNodes}
               </div>
             ) : null}
