@@ -16,8 +16,12 @@ import { todayLabel } from "../../shared/lib/format";
 import { useDocumentTitle } from "../../shared/lib/useDocumentTitle";
 import { useFormat } from "../../shared/lib/useFormat";
 import { CounterCard, CounterGrid, CounterGridSkeleton } from "../../shared/ui/CounterCard";
-import { TelegramNudge } from "../../features/onboarding/TelegramNudge";
-import { TelegramSignalLine } from "../../features/onboarding/TelegramSignalLine";
+import { TelegramNudge, useTelegramNudgePending } from "../../features/onboarding/TelegramNudge";
+import {
+  TelegramSignalLine,
+  useTelegramSignalPending,
+} from "../../features/onboarding/TelegramSignalLine";
+import { useKnownWithin, useLateOnPath, useScreenSettled } from "../../shared/lib/useLateArrival";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { PageHeader } from "../../shared/ui/PageHeader";
@@ -158,6 +162,39 @@ export function QueuePage() {
     void cards.refetch();
   };
 
+  // Полосы над содержимым (HOME-SHIFT-1): экран ждёт их ответы не дольше предела; опоздавшая встаёт под содержимым.
+  // Плашка источников приходит вместе с самими данными — её экран не ждёт, она опаздывает, если первый ответ был полным.
+  const signalPending = useTelegramSignalPending();
+  const nudgePending = useTelegramNudgePending();
+  const pageKnown = useKnownWithin(signalPending || nudgePending || profile.isPending);
+  const signalLate = useLateOnPath(pageKnown, signalPending);
+  const nudgeLate = useLateOnPath(pageKnown, nudgePending);
+  const coveringLate = useLateOnPath(pageKnown, profile.isPending);
+  const sourceLate = useLateOnPath(sources !== undefined, partial === null);
+  const settled = useScreenSettled(signalLate || nudgeLate || coveringLate || sourceLate);
+  const strips = (late: boolean) => (
+    <>
+      {sourceLate === late ? (
+        <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
+      ) : null}
+      {signalLate === late ? <TelegramSignalLine /> : null}
+      {nudgeLate === late ? <TelegramNudge /> : null}
+      {coveringLate === late
+        ? covering.map((person) => (
+            <Alert
+              key={person.user_id}
+              type="info"
+              showIcon
+              message={t("modules:dashboard.queue.covering.banner", {
+                name: person.name,
+                date: format.date(person.date_to, "short"),
+              })}
+            />
+          ))
+        : null}
+    </>
+  );
+
   let list;
   if (queue.isPending) {
     list = (
@@ -260,22 +297,13 @@ export function QueuePage() {
   }
 
   return (
-    <div className="pf-queue-page">
+    <div
+      className="pf-queue-page"
+      aria-busy={pageKnown ? undefined : true}
+      style={{ visibility: pageKnown ? undefined : "hidden" }}
+    >
       <PageHeader title={title} subtitle={subtitle} />
-      <SourceBanner sources={sources} onRetry={retry} messages={partialMessages} />
-      <TelegramSignalLine />
-      <TelegramNudge />
-      {covering.map((person) => (
-        <Alert
-          key={person.user_id}
-          type="info"
-          showIcon
-          message={t("modules:dashboard.queue.covering.banner", {
-            name: person.name,
-            date: format.date(person.date_to, "short"),
-          })}
-        />
-      ))}
+      {strips(false)}
       {cards.isPending && cardsCount > 0 ? (
         <CounterGridSkeleton count={cardsCount} />
       ) : cards.data && cards.data.cards.length > 0 ? (
@@ -311,6 +339,7 @@ export function QueuePage() {
       ) : null}
       {list}
       {!queue.isPending ? <WaitingBlock /> : null}
+      {settled ? strips(true) : null}
       {/* Подпись и виза документа ERP (SIGN-4): строка очереди ведёт сюда, решение — в окне */}
       <SigningDecision id={focusSigning} onClose={closeSigning} />
     </div>
