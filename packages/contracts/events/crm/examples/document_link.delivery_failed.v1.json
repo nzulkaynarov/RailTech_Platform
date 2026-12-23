@@ -1,0 +1,17 @@
+{
+  "specversion": "1.0",
+  "id": "5a2f7c1d-9b34-4e61-8a0f-2c6d7e8f9012",
+  "source": "rt://crm",
+  "type": "uz.railtech.crm.document_link.delivery_failed.v1",
+  "time": "2026-10-28T09:15:00Z",
+  "datacontenttype": "application/json",
+  "dataschema": "rt://contracts/events/crm/document_link.delivery_failed/v1",
+  "tenant": "railtech",
+  "correlationid": "3f0c1d2e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+  "subject": "document_link/412",
+  "data": {
+    "link_id": 412,
+    "reason": "no_linked_telegram",
+    "failed_at": "2026-12-23T09:16:02Z"
+  }
+}

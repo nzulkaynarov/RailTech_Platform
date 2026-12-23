@@ -160,7 +160,7 @@ class ContractFlowMixin:
         if not (contract_flow.is_staff(request.user) and contract_flow.may(request.user, "contract.manage")):
             return _fail("MEMBER_REQUIRED_FOR_ACTION")
         # уже отправлен, подписан или отменён: действующей «Отправить» у такого договора нет
-        if contract.status.code != ContractStatusCode.DRAFT:
+        if contract.status.code not in (ContractStatusCode.DRAFT, ContractStatusCode.PENDING_CLIENT):
             return Response({"detail": outbox.NOT_SENDABLE}, status=409)
         return Response(outbox.window("contract", contract))
 

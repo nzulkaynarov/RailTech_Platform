@@ -27,7 +27,8 @@ URL = "/api/v1/crm/contracts/{id}/{action}/"
 
 # (действие, URL-имя, тело, разрешённые статусы)
 CASES = [
-    ("send_to_client", "send-to-client", {}, {S.DRAFT}),
+    # OUT-D: у клиента на согласовании — повтор отправки без смены статуса
+    ("send_to_client", "send-to-client", {}, {S.DRAFT, S.PENDING_CLIENT}),
     # A2 волны 18a: согласие клиента записывает сотрудник — с каналом и лицом со стороны клиента.
     ("client_agreed", "client-agreed", {"channel": "email", "counterparty_person": "Каримов А."}, {S.PENDING_CLIENT}),
     (

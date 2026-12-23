@@ -349,6 +349,25 @@ class Direction(StrEnum):
     out = "out"
 
 
+class DocumentLinkDeliveryFailedV1(BaseModel):
+    """
+    Тип uz.railtech.crm.document_link.delivery_failed.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Бот CRM не смог доставить ссылку из uz.railtech.erp.document_link.telegram_requested.v1 (`kind=link`): у контакта нет привязанного Telegram, бот заблокирован или не настроен, Telegram отклонил сообщение. Временный сбой сети не публикуется: запрос повторяет шина ERP. Без ссылки, адресов и имён.
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    link_id: int
+    """
+    Запись ссылки документа в ERP — из запроса
+    """
+    reason: Annotated[str, Field(pattern="^[a-z][a-z0-9_]{0,63}$")]
+    """
+    Код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable (список открытый — новый код не ломает подписчика)
+    """
+    failed_at: AwareDatetime
+
+
 class Email(RootModel[EmailStr]):
     root: Annotated[EmailStr, Field(max_length=255)]
 

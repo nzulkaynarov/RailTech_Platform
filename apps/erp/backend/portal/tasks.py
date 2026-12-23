@@ -68,3 +68,11 @@ def send_due_notice_emails() -> dict:
     from portal.services.notices import send_due_emails
 
     return send_due_emails()
+
+
+@shared_task(name="portal.report_undelivered_links", time_limit=120, soft_time_limit=100)
+def report_undelivered_links() -> dict:
+    """OUT-D: запрос боту, который шина так и не доставила (`dead`), — отправителю документа «не доставлено»."""
+    from portal.services.doc_delivery import report_dead_deliveries
+
+    return {"reported": report_dead_deliveries()}

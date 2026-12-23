@@ -546,6 +546,12 @@ channels:
     messages:
       uz.railtech.crm.mail.failed.v1:
         $ref: '#/components/messages/uz.railtech.crm.mail.failed.v1'
+  uz.railtech.crm.document_link.delivery_failed.v1:
+    address: uz.railtech.crm.document_link.delivery_failed.v1
+    title: Ссылка документа не доставлена в мессенджер
+    messages:
+      uz.railtech.crm.document_link.delivery_failed.v1:
+        $ref: '#/components/messages/uz.railtech.crm.document_link.delivery_failed.v1'
   uz.railtech.erp.mail.requested.v1:
     address: uz.railtech.erp.mail.requested.v1
     title: Запрошена отправка письма (ERP)
@@ -1358,6 +1364,15 @@ operations:
       $ref: '#/channels/uz.railtech.crm.mail.failed.v1'
     messages:
       - $ref: '#/channels/uz.railtech.crm.mail.failed.v1/messages/uz.railtech.crm.mail.failed.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.crm.document_link.delivery_failed.v1:
+    action: send
+    summary: rt://crm публикует uz.railtech.crm.document_link.delivery_failed.v1
+    channel:
+      $ref: '#/channels/uz.railtech.crm.document_link.delivery_failed.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.crm.document_link.delivery_failed.v1/messages/uz.railtech.crm.document_link.delivery_failed.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.mail.requested.v1:
@@ -3581,6 +3596,31 @@ components:
                   const: rt://contracts/events/crm/mail.failed/v1
                 data:
                   $ref: './crm/mail.failed.v1.json'
+    uz.railtech.crm.document_link.delivery_failed.v1:
+      name: uz.railtech.crm.document_link.delivery_failed.v1
+      title: Ссылка документа не доставлена в мессенджер
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://crm
+                type:
+                  const: uz.railtech.crm.document_link.delivery_failed.v1
+                dataschema:
+                  const: rt://contracts/events/crm/document_link.delivery_failed/v1
+                data:
+                  $ref: './crm/document_link.delivery_failed.v1.json'
     uz.railtech.erp.mail.requested.v1:
       name: uz.railtech.erp.mail.requested.v1
       title: Запрошена отправка письма (ERP)

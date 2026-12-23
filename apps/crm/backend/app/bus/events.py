@@ -49,6 +49,7 @@ USER_UPDATED = "uz.railtech.identity.user.updated.v1"
 USER_DEACTIVATED = "uz.railtech.identity.user.deactivated.v1"
 MAIL_SENT = "uz.railtech.crm.mail.sent.v1"
 MAIL_FAILED = "uz.railtech.crm.mail.failed.v1"
+DOCUMENT_LINK_DELIVERY_FAILED = "uz.railtech.crm.document_link.delivery_failed.v1"
 AI_POLICY_CHANGED = "uz.railtech.crm.ai_policy.changed.v1"
 BOT_CHANGED = "uz.railtech.crm.bot.changed.v1"
 PARTNER_CLIENT_RESOLVED = "uz.railtech.crm.partner.client_resolved.v1"
@@ -451,3 +452,10 @@ async def import_submitted(
         "author": {"kind": "employee", "ref": author_user_id},
     }
     await _publish(session, IMPORT_SUBMITTED, data, f"import/{import_id}")
+
+
+async def document_link_delivery_failed(session: AsyncSession, link_id: int, reason: str) -> None:
+    """OUT-D: бот не доставил ссылку документа из ERP — отправителю там надо это знать."""
+    _require_transaction(session)
+    data = {"link_id": link_id, "reason": reason, "failed_at": snapshots.utc(datetime.now(UTC))}
+    await _publish(session, DOCUMENT_LINK_DELIVERY_FAILED, data, f"document_link/{link_id}")

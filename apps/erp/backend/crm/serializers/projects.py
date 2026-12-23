@@ -439,6 +439,12 @@ class ContractCardSerializer(ContractRefSerializer):
         required=False,
         help_text="OBL-1: что внесено на бумаге (подписант, дата, кто внёс, «визы не собирались»); `null` — оригинал не вносили",
     )
+    can_resend = serializers.BooleanField(
+        required=False, help_text="Договор на согласовании у клиента: этому сотруднику можно отправить его повторно"
+    )
+    not_delivered = serializers.BooleanField(
+        required=False, help_text="Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)"
+    )
     client_reachable = serializers.BooleanField(
         allow_null=True,
         required=False,
@@ -461,6 +467,9 @@ class InvoiceCardSerializer(serializers.Serializer):
     due_date = serializers.DateField(allow_null=True)
     has_pdf = serializers.BooleanField()
     sent_to_client = serializers.BooleanField(help_text="Счёт передан клиенту через окно «Отправка»")
+    not_delivered = serializers.BooleanField(
+        required=False, help_text="Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)"
+    )
     sent_to_client_on = serializers.DateField(
         allow_null=True, help_text="Когда; `null` — не передан или точная дата не записана"
     )
@@ -479,6 +488,9 @@ class ActCardSerializer(ActRefSerializer):
     has_pdf = serializers.BooleanField()
     sent_to_client = serializers.BooleanField(help_text="Акт передан клиенту через окно «Отправка»")
     sent_to_client_on = serializers.DateField(allow_null=True, help_text="Когда передан первый раз; не передан — null")
+    not_delivered = serializers.BooleanField(
+        required=False, help_text="Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)"
+    )
     can_send = serializers.BooleanField(help_text="Выпущенный акт можно отправить клиенту этому сотруднику")
     actions = serializers.ListField(child=serializers.ChoiceField(choices=ACT_ACTIONS))
     cancel_actions = serializers.ListField(

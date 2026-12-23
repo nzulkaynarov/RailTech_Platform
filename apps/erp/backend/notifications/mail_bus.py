@@ -242,6 +242,7 @@ def _apply_mail_result(event_type: str, data: dict[str, Any]) -> None:
         return
     sent = event_type == MAIL_SENT
     match = EMAIL_LOG_KEY.match(str(data.get("request_key", "")))
+    log = None
     if match:
         log = EmailLog.objects.select_for_update().filter(pk=int(match.group(1))).first()
         if log is None:
@@ -261,7 +262,8 @@ def _apply_mail_result(event_type: str, data: dict[str, Any]) -> None:
         from . import mail_failure
 
         if ref.get("kind") in mail_failure.EVENT_BY_KIND:
-            mail_failure.clear_after_resend(str(ref["kind"]), str(ref["id"]))
+            to = list(log.to_emails or []) if log is not None else []
+            mail_failure.clear_after_resend(str(ref["kind"]), str(ref["id"]), to)
     if ref.get("kind") == "quote" and str(ref.get("id", "")).isdigit():
         _apply_quote_result(int(ref["id"]), sent, data)
 
@@ -273,6 +275,9 @@ def _tell_sender(data: dict[str, Any], log) -> None:
     ref = data.get("ref") or {}
     kind, ref_id = str(ref.get("kind") or ""), str(ref.get("id") or "")
     if kind in mail_failure.EVENT_BY_KIND and ref_id:
+        from portal.services.doc_delivery import mail_bounced
+
+        mail_bounced(log.pk, str(data.get("reason") or "failed"))
         mail_failure.notify_sender(kind, ref_id, list(log.to_emails or []), _failure_text(data))
 
 

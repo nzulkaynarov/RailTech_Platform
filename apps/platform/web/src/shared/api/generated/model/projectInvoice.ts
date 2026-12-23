@@ -24,6 +24,8 @@ export interface ProjectInvoice {
    * @nullable
    */
   sent_to_client_on: string | null;
+  /** Последнее сообщение о документе кому-то из получателей не дошло (OUT-D) */
+  not_delivered?: boolean;
   has_pdf: boolean;
   /** DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
   actions?: ProjectInvoiceActionsItem[];

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://railtech.uz/contracts/events/crm/document_link.delivery_failed.v1.json",
+  "title": "Ссылка документа не доставлена в мессенджер",
+  "description": "Тип uz.railtech.crm.document_link.delivery_failed.v1, источник rt://crm. Поле data конверта (envelope.v1.json). Бот CRM не смог доставить ссылку из uz.railtech.erp.document_link.telegram_requested.v1 (`kind=link`): у контакта нет привязанного Telegram, бот заблокирован или не настроен, Telegram отклонил сообщение. Временный сбой сети не публикуется: запрос повторяет шина ERP. Без ссылки, адресов и имён.",
+  "type": "object",
+  "required": [
+    "link_id",
+    "reason",
+    "failed_at"
+  ],
+  "properties": {
+    "link_id": {
+      "type": "integer",
+      "description": "Запись ссылки документа в ERP — из запроса"
+    },
+    "reason": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "description": "Код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable (список открытый — новый код не ломает подписчика)"
+    },
+    "failed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

@@ -46,9 +46,14 @@ export function ContractSendWindow({
   const { date } = useFormat();
   // Номер и PDF — того договора, что есть сейчас
   const contract = current ?? opened;
+  // Повтор отправки: договор уже у клиента на согласовании (OUT-D)
+  const resend = opened.sent_to_client;
+  const open = resend
+    ? current?.can_resend === true
+    : current?.status === "project" && !current.sent_to_client;
   let fact: string | undefined;
   if (current === null) fact = t("contract.sendFact.cancelled");
-  else if (current.sent_to_client) {
+  else if (current.sent_to_client && !(resend && open)) {
     const sent = [...current.history]
       .reverse()
       .find((entry) => entry.code === "contract.sent_to_client");
@@ -56,7 +61,6 @@ export function ContractSendWindow({
       ? t("contract.sendFact.sentOn", { date: date(sent.at) })
       : t("contract.sendFact.sent");
   }
-  const sendable = current !== null && current.status === "project" && !current.sent_to_client;
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const refresh = () =>
@@ -114,7 +118,7 @@ export function ContractSendWindow({
         void refresh();
       }}
       onReopen={
-        sendable
+        open
           ? () => {
               setStale(false);
               setError(null);

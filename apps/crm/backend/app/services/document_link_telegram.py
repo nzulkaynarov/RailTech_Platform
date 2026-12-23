@@ -13,7 +13,9 @@ ERP в Telegram не пишет и публикует `uz.railtech.erp.document_
 inline-обработчик; ни код, ни ссылка не попадают в лог и в текст ошибки (разбор события не
 пробрасывает текст pydantic — он цитирует входные значения). Сбой сети и Telegram (5xx, лимит)
 поднимает исключение — шина ответит 503 и ERP повторит доставку, пока значение секрета живо
-в её кэше; отказ адресату (бот заблокирован) не повторяется.
+в её кэше; отказ адресату (бот заблокирован) не повторяется. Недоставленная ссылка (`kind=link`)
+возвращается в ERP событием `crm.document_link.delivery_failed` (OUT-D): в журнале CRM её никто
+не увидит, а для контакта без почты бот — единственный канал.
 """
 
 from collections.abc import Awaitable, Callable
@@ -23,6 +25,7 @@ import structlog
 from aiogram import Bot
 from aiogram.exceptions import (
     TelegramAPIError,
+    TelegramForbiddenError,
     TelegramNetworkError,
     TelegramRetryAfter,
     TelegramServerError,
@@ -33,6 +36,7 @@ from rt_bus import Event
 from rt_contracts.events.erp import DocumentLinkTelegramRequestedV1
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.bus import events as bus_events
 from app.domain import client_texts
 from app.domain.urls import is_http_url
 from app.services.contact_telegram_test import TelegramTestDelivery
@@ -54,6 +58,7 @@ class DocumentLinkTelegramDelivery:
         *,
         dry_run: bool = False,
     ) -> None:
+        self._sessions = sessions
         self._targets = TelegramTestDelivery(sessions, bot_provider)
         self._bot_provider = bot_provider
         self._dry_run = dry_run
@@ -69,12 +74,14 @@ class DocumentLinkTelegramDelivery:
         language = payload.language.value if payload.language else None
         text, markup = self._message(event.id, data, language)
         if text is None:
+            await self._report(data, "link_unavailable")
             return "skipped"
         target = await self._targets._target(data.crm_client_id, payload.crm_contact_id)
         if target is None:
             logger.info(
                 "document_link_telegram_skipped", event_id=event.id, reason="no_linked_telegram"
             )
+            await self._report(data, "no_linked_telegram")
             return "skipped"
         tg_user_id, _company = target
         bot = await self._bot_provider()
@@ -82,6 +89,7 @@ class DocumentLinkTelegramDelivery:
             logger.warning(
                 "document_link_telegram_skipped", event_id=event.id, reason="bot_not_configured"
             )
+            await self._report(data, "bot_not_configured")
             return "skipped"
         if self._dry_run:
             logger.info("document_link_telegram_dry_run", event_id=event.id)
@@ -105,9 +113,19 @@ class DocumentLinkTelegramDelivery:
             logger.warning(
                 "document_link_telegram_failed", event_id=event.id, error=type(exc).__name__
             )
+            blocked = isinstance(exc, TelegramForbiddenError)
+            await self._report(data, "bot_blocked" if blocked else "telegram_rejected")
             return "failed"
         logger.info("document_link_telegram_sent", event_id=event.id, kind=payload.kind.value)
         return "processed"
+
+    async def _report(self, data: DocumentLinkTelegramRequestedV1, reason: str) -> None:
+        """Только ссылка (код получатель вводит сам) и только если ERP назвала запись ссылки."""
+        payload = data.payload
+        if payload.kind.value != "link" or payload.link_id is None:
+            return
+        async with self._sessions() as session, session.begin():
+            await bus_events.document_link_delivery_failed(session, payload.link_id, reason)
 
     @staticmethod
     def _message(
