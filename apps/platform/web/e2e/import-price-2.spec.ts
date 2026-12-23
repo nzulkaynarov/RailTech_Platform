@@ -27,8 +27,7 @@ test.describe("IMPORT-PRICE-2: прайс только через окно «И�
       await expectNoViolations(page, `окно после перехода со старого адреса ${String(width)}`);
       await settledScreenshot(page, "redirect-window");
 
-      // проверка до записи: поставщик выбран
-      await spaGoto(page, `/eds/imports?review=${AWAITING}`);
+      // проверка до записи: поставщик выбран — до открытия окна: уже открытое окно тот же адрес не перечитывает
       await page.evaluate(async (id) => {
         await fetch(`/api/v1/erp/imports/${id}/header`, {
           method: "PUT",

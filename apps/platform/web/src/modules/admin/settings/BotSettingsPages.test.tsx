@@ -6,9 +6,6 @@ import { readKb } from "../../../mocks/fixtures/kb";
 import { overviewWith } from "../../../mocks/statusScenarios";
 import { server } from "../../../test/server";
 import { panelEl, renderAt, setupBotTests, signIn } from "../../../test/botKit";
-// Раздел грузится лениво (`router`): без этой строки первый тест файла оплачивает преобразование и импорт всего раздела
-// внутри своего ожидания в 5 с и краснеет на нагруженной машине. Здесь это время фазы импорта, а не проверки.
-import "..";
 
 setupBotTests();
 
