@@ -192,14 +192,15 @@ test.describe("СЦ-11 · Входящее: регистрация и ответ
     const [y, m, d] = day(4).split("-");
     await expect(page.getByLabel("Срок по документу")).toHaveValue(`${d}.${m}.${y}`);
     // срок поправили руками — смена даты поступления его больше не трогает и пересчёт не предлагает
-    // набранный, но не принятый календарём текст на blur откатывается и срок остаётся «от кода»: ждём, что правка встала
     const due = page.getByLabel("Срок по документу");
     const [ey, em, ed] = day(20).split("-");
-    await expect(async () => {
-      await fillDate(due, day(20));
-      await due.press("Tab");
-      await expect(due).toHaveValue(`${ed}.${em}.${ey}`, { timeout: 1_500 });
-    }).toPass();
+    await fillDate(due, day(20));
+    await due.press("Tab");
+    // признак принятой даты — пропала пометка «Из текста письма»: значение поля само по себе показывает и набранный текст
+    await expect(
+      page.locator(".pf-fp-field", { has: due }).getByText("Из текста письма", { exact: true }),
+    ).toHaveCount(0);
+    await expect(due).toHaveValue(`${ed}.${em}.${ey}`);
     await fillDate(await reveal(page.getByLabel("Дата поступления")), day(-2));
     await openStep(page, "Файл письма");
     await expect(page.getByRole("button", { name: "Пересчитать срок" })).toHaveCount(0);

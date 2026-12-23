@@ -5289,7 +5289,7 @@ export interface paths {
     head?: never;
     /**
      * Изменить схему нумерации
-     * @description Действует на будущие номера; выданные не меняются. Префикс хранится в настройках компании ERP, схема — в нумерации: BFF сохраняет префикс, затем схему. Неверная маска — 422 `VALIDATION_FAILED` (`details.reason = invalid_numbering_pattern`). Раздел `company.settings` — полный.
+     * @description Действует на будущие номера; выданные не меняются. Префикс хранится в настройках компании ERP, схема — в нумерации: BFF сохраняет префикс, затем схему. Неверная маска — 422 `VALIDATION_FAILED` (`details.reason = invalid_numbering_pattern`). Обозначения и шаблон видов документооборота пишутся только в ERP (SET-01), EDS получает их по шине; изменить их может администратор (ERP `team.manage`, иначе 403), негодное значение — 422 (`details.reason = invalid_registry_numbering`, `details.fields` — `labels.<вид>` или `templates.<вид>`). Раздел `company.settings` — полный.
      */
     patch: operations["updateNumberingScheme"];
     trace?: never;

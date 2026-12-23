@@ -68,12 +68,12 @@ schemas:
       "number": {"required": true, "type": "string"}
       "status": {"ref": "ProjectActStatusEnum", "required": true}
       "has_scan": {"description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете", "required": true, "type": "boolean"}
+      "sent_to_client": {"description": "Акт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
       "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "signed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "rejection_reason": {"required": true, "type": "string"}
       "has_pdf": {"required": true, "type": "boolean"}
-      "sent_to_client": {"description": "Акт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда передан первый раз; не передан — null", "format": "date", "nullable": true, "required": true, "type": "string"}
       "can_send": {"description": "Выпущенный акт можно отправить клиенту этому сотруднику", "required": true, "type": "boolean"}
       "actions": {"items": {"ref": "ActCardActionsEnum"}, "required": true, "type": "array"}
@@ -126,6 +126,8 @@ schemas:
       "title": {"description": "Тема письма — ровно та, что увидит получатель.", "required": true, "type": "string"}
       "recipients": {"items": {"ref": "OutboxRecipient"}, "required": true, "type": "array"}
       "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "unreachable": {"description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.", "items": {"ref": "OutboxUnreachable"}, "required": true, "type": "array"}
+      "last_sent_on": {"description": "Когда отправляли в последний раз (акт); иначе null.", "format": "date", "nullable": true, "required": true, "type": "string"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому.", "required": true, "type": "boolean"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания.", "required": true, "type": "string"}
       "reply_to": {"description": "Почта исполнителя сделки (если есть).", "items": {"type": "string"}, "required": true, "type": "array"}
@@ -144,6 +146,7 @@ schemas:
       "number": {"required": true, "type": "string"}
       "status": {"ref": "ProjectActStatusEnum", "required": true}
       "has_scan": {"description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете", "required": true, "type": "boolean"}
+      "sent_to_client": {"description": "Акт передан клиенту из окна «Отправка»", "required": true, "type": "boolean"}
   "ActReturnInRequest":
     used_by: {"request": ["crm_acts_record_return_create"], "response": []}
     meta: {"type": "object"}
@@ -4341,6 +4344,7 @@ schemas:
       "type_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
       "registry_labels": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
       "registry_templates": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
+      "registry_samples": {"additionalProperties": {"type": "string"}, "readOnly": true, "required": true, "type": "object"}
   "OfflineClientCreateRequest":
     used_by: {"request": ["accounts_contacts_create"], "response": []}
     meta: {"description": "Flat write payload for the create action (nested read, flat write pattern).", "type": "object"}
@@ -4666,6 +4670,12 @@ schemas:
     meta: {"type": "object"}
     properties:
       "send_token": {"description": "`token` окна «Отправка», которое видел человек.", "min_length": 1, "required": true, "type": "string"}
+  "OutboxUnreachable":
+    used_by: {"request": [], "response": ["crm_acts_send_window_retrieve", "crm_contracts_send_window_retrieve", "crm_invoices_act_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
+    meta: {"type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "address": {"required": true, "type": "string"}
   "OutboxWindow":
     used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.", "type": "object"}
@@ -4675,6 +4685,8 @@ schemas:
       "title": {"description": "Тема письма — ровно та, что увидит получатель.", "required": true, "type": "string"}
       "recipients": {"items": {"ref": "OutboxRecipient"}, "required": true, "type": "array"}
       "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
+      "unreachable": {"description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.", "items": {"ref": "OutboxUnreachable"}, "required": true, "type": "array"}
+      "last_sent_on": {"description": "Когда отправляли в последний раз (акт); иначе null.", "format": "date", "nullable": true, "required": true, "type": "string"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому.", "required": true, "type": "boolean"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания.", "required": true, "type": "string"}
       "reply_to": {"description": "Почта исполнителя сделки (если есть).", "items": {"type": "string"}, "required": true, "type": "array"}
@@ -5504,8 +5516,8 @@ schemas:
       "reset_period": {"ref": "ResetPeriodEnum", "required": false}
       "start_value": {"minimum": 0, "required": false, "type": "integer"}
       "type_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
-      "registry_labels": {"additionalProperties": {"max_length": 32, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
-      "registry_templates": {"additionalProperties": {"max_length": 64, "min_length": 1, "type": "string"}, "required": false, "type": "object"}
+      "registry_labels": {"additionalProperties": {"max_length": 32, "type": "string"}, "required": false, "type": "object"}
+      "registry_templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "required": false, "type": "object"}
   "PatchedOrderPatchInRequest":
     used_by: {"request": ["stock_order_update"], "response": []}
     meta: {"type": "object"}

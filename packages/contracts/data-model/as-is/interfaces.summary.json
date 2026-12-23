@@ -517,14 +517,14 @@
     "event_defs": 97,
     "event_types": 94,
     "events_without_subscribers": 1,
-    "openapi_extensions": 137,
+    "openapi_extensions": 136,
     "openapi_files": 6,
     "openapi_schemas": 2789,
-    "operations": 1819,
-    "operations_with_operation_id": 1819,
-    "properties_all_nested": 15425,
+    "operations": 1818,
+    "operations_with_operation_id": 1818,
+    "properties_all_nested": 15436,
     "properties_all_nested_events": 790,
-    "properties_with_description": 5225,
+    "properties_with_description": 5231,
     "properties_with_extension": 19,
     "properties_with_max_length": 1481,
     "properties_with_pattern": 426
@@ -584,7 +584,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3890,
+        "Error": 3887,
         "ErrorDetail": 1583,
         "ErrorOut": 287,
         "Health": 2,
@@ -766,13 +766,13 @@
       "schemas": 359
     },
     "eds": {
-      "extensions": 112,
+      "extensions": 111,
       "openapi": "3.1.0",
-      "operations": 117,
-      "operations_with_operation_id": 117,
-      "properties_all_nested": 999,
-      "properties_top_level": 994,
-      "schemas": 229
+      "operations": 116,
+      "operations_with_operation_id": 116,
+      "properties_all_nested": 997,
+      "properties_top_level": 992,
+      "schemas": 228
     },
     "erp-integration": {
       "extensions": 0,
@@ -788,9 +788,9 @@
       "openapi": "3.0.3",
       "operations": 625,
       "operations_with_operation_id": 625,
-      "properties_all_nested": 4537,
-      "properties_top_level": 4537,
-      "schemas": 840
+      "properties_all_nested": 4545,
+      "properties_top_level": 4545,
+      "schemas": 841
     },
     "erp-portal": {
       "extensions": 5,
@@ -806,8 +806,8 @@
       "openapi": "3.1.0",
       "operations": 663,
       "operations_with_operation_id": 663,
-      "properties_all_nested": 5749,
-      "properties_top_level": 5594,
+      "properties_all_nested": 5754,
+      "properties_top_level": 5597,
       "schemas": 1125
     }
   }

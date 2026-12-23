@@ -11,6 +11,7 @@ const REASONS = new Set([
   "doc_prefix_taken",
   "already_reviewed",
   "invalid_numbering_pattern",
+  "invalid_registry_numbering",
   "file_too_large",
   "multipart_required",
   "unsupported_type",

@@ -432,7 +432,7 @@ class NumberingUpdate(Patch):
     start_value: int | None = Field(default=None, ge=0)
     type_labels: dict[str, str] | None = None
     prefix: str | None = Field(default=None, max_length=16, pattern=_PREFIX)
-    type_templates: dict[str, Annotated[str, Field(max_length=100)]] | None = None
+    type_templates: dict[str, Annotated[str, Field(max_length=64)]] | None = None
 
 
 class NumberingPreviewIn(BaseModel):
@@ -491,6 +491,23 @@ def eds_labels(raw: Mapping[str, Any]) -> list[tuple[NumberingKind, str, str, st
     return out
 
 
+def with_registry(
+    rows: list[tuple[NumberingKind, str, str, str]], scheme: Mapping[str, Any]
+) -> list[tuple[NumberingKind, str, str, str]]:
+    """Настройка реестра из ERP (`registry_labels`, `registry_templates`, `registry_samples`) поверх
+    строк копии EDS: копия отстаёт на доставку события, а экран обязан показать сохранённое."""
+    labels = scheme.get("registry_labels") or {}
+    templates = scheme.get("registry_templates") or {}
+    samples = scheme.get("registry_samples") or {}
+    out = []
+    for kind, label, example, template in rows:
+        new_label = text(labels.get(kind)) or label
+        # Образец вида с заданным шаблоном считает ERP; иначе в образце копии меняется обозначение.
+        sample = text(samples.get(kind)) or example.replace(label, new_label, 1)
+        out.append((kind, new_label, sample, text(templates.get(kind)) or template))
+    return out
+
+
 def ticket_label(raw: Mapping[str, Any]) -> tuple[str, str]:
     """Ответ CRM `TicketLabelOut` -> (обозначение, образец)."""
     return text(raw.get("label")), text(raw.get("example"))
@@ -508,13 +525,13 @@ def ticket_preview(
 def eds_preview(
     rows: list[tuple[NumberingKind, str, str, str]], draft: Mapping[str, str] | None
 ) -> list[NumberingPreviewItem]:
-    """Образец номеров EDS с несохранённым обозначением: образец EDS — `<обозначение>-…`, а в
-    обозначении нет «-» (правило EDS), поэтому подставляется только часть до первого «-»."""
+    """Образец номеров EDS с несохранённым обозначением: в начале образца меняется само обозначение;
+    образец с обозначением не в начале (свой шаблон) остаётся как есть."""
     items: list[NumberingPreviewItem] = []
     for kind, label, example, _ in rows:
         wanted = ((draft or {}).get(kind) or "").strip() or label
-        tail = example.split("-", 1)[1] if "-" in example else example
-        items.append(NumberingPreviewItem(kind=kind, label=wanted, number=f"{wanted}-{tail}"))
+        number = wanted + example.removeprefix(label) if example.startswith(label) else example
+        items.append(NumberingPreviewItem(kind=kind, label=wanted, number=number))
     return items
 
 

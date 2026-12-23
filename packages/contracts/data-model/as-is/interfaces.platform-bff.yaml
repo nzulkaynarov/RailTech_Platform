@@ -2400,6 +2400,7 @@ schemas:
       "number": {"required": true, "type": "string"}
       "status": {"enum": ["project", "returned", "issued", "signed", "cancelled"], "required": true, "type": "string"}
       "has_scan": {"description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете", "required": true, "type": "boolean"}
+      "sent_to_client": {"description": "Акт передан клиенту из окна «Отправка» (OUT-C)", "required": true, "type": "boolean"}
   "ProjectDocuments":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -3556,6 +3557,8 @@ schemas:
       "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
       "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому", "required": true, "type": "boolean"}
+      "unreachable": {"description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются", "items": {"additionalProperties": false, "properties": {"address": {"required": true, "type": "string"}, "name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
+      "last_sent_on": {"description": "Акт: когда отправляли в последний раз", "format": "date", "nullable": true, "required": false, "type": "string"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания", "required": true, "type": "string"}
       "reply_to": {"description": "Почта исполнителя сделки; нет — только ящик компании", "items": {"type": "string"}, "required": true, "type": "array"}
       "reply_to_company_mailbox": {"description": "Ответы получает ещё и входящий ящик компании", "required": true, "type": "boolean"}
@@ -3977,7 +3980,7 @@ schemas:
       "start_value": {"description": "Первый номер = значение + 1", "minimum": 0, "required": false, "type": "integer"}
       "type_labels": {"ref": "NumberingLabels", "required": false}
       "prefix": {"max_length": 16, "pattern": "^[A-Za-z0-9_-]*$", "required": false, "type": "string"}
-      "type_templates": {"additionalProperties": {"max_length": 100, "type": "string"}, "description": "Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = [\"templates.import\"]` и текст EDS.", "required": false, "type": "object"}
+      "type_templates": {"additionalProperties": {"max_length": 64, "type": "string"}, "description": "Шаблон номера вида (сейчас только `import`), уходит в EDS вместе с обозначениями. Негодный шаблон — 422 `VALIDATION_FAILED`, `details.fields = [\"templates.import\"]` и текст EDS.", "required": false, "type": "object"}
   "NumberingPreviewIn":
     used_by: {"request": ["previewNumbering"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
