@@ -12,7 +12,12 @@ import { loginAndWait, screenshot, settledScreenshot, waitForMotionEnd } from ".
 const SETUP_KEY = "rt-pf-mock-setup";
 
 /** Ответы API задержаны на 600 мс; чек-лист настройки — ещё на `setupExtra` (поздний ответ после показа экрана, UX-2b). */
-const slowApi = (setupExtra = 0, othersExtra = 0, overviewExtra = othersExtra) => `(() => {
+const slowApi = (
+  setupExtra = 0,
+  othersExtra = 0,
+  overviewExtra = othersExtra,
+  stripsExtra = othersExtra,
+) => `(() => {
   const original = window.fetch.bind(window);
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -21,7 +26,9 @@ const slowApi = (setupExtra = 0, othersExtra = 0, overviewExtra = othersExtra) =
       const setup = path.startsWith("/api/v1/setup/checklist");
       // остальные запросы баннера (обзор «Сервисов», адрес кабинета, права подписи) — отдельная группа
       const banner = path === "/api/v1/integrations/overview" || path === "/api/v1/setup/cabinet" || path === "/api/v1/eds/signing/setup-hint";
-      const delay = 600 + (setup ? ${String(setupExtra)} : banner ? ${String(overviewExtra)} : ${String(othersExtra)});
+      // ответы, от которых зависят полосы «Главной» над очередью (HOME-SHIFT-1)
+      const strips = path === "/api/v1/me/notification-settings" || path === "/api/v1/admin/telegram/web-lead-signal";
+      const delay = 600 + (setup ? ${String(setupExtra)} : banner ? ${String(overviewExtra)} : strips ? ${String(stripsExtra)} : ${String(othersExtra)});
       return new Promise((resolve) => setTimeout(resolve, delay)).then(() => original(input, init));
     }
     return original(input, init);
@@ -191,10 +198,44 @@ test.describe("Данные без мигания", () => {
       await expect(page.getByRole("heading", { level: 2, name: "Что ждёт вас" })).toBeVisible();
       await expect(page.locator(".pf-counter-skel")).toHaveCount(0);
       await page.waitForTimeout(1500);
+      // на 390 — 0.05: карточки счётчиков выше своих скелетонов (подписи переносятся), это 0.033 при медленном процессоре
       expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
       await settledScreenshot(page, "queue-admin");
       await expectNoViolations(page, "Задачи администратора");
     });
+  }
+
+  // HOME-SHIFT-1: ответ полосы Telegram пришёл после показа экрана — полоса встаёт под очередью, а не сдвигает её
+  for (const width of [1440, 390] as const) {
+    for (const late of [false, true]) {
+      test(`Задачи на ${String(width)}: полоса Telegram ${late ? "с поздним ответом — под очередью" : "вовремя — над очередью"}, без сдвига`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript({ content: slowApi(0, 0, 0, late ? 3000 : -500) });
+        await page.goto("/login");
+        await page.getByLabel("Электронная почта").fill("all@demo.example");
+        await page.getByLabel("Пароль").fill("demo-pass-1");
+        const since = await frameNow(page);
+        await page.getByRole("button", { name: "Войти" }).click();
+        await expect(page).toHaveURL(/\/dashboard\/queue$/);
+        const title = page.getByRole("heading", { level: 2, name: "Что ждёт вас" });
+        const strip = page.locator(".pf-tg-nudge").first();
+        await expect(title).toBeVisible();
+        await expect(page.locator(".pf-counter-skel")).toHaveCount(0);
+        const top = async (of: typeof title) => Math.round((await of.boundingBox())?.y ?? 0);
+        const before = await top(title);
+        await expect(strip).toBeVisible({ timeout: 20_000 });
+        await page.waitForTimeout(800);
+        // поздняя полоса — под очередью и очередь не трогает; успевшая — над ней
+        expect((await top(strip)) > (await top(title))).toBe(late);
+        expect(await top(title)).toBe(before);
+        expect(await shiftsAfter(page, since)).toBeLessThanOrEqual(width === 390 ? 0.05 : 0.01);
+        if (late) await strip.scrollIntoViewIfNeeded();
+        await settledScreenshot(page, late ? "queue-strip-late" : "queue-strip-fast");
+        await expectNoViolations(page, "Задачи, полоса Telegram");
+      });
+    }
   }
 
   // Снимки для PR (`E2E_SCREENSHOT_DIR=docs/screens/nestab`): «Задачи» администратора до и после загрузки; без папки — пропуск

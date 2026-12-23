@@ -1100,3 +1100,8 @@ tr > td.pf-col-num {
 .ant-card-small > .ant-card-head:has(.ant-card-extra .ant-btn) {
   padding-block: var(--ant-padding-xs);
 }
+
+/* Экран держит место и грузится, но ещё не показан: полосы над содержимым не вставляются потом (`useKnownWithin`) */
+.pf-held {
+  visibility: hidden;
+}

@@ -298,9 +298,8 @@ export function QueuePage() {
 
   return (
     <div
-      className="pf-queue-page"
+      className={pageKnown ? "pf-queue-page" : "pf-queue-page pf-held"}
       aria-busy={pageKnown ? undefined : true}
-      style={{ visibility: pageKnown ? undefined : "hidden" }}
     >
       <PageHeader title={title} subtitle={subtitle} />
       {strips(false)}
