@@ -85,11 +85,11 @@ test.describe("Импорт документа", () => {
           .getByRole("link", { name: /^Документы/ })
           .first()
           .click();
-        await expect(page.getByRole("link", { name: /^Импорт\s*2$/ })).toBeVisible();
-        await page
-          .getByRole("link", { name: /^Импорт/ })
-          .first()
-          .click();
+        // Только панель разделов: всплывающее меню под курсором живёт доли секунды и называет пункт иначе
+        const sections = page.getByRole("navigation", { name: "Разделы модуля" });
+        const imports = sections.getByRole("link", { name: "Импорт 2, требует действия" });
+        await expect(imports).toBeVisible();
+        await imports.click();
       }
       await expect(page).toHaveURL(/\/eds\/imports$/);
       await expect(page.getByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
