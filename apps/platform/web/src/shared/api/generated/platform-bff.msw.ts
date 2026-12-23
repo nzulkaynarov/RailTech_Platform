@@ -4502,6 +4502,7 @@ export const getListEdsProjectsResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -4713,6 +4714,7 @@ export const getGetEdsProjectResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -5684,6 +5686,7 @@ export const getCreateEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -6694,6 +6697,7 @@ export const getActEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -7577,6 +7581,13 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
   reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -7732,6 +7743,7 @@ export const getScanEdsProjectContractResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -8755,6 +8767,7 @@ export const getRecordEdsProjectContractOriginalResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -9765,6 +9778,7 @@ export const getRecordEdsProjectContractRemarksResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -10775,6 +10789,7 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -11785,6 +11800,7 @@ export const getRequestEdsProjectSigningResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -12818,6 +12834,7 @@ export const getCreateEdsProjectInvoiceResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -13828,6 +13845,7 @@ export const getCancelEdsProjectInvoiceResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -14838,6 +14856,7 @@ export const getActEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -15700,6 +15719,13 @@ export const getGetEdsProjectActSendWindowResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
   reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -15855,6 +15881,7 @@ export const getScanEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -16853,6 +16880,7 @@ export const getMarkEdsProjectDeliveryResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -17860,6 +17888,7 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -18870,6 +18899,7 @@ export const getAcceptEdsProjectActResponseProjectActRefMock = (
       "cancelled",
     ] as const),
     has_scan: faker.datatype.boolean(),
+    sent_to_client: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -26737,6 +26767,13 @@ export const getGetPaymentSendWindowResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
   reaches_nobody: faker.datatype.boolean(),
+  unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),

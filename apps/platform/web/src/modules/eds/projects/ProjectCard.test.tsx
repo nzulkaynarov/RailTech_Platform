@@ -1447,7 +1447,10 @@ describe("Проект: акт (строка документа)", () => {
           { timeout: 5_000 },
         ),
       );
-      expect(await within(panel).findByText("Клиент этот акт ещё не видит.")).toBeVisible();
+      expect(
+        await within(panel).findByText("Акт выпущен. Клиенту он ещё не отправлен."),
+      ).toBeVisible();
+      expect(screen.getByText("Акт выпущен, не отправлен клиенту")).toBeVisible();
       expect(within(panel).getByRole("button", { name: /^Отправить клиенту акт/ })).toBeVisible();
     } finally {
       window.localStorage.removeItem("rt-pf-mock-act-nobody");

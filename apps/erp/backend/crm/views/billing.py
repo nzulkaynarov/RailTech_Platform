@@ -1141,7 +1141,7 @@ class ActViewSet(
         request=OutboxSendInOptionalSerializer,
         responses={
             200: ActSerializer,
-            400: OpenApiResponse(description="ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED"),
+            400: OpenApiResponse(description="ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED / ACT_NOT_SENT"),
         },
         tags=["CRM"],
     )

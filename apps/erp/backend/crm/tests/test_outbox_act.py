@@ -237,3 +237,183 @@ def test_two_parallel_act_sends_with_one_token_give_one_letter(
     assert errors == []
     assert sorted(results, key=str) == [None, outbox.WINDOW_STALE]
     assert letter.delay.call_count == len(doc_links.deal_recipients(state["deal"]))
+
+
+def _telegram_contact(act_world, **fields):
+    from integration.models import CrmClientMapping, CrmContactMapping
+    from parties.models import Contact
+
+    company = act_world["invoice"].deal.company
+    contact = Contact.objects.create(company=company, name="Бот Только", telegram_user_id=4242, **fields)
+    CrmClientMapping.objects.get_or_create(company=company, defaults={"crm_client_id": 9001})
+    CrmContactMapping.objects.create(contact=contact, crm_contact_id=9002)
+    deal = act_world["invoice"].deal
+    deal.contact = contact
+    deal.save(update_fields=["contact"])
+    return contact
+
+
+@pytest.fixture
+def bot_links():
+    with patch("integration.services.events.publish_document_link_telegram", return_value=object()) as publish:
+        yield publish
+
+
+def _send_from_window(act_world, django_capture_on_commit_callbacks):
+    window = _window(act_world)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 201, response.content
+    return window
+
+
+def test_a_contact_without_email_gets_the_link_in_the_bot(
+    act_world, outgoing, bot_links, django_capture_on_commit_callbacks
+):
+    contact = _telegram_contact(act_world)
+    window = _send_from_window(act_world, django_capture_on_commit_callbacks)
+    [person] = window["recipients"]
+    assert person["channels"] == ["telegram"] and not window["attachment_pdf"] and not window["reaches_nobody"]
+    outgoing[0].delay.assert_not_called()
+    [call] = bot_links.call_args_list
+    assert call.args[0] == contact and call.kwargs["kind"] == "link" and "/d/" in call.kwargs["url"]
+
+
+def test_release_only_sends_nothing_to_the_bot(act_world, outgoing, bot_links, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        act_sending.issue_act_from_window(act_world["invoice"].id, act_world["accountant"], None)
+    bot_links.assert_not_called()
+
+
+def test_a_contact_with_email_gets_one_message_only(
+    act_world, contacts, outgoing, bot_links, django_capture_on_commit_callbacks
+):
+    _send_from_window(act_world, django_capture_on_commit_callbacks)
+    bot_links.assert_not_called()
+
+
+def test_the_person_nothing_reaches_is_named_and_is_not_a_recipient(act_world, outgoing):
+    from parties.models import Contact
+
+    deal = act_world["invoice"].deal
+    deal.contact = Contact.objects.create(company=deal.company, name="Без Связи")
+    deal.save(update_fields=["contact"])
+    window = _window(act_world)
+    assert window["reaches_nobody"] and window["recipients"] == []
+    assert window["unreachable"] == [{"name": "Без Связи", "address": ""}]
+    response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409 and response.json()["detail"] == outbox.NO_RECIPIENTS
+
+
+def test_the_invoice_window_counts_channels_per_person_too(
+    act_world, outgoing, bot_links, django_capture_on_commit_callbacks
+):
+    from crm.services import invoice_lifecycle
+
+    contact = _telegram_contact(act_world)
+    invoice = act_world["invoice"]
+    window = outbox.window("invoice", invoice)
+    assert [p["channels"] for p in window["recipients"]] == [["telegram"]] and not window["attachment_pdf"]
+    with django_capture_on_commit_callbacks(execute=True):
+        _, error = invoice_lifecycle.send_invoice(invoice, act_world["seller_user"], window["token"])
+    assert error is None, error
+    [call] = bot_links.call_args_list
+    assert call.args[0] == contact and call.kwargs["document_kind"] == "invoice"
+
+
+def test_the_release_window_is_void_after_a_release_and_a_cancellation(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    from crm.services.billing import cancel_act
+
+    window = _send_from_window(act_world, django_capture_on_commit_callbacks)
+    _, error = cancel_act(_act(act_world).pk, act_world["accountant"], "ошибка")
+    assert error is None, error
+    response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409 and response.json()["detail"] == outbox.WINDOW_STALE
+
+
+def test_the_release_window_is_void_after_the_amount_changed(act_world, contacts, outgoing):
+    window = _window(act_world)
+    invoice = act_world["invoice"]
+    invoice.total_incl_vat = 999
+    invoice.save()
+    response = _generate(act_world, send_token=window["token"])
+    assert response.status_code == 409 and response.json()["detail"] == outbox.WINDOW_STALE
+    assert not Act.objects.filter(invoice=invoice).exists()
+
+
+def test_reminder_is_not_the_first_sending_and_the_window_names_the_last_date(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    client = api(act_world["accountant"])
+    window = client.get(WINDOW.format(id=act.pk)).json()
+    assert window["last_sent_on"] is None
+    response = client.post(f"/api/v1/crm/acts/{act.pk}/remind/", {"send_token": window["token"]}, format="json")
+    assert response.status_code == 400 and response.json()["detail"] == "ACT_NOT_SENT"
+    _nothing_left(outgoing)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert client.post(SEND.format(id=act.pk), {"send_token": window["token"]}, format="json").status_code == 200
+    assert client.get(WINDOW.format(id=act.pk)).json()["last_sent_on"]
+
+
+def test_crm_learns_of_the_act_when_it_is_sent_not_when_it_is_released(
+    act_world, contacts, outgoing, django_capture_on_commit_callbacks
+):
+    from crm.services.projects import client_status, project_row
+
+    with patch("integration.services.events.publish_act_event") as publish:
+        act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+        publish.assert_not_called()
+        deal = _act(act_world).deal
+        assert client_status(deal) != "awaiting_acceptance"
+        assert project_row(deal)["documents"]["act"]["sent_to_client"] is False
+        token = outbox.window("act", _act(act_world))["token"]
+        _, error = act_sending.send_act(act.pk, act_world["accountant"], token)
+        assert error is None, error
+        assert [call.args[0] for call in publish.call_args_list] == ["act.issued"]
+
+
+def test_acts_delivered_by_the_previous_version_are_marked_once(act_world, contacts):
+    from portal.services import doc_links
+
+    act, _ = generate_act(act_world["invoice"].id, actor=act_world["accountant"])
+    assert act_sending.mark_delivered_acts() == 0  # «только выпустить»: писем не было
+    doc_links.mint_document_link("act", act, "someone@client.test", "Someone")
+    assert act_sending.mark_delivered_acts() == 1
+    assert act_sending.mark_delivered_acts() == 0
+    assert _act(act_world).sent_to_client_at is not None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_parallel_releases_with_one_window_give_one_act(act_world, contacts, outgoing):
+    token = _window(act_world)["token"]
+    invoice_id, user = act_world["invoice"].id, act_world["accountant"]
+    barrier = threading.Barrier(2)
+    real = outbox.confirmed
+    errors = []
+
+    def slow_confirmed(*args, **kwargs):
+        result = real(*args, **kwargs)
+        time.sleep(0.5)  # второй приходит, пока первый ещё не выпустил акт
+        return result
+
+    def run():
+        try:
+            barrier.wait(timeout=10)
+            errors.append(act_sending.issue_act_from_window(invoice_id, user, token)[1])
+        finally:
+            connection.close()
+
+    with patch.object(outbox, "confirmed", slow_confirmed):
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=30)
+
+    refused = [error for error in errors if error]
+    assert len(errors) == 2 and len(refused) == 1 and refused[0].startswith("ACT_ALREADY_EXISTS"), errors
+    assert Act.objects.filter(invoice_id=invoice_id).count() == 1

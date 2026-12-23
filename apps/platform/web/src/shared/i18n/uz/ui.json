@@ -401,6 +401,10 @@
       "text": "Oyna oçiq turgan paytda hujjat özgargan yoki bekor qilingan. Bu bosişda heç narsa yuborilmadi.",
       "reopen": "Qayta oçiş",
       "nothing": "Bu bosişda heç narsa yuborilmadi."
-    }
+    },
+    "pdfOnRelease": "PDF dalolatnoma çiqarilganda tayyorlanadi va ilova qilib yuboriladi.",
+    "unreachable": "{{name}} — xabar topmaydi: pocta, Telegram va Kabinetga kiriş yöq",
+    "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, Telegram va Kabinetga kiriş yöq",
+    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
   }
 }

@@ -66,6 +66,7 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
           recipients: [],
           channels: [],
           reaches_nobody: true,
+          unreachable: [],
           from_name: "Демо Бухгалтеров",
           reply_to: [],
           reply_to_company_mailbox: true,

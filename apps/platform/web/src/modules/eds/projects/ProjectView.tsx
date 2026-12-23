@@ -41,7 +41,7 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DeliveryActions } from "./DeliveryMarks";
 import { MarksHint, MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
-import { signingStep } from "./model";
+import { signingStep, actNotSent } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { type ActSendMode, ActSendWindow } from "./ActSendWindow";
@@ -413,13 +413,11 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             status={<ActStatusTag act={act} />}
             focused={focus === `act:${String(act.id)}`}
             note={
-              act.status === "issued" ? (
+              act.status === "issued" && act.sent_to_client ? (
                 <span role="status">
-                  {act.sent_to_client
-                    ? act.sent_to_client_on
-                      ? t("act.send.sentOn", { date: date(act.sent_to_client_on) })
-                      : t("act.send.sent")
-                    : t("act.send.notSent")}
+                  {act.sent_to_client_on
+                    ? t("act.send.sentOn", { date: date(act.sent_to_client_on) })
+                    : t("act.send.sent")}
                 </span>
               ) : undefined
             }
@@ -622,10 +620,12 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     card.contract.status === "project"
       ? signingStep(card.contract.signing_state)
       : null;
-  const headerWord = (): string =>
-    signingStepNow === null
+  const headerWord = (): string => {
+    if (actNotSent(card.act)) return t("act.notSentStatus");
+    return signingStepNow === null
       ? t(`clientStatus.${card.client_status}`)
       : t(`signingStatus.${signingStepNow}`);
+  };
   // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»
   const awaiting = card.awaiting;
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет

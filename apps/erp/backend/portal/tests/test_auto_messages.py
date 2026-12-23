@@ -98,7 +98,11 @@ def _direct_sends() -> "collections.Counter[tuple[str, str, str]]":
 def test_every_direct_send_to_a_counterparty_points_at_a_registry_row():
     found = _direct_sends()
     assert set(found) - set(DIRECT_SENDS) == set(), "новая отправка: сначала строка в реестре и запись в DIRECT_SENDS"
-    twice = {("portal/services/doc_links.py", "publish_document_link_telegram", "<contact>"): 2}
+    twice = {
+        ("portal/services/doc_links.py", "publish_document_link_telegram", "<contact>"): 2,
+        # вместе с письмом и отдельно — получателю без почты (OUT-C)
+        ("crm/services/document_letters.py", "send_link_telegram", "<link>"): 2,
+    }
     assert {k: n for k, n in found.items() if n != twice.get(k, 1)} == {}, "лишняя такая же отправка в файле"
     assert set(DIRECT_SENDS) - set(found) == set(), "запись DIRECT_SENDS без отправки в коде — уберите"
     for (_file, call, template), target in DIRECT_SENDS.items():

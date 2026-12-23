@@ -212,7 +212,8 @@ def client_status(deal) -> str:
         if code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL):
             return "contract_signing"
         return "contract_review"
-    if any(a.status_code == ActStatusCode.ISSUED for a in _live_acts(deal)):
+    # выпущенный, но не отправленный акт клиент не видит: приёмки от него не ждут
+    if any(a.status_code == ActStatusCode.ISSUED and a.sent_to_client_at for a in _live_acts(deal)):
         return "awaiting_acceptance"
     if any(i.status_code != InvoiceStatusCode.PAID for i in _billable_invoices(deal)):
         return "awaiting_payment"
@@ -389,7 +390,13 @@ def _act_ref(act) -> Optional[dict]:
     if act is None:
         return None
     # `has_scan` is the fact behind the word «signed»: a client acceptance in the cabinet may carry no file.
-    return {"id": act.id, "number": act.number, "status": act_word(act), "has_scan": bool(act.signed_file)}
+    return {
+        "id": act.id,
+        "number": act.number,
+        "status": act_word(act),
+        "has_scan": bool(act.signed_file),
+        "sent_to_client": act.sent_to_client_at is not None,
+    }
 
 
 def _person(user) -> Optional[dict]:

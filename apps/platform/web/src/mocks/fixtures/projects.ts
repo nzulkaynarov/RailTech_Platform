@@ -963,7 +963,7 @@ export function clientStatusOf(p: ProjectState): ProjectRow["client_status"] {
       ? "contract_review"
       : "contract_preparing";
   }
-  if (p.act?.status === "issued") return "awaiting_acceptance";
+  if (p.act?.status === "issued" && p.act.sent_to_client_on !== null) return "awaiting_acceptance";
   if (
     p.invoices.some(
       (i) => i.status !== "paid" && i.status !== "to_issue" && i.status !== "cancelled",
@@ -1315,7 +1315,13 @@ export function toRow(p: ProjectState): ProjectRow {
         ? { id: last.id, number: last.number, status: last.status, count: live.length }
         : null,
       act: p.act
-        ? { id: p.act.id, number: p.act.number, status: p.act.status, has_scan: p.act.has_scan }
+        ? {
+            id: p.act.id,
+            number: p.act.number,
+            status: p.act.status,
+            has_scan: p.act.has_scan,
+            sent_to_client: p.act.sent_to_client_on !== null,
+          }
         : null,
     },
     problems: problemsOf(p),

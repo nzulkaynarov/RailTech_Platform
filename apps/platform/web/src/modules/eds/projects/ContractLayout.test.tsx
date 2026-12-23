@@ -41,6 +41,7 @@ const receives = (title: string) => ({
     { name: "Азамат Тестов", address: "demo@example.test", channels: ["email" as const] },
   ],
   reaches_nobody: false,
+  unreachable: [],
   attachment_pdf: false,
 });
 

@@ -116,6 +116,7 @@ class ActRefSerializer(serializers.Serializer):
     has_scan = serializers.BooleanField(
         help_text="Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете"
     )
+    sent_to_client = serializers.BooleanField(help_text="Акт передан клиенту из окна «Отправка»")
 
 
 class ProjectDocumentsSerializer(serializers.Serializer):
@@ -829,6 +830,11 @@ class OutboxRecipientSerializer(serializers.Serializer):
     channels = serializers.ListField(child=serializers.CharField(), help_text="`email`, `telegram`, `cabinet`.")
 
 
+class OutboxUnreachableSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    address = serializers.CharField(allow_blank=True)
+
+
 class OutboxWindowSerializer(serializers.Serializer):
     """Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке."""
 
@@ -837,6 +843,13 @@ class OutboxWindowSerializer(serializers.Serializer):
     title = serializers.CharField(help_text="Тема письма — ровно та, что увидит получатель.")
     recipients = OutboxRecipientSerializer(many=True)
     channels = serializers.ListField(child=serializers.CharField())
+    unreachable = OutboxUnreachableSerializer(
+        many=True,
+        help_text="Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.",
+    )
+    last_sent_on = serializers.DateField(
+        allow_null=True, help_text="Когда отправляли в последний раз (акт); иначе null."
+    )
     reaches_nobody = serializers.BooleanField(help_text="Получателей нет: отправлять некому.")
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
     reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")

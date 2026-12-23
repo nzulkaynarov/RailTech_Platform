@@ -56,6 +56,7 @@ function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
     ],
     channels: ["email", "cabinet"],
     reaches_nobody: false,
+    unreachable: [],
     from_name: ACCOUNTANT_NAME,
     reply_to: ["manager@demo.example"],
     reply_to_company_mailbox: true,
@@ -562,6 +563,7 @@ export const edsPaymentsHandlers = [
         recipients: [],
         channels: [],
         reaches_nobody: true,
+        unreachable: [],
       });
     }
     return HttpResponse.json(outboxWindowOf(card));

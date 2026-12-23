@@ -26,6 +26,8 @@ from typing import Any, Iterator, Optional
 
 from django.utils.crypto import constant_time_compare, salted_hmac
 
+from crm.constants import ActStatusCode
+
 logger = logging.getLogger(__name__)
 
 #: Виды документов, чья отправка контрагенту идёт только через окно.
@@ -94,7 +96,7 @@ def _signature(kind: str, doc, recipients: list[dict], description: dict) -> str
     payload = {
         "kind": kind,
         "version": updated.isoformat() if updated else "",
-        "recipients": sorted((p["address"], tuple(sorted(p["channels"]))) for p in recipients),
+        "recipients": sorted((p["address"], p["name"], tuple(sorted(p["channels"]))) for p in recipients),
         "title": description.get("title", ""),
         "language": _language(kind, doc, recipients),
         "from_name": sender["from_name"],
@@ -107,6 +109,17 @@ def _token(doc, recipients: list[dict], description: dict, kind: str, subject: s
     """`subject` — к чему подписано окно, когда самого документа ещё нет (акт перед выпуском — счёт)."""
     key = subject or str(doc.pk)
     return salted_hmac("outbox.send-window", f"{key}:{_signature(kind, doc, recipients, description)}").hexdigest()
+
+
+def _last_sent_on(kind: str, doc):
+    """Когда акт отправляли в последний раз — окно называет дату и переспрашивает перед повтором."""
+    # у возвращённого акта (окно «Выпустить заново») отправки новой выдачи ещё не было
+    if kind != "act" or doc.sent_to_client_at is None or doc.status_code != ActStatusCode.ISSUED:
+        return None
+    from django.utils import timezone
+
+    reminded = doc.reminder_sent_at
+    return timezone.localtime(reminded).date() if reminded else doc.sent_to_client_at
 
 
 def reaches_nobody(kind: str, doc) -> bool:
@@ -135,6 +148,8 @@ def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
         "number": spec_of(kind).number(doc) or "",
         "title": description["title"],
         "recipients": recipients,
+        "unreachable": description.get("unreachable", []),
+        "last_sent_on": _last_sent_on(kind, doc),
         "channels": channels,
         "reaches_nobody": description["reaches_nobody"],
         "from_name": sender["from_name"],

@@ -781,6 +781,7 @@ export const edsProjectsHandlers = [
       ],
       channels: ["email", "cabinet"],
       reaches_nobody: false,
+      unreachable: [],
       from_name: "Демо Менеджеров",
       reply_to: ["manager@demo.example"],
       reply_to_company_mailbox: true,
@@ -1107,27 +1108,26 @@ export const edsProjectsHandlers = [
       return conflict("send_not_available", "Отправить можно только выставленный акт.");
     }
     const nobody = actReachesNobody();
+    // контакт только с Telegram: письма нет, вложения нет, ссылку шлёт бот
+    const botOnly = localStorage.getItem("rt-pf-mock-act-telegram") === "on";
     const number = a?.number ?? "";
+    const person: OutboxWindow["recipients"][number] = botOnly
+      ? { name: "Азамат Тестов", address: "", channels: ["telegram"] }
+      : { name: "Азамат Тестов", address: "azamat@client.example", channels: ["email", "cabinet"] };
     const window: OutboxWindow = {
       kind: "act",
       number,
       title: `Акт${number ? ` № ${number}` : ""} ждёт вашего ответа`,
-      recipients: nobody
-        ? []
-        : [
-            {
-              name: "Азамат Тестов",
-              address: "azamat@client.example",
-              channels: ["email", "cabinet"],
-            },
-          ],
-      channels: nobody ? [] : ["email", "cabinet"],
+      recipients: nobody ? [] : [person],
+      channels: nobody ? [] : person.channels,
       reaches_nobody: nobody,
+      unreachable: nobody ? [{ name: "Мадина Тестова", address: "" }] : [],
+      last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
       from_name: "Демо Менеджеров",
       reply_to: ["manager@demo.example"],
       reply_to_company_mailbox: true,
       language: "ru",
-      attachment_pdf: true,
+      attachment_pdf: !nobody && !botOnly,
       token: actWindowToken(p.id),
     };
     return HttpResponse.json(window);

@@ -591,10 +591,6 @@ def generate_act(
         issuer_signer=actor,
         issuer_signed_at=timezone.now(),
     )
-    # События шины (rt_bus) — в транзакции выпуска акта: сбой публикации откатывает выпуск.
-    from integration.services import events
-
-    events.publish_act_event("act.issued", act)
     ActivityLog.objects.create(
         action="Акт выпущен",
         detail=f"Акт {act.number} по сделке #{act.deal_id}",
@@ -989,6 +985,7 @@ def reissue_act(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optio
     # и в уведомлении — иначе на выпущенном заново акте висел бы чужой отказ.
     act.rejection_reason = ""
     act.sent_to_client_at = None  # новая выдача клиенту ещё не передана (OUTBOX)
+    act.reminder_sent_at = None  # и напоминаний о ней не было
     act.frozen_template_body = frozen_body_for(seller_company, "ACT")
     act.wording_selections = _act_wordings(seller_company)
     act.save(
@@ -999,14 +996,12 @@ def reissue_act(act_id: int, actor: CustomUser) -> Tuple[Optional[object], Optio
             "issuer_signed_at",
             "rejection_reason",
             "sent_to_client_at",
+            "reminder_sent_at",
             "frozen_template_body",
             "wording_selections",
             "updated_at",
         ]
     )
-    from integration.services import events
-
-    events.publish_act_event("act.issued", act)  # шина rt_bus, в транзакции повторного выпуска
     ActivityLog.objects.create(
         action="Акт выпущен заново",
         detail=f"Акт {act.number} по сделке #{act.deal_id}",
@@ -1043,6 +1038,8 @@ def remind_act_acceptance(
     act = _locked_act(act_id)
     if act.status_code != ActStatusCode.ISSUED:
         return None, "ACT_REMINDER_NOT_ALLOWED"
+    if act.sent_to_client_at is None:  # напоминать не о чем: первая отправка — «Отправить клиенту»
+        return None, "ACT_NOT_SENT"
     if act_viewer_side(actor, act) != "issuer":
         return None, "ACT_ISSUER_SIDE_REQUIRED"
     if act.reminder_sent_at and timezone.now() - act.reminder_sent_at < timedelta(hours=act_reminder_hours()):

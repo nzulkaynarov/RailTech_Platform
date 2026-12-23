@@ -76,10 +76,20 @@ for (const width of WIDTHS) {
     await docs.getByRole("button", { name: "Выпустить акт по проекту" }).click();
     await expect(dialog.getByText("Выпустить акт?")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Отправить", exact: true })).toHaveCount(0);
+    // кого не достать — названо; писем нет — нет ни «Файла», ни «Ответ придёт»
+    await expect(dialog.getByText(/Мадина Тестова — не узнает/)).toBeVisible();
+    await expect(dialog.getByText("Ответ придёт")).toHaveCount(0);
+    await expect(dialog.getByText("Файл", { exact: true })).toHaveCount(0);
     await shot(page, "window-release-only");
     await expectNoViolations(page, "окно «Отправка»: только выпустить");
     await dialog.getByRole("button", { name: "Только выпустить" }).click();
-    await expect(docs.getByText("Клиент этот акт ещё не видит.")).toBeVisible();
+    const notSent = page.getByText("Акт выпущен, не отправлен клиенту");
+    await expect(notSent).toBeVisible();
+    await expect(page.getByText("Ждёт приёмки акта")).toHaveCount(0);
+    // залитая кнопка на блоке одна — «Отправить клиенту»
+    await expect(docs.getByRole("button", { name: "Клиент принял" })).not.toHaveClass(
+      /ant-btn-primary/,
+    );
     expect(sent).toHaveLength(1);
     expect(sent[0]).not.toContain("send_token");
     const send = docs.getByRole("button", { name: /^Отправить клиенту акт/ });
@@ -92,7 +102,18 @@ for (const width of WIDTHS) {
     await send.click();
     await expect(dialog.getByText(/Отправить акт .* клиенту\?/)).toBeVisible();
     await confirmSend(page);
-    await expect(docs.getByText("Клиент этот акт ещё не видит.")).toHaveCount(0);
+    await expect(notSent).toHaveCount(0);
+
+    // повтор: окно называет прошлую отправку и не запрещает; контакт только с Telegram — без файла
+    await page.evaluate(`window.localStorage.setItem("rt-pf-mock-act-telegram", "on")`);
+    await docs.getByRole("button", { name: /^Отправить повторно акт/ }).click();
+    await expect(dialog.getByText(/Последний раз отправляли/)).toBeVisible();
+    await expect(dialog.getByText("Telegram-бот", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Файл", { exact: true })).toHaveCount(0);
+    await shot(page, "window-resend-telegram");
+    await expectNoViolations(page, "окно «Отправка»: повтор, только Telegram");
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await page.evaluate(`window.localStorage.removeItem("rt-pf-mock-act-telegram")`);
 
     // возврат и «Выпустить заново» — тем же окном
     await docs.getByRole("button", { name: "Заказчик вернул акт…" }).click();
@@ -100,6 +121,7 @@ for (const width of WIDTHS) {
     await docs.getByRole("button", { name: "Записать возврат" }).click();
     await docs.getByRole("button", { name: "Выпустить заново" }).click();
     await expect(dialog.getByText(/Выпустить заново и отправить акт/)).toBeVisible();
+    await expect(dialog.getByText(/Последний раз отправляли/)).toHaveCount(0);
     await shot(page, "window-reissue");
     await confirmSend(page);
     await expect(docs.getByText(/Отправлен клиенту/).last()).toBeVisible();

@@ -99,6 +99,7 @@ describe("Счёт: отправка клиенту только из окна �
           recipients: [],
           channels: [],
           reaches_nobody: true,
+          unreachable: [],
           from_name: "",
           reply_to: [],
           reply_to_company_mailbox: true,

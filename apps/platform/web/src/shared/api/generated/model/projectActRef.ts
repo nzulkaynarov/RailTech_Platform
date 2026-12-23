@@ -10,4 +10,6 @@ export interface ProjectActRef {
   status: ProjectActRefStatus;
   /** Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете */
   has_scan: boolean;
+  /** Акт передан клиенту из окна «Отправка» (OUT-C) */
+  sent_to_client: boolean;
 }

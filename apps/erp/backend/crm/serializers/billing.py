@@ -351,6 +351,8 @@ class ActSerializer(ViewerSidesMixin, serializers.ModelSerializer):
 
         if obj.status_code != ActStatusCode.ISSUED or not self._is_issuer_side(obj):
             return False
+        if obj.sent_to_client_at is None:
+            return False
         if obj.reminder_sent_at and timezone.now() - obj.reminder_sent_at < timedelta(hours=act_reminder_hours()):
             return False
         return True

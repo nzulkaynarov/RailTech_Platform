@@ -65,6 +65,13 @@ export function actStateKey(act: Pick<ProjectAct, "status" | "has_scan">): strin
   return act.status === "signed" && !act.has_scan ? "accepted" : act.status;
 }
 
+/** Акт выпущен, а клиенту из окна «Отправка» не уходил: приёмки от клиента не ждут. */
+export function actNotSent(
+  act: { status: string; sent_to_client?: boolean } | null | undefined,
+): boolean {
+  return act?.status === "issued" && act.sent_to_client === false;
+}
+
 /**
  * Приёмку акта записал сотрудник (заметка, КЛИЕНТ-ЗА-2): запись журнала `act.marked_accepted` с источником. Клиент в кабинет
  * при этом не входил, поэтому «принял в кабинете» писать нельзя.

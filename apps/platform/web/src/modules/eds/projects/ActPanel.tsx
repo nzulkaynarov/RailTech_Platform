@@ -17,7 +17,7 @@ import { useFailedText } from "./errors";
 import { ActAcceptedButton } from "./ClientRecord";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
-import { actAcceptedOnBehalf, actStateKey } from "./model";
+import { actAcceptedOnBehalf, actNotSent, actStateKey } from "./model";
 import { SigningButton } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
@@ -66,6 +66,8 @@ function ActBody({
 
   const may = (action: ProjectActActionsItem) => act.actions.includes(action);
   const stateKey = actStateKey(act);
+  // Пока акт не отправлен, главная кнопка экрана — «Отправить клиенту» в строке акта.
+  const unsent = actNotSent(act);
   // «Принят» без скана: сам клиент в кабинете или сотрудник записал приёмку заметкой — тексты разные.
   const staffNote = stateKey === "accepted" ? actAcceptedOnBehalf(card.journal) : null;
   return (
@@ -75,7 +77,7 @@ function ActBody({
           {t(
             staffNote
               ? "act.state.acceptedNote"
-              : stateKey === "issued" && !act.sent_to_client
+              : unsent
                 ? "act.state.issuedNotSent"
                 : `act.state.${stateKey}`,
           )}
@@ -136,6 +138,7 @@ function ActBody({
               submit: t("act.scan.submit"),
               choose: t("act.scan.choose"),
             }}
+            primary={!unsent}
             busy={scan.isPending}
             error={returning || cancelling ? null : error}
             onSubmit={(file) => {
@@ -153,7 +156,7 @@ function ActBody({
         </>
       ) : null}
 
-      {may("mark_accepted") ? <ActAcceptedButton objectId={objectId} /> : null}
+      {may("mark_accepted") ? <ActAcceptedButton objectId={objectId} primary={!unsent} /> : null}
 
       {may("reissue") ? (
         <div className="pf-fp-form">

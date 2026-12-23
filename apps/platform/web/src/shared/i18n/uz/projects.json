@@ -629,7 +629,6 @@
       "done": "Dalolatnoma mijozga yuborildi.",
       "sentOn": "Mijozga {{date}} yuborilgan.",
       "sent": "Mijozga yuborilgan.",
-      "notSent": "Mijoz bu dalolatnomani hali körmayapti.",
       "cancelledFact": "Dalolatnoma bekor qilingan yoki qabul qilingan.",
       "issuedFact": "Dalolatnoma allaqaçon çiqarilgan.",
       "answerLost": "Javob olinmadi, dalolatnoma ketgan böliši mumkin. Kartoçkani yangilang: yuborilgani oša yerda körinadi."
@@ -689,7 +688,8 @@
       "return": "Qaytariş yozildi.",
       "reissue": "Dalolatnoma qayta çiqarildi va mijozga yuborildi.",
       "cancel": "Dalolatnoma bekor qilindi."
-    }
+    },
+    "notSentStatus": "Dalolatnoma çiqarildi, mijozga yuborilmagan"
   },
   "invoice": {
     "cancel": {

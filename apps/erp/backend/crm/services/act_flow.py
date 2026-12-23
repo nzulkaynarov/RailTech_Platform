@@ -85,6 +85,8 @@ def attach_act_scan(act_id: int, actor: Optional[CustomUser], scan) -> Tuple[Opt
         act.signed_file = scan
         act.save(update_fields=["status", "signed_at", "acceptor_signed_at", "signed_file", "updated_at"])
 
+    if act.sent_to_client_at is None:  # CRM узнаёт о выпуске с отправкой; принятый без неё акт называется здесь
+        events.publish_act_event("act.issued", act)
     events.publish_act_event("act.accepted", act, actor=events.build_actor(actor) if actor else None)
     ActivityLog.objects.create(
         action="Акт подписан: прикреплён скан",
@@ -175,6 +177,8 @@ def mark_act_accepted(
             fields.append("signed_file")
         act.save(update_fields=fields)
 
+    if act.sent_to_client_at is None:  # CRM узнаёт о выпуске с отправкой; принятый без неё акт называется здесь
+        events.publish_act_event("act.issued", act)
     events.publish_act_event("act.accepted", act, actor=events.build_actor(actor) if actor else None)
     ActivityLog.objects.create(
         action="Акт принят клиентом: записал сотрудник",

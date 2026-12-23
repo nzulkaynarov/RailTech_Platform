@@ -21,7 +21,10 @@ Result = Tuple[Optional[object], Optional[str]]
 
 
 def _subject(invoice) -> str:
-    return f"invoice:{invoice.pk}"
+    """К чему подписано окно выпуска: счёт в его нынешней версии и последний акт по нему. Выпуск, аннулирование или
+    изменённая сумма делают прежнюю подпись негодной."""
+    last = invoice.acts.order_by("-pk").values_list("pk", flat=True).first()
+    return f"invoice:{invoice.pk}:{invoice.updated_at.isoformat()}:{last}"
 
 
 def _draft(invoice):
@@ -126,13 +129,15 @@ def send_act(act_id: int, user, token: Optional[str]) -> Result:
 @transaction.atomic
 def _deliver(act):
     """Передать акт клиенту. Вызывать после проверки подписи окна, в той же транзакции, под замком строки."""
-    from integration.services import document_events
+    from integration.services import document_events, events
     from portal.services import notice_sources
 
     from .deal_notifications import notify_act_issued
     from .document_letters import email_document
 
     repeat = act.sent_to_client_at is not None
+    if not repeat:  # CRM переводит сделку в «закрытие» по этому событию — с первой отправки, а не с выпуска
+        events.publish_act_event("act.issued", act)
     was_visible = document_events.document_was_issued("act", act)
     fields = ["updated_at"]  # `updated_at` входит в подпись окна: после отправки прежняя подпись не действует
     if repeat:
@@ -148,3 +153,31 @@ def _deliver(act):
     transaction.on_commit(lambda: notify_act_issued(act))
     notice_sources.act_issued(act, bot_reaches=False, reminder=repeat)
     return act
+
+
+def mark_delivered_acts() -> int:
+    """Отметить переданными акты, письмо с которыми уже уходило клиенту, а признака нет (их выпустила прежняя версия —
+    например, после отката выкладки). Идемпотентно; акт, выпущенный «только выпустить», писем не имеет и не меняется."""
+    from django.db.models import F, Min, Q
+
+    from ..models import Act
+
+    returned = Q(status__code=ActStatusCode.DRAFT) & ~Q(rejection_reason="")
+    rows = (
+        Act.objects.filter(Q(status__code=ActStatusCode.ISSUED) | returned, sent_to_client_at__isnull=True)
+        # ссылка — после нынешнего выпуска: письмо до возврата не считается отправкой заново выпущенного акта
+        .annotate(
+            first_link=Min(
+                "document_links__created_at",
+                filter=Q(issuer_signed_at__isnull=True) | Q(document_links__created_at__gte=F("issuer_signed_at")),
+            )
+        )
+        .filter(first_link__isnull=False)
+        .values_list("pk", "first_link")
+    )
+    marked = 0
+    for pk, first_link in list(rows):
+        marked += Act.objects.filter(pk=pk, sent_to_client_at__isnull=True).update(
+            sent_to_client_at=timezone.localtime(first_link).date()
+        )
+    return marked

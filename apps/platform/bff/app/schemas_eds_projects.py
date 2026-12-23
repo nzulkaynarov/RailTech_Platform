@@ -206,6 +206,8 @@ class ProjectActRef(BaseModel):
     status: ActWord
     # ERP before СЦ-8 P6 does not send it in list rows; no scan is the safe reading.
     has_scan: bool = False
+    # Акт передан клиенту из окна «Отправка». ERP до OUT-C не присылает — считаем переданным.
+    sent_to_client: bool = True
 
 
 class ProjectDocuments(BaseModel):

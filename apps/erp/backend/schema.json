@@ -22107,7 +22107,7 @@
                         "description": ""
                     },
                     "400": {
-                        "description": "ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED",
+                        "description": "ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED / ACT_NOT_SENT",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -45963,6 +45963,10 @@
                         "type": "boolean",
                         "description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете"
                     },
+                    "sent_to_client": {
+                        "type": "boolean",
+                        "description": "Акт передан клиенту через окно «Отправка»"
+                    },
                     "total": {
                         "allOf": [
                             {
@@ -45986,10 +45990,6 @@
                     },
                     "has_pdf": {
                         "type": "boolean"
-                    },
-                    "sent_to_client": {
-                        "type": "boolean",
-                        "description": "Акт передан клиенту через окно «Отправка»"
                     },
                     "sent_to_client_on": {
                         "type": "string",
@@ -46261,6 +46261,19 @@
                             "type": "string"
                         }
                     },
+                    "unreachable": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OutboxUnreachable"
+                        },
+                        "description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются."
+                    },
+                    "last_sent_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда отправляли в последний раз (акт); иначе null."
+                    },
                     "reaches_nobody": {
                         "type": "boolean",
                         "description": "Получателей нет: отправлять некому."
@@ -46298,13 +46311,15 @@
                     "from_name",
                     "kind",
                     "language",
+                    "last_sent_on",
                     "number",
                     "reaches_nobody",
                     "recipients",
                     "reply_to",
                     "reply_to_company_mailbox",
                     "title",
-                    "token"
+                    "token",
+                    "unreachable"
                 ]
             },
             "ActOutboxWindowKindEnum": {
@@ -46329,12 +46344,17 @@
                     "has_scan": {
                         "type": "boolean",
                         "description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете"
+                    },
+                    "sent_to_client": {
+                        "type": "boolean",
+                        "description": "Акт передан клиенту из окна «Отправка»"
                     }
                 },
                 "required": [
                     "has_scan",
                     "id",
                     "number",
+                    "sent_to_client",
                     "status"
                 ]
             },
@@ -64771,6 +64791,21 @@
                     "send_token"
                 ]
             },
+            "OutboxUnreachable": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "address": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "address",
+                    "name"
+                ]
+            },
             "OutboxWindow": {
                 "type": "object",
                 "description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.",
@@ -64796,6 +64831,19 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "unreachable": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OutboxUnreachable"
+                        },
+                        "description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются."
+                    },
+                    "last_sent_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "Когда отправляли в последний раз (акт); иначе null."
                     },
                     "reaches_nobody": {
                         "type": "boolean",
@@ -64834,13 +64882,15 @@
                     "from_name",
                     "kind",
                     "language",
+                    "last_sent_on",
                     "number",
                     "reaches_nobody",
                     "recipients",
                     "reply_to",
                     "reply_to_company_mailbox",
                     "title",
-                    "token"
+                    "token",
+                    "unreachable"
                 ]
             },
             "OutboxWindowKindEnum": {

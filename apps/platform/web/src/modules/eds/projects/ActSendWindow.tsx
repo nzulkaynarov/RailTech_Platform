@@ -110,7 +110,7 @@ export function ActSendWindow({
             ]}
           />
         ) : (
-          tui("outbox.pdfOnIssue")
+          tui("outbox.pdfOnRelease")
         )
       }
       loading={run.isPending}

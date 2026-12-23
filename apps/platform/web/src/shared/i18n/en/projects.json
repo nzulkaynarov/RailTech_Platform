@@ -629,7 +629,6 @@
       "done": "The act has been sent to the client.",
       "sentOn": "Sent to the client on {{date}}.",
       "sent": "Sent to the client.",
-      "notSent": "The client does not see this act yet.",
       "cancelledFact": "The act has been cancelled or accepted.",
       "issuedFact": "The act has already been issued.",
       "answerLost": "No answer received; the act may have gone out. Refresh the card: it shows whether it was sent."
@@ -689,7 +688,8 @@
       "return": "Return recorded.",
       "reissue": "The act is re-issued and sent to the client.",
       "cancel": "Act voided."
-    }
+    },
+    "notSentStatus": "Act issued, not sent to the client"
   },
   "invoice": {
     "cancel": {

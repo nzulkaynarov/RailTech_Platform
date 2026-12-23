@@ -31,6 +31,8 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
         logger.warning("%s #%s: letter refused — no confirmed «Отправка» window", kind, doc.pk)
         return 0
 
+    if not reminder and kind in outbox.WINDOW_KINDS:
+        send_links_to_bot_only(kind, doc)
     recipients = doc_links.deal_recipients(spec_of(kind).deal(doc))
     if not recipients:
         return 0
@@ -47,6 +49,34 @@ def email_document(kind: str, doc, *, reminder: bool = False) -> int:
 
     transaction.on_commit(_enqueue)
     return len(recipients)
+
+
+def send_links_to_bot_only(kind: str, doc) -> int:
+    """Получателям без почты — короткая ссылка на документ в бот («звонок», без файла); у кого почта есть, тому та же
+    ссылка уходит вместе с письмом (`deliver_document_letter`). Счёт и акт; событие шины — в транзакции отправки."""
+    from portal.services import auto_messages, doc_links
+    from portal.services.doc_link_kinds import spec_of
+
+    if kind not in ("invoice", "act"):
+        return 0
+    spec = spec_of(kind)
+    sent = 0
+    for contact in doc_links.bot_only_contacts(spec.deal(doc)):
+        try:
+            with transaction.atomic():
+                link, raw = doc_links.mint_contact_link(kind, doc, contact)
+                if not doc_links.send_link_telegram(link, raw):
+                    transaction.set_rollback(True)
+                    continue
+        except Exception:  # noqa: BLE001 — сбой бота не отменяет отправку остальным
+            logger.exception("%s #%s: telegram link was not published", kind, doc.pk)
+            continue
+        sent += 1
+        number = spec.number(doc) or ""
+        auto_messages.record_sent(
+            spec.deal(doc), title=number, to="", name=contact.name, kind=kind, object_number=number, messenger=True
+        )
+    return sent
 
 
 def deliver_document_letter(kind: str, doc_id: int, email: str, name: str, reminder: bool = False) -> dict:

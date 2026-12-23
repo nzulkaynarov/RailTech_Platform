@@ -11383,7 +11383,7 @@ paths:
                 $ref: '#/components/schemas/Act'
           description: ''
         '400':
-          description: ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED
+          description: ACT_REMINDER_TOO_SOON / ACT_ISSUER_SIDE_REQUIRED / ACT_NOT_SENT
           content:
             application/json:
               schema:
@@ -26830,6 +26830,9 @@ components:
         has_scan:
           type: boolean
           description: Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете
+        sent_to_client:
+          type: boolean
+          description: Акт передан клиенту через окно «Отправка»
         total:
           allOf:
           - $ref: '#/components/schemas/ProjectMoney'
@@ -26846,9 +26849,6 @@ components:
           type: string
         has_pdf:
           type: boolean
-        sent_to_client:
-          type: boolean
-          description: Акт передан клиенту через окно «Отправка»
         sent_to_client_on:
           type: string
           format: date
@@ -27081,6 +27081,16 @@ components:
           type: array
           items:
             type: string
+        unreachable:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutboxUnreachable'
+          description: 'Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.'
+        last_sent_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда отправляли в последний раз (акт); иначе null.
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
@@ -27109,6 +27119,7 @@ components:
       - from_name
       - kind
       - language
+      - last_sent_on
       - number
       - reaches_nobody
       - recipients
@@ -27116,6 +27127,7 @@ components:
       - reply_to_company_mailbox
       - title
       - token
+      - unreachable
     ActOutboxWindowKindEnum:
       enum:
       - act
@@ -27133,10 +27145,14 @@ components:
         has_scan:
           type: boolean
           description: Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете
+        sent_to_client:
+          type: boolean
+          description: Акт передан клиенту из окна «Отправка»
       required:
       - has_scan
       - id
       - number
+      - sent_to_client
       - status
     ActReturnInRequest:
       type: object
@@ -41408,6 +41424,16 @@ components:
           description: '`token` окна «Отправка», которое видел человек.'
       required:
       - send_token
+    OutboxUnreachable:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+      required:
+      - address
+      - name
     OutboxWindow:
       type: object
       description: 'Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.'
@@ -41427,6 +41453,16 @@ components:
           type: array
           items:
             type: string
+        unreachable:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutboxUnreachable'
+          description: 'Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.'
+        last_sent_on:
+          type: string
+          format: date
+          nullable: true
+          description: Когда отправляли в последний раз (акт); иначе null.
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
@@ -41455,6 +41491,7 @@ components:
       - from_name
       - kind
       - language
+      - last_sent_on
       - number
       - reaches_nobody
       - recipients
@@ -41462,6 +41499,7 @@ components:
       - reply_to_company_mailbox
       - title
       - token
+      - unreachable
     OutboxWindowKindEnum:
       enum:
       - invoice

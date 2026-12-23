@@ -1073,6 +1073,7 @@ export * from "./onBehalfRecord";
 export * from "./outboxSendIn";
 export * from "./outboxWindow";
 export * from "./outboxWindowKind";
+export * from "./outboxWindowUnreachableItem";
 export * from "./pageLimitParameter";
 export * from "./pageOffsetParameter";
 export * from "./partnerApplicationApproveRequest";

@@ -24,11 +24,14 @@ export function ScanForm({
   busy,
   error,
   onSubmit,
+  primary = true,
 }: {
   labels: ScanFormLabels;
   busy: boolean;
   error: string | null;
   onSubmit: (file: File) => void;
+  /** `false` — главное действие экрана сейчас другое */
+  primary?: boolean;
 }) {
   const { t, i18n } = useTranslation("projects");
   const id = useId();
@@ -75,7 +78,7 @@ export function ScanForm({
       <ErrorNote message={error} />
       <ActionRow>
         <Button
-          type="primary"
+          type={primary ? "primary" : "default"}
           htmlType="submit"
           loading={busy}
           disabled={!ready || busy}

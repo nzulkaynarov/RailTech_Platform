@@ -26226,7 +26226,10 @@ components:
         has_scan:
           type: boolean
           description: Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете
-      required: [id, number, status, has_scan]
+        sent_to_client:
+          type: boolean
+          description: Акт передан клиенту из окна «Отправка» (OUT-C)
+      required: [id, number, status, has_scan, sent_to_client]
       additionalProperties: false
     ProjectDocuments:
       type: object
@@ -28476,7 +28479,7 @@ components:
       type: object
       additionalProperties: false
       description: 'Окно «Отправка» счёта, договора или акта (OUTBOX): что уходит, кому, как, от кого, на каком языке. Описание строит ERP тем же кодом, которым документ уходит'
-      required: [kind, title, recipients, channels, reaches_nobody, from_name, reply_to, reply_to_company_mailbox, language, attachment_pdf, token]
+      required: [kind, title, recipients, channels, reaches_nobody, unreachable, from_name, reply_to, reply_to_company_mailbox, language, attachment_pdf, token]
       properties:
         kind: {type: string, enum: [invoice, contract, act]}
         number: {type: string}
@@ -28488,6 +28491,17 @@ components:
           type: array
           items: {type: string}
         reaches_nobody: {type: boolean, description: 'Получателей нет: отправлять некому'}
+        unreachable:
+          type: array
+          description: 'Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются'
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, address]
+            properties:
+              name: {type: string}
+              address: {type: string}
+        last_sent_on: {type: [string, 'null'], format: date, description: 'Акт: когда отправляли в последний раз'}
         from_name: {type: string, description: 'Исполнитель сделки; пусто — подпишет компания'}
         reply_to:
           type: array
