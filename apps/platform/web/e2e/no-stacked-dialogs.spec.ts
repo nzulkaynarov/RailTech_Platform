@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { login, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
 // DIALOGS (стенд №24, находки A4 и A7): шаги решения по подписи и визе сменяют друг друга в одном окне — на экране
@@ -52,7 +52,7 @@ test.describe("«Платформа обновлена» и правая пан�
     await at(page, 1440);
     await page.goto("/login");
     await page.evaluate('window.localStorage.setItem("rt-pf-mock-whats-new", "pending")');
-    await login(page, "manager@demo.example");
+    await loginAndWait(page, "manager@demo.example");
     await spaGoto(page, "/eds/documents?scope=mine");
     await page.getByRole("link", { name: "Открыть документ: Командировка в Самарканд" }).click();
     const decision = page.getByRole("link", { name: "Перейти к решению" }).first();
