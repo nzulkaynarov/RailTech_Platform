@@ -5,6 +5,8 @@
 """
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -48,6 +50,13 @@ logger = structlog.get_logger(__name__)
 
 #: A client card does not wait for ERP longer than this: it shows the CRM copy instead
 ERP_READ_TIMEOUT_S = 3.0
+
+#: A save: wait for its turn, then for ERP. Together less than the 5 s the BFF waits for CRM.
+EDIT_WAIT_S = 1.0
+ERP_WRITE_TIMEOUT_S = 3.0
+EDIT_RETRY_S = 0.05
+#: Saves that may hold a database connection while waiting for ERP (the pool is 5 + 10)
+EDITS_IN_ERP = 4
 
 AUDITED = (
     "full_name",
@@ -128,6 +137,7 @@ class ClientContactService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession], erp: ErpContacts) -> None:
         self._sessions = sessions
         self._erp = erp
+        self._erp_slots = asyncio.Semaphore(EDITS_IN_ERP)
 
     async def overview(self, client_id: int) -> ClientContacts:
         async with self._sessions() as session:
@@ -150,14 +160,14 @@ class ClientContactService:
                     .order_by(TelegramIdentity.id)
                 )
             ).all()
-            links = await self._erp_links(company_id) if company_id and rows else {}
-            contacts = [ContactOut.model_validate(r, from_attributes=True) for r in rows]
-            contacts = [
-                c.model_copy(update=contact_person.master_values(links[c.id]))
-                if c.id in links
-                else c
-                for c in contacts
-            ]
+        # no database connection is held while ERP answers: its client needs one of its own
+        links = await self._erp_links(company_id) if company_id and rows else {}
+        contacts = [ContactOut.model_validate(r, from_attributes=True) for r in rows]
+        contacts = [
+            c.model_copy(update=contact_person.master_values(links[c.id])) if c.id in links else c
+            for c in contacts
+        ]
+        async with self._sessions() as session:
             bad = await bounces.states(session, [c.email for c in contacts])
         for out in contacts:
             out.email_undeliverable = bounces.undeliverable_out(bad.get((out.email or "").lower()))
@@ -248,22 +258,50 @@ class ClientContactService:
     ) -> None:
         """One transaction; saves of one contact are serialized by an advisory lock, so CRM and ERP
         get them in the same order. Row locks are taken only after ERP has answered; what other
-        writers (bot, ERP snapshot) put there meanwhile is not overwritten by the form."""
+        writers (bot, ERP snapshot) put there meanwhile is not overwritten by the form.
+
+        While ERP is awaited only the connection of this transaction is held: the address and token
+        of ERP are read before it, and `EDITS_IN_ERP` saves at most stand there at once."""
+        async with self._sessions() as session:
+            handed_over = (await _client(session, client_id)).erp_company_id is not None
+        deadline = asyncio.get_running_loop().time() + EDIT_WAIT_S
+        if not handed_over or body.edited_fields == []:
+            await self._save(who, client_id, contact_id, body, None, deadline)
+            return
+        async with self._erp_slot(deadline):
+            erp = await self._erp.prepared()
+            await self._save(who, client_id, contact_id, body, erp, deadline)
+
+    @asynccontextmanager
+    async def _erp_slot(self, deadline: float) -> AsyncIterator[None]:
+        try:
+            async with asyncio.timeout_at(deadline):
+                await self._erp_slots.acquire()
+        except TimeoutError as exc:
+            raise _busy() from exc
+        try:
+            yield
+        finally:
+            self._erp_slots.release()
+
+    async def _save(
+        self,
+        who: Principal,
+        client_id: int,
+        contact_id: int,
+        body: ContactIn,
+        erp: ErpContacts | None,
+        deadline: float,
+    ) -> None:
         async with self._sessions() as session, session.begin():
-            await session.execute(
-                select(
-                    func.pg_advisory_xact_lock(
-                        func.hashtextextended(f"crm-contact-edit:{contact_id}", 0)
-                    )
-                )
-            )
+            await _lock_contact_edit(session, contact_id, deadline)
             client = await _client(session, client_id)
             row = await _contact(session, client_id, contact_id, lock=False)
             body = _without_stale_person_fields(client, row, body)
             values = _values(body)
             base = {column: getattr(row, column) for column in values}
             base_erp_at: datetime | None = row.erp_person_at
-            sent = await self._edit_in_erp(session, client, row, values, body)
+            sent = await self._edit_in_erp(session, erp, client, row, values, body)
 
             await _client(session, client_id, lock=True)
             row = await _contact(session, client_id, contact_id)
@@ -292,6 +330,7 @@ class ClientContactService:
     async def _edit_in_erp(
         self,
         session: AsyncSession,
+        erp: ErpContacts | None,
         client: Client,
         row: ClientContact,
         values: dict[str, Any],
@@ -317,19 +356,23 @@ class ClientContactService:
             changed = {_EDITED_FIELDS[name] for name in body.edited_fields}
         if not changed:
             return changed
+        if erp is None:
+            # handed over to ERP a moment ago: the next try reads ERP's address beforehand
+            raise _busy()
         changes = {contact_person.ERP_NAMES[k]: values[k] or "" for k in sorted(changed)}
         # повтор той же правки после обрыва связи получает тот же ответ, а не вторую запись
         key = uuid5(NAMESPACE_URL, f"crm-contact/{row.id}/{row.updated_at.isoformat()}/{changes}")
         try:
-            await self._erp.edit_contact(
-                client.erp_company_id,
-                row.id,
-                name=row.full_name,
-                changes=changes,
-                previous_email=row.email,
-                idempotency_key=str(key),
-            )
-        except (UpstreamUnavailableError, ErpRateLimitedError) as exc:
+            async with asyncio.timeout(ERP_WRITE_TIMEOUT_S):
+                await erp.edit_contact(
+                    client.erp_company_id,
+                    row.id,
+                    name=row.full_name,
+                    changes=changes,
+                    previous_email=row.email,
+                    idempotency_key=str(key),
+                )
+        except (UpstreamUnavailableError, ErpRateLimitedError, TimeoutError) as exc:
             # 409, а не 502: причину должен увидеть BFF — ответы 5xx он заменяет общим отказом
             raise ConflictError("erp is unavailable", reason=Reason.ERP_UNAVAILABLE) from exc
         return changed
@@ -357,6 +400,20 @@ class ClientContactService:
                 client_id,
                 before={"contact_id": contact_id, **before},
             )
+
+
+def _busy() -> ConflictError:
+    return ConflictError("the contact is being saved, try again", failure_code="contact_busy")
+
+
+async def _lock_contact_edit(session: AsyncSession, contact_id: int, deadline: float) -> None:
+    lock = select(
+        func.pg_try_advisory_xact_lock(func.hashtextextended(f"crm-contact-edit:{contact_id}", 0))
+    )
+    while not await session.scalar(lock):
+        if asyncio.get_running_loop().time() >= deadline:
+            raise _busy()
+        await asyncio.sleep(EDIT_RETRY_S)
 
 
 def _without_stale_person_fields(client: Client, row: ClientContact, body: ContactIn) -> ContactIn:

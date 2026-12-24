@@ -90,8 +90,9 @@ async def test_two_saves_at_once_leave_crm_and_erp_equal(harness: Harness) -> No
         second.append(
             asyncio.create_task(service.update(WHO, client_id, contact_id, body(position="Второй")))
         )
-        # enough for the second save to finish if nothing makes it wait for the first
-        await asyncio.wait(second, timeout=1)
+        # enough for the second save to finish if nothing makes it wait for the first, and less
+        # than it is ready to wait (`EDIT_WAIT_S`)
+        await asyncio.wait(second, timeout=0.3)
 
     erp.during_first_edit = another_employee_saves
     await service.update(WHO, client_id, contact_id, body(position="Первый"))
@@ -142,3 +143,21 @@ async def test_what_the_employee_did_not_change_is_not_overwritten(harness: Harn
         "telegram",
         True,
     )
+
+
+async def test_a_long_phone_of_erp_does_not_stop_an_edit_of_the_position(harness: Harness) -> None:
+    """What the BFF sends then: no phone, `edited_fields` without it (`_phone_for_crm`)."""
+    contact_id = await seed(harness, position="Закупки", phone_e164="+998901112233")
+    erp = FakeErpContacts()
+    erp.links = [erp_link(contact_id, phone="+998 71 200-00-00, +998 90 000-00-00 (12)")]
+    service = ClientContactService(harness.sessions, erp)
+    client_id = await client_of(harness, contact_id)
+    assert len((await shown(service, client_id)).phone_e164 or "") > 32
+
+    await service.update(
+        WHO, client_id, contact_id, body(position="Директор", edited_fields=["position"])
+    )
+
+    assert [e["changes"] for e in erp.edits] == [{"position": "Директор"}]
+    row = await contact_of(harness, contact_id)
+    assert (row.position, row.phone_e164) == ("Директор", "+998901112233")

@@ -43,6 +43,8 @@ class ErpContactsReader(Protocol):
 
 
 class ErpContacts(ErpContactsReader, Protocol):
+    async def prepared(self) -> "ErpContacts": ...
+
     async def edit_contact(
         self,
         erp_company_id: int,

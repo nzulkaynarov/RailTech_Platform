@@ -15,6 +15,9 @@ class FakeErpContacts:
         #: Что происходит, пока ERP отвечает на первую правку: чужие записи в CRM
         self.during_first_edit: Callable[[], Awaitable[None]] | None = None
 
+    async def prepared(self) -> "FakeErpContacts":
+        return self
+
     async def company_contacts(self, erp_company_id: int) -> list[ErpContactLink] | None:
         if self.error is not None:
             raise self.error
