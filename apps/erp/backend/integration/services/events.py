@@ -472,8 +472,8 @@ def publish_invoice_event(
     erp_document_id: Optional[int] = None,
     actor: Optional[Dict[str, Any]] = None,
 ) -> Optional[Event]:
-    """События `invoice.issued`, `invoice.paid`, `invoice.overdue`."""
-    if event_type not in ("invoice.issued", "invoice.paid", "invoice.overdue"):
+    """События `invoice.issued`, `invoice.paid`, `invoice.overdue`, `invoice.cancelled`."""
+    if event_type not in ("invoice.issued", "invoice.paid", "invoice.overdue", "invoice.cancelled"):
         raise ValueError(f"Не событие счёта: {event_type!r}")
     deal = invoice.deal
     company_id = deal.company_id
@@ -578,8 +578,8 @@ def publish_act_event(
     erp_document_id: Optional[int] = None,
     actor: Optional[Dict[str, Any]] = None,
 ) -> Optional[Event]:
-    """События `act.issued`, `act.accepted`, `act.returned`."""
-    if event_type not in ("act.issued", "act.accepted", "act.returned"):
+    """События `act.issued`, `act.accepted`, `act.returned`, `act.cancelled`."""
+    if event_type not in ("act.issued", "act.accepted", "act.returned", "act.cancelled"):
         raise ValueError(f"Не событие акта: {event_type!r}")
     deal = act.deal
     payload: Dict[str, Any] = {

@@ -11,6 +11,19 @@ import { useActionError } from "./errors";
 import { OffSystemDialog, OriginalDialog, SignerChoiceDialog } from "./SignerDialogs";
 import { useApplyCard } from "./useProjectMutations";
 
+/** Коды отказа ERP, для которых вместо кнопки есть что сказать (`signing_refusal`): что делать или чего ждать. */
+export function signingHintKey(kind: "invoice" | "act" | "contract", refusal: string | undefined) {
+  if (refusal === "ALREADY_REQUESTED") return "card.documents.onSignature" as const;
+  // Подпись договора названа его статусом и словом шага; у акта, подписанного только нами, метка остаётся «Выставлен»
+  if (refusal === "NOT_ISSUED")
+    return kind === "act"
+      ? ("card.documents.signAfterReissue" as const)
+      : ("card.documents.signAfterIssue" as const);
+  if (refusal === "ALREADY_SIGNED" && kind !== "contract")
+    return "card.documents.alreadySigned" as const;
+  return null;
+}
+
 /** «На подпись»: документ уходит шагом «Подписать» уполномоченному в EDS (SIGN-4, ADR-0024). */
 export function SigningButton({
   objectId,

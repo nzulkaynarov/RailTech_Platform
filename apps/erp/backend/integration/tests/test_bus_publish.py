@@ -289,6 +289,16 @@ def test_every_event_type_is_published_by_its_service(deal, buyer, manager, mapp
     assert reject_act(act.id, None, "Не совпадает количество", portal_contact=contact)[1] is None
     Act.objects.filter(pk=act.pk).update(status=ActStatus.objects.get(code="ISSUED"), rejection_reason="")
     assert sign_act(act.id, None, portal_contact=contact)[1] is None
+    # invoice.cancelled, act.cancelled — отмена выставленного счёта и отправленного клиенту акта
+    assert crm_services.cancel_invoice(w.add_invoice(invoice.deal), manager, "Ошибка в сумме")[1] is None
+    from accounts.models import Company, CompanyMember, WorkspaceRole
+
+    seller = Company.objects.create(name="Seller", inn="S-CANCEL")  # only a seller's employee withdraws an act
+    owner_role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
+    CompanyMember.objects.create(user=manager, company=seller, role=owner_role, is_active=True)
+    settings.OWN_COMPANY_ID = seller.id
+    wrong = w.add_act(invoice.deal, contract=contract, invoice=invoice)
+    assert crm_services.cancel_act(wrong.id, manager, "Ошибка в сумме")[1] is None
     # delivery.status_changed, delivery.eta_changed, document.created(waybill)
     crm_services.ensure_fulfillment(deal)
     tomorrow = timezone.localdate() + datetime.timedelta(days=1)
