@@ -225,6 +225,25 @@ describe("Проект: карточка", () => {
     expect(screen.queryByText("Только просмотр.")).toBeNull();
   });
 
+  it("у черновика счёта нет «На подпись», а строка говорит, когда она появится", async () => {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.invoices.length > 0);
+    if (!project) throw new Error("no project with an invoice in the mocks");
+    writeProject({
+      ...project,
+      invoices: project.invoices.map((i) => ({ ...i, status: "to_issue" })),
+    });
+    renderAt(PR(project.id));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    expect(
+      await within(panel).findByText("«На подпись» — после выставления счёта в «Финансах»", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    const row = within(panel).getByText(project.invoices[0]?.number ?? "").closest("li");
+    expect(within(row as HTMLElement).queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
   it("ПОДПИСЬ-1: отказ 403 по «На подпись» показан сообщением со словами, а не молчит", async () => {
     signIn("accountant@demo.example");
     server.use(
@@ -268,7 +287,7 @@ describe("Проект: карточка", () => {
   // Настоящие отказы ERP при `request-signing` (`signing_outbound.py`, все 409): BFF отдаёт код в `details.reason`
   // строчными. Каждый называется своими словами, а не общим «Договор уже в другом статусе».
   it.each([
-    ["not_issued", "Сначала выпустите документ: у черновика нет номера."],
+    ["not_issued", "Документ ещё не выставлен: сначала выставьте его, потом отправляйте на подпись."],
     ["no_number", "У документа нет номера."],
     ["already_requested", "Документ уже на подписи."],
     ["already_signed", "Документ уже подписан. Исправление — новый документ."],

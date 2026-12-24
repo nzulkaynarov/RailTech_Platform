@@ -5446,6 +5446,7 @@ export const getGetEdsProjectResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -6449,6 +6450,7 @@ export const getCreateEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -7464,6 +7466,7 @@ export const getActEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -8515,6 +8518,7 @@ export const getScanEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -9543,6 +9547,7 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -10558,6 +10563,7 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -11573,6 +11579,7 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -12588,6 +12595,7 @@ export const getRequestEdsProjectSigningResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -13626,6 +13634,7 @@ export const getCreateEdsProjectInvoiceResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -14641,6 +14650,7 @@ export const getCancelEdsProjectInvoiceResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -15641,6 +15651,7 @@ export const getActEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -16677,6 +16688,7 @@ export const getScanEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -17689,6 +17701,7 @@ export const getMarkEdsProjectDeliveryResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -18701,6 +18714,7 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(
@@ -19716,6 +19730,7 @@ export const getAcceptEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     }),
   ),
   cancelled_invoices: Array.from(

@@ -1458,6 +1458,8 @@ export function toCard(
       not_delivered:
         i.status !== "cancelled" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on",
       actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
+      // ERP: «На подпись» принимает только выставленный счёт
+      can_request_signing: i.status !== "to_issue",
     })),
     cancelled_invoices: cancelledOf(p, "invoice"),
     cancelled_acts: cancelledOf(p, "act"),

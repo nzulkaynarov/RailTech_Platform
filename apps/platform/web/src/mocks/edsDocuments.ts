@@ -609,9 +609,9 @@ const DONE_STATUSES: Record<string, readonly string[]> = {
   application: ["approved", "rejected", "paid", "sent"],
   report: ["approved", "rejected", "paid", "sent"],
   quote: ["rejected"],
-  contract: ["signed", "rejected"],
-  invoice: ["paid"],
-  act: ["signed"],
+  contract: ["signed", "rejected", "cancelled"],
+  invoice: ["paid", "cancelled"],
+  act: ["signed", "cancelled"],
 };
 
 function inStage(row: EdsDocumentRow, stage: string | null): boolean {

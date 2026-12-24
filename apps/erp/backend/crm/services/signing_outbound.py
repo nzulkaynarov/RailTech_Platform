@@ -117,6 +117,16 @@ def _check_can_be_signed(kind: str, doc: Any) -> None:
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
 
 
+def can_request_signing(kind: str, doc: Any) -> bool:
+    """The state of the document allows «На подпись»: the same check the request itself runs, so no screen offers a
+    button that answers 409 (a draft, a cancelled or an already signed document)."""
+    try:
+        _check_can_be_signed(kind, doc)
+    except SigningRequestError:
+        return False
+    return True
+
+
 @transaction.atomic
 def request_commercial_signing(
     *, kind: Kind, doc: Any, user: CustomUser, requested_signer: Optional[CustomUser] = None

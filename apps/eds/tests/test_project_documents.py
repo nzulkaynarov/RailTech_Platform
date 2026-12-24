@@ -138,6 +138,19 @@ async def test_overdue_invoice_and_returned_act_have_their_own_words(
     assert [i["status"] for i in await rows(client, staff["director"], kind="act")] == ["returned"]
 
 
+@pytest.mark.parametrize("kind", ["invoice", "act"])
+async def test_a_cancelled_document_is_not_shown_as_issued(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], kind: str
+) -> None:
+    """«Документы» showed a cancelled invoice as «Выставлен»: the registry now reads the event."""
+    await deliver_erp(client, container, at(erp_event(f"erp/{kind}.cancelled.v1"), T0 + timedelta(days=1)))
+    issued = erp_event(f"erp/{kind}.issued.v1", **{f"erp_{kind}_id": 4410 if kind == "invoice" else 520})
+    await deliver_erp(client, container, at(issued, T0))
+    listed = await rows(client, staff["accountant"], kind=kind)
+    assert [i["status"] for i in listed] == ["cancelled"]
+    assert await rows(client, staff["accountant"], kind=kind, stage="open") == []
+
+
 async def test_all_documents_tab_mixes_project_documents_with_the_rest(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:

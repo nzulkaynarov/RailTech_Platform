@@ -277,3 +277,40 @@ def test_manual_invoice_takes_the_company_vat_and_the_numbering_editor_number(pw
     assert data["number"] and data["status"]
     for user in (pw.manager, pw.supply):
         assert api(user).post("/api/v1/crm/invoices/create-manual/", body, format="json").status_code == 403
+
+
+def test_card_offers_signing_only_for_an_invoice_that_the_request_accepts(pw, grant):  # noqa: F811
+    """«На подпись» answered 409 on a draft invoice: the card now says which invoice the request accepts."""
+    draft = w.add_invoice(pw.deal, InvoiceStatusCode.DRAFT)
+    issued = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
+    signed = w.add_invoice(pw.deal, InvoiceStatusCode.PAID, paid="1000000", verification_code="SIGNED-CODE")
+    card = _card(pw.accountant, pw)
+    assert {i["id"]: i["can_request_signing"] for i in card["invoices"]} == {
+        draft.id: False,
+        issued.id: True,
+        signed.id: False,
+    }
+
+
+def test_cancelling_an_issued_document_tells_the_document_registry(pw, grant):  # noqa: F811
+    """«Документы» showed a cancelled invoice as «Выставлен»: the cancellation never left ERP."""
+    grant(pw.accountant, "finance.invoice")
+    invoice = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
+    act = w.add_act(pw.deal, A.ISSUED)
+    reason = {"reason": "Выставлен по ошибке"}
+    assert api(pw.accountant).post(f"/api/v1/crm/invoices/{invoice.id}/cancel/", reason, format="json").status_code == 200
+    assert api(pw.accountant).post(f"/api/v1/crm/acts/{act.id}/cancel/", reason, format="json").status_code == 200
+    (sent_invoice,) = bus_support.published("invoice.cancelled")
+    assert sent_invoice["data"]["payload"]["erp_invoice_id"] == invoice.id
+    (sent_act,) = bus_support.published("act.cancelled")
+    assert sent_act["data"]["payload"]["erp_act_id"] == act.id
+
+
+def test_cancelling_a_document_that_was_never_announced_publishes_nothing(pw, grant):  # noqa: F811
+    grant(pw.accountant, "finance.invoice")
+    draft = w.add_invoice(pw.deal, InvoiceStatusCode.DRAFT)
+    unsent = w.add_act(pw.deal, A.DRAFT, sent_to_client_at=None)
+    reason = {"reason": "Не нужен"}
+    assert api(pw.accountant).post(f"/api/v1/crm/invoices/{draft.id}/cancel/", reason, format="json").status_code == 200
+    assert api(pw.accountant).post(f"/api/v1/crm/acts/{unsent.id}/cancel/", reason, format="json").status_code == 200
+    assert not bus_support.published("invoice.cancelled") and not bus_support.published("act.cancelled")

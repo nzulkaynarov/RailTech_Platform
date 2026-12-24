@@ -128,6 +128,7 @@ inline и до БД не доходит (§9.2).
 | `invoice.issued` / `invoice.paid` / `invoice.overdue` | `number, amount, due_date, link` | бот: «счёт выставлен»; напоминание — только ERP-письмо, бот дублирует по политике |
 | `delivery.status_changed` / `delivery.eta_changed` | `line_summary, status, eta, tracking?` | бот: статус/сдвиг по политике «сообщать о сдвигах» |
 | `delivery.line_accepted` / `delivery.line_disputed` | `line_no, title, status, remark?, resolution?, decided_at` (`actor.type=client`; при `disputed` замечание обязательно; `resolution` — только при `accepted`: итог претензии, закрытой сотрудником, а не приёмка клиентом) | лента; при `disputed` — уведомление ответственному (FIX-37) |
+| `invoice.cancelled` / `act.cancelled` | счёт — как у `invoice.issued`; акт — `number, reason?` | EDS: строка реестра «Все документы» — «Отменён»; CRM: лента; бот молчит |
 | `act.issued` / `act.accepted` / `act.returned` | `number, reason?` | бот: «акт ждёт подтверждения»; `act.issued` публикуется с первой отправкой акта из окна «Отправка» (OUT-C), а не с выпуском, и контактам клиента по нему бот молчит |
 | `deal.won` / `deal.lost` | `amount, lost_reason?` | зеркало сделки → `won/lost`; стадия лида не меняется (CRM ADR-0022). `deal.won` — когда проект выполнен (акт принят в Кабинете или скан, счета оплачены; DECISIONS 2026-11-22), `deal.lost` — при закрытии без продажи EDS (NOT-CLIENT-TAIL): `deal.lost` запоминается проекцией `closed_deals`; письмо в ожидании резолюции с закрытой заявкой уходит в `rejected` (регистрация, повторная подача и сверка `reconcile-notices --apply` — то же правило), строка «Наложить резолюцию» снимается |
 | `document.created` | `erp_document_id, kind, number` | индекс документов клиента в CRM (без файла) |
@@ -588,6 +589,7 @@ subscribers:
 | `quote.sent`, `quote.viewed`, `quote.accepted`, `quote.rejected`, `quote.acceptance_code_requested` | отправка КП, просмотр публичной страницы, акцепт и отказ (`lifecycle_accept`, принудительное одобрение), код акцепта для Telegram (`portal/services/acceptance.py`) |
 | `contract.signed` | прикрепление скана (`contract_flow.apply_transition`, `by=both`); `sign_contract_by_client` его больше не публикует (согласие клиента — `contract.status_changed`) |
 | `invoice.issued`, `invoice.paid`, `invoice.overdue` | `issue_invoice`, `record_payment`, ежедневное напоминание об оплате (`send_payment_reminders`: одно `invoice.overdue` на просроченный счёт — статуса «просрочен» нет) |
+| `invoice.cancelled`, `act.cancelled` | `cancel_invoice` (кроме черновика), `cancel_act` (только отправленный клиенту акт) |
 | `act.issued`, `act.accepted`, `act.returned` | первая отправка акта из окна «Отправка» (`act_sending.send_act`; принятый или возвращённый без отправки, записанный сотрудником, — вместе с `act.accepted` / `act.returned`), `sign_act`, `reject_act` (клиент неотправленный акт вернуть не может) |
 | `delivery.status_changed`, `delivery.eta_changed` | `ensure_fulfillment` (создание исполнения), `update_fulfillment_status` |
 | `delivery.line_accepted`, `delivery.line_disputed` | `accept_delivery_line`, `dispute_delivery_line` |

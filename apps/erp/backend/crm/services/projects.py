@@ -28,7 +28,16 @@ from core.currency import BASE_CURRENCY
 
 from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Deal
-from . import act_flow, billing, contract_flow, contract_original, contract_term, contract_visas, invoice_lifecycle
+from . import (
+    act_flow,
+    billing,
+    contract_flow,
+    contract_original,
+    contract_term,
+    contract_visas,
+    invoice_lifecycle,
+    signing_outbound,
+)
 from .numbering import number_search_q
 
 #: Сделки-проекты: КП принято клиентом (FSM `CONTRACT_SIGNED`) и дальше. Проигранные в срез не входят.
@@ -723,6 +732,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "has_pdf": bool(invoice.pdf_file),
         **dict(zip(("sent_to_client", "sent_to_client_on"), invoice_lifecycle.client_sending(invoice))),
         "not_delivered": _not_delivered("invoice", invoice),
+        "can_request_signing": signing_outbound.can_request_signing("invoice", invoice),
     }
 
 

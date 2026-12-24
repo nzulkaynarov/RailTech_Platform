@@ -221,7 +221,10 @@ function InvoiceList({
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
-      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+      {/* The server says which invoice «На подпись» accepts (a draft or a signed one is refused with 409) */}
+      {invoice.can_request_signing === false ? null : (
+        <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+      )}
     </InvoiceCancelBlock>
   );
   // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
@@ -280,6 +283,12 @@ function InvoiceList({
                 {invoice.due_date && invoice.status !== "paid"
                   ? t("card.documents.invoiceDue", { date: date(invoice.due_date) })
                   : null}
+                {invoice.status === "to_issue" ? (
+                  <span>
+                    {invoice.due_date ? " · " : null}
+                    {t("card.documents.signAfterIssue")}
+                  </span>
+                ) : null}
                 {issued(invoice) ? (
                   <span role="status">
                     {invoice.due_date && invoice.status !== "paid" ? " · " : null}

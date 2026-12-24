@@ -531,3 +531,39 @@ def test_the_notice_lease_covers_every_send_with_a_reserve() -> None:
     many = _lease_for(20)
     assert many >= timedelta(seconds=20 * SEND_TIMEOUT_S + LEASE_RESERVE_S)
     assert many > LEASE
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("event", "payload", "words"),
+    [
+        (
+            "invoice.cancelled",
+            {
+                "erp_invoice_id": 4,
+                "number": "INV-01",
+                "amount": "100.00",
+                "currency": "UZS",
+                "due_date": "2026-10-30",
+            },
+            "Счёт INV-01 на сумму 100.00 UZS отменён.",
+        ),
+        (
+            "act.cancelled",
+            {"erp_act_id": 7, "number": "ACT-01", "reason": "Выставлен по ошибке"},
+            "Акт ACT-01 аннулирован: Выставлен по ошибке.",
+        ),
+    ],
+)
+async def test_a_cancelled_document_is_written_as_cancelled_and_the_client_is_not_messaged(
+    event: str, payload: dict[str, Any], words: str
+) -> None:
+    """Without its own branch a cancellation read as «просрочен» (invoice) or «возвращён» (act)."""
+    _, _, _, session = _world()
+    service, notices = _service()
+
+    await service.apply(session, _event(event, _data(stage="invoiced", payload=payload)))
+
+    texts = [item.text for item in session.added if isinstance(item, LeadNote)]
+    assert any(words in text for text in texts), texts
+    assert notices.items == []

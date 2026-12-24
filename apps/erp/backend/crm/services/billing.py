@@ -1096,6 +1096,11 @@ def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Option
     from .document_verification import revoke_document_verification
 
     revoke_document_verification(act, "Акт аннулирован")
+    # «Документы» list an act from its first sending (`act.issued`); one that never left is not listed.
+    if act.sent_to_client_at is not None:
+        from integration.services import events
+
+        events.publish_act_event("act.cancelled", act, reason=clean_reason, actor=events.build_actor(actor))
     ActivityLog.objects.create(
         action="Акт аннулирован",
         detail=f"Акт {act.number} по сделке #{act.deal_id}: {clean_reason}",

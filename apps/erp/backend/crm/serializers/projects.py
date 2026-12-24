@@ -478,6 +478,10 @@ class InvoiceCardSerializer(serializers.Serializer):
         required=False,
         help_text="DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`",
     )
+    can_request_signing = serializers.BooleanField(
+        required=False,
+        help_text="Состояние счёта позволяет «На подпись»: выставлен, не отменён, ещё не подписан (права — отдельно)",
+    )
 
 
 class ActCardSerializer(ActRefSerializer):
