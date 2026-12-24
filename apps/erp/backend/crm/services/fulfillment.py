@@ -261,6 +261,7 @@ def update_fulfillment_status(
             ),
             previous_eta=prev_eta,
             actor=actor,
+            previous_status=prev_status_code or "",
         )
     if prev_eta and obj.expected_delivery_date and prev_eta != obj.expected_delivery_date:
         events.publish_delivery_event("delivery.eta_changed", obj, previous_eta=prev_eta)

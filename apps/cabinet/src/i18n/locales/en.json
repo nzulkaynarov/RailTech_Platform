@@ -723,13 +723,16 @@
         "company": "Our signature",
         "deal": "Project"
       },
-      "willBeSent": "The contract will be sent for signing",
+      "next": {
+        "ours": "Text accepted. Now we sign the contract.",
+        "theirs": "We have signed the contract. Your signature is what remains."
+      },
       "sign": "Accept the edition",
       "signNamed": "Accept the edition of contract {{number}}",
       "signTitle": "Accept the edition of contract {{number}}",
-      "signText": "You confirm, on behalf of your company, that you agree with the contract text. The contract is then issued for signing.",
+      "signText": "You confirm on behalf of the company that you agree with the text of the contract. This is not a signature: the contract is signed separately.",
       "signConfirm": "Accept the edition",
-      "signedClient": "Contract {{number}} is agreed. It will be sent for signing.",
+      "signedClient": "The text of contract {{number}} is accepted. Signing is what remains.",
       "signedBoth": "Contract {{number}} is signed by both parties.",
       "term": {
         "none": "—",
@@ -1078,7 +1081,7 @@
         "applicationPendingDesc": "The application for partner status has been submitted and is under review by {{operator}}.",
         "contractValue": "No. {{number}} dated {{date}}",
         "contractSentDesc": "The partner agreement has been prepared and sent to your company for review and signing.",
-        "contractAgreedDesc": "You agreed the contract. The contract will be sent for signing.",
+        "contractAgreedDesc": "You agreed the contract. Signing is what remains.",
         "status": {
           "submitted": "Under review",
           "contract_sent": "Contract sent",
@@ -1116,7 +1119,7 @@
         "returnFileAttach": "Attach your own edition",
         "returnFileReplace": "Replace the file",
         "returnFileInput": "File with your edition of the contract",
-        "willBeIssued": "The contract will be issued for signing.",
+        "willBeIssued": "Signing is what remains.",
         "returnNotesLabel": "Remark on the contract",
         "returnSubmit": "Return contract",
         "returnSuccess": "Remark sent.",
@@ -1950,7 +1953,7 @@
       "contract_renewed": "Contract {{number}} renewed until {{until}}",
       "contract_renewal_declined": "We declined the renewal of contract {{number}}: it ends on {{until}}",
       "contract_remark_answered": "Our reply to your remarks on contract {{number}}: {{text}}",
-      "contract_awaiting_signature": "Contract {{number}} will be issued for signature"
+      "contract_awaiting_signature": "The text of contract {{number}} is accepted"
     }
   },
   "verify": {
@@ -2126,7 +2129,7 @@
       "accepted_guest": "The quote is accepted. We will send you the contract by a link to your e-mail.",
       "rejected": "The quote was declined with remarks.",
       "expired": "The quote has expired. Ask your manager to update it.",
-      "accepted_contract": "The contract is agreed. It will be sent for signing.",
+      "accepted_contract": "The text of the contract is accepted. Signing is what remains.",
       "accepted_act": "The act is accepted.",
       "rejected_act": "The act was returned with remarks.",
       "paid": "The invoice is paid.",

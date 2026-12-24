@@ -1348,11 +1348,12 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
       {
         name: "Азамат Тестов",
         address: "azamat@client.example",
-        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
-        // и бот CRM «если клиент подключён» (ERP не знает связи)
-        channels: pdf
-          ? ["email", "cabinet", "telegram_if_connected"]
-          : ["cabinet", "telegram_if_connected"],
+        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; отгрузка и доставка —
+        // письмо, Кабинет и бот CRM «если клиент подключён» (ERP не знает связи), прочие смены поставки — без письма
+        channels:
+          pdf || code === "delivery_status_changed"
+            ? ["email", "cabinet", "telegram_if_connected"]
+            : ["cabinet", "telegram_if_connected"],
       },
     ],
     reaches_nobody: false,
@@ -1435,12 +1436,11 @@ export function toCard(
         writer && !a && issuable && actDelivered(p)
           ? receives("act_issued", "Акт ждёт вашего ответа", true)
           : null,
+      mark_in_transit: p.fulfillment
+        ? receives("delivery_status_changed", `Заказ по проекту ${numberOf(p)} отгружен`, false)
+        : null,
       mark_delivery: p.fulfillment
-        ? receives(
-            "delivery_status_changed",
-            `Изменился статус поставки по проекту ${numberOf(p)}`,
-            false,
-          )
+        ? receives("delivery_status_changed", `Заказ по проекту ${numberOf(p)} доставлен`, false)
         : null,
       change_delivery_term: p.fulfillment
         ? receives(

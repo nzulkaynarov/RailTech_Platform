@@ -281,7 +281,7 @@ def test_issue_act_before_the_act_exists_still_describes_the_letter(deal, client
 @pytest.mark.parametrize(
     ("describe", "event", "kind"),
     [
-        (auto_messages.describe_mark_delivery, "delivery.status_changed", "delivery_status_changed"),
+        (auto_messages.describe_mark_in_transit, "delivery.status_changed", "delivery_status_changed"),
         (auto_messages.describe_change_delivery_term, "delivery.eta_changed", "delivery_eta_changed"),
     ],
 )
@@ -289,8 +289,8 @@ def test_issue_act_before_the_act_exists_still_describes_the_letter(deal, client
 def test_delivery_descriptors_match_what_is_sent(
     deal, telegram_contact, outputs, client_company, describe, event, kind, mapped, django_capture_on_commit_callbacks
 ):
-    """Статус поставки — колокольчик, а бот CRM пишет сам по событию шины: строка называет мессенджер ровно тогда, когда
-    событие действительно публикуется (компания сопоставлена клиенту CRM)."""
+    """Отгрузка и изменение срока — письмом и колокольчиком, бот CRM пишет сам по событию шины: строка называет мессенджер
+    ровно тогда, когда событие действительно публикуется (компания сопоставлена клиенту CRM)."""
     import datetime
 
     from integration.services import events
@@ -315,10 +315,9 @@ def test_delivery_descriptors_match_what_is_sent(
     assert bool(_shown(described, "telegram", "telegram_if_connected")) is mapped
     actual = {n.contact.email for n in PortalNotice.objects.filter(kind=kind)}
     assert actual and actual == {row["address"] for row in described["recipients"]} == _shown(described, "cabinet")
-    assert described["title"].startswith("Изменился")
-    if kind == "delivery_status_changed":
-        assert not any(n.channel in EMAIL_CHANNELS for n in PortalNotice.objects.filter(kind=kind)), "письма нет"
-        assert not _shown(described, "email")
+    assert described["title"].endswith("отгружен") or described["title"].startswith("Изменился")
+    emailed = {n.contact.email for n in PortalNotice.objects.filter(kind=kind) if n.channel in EMAIL_CHANNELS}
+    assert _shown(described, "email") == emailed
 
 
 def test_send_contract_descriptor_matches_the_letter(locmem, contract, telegram_contact, outputs, client_company):

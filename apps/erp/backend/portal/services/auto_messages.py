@@ -24,6 +24,8 @@ from typing import Any, Callable, Iterable, Optional
 
 from django.template.loader import render_to_string
 from django.utils import translation
+
+from crm.constants import FulfillmentStatusCode
 from portal import projections
 from portal.models import NoticeChannel
 
@@ -134,10 +136,10 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "delivery_status_changed",
-            "Отметка «В пути» / «Доставлено»",
+            "Отгрузка со склада, отметка «В пути» или «Доставлено»",
             TRIGGER_ACTION,
             _BUYER,
-            (CHANNEL_TELEGRAM, CHANNEL_CABINET),
+            _ALL,
             _NOTICE + "delivery_status_changed",
             bot_event="delivery.status_changed",
         ),
@@ -402,7 +404,9 @@ REGISTRY: dict[str, AutoMessage] = {
 ACTION_MESSAGES: dict[str, str] = {
     "send_invoice": "invoice_issued",
     "issue_act": "act_issued",
+    "mark_in_transit": "delivery_status_changed",
     "mark_delivery": "delivery_status_changed",
+    "ship_from_stock": "delivery_status_changed",
     "change_delivery_term": "delivery_eta_changed",
     "send_contract": "letter.contract",
     "sign_contract": "letter.contract",
@@ -443,6 +447,7 @@ def _notice_title(kind: str, params: dict, number: str) -> str:
             "kind": kind,
             "number": params.get("number") or number,
             "deal": params.get("deal", ""),
+            "stage": params.get("stage", ""),
             "reminder": bool(params.get("reminder")),
         },
     )
@@ -688,7 +693,7 @@ def describe_renew_by_agreement(contract) -> Optional[dict]:
 
 
 def _deal_event(kind: str, deal) -> dict:
-    """Статус и срок поставки: уведомление идёт по сделке; параметры — как у `notice_sources.delivery_*`."""
+    """Срок поставки: уведомление идёт по сделке; параметры — как у `notice_sources.delivery_eta_changed`."""
     from portal import projections
 
     plans = notices.plan_notices(
@@ -698,10 +703,41 @@ def _deal_event(kind: str, deal) -> dict:
     return _build(kind, _notice_title(kind, planned[0].params, ""), planned=planned)
 
 
-def describe_mark_delivery(deal) -> dict:
-    """Отметка «В пути» / «Доставлено»: уведомление в Кабинете (колокольчик, письма нет) и сообщение бота CRM по событию
-    `delivery.status_changed`."""
-    return _deal_event("delivery_status_changed", deal)
+def _delivery_message(deal, target: str, previous: str) -> dict:
+    """Смена статуса поставки с `previous` на `target`: то же правило, что при отправке (`notice_sources.delivery_stage`):
+    отгрузка и доставка — письмом, повторное «в пути» — только в Кабинете, бот молчит."""
+    from portal import projections
+
+    stage = notice_sources.delivery_stage(target, previous)
+    plans = notices.plan_notices(
+        "delivery_status_changed",
+        company=deal.company,
+        document_contact_ids=notice_sources._document_contacts(deal),
+        important=bool(stage),
+    )
+    params = {"deal": projections.deal_number(deal), "stage": stage}
+    planned = [notice_sources.PlannedNotice("delivery_status_changed", params, "", plans)]
+    return _build(
+        "delivery_status_changed",
+        _notice_title("delivery_status_changed", params, ""),
+        planned=planned,
+        bot_event_muted=notice_sources.already_announced(target, previous),
+    )
+
+
+def describe_mark_in_transit(deal, previous: str = "") -> dict:
+    """Отметка «В пути»."""
+    return _delivery_message(deal, FulfillmentStatusCode.IN_TRANSIT, previous)
+
+
+def describe_mark_delivery(deal, previous: str = "") -> dict:
+    """Отметка «Доставлено»."""
+    return _delivery_message(deal, FulfillmentStatusCode.DELIVERED, previous)
+
+
+def describe_ship_from_stock(deal, previous: str = "") -> dict:
+    """Отгрузка со склада, после которой весь товар ушёл: исполнение «Отгружено»."""
+    return _delivery_message(deal, FulfillmentStatusCode.SHIPPED, previous)
 
 
 def describe_change_delivery_term(deal) -> dict:

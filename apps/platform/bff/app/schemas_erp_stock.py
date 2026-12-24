@@ -21,6 +21,7 @@ from app.feeds.numbers import deal_kind, deal_step
 from app.feeds.text import segment
 from app.schemas_erp_calc import zones_of
 from app.schemas_item_ref import ItemRef, item_ref
+from app.schemas_client_receives import ClientReceives
 from app.schemas_person import person_of
 
 DIGITS = r"^[0-9]+$"
@@ -105,6 +106,8 @@ class StockReservation(BaseModel):
 
 class StockReservationList(BaseModel):
     items: list[StockReservation]
+    #: По заявке: что получит клиент, когда отгрузкой уйдёт весь товар (решение ERP, OUT-C2).
+    client_receives: ClientReceives | None = None
 
 
 class StockIncomingOrder(BaseModel):

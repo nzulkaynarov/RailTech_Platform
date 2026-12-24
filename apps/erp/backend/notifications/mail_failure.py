@@ -21,6 +21,7 @@ EVENT_BY_KIND = {
     "act": "act.email_failed",
     "invitation": "invitation.email_failed",
     "supplier_order": "supplier_order.email_failed",
+    "delivery": "delivery.email_failed",
 }
 #: Те же строки, когда не дошла ссылка в мессенджере (получателю без почты, OUT-D).
 LINK_EVENT_BY_KIND = {kind: f"{kind}.link_failed" for kind in ("contract", "invoice", "act")}
@@ -35,6 +36,7 @@ TITLES = {
     "act": "Письмо с актом {name} не доставлено",
     "invitation": "Приглашение в кабинет не доставлено: {name}",
     "supplier_order": "Письмо с заказом {name} не доставлено",
+    "delivery": "Сообщение о поставке по проекту {name} не доставлено",
 }
 
 
@@ -50,6 +52,7 @@ REASON_TEXT = {
     "queue_unavailable": "письмо не поставлено в очередь отправки",
     "mail_not_accepted": "почтовый сервис не принял письмо",
     "no_linked_telegram": "у получателя не подключён мессенджер",
+    "no_channel": "некому отправить: у людей клиента нет почты с доступом к кабинету и не подключён мессенджер",
     "bot_blocked": "получатель заблокировал бота",
     "bot_not_configured": "бот не настроен",
     "telegram_rejected": "мессенджер не принял сообщение",
@@ -63,7 +66,7 @@ REASON_TEXT = {
 _SETTINGS_CODES = frozenset({"smtp_not_configured", "secrets_key_missing", "auth_failed"})
 _ADDRESS_CODES = frozenset({"domain_not_found", "mailbox_not_found"})
 _LATER_CODES = frozenset({"mailbox_full", "rejected"})
-_CONNECT_CODES = frozenset({"no_linked_telegram", "bot_blocked"})
+_CONNECT_CODES = frozenset({"no_linked_telegram", "bot_blocked", "no_channel"})
 _AGAIN_CODES = frozenset({"queue_unavailable", "telegram_rejected", "link_unavailable", "delivery_exhausted"})
 ADVICE_SETTINGS = "Подключите почту в Настройках (Подключения · Почта), затем отправьте снова."
 #: Тому, у кого раздела настроек нет (`admin.system` — администратор, в ERP `is_superuser`), экран не советуем
@@ -93,7 +96,9 @@ def advice_for(code: str, *, can_configure: bool = False) -> str:
     return ADVICE_OTHER
 
 
-def notify_sender(kind: str, ref_id: str, to: list[str], reason: str, *, by_bot: bool = False) -> bool:
+def notify_sender(
+    kind: str, ref_id: str, to: list[str], reason: str, *, by_bot: bool = False, extra: Optional[dict] = None
+) -> bool:
     """Строка в колокольчик отправителю; `True` — отправитель найден и уведомлён. `by_bot` — не дошла ссылка бота."""
     resolver = _RESOLVERS.get(kind)
     if resolver is None:
@@ -119,7 +124,7 @@ def notify_sender(kind: str, ref_id: str, to: list[str], reason: str, *, by_bot:
         deal=deal,
         type_code="WARNING",
         event_code=(LINK_EVENT_BY_KIND if by_bot else EVENT_BY_KIND)[kind],
-        event_params={"number": name, "to": address, "reason": reason, "kind": kind},
+        event_params={"number": name, "to": address, "reason": reason, "kind": kind, **(extra or {})},
     )
     return True
 
@@ -152,6 +157,31 @@ def _document(model_name: str):
         return sender, (doc.number or f"#{doc.pk}"), _project_link(deal), deal
 
     return resolve
+
+
+def _delivery(ref_id: str) -> Found:
+    """Сообщение об отгрузке или доставке: `ref_id` — id сделки; отправитель — кто ведёт сделку."""
+    from sales.models import Deal
+
+    if not ref_id.isdigit():
+        return None
+    deal = Deal.objects.select_related("manager", "assigned_to").filter(pk=int(ref_id)).first()
+    if deal is None:
+        return None
+    return deal.manager or deal.assigned_to, (deal.number or f"#{deal.pk}"), _project_link(deal), deal
+
+
+def notify_delivery_unreached(deal, names: list[str], stage: str) -> bool:
+    """«Отгружено»/«Доставлено» не дойдёт ни до кого: одна строка исполнителю на этап (повтор события не добавляет)."""
+    from notifications.models import Notification
+
+    number = deal.number or f"#{deal.pk}"
+    sent = Notification.objects.filter(
+        event_code=EVENT_BY_KIND["delivery"], event_params__number=number, event_params__stage=stage
+    )
+    if sent.exists():
+        return False
+    return notify_sender("delivery", str(deal.pk), names, "no_channel", extra={"stage": stage})
 
 
 def _invitation(ref_id: str) -> Found:
@@ -198,6 +228,7 @@ _RESOLVERS = {
     "act": _document("Act"),
     "invitation": _invitation,
     "supplier_order": _supplier_order,
+    "delivery": _delivery,
 }
 
 
@@ -275,7 +306,7 @@ def clear_after_resend(kind: str, ref_id: str, to: list[str]) -> int:
         return 0
     failed = _unread_failures().filter(event_code=EVENT_BY_KIND[kind])
     failed = failed.filter(event_params__kind=kind, event_params__number=found[1])
-    if kind in _DONE_CODES:
+    if kind in _DONE_CODES or kind == "delivery":  # получателей несколько
         failed = failed.filter(event_params__to__in=[*to, *(address.lower() for address in to)])
     return failed.update(is_read=True)
 

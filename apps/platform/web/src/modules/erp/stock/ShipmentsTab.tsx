@@ -17,6 +17,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { clean, useErrorText, useRefreshStock, useStateLabels } from "./api";
+import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ShipUnits } from "./Tracking";
 import { ItemRefCell } from "../../ItemRefCell";
 import { PersonRefCell } from "../../PersonRefCell";
@@ -165,6 +166,7 @@ function NewShipment({ manage }: { manage: boolean }) {
                   <ErrorNote message={error} />
                   {manage ? (
                     <>
+                      <ClientReceives whenShipped info={reservations.data?.client_receives} />
                       <DisabledReason id="pf-ship-why">
                         {picked.length === 0 ? t("shipments.reason") : null}
                       </DisabledReason>

@@ -59,6 +59,7 @@ for (const width of WIDTHS) {
     await settledScreenshot(page, "project-delivery");
     await page.getByRole("button", { name: "Доставлено" }).click();
     const dialog = page.getByRole("dialog", { name: "Доставлено клиенту" });
+    await expect(dialog.getByTestId("client-receives")).toContainText("доставлен");
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(dialog).toHaveCount(0);
     // OUT-C: у акта вместо строки «Клиенту уйдёт» — то же окно «Отправка», что у счёта и договора

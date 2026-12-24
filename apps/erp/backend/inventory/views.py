@@ -148,13 +148,17 @@ class StockReservationListView(RoleGatedViewMixin, APIView):
     )
     def get(self, request):
         try:
+            deal_id = _int(request.query_params.get("deal_id"))
             rows = overview.reservations(
                 request.user,
-                deal_id=_int(request.query_params.get("deal_id")),
+                deal_id=deal_id,
                 product_id=_int(request.query_params.get("product_id")),
                 status=request.query_params.get("status", "active"),
             )
-            return Response({"results": rows})
+            body: dict = {"results": rows}
+            if deal_id:
+                body["client_receives"] = overview.ship_receives(deal_id)
+            return Response(body)
         except StockError as exc:
             return fail(exc)
 

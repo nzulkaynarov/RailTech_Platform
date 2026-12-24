@@ -528,8 +528,10 @@ def publish_delivery_event(
     line_nos: Optional[List[int]] = None,
     previous_eta: Optional[Any] = None,
     actor: Optional[Dict[str, Any]] = None,
+    previous_status: str = "",
 ) -> Optional[Event]:
-    """События `delivery.status_changed`, `delivery.eta_changed`."""
+    """События `delivery.status_changed`, `delivery.eta_changed`. `previous_status` — код исполнения до смены: по нему
+    клиент не получает второе сообщение о том же (OUT-C2)."""
     if event_type not in ("delivery.status_changed", "delivery.eta_changed"):
         raise ValueError(f"Не событие исполнения: {event_type!r}")
     deal = fulfillment.deal
@@ -563,9 +565,22 @@ def publish_delivery_event(
     if prev_eta_str:
         payload["previous_eta"] = prev_eta_str
 
-    event = publish_event(event_type, erp_company_id=company_id, payload=payload, deal=deal, actor=actor)
+    muted = None
+    code = fulfillment.status.code if getattr(fulfillment, "status_id", None) else ""
+    if event_type == "delivery.status_changed" and notice_sources.already_announced(code, previous_status):
+        muted = _company_telegram_ids(company_id)  # событие домену идёт, клиенту бот второй раз не пишет
+    event = publish_event(
+        event_type,
+        erp_company_id=company_id,
+        payload=payload,
+        deal=deal,
+        actor=actor,
+        extra_muted_telegram_user_ids=muted,
+    )
     if event_type == "delivery.status_changed":
-        notice_sources.delivery_status_changed(fulfillment, status_str, bot_reaches=event is not None)
+        notice_sources.delivery_status_changed(
+            fulfillment, status_str, bot_reaches=event is not None, previous=previous_status
+        )
     else:
         notice_sources.delivery_eta_changed(fulfillment, previous_eta, bot_reaches=event is not None)
     return event

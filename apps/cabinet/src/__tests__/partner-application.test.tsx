@@ -299,7 +299,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
 
       // После согласования статус меняется на «Согласован вами»
       expect(await screen.findByText('Согласован вами')).toBeInTheDocument();
-      expect(screen.getByText(/Договор будет выставлен на подписание/)).toBeInTheDocument();
+      expect(screen.getByText(/Вы согласовали договор\. Осталось подписание\./)).toBeInTheDocument();
     });
 
     it('компания уже имеет активный договор партнёра: карточка со ссылкой на «Мои товары»', async () => {
@@ -367,7 +367,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       expect(screen.queryByRole('button', { name: /Принять редакцию/ })).toBeNull();
     });
 
-    it('после согласия кандидат видит, что договор будет выставлен на подписание', async () => {
+    it('после согласия кандидат видит, что осталось подписание', async () => {
       signedIn('actor');
       setMockPartnerApplication({
         id: 602,
@@ -378,7 +378,7 @@ describe('Онбординг партнёров (PART-ONBOARD-1)', () => {
       renderApp('/company');
       await heading('Компания');
 
-      expect(await screen.findByText(/Договор будет выставлен на подписание/)).toBeInTheDocument();
+      expect(await screen.findByText(/Вы согласовали договор\. Осталось подписание\./)).toBeInTheDocument();
       expect(screen.queryByLabelText('Скан подписанного договора')).toBeNull();
       await expectNoAxeViolations();
     });
