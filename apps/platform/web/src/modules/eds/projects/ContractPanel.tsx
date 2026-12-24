@@ -37,7 +37,7 @@ import { ContractTermBlock } from "./ContractTermBlock";
 import { PaperOriginalBlock } from "./PaperOriginalBlock";
 import { RemarkBlock } from "./RemarkBlock";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
-import { SigningButton } from "./SigningButton";
+import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
 type Action = ProjectContractActionInAction;
@@ -290,6 +290,7 @@ function ContractBody({
   // «На подпись» не предлагается, пока по текущей редакции есть запрос (визы, подпись или уже подписан): повтор — `ALREADY_REQUESTED`.
   // Один факт `signing_state` решает и это, и слово шага (ДОГОВОР-ПОДПИСЬ).
   const requestOpen = signingStep(contract.signing_state) !== null;
+  const signingHint = signingHintKey("contract", contract.signing_refusal);
   const canReject = may("reject");
   const stateKey = contractStateKey(contract);
   // Шаг «на визах» договора по визам маршрута назван блокировкой с ролями («Нужны визы: …»): одно слово, а не два
@@ -459,15 +460,16 @@ function ContractBody({
       {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
       {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
       {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
-      {/* План 0.7 (FR-30): подписанный, отклонённый или отменённый договор на подпись не отправляют */}
+      {/* Можно ли «На подпись», решает сервер; идущий круг подписи назван словом шага (`signing_state`) */}
       <PaperOriginalBlock
         objectId={objectId}
         contract={contract}
         before={
-          contract.status !== "signed" &&
-          contract.status !== "rejected" &&
-          contract.status !== "cancelled" &&
-          !requestOpen ? (
+          requestOpen ? null : contract.can_request_signing === false ? (
+            signingHint ? (
+              <span className="pf-hint">{t(signingHint)}</span>
+            ) : null
+          ) : (
             <SigningButton
               key={contract.id}
               objectId={objectId}
@@ -477,7 +479,7 @@ function ContractBody({
               canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
               size="middle"
             />
-          ) : null
+          )
         }
       />
 

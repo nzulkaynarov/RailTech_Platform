@@ -44,7 +44,7 @@
     "fulfillment_not_ready": "The project is not signed yet: shipping is possible after the contract is signed.",
     "product_required": "Match the line to a catalog item first.",
     "no_shortage": "No shortage: everything is reserved or already ordered.",
-    "deal_closed": "The request is closed: reservations are not taken.",
+    "deal_closed": "The request is closed (declined or the project is done): no reservation is taken and no partner order is created for it. To stock goods, create an order manually, without a request.",
     "line_not_actual": "The line belongs to an earlier quote version.",
     "line_not_goods": "Services are not requested from goods partners.",
     "reservation_not_active": "The reservation is already released or shipped.",

@@ -69,6 +69,8 @@ schemas:
       "status": {"ref": "ProjectActStatusEnum", "required": true}
       "has_scan": {"description": "Файл подписанного акта приложен; при `signed` без файла акт принят клиентом в кабинете", "required": true, "type": "boolean"}
       "sent_to_client": {"description": "Акт передан клиенту через окно «Отправка»", "required": true, "type": "boolean"}
+      "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
       "issued_at": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "signed_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
@@ -1534,6 +1536,8 @@ schemas:
       "send_blocker_code": {"description": "Х-1: пока проект не ушёл клиенту — код причины, по которой его нельзя отправить (визы маршрута подписи); `null` — ничего не мешает (визы Х-1 и правила шаблона ДОК-10 — одна проверка). Открытое множество кодов: см. `send_blocker.code`. Слова и роли — `send_blocker` карточки", "nullable": true, "required": false, "type": "string"}
       "signing_state": {"description": "ДОГОВОР-ПОДПИСЬ: шаг пути подписи нашей стороны по этой редакции, из запроса подписи и его виз — `visas` (визы маршрута ещё собираются), `on_signature` (визы собраны, ждём подписи уполномоченного), `signed` (подписал), `null` — запроса нет (черновик); «На подпись» повторно не предлагают", "nullable": true, "oneOf": [{"ref": "SigningStateEnum"}, {"ref": "NullEnum"}], "required": false}
       "signed_by_us": {"description": "КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются, а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`", "required": false, "type": "boolean"}
+      "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
       "template": {"allOf": [{"ref": "ContractTemplateCard"}], "nullable": true, "required": true}
       "term": {"allOf": [{"ref": "ContractTermCard"}], "description": "Срок: только у подписанного договора", "nullable": true, "required": false}
       "total": {"allOf": [{"ref": "ProjectMoney"}], "nullable": true, "required": true}
@@ -4069,6 +4073,8 @@ schemas:
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
+      "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
+      "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
   "InvoiceItem":
     used_by: {"request": [], "response": ["crm_invoices_cancel_create", "crm_invoices_create_manual_create", "crm_invoices_download_pdf_retrieve", "crm_invoices_generate_act_create", "crm_invoices_generate_from_contract_create", "crm_invoices_issue_create", "crm_invoices_list", "crm_invoices_partial_update", "crm_invoices_request_signing_create", "crm_invoices_retrieve", "crm_invoices_send_create", "crm_invoices_signing_status_retrieve", "crm_invoices_update"]}
     meta: {"type": "object"}

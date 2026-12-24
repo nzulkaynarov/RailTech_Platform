@@ -357,6 +357,15 @@ def _orderable_item_ids(deal_ids: set) -> set[int]:
     return result
 
 
+def _require_open_deals(deal_ids: set) -> None:
+    """A closed request (`stock.deal_closed_for_stock`: lost, or the project is done) takes no new partner order."""
+    from sales.models import Deal
+
+    for deal in Deal.objects.select_related("stage").filter(pk__in=deal_ids - {None}):
+        if stock.deal_closed_for_stock(deal):
+            raise StockError("DEAL_CLOSED", 409)
+
+
 def _source_offer(supplier_id: int, product_id: int, quote_item) -> Optional[Any]:
     """Цена поставщика для новой строки ЗП (ADR-0021 п. 6): та, из которой взята цена строки КП, если это цена этого
     поставщика; иначе — действующая цена этого поставщика на этот товар (самая свежая). Нет — без ссылки."""
@@ -433,6 +442,7 @@ def create_order(user, data: OrderInput) -> SupplierOrder:
         raise StockError("LINES_REQUIRED", 400)
     _check_price_rights(user, lines)
     rows = _resolve_lines(lines, user)
+    _require_open_deals({row["deal_id"] for row in rows})
     number, year, seq = stock.next_number("PO")
     order = SupplierOrder.objects.create(
         number=number,
@@ -536,6 +546,7 @@ def create_from_deal(user, deal_id: int, supplier_id: int) -> SupplierOrder:
     deal = Deal.objects.filter(pk=deal_id).first()
     if deal is None:
         raise StockError("DEAL_NOT_FOUND", 404)
+    _require_open_deals({deal.pk})
     supplier = get_supplier(supplier_id)
     quote = _shortage_quote(deal)
     if quote is None:
@@ -621,9 +632,10 @@ def update_order(user, order_id: int, data: OrderInput) -> SupplierOrder:
         if not data.lines:
             raise StockError("LINES_REQUIRED", 400)
         _check_price_rights(user, data.lines)
-        _write_lines(
-            order, _resolve_lines(data.lines, user, frozenset(order.lines.values_list("product_id", flat=True))), user
-        )
+        rows = _resolve_lines(data.lines, user, frozenset(order.lines.values_list("product_id", flat=True)))
+        # A link the draft already has stays; only a request added now has to be open.
+        _require_open_deals({row["deal_id"] for row in rows} - set(order.lines.values_list("deal_id", flat=True)))
+        _write_lines(order, rows, user)
         changed.append("состав")
     if changed:
         order.save()

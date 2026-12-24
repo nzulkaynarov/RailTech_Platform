@@ -14648,6 +14648,10 @@ export interface components {
       who_can?: components["schemas"]["RefusalPerson"][] | null;
     };
     ProjectContract: {
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+      can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
       id: number;
       number: string;
       /** @enum {string} */
@@ -14888,6 +14892,10 @@ export interface components {
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+      can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
     };
     /** @description DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили */
     ProjectCancelledDocument: {
@@ -14913,6 +14921,10 @@ export interface components {
       due_days?: number | null;
     };
     ProjectAct: {
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+      can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
       id: number;
       number: string;
       /** @enum {string} */
@@ -15110,10 +15122,23 @@ export interface components {
       /** @description SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
       can_mark_delivery?: boolean;
       /**
-       * @description WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт
+       * @description WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт
        * @enum {string|null}
        */
-      delivery_wait?: "invoice" | "receipt" | "shipment" | "mark" | null;
+      delivery_wait?:
+        | "invoice"
+        | "reserve"
+        | "order"
+        | "send_order"
+        | "confirm"
+        | "receipt"
+        | "shipment"
+        | "mark"
+        | null;
+      /** @description WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага) */
+      delivery_can_act?: boolean;
+      /** @description WAY-3: номер заказа партнёру шага send_order, confirm или receipt */
+      delivery_order?: string | null;
       /** @description SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
       missing_items?: components["schemas"]["ProjectMissingItem"][];
       /** @description Строки поставки из ERP — только чтение */

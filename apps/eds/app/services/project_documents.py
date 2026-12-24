@@ -3,7 +3,8 @@
 `apply` — идемпотентный upsert по `(kind, erp_id)`: повтор безвреден, более старое событие (по `time` конверта) не
 перезаписывает более новое. Название строки — название сделки (`DealRef.title`), клиент и ответственный берутся из
 письма по той же заявке (`letters.erp_deal_id`): проекту ERP они известны только через него. Статус — слово SPEC-v3
-§2.4: договор — как прислал ERP, счёт — `issued`/`paid`/`overdue` по типу события, акт — `issued`/`signed`/`returned`.
+§2.4: договор — как прислал ERP, счёт — `issued`/`paid`/`overdue`/`cancelled`
+по типу события, акт — `issued`/`signed`/`returned`/`cancelled`.
 События не публикуются: реестр — чтение, решений здесь нет.
 """
 
@@ -24,9 +25,11 @@ EVENT_STATUS: dict[str, tuple[str, str | None]] = {
     "uz.railtech.erp.invoice.issued.v1": ("invoice", "issued"),
     "uz.railtech.erp.invoice.paid.v1": ("invoice", "paid"),
     "uz.railtech.erp.invoice.overdue.v1": ("invoice", "overdue"),
+    "uz.railtech.erp.invoice.cancelled.v1": ("invoice", "cancelled"),
     "uz.railtech.erp.act.issued.v1": ("act", "issued"),
     "uz.railtech.erp.act.accepted.v1": ("act", "signed"),
     "uz.railtech.erp.act.returned.v1": ("act", "returned"),
+    "uz.railtech.erp.act.cancelled.v1": ("act", "cancelled"),
 }
 
 

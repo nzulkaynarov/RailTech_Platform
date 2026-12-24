@@ -31,6 +31,7 @@ function failureKey(
   | "erp_unavailable"
   | "contact_other_company"
   | "contact_refused"
+  | "contact_busy"
   | "other" {
   const reason = error instanceof ApiError ? error.details["reason"] : null;
   // CRM называет занятый адрес `email_taken`, ERP — `contact_exists`: для сотрудника это одно и то же
@@ -40,7 +41,8 @@ function failureKey(
     reason === "invalid_phone" ||
     reason === "erp_unavailable" ||
     reason === "contact_other_company" ||
-    reason === "contact_refused"
+    reason === "contact_refused" ||
+    reason === "contact_busy"
     ? reason
     : "other";
 }

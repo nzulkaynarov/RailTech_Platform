@@ -28,7 +28,16 @@ from core.currency import BASE_CURRENCY
 
 from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Deal
-from . import act_flow, billing, contract_flow, contract_original, contract_term, contract_visas, invoice_lifecycle
+from . import (
+    act_flow,
+    billing,
+    contract_flow,
+    contract_original,
+    contract_term,
+    contract_visas,
+    invoice_lifecycle,
+    signing_outbound,
+)
 from .numbering import number_search_q
 
 #: Сделки-проекты: КП принято клиентом (FSM `CONTRACT_SIGNED`) и дальше. Проигранные в срез не входят.
@@ -554,6 +563,7 @@ def _contract_card(contract, user, journal: list) -> Optional[dict]:
     _allowed = contract_flow.allowed_actions(contract, user)
     return {
         **_contract_ref(contract, with_signing=True),
+        **_signing_state_of("contract", contract),
         "total": _money(contract.total_amount, contract.currency.code if contract.currency_id else None),
         "created_at": contract.created_at,
         "client_agreed_at": contract.client_signed_at,
@@ -709,6 +719,11 @@ def _contract_template_card(contract, user) -> Optional[dict]:
     }
 
 
+def _signing_state_of(kind: str, doc) -> dict:
+    refusal = signing_outbound.signing_refusal(kind, doc)
+    return {"can_request_signing": not refusal, "signing_refusal": refusal}
+
+
 def _invoice_card(invoice, user=None) -> dict:
     return {
         "actions": ["cancel"] if user is not None and invoice_lifecycle.can_cancel_invoice(invoice, user) else [],
@@ -723,6 +738,7 @@ def _invoice_card(invoice, user=None) -> dict:
         "has_pdf": bool(invoice.pdf_file),
         **dict(zip(("sent_to_client", "sent_to_client_on"), invoice_lifecycle.client_sending(invoice))),
         "not_delivered": _not_delivered("invoice", invoice),
+        **_signing_state_of("invoice", invoice),
     }
 
 
@@ -770,6 +786,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         return None
     return {
         **_act_ref(act),
+        **_signing_state_of("act", act),
         "total": _money(act.total_amount, deal_currency),
         "issued_at": act.issued_at,
         "signed_at": act.signed_at,

@@ -102,7 +102,7 @@ class ProjectDocumentPayload(_Tolerant):
 
 
 class ProjectDocumentEvent(_Tolerant):
-    """`data` событий `contract.status_changed`, `invoice.issued|paid|overdue`, `act.issued|accepted|returned`."""
+    """`data` событий `contract.status_changed`, `invoice.*` и `act.*` (перечень — `EVENT_STATUS`)."""
 
     erp_company_id: int | None = None
     crm_client_id: int | None = None

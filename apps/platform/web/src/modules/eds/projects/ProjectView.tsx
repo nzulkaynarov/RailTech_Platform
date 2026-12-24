@@ -33,7 +33,7 @@ import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AwaitingLine } from "./AwaitingLine";
-import { SigningButton } from "./SigningButton";
+import { SigningButton, signingHintKey } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
 import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
@@ -143,6 +143,12 @@ function InvoiceList({
   const { t } = useTranslation("projects");
   const { t: tp } = useTranslation("payments");
   const sentText = useSentText();
+  const dueShown = (invoice: ProjectInvoice) =>
+    Boolean(invoice.due_date) && invoice.status !== "paid";
+  const signingHint = (invoice: ProjectInvoice) => {
+    const key = signingHintKey("invoice", invoice.signing_refusal);
+    return key ? t(key) : null;
+  };
   const notify = useNotify();
   // Отправляет тот же, кто в «Счетах и оплатах»: полный раздел
   const { me } = useAuth();
@@ -221,7 +227,10 @@ function InvoiceList({
           {t("card.documents.payments")}
         </LinkButton>
       ) : null}
-      <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+      {/* Which invoice «На подпись» accepts is the server's rule; the reason instead of the button is in the row's note */}
+      {invoice.can_request_signing === false ? null : (
+        <SigningButton objectId={objectId} kind="invoice" documentId={invoice.id} note={note} />
+      )}
     </InvoiceCancelBlock>
   );
   // Сумма КП подставляется, только пока живых счетов нет: при счёте на предоплату полная сумма дала бы двойной счёт, а
@@ -277,12 +286,18 @@ function InvoiceList({
             status={<ProjectStatusTag kind="invoice" status={invoice.status} />}
             note={
               <>
-                {invoice.due_date && invoice.status !== "paid"
+                {dueShown(invoice)
                   ? t("card.documents.invoiceDue", { date: date(invoice.due_date) })
                   : null}
+                {signingHint(invoice) ? (
+                  <span>
+                    {dueShown(invoice) ? " · " : null}
+                    {signingHint(invoice)}
+                  </span>
+                ) : null}
                 {issued(invoice) ? (
                   <span role="status">
-                    {invoice.due_date && invoice.status !== "paid" ? " · " : null}
+                    {dueShown(invoice) || signingHint(invoice) ? " · " : null}
                     {sentText(invoice)}
                     {invoice.not_delivered ? <Undelivered /> : null}
                   </span>

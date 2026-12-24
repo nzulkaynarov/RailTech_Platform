@@ -267,6 +267,7 @@
           "erp_unavailable": "Hisob javob bermayapti, özgarişlar saqlanmadi. Keyinroq qayta urinib köring.",
           "contact_other_company": "Bu kontakt hisobda boşqa kompaniyaga yozilgan. Özgarişlar saqlanmadi.",
           "contact_refused": "Hisob özgarişlarni qabul qilmadi. Maydonlarni tekşiring.",
+          "contact_busy": "Kontakt hozir saqlanmoqda, özgarişlar qabul qilinmadi. Bir neça soniyadan keyin qayta urinib köring.",
           "other": "Saqlab bölmadi. Qayta urining.",
           "other_create": "Qöşib bölmadi. Qayta urining."
         },

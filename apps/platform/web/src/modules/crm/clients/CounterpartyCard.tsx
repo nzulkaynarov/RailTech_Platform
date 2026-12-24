@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
 import { canEdit, canSee, levelOf } from "../../../app/access";
-import { invalidateCounterpartyTables } from "./invalidate";
+import { invalidateClientPeople, invalidateCounterpartyTables } from "./invalidate";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useViewport } from "../../../app/shell/useViewport";
 import { ApiError } from "../../../shared/api/errors";
@@ -666,6 +666,7 @@ function Overview({
       ),
     });
     setEditingId(null);
+    invalidateClientPeople(queryClient);
   };
   // «Главный» контакт — получатель КП, если у сделки контакта нет; у компании он один (прежний снимается)
   const primary = useEditCounterpartyContact();
@@ -680,6 +681,7 @@ function Overview({
             people: card.people.map((p) => ({ ...p, is_primary: p.id === personId })),
           });
           // Получатель КП берётся из контактов: карточки КП перечитываются, окно отправки видит нового главного
+          invalidateClientPeople(queryClient);
           void quotes.invalidateQueries({
             predicate: (q) =>
               typeof q.queryKey[0] === "string" && q.queryKey[0].startsWith("/api/v1/eds/quotes/"),

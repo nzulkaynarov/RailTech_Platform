@@ -182,7 +182,8 @@ async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute,
 #: Final ERP statuses of a project document (`project_documents.source_of`): nobody signs it any more (FR-30).
 FINAL_STATUSES: dict[str, frozenset[str]] = {
     "contract": frozenset({"signed", "rejected", "cancelled"}),
-    "act": frozenset({"signed"}),
+    "invoice": frozenset({"cancelled"}),  # a paid invoice may still be signed
+    "act": frozenset({"signed", "cancelled"}),
 }
 
 
