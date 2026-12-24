@@ -15,7 +15,8 @@ export type GeometryRule =
   | "card-edge"
   | "touch-height"
   | "field-center"
-  | "pop-over-field";
+  | "pop-over-field"
+  | "stretched-control";
 
 export interface Violation {
   rule: GeometryRule;
@@ -61,6 +62,23 @@ export interface Kit {
   /** the touch norm in px, the token `density.touchTargetMin` */
   touchTarget: number;
   inField?: readonly InField[];
+  /** widest allowed controls by the kind of content, for `stretched-control`; the rule is off without them */
+  stretched?: Stretched;
+}
+
+/** Limits in px (the `control` tokens) and the containers where a control rightly fills its place. */
+export interface Stretched {
+  buttonMax: number;
+  short: number;
+  medium: number;
+  long: number;
+  /** from this viewport width on: below it a full-width field and button are right */
+  from: number;
+  /** a side panel or a dialog up to this width: its controls fill it */
+  panel: number;
+  /** what counts as a side panel or a dialog */
+  panels: string;
+  exempt: readonly Exclusion[];
 }
 
 export function collectGeometry(kit: Kit): Geometry {
@@ -353,6 +371,73 @@ export function collectGeometry(kit: Kit): Geometry {
       if (el.matches(".ant-btn-block") || (el.matches(".ant-btn") && r.width >= inner - 2)) {
         report("button-widths", `full width ${describe(el)}`, r.width.toFixed(0));
       }
+    }
+  }
+
+  // 12. stretched-control: on a wide screen a control is as wide as its content needs, not as its block
+  const limits = kit.stretched;
+  if (limits && vw >= limits.from) {
+    const WRAPPERS =
+      ".ant-select, .ant-picker, .ant-input-number-group-wrapper, .ant-input-number-affix-wrapper, " +
+      ".ant-input-number, .ant-input-group-wrapper, .ant-input-affix-wrapper";
+    const exempt = limits.exempt.map((item) => item.selector).join(", ");
+    const panel = (el: Element): boolean => {
+      const box = el.closest(limits.panels);
+      return box !== null && box.getBoundingClientRect().width <= limits.panel + 1;
+    };
+    /** The label of the field, not the value in it: the key must not change with the data. */
+    const caption = (el: Element): string => {
+      const input = el.matches("input")
+        ? (el as HTMLInputElement)
+        : el.querySelector<HTMLInputElement>("input:not([type='hidden'])");
+      const labelled =
+        textOf(input?.labels?.[0]) ||
+        textOf(el.closest(".ant-form-item")?.querySelector("label")) ||
+        clean(input?.getAttribute("aria-label") ?? "") ||
+        (input ? labelledBy(input) : "") ||
+        clean(input?.getAttribute("placeholder") ?? "") ||
+        textOf(el.querySelector(".ant-select-selection-placeholder"));
+      return labelled ? `field «${labelled}»` : `field in ${place(el)}`;
+    };
+    const limitOf = (el: Element): number => {
+      if (el.closest(".pf-w-long")) return limits.long;
+      if (el.closest(".pf-w-short")) return limits.short;
+      if (el.matches(".ant-picker-range")) return limits.medium;
+      const short =
+        el.matches(
+          ".ant-picker, .ant-input-number, .ant-input-number-affix-wrapper, .ant-input-number-group-wrapper",
+        ) ||
+        el.querySelector(
+          "input[type='tel'], input[inputmode='numeric'], input[inputmode='decimal']",
+        ) !== null;
+      return short ||
+        el.matches("input[type='tel'], input[inputmode='numeric'], input[inputmode='decimal']")
+        ? limits.short
+        : limits.medium;
+    };
+    for (const el of shown) {
+      const button = el.matches(".ant-btn") && buttons.includes(el);
+      const field =
+        !button &&
+        (el.matches(WRAPPERS) ||
+          el.matches(
+            "input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range'])",
+          )) &&
+        // the outermost wrapper is the control
+        el.parentElement?.closest(WRAPPERS) === null;
+      if (!button && !field) continue;
+      if ((exempt && el.closest(exempt)) || panel(el)) continue;
+      const { width } = el.getBoundingClientRect();
+      const limit = button ? limits.buttonMax : limitOf(el);
+      if (width <= limit + 1) continue;
+      // the single action of a narrow centred form (sign-in) spans it on purpose
+      const form = button ? el.closest("form") : null;
+      if (form && form.getBoundingClientRect().width <= 420) continue;
+      report(
+        "stretched-control",
+        button ? describe(el) : caption(el),
+        `${width.toFixed(0)} wide, limit ${String(limit)}`,
+      );
     }
   }
 

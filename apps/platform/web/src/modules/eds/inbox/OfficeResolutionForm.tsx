@@ -13,6 +13,7 @@ import {
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { useResolutionKindName } from "../dictionaries";
 import { companyDate, fieldsOf, reasonText, useRefreshLetters } from "./api";
 import {
@@ -248,7 +249,7 @@ export function OfficeResolutionForm({
       ) : null}
 
       {executor ? (
-        <>
+        <FormColumns>
           <FormField
             id={id("responsible")}
             label={t("office.responsible.label")}
@@ -296,7 +297,7 @@ export function OfficeResolutionForm({
             />
             {errorText("due")}
           </FormField>
-        </>
+        </FormColumns>
       ) : null}
 
       <FormField

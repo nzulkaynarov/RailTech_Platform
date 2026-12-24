@@ -323,6 +323,50 @@ const CASES: Case[] = [
       <div style="background:#eef;padding:8px 24px">Focused row</div><p style="padding-left:100px">Empty</p>
       <p style="text-align:center;margin:0 4px">A centred line of an empty state, nearly as wide as the card</p></div>`,
   },
+  {
+    rule: "stretched-control",
+    name: "a text field across a wide screen",
+    bad: `<div style="width:900px"><label>Carrier<input class="ant-input" style="width:100%"></label></div>`,
+    good: `<div style="width:900px"><label>Carrier<input class="ant-input" style="width:480px"></label></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a long one-line field has a wider limit",
+    bad: `<div class="pf-w-long"><input class="ant-input" style="width:700px" aria-label="Subject"></div>`,
+    good: `<div class="pf-w-long"><input class="ant-input" style="width:640px" aria-label="Subject"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a number and a date are short",
+    bad: `<div class="ant-picker" style="width:300px"><input aria-label="Date"></div>`,
+    good: `<div class="ant-picker" style="width:240px"><input aria-label="Date" style="width:200px"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a button is as wide as its words",
+    bad: `<div style="width:900px"><button class="ant-btn" style="width:340px">Save</button></div>`,
+    good: `<div style="width:900px"><button class="ant-btn" style="width:320px">Save</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a side panel fills with its controls, a wider one does not",
+    bad: `<div class="ant-drawer-content-wrapper" style="width:900px"><input class="ant-input" style="width:100%" aria-label="Name"></div>`,
+    good: `<div class="ant-drawer-content-wrapper" style="width:640px"><input class="ant-input" style="width:100%" aria-label="Name"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "multi-line text, a table cell and the header search are exceptions",
+    bad: `<div><input class="ant-input" type="search" style="width:900px" aria-label="Search"></div>`,
+    good: `<header><input class="ant-input" type="search" style="width:900px" aria-label="Search"></header>
+      <textarea class="ant-input" style="width:900px" aria-label="Note"></textarea>
+      <table><tbody><tr><td><input class="ant-input" style="width:900px" aria-label="Price"></td></tr></tbody></table>`,
+    width: 1280,
+  },
 ];
 
 test.describe("UI-GEOM-1 · geometry rules", () => {
@@ -337,6 +381,16 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
       expect(await rulesOn(item.good)).not.toContain(item.rule);
     });
   }
+
+  test("stretched-control: below 1280 a full-width field and button are right", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.setContent(`<!doctype html>${BASE}<input class="ant-input" style="width:900px" aria-label="Name">
+      <button class="ant-btn" style="width:900px">Save</button>`);
+    const rules = (await readGeometry(page)).violations.map((v) => v.rule);
+    expect(rules).not.toContain("stretched-control");
+  });
 
   test("an element without a name keeps its key through a class rename", async ({ page }) => {
     const elements = async (cell: string): Promise<string[]> => {

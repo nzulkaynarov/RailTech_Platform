@@ -45,3 +45,23 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0 16px;
 }
+/* Поля формы колонками (`FormColumns`): не больше трёх, колонка не уже двух третей обычного поля; ширину самого поля держит control-width.css */
+.pf-fp-cols {
+  display: grid;
+  --pf-col-min: calc(var(--rt-control-medium) * 2 / 3);
+  --pf-col-gap: calc(var(--rt-density-spacing-unit) * 4);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, var(--pf-col-min)), calc((100% - 2 * var(--pf-col-gap)) / 3)), 1fr)
+  );
+  gap: var(--pf-col-gap);
+  align-items: start;
+  min-width: 0;
+}
+.pf-fp-cols > * {
+  min-width: 0;
+}
+/* Пояснение, плашка и блок на всю строку колонками не режутся */
+.pf-fp-cols > :is(p, .ant-alert, .pf-fp-wide) {
+  grid-column: 1 / -1;
+}
