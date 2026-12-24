@@ -2039,6 +2039,9 @@ schemas:
       "waybill": {"description": "№ накладной перевозчика", "max_length": 128, "required": false, "type": "string"}
       "file": {"description": "Подтверждение доставки: накладная, фото, PDF (до 20 МБ)", "format": "binary", "required": false, "type": "string"}
       "channel": {"allOf": [{"ref": "OnBehalfChannelEnum"}], "description": "Как стало известно об отправке или доставке: телефон, почта, мессенджер, лично, бумага (по желанию)", "required": false}
+  "DeliveryWaitEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "receipt", "shipment", "mark"], "type": "string"}
   "DeskBankChange":
     used_by: {"request": [], "response": ["finance_bank_changes_approve", "finance_bank_changes_list", "finance_bank_changes_reject", "parties_organizations_bank_account_on_behalf"]}
     meta: {"type": "object"}
@@ -4461,6 +4464,7 @@ schemas:
       "confirm_comment": {"description": "Внутренний комментарий сотрудника; партнёру не отдаётся", "nullable": true, "required": true, "type": "string"}
       "confirmed_by": {"allOf": [{"ref": "PersonRef"}], "description": "Сотрудник, записавший подтверждение; из Кабинета — null", "nullable": true, "required": true}
       "shipments": {"description": "Отгрузки партнёра: накладные, перевозчик, трек, источник", "items": {"ref": "OrderShipment"}, "required": true, "type": "array"}
+      "ready_to_ship": {"description": "WAY-3: проекты, товар которых ждёт отгрузки", "items": {"ref": "OrderReadyToShip"}, "required": true, "type": "array"}
       "received_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "cancelled_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "cancel_reason": {"nullable": true, "required": true, "type": "string"}
@@ -4564,6 +4568,14 @@ schemas:
       "status": {"ref": "PriceRequestStatusEnum", "required": true}
       "reason": {"description": "Код причины при `failed`: smtp_not_configured, rejected…; иначе null", "nullable": true, "required": true, "type": "string"}
       "answered_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "OrderReadyToShip":
+    used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
+    meta: {"description": "WAY-3: проект принятого заказа, товар которого лежит в резерве и ждёт отгрузки.", "type": "object"}
+    properties:
+      "number": {"description": "Номер проекта", "required": true, "type": "string"}
+      "wait": {"allOf": [{"ref": "WaitEnum"}], "description": "`shipment` — пора отгружать; `invoice` — сначала выставить счёт", "required": true}
+      "can_ship": {"description": "Читающий может отгрузить (право `fulfillment.manage`)", "required": true, "type": "boolean"}
+      "who": {"description": "Кому идёт задача «Отгрузить товар»", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
   "OrderReceipt":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
     meta: {"type": "object"}
@@ -4630,6 +4642,12 @@ schemas:
       "tracking_number": {"default": "", "max_length": 120, "required": false, "type": "string"}
       "shipped_on": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "note": {"default": "", "max_length": 500, "required": false, "type": "string"}
+  "OrderShipPerson":
+    used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
+    meta: {"type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "position": {"nullable": true, "required": true, "type": "string"}
   "OrderShipment":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
     meta: {"type": "object"}
@@ -6087,6 +6105,7 @@ schemas:
       "fulfillment": {"allOf": [{"ref": "FulfillmentCard"}], "nullable": true, "required": true}
       "can_mark_delivery": {"description": "SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage`: он ставит отметки доставки", "required": true, "type": "boolean"}
       "missing_items": {"description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»", "items": {"ref": "MissingItem"}, "required": true, "type": "array"}
+      "delivery_wait": {"description": "WAY-3: что сделать прежде, чем доставка отмечена: `invoice` — выставить счёт, `receipt` — принять товар на склад, `shipment` — отгрузить со склада, `mark` — отметить доставку; `null` — уже отмечено или закрыто", "nullable": true, "oneOf": [{"ref": "DeliveryWaitEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
       "do_not_work": {"allOf": [{"ref": "DoNotWorkFacts"}], "description": "Х-8: у компании проекта отметка «Не работать» — полоса в карточке; документы в работе не отменяются", "nullable": true, "required": true}
@@ -7522,8 +7541,8 @@ schemas:
       "client_name": {"description": "order_shortage, ship_project: клиент проекта", "required": false, "type": "string"}
       "since": {"description": "С какого момента дело ждёт снабженца", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "date": {"description": "partner_date_change: на какую дату просит партнёр", "format": "date", "required": false, "type": "string"}
-      "note": {"description": "Причина переноса или накладная отгрузки", "nullable": true, "required": false, "type": "string"}
-      "status": {"description": "partner_application: submitted или candidate_agreed", "required": false, "type": "string"}
+      "note": {"description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
+      "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система", "required": false, "type": "string"}
   "SupplyTaskKindEnum":
     used_by: {"request": [], "response": ["stock_tasks_list"]}
     meta: {"description": "* `send_order` - send_order", "enum": ["send_order", "partner_date_change", "receive_goods", "partner_application", "order_shortage", "ship_project"], "type": "string"}
@@ -7707,6 +7726,9 @@ schemas:
   "ValidityEnum":
     used_by: {"request": [], "response": ["catalog_field_proposals_accept", "catalog_field_proposals_reject", "catalog_items_archive", "catalog_items_create", "catalog_items_merge", "catalog_items_publish", "catalog_items_restore", "catalog_items_retrieve", "catalog_items_return", "catalog_items_unpublish", "catalog_items_update", "catalog_suppliers_create", "catalog_suppliers_offer_create", "catalog_suppliers_offer_update", "catalog_suppliers_retrieve", "catalog_suppliers_update"]}
     meta: {"description": "* `ok` - ok", "enum": ["ok", "expiring", "expired"], "type": "string"}
+  "WaitEnum":
+    used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
+    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "shipment"], "type": "string"}
   "WaitsForEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `request_signing` - request_signing", "enum": ["request_signing", "visas", "sign", "sign_ours", "deviation", "send_to_client", "client", "mark_signed"], "type": "string"}

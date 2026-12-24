@@ -151,9 +151,9 @@
       "shipment": "Jönatma",
       "none": "Jönatma hali yöq.",
       "wait": {
-        "invoice": "«Jönatildi, yölda» va «Yetkazib berildi» belgilari hisob-faktura rasmiylaştirilgandan keyin qöyiladi.",
-        "receipt": "Loyiha boyiça tovar omborda hali yöq. «Jönatildi, yölda» va «Yetkazib berildi» belgilari qabul va jönatişdan keyin qöyiladi.",
-        "shipment": "Tovar zaxirada, jönatişni kutmoqda. «Jönatildi, yölda» va «Yetkazib berildi» belgilari şundan keyin qöyiladi.",
+        "invoice": "Jönatiş va yetkazib beriş hisob rasmiylaştirilgandan keyin belgilanadi.",
+        "receipt": "Loyiha boyiça tovar omborda hali yöq. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "shipment": "Tovar zaxirada, jönatişni kutmoqda. Jönatiş va yetkazib beriş şundan keyin belgilanadi.",
         "toReceipts": "Qabulni oçiş",
         "toShipments": "Ombordan jönatiş"
       },

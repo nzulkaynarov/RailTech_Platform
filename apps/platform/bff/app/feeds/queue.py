@@ -1082,9 +1082,9 @@ def _auto_draft(task: dict[str, Any]) -> str | None:
         return None
     projects = _text(task.get("note")) or ""
     return tr(
-        f"создан автоматически по {projects}" if projects else "создан автоматически",
-        f"{projects} böyiça avtomatik yaratilgan" if projects else "avtomatik yaratilgan",
-        f"created automatically for {projects}" if projects else "created automatically",
+        f"черновик создан системой по {projects}" if projects else "черновик создан системой",
+        f"{projects} böyiça tizim yaratgan" if projects else "tizim yaratgan",
+        f"created by the system for {projects}" if projects else "created by the system",
     )
 
 

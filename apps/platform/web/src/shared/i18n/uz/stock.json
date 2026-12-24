@@ -225,7 +225,7 @@
     "readyToShip": {
       "title": "Jönatiş vaqti keldi",
       "shipment": "{{number}} loyiha boyiça tovar qabul qilindi va zaxirada turibdi.",
-      "invoice": "{{number}} loyiha boyiça tovar zaxirada. Jönatiş hisob-faktura rasmiylaştirilgandan keyin.",
+      "invoice": "{{number}} loyiha boyiça tovar zaxirada. Jönatiş hisob rasmiylaştirilgandan keyin.",
       "link": "{{number}} ni jönatiş"
     },
     "noSupplier": "Taʼminotçi tanlanmagan",

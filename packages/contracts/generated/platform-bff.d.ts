@@ -15109,6 +15109,11 @@ export interface components {
       fulfillment: components["schemas"]["ProjectFulfillment"] | null;
       /** @description SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
       can_mark_delivery?: boolean;
+      /**
+       * @description WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт
+       * @enum {string|null}
+       */
+      delivery_wait?: "invoice" | "receipt" | "shipment" | "mark" | null;
       /** @description SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
       missing_items?: components["schemas"]["ProjectMissingItem"][];
       /** @description Строки поставки из ERP — только чтение */
@@ -21582,6 +21587,8 @@ export interface components {
       partner_note: string;
       /** @description СЦ-10 — последний запрос цены из этого черновика; не было — null */
       price_request: components["schemas"]["SupplierOrderPriceRequestState"] | null;
+      /** @description WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар» */
+      ready_to_ship?: components["schemas"]["SupplierOrderReadyToShip"][];
       /** @description СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null */
       send_missing: components["schemas"]["SupplierOrderSendMissing"] | null;
       /** Format: date-time */
@@ -21745,6 +21752,20 @@ export interface components {
       /** Format: date */
       shipped_on?: string | null;
       note?: string | null;
+    };
+    SupplierOrderReadyToShip: {
+      /** @description Номер проекта */
+      number: string;
+      /** @description Адрес «Склад» → «Отгрузки» с найденными резервами проекта */
+      path: string;
+      /**
+       * @description shipment — пора отгружать; invoice — сначала выставить счёт
+       * @enum {string}
+       */
+      wait: "invoice" | "shipment";
+      /** @description Читающий может отгрузить */
+      can_ship: boolean;
+      who: components["schemas"]["RefusalPerson"][];
     };
     SupplierOrderShipment: {
       id: string;

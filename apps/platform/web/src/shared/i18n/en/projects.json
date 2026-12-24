@@ -151,9 +151,9 @@
       "shipment": "Shipment",
       "none": "No shipment yet.",
       "wait": {
-        "invoice": "“Sent, in transit” and “Delivered” marks come after the invoice is issued.",
-        "receipt": "The goods are not in the warehouse yet. “Sent, in transit” and “Delivered” marks come after receiving and shipping.",
-        "shipment": "The goods are reserved and waiting to be shipped. “Sent, in transit” and “Delivered” marks come after that.",
+        "invoice": "Shipping and delivery can be marked after the invoice is issued.",
+        "receipt": "The goods are not in the warehouse yet. Shipping and delivery can be marked after receiving and shipping.",
+        "shipment": "The goods are reserved and waiting to be shipped. Shipping and delivery can be marked after that.",
         "toReceipts": "Open receiving",
         "toShipments": "Ship from stock"
       },

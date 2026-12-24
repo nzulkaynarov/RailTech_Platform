@@ -97,6 +97,15 @@ export function MissingItems({ card }: { card: ProjectCard }) {
   );
 }
 
+/** Люди из карточки проекта — в вид общего «Это могут: …». */
+function people(list: ProjectCard["who_can"]["supply"]): RefusalPerson[] {
+  return (list ?? []).map((p) => ({
+    name: p.name,
+    ...(p.position ? { position: p.position } : {}),
+    assign: p.assign ?? null,
+  }));
+}
+
 /**
  * WAY-3 (WAY-OUT): почему «Доставлено» здесь нет и что должно случиться раньше — шаг считает ERP (`delivery_wait`), «кто
  * может» — имена по праву этого шага. Ссылка на действие стоит только у того, кто его может.
@@ -115,7 +124,7 @@ export function DeliveryWait({ card }: { card: ProjectCard }) {
   let who: readonly RefusalPerson[] = [];
   let action: ReactNode = null;
   if (wait === "invoice") {
-    if (!card.can_create_invoice) who = card.who_can.create_invoice ?? [];
+    if (!card.can_create_invoice) who = people(card.who_can.create_invoice);
   } else if (wait === "receipt") {
     if (canEdit(me, "erp.stock")) {
       action = (
@@ -123,7 +132,7 @@ export function DeliveryWait({ card }: { card: ProjectCard }) {
           {t("card.execution.wait.toReceipts")}
         </LinkButton>
       );
-    } else if (!missing) who = card.who_can.supply ?? [];
+    } else if (!missing) who = people(card.who_can.supply);
   } else if (wait === "shipment" && card.can_mark_delivery) {
     action = (
       <LinkButton
