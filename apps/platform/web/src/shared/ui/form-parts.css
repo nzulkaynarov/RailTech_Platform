@@ -438,25 +438,15 @@
     grid-column: 1 / -1;
   }
 }
-/* WIDE-1: тот же приём для списков «название — значения» в окнах: колонка названия по самому длинному названию,
-   значение стоит рядом со своей строкой, а не у дальнего края окна. `:root` — стили модуля грузятся позже. */
+/* WIDE-1: тот же приём для отмеченных строк с выбором в окне разбора: колонка названия по самому длинному названию,
+   выбор стоит рядом со своей строкой, а не у дальнего края окна. `:root` — стили модуля грузятся позже. */
 @media (min-width: 48rem) {
-  :root .pf-stock-receive,
   :root .pf-fp-pairs ul {
     display: grid;
+    grid-template-columns: fit-content(var(--rt-control-medium)) max-content;
     justify-content: start;
     column-gap: var(--ant-margin-xs);
   }
-  :root .pf-stock-receive {
-    grid-template-columns: fit-content(var(--rt-control-medium)) 7.5rem 8.75rem;
-  }
-  :root .pf-stock-receive.pf-stock-receive--priced {
-    grid-template-columns: fit-content(var(--rt-control-medium)) 7.5rem 8.75rem auto;
-  }
-  :root .pf-fp-pairs ul {
-    grid-template-columns: fit-content(var(--rt-control-medium)) max-content;
-  }
-  :root ul.pf-stock-receive > li,
   :root .pf-fp-pairs ul > li {
     display: grid;
     grid-column: 1 / -1;
