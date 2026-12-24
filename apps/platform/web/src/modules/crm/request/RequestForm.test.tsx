@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { resetCompanyMock, updateCompanyMock } from "../../../mocks/fixtures/company";
@@ -16,6 +16,7 @@ import {
   selectedLabel,
 } from "../../../test/fields";
 import { server } from "../../../test/server";
+import { buttonsSettled } from "../../../test/settled";
 import { setViewportWidth } from "../../../test/viewport";
 import type { InviteTargetView, Me, RequestFormIn } from "../../../shared/api/generated/model";
 import { canCreateFromLead } from "../common/access";
@@ -1803,6 +1804,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
         const body = (await request.json()) as RequestFormIn;
         sent.push(body);
         if (body.invite_channel !== "email") {
+          await delay(100); // late enough for the button to show its spinner
           channel = "email"; // у контакта поменялся канал, пока форма была открыта
           return HttpResponse.json(
             {
@@ -1830,7 +1832,8 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(await within(panel).findByText("new@demo.example")).toBeVisible();
     expect(seen.asked).toBeGreaterThanOrEqual(2);
     // The window re-reads the channel after 409: click only once the button is back and enabled.
-    const again = await within(panel).findByRole("button", { name: SEND });
+    await buttonsSettled(panel);
+    const again = within(panel).getByRole("button", { name: SEND });
     await waitFor(() => expect(again).toBeEnabled());
     fireEvent.click(again);
     await waitFor(() => {
