@@ -259,6 +259,21 @@ describe("Проект: карточка", () => {
     ).toBeNull();
   });
 
+  it("акт, подписанный нашей стороной и ждущий клиента: вместо «На подпись» — «Уже подписан»", async () => {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.act?.status === "issued");
+    if (!project) throw new Error("no project with an issued act in the mocks");
+    const card = toCard(project, true);
+    if (!card.act) throw new Error("no act on the card");
+    const act = { ...card.act, can_request_signing: false, signing_refusal: "ALREADY_SIGNED" };
+    server.use(http.get("*/eds/projects/:ref", () => HttpResponse.json({ ...card, act })));
+    renderAt(PR(project.id));
+    const hint = await screen.findByText("Уже подписан");
+    expect(
+      within(hint.parentElement as HTMLElement).queryByRole("button", { name: "На подпись" }),
+    ).toBeNull();
+  });
+
   it.each([
     ["ALREADY_REQUESTED", "Уже на подписи"],
     ["ALREADY_SIGNED", "Уже подписан"],

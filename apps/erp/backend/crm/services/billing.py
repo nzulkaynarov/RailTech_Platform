@@ -1076,9 +1076,7 @@ def _act_announced(act) -> bool:
     A reissue clears `sent_to_client_at`; only a returned act can be reissued, so the journal keeps the fact."""
     if act.sent_to_client_at is not None:
         return True
-    return ActivityLog.objects.filter(
-        deal_id=act.deal_id, event_code="act.rejected", event_params__number=act.number
-    ).exists()
+    return ActivityLog.objects.filter(event_code="act.rejected", entity_type="act", entity_id=act.id).exists()
 
 
 @transaction.atomic

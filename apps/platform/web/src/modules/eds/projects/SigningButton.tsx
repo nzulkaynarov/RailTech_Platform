@@ -14,12 +14,12 @@ import { useApplyCard } from "./useProjectMutations";
 /** Коды отказа ERP, для которых вместо кнопки есть что сказать (`signing_refusal`): что делать или чего ждать. */
 export function signingHintKey(kind: "invoice" | "act" | "contract", refusal: string | undefined) {
   if (refusal === "ALREADY_REQUESTED") return "card.documents.onSignature" as const;
-  // У акта и договора выставление и подпись видны своей меткой статуса — повторять их не нужно
+  // Подпись договора названа его статусом и словом шага; у акта, подписанного только нами, метка остаётся «Выставлен»
   if (refusal === "NOT_ISSUED")
     return kind === "act"
       ? ("card.documents.signAfterReissue" as const)
       : ("card.documents.signAfterIssue" as const);
-  if (refusal === "ALREADY_SIGNED" && kind === "invoice")
+  if (refusal === "ALREADY_SIGNED" && kind !== "contract")
     return "card.documents.alreadySigned" as const;
   return null;
 }

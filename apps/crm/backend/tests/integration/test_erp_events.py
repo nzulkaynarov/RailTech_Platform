@@ -34,6 +34,7 @@ from app.models.integrations import ErpEventNotice
 from app.models.leads import Lead, LeadNote
 from app.repositories import events as events_repo
 from app.services.erp_handoff import ErpHandoffService
+from tests.bus_events import envelope_for
 from tests.integration.bus_harness import (
     ERP_COMPANY,
     ERP_DEAL,
@@ -41,7 +42,6 @@ from tests.integration.bus_harness import (
     T0,
     Harness,
     data_for,
-    envelope_for,
     event_type_of,
 )
 
