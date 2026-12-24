@@ -388,6 +388,41 @@ async def test_client_contact_from_crm_is_edited_in_crm_keeping_the_rest(web: We
     assert taken.json()["details"]["reason"] == "contact_exists"
 
 
+async def test_a_long_phone_of_erp_is_not_sent_back_with_an_edit_of_the_position(
+    web: Web, be: Any
+) -> None:
+    """ERP keeps phones up to 50 characters, CRM's PUT takes 32: what was not edited does not
+    go back, so CRM does not refuse the whole edit."""
+    await web.login(["DIRECTOR"])
+    router: respx.MockRouter = be.router
+    router.patch(f"{API}/parties/people/31/").mock(
+        return_value=httpx.Response(
+            409, json={"detail": "CONTACT_OWNED_BY_CRM", "crm_client_id": 77, "crm_contact_id": 501}
+        )
+    )
+    long_phone = "+998 71 200-00-00, +998 90 000-00-00 (12)"
+    router.get(f"{CRM_URL}/api/v1/clients/77/contacts").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "contacts": [
+                    {"id": 501, "full_name": "A", "is_primary": False, "phone_e164": long_phone}
+                ]
+            },
+        )
+    )
+    put = router.put(f"{CRM_URL}/api/v1/clients/77/contacts/501").mock(
+        return_value=httpx.Response(200, json={})
+    )
+
+    response = await web.send("PATCH", "/api/v1/people/contacts/31", json={"position": "P"})
+
+    assert response.status_code == 200, response.text
+    sent = json.loads(put.calls.last.request.read())
+    assert (sent["phone"], sent["position"], sent["edited_fields"]) == (None, "P", ["position"])
+    assert len(long_phone) > 32
+
+
 async def test_primary_mark_goes_to_erp_and_to_crm_for_crm_contacts(web: Web, be: Any) -> None:
     """«Главный» контакт: ERP пишет свой; контакт из CRM — полная запись в CRM с отметкой."""
     await web.login(["DIRECTOR"])
@@ -758,7 +793,11 @@ async def test_contact_edit_names_a_silent_erp(web: Web, be: Any, failure: Any) 
 
 @pytest.mark.parametrize(
     ("reason", "answered", "status"),
-    [("contact_other_company", 409, 409), ("contact_refused", 422, 422)],
+    [
+        ("contact_other_company", 409, 409),
+        ("contact_refused", 422, 422),
+        ("contact_busy", 409, 409),
+    ],
 )
 async def test_a_refusal_of_erp_is_not_called_unavailable(
     web: Web, be: Any, reason: str, answered: int, status: int

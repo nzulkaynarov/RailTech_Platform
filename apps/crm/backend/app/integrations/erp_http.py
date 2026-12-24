@@ -5,7 +5,8 @@
 401/403 — `ERP_UNAUTHORIZED`; сеть и таймаут — `ERP_UNAVAILABLE`. Значения секретов не логируются.
 """
 
-from typing import Any
+import copy
+from typing import Any, Self
 
 import httpx
 
@@ -24,6 +25,9 @@ from app.services.settings import SettingsService
 
 
 class ErpIntegrationHttp:
+    #: Set on a `prepared()` copy only
+    _prepared: ErpConnection | None = None
+
     def __init__(
         self,
         store: SecretsStore,
@@ -39,7 +43,18 @@ class ErpIntegrationHttp:
         self._timeout_s = timeout_s
         self._http = http or SharedAsyncClient()
 
+    async def prepared(self) -> Self:
+        """A copy with the address and token already read: its calls take no database connection.
+
+        For a caller that holds one while it waits for ERP — a second one from the same pool
+        would starve it."""
+        ready = copy.copy(self)
+        ready._prepared = await self._connection()
+        return ready
+
     async def _connection(self) -> ErpConnection:
+        if self._prepared is not None:
+            return self._prepared
         # Клиент работает в воркере, а коннектор сохраняют в API (другой процесс): TTL-кэш настроек
         # воркера не знает о сохранении. Сбрасываем перед чтением — задача видит текущий адрес ERP
         # (FIX-11b); секреты `SecretsStore` не кэширует.

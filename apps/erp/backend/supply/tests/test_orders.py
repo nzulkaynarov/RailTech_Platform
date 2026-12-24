@@ -1063,3 +1063,53 @@ def test_shortage_order_with_calc_prices_in_two_currencies_keeps_prices_empty(wo
     order = _from_deal_order(world, deal)
     assert [line.unit_price for line in order.lines.order_by("position")] == [None, None]
     assert order.currency_id is None
+
+
+def _finish(deal):
+    """A won and completed project: the invoice is paid and the act is signed."""
+    from integration.tests import world as w
+    from sales.models import Deal, DealStage
+
+    from crm.constants import ActStatusCode, InvoiceStatusCode
+
+    Deal.objects.filter(pk=deal.pk).update(stage=DealStage.objects.get_or_create(code="CLOSED_WON")[0])
+    w.add_invoice(deal, InvoiceStatusCode.PAID, paid="1000000")
+    w.add_act(deal, ActStatusCode.SIGNED)
+
+
+@pytest.mark.parametrize("path", ["from-deal", "manual", "edit"])
+@pytest.mark.parametrize("closed", ["lost", "done"])
+def test_order_for_a_closed_request_is_refused(world, path, closed):
+    """A lost or finished request takes no new partner order; the refusal names the reason (`DEAL_CLOSED`)."""
+    from inventory.tests.test_stock import _lose
+
+    deal, _q, (item,) = make_deal(world, [(world["rail"], 5)])
+    line = _line(world["rail"], 5, deal_id=deal.pk, quote_item_id=item.pk)
+    draft = _create(world, [_line(world["bolt"], 1)]).json() if path == "edit" else None
+    if closed == "lost":
+        _lose(deal)
+    else:
+        _finish(deal)
+    before = SupplierOrder.objects.count()
+    client = api(world["supply"])
+    if path == "from-deal":
+        body = {"deal_id": deal.pk, "supplier_id": world["vendor"].pk}
+        response = client.post(f"{STOCK}orders/from-deal/", body, format="json")
+    elif path == "manual":
+        response = _create(world, [line])
+    else:
+        response = client.patch(f"{STOCK}orders/{draft['id']}/", {"lines": [line]}, format="json")
+    assert response.status_code == 409 and response.json() == {"detail": "DEAL_CLOSED"}
+    assert SupplierOrder.objects.count() == before
+
+
+def test_draft_already_linked_to_a_request_stays_editable_after_the_request_closes(world):
+    from sales.models import Deal, DealStage
+
+    deal, _q, (item,) = make_deal(world, [(world["rail"], 5)])
+    order = _create(world, [_line(world["rail"], 5, deal_id=deal.pk, quote_item_id=item.pk)]).json()
+    # The stage is set directly: losing through the service also cancels the draft.
+    Deal.objects.filter(pk=deal.pk).update(stage=DealStage.objects.get_or_create(code="CLOSED_LOST")[0])
+    body = {"lines": [_line(world["rail"], 3, id=order["lines"][0]["id"])]}
+    response = api(world["supply"]).patch(f"{STOCK}orders/{order['id']}/", body, format="json")
+    assert response.status_code == 200, response.json()

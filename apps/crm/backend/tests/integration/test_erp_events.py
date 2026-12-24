@@ -34,6 +34,7 @@ from app.models.integrations import ErpEventNotice
 from app.models.leads import Lead, LeadNote
 from app.repositories import events as events_repo
 from app.services.erp_handoff import ErpHandoffService
+from tests.bus_events import envelope_for
 from tests.integration.bus_harness import (
     ERP_COMPANY,
     ERP_DEAL,
@@ -697,3 +698,37 @@ async def test_crm_request_of_another_client_is_not_adopted(harness: Harness) ->
     deals = {deal.id: deal for deal in await harness.deals()}
     assert deals[foreign_id].erp_deal_id is None
     assert [d.client_id for d in deals.values() if d.erp_deal_id == ERP_DEAL] == [client_id]
+
+
+@pytest.mark.parametrize(
+    ("event", "payload"),
+    [
+        (
+            "invoice.cancelled",
+            {
+                "erp_invoice_id": 7,
+                "number": "I-7",
+                "amount": "100.00",
+                "currency": "UZS",
+                "due_date": "2026-10-30",
+            },
+        ),
+        ("act.cancelled", {"erp_act_id": 7, "number": "A-7", "reason": "wrong amount"}),
+    ],
+)
+async def test_a_redelivered_cancellation_is_noted_once_and_messages_nobody(
+    harness: Harness, event: str, payload: dict[str, Any]
+) -> None:
+    client_id, _ = await harness.seed_client()
+    envelope = envelope_for(
+        event_type_of(event), data_for(event, client_id, stage="closing", payload=payload)
+    )
+
+    first, second = await harness.post(envelope), await harness.post(envelope)
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert await harness.process(str(envelope["id"])) == "processed"
+    assert await harness.process(str(envelope["id"])) == "processed"
+    async with harness.sessions() as session:
+        assert len((await session.scalars(select(LeadNote))).all()) == 1
+    assert harness.bot.sent == []

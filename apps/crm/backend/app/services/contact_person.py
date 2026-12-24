@@ -57,6 +57,21 @@ def _same(column: str, ours: str, theirs: str) -> bool:
     return " ".join(ours.split()).casefold() == " ".join(theirs.split()).casefold()
 
 
+def master_values(link: Any) -> dict[str, str | None]:
+    """Person fields of a handed-over client's contact as ERP, their master, holds them.
+
+    For display only, nothing is written. Empty in ERP is empty; a phone or e-mail that does not
+    normalize is shown as ERP has it.
+    """
+    values: dict[str, str | None] = {}
+    for column, erp_name in ERP_NAMES.items():
+        raw = (getattr(link, erp_name, None) or "").strip()
+        values[column] = (_from_erp(column, raw) or raw) or None
+    if not values["full_name"]:
+        del values["full_name"]
+    return values
+
+
 def apply_erp_link(
     contact: ClientContact, link: ErpLink, edited: Collection[str]
 ) -> tuple[list[str], list[str]]:

@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy import text
 
 from app.container import Container
 from tests.domain import Person, deliver_erp, erp_event, outbox
@@ -491,6 +492,36 @@ async def test_accepted_act_closes_its_open_signing_route(
     open_titles = await _open_titles(client, staff)
     assert len(open_titles) == 1 and all("АКТ-2026/001" not in t for t in open_titles)
     assert await outbox(container, "signing.decided") == [], "закрытие — не решение подписанта"
+
+
+@pytest.mark.parametrize(("kind", "number"), [("invoice", "СЧ-2026/001"), ("act", "АКТ-2026/001")])
+async def test_a_cancelled_invoice_or_act_closes_its_open_signing_route(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], kind: str, number: str
+) -> None:
+    """A cancelled document stayed in «Ждут вашей подписи»: the signer was asked to sign what no longer exists."""
+    await _grant_director(client, staff)
+    await deliver_erp(
+        client,
+        container,
+        signing_requested(
+            kind=kind,
+            object_id=530,
+            number=number,
+            signer_crm_user_id=staff["director"].id,
+            signer_name=staff["director"].name,
+        ),
+    )
+    assert len(await _open_ids(client, staff)) == 1
+
+    cancelled = erp_event(f"erp/{kind}.cancelled.v1", **{f"erp_{kind}_id": 530, "number": number})
+    await deliver_erp(client, container, cancelled)
+    await deliver_erp(client, container, cancelled)  # a redelivery has no second effect
+
+    assert await _open_ids(client, staff) == []
+    assert await outbox(container, "signing.decided") == [], "closing is not the signer's decision"
+    async with container.session_factory() as session:
+        withdrawn = await session.scalar(text("SELECT count(*) FROM journal WHERE action = 'approval.withdrawn'"))
+    assert withdrawn == 1
 
 
 @pytest.mark.parametrize(("status", "closes"), [("signed", True), ("cancelled", True), ("project", False)])

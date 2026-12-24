@@ -57,9 +57,9 @@ DONE_STATUSES: dict[str, tuple[str, ...]] = {
     "application": ("approved", "rejected", "paid", "sent"),
     "report": ("approved", "rejected", "paid", "sent"),
     "quote": ("rejected",),
-    "contract": ("signed", "rejected"),
-    "invoice": ("paid",),
-    "act": ("signed",),
+    "contract": ("signed", "rejected", "cancelled"),
+    "invoice": ("paid", "cancelled"),
+    "act": ("signed", "cancelled"),
 }
 
 

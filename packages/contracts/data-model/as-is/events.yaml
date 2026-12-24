@@ -842,6 +842,21 @@ events:
       "deal": {"ref": "DealRef", "ref_file": "_defs.v1.json", "required": true}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
       "payload": {"ref": "ActEvent", "ref_file": "_defs.v1.json", "required": true}
+  "uz.railtech.erp.act.cancelled.v1":
+    action: "cancelled"
+    domain: "erp"
+    entity: "act"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["crm", "eds", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, о котором шина уже знает: был act.issued (отправка клиенту) или act.returned (записан возврат).", "type": "object"}
+    properties:
+      "erp_company_id": {"description": "Компания клиента в ERP", "required": true, "type": "integer"}
+      "crm_client_id": {"description": "Клиент в CRM", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "ref_file": "_defs.v1.json", "required": true}
+      "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
+      "payload": {"ref": "ActEvent", "ref_file": "_defs.v1.json", "required": true}
   "uz.railtech.erp.act.issued.v1":
     action: "issued"
     domain: "erp"
@@ -1200,6 +1215,21 @@ events:
       "deal": {"ref": "DealRef", "ref_file": "_defs.v1.json", "required": false}
       "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
       "payload": {"ref": "InviteSent", "ref_file": "_defs.v1.json", "required": true}
+  "uz.railtech.erp.invoice.cancelled.v1":
+    action: "cancelled"
+    domain: "erp"
+    entity: "invoice"
+    publisher: "erp"
+    source: "rt://erp"
+    subscribers: ["crm", "eds", "platform-bff"]
+    version: 1
+    meta: {"additionalProperties": false, "description": "Тип uz.railtech.erp.invoice.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для выставленного счёта (черновик никому не объявлялся).", "type": "object"}
+    properties:
+      "erp_company_id": {"description": "Компания клиента в ERP", "required": true, "type": "integer"}
+      "crm_client_id": {"description": "Клиент в CRM", "required": true, "type": "integer"}
+      "deal": {"ref": "DealRef", "ref_file": "_defs.v1.json", "required": true}
+      "actor": {"ref": "Actor", "ref_file": "_defs.v1.json", "required": true}
+      "payload": {"ref": "InvoiceEvent", "ref_file": "_defs.v1.json", "required": true}
   "uz.railtech.erp.invoice.issued.v1":
     action: "issued"
     domain: "erp"

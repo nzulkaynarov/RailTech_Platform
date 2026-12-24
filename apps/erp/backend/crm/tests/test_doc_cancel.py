@@ -11,7 +11,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.db import transaction
 from django.utils import timezone
+from integration.models import CommercialSigningRequest
 from integration.tests import bus_support
 from integration.tests import world as w
 from portal.models import PortalDocumentVerification
@@ -20,7 +22,9 @@ from rest_framework.test import APIClient
 from crm.constants import ActStatusCode as A
 from crm.constants import ContractStatusCode as S
 from crm.constants import InvoiceStatusCode
-from crm.models import ActivityLog
+from crm.models import Act, ActivityLog
+from crm.services import cancel_act, cancel_invoice, signing_outbound
+from crm.services.billing import apply_act_return, reissue_act
 from crm.tests.projects_world import api, contract_in, pw  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -277,3 +281,123 @@ def test_manual_invoice_takes_the_company_vat_and_the_numbering_editor_number(pw
     assert data["number"] and data["status"]
     for user in (pw.manager, pw.supply):
         assert api(user).post("/api/v1/crm/invoices/create-manual/", body, format="json").status_code == 403
+
+
+def test_card_offers_signing_only_for_an_invoice_that_the_request_accepts(pw, grant):  # noqa: F811
+    """«На подпись» answered 409 on a draft invoice: the card now says which invoice the request accepts."""
+    draft = w.add_invoice(pw.deal, InvoiceStatusCode.DRAFT)
+    issued = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
+    signed = w.add_invoice(pw.deal, InvoiceStatusCode.PAID, paid="1000000", verification_code="SIGNED-CODE")
+    card = _card(pw.accountant, pw)
+    assert {i["id"]: (i["can_request_signing"], i["signing_refusal"]) for i in card["invoices"]} == {
+        draft.id: (False, "NOT_ISSUED"),
+        issued.id: (True, ""),
+        signed.id: (False, "ALREADY_SIGNED"),
+    }
+
+
+def _pending_request(pw, kind, doc):  # noqa: F811
+    doc = type(doc).objects.get(pk=doc.pk)  # the fingerprint reads what the database holds
+    return CommercialSigningRequest.objects.create(
+        kind=kind,
+        object_id=doc.pk,
+        number=doc.number,
+        fingerprint=signing_outbound.fingerprint(kind, doc),
+        requested_by=pw.accountant,
+    )
+
+
+@pytest.mark.parametrize("kind", ["contract", "invoice", "act"])
+def test_card_and_request_agree_on_a_document_already_sent_for_signature(pw, grant, kind):  # noqa: F811
+    """The button stayed after «На подпись» and the second click answered 409 `ALREADY_REQUESTED`."""
+    grant(pw.accountant, "finance.invoice", "contract.manage", "fulfillment.act")
+    if kind == "contract":
+        doc = contract_in(pw, S.DRAFT)
+    elif kind == "invoice":
+        doc = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
+    else:
+        doc = w.add_act(pw.deal, A.ISSUED)
+
+    def card_state():
+        card = _card(pw.accountant, pw)
+        entry = card["invoices"][0] if kind == "invoice" else card[kind]
+        return entry["can_request_signing"], entry["signing_refusal"]
+
+    assert card_state() == (True, "")
+    _pending_request(pw, kind, doc)
+
+    assert card_state() == (False, "ALREADY_REQUESTED")
+    response = api(pw.accountant).post(f"/api/v1/crm/{kind}s/{doc.pk}/request-signing/", {}, format="json")
+    assert response.status_code == 409 and response.json()["code"] == "ALREADY_REQUESTED", response.content
+    CommercialSigningRequest.objects.update(fingerprint="an older edition")
+    assert card_state() == (True, "")
+
+
+def test_card_does_not_offer_signing_on_a_returned_act(pw, grant):  # noqa: F811
+    grant(pw.accountant, "fulfillment.act")
+    w.add_act(pw.deal, A.DRAFT)
+    act = _card(pw.accountant, pw)["act"]
+    assert (act["can_request_signing"], act["signing_refusal"]) == (False, "NOT_ISSUED")
+
+
+@pytest.mark.parametrize("sent", [True, False], ids=["reissued-not-resent", "return-recorded-never-sent"])
+def test_an_annulled_act_that_the_registry_knows_is_reported(pw, grant, sent):  # noqa: F811
+    """«Документы» kept «Возвращён» forever: the annulment was published only for an act marked as sent."""
+    grant(pw.accountant, "finance.invoice", "fulfillment.act")
+    act = w.add_act(pw.deal, A.ISSUED, **({} if sent else {"sent_to_client_at": None}))
+    apply_act_return(Act.objects.get(pk=act.pk), pw.accountant, "Не то количество")
+    if sent:
+        reissued, error = reissue_act(act.id, pw.accountant)
+        assert error is None and reissued.sent_to_client_at is None
+    bus_support.reset()
+
+    _, error = cancel_act(act.id, pw.accountant, "Выставлен по ошибке")
+
+    assert error is None
+    (event,) = bus_support.published("act.cancelled")
+    assert event["data"]["payload"]["erp_act_id"] == act.id
+
+
+@pytest.mark.parametrize("kind", ["invoice", "act"])
+def test_a_rolled_back_cancellation_publishes_nothing(pw, grant, kind):  # noqa: F811
+    grant(pw.accountant, "finance.invoice", "fulfillment.act")
+    doc = w.add_invoice(pw.deal) if kind == "invoice" else w.add_act(pw.deal)
+
+    class Abort(Exception):
+        pass
+
+    with pytest.raises(Abort), transaction.atomic():
+        if kind == "invoice":
+            _, error = cancel_invoice(doc, pw.accountant, "Ошибка")
+        else:
+            _, error = cancel_act(doc.id, pw.accountant, "Ошибка")
+        assert error is None and bus_support.published(f"{kind}.cancelled")
+        raise Abort
+
+    assert not bus_support.published(f"{kind}.cancelled")
+
+
+def test_cancelling_an_issued_document_tells_the_document_registry(pw, grant):  # noqa: F811
+    """«Документы» showed a cancelled invoice as «Выставлен»: the cancellation never left ERP."""
+    grant(pw.accountant, "finance.invoice")
+    invoice = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
+    act = w.add_act(pw.deal, A.ISSUED)
+    reason = {"reason": "Выставлен по ошибке"}
+    assert (
+        api(pw.accountant).post(f"/api/v1/crm/invoices/{invoice.id}/cancel/", reason, format="json").status_code == 200
+    )
+    assert api(pw.accountant).post(f"/api/v1/crm/acts/{act.id}/cancel/", reason, format="json").status_code == 200
+    (sent_invoice,) = bus_support.published("invoice.cancelled")
+    assert sent_invoice["data"]["payload"]["erp_invoice_id"] == invoice.id
+    (sent_act,) = bus_support.published("act.cancelled")
+    assert sent_act["data"]["payload"]["erp_act_id"] == act.id
+
+
+def test_cancelling_a_document_that_was_never_announced_publishes_nothing(pw, grant):  # noqa: F811
+    grant(pw.accountant, "finance.invoice")
+    draft = w.add_invoice(pw.deal, InvoiceStatusCode.DRAFT)
+    unsent = w.add_act(pw.deal, A.DRAFT, sent_to_client_at=None)
+    reason = {"reason": "Не нужен"}
+    assert api(pw.accountant).post(f"/api/v1/crm/invoices/{draft.id}/cancel/", reason, format="json").status_code == 200
+    assert api(pw.accountant).post(f"/api/v1/crm/acts/{unsent.id}/cancel/", reason, format="json").status_code == 200
+    assert not bus_support.published("invoice.cancelled") and not bus_support.published("act.cancelled")

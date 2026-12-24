@@ -63,6 +63,32 @@ describe("Карточка контрагента", () => {
     expect(within(panel).getByText("Счетов пока нет.")).toBeVisible();
   });
 
+  it("человек один на обеих вкладках: правка на «Обзоре» видна в «Заявках и проектах»", async () => {
+    const panel = await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
+    // вкладка клиента открыта первой и остаётся смонтированной
+    expect(await within(panel).findByText("Начальник снабжения")).toBeVisible();
+
+    fireEvent.click(within(panel).getByRole("tab", { name: "Обзор" }));
+    fireEvent.click(
+      await within(panel).findByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }),
+    );
+    fireEvent.change(within(panel).getByLabelText("Должность"), {
+      target: { value: "Директор по закупкам" },
+    });
+    fireEvent.change(within(panel).getByLabelText("E-mail"), {
+      target: { value: "bobur@relservice.example" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(within(panel).queryByRole("form")).toBeNull();
+    });
+
+    fireEvent.click(within(panel).getByRole("tab", { name: "Заявки и проекты" }));
+    expect(await within(panel).findByText("Директор по закупкам")).toBeVisible();
+    expect(within(panel).getByText(/bobur@relservice\.example/)).toBeVisible();
+    expect(within(panel).queryByText("Начальник снабжения")).toBeNull();
+  });
+
   it("партнёр: «История» показывает переданные ему лиды со ссылкой на лид; у компании без таких лидов вкладки нет (LEAD-CLOSE-2)", async () => {
     const mock = readLeads();
     const lead = mock.leads.find((l) => l.row.lead === "L-2050");

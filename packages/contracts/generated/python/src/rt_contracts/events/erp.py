@@ -39,6 +39,27 @@ class ActAcceptedV1(BaseModel):
     payload: ActEvent
 
 
+class ActCancelledV1(BaseModel):
+    """
+    Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, о котором шина уже знает: был act.issued (отправка клиенту) или act.returned (записан возврат).
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_company_id: int
+    """
+    Компания клиента в ERP
+    """
+    crm_client_id: int
+    """
+    Клиент в CRM
+    """
+    deal: DealRef
+    actor: Actor
+    payload: ActEvent
+
+
 class ActEvent(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -1120,6 +1141,27 @@ class InviteSentV1(BaseModel):
     deal: DealRef | None = None
     actor: Actor
     payload: InviteSent
+
+
+class InvoiceCancelledV1(BaseModel):
+    """
+    Тип uz.railtech.erp.invoice.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для выставленного счёта (черновик никому не объявлялся).
+    """
+
+    model_config = ConfigDict(
+        extra="ignore",
+    )
+    erp_company_id: int
+    """
+    Компания клиента в ERP
+    """
+    crm_client_id: int
+    """
+    Клиент в CRM
+    """
+    deal: DealRef
+    actor: Actor
+    payload: InvoiceEvent
 
 
 class InvoiceEvent(BaseModel):

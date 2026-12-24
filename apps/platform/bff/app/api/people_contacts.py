@@ -1005,6 +1005,19 @@ def _taken() -> PlatformError:
     )
 
 
+#: Longest phone CRM's PUT takes (`ContactIn.phone` of crm.yaml); ERP keeps up to 50
+_CRM_PHONE_MAX = 32
+
+
+def _phone_for_crm(row: dict[str, Any], changes: dict[str, Any]) -> Any:
+    """An unedited phone goes back only if CRM can take it: a longer one is ERP's, shown by CRM,
+    and CRM writes nothing from a field that is not in `edited_fields`."""
+    if "phone" in changes:
+        return changes["phone"]
+    shown = row.get("phone_e164")
+    return None if shown and len(shown) > _CRM_PHONE_MAX else shown
+
+
 _ERP_REFUSED = {
     "contact_other_company": ("CONFLICT", status.HTTP_409_CONFLICT),
     "contact_refused": ("VALIDATION_FAILED", status.HTTP_422_UNPROCESSABLE_CONTENT),
@@ -1047,7 +1060,7 @@ async def _edit_in_crm(
     body = {
         "full_name": row["full_name"],
         "position": changes.get("position", row.get("position")),
-        "phone": changes.get("phone", row.get("phone_e164")),
+        "phone": _phone_for_crm(row, changes),
         "email": changes.get("email", row.get("email")),
         "is_primary": changes.get("is_primary", row["is_primary"]),
         "note": row.get("note"),
@@ -1064,6 +1077,15 @@ async def _edit_in_crm(
         if reason and reason.startswith("erp_"):
             # переданный клиент: правка идёт через ERP; отказала — ничего не сохранено
             raise backend_unavailable("erp", "erp_unavailable")
+        if _failure_code(done) == "contact_busy":
+            # another save of this contact (or too many at once) is waiting for ERP
+            raise PlatformError(
+                "CONFLICT",
+                "Контакт сейчас сохраняется. Повторите через несколько секунд.",
+                status_code=status.HTTP_409_CONFLICT,
+                source="crm",
+                details={"reason": "contact_busy"},
+            )
         if (refused := _failure_code(done)) in _ERP_REFUSED:
             # переданный клиент: ERP отказала по существу — это не «не отвечает»
             code, state = _ERP_REFUSED[refused]

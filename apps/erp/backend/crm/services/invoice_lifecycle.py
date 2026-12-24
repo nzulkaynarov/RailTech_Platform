@@ -364,6 +364,7 @@ def cancel_invoice(invoice, user, reason: Optional[str] = None) -> Tuple[Optiona
     }:
         return None, "INVOICE_CANNOT_CANCEL_PAID"
 
+    was_issued = invoice.status_code != InvoiceStatusCode.DRAFT
     invoice.status = _istatus(InvoiceStatusCode.CANCELLED)
     if invoice.pdf_file:
         invoice.pdf_file.delete(save=False)
@@ -372,6 +373,12 @@ def cancel_invoice(invoice, user, reason: Optional[str] = None) -> Tuple[Optiona
     from .document_verification import revoke_document_verification
 
     revoke_document_verification(invoice, "Счёт отменён")
+    # «Документы» keep a projection of issued invoices (EDS): without the event it says «Выставлен» for ever.
+    # A draft was never announced, so there is nothing to take back.
+    if was_issued:
+        from integration.services import events
+
+        events.publish_invoice_event("invoice.cancelled", invoice, actor=events.build_actor(user) if user else None)
     ActivityLog.objects.create(
         action="Счёт отменён",
         detail=f"Счёт {invoice.number} по сделке #{invoice.deal_id}" + (f": {clean_reason}" if clean_reason else ""),

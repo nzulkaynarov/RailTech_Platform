@@ -42,7 +42,9 @@ class ErpContactsReader(Protocol):
     async def company_contacts(self, erp_company_id: int) -> list[ErpContactLink] | None: ...
 
 
-class ErpContactsWriter(Protocol):
+class ErpContacts(ErpContactsReader, Protocol):
+    async def prepared(self) -> "ErpContacts": ...
+
     async def edit_contact(
         self,
         erp_company_id: int,
