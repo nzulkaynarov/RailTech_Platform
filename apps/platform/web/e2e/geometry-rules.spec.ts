@@ -399,12 +399,14 @@ const CASES: Case[] = [
   },
   {
     rule: "detached-field",
-    name: "equal columns, a column filled by another line, cards and a toolbar are exceptions",
+    name: "equal columns, a column filled by another line, cards, a toolbar and a titled header are exceptions",
     bad: `<div style="display:flex;width:900px"><span style="width:700px">Flange</span><input class="ant-input" style="width:120px" aria-label="Ship"></div>`,
     good: `<div style="display:grid;grid-template-columns:1fr 1fr;width:900px"><input class="ant-input" style="width:120px" aria-label="Date"><input class="ant-input" aria-label="Name"></div>
       <ul style="width:900px"><li style="display:grid;grid-template-columns:400px 128px;gap:8px"><div>Nut</div><input class="ant-input" aria-label="Ship"></li>
       <li style="display:grid;grid-template-columns:400px 128px;gap:8px"><div style="background:#eee"><input class="ant-input" style="width:400px" aria-label="Name"></div><input class="ant-input" aria-label="Ship"></li></ul>
       <div class="pf-filter-bar" style="display:flex;justify-content:space-between;width:900px"><span style="width:100px">All</span><input class="ant-input" style="width:120px" aria-label="Sort"></div>
+      <div style="display:flex;justify-content:space-between;width:900px"><h2 style="margin:0;font-size:14px">Card title</h2><input class="ant-input" style="width:120px" aria-label="Recipient"></div>
+      <div style="display:grid;grid-template-columns:170px 120px;gap:8px;width:900px"><div>Centrifugal pumping unit assembly</div><input class="ant-input" aria-label="Count"></div>
       <div style="display:flex;gap:16px;width:900px"><div class="ant-card" style="width:700px">Facts</div><input class="ant-input" style="width:120px" aria-label="Note"></div>`,
     width: 1280,
   },

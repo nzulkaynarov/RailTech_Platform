@@ -495,12 +495,16 @@ export function collectGeometry(kit: Kit): Geometry {
         if (!holder || !node.textContent?.trim() || !visible(holder)) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
-        for (const rect of range.getClientRects()) {
-          if (rect.width > 1) right = Math.max(right, rect.right);
+        const lines = [...range.getClientRects()].filter((rect) => rect.width > 1);
+        for (const rect of lines) right = Math.max(right, rect.right);
+        // wrapped words fill their box: the ragged end of a line is not a gap
+        if (new Set(lines.map((rect) => Math.round(rect.top))).size > 1) {
+          right = Math.max(right, holder.getBoundingClientRect().right);
         }
       }
       return right;
     };
+    const HEADING = "h1, h2, h3, h4, h5, h6, [role='heading']";
     const APART = limits.apart.map((item) => item.selector).join(", ");
     /** The narrowest gap of one column of fields in one list: the widest row decides. */
     const columns = new Map<string, { field: Element; gap: number }>();
@@ -522,7 +526,9 @@ export function collectGeometry(kit: Kit): Geometry {
             other.bottom > own.top + 1 &&
             other.right <= own.left + 1
           ) {
-            const right = inkRight(sibling);
+            // a title on the left and its actions on the right is a header, not a torn row
+            const titled = sibling.matches(HEADING) || sibling.querySelector(HEADING) !== null;
+            const right = titled ? own.left : inkRight(sibling);
             if (right > -Infinity && (!left || right > left.right)) {
               left = {
                 right: APART && sibling.matches(APART) ? own.left : right,
