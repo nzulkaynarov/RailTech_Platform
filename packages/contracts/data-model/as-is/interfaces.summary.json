@@ -517,16 +517,16 @@
   "counts": {
     "envelope_properties": 12,
     "event_defs": 97,
-    "event_types": 95,
+    "event_types": 97,
     "events_without_subscribers": 1,
     "openapi_extensions": 136,
     "openapi_files": 6,
     "openapi_schemas": 2791,
     "operations": 1820,
     "operations_with_operation_id": 1820,
-    "properties_all_nested": 15482,
-    "properties_all_nested_events": 797,
-    "properties_with_description": 5259,
+    "properties_all_nested": 15504,
+    "properties_all_nested_events": 807,
+    "properties_with_description": 5275,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 427
@@ -790,8 +790,8 @@
       "openapi": "3.0.3",
       "operations": 625,
       "operations_with_operation_id": 625,
-      "properties_all_nested": 4553,
-      "properties_top_level": 4553,
+      "properties_all_nested": 4559,
+      "properties_top_level": 4559,
       "schemas": 841
     },
     "erp-portal": {
@@ -808,8 +808,8 @@
       "openapi": "3.1.0",
       "operations": 663,
       "operations_with_operation_id": 663,
-      "properties_all_nested": 5764,
-      "properties_top_level": 5606,
+      "properties_all_nested": 5770,
+      "properties_top_level": 5612,
       "schemas": 1125
     }
   }

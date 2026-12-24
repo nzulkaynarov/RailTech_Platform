@@ -4727,7 +4727,7 @@ export interface components {
     IdempotencyKey: string;
     /** @description Вкладки реестра (несколько — повтором параметра) */
     RegistryKind: components["schemas"]["RegistryKind"][];
-    /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`; счёт — `paid`; акт — `signed`. */
+    /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
     RegistryStage: "open" | "done";
     /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
     RegistryStatus: string[];
@@ -6728,7 +6728,7 @@ export interface operations {
         status?: components["schemas"]["DocumentStatus"][];
         /** @description Только документы, где сотрудник — автор (`1`/`true`) */
         mine?: boolean;
-        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`; счёт — `paid`; акт — `signed`. */
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
         stage?: components["parameters"]["RegistryStage"];
         /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
         cursor?: components["parameters"]["Cursor"];
@@ -7454,7 +7454,7 @@ export interface operations {
         kind?: components["parameters"]["RegistryKind"];
         /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
         status?: components["parameters"]["RegistryStatus"];
-        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`; счёт — `paid`; акт — `signed`. */
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
         stage?: components["parameters"]["RegistryStage"];
         /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
         date_from?: components["parameters"]["RegistryDateFrom"];
@@ -7509,7 +7509,7 @@ export interface operations {
         kind?: components["parameters"]["RegistryKind"];
         /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
         status?: components["parameters"]["RegistryStatus"];
-        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`; счёт — `paid`; акт — `signed`. */
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
         stage?: components["parameters"]["RegistryStage"];
         /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
         date_from?: components["parameters"]["RegistryDateFrom"];

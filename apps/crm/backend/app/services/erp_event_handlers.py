@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from rt_contracts.events.erp import (
     ActAcceptedV1,
+    ActCancelledV1,
     ActIssuedV1,
     ActReturnedV1,
     ContractSignedV1,
@@ -24,6 +25,7 @@ from rt_contracts.events.erp import (
     DeliveryStatusChangedV1,
     DocumentCreatedV1,
     InviteSentV1,
+    InvoiceCancelledV1,
     InvoiceIssuedV1,
     InvoiceOverdueV1,
     InvoicePaidV1,
@@ -251,6 +253,8 @@ def _invoice(env: ErpEvent, deal: Deal | None) -> str:
     if env.event == "invoice.paid":
         _set_stage(deal, "paid")
         return f"Счёт {payload.number} на сумму {amount} {currency} оплачен."
+    if env.event == "invoice.cancelled":
+        return f"Счёт {payload.number} на сумму {amount} {currency} отменён."
     return f"Счёт {payload.number} просрочен (срок оплаты был {payload.due_date})."
 
 
@@ -273,6 +277,8 @@ def _act(env: ErpEvent, deal: Deal | None) -> str:
         return f"Сформирован акт {payload.number}."
     if env.event == "act.accepted":
         return f"Акт {payload.number} принят клиентом."
+    if env.event == "act.cancelled":
+        return f"Акт {payload.number} аннулирован: {payload.reason or 'причина не указана'}."
     return f"Акт {payload.number} возвращён клиентом с замечаниями: {payload.reason or ''}."
 
 
@@ -356,11 +362,11 @@ async def dispatch(
             return _quote_outcome(env, deal, who)
         case ContractSignedV1():
             return _contract_signed(env, deal)
-        case InvoiceIssuedV1() | InvoicePaidV1() | InvoiceOverdueV1():
+        case InvoiceIssuedV1() | InvoicePaidV1() | InvoiceOverdueV1() | InvoiceCancelledV1():
             return _invoice(env, deal)
         case DeliveryStatusChangedV1() | DeliveryEtaChangedV1():
             return _delivery(env, deal)
-        case ActIssuedV1() | ActAcceptedV1() | ActReturnedV1():
+        case ActIssuedV1() | ActAcceptedV1() | ActReturnedV1() | ActCancelledV1():
             return _act(env, deal)
         case DocumentCreatedV1():
             return await _document_created(session, env, client)

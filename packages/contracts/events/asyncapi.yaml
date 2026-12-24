@@ -258,6 +258,12 @@ channels:
     messages:
       uz.railtech.erp.act.returned.v1:
         $ref: '#/components/messages/uz.railtech.erp.act.returned.v1'
+  uz.railtech.erp.act.cancelled.v1:
+    address: uz.railtech.erp.act.cancelled.v1
+    title: Акт аннулирован
+    messages:
+      uz.railtech.erp.act.cancelled.v1:
+        $ref: '#/components/messages/uz.railtech.erp.act.cancelled.v1'
   uz.railtech.erp.contact.telegram_unlink_requested.v1:
     address: uz.railtech.erp.contact.telegram_unlink_requested.v1
     title: Контакт отключил Telegram в кабинете
@@ -438,6 +444,12 @@ channels:
     messages:
       uz.railtech.erp.invoice.paid.v1:
         $ref: '#/components/messages/uz.railtech.erp.invoice.paid.v1'
+  uz.railtech.erp.invoice.cancelled.v1:
+    address: uz.railtech.erp.invoice.cancelled.v1
+    title: Счёт отменён
+    messages:
+      uz.railtech.erp.invoice.cancelled.v1:
+        $ref: '#/components/messages/uz.railtech.erp.invoice.cancelled.v1'
   uz.railtech.erp.quote.acceptance_code_requested.v1:
     address: uz.railtech.erp.quote.acceptance_code_requested.v1
     title: Запрошен код акцепта КП
@@ -934,6 +946,15 @@ operations:
       - $ref: '#/channels/uz.railtech.erp.act.returned.v1/messages/uz.railtech.erp.act.returned.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.act.cancelled.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.act.cancelled.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.act.cancelled.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.act.cancelled.v1/messages/uz.railtech.erp.act.cancelled.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.contact.telegram_unlink_requested.v1:
     action: send
     summary: rt://erp публикует uz.railtech.erp.contact.telegram_unlink_requested.v1
@@ -1202,6 +1223,15 @@ operations:
       $ref: '#/channels/uz.railtech.erp.invoice.paid.v1'
     messages:
       - $ref: '#/channels/uz.railtech.erp.invoice.paid.v1/messages/uz.railtech.erp.invoice.paid.v1'
+    bindings:
+      $ref: '#/components/operationBindings/delivery'
+  publish.uz.railtech.erp.invoice.cancelled.v1:
+    action: send
+    summary: rt://erp публикует uz.railtech.erp.invoice.cancelled.v1
+    channel:
+      $ref: '#/channels/uz.railtech.erp.invoice.cancelled.v1'
+    messages:
+      - $ref: '#/channels/uz.railtech.erp.invoice.cancelled.v1/messages/uz.railtech.erp.invoice.cancelled.v1'
     bindings:
       $ref: '#/components/operationBindings/delivery'
   publish.uz.railtech.erp.quote.acceptance_code_requested.v1:
@@ -2396,6 +2426,31 @@ components:
                   const: rt://contracts/events/erp/act.returned/v1
                 data:
                   $ref: './erp/act.returned.v1.json'
+    uz.railtech.erp.act.cancelled.v1:
+      name: uz.railtech.erp.act.cancelled.v1
+      title: Акт аннулирован
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.act.cancelled.v1
+                dataschema:
+                  const: rt://contracts/events/erp/act.cancelled/v1
+                data:
+                  $ref: './erp/act.cancelled.v1.json'
     uz.railtech.erp.contact.telegram_unlink_requested.v1:
       name: uz.railtech.erp.contact.telegram_unlink_requested.v1
       title: Контакт отключил Telegram в кабинете
@@ -3146,6 +3201,31 @@ components:
                   const: rt://contracts/events/erp/invoice.paid/v1
                 data:
                   $ref: './erp/invoice.paid.v1.json'
+    uz.railtech.erp.invoice.cancelled.v1:
+      name: uz.railtech.erp.invoice.cancelled.v1
+      title: Счёт отменён
+      contentType: application/cloudevents+json
+      correlationId:
+        location: '$message.payload#/correlationid'
+      headers:
+        $ref: '#/components/schemas/DeliveryHeaders'
+      bindings:
+        $ref: '#/components/messageBindings/delivery'
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          allOf:
+            - $ref: './envelope.v1.json'
+            - type: object
+              properties:
+                source:
+                  const: rt://erp
+                type:
+                  const: uz.railtech.erp.invoice.cancelled.v1
+                dataschema:
+                  const: rt://contracts/events/erp/invoice.cancelled/v1
+                data:
+                  $ref: './erp/invoice.cancelled.v1.json'
     uz.railtech.erp.quote.acceptance_code_requested.v1:
       name: uz.railtech.erp.quote.acceptance_code_requested.v1
       title: Запрошен код акцепта КП

@@ -72,10 +72,10 @@ info:
     меняются), ресурс `/dictionaries/{kind}` (тег `dictionaries`), фильтр `kind` списка писем, `LetterKindItem.due_days`.
 
     **0.7.0 (D2-5).** Добавляющее изменение: реестр показывает договоры, счета и акты проектов — `RegistryKind` дополнен значениями
-    `contract`, `invoice`, `act`. Это проекция по событиям ERP (`erp.contract.status_changed`, `erp.invoice.issued|paid|overdue`,
-    `erp.act.issued|accepted|returned`; общих таблиц нет, владелец полей — ERP); статусы — слова SPEC-v3 §2.4: договор `project`,
-    `client_agreed`, `issued_at_operator`, `signed`, `rejected`, `cancelled`; счёт `issued`, `paid`, `overdue`; акт `issued`,
-    `signed`, `returned`. Строки видит держатель `registry.read`; действий над ними в EDS нет — договор, акт и скан ведёт ERP, экран —
+    `contract`, `invoice`, `act`. Это проекция по событиям ERP (`erp.contract.status_changed`, `erp.invoice.issued|paid|overdue|cancelled`,
+    `erp.act.issued|accepted|returned|cancelled`; общих таблиц нет, владелец полей — ERP); статусы — слова SPEC-v3 §2.4: договор `project`,
+    `client_agreed`, `issued_at_operator`, `signed`, `rejected`, `cancelled`; счёт `issued`, `paid`, `overdue`, `cancelled`; акт `issued`,
+    `signed`, `returned`, `cancelled`. Строки видит держатель `registry.read`; действий над ними в EDS нет — договор, акт и скан ведёт ERP, экран —
     «Проекты» Платформы.
 
     **0.4.0 (D1-5).** Добавляющее изменение: `PATCH /api/v1/documents/{document_id}` — правка черновика (или возвращённого документа) без отправки.
@@ -4157,7 +4157,7 @@ components:
       description: >-
         `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён
         («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ —
-        `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`; счёт — `paid`; акт — `signed`.
+        `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`.
       schema:
         type: string
         enum: [open, done]

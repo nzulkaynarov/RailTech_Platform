@@ -50,8 +50,9 @@ def event_of(event_type: str, **changes: Any) -> Event:
     return Event.from_dict({**example_envelope(event_type), **changes})
 
 
-def test_the_contract_has_twenty_six_erp_types_for_the_crm_with_one_example_each() -> None:
-    assert len(ALL_TYPES) == 26  # + contact.telegram_test_requested (NOTIFY-1, inline), FX-4, ДК-4
+def test_the_contract_has_twenty_eight_erp_types_for_the_crm_with_one_example_each() -> None:
+    # + invoice.cancelled, act.cancelled; telegram_test_requested (NOTIFY-1, inline), FX-4, ДК-4
+    assert len(ALL_TYPES) == 28
     examples = set(example_types("erp"))
     assert examples == set(event_types("erp")), "на каждое событие контракта — один пример"
 
@@ -122,7 +123,7 @@ def test_the_crm_listens_to_exactly_the_erp_events_of_the_contract_except_the_co
         SECURITY_NOTICE_TYPE,
         DOCUMENT_LINK_TYPE,
     }
-    assert len(erp_types()) == 21
+    assert len(erp_types()) == 23
     for event_type in ALL_TYPES:
         matched = default_registry.match(event_type)
         assert len(matched) == 1, event_type

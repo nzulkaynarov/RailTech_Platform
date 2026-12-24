@@ -45,7 +45,7 @@ ASYNCAPI = yaml.safe_load((EVENTS / "asyncapi.yaml").read_text(encoding="utf-8")
 def test_types_present() -> None:
     domains = {t.domain for t in TYPES}
     assert {"erp", "crm", "identity", "eds"} <= domains
-    assert len([t for t in TYPES if t.domain == "erp"]) == 42
+    assert len([t for t in TYPES if t.domain == "erp"]) == 44
     # + import.parsed (ИМП-1б), import.applied (ИМП-1б-2), import.cancelled (IMP-UNDO),
     # contract.status_changed (D2-5), mail.requested (W18A-P1),
     # letterhead.updated (W18A-P4), FX-4, CHAT-1,
@@ -152,6 +152,9 @@ ERP_EVENTS = {
 #: Новые типы ERP после бывшего вебхука: волна 12 (EDS-03) — КП готово к одобрению директором в EDS.
 ERP_EVENTS_C1 = {"quote.ready_for_approval"}
 
+#: DEAL-DEADENDS-1: отменённый счёт или акт — реестр EDS перестаёт показывать его действующим.
+ERP_EVENTS_CANCEL = {"invoice.cancelled", "act.cancelled"}
+
 #: Волна 16 (D1-9): приглашение контакта в Cabinet через бот CRM — ERP в Telegram не пишет.
 ERP_EVENTS_D1 = {"invite.requested"}
 
@@ -199,6 +202,7 @@ def test_erp_types_are_the_22_events_of_the_former_webhook_and_the_c1_ones() -> 
         | ERP_EVENTS_C1
         | ERP_EVENTS_D1
         | ERP_EVENTS_D2
+        | ERP_EVENTS_CANCEL
         | ERP_EVENTS_W18A
         | ERP_EVENTS_W18A_P4
         | ERP_EVENTS_PART_CRM
@@ -550,9 +554,11 @@ def test_eds_subscription_c1() -> None:
         "uz.railtech.erp.invoice.issued.v1",
         "uz.railtech.erp.invoice.paid.v1",
         "uz.railtech.erp.invoice.overdue.v1",
+        "uz.railtech.erp.invoice.cancelled.v1",
         "uz.railtech.erp.act.issued.v1",
         "uz.railtech.erp.act.accepted.v1",
         "uz.railtech.erp.act.returned.v1",
+        "uz.railtech.erp.act.cancelled.v1",
         # W18A-P4: бланк своей компании и итог письма на бланке адресату (журнал отправки).
         "uz.railtech.erp.letterhead.updated.v1",
         # ТЕСТ-1: отметка «Тестовая» компании-контрагента — реестр и письма без тестовых компаний.

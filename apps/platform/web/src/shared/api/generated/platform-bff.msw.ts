@@ -4984,6 +4984,11 @@ export const getGetEdsProjectResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -5097,6 +5102,11 @@ export const getGetEdsProjectResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -5448,6 +5458,11 @@ export const getGetEdsProjectResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -5964,6 +5979,11 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -6080,6 +6100,11 @@ export const getCreateEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -6455,6 +6480,11 @@ export const getCreateEdsProjectContractResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -6983,6 +7013,11 @@ export const getActEdsProjectContractResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -7099,6 +7134,11 @@ export const getActEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -7474,6 +7514,11 @@ export const getActEdsProjectContractResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -8038,6 +8083,11 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -8154,6 +8204,11 @@ export const getScanEdsProjectContractResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -8529,6 +8584,11 @@ export const getScanEdsProjectContractResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -9070,6 +9130,11 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -9186,6 +9251,11 @@ export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -9561,6 +9631,11 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -10089,6 +10164,11 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -10205,6 +10285,11 @@ export const getRecordEdsProjectContractRemarksResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -10580,6 +10665,11 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -11108,6 +11198,11 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -11224,6 +11319,11 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -11599,6 +11699,11 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -12127,6 +12232,11 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -12243,6 +12353,11 @@ export const getRequestEdsProjectSigningResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -12618,6 +12733,11 @@ export const getRequestEdsProjectSigningResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -13169,6 +13289,11 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -13285,6 +13410,11 @@ export const getCreateEdsProjectInvoiceResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -13660,6 +13790,11 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -14188,6 +14323,11 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -14304,6 +14444,11 @@ export const getCancelEdsProjectInvoiceResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -14679,6 +14824,11 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -15207,6 +15357,11 @@ export const getActEdsProjectActResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -15320,6 +15475,11 @@ export const getActEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -15683,6 +15843,11 @@ export const getActEdsProjectActResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -16241,6 +16406,11 @@ export const getScanEdsProjectActResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -16357,6 +16527,11 @@ export const getScanEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -16723,6 +16898,11 @@ export const getScanEdsProjectActResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -17248,6 +17428,11 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -17364,6 +17549,11 @@ export const getMarkEdsProjectDeliveryResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -17739,6 +17929,11 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -18264,6 +18459,11 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -18380,6 +18580,11 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -18755,6 +18960,11 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),
@@ -19283,6 +19493,11 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
   overrideResponse: Partial<ProjectContract> = {},
 ): ProjectContract => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -19399,6 +19614,11 @@ export const getAcceptEdsProjectActResponseProjectActMock = (
   overrideResponse: Partial<ProjectAct> = {},
 ): ProjectAct => ({
   ...{
+    can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    signing_refusal: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      undefined,
+    ]),
     id: faker.number.int(),
     number: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.helpers.arrayElement([
@@ -19774,6 +19994,11 @@ export const getAcceptEdsProjectActResponseMock = (
       has_pdf: faker.datatype.boolean(),
       actions: faker.helpers.arrayElement([
         faker.helpers.arrayElements(["cancel"] as const),
+        undefined,
+      ]),
+      can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      signing_refusal: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
         undefined,
       ]),
     }),

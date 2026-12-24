@@ -163,9 +163,11 @@ subscribers:
       - uz.railtech.erp.invoice.issued.v1
       - uz.railtech.erp.invoice.paid.v1
       - uz.railtech.erp.invoice.overdue.v1
+      - uz.railtech.erp.invoice.cancelled.v1
       - uz.railtech.erp.act.issued.v1
       - uz.railtech.erp.act.accepted.v1
       - uz.railtech.erp.act.returned.v1
+      - uz.railtech.erp.act.cancelled.v1
       # P4 волны 18a (письмо на бланке): проекция бланка своей компании (реквизиты, подписант, логотип) — владелец ERP.
       - uz.railtech.erp.letterhead.updated.v1
       # SET-01 (DM-NUMBERING-1): настройка нумерации реестра — владелец ERP, `number_labels` EDS — её копия для выдачи номера.
