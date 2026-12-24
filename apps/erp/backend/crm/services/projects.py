@@ -22,7 +22,7 @@ from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 from parties import do_not_work, test_companies
-from sales.services import deal_numbers
+from sales.services import deal_numbers, delivery_wait
 
 from core.currency import BASE_CURRENCY
 
@@ -1092,6 +1092,7 @@ def project_card(deal, user) -> dict:
         "fulfillment": fulfillment_card,
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
+        "delivery_wait": delivery_wait.delivery_wait(deal),
         "delivery_lines": _delivery_lines(deal, user),
         "journal": journal,
         # Х-8: с компанией не работаем — полоса в карточке; документы в работе не отменяются

@@ -86,6 +86,8 @@ ActAction = Literal["issue", "return", "reissue", "cancel", "send"]
 ActActionCode = Literal["attach_scan", "mark_accepted", "return", "reissue", "cancel"]
 DeliveryLineAction = Literal["accept", "claim", "settle"]
 ActBlocker = Literal["no_invoice", "act_exists", "forbidden", "not_delivered"]
+# WAY-3: что сделать прежде, чем доставка отмечена
+DeliveryWait = Literal["invoice", "receipt", "shipment", "mark"]
 DeliveryAction = Literal["in_transit", "delivered"]
 JournalDocument = Literal["contract", "act", "invoice", "quote", "project"]
 FileKind = Literal["contract", "invoice", "act"]
@@ -610,6 +612,7 @@ class ProjectCard(ProjectRow):
     act_blocker: ActBlocker | None
     fulfillment: ProjectFulfillment | None
     can_mark_delivery: bool = False
+    delivery_wait: DeliveryWait | None = None
     missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine]
     journal: list[ProjectJournalEntry]
@@ -829,6 +832,7 @@ class RawCard(RawRow):
     act: ProjectAct | None = None
     fulfillment: RawFulfillment | None = None
     can_mark_delivery: bool = False
+    delivery_wait: DeliveryWait | None = None
     missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine] = Field(default_factory=list)
     journal: list[ProjectJournalEntry] = Field(default_factory=list)

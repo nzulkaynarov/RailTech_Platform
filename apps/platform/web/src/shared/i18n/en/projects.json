@@ -150,7 +150,13 @@
       "title": "Fulfilment",
       "shipment": "Shipment",
       "none": "No shipment yet.",
-      "awaitingShipment": "Marks appear after shipping.",
+      "wait": {
+        "invoice": "“Sent, in transit” and “Delivered” marks come after the invoice is issued.",
+        "receipt": "The goods are not in the warehouse yet. “Sent, in transit” and “Delivered” marks come after receiving and shipping.",
+        "shipment": "The goods are reserved and waiting to be shipped. “Sent, in transit” and “Delivered” marks come after that.",
+        "toReceipts": "Open receiving",
+        "toShipments": "Ship from stock"
+      },
       "status": "Status",
       "expected": "Expected date",
       "shipped": "Shipped",
@@ -195,6 +201,7 @@
         "hint": "Reserve the item from stock or order it from the partner, otherwise the project cannot reach “Shipped”."
       },
       "marksBy": "Marks are set by: {{names}}",
+      "shipsBy": "Ships and sets marks: {{names}}",
       "marksByMore": "and {{n}} more"
     },
     "journal": {

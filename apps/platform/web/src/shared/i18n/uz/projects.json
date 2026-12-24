@@ -150,7 +150,13 @@
       "title": "Bajarilişi",
       "shipment": "Jönatma",
       "none": "Jönatma hali yöq.",
-      "awaitingShipment": "Belgilar jönatişdan keyin paydo böladi.",
+      "wait": {
+        "invoice": "«Jönatildi, yölda» va «Yetkazib berildi» belgilari hisob-faktura rasmiylaştirilgandan keyin qöyiladi.",
+        "receipt": "Loyiha boyiça tovar omborda hali yöq. «Jönatildi, yölda» va «Yetkazib berildi» belgilari qabul va jönatişdan keyin qöyiladi.",
+        "shipment": "Tovar zaxirada, jönatişni kutmoqda. «Jönatildi, yölda» va «Yetkazib berildi» belgilari şundan keyin qöyiladi.",
+        "toReceipts": "Qabulni oçiş",
+        "toShipments": "Ombordan jönatiş"
+      },
       "status": "Holat",
       "expected": "Kutilayotgan sana",
       "shipped": "Jönatilgan",
@@ -195,6 +201,7 @@
         "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },
       "marksBy": "Belgilarni qöyadi: {{names}}",
+      "shipsBy": "Jönatadi va belgilarni qöyadi: {{names}}",
       "marksByMore": "yana {{n}} nafar"
     },
     "journal": {

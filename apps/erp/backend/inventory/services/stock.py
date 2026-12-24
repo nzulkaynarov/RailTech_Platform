@@ -539,10 +539,15 @@ def ship(
     deal = Deal.objects.select_related("stage").filter(pk=deal_id).first()
     if deal is None:
         raise StockError("DEAL_NOT_FOUND", 404)
-    if not Fulfillment.objects.filter(deal_id=deal_id).exists():
-        raise StockError("FULFILLMENT_NOT_READY", 409)
     if deal.stage_id and deal.stage.code == LOST_STAGE:
         raise StockError("DEAL_LOST", 409)
+    if not Fulfillment.objects.filter(deal_id=deal_id).exists():
+        # Выставленный счёт начинает поставку так же, как первая отметка доставки (DELIVERY-STEP); без него — нечего.
+        from sales.services import delivery_progress
+
+        if not delivery_progress.awaiting_first_mark(deal):
+            raise StockError("FULFILLMENT_NOT_READY", 409)
+        delivery_progress.start_fulfillment(deal)
     # Порядок блокировок как у reserve()/receive(): «товар → резерв». Сначала резервы читаются без блокировки — только
     # ради product_id; под блокировкой товаров они перечитываются (состояние могло измениться).
     wanted = [line.reservation_id for line in lines]

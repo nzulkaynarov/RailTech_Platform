@@ -1076,6 +1076,18 @@ def supplier_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
     return out
 
 
+def _auto_draft(task: dict[str, Any]) -> str | None:
+    """WAY-3: черновик создала система — строка говорит об этом и называет проект."""
+    if task.get("status") != "auto":
+        return None
+    projects = _text(task.get("note")) or ""
+    return tr(
+        f"создан автоматически по {projects}" if projects else "создан автоматически",
+        f"{projects} böyiça avtomatik yaratilgan" if projects else "avtomatik yaratilgan",
+        f"created automatically for {projects}" if projects else "created automatically",
+    )
+
+
 def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -> QueueItem | None:
     """Строка дела снабженца (план 0.7, FR-6): ERP решает, что ждёт снабженца, BFF только
     называет."""
@@ -1148,7 +1160,7 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
                 f"{number} buyurtmani hamkorga yuboriş",
                 f"Send order {number} to the partner",
             ),
-            supplier or "",
+            join(supplier, _auto_draft(task)),
         )
     elif kind == "partner_date_change":
         wanted = parse_deadline(task.get("date"))

@@ -54403,6 +54403,16 @@
                     "on_date"
                 ]
             },
+            "DeliveryWaitEnum": {
+                "enum": [
+                    "invoice",
+                    "receipt",
+                    "shipment",
+                    "mark"
+                ],
+                "type": "string",
+                "description": "* `invoice` - invoice\n* `receipt` - receipt\n* `shipment` - shipment\n* `mark` - mark"
+            },
             "DeskBankChange": {
                 "type": "object",
                 "properties": {
@@ -63956,6 +63966,13 @@
                         },
                         "description": "Отгрузки партнёра: накладные, перевозчик, трек, источник"
                     },
+                    "ready_to_ship": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderReadyToShip"
+                        },
+                        "description": "WAY-3: проекты, товар которых ждёт отгрузки"
+                    },
                     "received_at": {
                         "type": "string",
                         "format": "date-time",
@@ -64023,6 +64040,7 @@
                     "price_request",
                     "projects",
                     "quantity",
+                    "ready_to_ship",
                     "receipt_state",
                     "receipts",
                     "received_at",
@@ -64429,6 +64447,41 @@
                     "status"
                 ]
             },
+            "OrderReadyToShip": {
+                "type": "object",
+                "description": "WAY-3: проект принятого заказа, товар которого лежит в резерве и ждёт отгрузки.",
+                "properties": {
+                    "number": {
+                        "type": "string",
+                        "description": "Номер проекта"
+                    },
+                    "wait": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/WaitEnum"
+                            }
+                        ],
+                        "description": "`shipment` — пора отгружать; `invoice` — сначала выставить счёт\n\n* `invoice` - invoice\n* `shipment` - shipment"
+                    },
+                    "can_ship": {
+                        "type": "boolean",
+                        "description": "Читающий может отгрузить (право `fulfillment.manage`)"
+                    },
+                    "who": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderShipPerson"
+                        },
+                        "description": "Кому идёт задача «Отгрузить товар»"
+                    }
+                },
+                "required": [
+                    "can_ship",
+                    "number",
+                    "wait",
+                    "who"
+                ]
+            },
             "OrderReceipt": {
                 "type": "object",
                 "properties": {
@@ -64720,6 +64773,22 @@
                     "person",
                     "source",
                     "supplier_doc"
+                ]
+            },
+            "OrderShipPerson": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "name",
+                    "position"
                 ]
             },
             "OrderShipment": {
@@ -71103,6 +71172,18 @@
                         },
                         "description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»"
                     },
+                    "delivery_wait": {
+                        "nullable": true,
+                        "description": "WAY-3: что сделать прежде, чем доставка отмечена: `invoice` — выставить счёт, `receipt` — принять товар на склад, `shipment` — отгрузить со склада, `mark` — отметить доставку; `null` — уже отмечено или закрыто\n\n* `invoice` - invoice\n* `receipt` - receipt\n* `shipment` - shipment\n* `mark` - mark",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryWaitEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "delivery_lines": {
                         "type": "array",
                         "items": {
@@ -71139,6 +71220,7 @@
                     "created_at",
                     "deal_id",
                     "delivery_lines",
+                    "delivery_wait",
                     "do_not_work",
                     "documents",
                     "due_date",
@@ -77161,11 +77243,11 @@
                     "note": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Причина переноса или накладная отгрузки"
+                        "description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически"
                     },
                     "status": {
                         "type": "string",
-                        "description": "partner_application: submitted или candidate_agreed"
+                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система"
                     }
                 },
                 "required": [
@@ -77889,6 +77971,14 @@
                 ],
                 "type": "string",
                 "description": "* `ok` - ok\n* `expiring` - expiring\n* `expired` - expired"
+            },
+            "WaitEnum": {
+                "enum": [
+                    "invoice",
+                    "shipment"
+                ],
+                "type": "string",
+                "description": "* `invoice` - invoice\n* `shipment` - shipment"
             },
             "WaitsForEnum": {
                 "enum": [

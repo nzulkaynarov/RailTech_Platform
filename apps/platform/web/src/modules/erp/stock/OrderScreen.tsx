@@ -1,10 +1,11 @@
-import { Alert, Button, Card, Skeleton } from "antd";
+import { Alert, Button, Card, Flex, Skeleton } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { canSee } from "../../../app/access";
+import { whoSentence } from "../../../features/capabilities/holders";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ADMIN_MAIL_PATH } from "../../eds/mail/mailModel";
 import { ApiError } from "../../../shared/api/errors";
@@ -86,6 +87,33 @@ function OfferNote({
   return <div className="pf-hint">{t("order.offer.label", { text: parts.join(" · ") })}</div>;
 }
 
+/** WAY-3: принятый товар проекта лежит в резерве — пора отгружать; кто отгружает и где это сделать. */
+function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
+  const { t } = useTranslation("stock");
+  const { t: tCap } = useTranslation("capabilities");
+  return (order.ready_to_ship ?? []).map((item) => (
+    <Alert
+      key={item.number}
+      type="info"
+      showIcon
+      data-testid="order-ready-to-ship"
+      message={t("order.readyToShip.title")}
+      description={
+        <Flex vertical gap="small" align="flex-start">
+          <span>{t(`order.readyToShip.${item.wait}`, { number: item.number })}</span>
+          {item.wait !== "shipment" ? null : item.can_ship ? (
+            <LinkButton size="small" to={item.path}>
+              {t("order.readyToShip.link", { number: item.number })}
+            </LinkButton>
+          ) : item.who.length > 0 ? (
+            <span>{whoSentence(tCap, item.who)}</span>
+          ) : null}
+        </Flex>
+      }
+    />
+  ));
+}
+
 function Lines({ order }: { order: SupplierOrderDetail }) {
   const { t } = useTranslation("stock");
   const { qty } = useFormat();
@@ -142,7 +170,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "price",
             header: t("order.lines.price"),
-            width: 176,
+            width: 144,
             numeric: true,
             cell: (l: Line) => (
               <>
@@ -156,7 +184,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "total",
             header: t("order.lines.total"),
-            width: 192,
+            width: 156,
             numeric: true,
             cell: (l: Line) => <MoneyText value={l.line_total} currency={order.currency} />,
           },
@@ -411,6 +439,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
             <Alert type="error" showIcon role="alert" message={t("order.mailBanner.failed")} />
           )
         ) : null}
+        <ReadyToShip order={order} />
         {order.status === "cancelled" ? (
           <Alert
             type="info"

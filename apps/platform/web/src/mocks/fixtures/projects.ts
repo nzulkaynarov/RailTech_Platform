@@ -154,6 +154,16 @@ export const DELIVERY_FROM: Record<ProjectDeliveryAction, readonly string[]> = {
   delivered: ["PENDING", "SHIPPED", "IN_TRANSIT"],
 };
 
+/** WAY-3: как `sales/services/delivery_wait` ERP — что сделать прежде, чем доставка отмечена. */
+function deliveryWaitOf(p: ProjectState, issuable: boolean): ProjectCard["delivery_wait"] {
+  const f = p.fulfillment;
+  if (stepOf(p) === "DONE") return null;
+  if (!f && !issuable) return "invoice";
+  if (f && ["DELIVERED", "ACCEPTED", "DISPUTED"].includes(f.status ?? "")) return null;
+  if (!f?.goods_not_shipped) return "mark";
+  return (p.missing ?? []).length > 0 ? "receipt" : "shipment";
+}
+
 function fulfillmentOf(p: ProjectState, marker: boolean): ProjectFulfillment | null {
   const f = p.fulfillment;
   if (!f) return null;
@@ -1365,6 +1375,19 @@ export function toCard(
   marker = false,
   approver = false,
 ): ProjectCard {
+  // WAY-3, снимки: товар проекта принят и лежит в резерве — отгрузки со склада ещё не было
+  if (window.localStorage.getItem("rt-pf-mock-goods-reserved") && p.fulfillment) {
+    p = {
+      ...p,
+      missing: [],
+      fulfillment: {
+        ...p.fulfillment,
+        status: "PENDING",
+        shipped_at: null,
+        goods_not_shipped: true,
+      },
+    };
+  }
   const c = p.contract;
   const a = p.act;
   const issuable = p.invoices.some((i) =>
@@ -1491,6 +1514,7 @@ export function toCard(
             : "not_delivered",
     fulfillment: fulfillmentOf(p, marker),
     can_mark_delivery: marker,
+    delivery_wait: deliveryWaitOf(p, issuable),
     missing_items: (p.missing ?? []).map((item) => ({
       ...item,
       actions: marker ? ["order"] : [],

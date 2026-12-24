@@ -15,6 +15,7 @@ import httpx
 import pytest
 import respx
 
+from app.schemas_erp_stock import to_order
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
@@ -2021,3 +2022,36 @@ async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(
     assert erp_refusal.status_code == 409
     assert erp_refusal.json()["details"]["reason"] == "cancel_reason_required"
     assert erp_refusal.json()["message"] == "Укажите причину отмены."
+
+
+# ── WAY-3: снабжению называют, что пора отгружать, и автоматический черновик ──────────────────
+
+
+async def test_automatic_draft_row_says_it_was_created_for_the_project(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    row = {**supply_task_rows()[0], "status": "auto", "note": "ПР-2026-007"}
+    fb.state["supply_tasks"] = {"results": [row]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    check(response, "/queue", "get")
+    (item,) = [i for i in response.json()["items"] if i["kind"] == "send_supplier_order"]
+    assert item["subtitle"] == ("ООО Вымышленный Поставщик · создан автоматически по ПР-2026-007")
+
+
+def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
+    ready = {
+        "number": "ПР-2026-007",
+        "wait": "shipment",
+        "can_ship": False,
+        "who": [{"name": "Демо Складов", "position": "Кладовщик", "email": "x@demo.example"}],
+    }
+    order = to_order(order_detail(ready_to_ship=[ready]), prices=True)
+
+    (hint,) = order.ready_to_ship
+    assert hint.path == f"/erp/stock?view=shipments&request={quote('ПР-2026-007', safe='')}"
+    assert [p.model_dump(exclude_none=True) for p in hint.who] == [
+        {"name": "Демо Складов", "position": "Кладовщик"}
+    ]

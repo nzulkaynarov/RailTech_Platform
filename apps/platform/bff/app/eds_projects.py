@@ -849,6 +849,7 @@ def present(raw: RawCard) -> ProjectCard:
         act_blocker=raw.act_blocker,
         fulfillment=_fulfillment(raw, base["number"]),
         can_mark_delivery=raw.can_mark_delivery,
+        delivery_wait=raw.delivery_wait,
         missing_items=raw.missing_items,
         delivery_lines=raw.delivery_lines,
         journal=raw.journal,

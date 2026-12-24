@@ -10,7 +10,11 @@ One row per action the officer owes, oldest first:
   the note lists «item: quantity» (СЦ-9). The row goes to the goods-zone assignee of the project's calculation task, and
   to every holder of `supply.manage` when nobody named can act on it (no ERP account, deactivated, no right);
 * ``ship_project`` — goods reserved for a project are waiting for the shipment (СЦ-9); the same assignee rule with
-  `fulfillment.manage` as the right.
+  `fulfillment.manage` as the right. The project must be able to ship: a fulfillment exists or an invoice is issued
+  (WAY-3).
+
+WAY-3: a draft order of a project is told to the same people (goods assignee, else every `supply.manage` holder); a draft
+made by the system carries `status="auto"` and the project numbers in `note`.
 
 ERP decides what is owed; the BFF only shows it. Overdue orders stay in `/stock/overdue/`.
 """
@@ -19,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import F, Max, OuterRef, Subquery, Sum
+from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Sum
 from inventory.access import StockError, can_manage_fulfillment, can_manage_supply, require_staff
 from inventory.services import stock
 from parties import test_companies
@@ -104,6 +108,25 @@ class _Audience:
         return not capable or self.user.pk in capable
 
 
+def project_people(deal_ids: list[int], right, permission: str) -> dict[int, list]:
+    """Project → the accounts a project row is for, as `_Audience` sees it: the named goods assignees who hold the right,
+    else every holder of `permission` (no administrators, no service accounts)."""
+    from accounts.models import CustomUser
+    from crm.services.deal_notifications import permission_holder_user_ids
+
+    named = _goods_assignees(deal_ids)
+    everyone: list | None = None
+    result: dict[int, list] = {}
+    for deal_id in deal_ids:
+        capable = [account for account in named.get(deal_id, ()) if right(account)]
+        if not capable:
+            if everyone is None:
+                everyone = list(CustomUser.objects.filter(pk__in=permission_holder_user_ids(permission)))
+            capable = everyone
+        result[deal_id] = sorted(capable, key=lambda account: account.pk)
+    return result
+
+
 def _deals_with_execution_facts(queryset):
     """Deals with everything `stock.deal_closed_for_stock` reads, so the check makes no query per project."""
     from django.db.models import Prefetch
@@ -164,15 +187,19 @@ def _shortage_rows(user) -> list[dict]:
 
 
 def _shipment_rows(user) -> list[dict]:
-    """`ship_project`: a project with a fulfillment and an active reservation that is not shipped out yet."""
+    """`ship_project`: a project that can ship (fulfillment or issued invoice) with an active reservation that is not
+    shipped out yet."""
     from sales.models import Deal
+    from sales.services.delivery_progress import ISSUED_INVOICE_STATUSES
 
+    from crm.models import Invoice
     from crm.services.projects import PROJECT_STAGES
 
+    invoiced = Invoice.objects.filter(deal_id=OuterRef("deal_id"), status__code__in=ISSUED_INVOICE_STATUSES)
     left = {
         row["deal_id"]: row["left"]
         for row in test_companies.hide(stock.active_reservations(), "deal__company")
-        .filter(deal__stage__code__in=PROJECT_STAGES, deal__fulfillment__isnull=False)
+        .filter(Q(deal__fulfillment__isnull=False) | Exists(invoiced), deal__stage__code__in=PROJECT_STAGES)
         .order_by()
         .values("deal_id")
         .annotate(left=Sum(F("quantity") - F("shipped_quantity")))
@@ -197,7 +224,8 @@ def _shipment_rows(user) -> list[dict]:
     for deal in deals:
         if not audience.sees(deal.pk):
             continue
-        since = max(filter(None, [last_receipt.get(deal.pk), deal.fulfillment.created_at]))
+        fulfillment = getattr(deal, "fulfillment", None)
+        since = max(filter(None, [last_receipt.get(deal.pk), fulfillment and fulfillment.created_at]), default=None)
         rows.append(
             {
                 "kind": "ship_project",
@@ -221,7 +249,7 @@ def supply_tasks(user) -> list[dict]:
         raise StockError("ROLE_NOT_PERMITTED", 403)
     rows: list[dict] = []
     if supply:
-        rows.extend(_supply_rows())
+        rows.extend(_supply_rows(user))
         rows.extend(_shortage_rows(user))
     if ship:
         rows.extend(_shipment_rows(user))
@@ -229,12 +257,35 @@ def supply_tasks(user) -> list[dict]:
     return rows[:MAX_ROWS]
 
 
-def _supply_rows() -> list[dict]:
-    rows: list[dict] = []
-    orders = test_companies.hide(SupplierOrder.objects.all(), "supplier").select_related("supplier")
+def _draft_rows(user, orders) -> list[dict]:
+    """`send_order`: a draft of a project is for the project's goods assignee (else every holder of `supply.manage`); a
+    draft without a project is for every holder."""
+    from supply.models import SupplierOrderLine
 
-    for order in orders.filter(status=OrderStatus.DRAFT).order_by("created_at", "id")[:MAX_ROWS]:
-        rows.append(_order_row(order, "send_order", order.created_at))
+    drafts = list(orders.filter(status=OrderStatus.DRAFT).order_by("created_at", "id")[:MAX_ROWS])
+    projects: dict[int, dict[int, str]] = {}
+    for order_id, deal_id, number in (
+        SupplierOrderLine.objects.filter(order__in=drafts, deal__isnull=False)
+        .order_by("position")
+        .values_list("order_id", "deal_id", "deal__number")
+    ):
+        projects.setdefault(order_id, {})[deal_id] = number or ""
+    audience = _Audience(user, can_manage_supply, _goods_assignees([d for deals in projects.values() for d in deals]))
+    rows = []
+    for order in drafts:
+        deals = projects.get(order.pk, {})
+        if deals and not any(audience.sees(deal_id) for deal_id in deals):
+            continue
+        extra: dict[str, Any] = {}
+        if order.created_by_id is None:
+            extra = {"status": "auto", "note": ", ".join(filter(None, deals.values())) or None}
+        rows.append(_order_row(order, "send_order", order.created_at, **extra))
+    return rows
+
+
+def _supply_rows(user) -> list[dict]:
+    orders = test_companies.hide(SupplierOrder.objects.all(), "supplier").select_related("supplier")
+    rows: list[dict] = _draft_rows(user, orders)
 
     for order in orders.filter(status=OrderStatus.CONFIRMED, partner_requested_date__isnull=False).order_by(
         "partner_requested_at", "id"

@@ -39,7 +39,7 @@ import { FileLinks } from "./FileLinks";
 import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { DeliveryActions } from "./DeliveryMarks";
-import { MarksHint, MissingItems } from "./SupplyHints";
+import { DeliveryWait, MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
 import { signingStep, actNotSent } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
@@ -591,10 +591,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
           )}
           {f ? <ClientReceives ifChanged info={card.client_receives.change_delivery_term} /> : null}
           <MissingItems card={card} />
-          {f?.goods_not_shipped && (card.missing_items ?? []).length === 0 ? (
-            <p className="pf-hint">{t("card.execution.awaitingShipment")}</p>
-          ) : null}
-          <MarksHint card={card} />
+          <DeliveryWait card={card} />
           {f ? (
             <DeliveryActions
               objectId={objectId}

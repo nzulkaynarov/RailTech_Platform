@@ -1,10 +1,13 @@
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canSee } from "../../../app/access";
+import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { pickText } from "../../../features/capabilities/model";
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import { useGetMyCapabilities } from "../../../shared/api/generated/platform-bff";
+import type { RefusalPerson } from "../../../shared/api/errors";
+import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { settingByKey } from "../../admin/settingsRegistry";
@@ -95,24 +98,59 @@ export function MissingItems({ card }: { card: ProjectCard }) {
 }
 
 /**
+ * WAY-3 (WAY-OUT): почему «Доставлено» здесь нет и что должно случиться раньше — шаг считает ERP (`delivery_wait`), «кто
+ * может» — имена по праву этого шага. Ссылка на действие стоит только у того, кто его может.
  * SUPPLY-STUCK (F5): у сотрудника без права на отметки «Отправлено, в пути» / «Доставлено» (например, менеджер, который
- * ведёт проект) — строка «Отметки ставит: …» с именами по праву склада; служебные записи и администраторы не названы.
+ * ведёт проект) — строка с именами по праву склада; служебные записи и администраторы не названы.
  */
-export function MarksHint({ card }: { card: ProjectCard }) {
+export function DeliveryWait({ card }: { card: ProjectCard }) {
   const { t } = useTranslation("projects");
-  const holders = card.who_can.mark_delivery ?? [];
-  if (
-    card.can_mark_delivery ||
-    holders.length === 0 ||
-    card.step === "DONE" ||
-    card.fulfillment?.delivered_at ||
-    card.invoices.length === 0
-  )
-    return null;
-  const label = names(holders, (n) => t("card.execution.marksByMore", { n }));
+  const { me } = useAuth();
+  const id = useId();
+  const wait = card.delivery_wait;
+  if (!wait) return null;
+  // Недостающие позиции выше уже называют, кто заказывает и принимает: имена не повторяются
+  const missing = (card.missing_items ?? []).length > 0;
+  const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
+  let who: readonly RefusalPerson[] = [];
+  let action: ReactNode = null;
+  if (wait === "invoice") {
+    if (!card.can_create_invoice) who = card.who_can.create_invoice ?? [];
+  } else if (wait === "receipt") {
+    if (canEdit(me, "erp.stock")) {
+      action = (
+        <LinkButton size="small" to="/erp/stock?view=receipts">
+          {t("card.execution.wait.toReceipts")}
+        </LinkButton>
+      );
+    } else if (!missing) who = card.who_can.supply ?? [];
+  } else if (wait === "shipment" && card.can_mark_delivery) {
+    action = (
+      <LinkButton
+        size="small"
+        to={`/erp/stock?view=shipments&request=${encodeURIComponent(card.number)}`}
+      >
+        {t("card.execution.wait.toShipments")}
+      </LinkButton>
+    );
+  }
   return (
-    <p className="pf-hint" data-testid="project-marks-by">
-      {t("card.execution.marksBy", { names: label })}
-    </p>
+    <>
+      {wait === "mark" ? null : (
+        <div data-testid="project-delivery-wait">
+          <DisabledReason id={id} who={who}>
+            {t(`card.execution.wait.${wait}`)}
+          </DisabledReason>
+          {action ? <div className="pf-dec-row">{action}</div> : null}
+        </div>
+      )}
+      {holders.length > 0 ? (
+        <p className="pf-hint" data-testid="project-marks-by">
+          {t(wait === "shipment" ? "card.execution.shipsBy" : "card.execution.marksBy", {
+            names: names(holders, (n) => t("card.execution.marksByMore", { n })),
+          })}
+        </p>
+      ) : null}
+    </>
   );
 }

@@ -8,6 +8,7 @@ import type { ProjectAwaiting } from "./projectAwaiting";
 import type { ProjectCancelledDocument } from "./projectCancelledDocument";
 import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
+import type { ProjectCardDeliveryWait } from "./projectCardDeliveryWait";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
 import type { ProjectCardStep } from "./projectCardStep";
 import type { ProjectClientReceives } from "./projectClientReceives";
@@ -68,6 +69,11 @@ export interface ProjectCard {
   fulfillment: ProjectFulfillment | null;
   /** SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
   can_mark_delivery?: boolean;
+  /**
+   * WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт
+   * @nullable
+   */
+  delivery_wait?: ProjectCardDeliveryWait;
   /** SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
   missing_items?: ProjectMissingItem[];
   /** Строки поставки из ERP — только чтение */
