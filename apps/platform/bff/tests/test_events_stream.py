@@ -16,7 +16,7 @@ from tests.conftest import Web
 from tests.fakes import Clock, FakeRedis
 from tests.feeds_support import FeedBackends, Moments
 from tests.roles import custom
-from tests.waits import HANG_GUARD, until
+from tests.waits import finished, until
 
 FAST = {"PLATFORM_EVENTS_COALESCE_MS": 30, "PLATFORM_EVENTS_HEARTBEAT_SECONDS": 0.2}
 
@@ -32,7 +32,7 @@ class Reader:
         self.frames: list[str] = []
         self.done = asyncio.Event()
         self._stream = stream
-        self._task = asyncio.create_task(self._run())
+        self.task = asyncio.create_task(self._run())
 
     async def _run(self) -> None:
         try:
@@ -49,8 +49,8 @@ class Reader:
         return out
 
     async def close(self) -> None:
-        self._task.cancel()
-        await asyncio.gather(self._task, return_exceptions=True)
+        self.task.cancel()
+        await asyncio.gather(self.task, return_exceptions=True)
 
 
 @pytest.fixture
@@ -166,7 +166,7 @@ async def test_stream_ends_when_the_session_is_gone(
 ) -> None:
     store.alive = False  # выход или истёкший срок
     reader = open_stream(hub, store, redis, "sid-gone")
-    await until(reader.done.is_set)
+    await until(reader.done.is_set, reader.task)
     assert hub.streams == 0
 
 
@@ -181,7 +181,7 @@ async def test_stream_ends_on_a_hint_when_the_session_is_gone_even_without_heart
     await until(lambda: bool(reader.events()))
     store.alive = False  # выход
     await hub.publish(Hint(("queue",), "second"))
-    await until(reader.done.is_set)
+    await until(reader.done.is_set, reader.task)
     assert [e["reason"] for e in reader.events()] == ["first"]
     assert hub.streams == 0
 
@@ -287,8 +287,7 @@ class Asgi:
 
     async def disconnect(self) -> None:
         self._disconnect.set()
-        async with asyncio.timeout(HANG_GUARD):
-            await self.task
+        await finished(self.task)
 
 
 @pytest.fixture
@@ -342,16 +341,15 @@ async def test_stream_opens_with_sse_headers_and_delivers_a_bus_event(
 
 async def test_stream_closes_after_logout(web: Web, fast_app: FastAPI) -> None:
     """Выход закрывает поток на ближайшем heartbeat. Проверяется факт (задача соединения
-    завершилась, поток снят с хаба) без окон ожидания: события вместо опроса по часам. `HANG_GUARD`
-    — только страховка от зависания теста, а не проверяемое время."""
+    завершилась, поток снят с хаба) без окон ожидания: события вместо опроса по часам. Предел из
+    `tests.waits` — только страховка от зависания теста, а не проверяемое время."""
     assert (await web.login(["MANAGER"])).status_code == 200
     conn = Asgi(fast_app, "/api/v1/events/stream", f"rt_pf_session={web.sid}")
-    async with asyncio.timeout(HANG_GUARD):
-        await conn.started.wait()
-        assert conn.status == 200
-        assert not conn.task.done()  # пока сессия жива, поток открыт
-        await web.redis.delete(f"session:{web.sid}")  # выход или истёкший срок
-        await conn.task  # BFF сам завершает поток при ближайшем heartbeat
+    await until(conn.started.is_set, conn.task)
+    assert conn.status == 200
+    assert not conn.task.done()  # пока сессия жива, поток открыт
+    await web.redis.delete(f"session:{web.sid}")  # выход или истёкший срок
+    await finished(conn.task)  # BFF сам завершает поток при ближайшем heartbeat
     assert fast_app.state.hub.streams == 0
 
 
