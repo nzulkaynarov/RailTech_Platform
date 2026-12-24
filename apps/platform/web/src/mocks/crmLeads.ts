@@ -48,6 +48,7 @@ import { buildMe, currentActor, readSession } from "./mockSession";
 import { initialsOf } from "./profileStore";
 import { logoUrlOf } from "./pictures";
 import { roleStatesOf } from "./notClient";
+import { erpValuesOf } from "./counterparties";
 import { markOf } from "./doNotWorkMarks";
 import { inScope, isTest } from "./testMarks";
 
@@ -502,6 +503,11 @@ export const crmLeadsHandlers = [
     return client
       ? HttpResponse.json({
           ...client,
+          // PTY-16: данные человека у переданного клиента — из учёта (правки карточки контрагента)
+          contacts: client.contacts.map((contact) => ({
+            ...contact,
+            ...erpValuesOf(String(contact.id)),
+          })),
           do_not_work: markOf(String(1000 + client.id)),
           is_test: isTest(String(1000 + client.id)),
         })
