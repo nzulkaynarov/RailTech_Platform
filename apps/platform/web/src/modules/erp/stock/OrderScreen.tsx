@@ -137,7 +137,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       header: t("order.lines.request"),
       width: 132,
       // при нехватке ширины (окно поверх карточки) заявка встаёт под позицией
-      priority: 1,
+      priority: 2,
       fold: true,
       cell: (l) =>
         l.request ? (
@@ -153,6 +153,9 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       header: t("order.lines.quantity"),
       width: 96,
       numeric: true,
+      // уступает последним: цена и сумма с двенадцатью знаками должны помещаться целиком и при открытом боковом окне
+      priority: 1,
+      fold: true,
       cell: (l) => withUnit(qty(l.quantity), l.unit),
     },
     {
@@ -161,7 +164,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       width: 96,
       numeric: true,
       // при открытом боковом окне место нужно суммам: «Принято» уходит под название с подписью
-      priority: 2,
+      priority: 3,
       fold: true,
       cell: (l) => withUnit(qty(l.received_quantity), l.unit),
     },
@@ -170,7 +173,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "price",
             header: t("order.lines.price"),
-            width: 144,
+            width: 176,
             numeric: true,
             cell: (l: Line) => (
               <>
@@ -184,7 +187,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
           {
             id: "total",
             header: t("order.lines.total"),
-            width: 156,
+            width: 192,
             numeric: true,
             cell: (l: Line) => <MoneyText value={l.line_total} currency={order.currency} />,
           },

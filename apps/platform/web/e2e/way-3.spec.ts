@@ -65,6 +65,14 @@ test.describe("WAY-3: пора отгружать и почему «Достав
       await page.reload();
       await expect(note).toContainText("Пора отгружать");
       await noSideScroll(page);
+      // таблица состава помещается в рамку и при открытой боковой панели: «Сумма» не обрезана
+      await expect
+        .poll(() =>
+          page.evaluate<number>(
+            `Math.max(0, ...Array.from(document.querySelectorAll("table.pf-dt-table")).map((t) => t.scrollWidth - t.parentElement.clientWidth))`,
+          ),
+        )
+        .toBeLessThanOrEqual(0);
       await expectNoViolations(page, `заказ, пора отгружать ${String(width)}`);
       await shot(page, "order-ready-to-ship");
     });
