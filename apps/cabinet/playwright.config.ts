@@ -21,7 +21,7 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 180_000,
   expect: { timeout: 15_000 },
-  reporter: [['list']],
+  reporter: [['list'], ['./e2e/support/geometry-reporter.ts']],
   outputDir: 'test-results',
   use: {
     baseURL: BASE_URL,

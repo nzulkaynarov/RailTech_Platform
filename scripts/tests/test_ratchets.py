@@ -332,6 +332,10 @@ class GrowthTurnsRed(unittest.TestCase):
         body = '{"chromium › zz": ["/zz@1512 | note-gap | input «Zz»"]}\n'
         self.assertRed(grow("ui-geometry-spacing", {path: body}))
         self.assertEqual(grow("ui-geometry-violations", {path: body}), [])
+        # and so have the two rules of a field and what stands in it
+        body = '{"chromium › zz": ["/zz@390 | field-center | icon in field «Zz»"]}\n'
+        self.assertRed(grow("ui-geometry-field-center", {path: body}))
+        self.assertEqual(grow("ui-geometry-violations", {path: body}), [])
 
     def test_shared_css_and_notify_layer_do_not_count(self) -> None:
         self.assertEqual(grow("css-lines-outside-shared", {"apps/platform/web/src/shared/zz/x.css": ".a {}\n" * 50}), [])
