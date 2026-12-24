@@ -33,6 +33,10 @@ class Fulfillment(models.Model):
     shipped_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    #: The one record of «the client has been told» (OUT-C2), shared by the letter, the bot and the warning. It keeps the
+    #: `updated_at` of the change that announced the stage and survives rolling the status back.
+    shipment_announced_at = models.DateTimeField(null=True, blank=True, editable=False)
+    delivery_announced_at = models.DateTimeField(null=True, blank=True, editable=False)
     expected_delivery_date = models.DateField(null=True, blank=True)
     tracking_number = models.CharField(max_length=128, blank=True)
     carrier = models.CharField(max_length=128, blank=True)

@@ -7,6 +7,7 @@ import type { Act, Contract, Invoice, PaymentProof } from '@/api/portal';
 import { useAcceptAct, useActs, useContracts, useDeclineContractRenewal, useInvoices, useRestoreContractRenewal, useReturnAct, useSignContract, useSubmitContractRemarks, useSubmitPaymentProof } from '@/api/queries';
 import { ActionDialog } from '@/components/ActionDialog';
 import { BillingNavTabs } from '@/components/BillingNavTabs';
+import { ContractNextStep } from '@/components/ContractNextStep';
 import { ConsequenceCallout } from '@/components/ConsequenceCallout';
 import { DateField } from '@/components/DateField';
 import { DealLink, SummaryNote } from '@/components/Details';
@@ -149,9 +150,7 @@ export function ContractsPage() {
                           : t('pages.contracts.remarks.answered', { text: row.remark.response ?? '' })}
                       </span>
                     ) : null}
-                    {row.status === 'signed_by_client' ? (
-                      <span className="max-w-48 text-xs whitespace-normal text-muted-foreground">{t('pages.contracts.willBeSent')}</span>
-                    ) : null}
+                    <ContractNextStep contract={row} />
                   </div>
                 ),
               },

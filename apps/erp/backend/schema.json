@@ -71249,13 +71249,23 @@
                         ],
                         "nullable": true
                     },
+                    "mark_in_transit": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Отметка «В пути»."
+                    },
                     "mark_delivery": {
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/ClientReceives"
                             }
                         ],
-                        "nullable": true
+                        "nullable": true,
+                        "description": "Отметка «Доставлено»."
                     },
                     "change_delivery_term": {
                         "allOf": [
@@ -71271,6 +71281,7 @@
                     "decline_renewal",
                     "issue_act",
                     "mark_delivery",
+                    "mark_in_transit",
                     "remark_accept",
                     "remark_answer",
                     "remark_vote",
@@ -76244,6 +76255,15 @@
                         "items": {
                             "$ref": "#/components/schemas/StockReservation"
                         }
+                    },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "С `deal_id`: что получит клиент, когда отгрузкой уйдёт весь товар (OUT-C2); иначе — нет"
                     }
                 },
                 "required": [

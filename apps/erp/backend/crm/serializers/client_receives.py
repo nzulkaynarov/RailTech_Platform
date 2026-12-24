@@ -33,5 +33,6 @@ class ProjectClientReceivesSerializer(serializers.Serializer):
     remark_vote = ClientReceivesSerializer(allow_null=True)
     remark_answer = ClientReceivesSerializer(allow_null=True)
     issue_act = ClientReceivesSerializer(allow_null=True)
-    mark_delivery = ClientReceivesSerializer(allow_null=True)
+    mark_in_transit = ClientReceivesSerializer(allow_null=True, help_text="Отметка «В пути».")
+    mark_delivery = ClientReceivesSerializer(allow_null=True, help_text="Отметка «Доставлено».")
     change_delivery_term = ClientReceivesSerializer(allow_null=True)

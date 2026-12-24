@@ -614,7 +614,10 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
             <DeliveryActions
               objectId={objectId}
               fulfillment={f}
-              receives={card.client_receives.mark_delivery}
+              receives={{
+                in_transit: card.client_receives.mark_in_transit ?? null,
+                delivered: card.client_receives.mark_delivery ?? null,
+              }}
             />
           ) : null}
           <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} />

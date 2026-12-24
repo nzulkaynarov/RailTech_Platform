@@ -217,7 +217,7 @@ def test_client_is_told_about_acceptance_and_about_our_answer(world):
 
 
 def test_the_accepted_edition_is_told_to_the_client_on_both_paths_but_never_who_voted(world):
-    """OUT-A2: принятая редакция — итог для клиента. «Договор будет выставлен на подписание» уходит и при последнем голосе
+    """OUT-A2: принятая редакция — итог для клиента. «Редакция договора принята» уходит и при последнем голосе
     единогласия, и при решении держателя права; кто и как голосовал, клиенту не сообщается. У последнего голоса экран
     показывает «Клиенту уйдёт» ДО нажатия, и описание совпадает с тем, что ушло."""
     from portal.models import PortalNotice

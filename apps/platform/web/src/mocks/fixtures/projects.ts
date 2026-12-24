@@ -1339,7 +1339,12 @@ export function actDelivered(p: ProjectState): boolean {
 }
 
 /** Описание «Клиент получит» — как ERP (`portal.services.auto_messages`): получатель и каналы решает сервер. */
-export function receives(code: string, title: string, pdf: boolean): ClientReceives {
+export function receives(
+  code: string,
+  title: string,
+  pdf: boolean,
+  letter: boolean = pdf,
+): ClientReceives {
   return {
     code,
     title,
@@ -1348,9 +1353,9 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
       {
         name: "Азамат Тестов",
         address: "azamat@client.example",
-        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; событие поставки — Кабинет
-        // и бот CRM «если клиент подключён» (ERP не знает связи)
-        channels: pdf
+        // как отдаёт ERP: письмо с документом и та же ссылка в мессенджер, если контакт подключён; отгрузка и доставка —
+        // письмо, Кабинет и бот CRM «если клиент подключён» (ERP не знает связи), прочие смены поставки — без письма
+        channels: letter
           ? ["email", "cabinet", "telegram_if_connected"]
           : ["cabinet", "telegram_if_connected"],
       },
@@ -1359,17 +1364,46 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
   };
 }
 
+/** e2e OUT-C2: the goods have not left yet, so «В пути» is the first message about the shipment. */
+function beforeShipment(p: ProjectState): ProjectState {
+  const pending =
+    typeof window !== "undefined" && window.localStorage.getItem("rt-pf-mock-shipment-pending");
+  if (!pending || !p.fulfillment) return p;
+  return {
+    ...p,
+    fulfillment: {
+      ...p.fulfillment,
+      status: "PENDING",
+      status_name: "Ожидает отгрузки",
+      shipped_at: null,
+    },
+  };
+}
+
+/** As ERP (`notice_sources.delivery_stage`): a letter goes once per stage, later moves stay in the Cabinet. */
+function deliveryReceives(p: ProjectState, stage: "shipped" | "delivered"): ClientReceives | null {
+  if (!p.fulfillment) return null;
+  const status = p.fulfillment.status ?? "";
+  const news =
+    stage === "shipped" ? status === "PENDING" : !["DELIVERED", "ACCEPTED"].includes(status);
+  const title = !news
+    ? `Изменился статус поставки по проекту ${numberOf(p)}`
+    : `Заказ по проекту ${numberOf(p)} ${stage === "shipped" ? "отгружен" : "доставлен"}`;
+  return receives("delivery_status_changed", title, false, news);
+}
+
 /** Как ERP `signing_refusal`: код отказа «На подпись» по состоянию документа; пусто — кнопка есть. */
 function signing(refusal: string): { can_request_signing: boolean; signing_refusal: string } {
   return { can_request_signing: refusal === "", signing_refusal: refusal };
 }
 
 export function toCard(
-  p: ProjectState,
+  source: ProjectState,
   writer: boolean,
   marker = false,
   approver = false,
 ): ProjectCard {
+  const p = beforeShipment(source);
   const c = p.contract;
   const a = p.act;
   const issuable = p.invoices.some((i) =>
@@ -1447,13 +1481,8 @@ export function toCard(
         writer && !a && issuable && actDelivered(p)
           ? receives("act_issued", "Акт ждёт вашего ответа", true)
           : null,
-      mark_delivery: p.fulfillment
-        ? receives(
-            "delivery_status_changed",
-            `Изменился статус поставки по проекту ${numberOf(p)}`,
-            false,
-          )
-        : null,
+      mark_in_transit: deliveryReceives(p, "shipped"),
+      mark_delivery: deliveryReceives(p, "delivered"),
       change_delivery_term: p.fulfillment
         ? receives(
             "delivery_eta_changed",

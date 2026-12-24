@@ -16412,6 +16412,7 @@ export interface components {
       remark_vote?: components["schemas"]["ClientReceives"] | null;
       remark_answer?: components["schemas"]["ClientReceives"] | null;
       issue_act?: components["schemas"]["ClientReceives"] | null;
+      mark_in_transit?: components["schemas"]["ClientReceives"] | null;
       mark_delivery?: components["schemas"]["ClientReceives"] | null;
       change_delivery_term?: components["schemas"]["ClientReceives"] | null;
     };
@@ -21319,6 +21320,8 @@ export interface components {
     };
     StockReservationList: {
       items: components["schemas"]["StockReservation"][];
+      /** @description OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
+      client_receives?: components["schemas"]["ClientReceives"] | null;
     };
     StockIncomingOrder: {
       number: string;

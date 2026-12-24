@@ -175,6 +175,22 @@ def reservations(
     return [present_reservation(r, free.get(r.product_id), photos) for r in rows]
 
 
+def ship_receives(deal_id: int) -> Optional[dict]:
+    """«Клиенту уйдёт …» над «Отгрузить» (OUT-C2): сообщение уходит, когда отгрузкой уйдёт весь товар и исполнение станет
+    «Отгружено». Иначе — `None`: исполнения нет, товар уже ушёл или в расчёте нет товаров."""
+    from portal.services import auto_messages
+    from sales.models import Fulfillment
+
+    from crm.constants import FulfillmentStatusCode
+
+    fulfillment = Fulfillment.objects.select_related("status", "deal__company", "deal__contact").filter(deal_id=deal_id)
+    found = fulfillment.first()
+    status = found.status.code if found is not None and found.status_id else None
+    if status != FulfillmentStatusCode.PENDING or not stock.has_goods_lines(found.deal):
+        return None
+    return auto_messages.describe_ship_from_stock(found.deal)
+
+
 def product_detail(user, product_id: int) -> dict:
     from supply.models import OrderStatus, SupplierOrderLine
 

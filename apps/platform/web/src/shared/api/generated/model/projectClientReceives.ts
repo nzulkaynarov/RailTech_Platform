@@ -16,6 +16,7 @@ export interface ProjectClientReceives {
   remark_vote?: ClientReceives | null;
   remark_answer?: ClientReceives | null;
   issue_act?: ClientReceives | null;
+  mark_in_transit?: ClientReceives | null;
   mark_delivery?: ClientReceives | null;
   change_delivery_term?: ClientReceives | null;
 }
