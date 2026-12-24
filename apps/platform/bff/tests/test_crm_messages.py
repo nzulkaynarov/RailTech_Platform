@@ -19,10 +19,10 @@ from tests.backends import Backends
 from tests.bus_support import CRM_SECRET, delivery, envelope
 from tests.conftest import ContractChecker, Web
 from tests.messages_support import CrmMessagesFake, escalation, lead, lead_detail, message
-from tests.test_events_stream import Asgi, until
+from tests.test_events_stream import Asgi
+from tests.waits import until
 
 BASE = "/api/v1/crm/messages"
-GUARD = 15.0  # предохранитель от зависания ожиданий потока, а не требование ко времени
 
 
 @pytest.fixture
@@ -553,15 +553,14 @@ async def test_a_client_message_reaches_the_open_stream_as_a_messages_hint(
 ) -> None:
     """D1-1: приём события шины BFF → кадр `invalidate` с темой `messages` в открытом потоке
     сотрудника. Проверяются факт и порядок (до события подсказки нет, после — есть), а не
-    время по часам: «≤ 2 с» замеряется на гейте на стенде. `GUARD` — только предохранитель
-    от зависания."""
+    время по часам: «≤ 2 с» замеряется на гейте на стенде."""
     monkeypatch.setenv("RT_BUS_SECRET_CRM_PLATFORM_BFF", CRM_SECRET)
     app: FastAPI = web.app
     assert app.state.settings.events_coalesce_ms == 300
     assert (await web.login(["MANAGER"])).status_code == 200
     conn = Asgi(app, "/api/v1/events/stream", f"rt_pf_session={web.sid}")
-    await until(lambda: conn.status == 200 and b": connected" in conn.body, seconds=GUARD)
-    await until(lambda: bool(web.redis.subscribers), seconds=GUARD)
+    await until(lambda: conn.status == 200 and b": connected" in conn.body, conn.task)
+    await until(lambda: bool(web.redis.subscribers), conn.task)
     assert b"event: invalidate" not in conn.body
 
     headers, raw = delivery(
@@ -569,7 +568,7 @@ async def test_a_client_message_reaches_the_open_stream_as_a_messages_hint(
     )
     response = await web.client.post("/bus/v1/events", content=raw, headers=headers)
     assert response.status_code == 200
-    await until(lambda: b"event: invalidate" in conn.body, seconds=GUARD)
+    await until(lambda: b"event: invalidate" in conn.body, conn.task)
 
     data = conn.body.decode().split("data: ", 1)[1].split("\n", 1)[0]
     assert json.loads(data) == {

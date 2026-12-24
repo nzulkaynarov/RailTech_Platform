@@ -19,6 +19,7 @@ from app.services.inbound_mail_check import InboundMailCheck
 from app.services.inbound_mail_ingest import InboundMailIngest, PollBusy, PollOutcome, PollTooSoon
 from tests.fake_imap import FakeImapServer, PlainClient
 from tests.integration.test_inbound_mail import BUCKET, SECRETS_KEY, Stand, _raw, _staff
+from tests.waits import reached
 
 pytestmark = pytest.mark.integration
 
@@ -112,7 +113,7 @@ async def test_two_checks_at_once_read_the_mailbox_once(stand: Stand) -> None:
     gated = _gated(stand)
     check = _check(stand, wait_s=3)
     first = asyncio.create_task(check.check())
-    await asyncio.wait_for(gated.entered.wait(), 10)
+    await reached(gated.entered, first)
     second = await check.check()
     assert (second.status, second.created) == ("checking", 0)
     gated.release.set()
@@ -127,7 +128,7 @@ async def test_scheduled_poll_skips_while_a_manual_check_runs(stand: Stand) -> N
     stand.server.box.add(7, _raw(1))
     gated = _gated(stand)
     running = asyncio.create_task(_check(stand).check())
-    await asyncio.wait_for(gated.entered.wait(), 10)
+    await reached(gated.entered, running)
     assert isinstance(await asyncio.wait_for(stand.ingest.poll_exclusive(), 3), PollBusy)
     gated.release.set()
     assert (await running).status == "ok"
