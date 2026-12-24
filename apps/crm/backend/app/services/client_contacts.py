@@ -4,23 +4,29 @@
 частичный уникальный индекс `uq_client_contacts_primary` страхует от гонки.
 """
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import select, update
+import structlog
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.domain.contacts import contact_email, contact_phone, suggested_name
 from app.domain.errors import (
     ConflictError,
+    DomainError,
     ErpRateLimitedError,
     NotFoundError,
     Reason,
     UpstreamUnavailableError,
     ValidationFailedError,
 )
-from app.integrations.erp_contacts import ErpContactsWriter
+from app.integrations.erp_contacts import ErpContactLink, ErpContacts
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.schemas.clients import (
@@ -39,6 +45,18 @@ from app.services.request_contacts import (
     lead_person_contact,
     same_person,
 )
+
+logger = structlog.get_logger(__name__)
+
+#: A client card does not wait for ERP longer than this: it shows the CRM copy instead
+ERP_READ_TIMEOUT_S = 3.0
+
+#: A save: wait for its turn, then for ERP. Together less than the 5 s the BFF waits for CRM.
+EDIT_WAIT_S = 1.0
+ERP_WRITE_TIMEOUT_S = 3.0
+EDIT_RETRY_S = 0.05
+#: Saves that may hold a database connection while waiting for ERP (the pool is 5 + 10)
+EDITS_IN_ERP = 4
 
 AUDITED = (
     "full_name",
@@ -75,12 +93,6 @@ def _values(body: ContactIn) -> dict[str, Any]:
 
 def _snapshot(row: ClientContact) -> dict[str, Any]:
     return {k: getattr(row, k) for k in AUDITED}
-
-
-def _contact_out(row: ClientContact, bad: bounces.Undeliverable | None) -> ContactOut:
-    out = ContactOut.model_validate(row, from_attributes=True)
-    out.email_undeliverable = bounces.undeliverable_out(bad)
-    return out
 
 
 def lead_contact_values(
@@ -122,13 +134,14 @@ def lead_contact_values(
 
 
 class ClientContactService:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], erp: ErpContactsWriter) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], erp: ErpContacts) -> None:
         self._sessions = sessions
         self._erp = erp
+        self._erp_slots = asyncio.Semaphore(EDITS_IN_ERP)
 
     async def overview(self, client_id: int) -> ClientContacts:
         async with self._sessions() as session:
-            await _client(session, client_id)
+            company_id = (await _client(session, client_id)).erp_company_id
             rows = (
                 await session.scalars(
                     select(ClientContact)
@@ -147,9 +160,19 @@ class ClientContactService:
                     .order_by(TelegramIdentity.id)
                 )
             ).all()
-            bad = await bounces.states(session, [r.email for r in rows])
+        # no database connection is held while ERP answers: its client needs one of its own
+        links = await self._erp_links(company_id) if company_id and rows else {}
+        contacts = [ContactOut.model_validate(r, from_attributes=True) for r in rows]
+        contacts = [
+            c.model_copy(update=contact_person.master_values(links[c.id])) if c.id in links else c
+            for c in contacts
+        ]
+        async with self._sessions() as session:
+            bad = await bounces.states(session, [c.email for c in contacts])
+        for out in contacts:
+            out.email_undeliverable = bounces.undeliverable_out(bad.get((out.email or "").lower()))
         linked = {r.telegram_identity_id for r in rows}
-        phones = {r.phone_e164 for r in rows}
+        phones = {r.phone_e164 for r in rows} | {c.phone_e164 for c in contacts}
         suggestions = [
             ContactSuggestion(
                 telegram_identity_id=i.id,
@@ -161,10 +184,19 @@ class ClientContactService:
             for i in identities
             if i.id not in linked and i.phone_e164 not in phones
         ]
-        return ClientContacts(
-            contacts=[_contact_out(r, bad.get((r.email or "").lower())) for r in rows],
-            suggestions=suggestions,
-        )
+        return ClientContacts(contacts=contacts, suggestions=suggestions)
+
+    async def _erp_links(self, erp_company_id: int) -> dict[int, ErpContactLink]:
+        """ERP links of a handed-over company by CRM contact; ERP silent: empty, CRM copy stays."""
+        try:
+            async with asyncio.timeout(ERP_READ_TIMEOUT_S):
+                links = await self._erp.company_contacts(erp_company_id)
+        except (DomainError, TimeoutError) as exc:
+            logger.warning(
+                "contacts_shown_from_copy", erp_company_id=erp_company_id, error=type(exc).__name__
+            )
+            return {}
+        return {link.crm_contact_id: link for link in links or [] if link.crm_contact_id}
 
     async def create(
         self, who: Principal, client_id: int, body: ContactIn | ContactCreateIn
@@ -224,26 +256,74 @@ class ClientContactService:
     async def update(
         self, who: Principal, client_id: int, contact_id: int, body: ContactIn
     ) -> None:
-        values = _values(body)
-        sent = await self._edit_in_erp(client_id, contact_id, values, body)
+        """One transaction; saves of one contact are serialized by an advisory lock, so CRM and ERP
+        get them in the same order. Row locks are taken only after ERP has answered; what other
+        writers (bot, ERP snapshot) put there meanwhile is not overwritten by the form.
+
+        While ERP is awaited only the connection of this transaction is held: the address and token
+        of ERP are read before it, and `EDITS_IN_ERP` saves at most stand there at once."""
+        for_erp = await self._goes_to_erp(client_id, contact_id, body)
+        deadline = asyncio.get_running_loop().time() + EDIT_WAIT_S
+        if not for_erp:
+            await self._save(who, client_id, contact_id, body, None, deadline)
+            return
+        async with self._erp_slot(deadline):
+            erp = await self._erp.prepared()
+            await self._save(who, client_id, contact_id, body, erp, deadline)
+
+    async def _goes_to_erp(self, client_id: int, contact_id: int, body: ContactIn) -> bool:
+        """Whether this save has anything for ERP, read before the transaction: an edit of CRM's
+        own fields needs neither the connector nor a place in the queue for ERP."""
+        async with self._sessions() as session:
+            client = await _client(session, client_id)
+            if client.erp_company_id is None:
+                return False
+            row = await _contact(session, client_id, contact_id, lock=False)
+        body = _without_stale_person_fields(client, row, body)
+        return bool(_changed_person_fields(row, body, _values(body)))
+
+    @asynccontextmanager
+    async def _erp_slot(self, deadline: float) -> AsyncIterator[None]:
+        try:
+            async with asyncio.timeout_at(deadline):
+                await self._erp_slots.acquire()
+        except TimeoutError as exc:
+            raise _busy() from exc
+        try:
+            yield
+        finally:
+            self._erp_slots.release()
+
+    async def _save(
+        self,
+        who: Principal,
+        client_id: int,
+        contact_id: int,
+        body: ContactIn,
+        erp: ErpContacts | None,
+        deadline: float,
+    ) -> None:
         async with self._sessions() as session, session.begin():
+            await _lock_contact_edit(session, contact_id, deadline)
+            client = await _client(session, client_id)
+            row = await _contact(session, client_id, contact_id, lock=False)
+            body = _without_stale_person_fields(client, row, body)
+            values = _values(body)
+            base = {column: getattr(row, column) for column in values}
+            base_erp_at: datetime | None = row.erp_person_at
+            sent = await self._edit_in_erp(session, erp, client, row, values, body)
+
             await _client(session, client_id, lock=True)
             row = await _contact(session, client_id, contact_id)
-            await _check_identity(session, client_id, values["telegram_identity_id"])
-            await _check_email_free(session, client_id, values["email"], contact_id)
+            values = _merge(row, values, base=base, sent=sent, base_erp_at=base_erp_at)
+            await _check_identity(session, client_id, values.get("telegram_identity_id"))
+            await _check_email_free(session, client_id, values.get("email"), contact_id)
             before = _snapshot(row)
             demoted = (
                 await _clear_primary(session, client_id)
-                if values["is_primary"] and not row.is_primary
+                if values.get("is_primary") and not row.is_primary
                 else []
             )
-            if sent is not None:
-                # переданный клиент: из данных человека пишется только то, что принял ERP
-                values = {
-                    k: v
-                    for k, v in values.items()
-                    if k not in contact_person.PERSON_FIELDS or k in sent
-                }
             contact_person.write(row, values)
             await audit.record(
                 session,
@@ -259,49 +339,42 @@ class ClientContactService:
 
     async def _edit_in_erp(
         self,
-        client_id: int,
-        contact_id: int,
+        session: AsyncSession,
+        erp: ErpContacts | None,
+        client: Client,
+        row: ClientContact,
         values: dict[str, Any],
         body: ContactIn,
     ) -> set[str] | None:
         """Правка сотрудником у переданного клиента — сначала в ERP, только изменённые поля.
 
         `None` — клиент не передан: CRM пишет сама. Иначе колонки, принятые ERP. ERP отказала или
-        недоступна — исключение, в CRM не меняется ничего. Транзакция на время запроса не держится.
+        недоступна — исключение, в CRM не меняется ничего.
         """
-        async with self._sessions() as session:
-            client = await _client(session, client_id)
-            if client.erp_company_id is None:
-                return None
-            row = await _contact(session, client_id, contact_id)
-            await _check_identity(session, client_id, values["telegram_identity_id"])
-            await _check_email_free(session, client_id, values["email"], contact_id)
-            if body.edited_fields is None:
-                # не присланное поле — не стирание: прежние клиенты API шлют не все поля
-                changed = {
-                    column
-                    for name, column in _EDITED_FIELDS.items()
-                    if name in body.model_fields_set and values[column] != getattr(row, column)
-                }
-            else:
-                changed = {_EDITED_FIELDS[name] for name in body.edited_fields}
-            company_id, name, version = client.erp_company_id, row.full_name, row.updated_at
-            previous_email = row.email
+        if client.erp_company_id is None:
+            return None
+        await _check_identity(session, client.id, values["telegram_identity_id"])
+        await _check_email_free(session, client.id, values["email"], row.id)
+        changed = _changed_person_fields(row, body, values)
         if not changed:
             return changed
+        if erp is None:
+            # handed over or changed a moment ago: the next try reads ERP's address beforehand
+            raise _busy()
         changes = {contact_person.ERP_NAMES[k]: values[k] or "" for k in sorted(changed)}
         # повтор той же правки после обрыва связи получает тот же ответ, а не вторую запись
-        key = uuid5(NAMESPACE_URL, f"crm-contact/{contact_id}/{version.isoformat()}/{changes}")
+        key = uuid5(NAMESPACE_URL, f"crm-contact/{row.id}/{row.updated_at.isoformat()}/{changes}")
         try:
-            await self._erp.edit_contact(
-                company_id,
-                contact_id,
-                name=name,
-                changes=changes,
-                previous_email=previous_email,
-                idempotency_key=str(key),
-            )
-        except (UpstreamUnavailableError, ErpRateLimitedError) as exc:
+            async with asyncio.timeout(ERP_WRITE_TIMEOUT_S):
+                await erp.edit_contact(
+                    client.erp_company_id,
+                    row.id,
+                    name=row.full_name,
+                    changes=changes,
+                    previous_email=row.email,
+                    idempotency_key=str(key),
+                )
+        except (UpstreamUnavailableError, ErpRateLimitedError, TimeoutError) as exc:
             # 409, а не 502: причину должен увидеть BFF — ответы 5xx он заменяет общим отказом
             raise ConflictError("erp is unavailable", reason=Reason.ERP_UNAVAILABLE) from exc
         return changed
@@ -329,6 +402,73 @@ class ClientContactService:
                 client_id,
                 before={"contact_id": contact_id, **before},
             )
+
+
+def _busy() -> ConflictError:
+    return ConflictError("the contact is being saved, try again", failure_code="contact_busy")
+
+
+async def _lock_contact_edit(session: AsyncSession, contact_id: int, deadline: float) -> None:
+    lock = select(
+        func.pg_try_advisory_xact_lock(func.hashtextextended(f"crm-contact-edit:{contact_id}", 0))
+    )
+    while not await session.scalar(lock):
+        if asyncio.get_running_loop().time() >= deadline:
+            raise _busy()
+        await asyncio.sleep(EDIT_RETRY_S)
+
+
+def _changed_person_fields(row: ClientContact, body: ContactIn, values: dict[str, Any]) -> set[str]:
+    """Columns of the person the employee changed — the only ones ERP is sent."""
+    if body.edited_fields is not None:
+        return {_EDITED_FIELDS[name] for name in body.edited_fields}
+    # не присланное поле — не стирание: прежние клиенты API шлют не все поля
+    return {
+        column
+        for name, column in _EDITED_FIELDS.items()
+        if name in body.model_fields_set and values[column] != getattr(row, column)
+    }
+
+
+def _without_stale_person_fields(client: Client, row: ClientContact, body: ContactIn) -> ContactIn:
+    """A handed-over client's form names what the employee edited; the other person fields it
+    carries are ERP's values shown on screen, not an edit, and are not validated or written."""
+    if client.erp_company_id is None or body.edited_fields is None:
+        return body
+    own = {
+        "full_name": row.full_name,
+        "position": row.position,
+        "email": row.email,
+        "phone": row.phone_e164,
+    }
+    return body.model_copy(
+        update={name: value for name, value in own.items() if name not in body.edited_fields}
+    )
+
+
+def _merge(
+    row: ClientContact,
+    values: dict[str, Any],
+    *,
+    base: dict[str, Any],
+    sent: set[str] | None,
+    base_erp_at: datetime | None,
+) -> dict[str, Any]:
+    """What of the form to write over `row`, which may have changed since `base` was read."""
+    snapshot_applied = row.erp_person_at != base_erp_at
+    out: dict[str, Any] = {}
+    for column, value in values.items():
+        current = getattr(row, column)
+        changed_meanwhile = current != base[column]
+        if sent is not None and column in contact_person.PERSON_FIELDS:
+            # переданный клиент: из данных человека пишется только то, что принял ERP; снимок ERP,
+            # пришедший за это время, новее формы (снимок самой правки несёт то же значение)
+            if column not in sent or (changed_meanwhile and snapshot_applied):
+                continue
+        elif changed_meanwhile and value == base[column]:
+            continue
+        out[column] = value
+    return out
 
 
 async def _insert(
@@ -359,14 +499,16 @@ async def _insert(
 
 
 async def _client(session: AsyncSession, client_id: int, *, lock: bool = False) -> Client:
-    client = await session.get(Client, client_id, with_for_update=lock)
+    client = await session.get(Client, client_id, with_for_update=lock, populate_existing=lock)
     if client is None:
         raise NotFoundError("client not found")
     return client
 
 
-async def _contact(session: AsyncSession, client_id: int, contact_id: int) -> ClientContact:
-    row = await session.get(ClientContact, contact_id, with_for_update=True)
+async def _contact(
+    session: AsyncSession, client_id: int, contact_id: int, *, lock: bool = True
+) -> ClientContact:
+    row = await session.get(ClientContact, contact_id, with_for_update=lock, populate_existing=True)
     if row is None or row.client_id != client_id:
         raise NotFoundError("contact not found")
     return row

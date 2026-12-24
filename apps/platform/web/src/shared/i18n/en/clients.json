@@ -267,6 +267,7 @@
           "erp_unavailable": "Accounting is not responding, nothing was saved. Try again later.",
           "contact_other_company": "Accounting lists this contact under another company. Nothing was saved.",
           "contact_refused": "Accounting did not accept the changes. Check the fields.",
+          "contact_busy": "This contact is being saved, your changes were not accepted. Try again in a few seconds.",
           "other": "Could not save. Try again.",
           "other_create": "Could not add. Try again."
         },

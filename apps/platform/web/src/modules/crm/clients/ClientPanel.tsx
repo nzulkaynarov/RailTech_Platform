@@ -1,4 +1,5 @@
 import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton } from "antd";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
@@ -42,6 +43,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { reasonError } from "../common/errors";
 import { useRefreshCrm } from "../common/params";
 import { ClientGroupSection } from "./ClientGroupSection";
+import { invalidateCounterpartyPeople } from "./invalidate";
 import { NewContactEditor } from "./ContactEditor";
 import { transferReason } from "./labels";
 
@@ -509,6 +511,7 @@ function Body({
   const canWrite = canEdit(me, "crm.clients");
   const handoff = card.handoff.status;
   const refresh = useRefreshCrm();
+  const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [existingId, setExistingId] = useState<number | null>(null);
   const fromLead = useAddCrmClientContactFromLead();
@@ -579,6 +582,7 @@ function Body({
               setAdding(false);
               setExistingId(null);
               refresh();
+              invalidateCounterpartyPeople(queryClient);
             }}
             onExisting={(contactId) => {
               setAdding(false);
@@ -640,7 +644,10 @@ function Body({
                         fromLead.mutate(
                           { id: card.id, lead: link.lead },
                           {
-                            onSuccess: refresh,
+                            onSuccess: () => {
+                              refresh();
+                              invalidateCounterpartyPeople(queryClient);
+                            },
                             onError: (error) => {
                               const reason =
                                 error instanceof ApiError ? error.details["reason"] : null;
