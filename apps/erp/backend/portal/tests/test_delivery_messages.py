@@ -63,9 +63,7 @@ def _unreached():
     return Notification.objects.filter(event_code="delivery.email_failed")
 
 
-def test_shipment_and_delivery_are_each_told_once(
-    shipment, manager, email_only, django_capture_on_commit_callbacks
-):
+def test_shipment_and_delivery_are_each_told_once(shipment, manager, email_only, django_capture_on_commit_callbacks):
     for code in ("SHIPPED", "IN_TRANSIT", "DELIVERED", "DELIVERED"):
         _move(shipment, manager, code, django_capture_on_commit_callbacks)
 
@@ -197,7 +195,9 @@ def test_the_warning_names_the_letter_that_is_then_sent(
 def test_in_transit_after_shipped_promises_no_letter(shipment, manager, email_only):
     described = auto_messages.describe_mark_in_transit(shipment.deal, "SHIPPED")
 
-    assert not [r for r in described["recipients"] if {"email", "telegram", "telegram_if_connected"} & set(r["channels"])]
+    assert not [
+        r for r in described["recipients"] if {"email", "telegram", "telegram_if_connected"} & set(r["channels"])
+    ]
     assert PortalNotice.objects.count() == 0  # описание ничего не пишет
 
 

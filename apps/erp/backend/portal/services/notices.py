@@ -576,9 +576,7 @@ def _report_delivery_failure(notice: PortalNotice) -> None:
         return
     from notifications import mail_failure
 
-    mail_failure.notify_sender(
-        "delivery", str(notice.object_id), [notice.contact.email], "mail_not_accepted"
-    )
+    mail_failure.notify_sender("delivery", str(notice.object_id), [notice.contact.email], "mail_not_accepted")
 
 
 def _document_reply(notice: PortalNotice) -> dict:

@@ -368,7 +368,7 @@
     "cabinet": "Kabinet",
     "nobody": "Mijozga heç narsa yuborilmaydi: qabul qiluvçi yöq.",
     "leadIfChanged": "Yetkazib beriş muddati özgarsa, mijoz oladi: «{{title}}» — {{who}}.",
-    "leadWhenShipped": "Barcha tovar jönatilgaç, mijoz oladi: «{{title}}» — {{who}}."
+    "leadWhenShipped": "Barça tovar jönatilgaç, mijoz oladi: «{{title}}» — {{who}}."
   },
   "outbox": {
     "to": "Kimga",

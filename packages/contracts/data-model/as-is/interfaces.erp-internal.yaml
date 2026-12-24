@@ -1166,7 +1166,7 @@ schemas:
       "counterparty_person": {"description": "Кто со стороны клиента", "max_length": 200, "min_length": 1, "required": true, "type": "string", "x": {"x-free-text": "у клиента без Кабинета нет записи контакта: кто сообщил, вписывает сотрудник"}}
       "occurred_on": {"description": "Когда клиент сообщил; не позже сегодня", "format": "date", "required": true, "type": "string"}
   "ClientReceives":
-    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_reservations_list"]}
     meta: {"type": "object"}
     properties:
       "code": {"description": "Код вида сообщения в реестре автосообщений (`portal.services.auto_messages`).", "required": true, "type": "string"}
@@ -1175,7 +1175,7 @@ schemas:
       "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
       "reaches_nobody": {"description": "Получателей нет: после действия клиенту ничего не уйдёт.", "required": true, "type": "boolean"}
   "ClientReceivesPerson":
-    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc", "stock_reservations_list"]}
     meta: {"type": "object"}
     properties:
       "name": {"description": "Имя получателя (нет — адрес).", "required": true, "type": "string"}
@@ -6102,7 +6102,8 @@ schemas:
       "remark_vote": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "remark_answer": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "issue_act": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
-      "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
+      "mark_in_transit": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «В пути».", "nullable": true, "required": true}
+      "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «Доставлено».", "nullable": true, "required": true}
       "change_delivery_term": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
   "ProjectContractStatusEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
@@ -7291,6 +7292,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "results": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
+      "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "С `deal_id`: что получит клиент, когда отгрузкой уйдёт весь товар (OUT-C2); иначе — нет", "nullable": true, "required": false}
   "StockReservationStatusEnum":
     used_by: {"request": [], "response": ["stock_adjust", "stock_product_detail", "stock_reservation_release", "stock_reservations_list", "stock_reserve"]}
     meta: {"description": "* `active` - active", "enum": ["active", "released", "fulfilled"], "type": "string"}

@@ -20,9 +20,9 @@ from app.clients.erp_company import erp_error
 from app.deps import Authed, require
 from app.errors import PlatformError
 from app.row_logos import company_logos
+from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_projects import DocumentClientLinks, RawDocumentClientLinks
 from app.schemas_erp_calc import CalcSheet, to_sheet
-from app.schemas_client_receives import ClientReceives
 from app.schemas_erp_stock import (
     PriceRequest,
     PriceRequestAnswerIn,

@@ -3544,10 +3544,10 @@ schemas:
       "bank_details_ready": {"description": "«Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true`", "required": true, "type": "boolean"}
       "client_receives": {"description": "OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен", "nullable": true, "ref": "ClientReceives", "required": false}
   "ClientChannel":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"description": "Как получатель узнает: письмо, бот (мессенджер), мессенджер «если клиент подключён» (ERP не знает связи), колокольчик Кабинета", "enum": ["email", "telegram", "telegram_if_connected", "cabinet"], "type": "string"}
   "ClientReceivesPerson":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getEdsProjectActSendWindow", "getEdsProjectContractSendWindow", "getPayment", "getPaymentSendWindow", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "name": {"required": true, "type": "string"}
@@ -3577,7 +3577,7 @@ schemas:
     properties:
       "send_token": {"description": "`token` окна «Отправка»", "max_length": 200, "min_length": 8, "required": true, "type": "string"}
   "ClientReceives":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "listStockReservations", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Вид сообщения в реестре автосообщений ERP", "required": true, "type": "string"}
@@ -3597,6 +3597,7 @@ schemas:
       "remark_vote": {"nullable": true, "ref": "ClientReceives", "required": false}
       "remark_answer": {"nullable": true, "ref": "ClientReceives", "required": false}
       "issue_act": {"nullable": true, "ref": "ClientReceives", "required": false}
+      "mark_in_transit": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
       "change_delivery_term": {"nullable": true, "ref": "ClientReceives", "required": false}
   "PaymentConfirmIn":
@@ -7468,6 +7469,7 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "items": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
+      "client_receives": {"description": "OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа", "nullable": true, "ref": "ClientReceives", "required": false}
   "StockIncomingOrder":
     used_by: {"request": [], "response": ["adjustStock", "getStockProduct"]}
     meta: {"additionalProperties": false, "type": "object"}

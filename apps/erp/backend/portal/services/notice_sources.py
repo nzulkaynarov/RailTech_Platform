@@ -238,9 +238,7 @@ def already_announced(status: str, previous: str) -> bool:
     return previous in _GONE_STATUSES and not delivery_stage(status, previous)
 
 
-def delivery_status_changed(
-    fulfillment, status: str, bot_reaches: Optional[bool] = None, previous: str = ""
-) -> None:
+def delivery_status_changed(fulfillment, status: str, bot_reaches: Optional[bool] = None, previous: str = "") -> None:
     """Статус поставки. Отгрузка и доставка — письмом (один раз), прочие смены — только колокольчик. Объект — поставка
     сделки: она одна на сделку (`Fulfillment.deal` — один к одному) и в кабинете открывается внутри проекта, поэтому
     `object.id` — id сделки, как в `start_param=delivery_<id>`.
