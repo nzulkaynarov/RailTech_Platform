@@ -6,12 +6,11 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from crm.serializers.client_receives import ClientReceivesSerializer
-
 from catalog.constants import TrackingClass
 from catalog.item_ref import ItemRefSerializer
 from core.person_ref import PersonRefSerializer
 from core.quantity import QuantityField
+from crm.serializers.client_receives import ClientReceivesSerializer
 from crm.serializers.projects import RefusalPersonSerializer
 
 RESERVATION_STATUSES = ("active", "released", "fulfilled")

@@ -15,9 +15,8 @@ from typing import Any, Iterator, Optional
 
 from portal import projections
 
-from crm.constants import FulfillmentStatusCode
-
 from core.currency import BASE_CURRENCY
+from crm.constants import FulfillmentStatusCode
 
 from ..models import NoticeChannel
 from . import notices

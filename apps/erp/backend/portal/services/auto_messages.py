@@ -24,10 +24,10 @@ from typing import Any, Callable, Iterable, Optional
 
 from django.template.loader import render_to_string
 from django.utils import translation
-
-from crm.constants import FulfillmentStatusCode
 from portal import projections
 from portal.models import NoticeChannel
+
+from crm.constants import FulfillmentStatusCode
 
 from . import notice_sources, notices
 

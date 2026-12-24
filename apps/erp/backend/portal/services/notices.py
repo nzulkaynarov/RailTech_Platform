@@ -582,8 +582,9 @@ def _report_delivery_failure(notice: PortalNotice) -> None:
 def _document_reply(notice: PortalNotice) -> dict:
     """`reply_to` и пометка объекта (`ref`) для письма о документе и о поставке; остальные уведомления — без них."""
     if KINDS[notice.kind].object_type == "delivery":
-        from crm.services.request_executor import reply_to_for
         from sales.models import Deal
+
+        from crm.services.request_executor import reply_to_for
 
         deal = Deal.objects.filter(pk=notice.object_id).first()
         # по `ref` отказ почты доходит до исполнителя сделки (`notifications.mail_failure`, вид `delivery`)
