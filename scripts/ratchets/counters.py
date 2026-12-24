@@ -307,6 +307,7 @@ def _outbox_bypass() -> Result:
 _SPACING_RULES = ("note-gap", "card-edge")
 _FIELD_RULES = ("field-center", "pop-over-field")
 _STRETCH_RULES = ("stretched-control",)
+_DETACHED_RULES = ("detached-field",)
 
 
 def _layout_list(app: str) -> set[str]:
@@ -322,7 +323,7 @@ def _layout_list(app: str) -> set[str]:
 def _geometry_keys(rules: tuple[str, ...] | None) -> Result:
     """Ключи названных правил, без `rules` — всех остальных. Элементы — сами ключи: заменить старое нарушение новым
     при том же числе нельзя."""
-    later = _SPACING_RULES + _FIELD_RULES + _STRETCH_RULES
+    later = _SPACING_RULES + _FIELD_RULES + _STRETCH_RULES + _DETACHED_RULES
     keys = {
         k
         for k in _layout_list("apps/platform/web")
@@ -345,6 +346,10 @@ def _geometry_field_center() -> Result:
 
 def _geometry_stretched() -> Result:
     return _geometry_keys(_STRETCH_RULES)
+
+
+def _geometry_detached() -> Result:
+    return _geometry_keys(_DETACHED_RULES)
 
 
 def _geometry_cabinet() -> Result:
@@ -590,6 +595,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("ui-geometry-stretched-control", "UI-STANDARD", "поле, список, дата или кнопка растянуты по блоку на широком экране (stretched-control): ключи тех же списков apps/platform/web/e2e/geometry-baseline",
             "новое нарушение в список не вносится: ширина — по содержимому (ui-standard §4, shared/ui/control-width.css)", _geometry_stretched,
             "растянутых полей и кнопок"),
+    Counter("ui-geometry-detached-field", "UI-STANDARD", "поля, оторванные от своей строки (detached-field): ключи «экран@ширина | правило | элемент» в apps/platform/web/e2e/geometry-baseline",
+            "новое нарушение в список не вносится: значение стоит рядом с тем, к чему относится (ui-standard §4)", _geometry_detached,
+            "оторванных полей"),
     Counter("cabinet-geometry-violations", "UI-STANDARD", "разные нарушения раскладки на экранах Кабинета: ключи «экран@ширина | правило | элемент» в apps/cabinet/e2e/geometry-baseline (проверяет каждый снимок e2e)",
             "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_cabinet),
     Counter("px-literals", "UI-STANDARD", "значения `px` литералами в CSS Платформы (apps/platform/web/src)",

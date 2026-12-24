@@ -340,6 +340,9 @@ class GrowthTurnsRed(unittest.TestCase):
         body = '{"chromium › zz": ["/zz@1512 | stretched-control | field «Zz»"]}\n'
         self.assertRed(grow("ui-geometry-stretched-control", {path: body}))
         self.assertEqual(grow("ui-geometry-violations", {path: body}), [])
+        body = '{"chromium › zz": ["/zz@1512 | detached-field | field «Zz»"]}\n'
+        self.assertRed(grow("ui-geometry-detached-field", {path: body}))
+        self.assertEqual(grow("ui-geometry-violations", {path: body}), [])
 
     def test_shared_css_and_notify_layer_do_not_count(self) -> None:
         self.assertEqual(grow("css-lines-outside-shared", {"apps/platform/web/src/shared/zz/x.css": ".a {}\n" * 50}), [])
