@@ -34,3 +34,13 @@ test('the check of a screen fails on a planted defect', async ({ page }) => {
   await page.evaluate((html) => document.body.insertAdjacentHTML('afterbegin', html), PLANTED);
   await checkGeometry(page, 'planted');
 });
+
+// A screen that stays on a skeleton must not pass the walk as a clean one.
+test('a screen stuck in loading fails the walk', async ({ page }) => {
+  test.fail();
+  await prepare(page, false);
+  await page.goto('/requests');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => document.body.insertAdjacentHTML('afterbegin', '<div aria-busy="true">Loading</div>'));
+  await checkGeometry(page, 'stuck', { strict: true });
+});

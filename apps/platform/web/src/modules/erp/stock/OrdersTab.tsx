@@ -127,7 +127,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       priority: 3,
       fold: true,
       header: t("orders.columns.requests"),
-      width: 160,
+      width: 140,
       cell: (row) => <Requests row={row} />,
     },
     {
@@ -170,7 +170,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       priority: 4,
       header: t("orders.columns.action"),
       headerHidden: true,
-      width: 120,
+      width: 64,
       cell: (row) => (
         <RowOpenLink
           to={row.path}

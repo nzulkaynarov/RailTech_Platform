@@ -7,13 +7,13 @@
 }
 .pf-gsearch-field {
   position: relative;
-  display: block;
+  display: flex;
 }
 /* Лупа в поле. До UX-1b второе правило с тем же классом (иконка результата) красило её в #0958d9 — цвет сохранён */
 .pf-gsearch-icon {
   position: absolute;
   left: 10px;
-  top: 8px;
+  inset-block: 0;
   display: flex;
   align-items: center;
   color: var(--rt-color-primary-text);
@@ -22,7 +22,7 @@
 }
 .pf-gsearch-pop {
   position: absolute;
-  top: 38px;
+  top: calc(100% + 6px);
   right: 0;
   z-index: 1050;
   width: 480px;

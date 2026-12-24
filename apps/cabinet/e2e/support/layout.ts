@@ -21,7 +21,7 @@ async function axe(page: Page): Promise<string[]> {
 
 /** Layout and axe of the screen that is open; a picture of it when CAB_SCREENS_DIR is set. */
 export async function checkScreen(page: Page, name: string): Promise<void> {
-  await checkGeometry(page, name);
+  await checkGeometry(page, name, { strict: true });
   const width = page.viewportSize()?.width ?? 0;
   const dir = process.env.CAB_SCREENS_DIR;
   if (dir) await page.screenshot({ path: path.join(dir, `${name}-${width}.png`) });

@@ -239,7 +239,8 @@
 .pf-kbd {
   position: absolute;
   right: 8px;
-  top: 6px;
+  top: 50%;
+  transform: translateY(-50%);
   padding: 0 5px;
   border: 1px solid var(--rt-color-surface-border);
   border-radius: 4px;

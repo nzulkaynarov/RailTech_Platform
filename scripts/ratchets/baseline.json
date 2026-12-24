@@ -423,10 +423,10 @@
       "value": 51
     },
     "px-literals": {
-      "value": 2589
+      "value": 2588
     },
     "refusal-codes-without-text": {
-      "value": 186,
+      "value": 185,
       "items": {
         "bff:access_not_derivable": 1,
         "bff:access_not_materialized": 1,
@@ -451,7 +451,6 @@
         "crm:group_is_client_group": 1,
         "crm:kb_unavailable": 1,
         "crm:no_code": 1,
-        "crm:no_linked_telegram": 1,
         "crm:not_the_clients_request": 1,
         "crm:not_this_client": 1,
         "crm:smalltalk": 1,
@@ -696,6 +695,10 @@
         "apps/platform/web/src/modules/admin/docflow/TemplatesTab.tsx": 1,
         "apps/platform/web/src/modules/eds/inbox/ResolutionTemplatePicker.tsx": 1
       }
+    },
+    "ui-geometry-field-center": {
+      "value": 0,
+      "items": {}
     },
     "ui-geometry-spacing": {
       "value": 0,

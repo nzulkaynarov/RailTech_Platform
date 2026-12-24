@@ -931,10 +931,13 @@ tr > td.pf-col-num {
   :root .ant-select-multiple > .ant-select-selector,
   :root .ant-input-affix-wrapper,
   :root input.ant-input,
-  :root .ant-input-number,
   :root .ant-picker {
     min-height: var(--rt-density-touch-target-min);
     align-items: center;
+  }
+  /* Числовое поле: растёт сам input (минус рамка 1 px сверху и снизу), иначе значение прижато к верху рамки */
+  :root .ant-input-number input.ant-input-number-input {
+    height: calc(var(--rt-density-touch-target-min) - 2px);
   }
   /* Поле внутри рамки со значком: высоту держит рамка */
   :root .ant-input-affix-wrapper > input.ant-input {

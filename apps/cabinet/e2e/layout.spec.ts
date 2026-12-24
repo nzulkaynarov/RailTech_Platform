@@ -1,5 +1,5 @@
 /**
- * CAB-LAYOUT-1 · every screen of the Cabinet on the portal mock at 1440, 820 (touch) and 390 (touch): the shared layout
+ * CAB-LAYOUT-1 · every screen of the Cabinet on the portal mock at 1512, 820 (touch) and 390 (touch): the shared layout
  * rules and axe. `npm run test:e2e:layout`.
  * Violations already known are listed in `geometry-baseline/`; `GEOMETRY_UPDATE=1` rewrites the list.
  */

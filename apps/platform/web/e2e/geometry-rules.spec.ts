@@ -40,6 +40,46 @@ interface Case {
 
 const CASES: Case[] = [
   {
+    rule: "field-center",
+    name: "the lens of the search above the centre",
+    bad: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:6px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+    good: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+  },
+  {
+    rule: "pop-over-field",
+    name: "the result list on the search field",
+    bad: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:38px;left:0;width:100%">Found</div></div>`,
+    good: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+  },
+  {
+    rule: "field-center",
+    name: "a number stuck to the top of its frame",
+    bad: `<div class="ant-input-number" style="display:inline-block;height:44px;border:1px solid #888">
+      <input class="ant-input-number-input" style="display:block;height:30px;border:0" aria-label="Days" value="5"></div>`,
+    good: `<div class="ant-input-number" style="display:inline-block;height:44px;border:1px solid #888">
+      <input class="ant-input-number-input" style="display:block;height:42px;border:0" aria-label="Days" value="5"></div>`,
+  },
+  {
     rule: "buttons-stuck",
     name: "side by side",
     bad: `<div class="row" style="gap:2px"><button>Save</button><button>Cancel</button></div>`,
