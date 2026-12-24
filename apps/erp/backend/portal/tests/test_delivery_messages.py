@@ -82,7 +82,7 @@ def test_a_repeated_event_sends_no_second_letter(shipment, manager, email_only, 
     shipment.refresh_from_db()
     shipment.save()  # новая отметка времени: ключ письма от неё не зависит
     with django_capture_on_commit_callbacks(execute=True):
-        events.publish_delivery_event("delivery.status_changed", shipment, previous_status="PENDING")
+        events.publish_delivery_event("delivery.status_changed", shipment)
 
     assert len(mail.outbox) == 1
 
@@ -132,6 +132,14 @@ def test_nobody_reachable_is_told_to_the_executor_once_per_stage(
     rows = _unreached().order_by("pk")
     assert [(row.user, row.event_params["stage"]) for row in rows] == [(manager, "shipped"), (manager, "delivered")]
     assert not mail.outbox
+    _assert_advice_is_doable(rows)
+
+
+def _assert_advice_is_doable(rows):
+    """Повторить сообщение о поставке нечем — «отправьте снова» не советуем."""
+    for row in rows:
+        assert row.message.endswith("Сообщите клиенту сами или добавьте почту контакту.")
+        assert "снова" not in row.message
 
 
 def test_a_contact_who_turned_letters_off_is_not_reported_as_unreached(
@@ -162,6 +170,7 @@ def test_a_letter_that_never_leaves_is_reported_to_the_executor(
 
     failed = _unreached().get()
     assert failed.user == manager and failed.event_params["to"] == email_only.email
+    _assert_advice_is_doable([failed])
 
 
 def test_client_acceptance_is_not_echoed_to_the_client(
@@ -185,20 +194,98 @@ def test_client_acceptance_is_not_echoed_to_the_client(
 def test_the_warning_names_the_letter_that_is_then_sent(
     shipment, manager, email_only, describe, code, word, django_capture_on_commit_callbacks
 ):
-    described = describe(shipment.deal, "PENDING")
+    described = describe(shipment.deal)
     _move(shipment, manager, code, django_capture_on_commit_callbacks)
 
     assert word in described["title"] and [m.subject for m in mail.outbox] == [described["title"]]
     assert [r["address"] for r in described["recipients"] if "email" in r["channels"]] == [email_only.email]
 
 
-def test_in_transit_after_shipped_promises_no_letter(shipment, manager, email_only):
-    described = auto_messages.describe_mark_in_transit(shipment.deal, "SHIPPED")
+def _promised(described):
+    return [r for r in described["recipients"] if {"email", "telegram", "telegram_if_connected"} & set(r["channels"])]
 
-    assert not [
-        r for r in described["recipients"] if {"email", "telegram", "telegram_if_connected"} & set(r["channels"])
-    ]
-    assert PortalNotice.objects.count() == 0  # описание ничего не пишет
+
+def test_in_transit_after_shipped_promises_no_letter(shipment, manager, email_only, django_capture_on_commit_callbacks):
+    _move(shipment, manager, "SHIPPED", django_capture_on_commit_callbacks)
+    before = PortalNotice.objects.count()
+    described = auto_messages.describe_mark_in_transit(shipment.deal)
+
+    assert not _promised(described) and not described["reaches_nobody"]  # только Кабинет — это не отказ
+    assert PortalNotice.objects.count() == before  # описание ничего не пишет
+
+
+@pytest.mark.parametrize("closed", ["no_address", "no_cabinet"])
+def test_the_warning_says_beforehand_that_nothing_will_reach_the_client(
+    shipment, manager, email_only, client_company, closed
+):
+    if closed == "no_address":
+        type(email_only).objects.filter(pk=email_only.pk).update(email="")
+    else:
+        type(client_company).objects.filter(pk=client_company.pk).update(is_active=False)
+
+    for describe in (
+        auto_messages.describe_ship_from_stock,
+        auto_messages.describe_mark_in_transit,
+        auto_messages.describe_mark_delivery,
+    ):
+        described = describe(shipment.deal)
+        assert described["reaches_nobody"] and not described["recipients"]
+    shipment.refresh_from_db()
+    assert shipment.shipment_announced_at is None and shipment.delivery_announced_at is None
+
+
+@pytest.mark.parametrize(
+    ("first", "back", "describe"),
+    [
+        ("SHIPPED", "PENDING", auto_messages.describe_ship_from_stock),
+        ("DELIVERED", "IN_TRANSIT", auto_messages.describe_mark_delivery),
+    ],
+)
+def test_a_rolled_back_and_repeated_mark_tells_nothing_twice(
+    shipment, manager, email_only, first, back, describe, django_capture_on_commit_callbacks
+):
+    _move(shipment, manager, first, django_capture_on_commit_callbacks)
+    _move(shipment, manager, back, django_capture_on_commit_callbacks)
+    assert not _promised(describe(shipment.deal)), "предупреждение не обещает того, что не уйдёт"
+    _move(shipment, manager, first, django_capture_on_commit_callbacks)
+
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.parametrize(
+    ("first", "back", "expected"),
+    [
+        ("SHIPPED", "PENDING", [False, False, True]),
+        ("DELIVERED", "IN_TRANSIT", [False, True, True]),
+    ],
+)
+def test_the_bot_stays_silent_about_a_repeated_stage(
+    shipment,
+    manager,
+    telegram_contact,
+    crm_mapped,
+    outputs,
+    monkeypatch,
+    first,
+    back,
+    expected,
+    django_capture_on_commit_callbacks,
+):
+    from integration.services import events
+
+    muted = []
+    original = events.publish_event
+
+    def spy(event_type, *args, **kwargs):
+        if event_type == "delivery.status_changed":
+            muted.append(bool(kwargs.get("extra_muted_telegram_user_ids")))
+        return original(event_type, *args, **kwargs)
+
+    monkeypatch.setattr(events, "publish_event", spy)
+    for code in (first, back, first):
+        _move(shipment, manager, code, django_capture_on_commit_callbacks)
+
+    assert muted == expected
 
 
 @pytest.mark.parametrize(("language", "word"), [("en", "has been shipped"), ("uz", "jönatildi")])

@@ -28,6 +28,7 @@ from portal import projections
 from portal.models import NoticeChannel
 
 from crm.constants import FulfillmentStatusCode
+from crm.models import Fulfillment
 
 from . import notice_sources, notices
 
@@ -703,12 +704,15 @@ def _deal_event(kind: str, deal) -> dict:
     return _build(kind, _notice_title(kind, planned[0].params, ""), planned=planned)
 
 
-def _delivery_message(deal, target: str, previous: str) -> dict:
-    """Смена статуса поставки с `previous` на `target`: то же правило, что при отправке (`notice_sources.delivery_stage`):
-    отгрузка и доставка — письмом, повторное «в пути» — только в Кабинете, бот молчит."""
+def _delivery_message(deal, target: str) -> dict:
+    """Смена статуса поставки на `target`: то же правило, что при отправке (`notice_sources.delivery_stage`): отгрузка и
+    доставка — письмом, повторное «в пути» и повтор после отката — только в Кабинете, бот молчит. Если об этапе надо
+    сообщить, а дойти не до кого, получателей нет — тот же критерий, что у отметки «Не дошло»."""
     from portal import projections
 
-    stage = notice_sources.delivery_stage(target, previous)
+    fulfillment = Fulfillment.objects.filter(deal=deal).first() or Fulfillment(deal=deal)
+    fulfillment.updated_at = None  # the mark about to be made is a new change, not a replay of the last one
+    stage = notice_sources.delivery_stage(fulfillment, target)
     plans = notices.plan_notices(
         "delivery_status_changed",
         company=deal.company,
@@ -717,27 +721,29 @@ def _delivery_message(deal, target: str, previous: str) -> dict:
     )
     params = {"deal": projections.deal_number(deal), "stage": stage}
     planned = [notice_sources.PlannedNotice("delivery_status_changed", params, "", plans)]
+    unheard = bool(stage) and notice_sources.nobody_is_reached(plans)
     return _build(
         "delivery_status_changed",
         _notice_title("delivery_status_changed", params, ""),
         planned=planned,
-        bot_event_muted=notice_sources.already_announced(target, previous),
+        bot_event_muted=notice_sources.already_announced(fulfillment, target),
+        reach=(lambda rows: ([], list(rows.values()))) if unheard else None,
     )
 
 
-def describe_mark_in_transit(deal, previous: str = "") -> dict:
+def describe_mark_in_transit(deal) -> dict:
     """Отметка «В пути»."""
-    return _delivery_message(deal, FulfillmentStatusCode.IN_TRANSIT, previous)
+    return _delivery_message(deal, FulfillmentStatusCode.IN_TRANSIT)
 
 
-def describe_mark_delivery(deal, previous: str = "") -> dict:
+def describe_mark_delivery(deal) -> dict:
     """Отметка «Доставлено»."""
-    return _delivery_message(deal, FulfillmentStatusCode.DELIVERED, previous)
+    return _delivery_message(deal, FulfillmentStatusCode.DELIVERED)
 
 
-def describe_ship_from_stock(deal, previous: str = "") -> dict:
-    """Отгрузка со склада, после которой весь товар ушёл: исполнение «Отгружено»."""
-    return _delivery_message(deal, FulfillmentStatusCode.SHIPPED, previous)
+def describe_ship_from_stock(deal) -> dict:
+    """Отгрузка со склада, когда ею уйдёт весь товар."""
+    return _delivery_message(deal, FulfillmentStatusCode.SHIPPED)
 
 
 def describe_change_delivery_term(deal) -> dict:

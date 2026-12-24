@@ -14,6 +14,7 @@ from app.feeds.notifications import map_erp, tab_of
         "act.email_failed",
         "invitation.email_failed",
         "supplier_order.email_failed",
+        "delivery.email_failed",
         "contract.signed_client",
     ],
 )
@@ -35,6 +36,7 @@ def test_informational_document_events_stay_with_clients() -> None:
         "act.email_failed",
         "invitation.email_failed",
         "supplier_order.email_failed",
+        "delivery.email_failed",
     ],
 )
 def test_mail_failure_titles_are_translated_and_keep_the_number(code: str, language: str) -> None:

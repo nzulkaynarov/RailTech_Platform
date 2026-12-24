@@ -76,6 +76,8 @@ ADVICE_LATER = "Отправьте снова позже или на друго�
 ADVICE_OTHER = "Отправьте снова позже; причина — в журнале писем."
 ADVICE_CONNECT = "Добавьте получателю почту или попросите подключить бота и отправьте снова."
 ADVICE_AGAIN = "Отправьте снова позже."
+#: Сообщение о поставке повторить нечем: его шлёт система сама при отметке (OUT-C2)
+ADVICE_DELIVERY = "Сообщите клиенту сами или добавьте почту контакту."
 ADVICE_SETTINGS_BOT = "Подключите бота в Настройках (Подключения · Telegram), затем отправьте снова."
 
 
@@ -116,6 +118,8 @@ def notify_sender(
     code = reason.split(":", 1)[0].strip()
     reason = REASON_TEXT.get(code, reason)
     advice = advice_for(code, can_configure=bool(getattr(sender, "is_superuser", False)))
+    if kind == "delivery":
+        advice = ADVICE_DELIVERY
     notify_user(
         user=sender,
         title=(LINK_TITLES if by_bot else TITLES)[kind].format(name=name)[:200],

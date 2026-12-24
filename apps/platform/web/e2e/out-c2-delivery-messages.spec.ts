@@ -14,6 +14,9 @@ for (const width of WIDTHS) {
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("rt-pf-mock-shipment-pending", "1");
+    });
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-097")}`);
     await page.getByRole("button", { name: "Отправлено, в пути" }).click();
@@ -22,6 +25,18 @@ for (const width of WIDTHS) {
     await expect(dialog.getByTestId("client-receives")).toContainText("письмо");
     await settledScreenshot(page, "mark-in-transit");
     await expectNoViolations(page, `отметка «в пути», ${String(width)}`);
+  });
+
+  test(`«В пути» после «Отгружено» письма не обещает (${String(width)})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "supply@demo.example");
+    await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-097")}`);
+    await page.getByRole("button", { name: "Отправлено, в пути" }).click();
+    const note = page
+      .getByRole("dialog", { name: "Отправлено клиенту, в пути" })
+      .getByTestId("client-receives");
+    await expect(note).toContainText("Изменился статус поставки");
+    await expect(note).not.toContainText("письмо");
   });
 
   test(`склад: над «Отгрузить» — что получит клиент (${String(width)})`, async ({ page }) => {

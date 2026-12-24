@@ -188,7 +188,7 @@ def ship_receives(deal_id: int) -> Optional[dict]:
     status = found.status.code if found is not None and found.status_id else None
     if status != FulfillmentStatusCode.PENDING or not stock.has_goods_lines(found.deal):
         return None
-    return auto_messages.describe_ship_from_stock(found.deal, status)
+    return auto_messages.describe_ship_from_stock(found.deal)
 
 
 def product_detail(user, product_id: int) -> dict:

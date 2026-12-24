@@ -14,7 +14,7 @@ from portal.services import auto_messages, notice_sources, notices
 from portal.tests.test_doc_links_kinds import _env, act, contract, deal, invoice, quote  # noqa: F401  (fixtures)
 from portal.tests.test_portal_notifications import locmem  # noqa: F401  (fixtures)
 
-from crm.models import ActivityLog
+from crm.models import ActivityLog, Fulfillment, FulfillmentStatus
 
 pytestmark = pytest.mark.django_db
 
@@ -297,14 +297,9 @@ def test_delivery_descriptors_match_what_is_sent(
 
     if mapped:
         CrmClientMapping.objects.create(crm_client_id=7001, company=client_company)
-    fulfillment = SimpleNamespace(
-        pk=1,
-        deal=deal,
-        status=SimpleNamespace(code="IN_TRANSIT"),
-        status_id=1,
-        expected_delivery_date=datetime.date(2026, 12, 30),
-        updated_at=None,
-        tracking_number="",
+    status, _ = FulfillmentStatus.objects.get_or_create(code="IN_TRANSIT", defaults={"name": "IN_TRANSIT"})
+    fulfillment = Fulfillment.objects.create(
+        deal=deal, status=status, expected_delivery_date=datetime.date(2026, 12, 30)
     )
     described = describe(deal)
     with django_capture_on_commit_callbacks(execute=True):

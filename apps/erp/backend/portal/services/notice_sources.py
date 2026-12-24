@@ -205,7 +205,7 @@ def _change_stamp(fulfillment) -> str:
     return stamp.isoformat() if hasattr(stamp, "isoformat") else ""
 
 
-#: Товар уже ушёл от нас: повторное «в пути» после «отгружено» клиенту заново не сообщается.
+#: Товар уже ушёл от нас / уже доехал.
 _GONE_STATUSES = frozenset(
     {
         FulfillmentStatusCode.SHIPPED,
@@ -215,29 +215,66 @@ _GONE_STATUSES = frozenset(
         FulfillmentStatusCode.DISPUTED,
     }
 )
-_AFTER_DELIVERY = frozenset(
-    {FulfillmentStatusCode.DELIVERED, FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED}
-)
 STAGE_SHIPPED = "shipped"
 STAGE_DELIVERED = "delivered"
+_ANNOUNCED_FIELD = {STAGE_SHIPPED: "shipment_announced_at", STAGE_DELIVERED: "delivery_announced_at"}
 
 
-def delivery_stage(status: str, previous: str) -> str:
-    """О чём сообщить клиенту письмом при смене статуса исполнения (OUT-C2): «отгружено» (первый уход товара: отгрузка со
-    склада или отметка «В пути») и «доставлено» — по одному разу; иначе пусто (только колокольчик кабинета)."""
-    if status in (FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT) and previous not in _GONE_STATUSES:
-        return STAGE_SHIPPED
-    if status == FulfillmentStatusCode.DELIVERED and previous not in _AFTER_DELIVERY:
-        return STAGE_DELIVERED
-    return ""
+def _told_by_another_change(fulfillment, stage: str) -> bool:
+    """Об этапе клиенту уже сообщали (факт на строке исполнения, откат статуса его не стирает). Повтор того же события —
+    тот же `updated_at` — другим изменением не считается: ключ уведомления у него тот же и второго письма не даёт."""
+    told = getattr(fulfillment, _ANNOUNCED_FIELD[stage], None)
+    return told is not None and told != getattr(fulfillment, "updated_at", None)
 
 
-def already_announced(status: str, previous: str) -> bool:
-    """О случившемся клиент уже знает (отгружено → «в пути», доставлено → принято): бот повторно не пишет."""
-    return previous in _GONE_STATUSES and not delivery_stage(status, previous)
+def delivery_stage(fulfillment, status: str) -> str:
+    """О чём сообщить клиенту письмом при статусе `status` (OUT-C2): «отгружено» (отгрузка со склада или отметка «В пути»)
+    и «доставлено» — по одному разу; иначе пусто (только колокольчик кабинета)."""
+    if status in (FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT):
+        stage = STAGE_SHIPPED
+    elif status == FulfillmentStatusCode.DELIVERED:
+        stage = STAGE_DELIVERED
+    else:
+        return ""
+    return "" if _told_by_another_change(fulfillment, stage) else stage
 
 
-def delivery_status_changed(fulfillment, status: str, bot_reaches: Optional[bool] = None, previous: str = "") -> None:
+def already_announced(fulfillment, status: str) -> bool:
+    """О случившемся клиент уже знает (отгружено → «в пути», откат и повтор отметки, приёмка): бот повторно не пишет."""
+    if status not in _GONE_STATUSES or delivery_stage(fulfillment, status):
+        return False
+    shipped = getattr(fulfillment, "shipment_announced_at", None)
+    delivered = getattr(fulfillment, "delivery_announced_at", None)
+    if status in (FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT):
+        return shipped is not None
+    if status == FulfillmentStatusCode.DELIVERED:
+        return delivered is not None
+    return shipped is not None or delivered is not None  # решение самого клиента (принял, оспорил)
+
+
+def _record_announced(fulfillment, stage: str) -> None:
+    """Записать факт «об этапе сообщено». Доставка означает, что и об отгрузке сообщать больше нечего. `update()` не
+    двигает `updated_at` — по нему узнаётся повтор того же события."""
+    fields = [_ANNOUNCED_FIELD[STAGE_SHIPPED]]
+    if stage == STAGE_DELIVERED:
+        fields.append(_ANNOUNCED_FIELD[STAGE_DELIVERED])
+    values = {name: fulfillment.updated_at for name in fields if getattr(fulfillment, name, None) is None}
+    if not values:
+        return
+    for name, value in values.items():
+        setattr(fulfillment, name, value)
+    type(fulfillment).objects.filter(pk=fulfillment.pk).update(**values)
+
+
+def nobody_is_reached(plans) -> bool:
+    """Сообщение не дойдёт ни до кого письмом или ботом (только колокольчик Кабинета или никого). Отказ получателя от
+    писем — его выбор, это не «не дошло». Один критерий для предупреждения до нажатия и для отметки «Не дошло»."""
+    return not any(
+        plan.channel != NoticeChannel.CABINET or plan.reason == notices.REASON_DISABLED_BY_CONTACT for plan in plans
+    )
+
+
+def delivery_status_changed(fulfillment, status: str, bot_reaches: Optional[bool] = None) -> None:
     """Статус поставки. Отгрузка и доставка — письмом (один раз), прочие смены — только колокольчик. Объект — поставка
     сделки: она одна на сделку (`Fulfillment.deal` — один к одному) и в кабинете открывается внутри проекта, поэтому
     `object.id` — id сделки, как в `start_param=delivery_<id>`.
@@ -246,7 +283,7 @@ def delivery_status_changed(fulfillment, status: str, bot_reaches: Optional[bool
     if code in CLIENT_DECISION_STATUSES:
         return
     deal = fulfillment.deal
-    stage = delivery_stage(code, previous)
+    stage = delivery_stage(fulfillment, code)
     notify(
         "delivery_status_changed",
         company=deal.company,
@@ -260,17 +297,16 @@ def delivery_status_changed(fulfillment, status: str, bot_reaches: Optional[bool
         document_contact_ids=_document_contacts(deal),
         important=bool(stage),
     )
-    if stage:
+    # предпросмотр («Клиент получит») ничего не записывает
+    if stage and _preview.get() is None:
+        _record_announced(fulfillment, stage)
         _report_unreached(deal, stage, bot_reaches)
 
 
 def _report_unreached(deal, stage: str, bot_reaches: Optional[bool]) -> None:
-    """Сообщение не дойдёт ни до кого письмом или ботом — исполнителю «Не дошло» (путь OUT-D). Отказ от писем самого
-    получателя — его выбор, о нём не сообщаем."""
+    """Сообщение не дойдёт ни до кого — исполнителю «Не дошло» (путь OUT-D)."""
     from notifications import mail_failure
 
-    if _preview.get() is not None:
-        return
     plans = notices.plan_notices(
         "delivery_status_changed",
         company=deal.company,
@@ -278,9 +314,7 @@ def _report_unreached(deal, stage: str, bot_reaches: Optional[bool]) -> None:
         document_contact_ids=_document_contacts(deal),
         important=True,
     )
-    if any(
-        plan.channel != NoticeChannel.CABINET or plan.reason == notices.REASON_DISABLED_BY_CONTACT for plan in plans
-    ):
+    if not nobody_is_reached(plans):
         return
     names = [plan.contact.name for plan in plans] or [deal.company.name]
     mail_failure.notify_delivery_unreached(deal, names, stage)

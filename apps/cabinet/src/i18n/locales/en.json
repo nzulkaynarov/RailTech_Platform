@@ -1119,7 +1119,6 @@
         "returnFileAttach": "Attach your own edition",
         "returnFileReplace": "Replace the file",
         "returnFileInput": "File with your edition of the contract",
-        "willBeIssued": "Signing is what remains.",
         "returnNotesLabel": "Remark on the contract",
         "returnSubmit": "Return contract",
         "returnSuccess": "Remark sent.",

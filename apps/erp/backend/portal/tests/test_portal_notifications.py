@@ -261,7 +261,8 @@ def test_later_delivery_statuses_are_bell_only_and_client_decisions_are_not_echo
     contract_world, client_contact, enqueued
 ):
     shipped = contract_world["deliveries"]["in_transit"]
-    notice_sources.delivery_status_changed(shipped, "in_transit", previous="SHIPPED")  # об отгрузке уже сообщали
+    shipped.shipment_announced_at = timezone.now() - timedelta(days=1)  # об отгрузке уже сообщали
+    notice_sources.delivery_status_changed(shipped, "in_transit")
     row = PortalNotice.objects.get(kind="delivery_status_changed", object_id=shipped.deal_id, contact=client_contact)
     assert row.object_type == "delivery" and row.object_number == shipped.deal.number  # id — сделки, как в start_param
     assert row.channel == NoticeChannel.CABINET and row.email_state == ""
@@ -317,11 +318,12 @@ def test_delivery_status_back_and_forth_is_a_notice_per_change(contract_world, n
 
     fulfillment = contract_world["deliveries"]["shipped"]
     shipped, in_transit = (FulfillmentStatus.objects.get(code=code) for code in ("SHIPPED", "IN_TRANSIT"))
+    fulfillment.shipment_announced_at = timezone.now() - timedelta(days=1)  # отгрузка уже объявлена
     for status, code in ((in_transit, "in_transit"), (shipped, "shipped"), (in_transit, "in_transit")):
         _save_change(fulfillment, status=status)
-        # отгрузка уже объявлена: дальнейшие смены — только колокольчик
-        notice_sources.delivery_status_changed(fulfillment, code, previous="SHIPPED")
-        notice_sources.delivery_status_changed(fulfillment, code, previous="SHIPPED")
+        # дальнейшие смены — только колокольчик
+        notice_sources.delivery_status_changed(fulfillment, code)
+        notice_sources.delivery_status_changed(fulfillment, code)
     rows = PortalNotice.objects.filter(
         kind="delivery_status_changed", contact=no_tg_contact, object_id=fulfillment.deal_id
     )
