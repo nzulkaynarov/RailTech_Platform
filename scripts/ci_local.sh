@@ -9,7 +9,7 @@ set -euo pipefail
 unset MAKEFLAGS MFLAGS MAKELEVEL args
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ALL=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout platform eds rt-bus rt-docs crm-integration crm-build crm-audit platform-e2e cpu-baseline)
+ALL=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout cabinet-image platform eds rt-bus rt-docs crm-integration crm-build crm-audit platform-e2e cpu-baseline)
 GITLEAKS_IMAGE=ghcr.io/gitleaks/gitleaks:v8.30.1
 CADDY_IMAGE=caddy:2.11.7-alpine
 LOGS="$ROOT/.ci-local"
@@ -39,6 +39,7 @@ usage() {
   infra             docker compose config (dev + observability) и caddy validate
   erp, cabinet      make check-erp | make check-cabinet (до M1/M2 — пропуск внутри цели)
   cabinet-layout    every Cabinet screen on the portal mock at 1512, 820 and 390: layout rules and axe (Playwright)
+  cabinet-image     the Cabinet image as Images builds it (context apps/cabinet only); the image is removed after the build
   platform          make check-platform (ruff, mypy, pytest bff; eslint, tsc, vitest web; клиент orval и токены свежие)
   eds               make check-eds — сервис документооборота: ruff, mypy --strict, pytest на одноразовом postgres:17 (миграции, шина, вход, права)
   rt-bus            make check-rt-bus — библиотека шины: ruff, mypy, миграция Django, pytest на одноразовом postgres:17
@@ -68,7 +69,7 @@ for a in "$@"; do
     *) STAGES+=("$a") ;;
   esac
 done
-[ ${#STAGES[@]} -eq 0 ] && STAGES=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout platform eds rt-bus rt-docs crm-integration crm-build)
+[ ${#STAGES[@]} -eq 0 ] && STAGES=(gitleaks crm contracts tokens infra erp cabinet cabinet-layout cabinet-image platform eds rt-bus rt-docs crm-integration crm-build)
 # platform-e2e всегда после platform: check-platform пересоздаёт src/shared/api/generated (orval), и vite e2e на лету
 # перезапускается/теряет модули (ERR_CONNECTION_REFUSED). Стадии идут строго по одной; порядок фиксируем явно.
 if [[ " ${STAGES[*]} " == *" platform-e2e "* ]]; then
@@ -216,6 +217,11 @@ stage_crm-integration() {
   return $status
 }
 
+# Like job cabinet-image in ci.yml: catches code that reaches outside the build context (apps/cabinet).
+stage_cabinet-image() {
+  docker build -q -t rt-cabinet:ci-local "$ROOT/apps/cabinet" >/dev/null
+  docker image rm rt-cabinet:ci-local >/dev/null
+}
 stage_crm-build() {
   # Шина событий rt_bus (L14) и клиент шлюза ИИ (ADR-0035): пакеты и контракт — именованные контексты Dockerfile CRM.
   local bus_contexts=(--build-context "rtbus=$ROOT/packages/rt-bus" --build-context "contracts=$ROOT/packages/contracts"

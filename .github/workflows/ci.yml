@@ -556,6 +556,25 @@ jobs:
           npx playwright install-deps chromium || echo "::warning::Системные пакеты Playwright не поставились (зеркала Ubuntu недоступны) — прогон на библиотеках образа раннера"
           npm run test:e2e:layout
 
+  # The Cabinet image exactly as Images builds it after merge (DECISIONS 2026-12-24): the build context is apps/cabinet only, so code
+  # that reaches outside it passes `make check-cabinet` and breaks the image. Not pushed; build arguments are not needed for the check.
+  cabinet-image:
+    name: Cabinet · image
+    needs: changes
+    if: needs.changes.outputs.cabinet == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: apps/cabinet
+          push: false
+          tags: rt-cabinet:ci
+          cache-from: type=gha,scope=cabinet-ci
+          cache-to: type=gha,mode=max,scope=cabinet-ci
+
   # ─── Платформа (apps/platform): bff на uv, web на pnpm ─────────────────────────────────────
 
   # `platform` разрезан на параллельные задания (CI-1, DECISIONS 2026-11-27): один `make check-platform` шёл ~30 мин. Состав = цели
@@ -1020,7 +1039,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, gitleaks, crm-lint, crm-unit, crm-integration, crm-build, crm-audit, erp-lint, erp-backend, erp-shards-check, erp-schema, cabinet, cabinet-layout, platform-lint, platform-types, platform-bff-test, platform-web-test, platform-contract-checks, platform-e2e, eds, contracts, rt-bus, rt-docs, infra, cpu-rules, cpu-common, cpu-image]
+    needs: [changes, gitleaks, crm-lint, crm-unit, crm-integration, crm-build, crm-audit, erp-lint, erp-backend, erp-shards-check, erp-schema, cabinet, cabinet-layout, cabinet-image, platform-lint, platform-types, platform-bff-test, platform-web-test, platform-contract-checks, platform-e2e, eds, contracts, rt-bus, rt-docs, infra, cpu-rules, cpu-common, cpu-image]
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

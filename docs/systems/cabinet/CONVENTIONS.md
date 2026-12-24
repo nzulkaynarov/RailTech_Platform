@@ -99,6 +99,7 @@ Telegram Web App SDK (initData, themeParams, start_param, MainButton/BackButton 
 | `make check-cabinet` (из корня) | `make -C apps/cabinet check`: eslint, tsc, i18n ru/uz/en, сверка токенов, сверка типов портала, vitest + axe |
 | `make -C apps/cabinet install` | `npm ci` |
 | `cd apps/cabinet && npm run test:e2e:layout` | обход всех экранов на моке (1512, 820, 390): правила раскладки Платформы (`e2e/support/kit.ts` — селекторы кабинета) и axe; задание CI `cabinet-layout` |
+| `scripts/ci_local.sh cabinet-image` (из корня) | сборка образа Кабинета, как после слияния: контекст сборки — только `apps/cabinet`, код за его пределами в образ не попадает; задание CI `cabinet-image` |
 | `make -C apps/cabinet dev` | Vite на :5175 с MSW-моком портального API (`VITE_PORTAL_MOCK=1`) |
 | `make -C apps/cabinet dev-stand` | Vite на :5175 без мока, `/api/portal` → `erp.localhost` |
 | `make -C apps/cabinet build` | прод-сборка статики |
