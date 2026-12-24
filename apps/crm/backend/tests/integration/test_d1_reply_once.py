@@ -28,6 +28,7 @@ from app.services.lead_messenger import DeliveryError, LeadMessenger, ReplyOnce
 from app.services.leads import LeadService
 from app.services.settings import SettingsService
 from tests.integration.crm_helpers import escalated_lead, make_user
+from tests.waits import reached
 
 pytestmark = pytest.mark.integration
 
@@ -138,7 +139,7 @@ async def test_a_parallel_retry_with_the_same_key_does_not_send_twice(
     baseline = await events(sessions)
 
     first = asyncio.create_task(service.reply(who, lead_id, TEXT, client_message_id=KEY))
-    await asyncio.wait_for(sender.started.wait(), 5)
+    await reached(sender.started, first)
 
     with pytest.raises(ConflictError) as busy:
         await service.reply(who, lead_id, TEXT, client_message_id=KEY)

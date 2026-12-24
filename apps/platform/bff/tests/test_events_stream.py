@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
@@ -16,20 +16,13 @@ from tests.conftest import Web
 from tests.fakes import Clock, FakeRedis
 from tests.feeds_support import FeedBackends, Moments
 from tests.roles import custom
+from tests.waits import HANG_GUARD, until
 
-# Страховка от зависания теста: проверяются факты (событие, завершение задачи), а не это время.
-SAFETY = 10
 FAST = {"PLATFORM_EVENTS_COALESCE_MS": 30, "PLATFORM_EVENTS_HEARTBEAT_SECONDS": 0.2}
 
 
 def fast_settings(**extra: Any) -> Settings:
     return Settings(**{**FAST, **extra})
-
-
-async def until(predicate: Callable[[], bool], seconds: float = 2.0) -> None:
-    async with asyncio.timeout(seconds):
-        while not predicate():  # noqa: ASYNC110 — опрос условия теста
-            await asyncio.sleep(0.005)
 
 
 class Reader:
@@ -173,8 +166,7 @@ async def test_stream_ends_when_the_session_is_gone(
 ) -> None:
     store.alive = False  # выход или истёкший срок
     reader = open_stream(hub, store, redis, "sid-gone")
-    async with asyncio.timeout(2):
-        await reader.done.wait()
+    await until(reader.done.is_set)
     assert hub.streams == 0
 
 
@@ -189,8 +181,7 @@ async def test_stream_ends_on_a_hint_when_the_session_is_gone_even_without_heart
     await until(lambda: bool(reader.events()))
     store.alive = False  # выход
     await hub.publish(Hint(("queue",), "second"))
-    async with asyncio.timeout(2):
-        await reader.done.wait()
+    await until(reader.done.is_set)
     assert [e["reason"] for e in reader.events()] == ["first"]
     assert hub.streams == 0
 
@@ -296,7 +287,7 @@ class Asgi:
 
     async def disconnect(self) -> None:
         self._disconnect.set()
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(HANG_GUARD):
             await self.task
 
 
@@ -328,7 +319,7 @@ async def test_stream_opens_with_sse_headers_and_delivers_a_bus_event(
     assert (await web.login(["MANAGER"])).status_code == 200
     web.redis.values["feed:" + web.sid + ":data:erp:/api/v1/notifications/:{}"] = "[]"
     conn = Asgi(fast_app, "/api/v1/events/stream", f"rt_pf_session={web.sid}")
-    await until(lambda: conn.status == 200 and b": connected" in conn.body)
+    await until(lambda: conn.status == 200 and b": connected" in conn.body, conn.task)
     assert conn.headers["content-type"].startswith("text/event-stream")
     assert conn.headers["cache-control"] == "no-cache, no-transform"
     assert conn.headers["x-accel-buffering"] == "no"
@@ -337,7 +328,7 @@ async def test_stream_opens_with_sse_headers_and_delivers_a_bus_event(
     headers, raw = delivery(envelope("erp", "quote.sent"))
     response = await web.client.post("/bus/v1/events", content=raw, headers=headers)
     assert response.status_code == 200
-    await until(lambda: b"event: invalidate" in conn.body)
+    await until(lambda: b"event: invalidate" in conn.body, conn.task)
 
     data = conn.body.decode().split("data: ", 1)[1].split("\n", 1)[0]
     assert json.loads(data) == {
@@ -351,11 +342,11 @@ async def test_stream_opens_with_sse_headers_and_delivers_a_bus_event(
 
 async def test_stream_closes_after_logout(web: Web, fast_app: FastAPI) -> None:
     """Выход закрывает поток на ближайшем heartbeat. Проверяется факт (задача соединения
-    завершилась, поток снят с хаба) без окон ожидания: события вместо опроса по часам. `SAFETY` —
-    только страховка от зависания теста, а не проверяемое время."""
+    завершилась, поток снят с хаба) без окон ожидания: события вместо опроса по часам. `HANG_GUARD`
+    — только страховка от зависания теста, а не проверяемое время."""
     assert (await web.login(["MANAGER"])).status_code == 200
     conn = Asgi(fast_app, "/api/v1/events/stream", f"rt_pf_session={web.sid}")
-    async with asyncio.timeout(SAFETY):
+    async with asyncio.timeout(HANG_GUARD):
         await conn.started.wait()
         assert conn.status == 200
         assert not conn.task.done()  # пока сессия жива, поток открыт
@@ -378,7 +369,7 @@ async def test_eds_event_drops_the_cached_eds_parts_of_the_queue_before_the_hint
     # задачи по входящим (P8b) и шаги подписи (СЦ-9) лежат в кэше сессии
     assert len(cached) == 6
     conn = Asgi(fast_app, "/api/v1/events/stream", f"rt_pf_session={web.sid}")
-    await until(lambda: conn.status == 200 and b": connected" in conn.body)
+    await until(lambda: conn.status == 200 and b": connected" in conn.body, conn.task)
     await until(lambda: bool(web.redis.subscribers))
 
     headers, raw = delivery(
@@ -389,7 +380,7 @@ async def test_eds_event_drops_the_cached_eds_parts_of_the_queue_before_the_hint
     assert (
         await web.client.post("/bus/v1/events", content=raw, headers=headers)
     ).status_code == 200
-    await until(lambda: b"event: invalidate" in conn.body)
+    await until(lambda: b"event: invalidate" in conn.body, conn.task)
 
     assert not any(k in web.redis.values for k in cached)
     # следующий запрос идёт в EDS заново и видит новое письмо
