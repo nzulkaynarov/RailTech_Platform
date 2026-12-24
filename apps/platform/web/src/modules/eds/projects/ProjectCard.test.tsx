@@ -10,6 +10,7 @@ import {
   awaitingOf,
   clientStatusOf,
   readProjects,
+  toCard,
   writeProject,
 } from "../../../mocks/fixtures/projects";
 import i18n from "../../../shared/i18n";
@@ -244,6 +245,46 @@ describe("Проект: карточка", () => {
       .getByText(project.invoices[0]?.number ?? "")
       .closest("li");
     expect(within(row as HTMLElement).queryByRole("button", { name: "На подпись" })).toBeNull();
+  });
+
+  it("у возвращённого акта нет «На подпись», вместо неё — когда она появится", async () => {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.act);
+    if (!project?.act) throw new Error("no project with an act in the mocks");
+    writeProject({ ...project, act: { ...project.act, status: "returned" } });
+    renderAt(PR(project.id));
+    const hint = await screen.findByText("«На подпись» — после повторного выпуска акта");
+    expect(
+      within(hint.parentElement as HTMLElement).queryByRole("button", { name: "На подпись" }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["ALREADY_REQUESTED", "Уже на подписи"],
+    ["ALREADY_SIGNED", "Уже подписан"],
+  ])("счёт с отказом %s: вместо «На подпись» — подсказка", async (refusal, text) => {
+    signIn("accountant@demo.example");
+    const project = readProjects().find((p) => p.invoices.length > 0);
+    if (!project) throw new Error("no project with an invoice in the mocks");
+    const card = toCard(project, true);
+    server.use(
+      http.get("*/eds/projects/:ref", () =>
+        HttpResponse.json({
+          ...card,
+          invoices: card.invoices.map((i) => ({
+            ...i,
+            can_request_signing: false,
+            signing_refusal: refusal,
+          })),
+        }),
+      ),
+    );
+    renderAt(PR(project.id));
+    const panel = await screen.findByRole("region", { name: "Документы проекта" });
+    const number = await within(panel).findByText(card.invoices[0]?.number ?? "");
+    const row = number.closest("li") as HTMLElement;
+    expect(row).toHaveTextContent(text);
+    expect(within(row).queryByRole("button", { name: "На подпись" })).toBeNull();
   });
 
   it("ПОДПИСЬ-1: отказ 403 по «На подпись» показан сообщением со словами, а не молчит", async () => {

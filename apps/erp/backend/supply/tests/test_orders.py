@@ -1065,15 +1065,31 @@ def test_shortage_order_with_calc_prices_in_two_currencies_keeps_prices_empty(wo
     assert order.currency_id is None
 
 
+def _finish(deal):
+    """A won and completed project: the invoice is paid and the act is signed."""
+    from integration.tests import world as w
+    from sales.models import Deal, DealStage
+
+    from crm.constants import ActStatusCode, InvoiceStatusCode
+
+    Deal.objects.filter(pk=deal.pk).update(stage=DealStage.objects.get_or_create(code="CLOSED_WON")[0])
+    w.add_invoice(deal, InvoiceStatusCode.PAID, paid="1000000")
+    w.add_act(deal, ActStatusCode.SIGNED)
+
+
 @pytest.mark.parametrize("path", ["from-deal", "manual", "edit"])
-def test_order_for_a_closed_request_is_refused(world, path):
+@pytest.mark.parametrize("closed", ["lost", "done"])
+def test_order_for_a_closed_request_is_refused(world, path, closed):
     """A lost or finished request takes no new partner order; the refusal names the reason (`DEAL_CLOSED`)."""
     from inventory.tests.test_stock import _lose
 
     deal, _q, (item,) = make_deal(world, [(world["rail"], 5)])
     line = _line(world["rail"], 5, deal_id=deal.pk, quote_item_id=item.pk)
     draft = _create(world, [_line(world["bolt"], 1)]).json() if path == "edit" else None
-    _lose(deal)
+    if closed == "lost":
+        _lose(deal)
+    else:
+        _finish(deal)
     before = SupplierOrder.objects.count()
     client = api(world["supply"])
     if path == "from-deal":

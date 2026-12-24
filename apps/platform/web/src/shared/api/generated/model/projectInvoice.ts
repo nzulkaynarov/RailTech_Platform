@@ -29,6 +29,8 @@ export interface ProjectInvoice {
   has_pdf: boolean;
   /** DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
   actions?: ProjectInvoiceActionsItem[];
-  /** Состояние счёта позволяет «На подпись» (выставлен, не отменён, не подписан); права проверяются отдельно. Старый ERP — `true` */
+  /** Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
   can_request_signing?: boolean;
+  /** Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+  signing_refusal?: string;
 }

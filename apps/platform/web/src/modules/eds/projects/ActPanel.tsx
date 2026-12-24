@@ -18,7 +18,7 @@ import { ActAcceptedButton } from "./ClientRecord";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm, ScanForm } from "./forms";
 import { actAcceptedOnBehalf, actNotSent, actStateKey } from "./model";
-import { SigningButton } from "./SigningButton";
+import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
 
 function ActBody({
@@ -65,6 +65,7 @@ function ActBody({
   if (!act) return null;
 
   const may = (action: ProjectActActionsItem) => act.actions.includes(action);
+  const signingHint = signingHintKey("act", act.signing_refusal);
   const stateKey = actStateKey(act);
   // Пока акт не отправлен, главная кнопка экрана — «Отправить клиенту» в строке акта.
   const unsent = actNotSent(act);
@@ -174,13 +175,17 @@ function ActBody({
       ) : null}
 
       {/* DOC-CANCEL: аннулировать акт до согласования обеими сторонами; причина уходит заказчику */}
-      {/* План 0.7 (FR-30): подписанный или отменённый акт на подпись не отправляют */}
       <ToggleRow
         key={act.id}
         after={
-          act.status !== "signed" && act.status !== "cancelled" ? (
+          // Можно ли «На подпись», решает сервер — та же проверка, что у самого запроса
+          act.can_request_signing === false ? (
+            signingHint ? (
+              <span className="pf-hint">{t(signingHint)}</span>
+            ) : undefined
+          ) : (
             <SigningButton objectId={objectId} kind="act" documentId={act.id} size="middle" />
-          ) : undefined
+          )
         }
         items={[
           ...(may("return")

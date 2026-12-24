@@ -417,6 +417,8 @@ class ProjectContract(ProjectContractRef):
     record_actions: list[Literal["record_remark"]] = []
     # OBL-1: `record_original` — «Внести подписанный оригинал»; `paper_original` — что уже внесено
     original_actions: list[Literal["record_original"]] = []
+    can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
+    signing_refusal: str = ""
     paper_original: ProjectPaperOriginal | None = None
     total: ProjectMoney | None
     created_at: dt.datetime
@@ -455,6 +457,7 @@ class ProjectInvoice(BaseModel):
     not_delivered: bool = False
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
     can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
+    signing_refusal: str = ""
 
 
 class ProjectCancelledDocument(BaseModel):
@@ -487,6 +490,8 @@ class ProjectAct(ProjectActRef):
     sent_to_client_on: dt.date | None
     not_delivered: bool = False
     can_send: bool
+    can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
+    signing_refusal: str = ""
     actions: list[ActActionCode]
     history: list[ProjectJournalEntry]
 

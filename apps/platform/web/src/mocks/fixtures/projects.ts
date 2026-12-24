@@ -1359,6 +1359,11 @@ export function receives(code: string, title: string, pdf: boolean): ClientRecei
   };
 }
 
+/** Как ERP `signing_refusal`: код отказа «На подпись» по состоянию документа; пусто — кнопка есть. */
+function signing(refusal: string): { can_request_signing: boolean; signing_refusal: string } {
+  return { can_request_signing: refusal === "", signing_refusal: refusal };
+}
+
 export function toCard(
   p: ProjectState,
   writer: boolean,
@@ -1394,6 +1399,13 @@ export function toCard(
           signed_at: c.signed_at,
           has_pdf: true,
           has_scan: c.has_scan,
+          ...signing(
+            c.status === "cancelled"
+              ? "DOCUMENT_CLOSED"
+              : c.status === "signed" || c.status === "rejected"
+                ? "ALREADY_SIGNED"
+                : "",
+          ),
           actions: contractActions(c, writer),
           template: templateOf(c, writer, approver),
           term: termOf(c, writer),
@@ -1459,7 +1471,7 @@ export function toCard(
         i.status !== "cancelled" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on",
       actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
       // ERP: «На подпись» принимает только выставленный счёт
-      can_request_signing: i.status !== "to_issue",
+      ...signing(i.status === "to_issue" ? "NOT_ISSUED" : ""),
     })),
     cancelled_invoices: cancelledOf(p, "invoice"),
     cancelled_acts: cancelledOf(p, "act"),
@@ -1478,6 +1490,9 @@ export function toCard(
           sent_to_client: a.sent_to_client_on !== null,
           sent_to_client_on: a.sent_to_client_on === undefined ? a.issued_at : a.sent_to_client_on,
           can_send: writer && a.status === "issued",
+          ...signing(
+            a.status === "issued" ? "" : a.status === "signed" ? "ALREADY_SIGNED" : "NOT_ISSUED",
+          ),
           actions: actActions(a, writer),
           history: historyOf(p, "act"),
         }

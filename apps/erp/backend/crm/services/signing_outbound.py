@@ -102,7 +102,9 @@ _CLOSED_STATUSES = {
 }
 
 
-def _check_can_be_signed(kind: str, doc: Any) -> None:
+def _check_can_be_signed(kind: str, doc: Any, *, lock: bool = False) -> Optional[CommercialSigningRequest]:
+    """The one rule of «На подпись», for the request and for the button. Returns the open request of an older edition of
+    the document (the caller marks it stale), if there is one."""
     # У КП код проверки выдаётся при отправке (IQ-1) и подписью не является — признак подписи: подписант.
     if doc.signatory_name if kind == "quote" else doc.verification_code:
         raise SigningRequestError("ALREADY_SIGNED", "Документ уже подписан. Исправление — новый документ.")
@@ -112,19 +114,26 @@ def _check_can_be_signed(kind: str, doc: Any) -> None:
             raise SigningRequestError("DOCUMENT_CLOSED", "Документ отменён — подписывать нечего.")
         raise SigningRequestError("ALREADY_SIGNED", "Документ уже подписан. Исправление — новый документ.")
     if kind in ("invoice", "act") and doc.status_code == "DRAFT":
-        raise SigningRequestError("NOT_ISSUED", "Сначала выпустите документ: у черновика нет номера.")
+        raise SigningRequestError("NOT_ISSUED", "Документ ещё не выставлен: на подпись уходит только выставленный.")
     if not doc.number:
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
+    rows = CommercialSigningRequest.objects.filter(
+        kind=kind, object_id=doc.pk, status=CommercialSigningRequest.Status.PENDING
+    )
+    pending = (rows.select_for_update() if lock else rows).first()
+    if pending is not None and pending.fingerprint == fingerprint(kind, doc):
+        raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
+    return pending
 
 
-def can_request_signing(kind: str, doc: Any) -> bool:
-    """The state of the document allows «На подпись»: the same check the request itself runs, so no screen offers a
-    button that answers 409 (a draft, a cancelled or an already signed document)."""
+def signing_refusal(kind: str, doc: Any) -> str:
+    """Why «На подпись» would be refused now (the code of the 409), or an empty string — so no screen offers a button
+    that answers with a refusal."""
     try:
         _check_can_be_signed(kind, doc)
-    except SigningRequestError:
-        return False
-    return True
+    except SigningRequestError as error:
+        return error.code
+    return ""
 
 
 @transaction.atomic
@@ -132,16 +141,9 @@ def request_commercial_signing(
     *, kind: Kind, doc: Any, user: CustomUser, requested_signer: Optional[CustomUser] = None
 ) -> CommercialSigningRequest:
     """Запрос подписи из рабочего экрана: строка запроса и событие в одной транзакции."""
-    _check_can_be_signed(kind, doc)
+    pending = _check_can_be_signed(kind, doc, lock=True)
     print_ = fingerprint(kind, doc)
-    pending = (
-        CommercialSigningRequest.objects.select_for_update()
-        .filter(kind=kind, object_id=doc.pk, status=CommercialSigningRequest.Status.PENDING)
-        .first()
-    )
     if pending is not None:
-        if pending.fingerprint == print_:
-            raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
         pending.status = CommercialSigningRequest.Status.STALE
         pending.comment = "Документ изменён, отправлен на подпись заново."
         pending.save(update_fields=["status", "comment"])

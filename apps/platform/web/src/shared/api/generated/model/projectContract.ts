@@ -17,6 +17,10 @@ import type { ProjectMoney } from "./projectMoney";
 import type { ProjectPaperOriginal } from "./projectPaperOriginal";
 
 export interface ProjectContract {
+  /** Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+  can_request_signing?: boolean;
+  /** Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+  signing_refusal?: string;
   id: number;
   number: string;
   status: ProjectContractStatus;

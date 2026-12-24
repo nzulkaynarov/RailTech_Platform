@@ -14648,6 +14648,10 @@ export interface components {
       who_can?: components["schemas"]["RefusalPerson"][] | null;
     };
     ProjectContract: {
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+      can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
       id: number;
       number: string;
       /** @enum {string} */
@@ -14888,8 +14892,10 @@ export interface components {
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
-      /** @description Состояние счёта позволяет «На подпись» (выставлен, не отменён, не подписан); права проверяются отдельно. Старый ERP — `true` */
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
       can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
     };
     /** @description DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили */
     ProjectCancelledDocument: {
@@ -14915,6 +14921,10 @@ export interface components {
       due_days?: number | null;
     };
     ProjectAct: {
+      /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
+      can_request_signing?: boolean;
+      /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
+      signing_refusal?: string;
       id: number;
       number: string;
       /** @enum {string} */

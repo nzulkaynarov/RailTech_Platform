@@ -1070,6 +1070,17 @@ def remind_act_acceptance(
     return sent, None
 
 
+def _act_announced(act) -> bool:
+    """Whether the bus already heard of this act: it was sent (`act.issued`) or a return was recorded (`act.returned`).
+
+    A reissue clears `sent_to_client_at`; only a returned act can be reissued, so the journal keeps the fact."""
+    if act.sent_to_client_at is not None:
+        return True
+    return ActivityLog.objects.filter(
+        deal_id=act.deal_id, event_code="act.rejected", event_params__number=act.number
+    ).exists()
+
+
 @transaction.atomic
 def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Optional[object], Optional[str]]:
     """Исполнитель отзывает собственный акт с обязательной причиной.
@@ -1096,8 +1107,7 @@ def cancel_act(act_id: int, actor: CustomUser, reason: str = "") -> Tuple[Option
     from .document_verification import revoke_document_verification
 
     revoke_document_verification(act, "Акт аннулирован")
-    # «Документы» list an act from its first sending (`act.issued`); one that never left is not listed.
-    if act.sent_to_client_at is not None:
+    if _act_announced(act):  # «Документы» list it: one that was never announced must not appear there as cancelled
         from integration.services import events
 
         events.publish_act_event("act.cancelled", act, reason=clean_reason, actor=events.build_actor(actor))

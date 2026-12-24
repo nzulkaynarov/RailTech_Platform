@@ -26835,6 +26835,13 @@ components:
         sent_to_client:
           type: boolean
           description: Акт передан клиенту через окно «Отправка»
+        can_request_signing:
+          type: boolean
+          description: Состояние документа позволяет «На подпись» (права — отдельно)
+        signing_refusal:
+          type: string
+          description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
+            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
         total:
           allOf:
           - $ref: '#/components/schemas/ProjectMoney'
@@ -31610,6 +31617,13 @@ components:
           type: boolean
           description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
             а сервер отвечает на них 409 `CONTRACT_OUR_SIGNATURE_REQUIRED`'
+        can_request_signing:
+          type: boolean
+          description: Состояние документа позволяет «На подпись» (права — отдельно)
+        signing_refusal:
+          type: string
+          description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
+            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
         template:
           allOf:
           - $ref: '#/components/schemas/ContractTemplateCard'
@@ -39566,7 +39580,11 @@ components:
           description: 'DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`'
         can_request_signing:
           type: boolean
-          description: 'Состояние счёта позволяет «На подпись»: выставлен, не отменён, ещё не подписан (права — отдельно)'
+          description: Состояние документа позволяет «На подпись» (права — отдельно)
+        signing_refusal:
+          type: string
+          description: Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`,
+            `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
       required:
       - balance_due
       - due_date

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://railtech.uz/contracts/events/erp/act.cancelled.v1.json",
   "title": "Акт аннулирован",
-  "description": "Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, объявленного событием act.issued (отправленного клиенту).",
+  "description": "Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, о котором шина уже знает: был act.issued (отправка клиенту) или act.returned (записан возврат).",
   "type": "object",
   "required": [
     "erp_company_id",

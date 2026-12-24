@@ -41,7 +41,7 @@ class ActAcceptedV1(BaseModel):
 
 class ActCancelledV1(BaseModel):
     """
-    Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, объявленного событием act.issued (отправленного клиенту).
+    Тип uz.railtech.erp.act.cancelled.v1, источник rt://erp. Поле data конверта (envelope.v1.json). Что делает CRM: лента. EDS: строка реестра «Все документы» становится «Отменён». Публикуется только для акта, о котором шина уже знает: был act.issued (отправка клиенту) или act.returned (записан возврат).
     """
 
     model_config = ConfigDict(

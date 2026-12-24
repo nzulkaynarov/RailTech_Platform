@@ -8,7 +8,7 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.156.0 (DEAL-DEADENDS-1) — добавление: `ProjectInvoice.can_request_signing`** — у какого счёта есть «На подпись»; черновику и подписанному счёту кнопка не предлагается.
+    **0.156.0 (DEAL-DEADENDS-1) — добавление: `can_request_signing` и `signing_refusal`** у договора, счёта и акта карточки проекта — где есть «На подпись» и почему её нет.
 
     **0.155.0 (OUT-D) — добавление: `DocumentClientLink.delivery_failure`** — сообщение получателю не дошло (код причины); `not_delivered` у договора, счёта и акта в карточке, `ProjectContract.can_resend` — повтор отправки договора на согласовании.
 
@@ -26439,6 +26439,12 @@ components:
     ProjectContract:
       type: object
       properties:
+        can_request_signing:
+          type: boolean
+          description: 'Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true`'
+        signing_refusal:
+          type: string
+          description: 'Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет'
         id:
           type: integer
         number:
@@ -26770,7 +26776,10 @@ components:
           type: array
         can_request_signing:
           type: boolean
-          description: 'Состояние счёта позволяет «На подпись» (выставлен, не отменён, не подписан); права проверяются отдельно. Старый ERP — `true`'
+          description: 'Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true`'
+        signing_refusal:
+          type: string
+          description: 'Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет'
       required: [id, number, status, total, paid, balance_due, issued_at, due_date, has_pdf,
         sent_to_client, sent_to_client_on]
       additionalProperties: false
@@ -26826,6 +26835,12 @@ components:
     ProjectAct:
       type: object
       properties:
+        can_request_signing:
+          type: boolean
+          description: 'Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true`'
+        signing_refusal:
+          type: string
+          description: 'Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет'
         id:
           type: integer
         number:

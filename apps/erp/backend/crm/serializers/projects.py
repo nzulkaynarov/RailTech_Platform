@@ -13,6 +13,11 @@ from core.quantity import QuantityField
 from crm.serializers.billing import ActSerializer, ContractSerializer
 from crm.serializers.client_receives import ProjectClientReceivesSerializer
 
+CAN_REQUEST_SIGNING_HELP = "Состояние документа позволяет «На подпись» (права — отдельно)"
+SIGNING_REFUSAL_HELP = (
+    "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, "
+    "`DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет"
+)
 CONTRACT_WORDS = ["project", "client_agreed", "issued_at_operator", "signed", "rejected", "cancelled"]
 INVOICE_WORDS = ["to_issue", "issued", "partial", "paid", "overdue", "cancelled"]
 ACT_WORDS = ["project", "returned", "issued", "signed", "cancelled"]
@@ -384,6 +389,8 @@ class PaperOriginalCardSerializer(serializers.Serializer):
 
 
 class ContractCardSerializer(ContractRefSerializer):
+    can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
+    signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
     template = ContractTemplateCardSerializer(allow_null=True)
     term = ContractTermCardSerializer(allow_null=True, required=False, help_text="Срок: только у подписанного договора")
     total = ProjectMoneySerializer(allow_null=True)
@@ -478,13 +485,13 @@ class InvoiceCardSerializer(serializers.Serializer):
         required=False,
         help_text="DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`",
     )
-    can_request_signing = serializers.BooleanField(
-        required=False,
-        help_text="Состояние счёта позволяет «На подпись»: выставлен, не отменён, ещё не подписан (права — отдельно)",
-    )
+    can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
+    signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
 
 
 class ActCardSerializer(ActRefSerializer):
+    can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
+    signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
     total = ProjectMoneySerializer(allow_null=True)
     issued_at = serializers.DateField(allow_null=True)
     signed_at = serializers.DateTimeField(allow_null=True)
