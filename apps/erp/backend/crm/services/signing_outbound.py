@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import Any, Literal, Optional
 
 from django.db import transaction
+from django.db.models import QuerySet
 from integration.bus import get_bus
 from integration.models import CommercialSigningRequest, CrmUserMapping
 from integration.services.event_builders import build_actor
@@ -102,9 +103,18 @@ _CLOSED_STATUSES = {
 }
 
 
-def _check_can_be_signed(kind: str, doc: Any, *, lock: bool = False) -> Optional[CommercialSigningRequest]:
+def _open_requests(kind: str, doc: Any) -> QuerySet[CommercialSigningRequest]:
+    return CommercialSigningRequest.objects.filter(
+        kind=kind, object_id=doc.pk, status=CommercialSigningRequest.Status.PENDING
+    )
+
+
+def _check_can_be_signed(
+    kind: str, doc: Any, open_requests: QuerySet[CommercialSigningRequest]
+) -> Optional[CommercialSigningRequest]:
     """The one rule of «На подпись», for the request and for the button. Returns the open request of an older edition of
-    the document (the caller marks it stale), if there is one."""
+    the document (the caller marks it stale), if there is one. The rule itself takes no lock: reading a card must not;
+    the request passes a locking queryset from inside its transaction."""
     # У КП код проверки выдаётся при отправке (IQ-1) и подписью не является — признак подписи: подписант.
     if doc.signatory_name if kind == "quote" else doc.verification_code:
         raise SigningRequestError("ALREADY_SIGNED", "Документ уже подписан. Исправление — новый документ.")
@@ -117,10 +127,7 @@ def _check_can_be_signed(kind: str, doc: Any, *, lock: bool = False) -> Optional
         raise SigningRequestError("NOT_ISSUED", "Документ ещё не выставлен: на подпись уходит только выставленный.")
     if not doc.number:
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
-    rows = CommercialSigningRequest.objects.filter(
-        kind=kind, object_id=doc.pk, status=CommercialSigningRequest.Status.PENDING
-    )
-    pending = (rows.select_for_update() if lock else rows).first()
+    pending = open_requests.first()
     if pending is not None and pending.fingerprint == fingerprint(kind, doc):
         raise SigningRequestError("ALREADY_REQUESTED", "Документ уже на подписи.")
     return pending
@@ -130,7 +137,7 @@ def signing_refusal(kind: str, doc: Any) -> str:
     """Why «На подпись» would be refused now (the code of the 409), or an empty string — so no screen offers a button
     that answers with a refusal."""
     try:
-        _check_can_be_signed(kind, doc)
+        _check_can_be_signed(kind, doc, _open_requests(kind, doc))
     except SigningRequestError as error:
         return error.code
     return ""
@@ -141,7 +148,7 @@ def request_commercial_signing(
     *, kind: Kind, doc: Any, user: CustomUser, requested_signer: Optional[CustomUser] = None
 ) -> CommercialSigningRequest:
     """Запрос подписи из рабочего экрана: строка запроса и событие в одной транзакции."""
-    pending = _check_can_be_signed(kind, doc, lock=True)
+    pending = _check_can_be_signed(kind, doc, _open_requests(kind, doc).select_for_update())
     print_ = fingerprint(kind, doc)
     if pending is not None:
         pending.status = CommercialSigningRequest.Status.STALE
