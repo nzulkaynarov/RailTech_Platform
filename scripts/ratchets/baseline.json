@@ -39,7 +39,7 @@
       "value": 765
     },
     "css-lines-outside-shared": {
-      "value": 8624
+      "value": 8605
     },
     "dm-contract-enums-not-lower-case": {
       "value": 38
@@ -424,7 +424,7 @@
       "raised_because": "DECISIONS 2026-12-24: решение владельца, разовый подъём; WAY-3 — порядок шагов поставки, начало отгрузки и получатели черновика описаны дополнением way-3, настройкой станут по ADR-0031"
     },
     "px-literals": {
-      "value": 2588
+      "value": 2586
     },
     "refusal-codes-without-text": {
       "value": 185,
@@ -705,8 +705,12 @@
       "value": 0,
       "items": {}
     },
+    "ui-geometry-stretched-control": {
+      "value": 0,
+      "items": {}
+    },
     "ui-geometry-violations": {
-      "value": 79,
+      "value": 74,
       "items": {
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Обновить»": 1,
         "/admin/dictionaries@390 | button-widths | button «Добавить значение» + button «Скачать»": 1,
@@ -765,11 +769,6 @@
         "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Комментарий партнёру»": 1,
         "/erp/calc/:id@1512 | left-edge | pf-calc-proposal «Строки запроса» + pf-fp-field «Партнёр»": 1,
         "/erp/catalog [Вернуть карточку партнёру]@1440 | button-widths | full width button «Добавить замечание»": 1,
-        "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Поднять фото #»": 1,
-        "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Сделать главным фото #»": 1,
-        "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Опустить фото #» + button «Удалить фото #»": 1,
-        "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Поднять фото #» + button «Сделать главным фото #»": 1,
-        "/erp/catalog [Кабель силовой ВВГнг #×#]@1280 | buttons-stuck | button «Сделать главным фото #» + button «Удалить фото #»": 1,
         "/erp/catalog [Кабель силовой ВВГнг #×#]@1440 | buttons-stuck | button «Опустить фото #» + button «Поднять фото #»": 1,
         "/erp/catalog [Кабель силовой ВВГнг #×#]@1440 | buttons-stuck | button «Опустить фото #» + button «Сделать главным фото #»": 1,
         "/erp/catalog [Кабель силовой ВВГнг #×#]@1440 | buttons-stuck | button «Опустить фото #» + button «Удалить фото #»": 1,
