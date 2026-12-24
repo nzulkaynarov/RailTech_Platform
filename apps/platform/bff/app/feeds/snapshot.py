@@ -108,6 +108,8 @@ class Snapshot:
     # Сотрудник сегодня заместитель (CRM `/me/covering` не пуст): строки замещаемого из EDS
     # (`acting_for`) нужны, даже если по роли заместителя вида работы нет — решает EDS.
     deputy: bool = False
+    # CRM id of a covered colleague -> `acting_for` of their rows (ERP names only the id)
+    covering: dict[int, dict[str, Any]] = field(default_factory=dict)
     # D2-8, работа ERP: мои задания на расчёт (`GET /calc/tasks/?mine=1`); `None` — не читали или
     # ERP не ответил (строк и бейджа «Мои расчёты» нет).
     calc_tasks: list[dict[str, Any]] | None = None
@@ -264,7 +266,7 @@ async def _lead_counts(feed: Feed) -> dict[str, int] | None:
 
 async def _covering_people(feed: Feed) -> list[dict[str, Any]]:
     """За кого сотрудник сегодня заместитель (CRM `/me/covering`); сбой — пустой список."""
-    payload = await feed.get("crm", "/api/v1/me/covering", ttl=SNAPSHOT_TTL_SECONDS)
+    payload = await feed.account_get("crm", "/api/v1/me/covering", ttl=SNAPSHOT_TTL_SECONDS)
     return [
         row
         for row in rows(payload)
@@ -334,8 +336,12 @@ async def load_snapshot(
 
     # Замещение читается всегда, где читают очередь: строки замещаемого из EDS приходят и тому, у
     # кого по роли таких видов работы нет (подписывает и решает EDS по токену заместителя).
-    people = await _covering_people(feed) if inbox and eds and feed.usable("crm") else []
+    people = await _covering_people(feed) if inbox and (eds or stock) else []
     snap.deputy = bool(people)
+    snap.covering = {
+        int(row["user_id"]): {"crm_user_id": int(row["user_id"]), "full_name": row["full_name"]}
+        for row in people
+    }
 
     async def load_inbox() -> None:
         if inbox and wants_inbox(view):
@@ -437,8 +443,15 @@ async def load_snapshot(
             # ERP не ответил — очередь без просроченных заказов, `sources.erp = unavailable`.
             payload = await feed.get("erp", OVERDUE_PATH, ttl=SNAPSHOT_TTL_SECONDS)
             snap.overdue_orders = rows(payload)
-        if stock and wants_supply_tasks(view):
-            payload = await feed.get("erp", SUPPLY_TASKS_PATH, ttl=SNAPSHOT_TTL_SECONDS)
+        if stock and (wants_supply_tasks(view) or snap.deputy):
+            # the deputy without the section of their own: ERP decides by the token (403 — no rows)
+            payload = await feed.get(
+                "erp",
+                SUPPLY_TASKS_PATH,
+                {"covering": sorted(snap.covering)} if snap.covering else None,
+                ttl=SNAPSHOT_TTL_SECONDS,
+                remember_refusal=not wants_supply_tasks(view),
+            )
             snap.supply_tasks = rows(payload)
 
     async def load_calc() -> None:

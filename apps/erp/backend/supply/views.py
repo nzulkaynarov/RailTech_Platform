@@ -475,11 +475,21 @@ class SupplyTaskListView(APIView):
         operation_id="stock_tasks_list",
         summary="Дела снабженца",
         tags=TAGS,
+        parameters=[
+            OpenApiParameter(
+                "covering",
+                int,
+                many=True,
+                description="CRM-id сотрудников, которых смотрящий сегодня замещает (BFF берёт их из CRM)",
+            )
+        ],
         responses={200: SupplyTaskListSerializer, 403: ERRORS[403]},
     )
     def get(self, request):
         try:
-            return Response({"results": tasks.supply_tasks(request.user)})
+            asked = request.query_params.getlist("covering")
+            covering = tuple(int(v) for v in asked if v.isdecimal() and len(v) < 19)
+            return Response({"results": tasks.supply_tasks(request.user, covering)})
         except StockError as exc:
             return fail(exc)
 

@@ -193,6 +193,22 @@ class OrderPriceRequestStateSerializer(serializers.Serializer):
     answered_at = serializers.DateTimeField(allow_null=True)
 
 
+class OrderShipPersonSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    position = serializers.CharField(allow_null=True)
+
+
+class OrderReadyToShipSerializer(serializers.Serializer):
+    """WAY-3: проект принятого заказа, товар которого лежит в резерве и ждёт отгрузки."""
+
+    number = serializers.CharField(help_text="Номер проекта")
+    wait = serializers.ChoiceField(
+        choices=["invoice", "shipment"], help_text="`shipment` — пора отгружать; `invoice` — сначала выставить счёт"
+    )
+    can_ship = serializers.BooleanField(help_text="Читающий может отгрузить (право `fulfillment.manage`)")
+    who = OrderShipPersonSerializer(many=True, help_text="Кому идёт задача «Отгрузить товар»")
+
+
 class OrderDetailSerializer(OrderRowSerializer):
     note = serializers.CharField(allow_blank=True, help_text="Внутреннее примечание: партнёру не уходит")
     partner_note = serializers.CharField(
@@ -229,6 +245,7 @@ class OrderDetailSerializer(OrderRowSerializer):
         allow_null=True, help_text="Сотрудник, записавший подтверждение; из Кабинета — null"
     )
     shipments = OrderShipmentSerializer(many=True, help_text="Отгрузки партнёра: накладные, перевозчик, трек, источник")
+    ready_to_ship = OrderReadyToShipSerializer(many=True, help_text="WAY-3: проекты, товар которых ждёт отгрузки")
     received_at = serializers.DateTimeField(allow_null=True)
     cancelled_at = serializers.DateTimeField(allow_null=True)
     cancel_reason = serializers.CharField(allow_null=True)
@@ -376,8 +393,20 @@ class SupplyTaskSerializer(serializers.Serializer):
     )
     since = serializers.DateTimeField(allow_null=True, help_text="С какого момента дело ждёт снабженца")
     date = serializers.DateField(required=False, help_text="partner_date_change: на какую дату просит партнёр")
-    note = serializers.CharField(required=False, allow_null=True, help_text="Причина переноса или накладная отгрузки")
-    status = serializers.CharField(required=False, help_text="partner_application: submitted или candidate_agreed")
+    note = serializers.CharField(
+        required=False,
+        allow_null=True,
+        help_text="Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически",
+    )
+    status = serializers.CharField(
+        required=False,
+        help_text="partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; "
+        "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать",
+    )
+    acting_for = serializers.IntegerField(
+        required=False,
+        help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
+    )
 
 
 class SupplyTaskListSerializer(serializers.Serializer):

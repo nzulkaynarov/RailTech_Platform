@@ -154,7 +154,19 @@
       "title": "Bajarilişi",
       "shipment": "Jönatma",
       "none": "Jönatma hali yöq.",
-      "awaitingShipment": "Belgilar jönatişdan keyin paydo böladi.",
+      "wait": {
+        "invoice": "Jönatiş va yetkazib beriş hisob rasmiylaştirilgandan keyin belgilanadi.",
+        "receipt": "{{number}} buyurtma tasdiqlangan, tovar omborga hali qabul qilinmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "shipment": "Tovar zaxirada, jönatişni kutmoqda. Jönatiş va yetkazib beriş şundan keyin belgilanadi.",
+        "toShipments": "Ombordan jönatiş",
+        "reserve": "Tovar omborda bor, ammo loyiha zaxirasida emas. Jönatiş va yetkazib beriş zaxira va jönatişdan keyin belgilanadi.",
+        "order": "Loyiha boyiça tovar hali buyurtma qilinmagan. Jönatiş va yetkazib beriş buyurtma, qabul va jönatişdan keyin belgilanadi.",
+        "send_order": "{{number}} buyurtma hali taʼminotçiga yuborilmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "confirm": "{{number}} buyurtma boyiça taʼminotçi tasdiğini kutyapmiz. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "toReserve": "Hisob-kitobda zaxiralaş",
+        "toOrder": "Hamkordan buyurtma qiliş",
+        "toOrderCard": "{{number}} buyurtmani oçiş"
+      },
       "status": "Holat",
       "expected": "Kutilayotgan sana",
       "shipped": "Jönatilgan",
@@ -199,6 +211,7 @@
         "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },
       "marksBy": "Belgilarni qöyadi: {{names}}",
+      "shipsBy": "Jönatadi va belgilarni qöyadi: {{names}}",
       "marksByMore": "yana {{n}} nafar"
     },
     "journal": {

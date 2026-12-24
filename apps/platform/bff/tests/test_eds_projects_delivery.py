@@ -368,3 +368,23 @@ async def test_act_accepted_translates_the_basis_refusal(web: Web, erp: Projects
     assert response.status_code == 422
     assert response.json()["details"]["fields"] == ["note"]
     assert response.json()["message"] == _ERP_REASONS["ACCEPT_BASIS_REQUIRED"]
+
+
+async def test_card_names_what_comes_before_delivery(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """WAY-3: шаг поставки считает ERP, BFF передаёт его как есть."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] |= {
+        "delivery_wait": "receipt",
+        "delivery_can_act": True,
+        "delivery_order": "ЗП-2026-040",
+    }
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert (body["delivery_wait"], body["delivery_can_act"], body["delivery_order"]) == (
+        "receipt",
+        True,
+        "ЗП-2026-040",
+    )

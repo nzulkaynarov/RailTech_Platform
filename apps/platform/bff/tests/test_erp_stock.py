@@ -15,6 +15,7 @@ import httpx
 import pytest
 import respx
 
+from app.schemas_erp_stock import to_order
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.consts import ERP_URL
@@ -1703,6 +1704,23 @@ async def test_shortage_and_ship_rows_name_the_project_and_open_prefilled_screen
     assert ship["object"]["path"] == f"/erp/stock?view=shipments&request={number}"
 
 
+async def test_shortage_covered_by_free_stock_asks_to_reserve(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """WAY-3: задача и шаг карточки проекта называют одно действие."""
+    short = {**shortage_and_ship_rows()[0], "status": "reserve"}
+    fb.state["supply_tasks"] = {"results": [short]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    row = next(i for i in response.json()["items"] if i["kind"] == "order_shortage")
+    assert row["title"] == "Зарезервировать товар по ПР-2026-007"
+    assert row["object"]["path"] == "/erp/calc/" + quote("ПР-2026-007", safe="")
+
+
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
     web: Web, fb: FeedBackends
 ) -> None:
@@ -1725,6 +1743,37 @@ async def test_supply_tasks_are_not_asked_for_roles_without_the_stock_section(
         i["kind"] for i in response.json()["items"]
     }
     assert fb.calls(fb.erp["supply_tasks"]) == 0
+
+
+def covered_supply_rows() -> dict[str, Any]:
+    own, colleague = supply_task_rows()[0], shortage_and_ship_rows()[1]
+    return {"results": [own, {**colleague, "acting_for": 604}]}
+
+
+@pytest.mark.parametrize("role", ["SUPPLY", "MANAGER"])
+async def test_deputy_gets_the_supply_rows_of_the_absent_colleague(
+    web: Web, fb: FeedBackends, check: ContractChecker, role: str
+) -> None:
+    """WAY-3: the general deputy rule (CRM `/me/covering`) reaches the supply rows of ERP too."""
+    fb.state["covering"] = [{"user_id": 604, "full_name": "Нодир Алиев"}]
+    fb.state["supply_tasks"] = covered_supply_rows()
+    await web.login([role])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    assert fb.erp["supply_tasks"].calls.last.request.url.params.get_list("covering") == ["604"]
+    rows = {i["kind"]: i for i in response.json()["items"]}
+    ship = rows["ship_project"]
+    assert ship["id"] == "ship_project:71:for:604"
+    assert ship["on_behalf_of"] == {"id": "604", "name": "Нодир Алиев"}
+    assert ship["reason"].startswith("вы замещаете Нодир Алиев")
+    # own rows stay what the role gives
+    assert ("send_supplier_order" in rows) is (role == "SUPPLY")
+    # CRM is asked for the deputy list only: a role without CRM sections stays `not_applicable`
+    crm = response.json()["sources"]["crm"]
+    assert crm == ("not_applicable" if role == "SUPPLY" else "ok")
 
 
 async def test_incomplete_order_is_refused_with_what_is_missing(
@@ -2021,3 +2070,37 @@ async def test_cancel_requires_a_reason_and_shows_the_erp_refusal(
     assert erp_refusal.status_code == 409
     assert erp_refusal.json()["details"]["reason"] == "cancel_reason_required"
     assert erp_refusal.json()["message"] == "Укажите причину отмены."
+
+
+# ── WAY-3: снабжению называют, что пора отгружать, и автоматический черновик ──────────────────
+
+
+async def test_automatic_draft_row_says_it_was_created_for_the_project(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    row = {**supply_task_rows()[0], "status": "auto", "note": "ПР-2026-007"}
+    fb.state["supply_tasks"] = {"results": [row]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    check(response, "/queue", "get")
+    (item,) = [i for i in response.json()["items"] if i["kind"] == "send_supplier_order"]
+    subtitle = "ООО Вымышленный Поставщик · черновик создан системой по ПР-2026-007"
+    assert item["subtitle"] == subtitle
+
+
+def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
+    ready = {
+        "number": "ПР-2026-007",
+        "wait": "shipment",
+        "can_ship": False,
+        "who": [{"name": "Демо Складов", "position": "Кладовщик", "email": "x@demo.example"}],
+    }
+    order = to_order(order_detail(ready_to_ship=[ready]), prices=True)
+
+    (hint,) = order.ready_to_ship
+    assert hint.path == f"/erp/stock?view=shipments&request={quote('ПР-2026-007', safe='')}"
+    assert [p.model_dump(exclude_none=True) for p in hint.who] == [
+        {"name": "Демо Складов", "position": "Кладовщик"}
+    ]

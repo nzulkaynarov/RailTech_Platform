@@ -14,7 +14,7 @@
    задания — он открывает черновик и выбирает поставщика.
 
 Идемпотентно: повторный вызов (повтор события, ручной перезапуск) не создаёт дублей — резерв строки один и не больше её
-количества, а заказывается только незаказанный остаток. Снабженцу задания уходит одно уведомление о созданных черновиках.
+количества, а заказывается только незаказанный остаток. Тем же людям уходит одно уведомление о созданных черновиках.
 
 Отклонение КП и отмена проекта: `inventory.services.stock.release_for_deal` снимает резервы и отменяет черновики,
 заведённые только под эту заявку (`cancel_drafts_for_deal`).
@@ -93,18 +93,15 @@ def _create_draft(deal, quote, supplier, rows: list[tuple[Any, int, Any]], *, ex
 
 
 def _notify_supply(deal, title: str, message: str, event_code: str, params: dict) -> None:
-    """Колокольчик снабженцам задания расчёта (зона «товары»); задания нет — менеджеру заявки."""
-    from crm.models import CalcZone
-    from crm.services.calc_tasks import visa_assignees
-    from crm.services.calculation import latest_task
+    """Колокольчик тем же, кому идёт строка «Задач» по проекту: исполнитель товарной зоны расчёта с правом снабжения, иначе
+    все держатели `supply.manage` (WAY-3); права не держит никто — менеджеру заявки."""
+    from inventory.access import can_manage_supply
+    from supply.services.tasks import project_people
+
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
-    user_ids = [
-        user_id
-        for _crm_id, zone, user_id in visa_assignees(latest_task(deal.pk), persist=False)
-        if user_id and zone == CalcZone.GOODS
-    ]
+    user_ids = [account.pk for account in project_people([deal.pk], can_manage_supply, "supply.manage")[deal.pk]]
     if not user_ids and deal.manager_id:
         user_ids = [deal.manager_id]
     ntype = NotificationType.objects.filter(code="INFO").first()

@@ -37,6 +37,34 @@ async function rowOf(text: string): Promise<HTMLElement> {
   return tr;
 }
 
+describe("Склад · принятый товар проекта (WAY-3)", () => {
+  const hint = (canShip: boolean) => ({
+    number: "ПР-2026-097",
+    path: `/erp/stock?view=shipments&request=${encodeURIComponent("ПР-2026-097")}`,
+    wait: "shipment" as const,
+    can_ship: canShip,
+    who: [{ name: "Демо Складов", position: "Кладовщик" }],
+  });
+
+  it.each([true, false])("карточка заказа говорит «пора отгружать», право: %s", async (canShip) => {
+    patchOrderMock(ORDER, { readyToShip: [hint(canShip)] });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(note).toHaveTextContent("Пора отгружать");
+    expect(note).toHaveTextContent("ПР-2026-097");
+    if (canShip) {
+      expect(within(note).getByRole("link", { name: "Отгрузить ПР-2026-097" })).toHaveAttribute(
+        "href",
+        hint(true).path,
+      );
+    } else {
+      expect(within(note).queryByRole("link")).toBeNull();
+      expect(note).toHaveTextContent("Это могут: Демо Складов (Кладовщик)");
+    }
+  });
+});
+
 describe("Склад · карточка заказа партнёру (ЕД-7)", () => {
   it("каждое сведение — один раз: поставщик в шапке, реквизиты в «Сведениях», журнал только в «Истории»", async () => {
     signIn("supply@demo.example");

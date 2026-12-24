@@ -39,6 +39,7 @@ import type {
   SupplierOrderPriceRequestIn,
   SupplierOrderSendIn,
 } from "../shared/api/generated/model";
+import { canEdit } from "../app/access";
 import { formatQuantity } from "../shared/lib/money";
 import { isDeciderRole } from "./erpWork";
 import { CATALOG } from "./fixtures/calc";
@@ -585,6 +586,20 @@ function orderRow(order: MockOrder, user: Me): SupplierOrderRow {
   };
 }
 
+/** WAY-3: принятый товар проекта ждёт отгрузки (ERP: резерв без отгрузки); кто отгружает — по праву склада. */
+function readyToShip(order: MockOrder, user: Me): SupplierOrderDetail["ready_to_ship"] {
+  const numbers = new Set(
+    order.lines.flatMap((l) => (l.received > 0 && l.request ? [l.request] : [])),
+  );
+  return [...numbers].map((number) => ({
+    number,
+    path: `/erp/stock?view=shipments&request=${encodeURIComponent(number)}`,
+    wait: "shipment" as const,
+    can_ship: canEdit(user, "erp.stock"),
+    who: [{ name: "Демо Складов", position: "Кладовщик" }],
+  }));
+}
+
 function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrderDetail {
   const prices = pricesVisible(user);
   const supplier = SUPPLIERS.find((s) => s.id === order.supplierId);
@@ -624,6 +639,7 @@ function presentOrder(state: MockStock, order: MockOrder, user: Me): SupplierOrd
       at: n.at,
     })),
     received_at: order.receivedAt,
+    ready_to_ship: order.readyToShip ?? readyToShip(order, user),
     cancelled_at: order.cancelledAt,
     cancel_reason: order.cancelReason,
     lines: order.lines.map((l, index) => ({

@@ -78,6 +78,22 @@ def shortage_by_item(items: list) -> dict[int, Decimal]:
     return {pk: qty for pk, qty in missing.items() if qty > 0}
 
 
+def reservable(items: list, missing: dict[int, Decimal], free: dict[int, int] | None = None) -> dict[int, Decimal]:
+    """Quote line id → the part of its shortage that free stock covers (reserve instead of ordering). The ONE rule of the
+    card step and the supply task. Lines of one product share its free stock. `free` — product id → free quantity."""
+    wanted = [item for item in items if item.pk in missing]
+    if free is None:
+        free = {pid: state.free for pid, state in stock.availability([item.product_id for item in wanted]).items()}
+    left = dict(free)
+    result: dict[int, Decimal] = {}
+    for item in wanted:
+        take = min(missing[item.pk], left.get(item.product_id, 0))
+        if take > 0:
+            result[item.pk] = take
+            left[item.product_id] -= take
+    return result
+
+
 def project_shortage(deal) -> list[dict]:
     """SUPPLY-STUCK: goods of the project's last approved quote that nothing covers (not shipped, not reserved, not
     ordered) — the same formula as the supply task. Such a line keeps the project at «Комплектуется» until somebody

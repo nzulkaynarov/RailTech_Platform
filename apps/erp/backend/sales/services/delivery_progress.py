@@ -29,6 +29,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from crm.constants import FulfillmentStatusCode as F
+from crm.constants import InvoiceStatusCode
 from crm.services.quotes.on_behalf import CHANNEL_WORDS, CHANNELS
 
 IN_TRANSIT = "in_transit"
@@ -94,14 +95,24 @@ def goods_not_shipped(fulfillment) -> bool:
     return catalog_goods_awaiting_shipment(fulfillment.deal)
 
 
-def awaiting_first_mark(deal) -> bool:
-    """Исполнения у сделки ещё нет, но счёт уже выставлен: первая отметка заведёт его (PENDING)."""
-    from crm.constants import InvoiceStatusCode
+#: Счёт выставлен (черновик и отменённый не считаются): по такой сделке первый шаг поставки заводит исполнение.
+ISSUED_INVOICE_STATUSES = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
 
+
+def awaiting_first_mark(deal) -> bool:
+    """Исполнения у сделки ещё нет, но счёт уже выставлен: первая отметка или отгрузка заведёт его (PENDING)."""
     if getattr(deal, "fulfillment", None) is not None:
         return False
-    issuable = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
-    return any(invoice.status_code in issuable for invoice in deal.invoices.all())
+    return any(invoice.status_code in ISSUED_INVOICE_STATUSES for invoice in deal.invoices.all())
+
+
+def start_fulfillment(deal) -> None:
+    """Завести исполнение по выставленному счёту (DELIVERY-STEP): первая отметка доставки или отгрузка со склада."""
+    from crm.constants import ContractStatusCode
+    from crm.services.fulfillment import ensure_fulfillment
+
+    contract = deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
+    ensure_fulfillment(deal, contract=contract)
 
 
 def virtual_card(deal, user) -> Optional[dict]:
@@ -193,11 +204,7 @@ def _locked_fulfillment(deal_id: int):
         raise _Refused("NOT_FOUND")
     if not awaiting_first_mark(deal):
         raise _Refused("FULFILLMENT_NOT_READY")
-    from crm.constants import ContractStatusCode
-    from crm.services.fulfillment import ensure_fulfillment
-
-    contract = deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
-    ensure_fulfillment(deal, contract=contract)
+    start_fulfillment(deal)
     return fulfillment.get()
 
 
