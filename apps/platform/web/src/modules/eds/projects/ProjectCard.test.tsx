@@ -240,7 +240,9 @@ describe("Проект: карточка", () => {
         exact: false,
       }),
     ).toBeVisible();
-    const row = within(panel).getByText(project.invoices[0]?.number ?? "").closest("li");
+    const row = within(panel)
+      .getByText(project.invoices[0]?.number ?? "")
+      .closest("li");
     expect(within(row as HTMLElement).queryByRole("button", { name: "На подпись" })).toBeNull();
   });
 
@@ -287,7 +289,10 @@ describe("Проект: карточка", () => {
   // Настоящие отказы ERP при `request-signing` (`signing_outbound.py`, все 409): BFF отдаёт код в `details.reason`
   // строчными. Каждый называется своими словами, а не общим «Договор уже в другом статусе».
   it.each([
-    ["not_issued", "Документ ещё не выставлен: сначала выставьте его, потом отправляйте на подпись."],
+    [
+      "not_issued",
+      "Документ ещё не выставлен: на подпись уходит только выставленный.",
+    ],
     ["no_number", "У документа нет номера."],
     ["already_requested", "Документ уже на подписи."],
     ["already_signed", "Документ уже подписан. Исправление — новый документ."],

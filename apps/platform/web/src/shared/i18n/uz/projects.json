@@ -747,7 +747,7 @@
     "contract_transition_not_allowed": "Şartnoma allaqaçon boşqa holatda. Sahifani yangilang.",
     "act_sign_not_allowed": "Dalolatnoma allaqaçon boşqa holatda. Sahifani yangilang.",
     "send_link_failed": "Havolani yaratib bölmadi, hujjat yuborilmadi. Qaytadan urinib köring.",
-    "not_issued": "Hujjat hali rasmiylaştirilmagan: avval uni rasmiylaştiring, keyin imzoga yuboring.",
+    "not_issued": "Hujjat hali rasmiylaştirilmagan: imzoga faqat rasmiylaştirilgani yuboriladi.",
     "no_number": "Hujjatda raqam yoq.",
     "already_requested": "Hujjat allaqaçon imzoda.",
     "already_signed": "Hujjat allaqaçon imzolangan. Tuzatiş — yangi hujjat.",

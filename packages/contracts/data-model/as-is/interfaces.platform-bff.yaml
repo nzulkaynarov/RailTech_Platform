@@ -2609,6 +2609,7 @@ schemas:
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "has_pdf": {"required": true, "type": "boolean"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто", "items": {"enum": ["cancel"], "type": "string"}, "required": false, "type": "array"}
+      "can_request_signing": {"description": "Состояние счёта позволяет «На подпись» (выставлен, не отменён, не подписан); права проверяются отдельно. Старый ERP — `true`", "required": false, "type": "boolean"}
   "ProjectCancelledDocument":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "description": "DOC-CANCEL: отменённый счёт или акт — строка «зачёркнуто, Отменён»: документ был, его отменили", "type": "object"}

@@ -298,7 +298,9 @@ def test_cancelling_an_issued_document_tells_the_document_registry(pw, grant):  
     invoice = w.add_invoice(pw.deal, InvoiceStatusCode.ISSUED)
     act = w.add_act(pw.deal, A.ISSUED)
     reason = {"reason": "Выставлен по ошибке"}
-    assert api(pw.accountant).post(f"/api/v1/crm/invoices/{invoice.id}/cancel/", reason, format="json").status_code == 200
+    assert (
+        api(pw.accountant).post(f"/api/v1/crm/invoices/{invoice.id}/cancel/", reason, format="json").status_code == 200
+    )
     assert api(pw.accountant).post(f"/api/v1/crm/acts/{act.id}/cancel/", reason, format="json").status_code == 200
     (sent_invoice,) = bus_support.published("invoice.cancelled")
     assert sent_invoice["data"]["payload"]["erp_invoice_id"] == invoice.id
