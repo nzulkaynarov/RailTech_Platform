@@ -40,6 +40,46 @@ interface Case {
 
 const CASES: Case[] = [
   {
+    rule: "field-center",
+    name: "the lens of the search above the centre",
+    bad: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:6px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+    good: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+  },
+  {
+    rule: "pop-over-field",
+    name: "the result list on the search field",
+    bad: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:38px;left:0;width:100%">Found</div></div>`,
+    good: `<div class="pf-gsearch" style="position:relative;width:300px">
+      <span class="pf-gsearch-field" style="position:relative;display:flex">
+        <span class="pf-gsearch-icon" style="position:absolute;left:8px;top:14px;height:16px;width:16px">q</span>
+        <input class="pf-search" style="height:44px;width:100%" aria-label="Search">
+      </span>
+      <div class="pf-gsearch-pop" style="position:absolute;top:50px;left:0;width:100%">Found</div></div>`,
+  },
+  {
+    rule: "field-center",
+    name: "a number stuck to the top of its frame",
+    bad: `<div class="ant-input-number" style="display:inline-block;height:44px;border:1px solid #888">
+      <input class="ant-input-number-input" style="display:block;height:30px;border:0" aria-label="Days" value="5"></div>`,
+    good: `<div class="ant-input-number" style="display:inline-block;height:44px;border:1px solid #888">
+      <input class="ant-input-number-input" style="display:block;height:42px;border:0" aria-label="Days" value="5"></div>`,
+  },
+  {
     rule: "buttons-stuck",
     name: "side by side",
     bad: `<div class="row" style="gap:2px"><button>Save</button><button>Cancel</button></div>`,
@@ -333,6 +373,21 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
     const geometry = await readGeometry(page);
     expect(geometry.screen).toContain("[Order #]");
     expect(geometry.violations).toEqual([]);
+  });
+});
+
+test.describe("UI-GEOM-1 · geometry rules under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("touch-height: a control lower than the touch norm", async ({ page }) => {
+    const heights = async (height: number): Promise<GeometryRule[]> => {
+      await page.setContent(`<!doctype html>${BASE}<div class="row">
+        <input class="ant-input" style="height:${String(height)}px" aria-label="Name">
+        <button role="radio" style="height:16px">o</button></div>`);
+      return (await readGeometry(page)).violations.map((v) => v.rule);
+    };
+    expect(await heights(32)).toContain("touch-height");
+    expect(await heights(44)).not.toContain("touch-height");
   });
 });
 

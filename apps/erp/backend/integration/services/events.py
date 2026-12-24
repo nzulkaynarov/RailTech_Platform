@@ -563,7 +563,18 @@ def publish_delivery_event(
     if prev_eta_str:
         payload["previous_eta"] = prev_eta_str
 
-    event = publish_event(event_type, erp_company_id=company_id, payload=payload, deal=deal, actor=actor)
+    muted = None
+    code = fulfillment.status.code if getattr(fulfillment, "status_id", None) else ""
+    if event_type == "delivery.status_changed" and notice_sources.already_announced(fulfillment, code):
+        muted = _company_telegram_ids(company_id)  # событие домену идёт, клиенту бот второй раз не пишет
+    event = publish_event(
+        event_type,
+        erp_company_id=company_id,
+        payload=payload,
+        deal=deal,
+        actor=actor,
+        extra_muted_telegram_user_ids=muted,
+    )
     if event_type == "delivery.status_changed":
         notice_sources.delivery_status_changed(fulfillment, status_str, bot_reaches=event is not None)
     else:

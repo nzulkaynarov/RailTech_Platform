@@ -5391,6 +5391,10 @@ export const getGetEdsProjectResponseMock = (
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
@@ -6409,6 +6413,10 @@ export const getCreateEdsProjectContractResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -7457,6 +7465,10 @@ export const getActEdsProjectContractResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -8544,6 +8556,10 @@ export const getScanEdsProjectContractResponseMock = (
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
@@ -9605,6 +9621,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
@@ -10650,6 +10670,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
       null,
     ]),
@@ -11701,6 +11725,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
@@ -12746,6 +12774,10 @@ export const getRequestEdsProjectSigningResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
       null,
     ]),
@@ -13820,6 +13852,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -14868,6 +14904,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -15904,6 +15944,10 @@ export const getActEdsProjectActResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -16976,6 +17020,10 @@ export const getScanEdsProjectActResponseMock = (
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
@@ -18012,6 +18060,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
       null,
     ]),
@@ -19060,6 +19112,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
     ]),
+    mark_in_transit: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
     mark_delivery: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
@@ -20105,6 +20161,10 @@ export const getAcceptEdsProjectActResponseMock = (
       null,
     ]),
     issue_act: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    mark_in_transit: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -52340,6 +52400,25 @@ export const getListStockReservationsResponsePersonRefMock = (
   ...overrideResponse,
 });
 
+export const getListStockReservationsResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getListStockReservationsResponseMock = (
   overrideResponse: Partial<Extract<StockReservationList, object>> = {},
 ): StockReservationList => ({
@@ -52380,6 +52459,10 @@ export const getListStockReservationsResponseMock = (
       }),
     ),
   })),
+  client_receives: faker.helpers.arrayElement([
+    { ...getListStockReservationsResponseClientReceivesMock() },
+    null,
+  ]),
   ...overrideResponse,
 });
 

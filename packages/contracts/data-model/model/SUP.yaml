@@ -229,6 +229,8 @@ entities:
           note_number: staff/client
           pdf_file: staff/client
           delivery_proof_id: staff/none
+          shipment_announced_at: staff/none
+          delivery_announced_at: staff/none
           created_at: staff/client
           updated_at: staff/client
         unreviewed: [deal_id, contract_id, status_id, shipped_at, delivered_at, accepted_at, expected_delivery_date, tracking_number, carrier, note_number, created_at, updated_at]

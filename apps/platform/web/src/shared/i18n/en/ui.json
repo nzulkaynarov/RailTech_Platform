@@ -367,7 +367,8 @@
     "telegram_if_connected": "Messenger, if the client has linked it",
     "cabinet": "Account",
     "nobody": "Nothing will reach the client: no recipient.",
-    "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}."
+    "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}.",
+    "leadWhenShipped": "Once all goods are shipped, the client gets: “{{title}}” — {{who}}."
   },
   "outbox": {
     "to": "To",

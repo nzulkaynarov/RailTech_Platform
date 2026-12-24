@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { type Page, type Request, expect, test } from "@playwright/test";
 
-import { type Exclusion, type Geometry, collectGeometry } from "./geometry.browser";
+import { type Exclusion, type Geometry, type Kit, collectGeometry } from "./geometry.browser";
 
 export type { Geometry, GeometryRule, Violation } from "./geometry.browser";
 
@@ -26,6 +26,39 @@ export const GROUPED_CONTROLS: readonly Exclusion[] = [
   { selector: ".fc-button-group", reason: "calendar view switch" },
 ];
 
+/** The touch norm from the shared tokens, so the check and the styles cannot drift apart. */
+function touchTargetMin(): number {
+  const file = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../../../../../packages/ui-tokens/tokens.json",
+  );
+  return (JSON.parse(readFileSync(file, "utf8")) as { density: { touchTargetMin: number } }).density
+    .touchTargetMin;
+}
+
+const NUMBER = ".ant-input-number";
+
+/** What the shared rules need to know about the Platform (AntD). */
+export const PLATFORM_KIT: Kit = {
+  groups: GROUPED_CONTROLS,
+  overlays: "",
+  touchTarget: touchTargetMin(),
+  inField: [
+    // the header search: the lens and the key hint over the input, the result list under it
+    {
+      box: ".pf-gsearch",
+      field: ".pf-search",
+      marks: ".pf-gsearch-icon, .pf-kbd",
+      pop: ".pf-gsearch-pop",
+    },
+    // number fields, with and without a prefix or a suffix
+    {
+      box: `${NUMBER}-affix-wrapper, ${NUMBER}:not(${NUMBER}-affix-wrapper ${NUMBER})`,
+      marks: `input${NUMBER}-input, ${NUMBER}-prefix, ${NUMBER}-suffix`,
+    },
+  ],
+};
+
 export const BASELINE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -42,7 +75,7 @@ export const violationKey = (screen: string, rule: string, element: string): str
 
 /** One measurement of what is on the screen now, at the current viewport. */
 export async function readGeometry(page: Page): Promise<Geometry> {
-  return page.evaluate(collectGeometry, GROUPED_CONTROLS);
+  return page.evaluate(collectGeometry, PLATFORM_KIT);
 }
 
 const inFlight = new WeakMap<Page, Set<Request>>();

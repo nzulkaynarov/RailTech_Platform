@@ -57,6 +57,7 @@ import {
   seedStock,
 } from "./fixtures/stock";
 import { itemRefOf } from "./fixtures/itemRef";
+import { receives } from "./fixtures/projects";
 import { clientRefOf } from "./pictures";
 import { staffRef } from "./fixtures/personRef";
 import {
@@ -1019,7 +1020,13 @@ export const erpStockHandlers = [
       .filter((r) => r.status === "active")
       .filter((r) => !number || r.request.slice(3) === number.slice(3))
       .map((r) => presentReservation(state, r));
-    return HttpResponse.json<StockReservationList>({ items });
+    return HttpResponse.json<StockReservationList>({
+      items,
+      client_receives:
+        number && items.length > 0
+          ? receives("delivery_status_changed", `Заказ по проекту ${number} отгружен`, false)
+          : null,
+    });
   }),
 
   http.delete("*/api/v1/erp/stock/reservations/:id", ({ params }) => {

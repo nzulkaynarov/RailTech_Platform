@@ -237,7 +237,7 @@
 .pf-mail-rule-btn {
   max-width: 100%;
   height: auto;
-  min-height: 32px;
+  min-height: var(--rt-density-control-height);
   white-space: normal;
   text-align: left;
   padding-block: 4px;

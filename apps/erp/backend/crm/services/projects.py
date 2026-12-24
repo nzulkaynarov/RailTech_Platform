@@ -1039,6 +1039,7 @@ def _client_receives(
         "remark_vote": None,
         "remark_answer": None,
         "issue_act": None,
+        "mark_in_transit": None,
         "mark_delivery": None,
         "change_delivery_term": None,
     }
@@ -1060,6 +1061,7 @@ def _client_receives(
     if can_issue_act or (act is not None and "reissue" in act_actions):
         out["issue_act"] = am.describe_issue_act(act if act is not None else am.draft_act(deal))
     if fulfillment_card is not None:
+        out["mark_in_transit"] = am.describe_mark_in_transit(deal)
         out["mark_delivery"] = am.describe_mark_delivery(deal)
         out["change_delivery_term"] = am.describe_change_delivery_term(deal)
     return out

@@ -38,15 +38,14 @@ export function DeliveryActions({
 }: {
   objectId: string;
   fulfillment: ProjectFulfillment;
-  /** OUT-A2: «Клиент получит» после отметки — решение сервера. */
-  receives?: ClientReceivesInfo | null | undefined;
+  /** OUT-A2: «Клиент получит» после каждой отметки — решение сервера. */
+  receives?: Partial<Record<ProjectDeliveryAction, ClientReceivesInfo | null>> | undefined;
 }) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState<ProjectDeliveryAction | null>(null);
   if (fulfillment.actions.length === 0) return null;
   return (
     <>
-      <ClientReceives info={receives} />
       <div className="pf-dec-row">
         {fulfillment.actions.map((action) => (
           <Button
@@ -63,6 +62,7 @@ export function DeliveryActions({
             objectId={objectId}
             action={open}
             fulfillment={fulfillment}
+            receives={receives?.[open]}
             onClose={() => {
               setOpen(null);
             }}
@@ -77,11 +77,13 @@ function DeliveryDialog({
   objectId,
   action,
   fulfillment,
+  receives,
   onClose,
 }: {
   objectId: string;
   action: ProjectDeliveryAction;
   fulfillment: ProjectFulfillment;
+  receives?: ClientReceivesInfo | null | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation("projects");
@@ -225,6 +227,7 @@ function DeliveryDialog({
             />
           </FormField>
         ) : null}
+        <ClientReceives info={receives} />
         <ErrorNote message={failure} />
       </form>
     </Dialog>

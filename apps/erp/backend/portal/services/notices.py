@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Iterable, Optional
@@ -112,7 +112,7 @@ KINDS: dict[str, NoticeKind] = {
         # ДС-1: срок договора — продлён сам или стороной отказались от продления (важное: письмо, бот не шлёт)
         NoticeKind("contract_renewed", "documents", "contract", "status_changed", "contracts", True, False),
         NoticeKind("contract_renewal_declined", "documents", "contract", "status_changed", "contracts", True, False),
-        # ДП-1: ответ компании на замечания клиента и «договор будет выставлен на подписание»
+        # ДП-1: ответ компании на замечания клиента и «редакция принята»
         NoticeKind("contract_remark_answered", "documents", "contract", "status_changed", "contracts", True, False),
         NoticeKind("contract_awaiting_signature", "documents", "contract", "status_changed", "contracts", True, False),
         # ДВ-6: вход контакта с нового устройства — администраторам и основному контакту, письмом и в Telegram
@@ -219,10 +219,13 @@ def plan_notices(
     email_skip: Optional[dict[int, str]] = None,
     contact_ids: Optional[Iterable[int]] = None,
     cabinet_only: bool = False,
+    important: Optional[bool] = None,
 ) -> list[NoticePlan]:
     """Кому и каким каналом уйдёт событие — без записи в базу. Тот же выбор делает `notify`, а окно «Клиент получит» (реестр
     автосообщений, OUT-A2) показывает его до нажатия: правила экрана нет, он читает решение сервера."""
     kind = KINDS[kind_code]
+    if important is not None:  # один вид, разная важность события (отгрузка и доставка — письмом, OUT-C2)
+        kind = replace(kind, important=important)
     if company is None or not company_has_cabinet_access(company.pk):
         return []
     if bot_reaches is None:
@@ -277,6 +280,7 @@ def notify(
     email_skip: Optional[dict[int, str]] = None,
     contact_ids: Optional[Iterable[int]] = None,
     cabinet_only: bool = False,
+    important: Optional[bool] = None,
 ) -> list[PortalNotice]:
     """Записать событие в ленту каждого действующего контакта компании и выбрать каждому внешний канал.
 
@@ -299,6 +303,7 @@ def notify(
         email_skip=email_skip,
         contact_ids=contact_ids,
         cabinet_only=cabinet_only,
+        important=important,
     )
     for plan in plans:
         contact, channel, reason, wants_email = plan.contact, plan.channel, plan.reason, plan.wants_email
@@ -546,7 +551,10 @@ def deliver_email(notice_id: int) -> str:
                 **_document_reply(notice),
             )
         if log is not None and log.status == EmailLog.STATUS_FAILED:
-            return _attempt_failed(notice, log.error or "send_failed", now)
+            result = _attempt_failed(notice, log.error or "send_failed", now)
+            if result == "failed":
+                _report_delivery_failure(notice)
+            return result
         notice.email_state = NoticeEmailState.SENT
         notice.email_sent_at = now
         notice.email_attempts += 1
@@ -562,8 +570,29 @@ def deliver_email(notice_id: int) -> str:
 _DOCUMENT_OBJECTS = {"quote": "Quote", "invoice": "Invoice", "act": "Act", "contract": "Contract"}
 
 
+#: the shipment / delivery message (OUT-C2); its object is the deal, not a CRM document
+_DELIVERY_STATUS_KIND = "delivery_status_changed"
+
+
+def _report_delivery_failure(notice: PortalNotice) -> None:
+    """Письмо об отгрузке или доставке не ушло после всех попыток — исполнителю «Не дошло», как о документе (OUT-D)."""
+    if notice.kind != _DELIVERY_STATUS_KIND:
+        return
+    from notifications import mail_failure
+
+    mail_failure.notify_sender("delivery", str(notice.object_id), [notice.contact.email], "mail_not_accepted")
+
+
 def _document_reply(notice: PortalNotice) -> dict:
-    """`reply_to` и пометка документа (`ref`) для письма об уведомлении о документе; остальные уведомления — без них."""
+    """`reply_to` и пометка объекта (`ref`) для письма о документе и о поставке; остальные уведомления — без них."""
+    if notice.kind == _DELIVERY_STATUS_KIND:
+        from sales.models import Deal
+
+        from crm.services.request_executor import reply_to_for
+
+        deal = Deal.objects.filter(pk=notice.object_id).first()
+        # по `ref` отказ почты доходит до исполнителя сделки (`notifications.mail_failure`, вид `delivery`)
+        return {"reply_to": reply_to_for(deal), "ref": ("delivery", notice.object_id)}
     model = _DOCUMENT_OBJECTS.get(KINDS[notice.kind].object_type)
     if model is None:
         return {}
@@ -650,6 +679,7 @@ def email_context(notice: PortalNotice) -> dict:
         "amount": _email_money(params.get("amount"), params.get("currency")),
         "due_date": _email_date(params.get("due_date")),
         "deal": params.get("deal", ""),
+        "stage": params.get("stage", ""),
         "eta": _email_date(params.get("eta")),
         "previous_eta": _email_date(params.get("previous_eta")),
         "reason": params.get("reason", ""),

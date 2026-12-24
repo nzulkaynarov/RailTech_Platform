@@ -12,7 +12,10 @@ export type GeometryRule =
   | "page-overflow"
   | "left-edge"
   | "note-gap"
-  | "card-edge";
+  | "card-edge"
+  | "touch-height"
+  | "field-center"
+  | "pop-over-field";
 
 export interface Violation {
   rule: GeometryRule;
@@ -35,6 +38,18 @@ export interface Exclusion {
   reason: string;
 }
 
+/** A framed field and what stands inside it or drops from it, for `field-center` and `pop-over-field`. */
+export interface InField {
+  /** the common wrapper of the field and its marks or list */
+  box: string;
+  /** the field inside the box; the box itself when not named */
+  field?: string;
+  /** icons, key hints and the value: centred on the field vertically */
+  marks?: string;
+  /** the dropped list: does not lie on the field */
+  pop?: string;
+}
+
 /** What another frontend adds to the selectors below; the rules themselves are the same for all. */
 export interface Kit {
   groups: readonly Exclusion[];
@@ -43,12 +58,12 @@ export interface Kit {
   /** a card and its head, for `card-edge` */
   card?: string;
   cardHead?: string;
+  /** the touch norm in px, the token `density.touchTargetMin` */
+  touchTarget: number;
+  inField?: readonly InField[];
 }
 
-export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
-  const kit: Kit = Array.isArray(input)
-    ? { groups: input as readonly Exclusion[], overlays: "" }
-    : (input as Kit);
+export function collectGeometry(kit: Kit): Geometry {
   const { groups } = kit;
   const TRANSIENT =
     ".ant-message, .ant-notification, .ant-tooltip, .ant-popover, .ant-dropdown, .ant-select-dropdown, " +
@@ -56,7 +71,7 @@ export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
   const GROUPS = groups.map((group) => group.selector).join(", ");
   const FIELDS =
     ".ant-select-selector, .ant-input-affix-wrapper, input.ant-input, .ant-picker, .ant-input-number, " +
-    ".ant-segmented, [data-slot='input'], [data-slot='select-trigger']";
+    ".ant-input-number-affix-wrapper, .ant-segmented, [data-slot='input'], [data-slot='select-trigger']";
   const vw = document.documentElement.clientWidth;
   const found = new Map<string, Violation>();
 
@@ -348,7 +363,9 @@ export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
       return false;
     // the framed wrapper is the control, what it contains is not
     return (
-      el.parentElement?.closest(".ant-input-affix-wrapper, .ant-input-number, .ant-picker") === null
+      el.parentElement?.closest(
+        ".ant-input-affix-wrapper, .ant-input-number-affix-wrapper, .ant-input-number, .ant-picker",
+      ) === null
     );
   });
   const controls = [
@@ -369,6 +386,56 @@ export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
       if (gapX < -1 || gapX > 24 || high <= Math.min(ra.height, rb.height) / 2) continue;
       if (Math.abs(ra.height - rb.height) <= 1.5 || !commonAncestor(a, b, 6)) continue;
       report("row-height", pair(a, b), `${ra.height.toFixed(0)} vs ${rb.height.toFixed(0)}`);
+    }
+  }
+
+  // 10. touch-height: under a finger no control is lower than the touch norm
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    // What is measured: `controls` of row-height and the multiple selector (its frame grows with tags, the norm is its
+    // lower bound). Left out, each with its reason (the same list is in ui-standard.md, «Как стандарт проверяется»):
+    const TOUCH_EXEMPT = [
+      // a mark beside its label: the finger hits the label; switches, ticks and tabs are not in `buttons` at all
+      "[role='radio']",
+      // known gaps, the norm is not applied to them yet: page strip, tab bar extras, calendar view switch
+      ".ant-pagination, .ant-tabs-nav, .fc-button-group",
+    ].join(", ");
+    // Not in `controls` either: buttons inside a table row (row density, a known gap on the tablet) and textarea
+    // (two lines and more are above the norm by themselves).
+    const multiple = shown.filter((el) =>
+      el.matches(".ant-select-multiple > .ant-select-selector"),
+    );
+    for (const control of [...controls, ...multiple]) {
+      if (control.matches(TOUCH_EXEMPT)) continue;
+      const { height } = control.getBoundingClientRect();
+      if (height < kit.touchTarget - 0.5)
+        report("touch-height", describe(control), height.toFixed(0));
+    }
+  }
+
+  // 11. field-center, pop-over-field: what stands inside a field is centred on it, what drops from it lies beside it
+  for (const spec of kit.inField ?? []) {
+    for (const box of Array.from(root.querySelectorAll<HTMLElement>(spec.box))) {
+      const field = spec.field ? box.querySelector<HTMLElement>(spec.field) : box;
+      if (!field || transient(box) || !visible(field)) continue;
+      const frame = field.getBoundingClientRect();
+      for (const mark of spec.marks
+        ? Array.from(box.querySelectorAll<HTMLElement>(spec.marks))
+        : []) {
+        if (!visible(mark)) continue;
+        const r = mark.getBoundingClientRect();
+        const off = (r.top + r.bottom) / 2 - (frame.top + frame.bottom) / 2;
+        if (Math.abs(off) > 1) {
+          const name = mark.matches("input") ? "value" : clean(mark.innerText) || "icon";
+          report("field-center", `${name} in ${describe(field)}`, `${off.toFixed(1)} off centre`);
+        }
+      }
+      for (const pop of spec.pop ? Array.from(box.querySelectorAll<HTMLElement>(spec.pop)) : []) {
+        if (!visible(pop)) continue;
+        const r = pop.getBoundingClientRect();
+        const over = Math.min(r.bottom, frame.bottom) - Math.max(r.top, frame.top);
+        if (over > 1)
+          report("pop-over-field", describe(field), `${over.toFixed(0)} over the field`);
+      }
     }
   }
 
