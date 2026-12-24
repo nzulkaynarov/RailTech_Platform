@@ -721,7 +721,9 @@ def _delivery_message(deal, target: str) -> dict:
     )
     params = {"deal": projections.deal_number(deal), "stage": stage}
     planned = [notice_sources.PlannedNotice("delivery_status_changed", params, "", plans)]
-    unheard = bool(stage) and notice_sources.nobody_is_reached(plans)
+    unheard = bool(stage) and notice_sources.nobody_is_reached(
+        plans, bot_reaches=notices.crm_bot_reaches(deal.company_id)
+    )
     return _build(
         "delivery_status_changed",
         _notice_title("delivery_status_changed", params, ""),

@@ -241,6 +241,8 @@ def delivery_stage(fulfillment, status: str) -> str:
 
 def already_announced(fulfillment, status: str) -> bool:
     """О случившемся клиент уже знает (отгружено → «в пути», откат и повтор отметки, приёмка): бот повторно не пишет."""
+    if status == FulfillmentStatusCode.PENDING:  # откат отметки: «комплектуем» после объявленной отгрузки не новость
+        return getattr(fulfillment, "shipment_announced_at", None) is not None
     if status not in _GONE_STATUSES or delivery_stage(fulfillment, status):
         return False
     shipped = getattr(fulfillment, "shipment_announced_at", None)
@@ -266,11 +268,19 @@ def _record_announced(fulfillment, stage: str) -> None:
     type(fulfillment).objects.filter(pk=fulfillment.pk).update(**values)
 
 
-def nobody_is_reached(plans) -> bool:
-    """Сообщение не дойдёт ни до кого письмом или ботом (только колокольчик Кабинета или никого). Отказ получателя от
-    писем — его выбор, это не «не дошло». Один критерий для предупреждения до нажатия и для отметки «Не дошло»."""
+def nobody_is_reached(plans, *, bot_reaches: bool) -> bool:
+    """Сообщение не дойдёт ни до кого письмом или ботом (только колокольчик Кабинета или никого). Бот считается и там, где
+    ERP не знает, подключён ли клиент (`telegram_if_connected`): компания сопоставлена клиенту CRM, событие уходит, чат
+    может знать только CRM. Отказ получателя от писем — его выбор, это не «не дошло». Один критерий для предупреждения до
+    нажатия и для отметки «Не дошло»."""
+    from . import auto_messages
+
+    bot_event = auto_messages.REGISTRY["delivery_status_changed"].bot_event
     return not any(
-        plan.channel != NoticeChannel.CABINET or plan.reason == notices.REASON_DISABLED_BY_CONTACT for plan in plans
+        plan.channel != NoticeChannel.CABINET
+        or plan.reason == notices.REASON_DISABLED_BY_CONTACT
+        or (bot_reaches and auto_messages._bot_channel(plan.contact, bot_event) is not None)
+        for plan in plans
     )
 
 
@@ -307,6 +317,8 @@ def _report_unreached(deal, stage: str, bot_reaches: Optional[bool]) -> None:
     """Сообщение не дойдёт ни до кого — исполнителю «Не дошло» (путь OUT-D)."""
     from notifications import mail_failure
 
+    if bot_reaches is None:
+        bot_reaches = notices.crm_bot_reaches(deal.company_id)
     plans = notices.plan_notices(
         "delivery_status_changed",
         company=deal.company,
@@ -314,7 +326,7 @@ def _report_unreached(deal, stage: str, bot_reaches: Optional[bool]) -> None:
         document_contact_ids=_document_contacts(deal),
         important=True,
     )
-    if not nobody_is_reached(plans):
+    if not nobody_is_reached(plans, bot_reaches=bot_reaches):
         return
     names = [plan.contact.name for plan in plans] or [deal.company.name]
     mail_failure.notify_delivery_unreached(deal, names, stage)

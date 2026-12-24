@@ -255,7 +255,7 @@ def test_a_rolled_back_and_repeated_mark_tells_nothing_twice(
 @pytest.mark.parametrize(
     ("first", "back", "expected"),
     [
-        ("SHIPPED", "PENDING", [False, False, True]),
+        ("SHIPPED", "PENDING", [False, True, True]),
         ("DELIVERED", "IN_TRANSIT", [False, True, True]),
     ],
 )
@@ -302,3 +302,58 @@ def test_the_letter_speaks_the_contacts_language(
         if translation.gettext("Заказ по проекту %(deal)s отгружен").startswith("Заказ"):
             pytest.skip("каталоги переводов не скомпилированы в этой среде (msgfmt — шаг сборки образа)")
     assert word in mail.outbox[0].subject
+
+
+def test_a_chat_that_only_the_crm_knows_counts_as_a_channel(
+    shipment, manager, email_only, crm_mapped, django_capture_on_commit_callbacks
+):
+    """Компания сопоставлена клиенту CRM, в ERP у контакта ни почты, ни мессенджера: событие уходит, бот CRM напишет в
+    чаты клиента — окно называет этот канал, а «Не дошло» не заводится."""
+    type(email_only).objects.filter(pk=email_only.pk).update(email="")
+
+    described = auto_messages.describe_mark_delivery(shipment.deal)
+    assert not described["reaches_nobody"]
+    assert ["telegram_if_connected" in row["channels"] for row in described["recipients"]] == [True]
+
+    _move(shipment, manager, "DELIVERED", django_capture_on_commit_callbacks)
+    assert not _unreached().exists()
+
+
+def test_a_bot_the_contact_turned_off_is_not_a_channel(
+    shipment, manager, email_only, crm_mapped, django_capture_on_commit_callbacks
+):
+    email_only.notification_settings = {"deliveries": {"telegram": False}}
+    email_only.email = ""
+    email_only.save(update_fields=["email", "notification_settings"])
+
+    assert auto_messages.describe_mark_delivery(shipment.deal)["reaches_nobody"]
+    _move(shipment, manager, "DELIVERED", django_capture_on_commit_callbacks)
+    assert _unreached().count() == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "shipment_unmarked", "delivery_unmarked"),
+    [
+        ("PENDING", True, True),
+        ("SHIPPED", False, True),
+        ("IN_TRANSIT", False, True),
+        ("DELIVERED", False, False),
+        ("ACCEPTED", False, False),
+        ("DISPUTED", False, False),
+    ],
+)
+def test_the_migration_marks_what_was_told_before_the_release(shipment, code, shipment_unmarked, delivery_unmarked):
+    from importlib import import_module
+
+    from django.apps import apps
+
+    migration = import_module("sales.migrations.0039_fulfillment_announced")
+    Fulfillment.objects.filter(pk=shipment.pk).update(status=FulfillmentStatus.objects.get(code=code))
+
+    migration.mark_past_stages(apps, None)
+
+    shipment.refresh_from_db()
+    assert (shipment.shipment_announced_at is None, shipment.delivery_announced_at is None) == (
+        shipment_unmarked,
+        delivery_unmarked,
+    )
