@@ -419,6 +419,25 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* На широком экране строка позиции — одна группа: значение стоит рядом с названием, колонки общие для всех строк (WIDE-1) */
+@media (min-width: 48rem) {
+  .pf-fp-lines {
+    display: grid;
+    grid-template-columns: fit-content(var(--rt-control-medium)) repeat(2, minmax(0, 8rem));
+    justify-content: start;
+    column-gap: var(--ant-margin-xs);
+  }
+  .pf-fp-lines--one {
+    grid-template-columns: fit-content(var(--rt-control-medium)) minmax(0, 8rem);
+  }
+  .pf-fp-lines > li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .pf-fp-lines > li > .pf-stock-trace {
+    grid-column: 1 / -1;
+  }
+}
 .pf-fp-lines .ant-input-number {
   width: 100%;
 }

@@ -29,7 +29,7 @@ export const GROUPED_CONTROLS: readonly Exclusion[] = [
 /** The norms come from the shared tokens, so the check and the styles cannot drift apart. */
 function tokens(): {
   density: { touchTargetMin: number };
-  control: { buttonMax: number; short: number; medium: number; long: number };
+  control: { buttonMax: number; short: number; medium: number; long: number; detached: number };
 } {
   const file = join(
     dirname(fileURLToPath(import.meta.url)),
@@ -42,12 +42,23 @@ function tokens(): {
 export const STRETCH_EXEMPT: readonly Exclusion[] = [
   { selector: "textarea, .ant-input-textarea-affix-wrapper", reason: "multi-line text" },
   { selector: ".ProseMirror, .pf-body-editor", reason: "rich text editor and its tools" },
-  {
-    selector:
-      "header, .pf-filter-field--grow, .pf-filter-bar input[type='search'], .pf-create-body > .ant-input-search",
-    reason: "search field of the page header, of the toolbar or of the create window",
-  },
+  { selector: ".pf-gsearch", reason: "search field of the application header" },
+  { selector: ".pf-create-body > .ant-input-search", reason: "search field of the create window" },
   { selector: "td, th", reason: "a table cell: the column sets the width" },
+];
+
+/** `detached-field`: a gap across these blocks, or inside these bars, is meant. */
+export const APART_BLOCKS: readonly Exclusion[] = [
+  {
+    selector: ".ant-card, aside, .pf-panel-frame, .pf-fp-block",
+    reason: "separate blocks of a page",
+  },
+  { selector: ".pf-filter-bar, .ant-card-head", reason: "a toolbar with its action on the right" },
+  { selector: "td, th", reason: "a table: the columns set the places" },
+  {
+    selector: ".pf-gsearch",
+    reason: "the search of the application header, after the breadcrumbs",
+  },
 ];
 
 const NUMBER = ".ant-input-number";
@@ -63,6 +74,7 @@ export const PLATFORM_KIT: Kit = {
     panel: 640,
     panels: ".ant-drawer-content-wrapper, .ant-modal-content, [role='dialog'], .pf-panel-frame",
     exempt: STRETCH_EXEMPT,
+    apart: APART_BLOCKS,
   },
   inField: [
     // the header search: the lens and the key hint over the input, the result list under it

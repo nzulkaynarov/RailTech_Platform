@@ -8,6 +8,7 @@ import { confirmPayment } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { companyDate } from "../inbox/api";
 import { type InvoiceReason, invoiceReason, isStale, useRefreshPayments } from "./api";
 import { amountForField, newKey, normalizeAmount, toCents } from "./model";
@@ -160,7 +161,7 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
 
   return (
     <form
-      className={`pf-dec pf-dec--${variant} pf-fp-column`}
+      className={`pf-dec pf-dec--${variant}`}
       aria-label={t("confirm.name")}
       noValidate
       onSubmit={(event) => {
@@ -208,62 +209,64 @@ export function ConfirmForm({ card, variant = "panel", onDone }: ConfirmFormProp
         </div>
       ) : null}
 
-      <FormField
-        id={id("amount")}
-        label={t("confirm.amount.label")}
-        hint={
-          partial || partialMode
-            ? t("confirm.partialHint")
-            : t("confirm.amount.hint", { balance: fmt(card.balance.amount) })
-        }
-      >
-        <Input
+      <FormColumns>
+        <FormField
           id={id("amount")}
-          ref={(node) => {
-            amountRef.current = node?.input ?? null;
-          }}
-          value={amount}
-          inputMode="decimal"
-          autoComplete="off"
-          suffix={currencyText(currency)}
-          aria-describedby={`${id("amount")}-hint`}
-          aria-invalid={normalized === null}
-          onChange={(event) => {
-            setAmount(event.target.value);
-            forget();
-          }}
-        />
-      </FormField>
-      <FormField id={id("date")} label={t("confirm.date.label")} hint={t("confirm.date.hint")}>
-        <DateField
-          id={id("date")}
-          value={date}
-          max={today}
-          aria-describedby={`${id("date")}-hint`}
-          aria-invalid={!dateValid}
-          onChange={(next) => {
-            setDate(next);
-            forget();
-          }}
-        />
-      </FormField>
-      <FormField
-        id={id("reference")}
-        label={t("confirm.reference.label")}
-        hint={t("confirm.reference.hint")}
-      >
-        <Input
+          label={t("confirm.amount.label")}
+          hint={
+            partial || partialMode
+              ? t("confirm.partialHint")
+              : t("confirm.amount.hint", { balance: fmt(card.balance.amount) })
+          }
+        >
+          <Input
+            id={id("amount")}
+            ref={(node) => {
+              amountRef.current = node?.input ?? null;
+            }}
+            value={amount}
+            inputMode="decimal"
+            autoComplete="off"
+            suffix={currencyText(currency)}
+            aria-describedby={`${id("amount")}-hint`}
+            aria-invalid={normalized === null}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              forget();
+            }}
+          />
+        </FormField>
+        <FormField id={id("date")} label={t("confirm.date.label")} hint={t("confirm.date.hint")}>
+          <DateField
+            id={id("date")}
+            value={date}
+            max={today}
+            aria-describedby={`${id("date")}-hint`}
+            aria-invalid={!dateValid}
+            onChange={(next) => {
+              setDate(next);
+              forget();
+            }}
+          />
+        </FormField>
+        <FormField
           id={id("reference")}
-          value={reference}
-          maxLength={255}
-          autoComplete="off"
-          aria-describedby={`${id("reference")}-hint`}
-          onChange={(event) => {
-            setReference(event.target.value);
-            forget();
-          }}
-        />
-      </FormField>
+          label={t("confirm.reference.label")}
+          hint={t("confirm.reference.hint")}
+        >
+          <Input
+            id={id("reference")}
+            value={reference}
+            maxLength={255}
+            autoComplete="off"
+            aria-describedby={`${id("reference")}-hint`}
+            onChange={(event) => {
+              setReference(event.target.value);
+              forget();
+            }}
+          />
+        </FormField>
+      </FormColumns>
 
       <ErrorNote message={failureText} />
 
