@@ -1704,6 +1704,23 @@ async def test_shortage_and_ship_rows_name_the_project_and_open_prefilled_screen
     assert ship["object"]["path"] == f"/erp/stock?view=shipments&request={number}"
 
 
+async def test_shortage_covered_by_free_stock_asks_to_reserve(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """WAY-3: задача и шаг карточки проекта называют одно действие."""
+    short = {**shortage_and_ship_rows()[0], "status": "reserve"}
+    fb.state["supply_tasks"] = {"results": [short]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    row = next(i for i in response.json()["items"] if i["kind"] == "order_shortage")
+    assert row["title"] == "Зарезервировать товар по ПР-2026-007"
+    assert row["object"]["path"] == "/erp/calc/" + quote("ПР-2026-007", safe="")
+
+
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
     web: Web, fb: FeedBackends
 ) -> None:

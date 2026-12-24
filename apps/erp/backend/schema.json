@@ -77299,7 +77299,7 @@
                     },
                     "status": {
                         "type": "string",
-                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система"
+                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать"
                     },
                     "acting_for": {
                         "type": "integer",

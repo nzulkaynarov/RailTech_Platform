@@ -42,10 +42,10 @@ def delivery_wait(deal) -> tuple[Optional[str], Optional[str]]:
 
 
 def _goods_step(deal) -> tuple[str, Optional[str]]:
-    """Ничего не в резерве: сначала то, что можно сделать сейчас (свободный остаток, недозаказанное, черновик), потом
-    приёмка подтверждённого заказа и ожидание ответа поставщика."""
+    """Ничего не в резерве: сначала то, что можно сделать сейчас (непокрытое, что есть на складе, — зарезервировать;
+    остальное непокрытое — заказать; черновик — отправить), потом приёмка подтверждённого заказа и ожидание ответа поставщика.
+    """
     from django.db.models import F
-    from inventory.services import stock
     from sales.models import Quote
     from supply.models import OrderStatus, SupplierOrderLine
     from supply.services import shortage
@@ -56,9 +56,10 @@ def _goods_step(deal) -> tuple[str, Optional[str]]:
     items = shortage.goods_items([quote.pk]).get(quote.pk, []) if quote else []
     shipped = shortage.shipped_by_item([item.pk for item in items])
     awaiting = [item for item in items if shipped.get(item.pk, 0) < item.quantity]
-    if any(state.free > 0 for state in stock.availability([item.product_id for item in awaiting]).values()):
+    missing = shortage.shortage_by_item(awaiting)
+    if shortage.reservable(awaiting, missing):
         return RESERVE, None
-    if shortage.shortage_by_item(awaiting):
+    if missing:
         return ORDER, None
     lines = SupplierOrderLine.objects.filter(
         quote_item__in=awaiting, order__status__in=shortage.LIVE_STATUSES, quantity__gt=F("received_quantity")

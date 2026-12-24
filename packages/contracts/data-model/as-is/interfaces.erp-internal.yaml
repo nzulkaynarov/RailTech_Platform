@@ -7550,7 +7550,7 @@ schemas:
       "since": {"description": "С какого момента дело ждёт снабженца", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "date": {"description": "partner_date_change: на какую дату просит партнёр", "format": "date", "required": false, "type": "string"}
       "note": {"description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
-      "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система", "required": false, "type": "string"}
+      "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать", "required": false, "type": "string"}
       "acting_for": {"description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё", "required": false, "type": "integer"}
   "SupplyTaskKindEnum":
     used_by: {"request": [], "response": ["stock_tasks_list"]}

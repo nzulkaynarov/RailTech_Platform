@@ -51066,7 +51066,8 @@ components:
           description: Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически
         status:
           type: string
-          description: 'partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система'
+          description: 'partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система;
+            order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать'
         acting_for:
           type: integer
           description: 'Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё'

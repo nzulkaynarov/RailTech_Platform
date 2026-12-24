@@ -487,7 +487,8 @@ class SupplyTaskListView(APIView):
     )
     def get(self, request):
         try:
-            covering = tuple(int(v) for v in request.query_params.getlist("covering") if v.isdigit())
+            asked = request.query_params.getlist("covering")
+            covering = tuple(int(v) for v in asked if v.isdecimal() and len(v) < 19)
             return Response({"results": tasks.supply_tasks(request.user, covering)})
         except StockError as exc:
             return fail(exc)

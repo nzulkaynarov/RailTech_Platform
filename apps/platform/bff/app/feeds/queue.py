@@ -1121,7 +1121,17 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
     if kind in ("order_shortage", "ship_project"):
         # СЦ-9: номер — проект (ПР-…), заказа ещё нет; клиент и состав — в `client_name` и `note`.
         subtitle = join(_text(task.get("client_name")), note)
-        if kind == "order_shortage":
+        if kind == "order_shortage" and task.get("status") == "reserve":
+            title, due, path = (
+                tr(
+                    f"Зарезервировать товар по {number}",
+                    f"{number} böyiça tovarni zaxiralaş",
+                    f"Reserve the goods for {number}",
+                ),
+                "later",
+                f"/erp/calc/{segment(number)}",
+            )
+        elif kind == "order_shortage":
             title, due, path = (
                 tr(
                     f"Заказать недостающее по {number}",

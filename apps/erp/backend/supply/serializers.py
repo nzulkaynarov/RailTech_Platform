@@ -400,7 +400,8 @@ class SupplyTaskSerializer(serializers.Serializer):
     )
     status = serializers.CharField(
         required=False,
-        help_text="partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система",
+        help_text="partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; "
+        "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать",
     )
     acting_for = serializers.IntegerField(
         required=False,

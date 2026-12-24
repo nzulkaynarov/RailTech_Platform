@@ -235,3 +235,37 @@ def test_deputy_sees_the_shipment_of_the_absent_assignee(world):
 
     assert row["acting_for"] == 605
     assert [r for r in _covering(world["supply"], 999) if r["kind"] == "ship_project"] == []
+
+
+def test_free_stock_does_not_hide_the_step_of_an_ordered_line(world):
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
+    order = _create(world, [_line(world["rail"], 10)]).json()
+    SupplierOrder.objects.get(pk=order["id"]).lines.update(deal=deal, quote_item=rail)
+    assert _act(world, order["id"], "send").status_code == 200
+    assert _act(world, order["id"], "confirm", {"expected_date": _tomorrow()}).status_code == 200
+
+    _adjust(world, world["rail"], 1)
+
+    assert _step(world, deal) == ("receipt", True, order["number"])
+
+
+def test_task_says_reserve_when_free_stock_covers_the_shortage(world):
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
+    (row,) = _rows(world["supply"], "order_shortage")
+    assert "status" not in row and _step(world, deal)[0] == "order"
+
+    _adjust(world, world["rail"], 4)
+
+    (row,) = _rows(world["supply"], "order_shortage")
+    assert row["status"] == "reserve" and row["note"].endswith(": 4")
+    assert _step(world, deal)[0] == "reserve"
+
+    assert _reserve(world, deal, rail, 4).status_code == 201
+    (row,) = _rows(world["supply"], "order_shortage")
+    assert "status" not in row and row["note"].endswith(": 6"), "остаток заказывают"
+
+
+def test_covering_with_a_superscript_digit_is_ignored(world):
+    response = api(world["supply"]).get(f"{STOCK}tasks/?covering=%C2%B2")
+
+    assert response.status_code == 200, response.content

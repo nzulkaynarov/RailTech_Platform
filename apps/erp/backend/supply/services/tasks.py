@@ -7,7 +7,8 @@ One row per action the officer owes, oldest first:
 * ``receive_goods`` — the partner reported a shipment that was not received after it;
 * ``partner_application`` — a partnership application waits for the contract or the approval;
 * ``order_shortage`` — a project's goods are still not covered (not shipped, not reserved, not ordered): one row per project,
-  the note lists «item: quantity» (СЦ-9). The row goes to the goods-zone assignee of the project's calculation task, and
+  the note lists «item: quantity» (СЦ-9). When free stock covers some of it, `status="reserve"` and the note lists what to
+  reserve: the same rule as the card step (WAY-3). The row goes to the goods-zone assignee of the project's calculation task, and
   to every holder of `supply.manage` when nobody named can act on it (no ERP account, deactivated, no right);
 * ``ship_project`` — goods reserved for a project are waiting for the shipment (СЦ-9); the same assignee rule with
   `fulfillment.manage` as the right. The project must be able to ship: a fulfillment exists or an invoice is issued
@@ -173,16 +174,20 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     deals = _deals_with_execution_facts(Deal.objects.filter(pk__in=[quote.deal_id for quote in candidates])).in_bulk()
     candidates = [quote for quote in candidates if not stock.deal_closed_for_stock(deals[quote.deal_id])]
     audience = _Audience(user, can_manage_supply, _goods_assignees([quote.deal_id for quote in candidates]), covered)
+    products = [item.product_id for quote in candidates for item in by_quote[quote.pk] if item.pk in missing]
+    free = {pid: state.free for pid, state in stock.availability(products).items()}
     rows = []
     for quote in candidates:
         mine, acting_for = audience.seat(quote.deal_id)
         if not mine:
             continue  # somebody who can act is named for this project and it is not the viewer
         deal = deals[quote.deal_id]
+        to_reserve = shortage.reservable(by_quote[quote.pk], missing, free)
+        quantities = to_reserve or missing
         lines = [
-            f"{item.imported_raw_name or item.product.name}: {qty_text(missing[item.pk])}"
+            f"{item.imported_raw_name or item.product.name}: {qty_text(quantities[item.pk])}"
             for item in by_quote[quote.pk]
-            if item.pk in missing
+            if item.pk in quantities
         ]
         rows.append(
             {
@@ -193,6 +198,7 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
                 "client_name": deal.company.name if deal.company_id else "",
                 "since": _iso(quote.approved_at or quote.updated_at),
                 "note": "; ".join(lines),
+                **({"status": "reserve"} if to_reserve else {}),
                 **_acting(acting_for),
             }
         )
