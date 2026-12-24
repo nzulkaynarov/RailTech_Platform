@@ -407,6 +407,7 @@ class SupplyTaskSerializer(serializers.Serializer):
         help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
     )
 
+
 class SupplyTaskListSerializer(serializers.Serializer):
     results = SupplyTaskSerializer(many=True)
 

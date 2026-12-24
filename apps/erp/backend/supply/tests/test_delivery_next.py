@@ -12,6 +12,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from integration.models import CrmUserMapping
 from inventory.models import Reservation
 from inventory.tests.support import api
 from inventory.tests.test_stock import _adjust, _reserve
@@ -22,7 +23,6 @@ from supply.tests.test_supply_shortage_tasks import STOCK, _approved, _rows, _ta
 
 from crm.constants import FulfillmentStatusCode, InvoiceStatusCode
 from crm.models import FulfillmentStatus, Invoice, InvoiceStatus
-from integration.models import CrmUserMapping
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db

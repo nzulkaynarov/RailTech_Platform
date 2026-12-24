@@ -46,11 +46,11 @@ def _goods_step(deal) -> tuple[str, Optional[str]]:
     приёмка подтверждённого заказа и ожидание ответа поставщика."""
     from django.db.models import F
     from inventory.services import stock
+    from sales.models import Quote
     from supply.models import OrderStatus, SupplierOrderLine
     from supply.services import shortage
 
     from crm.constants import QuoteStatusCode
-    from sales.models import Quote
 
     quote = Quote.objects.filter(deal=deal, status__code=QuoteStatusCode.APPROVED).order_by("-version").first()
     items = shortage.goods_items([quote.pk]).get(quote.pk, []) if quote else []
@@ -63,7 +63,11 @@ def _goods_step(deal) -> tuple[str, Optional[str]]:
     lines = SupplierOrderLine.objects.filter(
         quote_item__in=awaiting, order__status__in=shortage.LIVE_STATUSES, quantity__gt=F("received_quantity")
     ).order_by("order__created_at", "order_id")
-    for status, step in ((OrderStatus.DRAFT, SEND_ORDER), (OrderStatus.CONFIRMED, RECEIPT), (OrderStatus.SENT, CONFIRM)):
+    for status, step in (
+        (OrderStatus.DRAFT, SEND_ORDER),
+        (OrderStatus.CONFIRMED, RECEIPT),
+        (OrderStatus.SENT, CONFIRM),
+    ):
         number = lines.filter(order__status=status).values_list("order__number", flat=True).first()
         if number is not None:
             return step, number
