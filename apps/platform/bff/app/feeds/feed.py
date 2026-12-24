@@ -129,6 +129,18 @@ class Feed:
         """Сбросить кэш ответа (после изменяющего вызова, который его устарил)."""
         await self._redis.delete(self._key("data", backend, path, params))
 
+    async def account_get(self, backend: Backend, path: str, *, ttl: int = 0) -> Any | None:
+        """The account's own data (`/me/…`): any signed-in person may ask, whatever sections the
+        role gives, so `not_applicable` does not stop the call and stays in `sources`."""
+        before = self.states[backend]
+        if before != "not_applicable":
+            return await self.get(backend, path, ttl=ttl)
+        self.states[backend] = "ok"
+        try:
+            return await self.get(backend, path, ttl=ttl)
+        finally:
+            self.states[backend] = before
+
     async def get(
         self,
         backend: Backend,

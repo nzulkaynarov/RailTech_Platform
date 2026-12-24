@@ -15,6 +15,7 @@ import type { SupplierOrderLogEntry } from "./supplierOrderLogEntry";
 import type { SupplierOrderMail } from "./supplierOrderMail";
 import type { SupplierOrderPartnerSource } from "./supplierOrderPartnerSource";
 import type { SupplierOrderPriceRequestState } from "./supplierOrderPriceRequestState";
+import type { SupplierOrderReadyToShip } from "./supplierOrderReadyToShip";
 import type { SupplierOrderReceipt } from "./supplierOrderReceipt";
 import type { SupplierOrderSendMissing } from "./supplierOrderSendMissing";
 import type { SupplierOrderShipment } from "./supplierOrderShipment";
@@ -70,6 +71,8 @@ export interface SupplierOrderDetail {
   partner_note: string;
   /** СЦ-10 — последний запрос цены из этого черновика; не было — null */
   price_request: SupplierOrderPriceRequestState | null;
+  /** WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар» */
+  ready_to_ship?: SupplierOrderReadyToShip[];
   /** СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null */
   send_missing: SupplierOrderSendMissing | null;
   /** @nullable */

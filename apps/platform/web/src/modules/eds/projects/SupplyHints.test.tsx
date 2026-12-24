@@ -69,6 +69,104 @@ describe("Проект: исполнение не молчит о тупике",
     expect(within(card).queryByTestId("project-marks-by")).toBeNull();
   });
 
+  function awaitingShipment(): void {
+    const found = readProjects().find((p) => p.id === 98);
+    if (!found?.fulfillment) throw new Error("нет исполнения проекта 98");
+    writeProject({
+      ...found,
+      missing: [],
+      fulfillment: { ...found.fulfillment, status: "PENDING", goods_not_shipped: true },
+    });
+  }
+
+  it("WAY-3: товар в резерве — менеджер читает, что сначала отгрузка и кто это делает", async () => {
+    awaitingShipment();
+    signIn("manager@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    const wait = await within(card).findByTestId("project-delivery-wait");
+    expect(wait).toHaveTextContent("Товар в резерве и ждёт отгрузки");
+    expect(within(wait).queryByRole("link")).toBeNull(); // действие — не его
+    expect(within(card).getByTestId("project-marks-by")).toHaveTextContent(
+      "Отгружает и ставит отметки: Демо Складов",
+    );
+    expect(within(card).queryByRole("button", { name: "Доставлено" })).toBeNull();
+  });
+
+  it("WAY-3: тому, кто отгружает, рядом с причиной — переход к отгрузке", async () => {
+    awaitingShipment();
+    signIn("supply@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    const wait = await within(card).findByTestId("project-delivery-wait");
+    expect(within(wait).getByRole("link", { name: "Отгрузить со склада" })).toHaveAttribute(
+      "href",
+      `/erp/stock?view=shipments&request=${encodeURIComponent("ПР-2026-098")}`,
+    );
+    expect(within(card).queryByTestId("project-marks-by")).toBeNull();
+  });
+
+  it("WAY-3: счёта ещё нет — отметки после счёта", async () => {
+    const found = readProjects().find((p) => p.id === 98);
+    if (!found) throw new Error("нет проекта 98");
+    writeProject({ ...found, fulfillment: null, invoices: [] });
+    signIn("manager@demo.example");
+    renderAt(PR98);
+    const card = await execution();
+    expect(await within(card).findByTestId("project-delivery-wait")).toHaveTextContent(
+      "после выставления счёта",
+    );
+  });
+
+  const STEPS = [
+    ["reserve", null, "не в резерве", "Зарезервировать в расчёте", /\/erp\/calc\//],
+    ["send_order", "ЗП-2026-040", "ещё не отправлен", "Открыть заказ ЗП-2026-040", /040/],
+    ["confirm", "ЗП-2026-040", "Ждём подтверждения", "Открыть заказ ЗП-2026-040", /040/],
+    ["receipt", "ЗП-2026-040", "ещё не принят", "Открыть заказ ЗП-2026-040", /040/],
+  ] as const;
+
+  function atStep(wait: (typeof STEPS)[number][0], order: string | null) {
+    const found = readProjects().find((p) => p.id === 98);
+    if (!found) throw new Error("нет проекта 98");
+    writeProject({
+      ...found,
+      missing: [],
+      delivery_step: { wait, order },
+      fulfillment: found.fulfillment && {
+        ...found.fulfillment,
+        status: "PENDING",
+        goods_not_shipped: true,
+      },
+    });
+  }
+
+  it.each(STEPS)(
+    "WAY-3: шаг %s — тому, кто его делает, ссылка туда, где он делается",
+    async (wait, order, text, link, href) => {
+      atStep(wait, order);
+      signIn("supply@demo.example");
+      renderAt(PR98);
+      const card = await execution();
+      const block = await within(card).findByTestId("project-delivery-wait");
+      expect(block).toHaveTextContent(text);
+      expect(within(block).getByRole("link", { name: link }).getAttribute("href")).toMatch(href);
+    },
+  );
+
+  it.each(STEPS)(
+    "WAY-3: шаг %s — без права шага ссылки нет, названо, кто может",
+    async (wait, order, text) => {
+      atStep(wait, order);
+      signIn("manager@demo.example");
+      renderAt(PR98);
+      const card = await execution();
+      const block = await within(card).findByTestId("project-delivery-wait");
+      expect(block).toHaveTextContent(text);
+      expect(within(block).queryByRole("link")).toBeNull();
+      expect(block).toHaveTextContent("Демо Складов");
+    },
+  );
+
   it("всё закрыто — блока «Не хватает» нет", async () => {
     signIn("supply@demo.example");
     renderAt(PR97);

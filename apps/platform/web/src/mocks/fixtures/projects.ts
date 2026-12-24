@@ -124,6 +124,8 @@ export interface ProjectState {
   lines?: MockLine[];
   /** SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру */
   missing?: { item_id: number; title: string; quantity: number; unit: string }[];
+  /** WAY-3: шаг поставки, который мок из состояния проекта не выводит. */
+  delivery_step?: { wait: NonNullable<ProjectCard["delivery_wait"]>; order: string | null };
 }
 
 export interface MockCancelled {
@@ -153,6 +155,28 @@ export const DELIVERY_FROM: Record<ProjectDeliveryAction, readonly string[]> = {
   in_transit: ["PENDING", "SHIPPED"],
   delivered: ["PENDING", "SHIPPED", "IN_TRANSIT"],
 };
+
+/** WAY-3: как `sales/services/delivery_wait` ERP — что сделать прежде, чем доставка отмечена. */
+function deliveryWaitOf(p: ProjectState, issuable: boolean): ProjectCard["delivery_wait"] {
+  const f = p.fulfillment;
+  if (stepOf(p) === "DONE") return null;
+  if (!f && !issuable) return "invoice";
+  if (f && ["DELIVERED", "ACCEPTED", "DISPUTED"].includes(f.status ?? "")) return null;
+  if (!f?.goods_not_shipped) return "mark";
+  if (p.delivery_step) return p.delivery_step.wait;
+  return (p.missing ?? []).length > 0 ? "order" : "shipment";
+}
+
+function deliveryCanAct(
+  p: ProjectState,
+  issuable: boolean,
+  writer: boolean,
+  marker: boolean,
+): boolean {
+  const wait = deliveryWaitOf(p, issuable);
+  if (wait === "invoice") return writer;
+  return wait !== null && marker;
+}
 
 function fulfillmentOf(p: ProjectState, marker: boolean): ProjectFulfillment | null {
   const f = p.fulfillment;
@@ -1364,6 +1388,40 @@ export function receives(
   };
 }
 
+/** WAY-3, снимки: где находится товар проекта, у которого отгрузки со склада ещё не было. */
+function supplyStage(source: ProjectState): ProjectState {
+  let p = source;
+  // WAY-3, снимки: товар проекта принят и лежит в резерве — отгрузки со склада ещё не было
+  if (window.localStorage.getItem("rt-pf-mock-goods-reserved") && p.fulfillment) {
+    p = {
+      ...p,
+      missing: [],
+      fulfillment: {
+        ...p.fulfillment,
+        status: "PENDING",
+        shipped_at: null,
+        goods_not_shipped: true,
+      },
+    };
+  }
+  // WAY-3, снимки: заказ партнёру подтверждён, товар ещё не принят
+  if (window.localStorage.getItem("rt-pf-mock-goods-ordered") && p.fulfillment) {
+    const order = `ЗП-${String(new Date().getFullYear())}-028`;
+    p = {
+      ...p,
+      missing: [],
+      delivery_step: { wait: "receipt", order },
+      fulfillment: {
+        ...p.fulfillment,
+        status: "PENDING",
+        shipped_at: null,
+        goods_not_shipped: true,
+      },
+    };
+  }
+  return p;
+}
+
 /** e2e OUT-C2: the goods have not left yet, so «В пути» is the first message about the shipment. */
 function beforeShipment(p: ProjectState): ProjectState {
   const pending =
@@ -1403,7 +1461,7 @@ export function toCard(
   marker = false,
   approver = false,
 ): ProjectCard {
-  const p = beforeShipment(source);
+  const p = supplyStage(beforeShipment(source));
   const c = p.contract;
   const a = p.act;
   const issuable = p.invoices.some((i) =>
@@ -1537,6 +1595,9 @@ export function toCard(
             : "not_delivered",
     fulfillment: fulfillmentOf(p, marker),
     can_mark_delivery: marker,
+    delivery_wait: deliveryWaitOf(p, issuable),
+    delivery_can_act: deliveryCanAct(p, issuable, writer, marker),
+    delivery_order: p.delivery_step?.order ?? null,
     missing_items: (p.missing ?? []).map((item) => ({
       ...item,
       actions: marker ? ["order"] : [],

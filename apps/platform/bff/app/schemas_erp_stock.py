@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.feeds.models import PersonRef
 from app.feeds.numbers import deal_kind, deal_step
 from app.feeds.text import segment
+from app.refusal import RefusalPerson, who_can_of
 from app.schemas_client_receives import ClientReceives
 from app.schemas_erp_calc import zones_of
 from app.schemas_item_ref import ItemRef, item_ref
@@ -318,7 +319,18 @@ class SupplierOrderShipment(BaseModel):
     at: dt.datetime
 
 
+class SupplierOrderReadyToShip(BaseModel):
+    """WAY-3: проект принятого заказа, товар которого ждёт отгрузки, и кому идёт задача."""
+
+    number: str
+    path: str
+    wait: Literal["invoice", "shipment"]
+    can_ship: bool
+    who: list[RefusalPerson] = []
+
+
 class SupplierOrderDetail(SupplierOrderRow):
+    ready_to_ship: list[SupplierOrderReadyToShip] = []
     note: str
     partner_note: str
     send_missing: SupplierOrderSendMissing | None = None
@@ -1028,6 +1040,16 @@ def _price_request_state(raw: Any) -> SupplierOrderPriceRequestState | None:
     )
 
 
+def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
+    return SupplierOrderReadyToShip(
+        number=row["number"],
+        path=f"/erp/stock?view=shipments&request={segment(row['number'])}",
+        wait=row["wait"],
+        can_ship=bool(row.get("can_ship")),
+        who=who_can_of(row.get("who")) or [],
+    )
+
+
 def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
     return SupplierOrderDetail(
         **_row_data(raw, prices),
@@ -1065,6 +1087,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         received_at=raw.get("received_at"),
         cancelled_at=raw.get("cancelled_at"),
         cancel_reason=raw.get("cancel_reason"),
+        ready_to_ship=[_ready_to_ship(row) for row in raw.get("ready_to_ship") or []],
         lines=[
             SupplierOrderLine(
                 id=str(line["id"]),

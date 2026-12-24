@@ -1,11 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http } from "msw";
+import { delay, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { chooseOption, fillDate, selectedLabel } from "../../../test/fields";
 import { readKinds, writeKinds } from "../../../mocks/documentKinds";
 import { readErpCatalog } from "../../../mocks/fixtures/erpCatalog";
 import { server } from "../../../test/server";
+import { buttonsSettled } from "../../../test/settled";
 import {
   findModal,
   modalClosed,
@@ -502,6 +503,13 @@ describe("Карточка товара: бренд «Добавить» вну�
     const { form, field } = await openBrandField("supply@demo.example");
     const before = readErpCatalog().manufacturers.length;
 
+    // The answer comes late on purpose: the button has its spinner by then, as on a loaded machine
+    server.use(
+      http.post("*/erp/catalog/manufacturers", async () => {
+        await delay(100);
+        return undefined;
+      }),
+    );
     // «Brand Test GmbH» выключен и в списке выбора его нет, но название занято: сервер узнаёт двойника сам
     typeInto(field, "brandtest GMBH");
     fireEvent.click(await screen.findByText("Добавить «brandtest GMBH»"));
@@ -510,6 +518,7 @@ describe("Карточка товара: бренд «Добавить» вну�
 
     expect(await within(sheet).findByText("Бренд «Brand Test GmbH» уже есть.")).toBeVisible();
     expect(readErpCatalog().manufacturers).toHaveLength(before);
+    await buttonsSettled(sheet);
     expect(within(sheet).getByRole("button", { name: "Добавить" })).toBeDisabled();
     fireEvent.click(within(sheet).getByRole("button", { name: "Выбрать его" }));
     await modalClosed("Новый бренд");

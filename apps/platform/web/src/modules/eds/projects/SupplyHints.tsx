@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { canSee } from "../../../app/access";
@@ -5,6 +6,8 @@ import { useAuth } from "../../../app/auth/useAuth";
 import { pickText } from "../../../features/capabilities/model";
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import { useGetMyCapabilities } from "../../../shared/api/generated/platform-bff";
+import type { RefusalPerson } from "../../../shared/api/errors";
+import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { settingByKey } from "../../admin/settingsRegistry";
@@ -94,25 +97,85 @@ export function MissingItems({ card }: { card: ProjectCard }) {
   );
 }
 
+/** Люди из карточки проекта — в вид общего «Это могут: …». */
+function people(list: ProjectCard["who_can"]["supply"]): RefusalPerson[] {
+  return (list ?? []).map((p) => ({
+    name: p.name,
+    ...(p.position ? { position: p.position } : {}),
+    assign: p.assign ?? null,
+  }));
+}
+
 /**
+ * WAY-3 (WAY-OUT): почему «Доставлено» здесь нет и что должно случиться раньше — шаг считает ERP (`delivery_wait`), «кто
+ * может» — имена по праву этого шага. Ссылка на действие стоит только у того, кто его может.
  * SUPPLY-STUCK (F5): у сотрудника без права на отметки «Отправлено, в пути» / «Доставлено» (например, менеджер, который
- * ведёт проект) — строка «Отметки ставит: …» с именами по праву склада; служебные записи и администраторы не названы.
+ * ведёт проект) — строка с именами по праву склада; служебные записи и администраторы не названы.
  */
-export function MarksHint({ card }: { card: ProjectCard }) {
+export function DeliveryWait({ card }: { card: ProjectCard }) {
   const { t } = useTranslation("projects");
-  const holders = card.who_can.mark_delivery ?? [];
-  if (
-    card.can_mark_delivery ||
-    holders.length === 0 ||
-    card.step === "DONE" ||
-    card.fulfillment?.delivered_at ||
-    card.invoices.length === 0
-  )
-    return null;
-  const label = names(holders, (n) => t("card.execution.marksByMore", { n }));
+  const id = useId();
+  const wait = card.delivery_wait;
+  if (!wait) return null;
+  // Блок «Не хватает» уже называет, кто заказывает, и даёт кнопку заказа: на этом шаге они не повторяются
+  const named = wait === "order" && (card.missing_items ?? []).length > 0;
+  const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
+  let who: readonly RefusalPerson[] = [];
+  if (!card.delivery_can_act && !named && wait !== "shipment" && wait !== "mark") {
+    who = people(wait === "invoice" ? card.who_can.create_invoice : card.who_can.supply);
+  }
+  const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
+  const order = card.delivery_order ?? "";
   return (
-    <p className="pf-hint" data-testid="project-marks-by">
-      {t("card.execution.marksBy", { names: label })}
-    </p>
+    <>
+      {wait === "mark" ? null : (
+        <div data-testid="project-delivery-wait">
+          <DisabledReason id={id} who={who}>
+            {t(`card.execution.wait.${wait}`, { number: order })}
+          </DisabledReason>
+          {link ? (
+            <div className="pf-dec-row">
+              <LinkButton size="small" to={link.to}>
+                {t(`card.execution.wait.${link.label}`, { number: order })}
+              </LinkButton>
+            </div>
+          ) : null}
+        </div>
+      )}
+      {holders.length > 0 ? (
+        <p className="pf-hint" data-testid="project-marks-by">
+          {t(wait === "shipment" ? "card.execution.shipsBy" : "card.execution.marksBy", {
+            names: names(holders, (n) => t("card.execution.marksByMore", { n })),
+          })}
+        </p>
+      ) : null}
+    </>
   );
+}
+
+/** Где делается шаг; у «выставить счёт» и «отметить» действие уже на самой карточке. */
+function stepLink(card: ProjectCard, wait: NonNullable<ProjectCard["delivery_wait"]>) {
+  const number = encodeURIComponent(card.number);
+  switch (wait) {
+    case "reserve":
+      return {
+        to: `/erp/calc/${encodeURIComponent(card.request_number || card.number)}`,
+        label: "toReserve" as const,
+      };
+    case "order":
+      return { to: `/erp/stock/new?mode=shortage&request=${number}`, label: "toOrder" as const };
+    case "send_order":
+    case "confirm":
+    case "receipt":
+      return card.delivery_order
+        ? {
+            to: `/erp/stock/${encodeURIComponent(card.delivery_order)}`,
+            label: "toOrderCard" as const,
+          }
+        : null;
+    case "shipment":
+      return { to: `/erp/stock?view=shipments&request=${number}`, label: "toShipments" as const };
+    default:
+      return null;
+  }
 }

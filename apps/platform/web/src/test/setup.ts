@@ -7,6 +7,7 @@ import { humanTextProblems, missingKeys, recordMissingKey, visibleText } from ".
 import { ALLOWED_HUMAN_TEXT, ALLOWED_MISSING_KEYS } from "./humanTextAllowList";
 import { forgetRouters, routersReady } from "./routerReady";
 import { server } from "./server";
+import { finishSpinnerLeaves } from "./spinnerLeave";
 
 configure({ asyncUtilTimeout: 5_000 });
 
@@ -33,6 +34,9 @@ configure({
     }),
 });
 afterEach(forgetRouters);
+
+// A finished request leaves no spinner behind, as in a browser (`spinnerLeave.ts`).
+finishSpinnerLeaves(document.documentElement);
 
 // jsdom не реализует matchMedia/ResizeObserver, а Ant Design их использует.
 Object.defineProperty(window, "matchMedia", {

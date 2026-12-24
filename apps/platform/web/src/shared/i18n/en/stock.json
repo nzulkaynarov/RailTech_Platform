@@ -222,6 +222,12 @@
     "expectedHint": "Without a date and prices the order will not go to the partner: add them later in “Edit”."
   },
   "order": {
+    "readyToShip": {
+      "title": "Time to ship",
+      "shipment": "The goods for project {{number}} are received and reserved.",
+      "invoice": "The goods for project {{number}} are reserved. Shipping comes after the invoice.",
+      "link": "Ship {{number}}"
+    },
     "noSupplier": "Supplier not chosen",
     "title": "Partner order {{number}}",
     "back": "To orders",

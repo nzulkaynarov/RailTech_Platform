@@ -4,6 +4,8 @@
  * как ERP (`inventory.services.stock`, `supply.services.orders`): свободный остаток = остаток − резервы, приёмка растит
  * остаток, отгрузка уменьшает остаток и резерв.
  */
+import type { SupplierOrderDetail } from "../../shared/api/generated/model";
+
 export type OrderStatus = "draft" | "sent" | "confirmed" | "received" | "cancelled";
 
 export type MockTracking = "serial" | "lot" | "none";
@@ -127,6 +129,8 @@ export interface MockUnit {
 }
 
 export interface MockOrder {
+  /** WAY-3: подсказка «пора отгружать» для сценария теста; без неё мок считает по строкам. */
+  readyToShip?: SupplierOrderDetail["ready_to_ship"];
   id: number;
   number: string;
   status: OrderStatus;

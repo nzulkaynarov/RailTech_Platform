@@ -2766,6 +2766,9 @@ schemas:
       "act_blocker": {"description": "Почему акт сейчас выпустить нельзя: no_invoice — нет выставленного счёта, act_exists — акт уже есть, forbidden — нет права, not_delivered — товар ещё не доставлен (акт — после доставки или приёмки клиентом); null — можно", "enum": ["no_invoice", "act_exists", "forbidden", "not_delivered", null], "nullable": true, "required": true, "type": "string"}
       "fulfillment": {"description": "Исполнение из ERP — только чтение", "nullable": true, "ref": "ProjectFulfillment", "required": true}
       "can_mark_delivery": {"description": "SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`)", "required": false, "type": "boolean"}
+      "delivery_wait": {"description": "WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт", "enum": ["invoice", "reserve", "order", "send_order", "confirm", "receipt", "shipment", "mark", null], "nullable": true, "required": false, "type": "string"}
+      "delivery_can_act": {"description": "WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага)", "required": false, "type": "boolean"}
+      "delivery_order": {"description": "WAY-3: номер заказа партнёру шага send_order, confirm или receipt", "nullable": true, "required": false, "type": "string"}
       "missing_items": {"description": "SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто", "items": {"ref": "ProjectMissingItem"}, "required": false, "type": "array"}
       "delivery_lines": {"description": "Строки поставки из ERP — только чтение", "items": {"ref": "ProjectDeliveryLine"}, "required": true, "type": "array"}
       "journal": {"description": "История документов проекта (договор, счета, акт), новые первыми: кто, когда, что и по какой причине", "items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
@@ -7682,6 +7685,7 @@ schemas:
       "note": {"description": "Внутреннее примечание снабжения: партнёру не уходит", "required": true, "type": "string"}
       "partner_note": {"description": "Комментарий партнёру: уходит в письме с заказом и в кабинет партнёра", "required": true, "type": "string"}
       "price_request": {"description": "СЦ-10 — последний запрос цены из этого черновика; не было — null", "nullable": true, "ref": "SupplierOrderPriceRequestState", "required": true}
+      "ready_to_ship": {"description": "WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар»", "items": {"ref": "SupplierOrderReadyToShip"}, "required": false, "type": "array"}
       "send_missing": {"description": "СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null", "nullable": true, "ref": "SupplierOrderSendMissing", "required": true}
       "sent_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "sent_to": {"description": "Адрес, на который ушло письмо", "nullable": true, "required": true, "type": "string"}
@@ -7790,6 +7794,15 @@ schemas:
       "tracking_number": {"max_length": 120, "nullable": true, "required": false, "type": "string"}
       "shipped_on": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "note": {"max_length": 500, "nullable": true, "required": false, "type": "string"}
+  "SupplierOrderReadyToShip":
+    used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "number": {"description": "Номер проекта", "required": true, "type": "string"}
+      "path": {"description": "Адрес «Склад» → «Отгрузки» с найденными резервами проекта", "required": true, "type": "string"}
+      "wait": {"description": "shipment — пора отгружать; invoice — сначала выставить счёт", "enum": ["invoice", "shipment"], "required": true, "type": "string"}
+      "can_ship": {"description": "Читающий может отгрузить", "required": true, "type": "boolean"}
+      "who": {"items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
   "SupplierOrderShipment":
     used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
     meta: {"additionalProperties": false, "type": "object"}

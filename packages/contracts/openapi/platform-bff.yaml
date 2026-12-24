@@ -27176,6 +27176,16 @@ components:
         can_mark_delivery:
           description: 'SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`)'
           type: boolean
+        delivery_wait:
+          type: [string, 'null']
+          enum: [invoice, reserve, order, send_order, confirm, receipt, shipment, mark, null]
+          description: 'WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт'
+        delivery_can_act:
+          type: boolean
+          description: 'WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага)'
+        delivery_order:
+          type: [string, 'null']
+          description: 'WAY-3: номер заказа партнёру шага send_order, confirm или receipt'
         missing_items:
           description: 'SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто'
           items:
@@ -36307,6 +36317,10 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/SupplierOrderPriceRequestState'}
             - {type: 'null'}
+        ready_to_ship:
+          type: array
+          description: 'WAY-3: проекты принятого заказа, товар которых лежит в резерве и ждёт отгрузки; кому идёт задача «Отгрузить товар»'
+          items: {$ref: '#/components/schemas/SupplierOrderReadyToShip'}
         send_missing:
           description: СЦ-10 — чего не хватает черновику для отправки партнёру; полный или не черновик — null
           oneOf:
@@ -36483,6 +36497,18 @@ components:
         shipped_on: {type: [string, 'null'], format: date}
         note: {type: [string, 'null'], maxLength: 500}
 
+    SupplierOrderReadyToShip:
+      type: object
+      additionalProperties: false
+      required: [number, path, wait, can_ship, who]
+      properties:
+        number: {type: string, description: 'Номер проекта'}
+        path: {type: string, description: 'Адрес «Склад» → «Отгрузки» с найденными резервами проекта'}
+        wait: {type: string, enum: [invoice, shipment], description: 'shipment — пора отгружать; invoice — сначала выставить счёт'}
+        can_ship: {type: boolean, description: 'Читающий может отгрузить'}
+        who:
+          type: array
+          items: {$ref: '#/components/schemas/RefusalPerson'}
     SupplierOrderShipment:
       type: object
       additionalProperties: false

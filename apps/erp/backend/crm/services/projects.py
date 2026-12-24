@@ -22,7 +22,7 @@ from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 from parties import do_not_work, test_companies
-from sales.services import deal_numbers
+from sales.services import deal_numbers, delivery_wait
 
 from core.currency import BASE_CURRENCY
 
@@ -834,6 +834,23 @@ def _may_supply(user) -> bool:
     return bool(contract_flow.is_staff(user) and can_manage_supply(user))
 
 
+def _delivery_step(deal, user) -> dict:
+    """WAY-3: the next step of the delivery, whether this person can do it (the step's own right) and the order it is
+    about."""
+    from sales.services import delivery_progress
+
+    step, order_number = delivery_wait.delivery_wait(deal)
+    if step is None:
+        allowed = False
+    elif step == delivery_wait.INVOICE:
+        allowed = _may_create_invoice(deal, user)
+    elif step in (delivery_wait.SHIPMENT, delivery_wait.MARK):
+        allowed = delivery_progress.may_mark(user)
+    else:
+        allowed = _may_supply(user)
+    return {"delivery_wait": step, "delivery_can_act": allowed, "delivery_order": order_number}
+
+
 def _missing_items(deal, user) -> list:
     """SUPPLY-STUCK: позиции, которые не закрыты ни складом, ни резервом, ни заказом партнёру: без них проект не дойдёт
     до «Отгружено». `actions` — что может сделать этот сотрудник (`order` — право снабжения). Проект, закрытый для
@@ -1111,6 +1128,7 @@ def project_card(deal, user) -> dict:
         "fulfillment": fulfillment_card,
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
+        **_delivery_step(deal, user),
         "delivery_lines": _delivery_lines(deal, user),
         "journal": journal,
         # Х-8: с компанией не работаем — полоса в карточке; документы в работе не отменяются
