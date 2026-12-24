@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2334, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2336, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -3299,6 +3299,8 @@ tables:
       - {"name": "shipped_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "delivered_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "accepted_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "shipment_announced_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
+      - {"name": "delivery_announced_at", "type": "datetime_tz", "native": "timestamp with time zone", "null": true}
       - {"name": "expected_delivery_date", "type": "date", "native": "date", "null": true}
       - {"name": "tracking_number", "type": "string(128)", "native": "varchar(128)", "null": false}
       - {"name": "carrier", "type": "string(128)", "native": "varchar(128)", "null": false}

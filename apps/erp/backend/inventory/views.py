@@ -29,6 +29,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.permissions import RoleGatedViewMixin
+from crm.serializers.client_receives import ClientReceivesSerializer
 
 TAGS = ["Stock"]
 ERRORS = {
@@ -148,13 +149,19 @@ class StockReservationListView(RoleGatedViewMixin, APIView):
     )
     def get(self, request):
         try:
+            deal_id = _int(request.query_params.get("deal_id"))
             rows = overview.reservations(
                 request.user,
-                deal_id=_int(request.query_params.get("deal_id")),
+                deal_id=deal_id,
                 product_id=_int(request.query_params.get("product_id")),
                 status=request.query_params.get("status", "active"),
             )
-            return Response({"results": rows})
+            body: dict = {"results": rows}
+            if deal_id:
+                info = overview.ship_receives(deal_id)
+                # the description carries extra keys for the outbox; only the declared contract goes out
+                body["client_receives"] = ClientReceivesSerializer(info).data if info else None
+            return Response(body)
         except StockError as exc:
             return fail(exc)
 

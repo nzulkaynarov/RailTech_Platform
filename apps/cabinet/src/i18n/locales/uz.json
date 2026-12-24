@@ -723,13 +723,16 @@
         "company": "Bizning imzo",
         "deal": "Loyiha"
       },
-      "willBeSent": "Şartnoma imzolaşga qöyiladi",
+      "next": {
+        "ours": "Tahrir qabul qilindi. Endi şartnomani biz imzolaymiz.",
+        "theirs": "Biz tomondan şartnoma imzolangan. Sizning tomoningiz imzosi qoldi."
+      },
       "sign": "Tahrirni qabul qiliş",
       "signNamed": "Tahrirni qabul qiliş: {{number}} şartnomasi",
       "signTitle": "Tahrirni qabul qiliş: {{number}} şartnomasi",
-      "signText": "Kompaniya nomidan şartnoma matni bilan rozi ekaningizni tasdiqlaysiz. Şundan söng şartnoma imzolaşga qöyiladi.",
+      "signText": "Kompaniya nomidan şartnoma matniga roziligingizni tasdiqlaysiz. Bu imzo emas: şartnoma alohida imzolanadi.",
       "signConfirm": "Tahrirni qabul qiliş",
-      "signedClient": "{{number}} şartnomasi kelişildi. U imzolaşga qöyiladi.",
+      "signedClient": "{{number}} şartnomasi tahriri qabul qilindi. Imzolaş qoldi.",
       "signedBoth": "{{number}} şartnomasi ikki tomon tomonidan imzolandi.",
       "term": {
         "none": "—",
@@ -1073,7 +1076,7 @@
         "applicationPendingDesc": "Hamkor maqomini oliş uçun ariza topşirilgan va {{operator}} tomonidan körib çiqilmoqda.",
         "contractValue": "№ {{number}}, {{date}}",
         "contractSentDesc": "Hamkorlik şartnomasi tayyorlandi va kompaniyangizga kelişiş uçun yuborildi.",
-        "contractAgreedDesc": "Şartnomani kelişdingiz. Şartnoma imzolaşga qöyiladi.",
+        "contractAgreedDesc": "Siz şartnomani kelişdingiz. Imzolaş qoldi.",
         "status": {
           "submitted": "Körib çiqilmoqda",
           "contract_sent": "Şartnoma yuborildi",
@@ -1111,7 +1114,6 @@
         "returnFileAttach": "Öz tahririni biriktiriş",
         "returnFileReplace": "Faylni almaştiriş",
         "returnFileInput": "Şartnomaning öz tahriri fayli",
-        "willBeIssued": "Şartnoma imzolaşga qöyiladi.",
         "returnNotesLabel": "Şartnomaga izoh",
         "returnSubmit": "Şartnomani qaytariş",
         "returnSuccess": "Izoh yuborildi.",
@@ -1945,7 +1947,7 @@
       "contract_renewed": "{{number}} şartnomasi {{until}}gaça uzaytirildi",
       "contract_renewal_declined": "Biz {{number}} şartnomasini uzaytirişdan boş tortdik: u {{until}}da tugaydi",
       "contract_remark_answered": "Izohlaringizga javobimiz ({{number}}): {{text}}",
-      "contract_awaiting_signature": "{{number}} şartnomasi imzoga qöyiladi"
+      "contract_awaiting_signature": "{{number}} şartnomasi tahriri qabul qilindi"
     }
   },
   "verify": {
@@ -2121,7 +2123,7 @@
       "accepted_guest": "Taklif qabul qilindi. Şartnomani elektron poçtangizga havola orqali yuboramiz.",
       "rejected": "Taklif izoh bilan rad etildi.",
       "expired": "Taklifning amal qiliş muddati tugadi. Menejerdan uni yangilaşni sörang.",
-      "accepted_contract": "Şartnoma kelişildi. U imzolaşga qöyiladi.",
+      "accepted_contract": "Şartnoma tahriri qabul qilindi. Imzolaş qoldi.",
       "accepted_act": "Dalolatnoma qabul qilindi.",
       "rejected_act": "Dalolatnoma izoh bilan qaytarildi.",
       "paid": "Hisob tölandi.",

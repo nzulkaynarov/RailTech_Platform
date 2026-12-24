@@ -34,6 +34,7 @@ class ProjectClientReceives(BaseModel):
     remark_vote: ClientReceives | None = None
     remark_answer: ClientReceives | None = None
     issue_act: ClientReceives | None = None
+    mark_in_transit: ClientReceives | None = None
     mark_delivery: ClientReceives | None = None
     change_delivery_term: ClientReceives | None = None
 

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { contractNextStepKey } from '@/lib/status';
 
 import { setDownloadWait } from '@/lib/download';
 import { invoices } from '@/mocks/fixtures';
@@ -67,15 +68,15 @@ describe('Договоры', () => {
     await user.keyboard('{Escape}');
     await user.click(within(pending).getByRole('button', { name: 'Принять редакцию договора D-2026-0029' }));
     const dialog = await screen.findByRole('dialog', { name: 'Принять редакцию договора D-2026-0029' });
-    expect(within(dialog).getByText(/договор выставляется на подписание/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Это не подпись: договор подписывают отдельно/)).toBeInTheDocument();
     await expectNoAxeViolations();
     await user.click(within(dialog).getByRole('button', { name: 'Принять редакцию' }));
 
-    // согласие клиента не делает договор подписанным: честный статус «будет выставлен на подписание», кнопки «согласовать» больше нет
-    expect(await screen.findByText('Договор D-2026-0029 согласован. Он будет выставлен на подписание.')).toBeInTheDocument();
+    // согласие клиента не делает договор подписанным: сказано, чья подпись осталась; кнопки «согласовать» больше нет
+    expect(await screen.findByText('Редакция договора D-2026-0029 принята. Осталось подписание.')).toBeInTheDocument();
     const agreed = card('Договоры', 'D-2026-0029');
     expect(within(agreed).getByText('Согласован')).toBeInTheDocument();
-    expect(within(agreed).getByText('Договор будет выставлен на подписание')).toBeInTheDocument();
+    expect(within(agreed).getByText('С нашей стороны договор подписан. Осталась подпись вашей стороны.')).toBeInTheDocument();
     expect(within(agreed).queryByText('Подписан')).not.toBeInTheDocument();
     expect(within(agreed).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
     expect(await screen.findByText('1 договор ждёт вашего согласования')).toBeInTheDocument();
@@ -495,5 +496,15 @@ describe('Срок договора (ДС-1)', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Вернуть продление' }));
     expect(await screen.findByText('Продление договора D-2026-0035 возвращено.')).toBeInTheDocument();
     expect(within(card('Договоры', 'D-2026-0035')).getByText('до 31 дек. 2026 г. · продлится сам')).toBeInTheDocument();
+  });
+});
+
+describe('Что дальше по согласованному договору', () => {
+  it('зависит от нашей подписи: подписали мы — осталась подпись клиента, нет — подписываем мы', () => {
+    expect(contractNextStepKey({ status: 'signed_by_client', signed_by_company_at: '2026-10-09T17:10:00+05:00' })).toBe('pages.contracts.next.theirs');
+    expect(contractNextStepKey({ status: 'signed_by_client', signed_by_company_at: null })).toBe('pages.contracts.next.ours');
+    for (const status of ['sent', 'signed_by_company', 'signed', 'cancelled']) {
+      expect(contractNextStepKey({ status, signed_by_company_at: null })).toBeNull();
+    }
   });
 });

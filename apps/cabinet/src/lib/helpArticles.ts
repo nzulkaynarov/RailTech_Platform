@@ -144,24 +144,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
       en: 'How to agree a contract and accept an act',
     },
     summary: {
-      ru: 'Договор согласуют в кабинете, затем выставляют на подписание.',
-      uz: 'Şartnoma kabinetda kelişiladi, söngra imzolaşga qöyiladi.',
-      en: 'You agree the contract in your account; then it is sent for signing.',
+      ru: 'Договор согласуют в кабинете, затем подписывают.',
+      uz: 'Şartnoma kabinetda kelişiladi, söngra imzolanadi.',
+      en: 'You agree the contract in your account; then it is signed.',
     },
     content: {
       ru: [
         'Откройте «Договоры»: у договора «Ждёт вашего согласования» нажмите «Принять редакцию».',
-        'Согласование подтверждает текст договора. Подписание — отдельный шаг: мы выставим договор на подписание и сообщим, когда он подписан.',
+        'Согласование подтверждает текст договора. Подписание — отдельный шаг: в «Договорах» под статусом видно, чья подпись осталась; когда подпишут обе стороны, статус станет «Подписан».',
         'Акт — в «Актах»: нажмите «Принять», если всё в порядке, или «Вернуть» и опишите причину.',
       ],
       uz: [
         '«Şartnomalar» bölimini oçing: «Kelişişingizni kutmoqda» holatidagi şartnomada «Tahrirni qabul qiliş» tugmasini bosing.',
-        'Kelişiş şartnoma matnini tasdiqlaydi. Imzolaş — alohida qadam: biz şartnomani imzolaşga qöyamiz va imzolanganda xabar beramiz.',
+        'Kelişiş şartnoma matnini tasdiqlaydi. Imzolaş — alohida qadam: «Şartnomalar»da holat ostida qaysi imzo qolgani körinadi; ikkala tomon imzolagaç, holat «Imzolangan» böladi.',
         'Dalolatnoma «Dalolatnomalar» bölimida: hammasi joyida bölsa «Qabul qiliş», aks holda «Qaytariş» tugmasini bosing va sababini yozing.',
       ],
       en: [
         'Open “Contracts”: for a contract marked “Awaiting your agreement” press “Accept the edition”.',
-        'Agreeing confirms the text of the contract. Signing is a separate step: we will send the contract for signing and tell you when it is signed.',
+        'Agreeing confirms the text of the contract. Signing is a separate step: under the status in “Contracts” you see whose signature remains; once both parties have signed, the status becomes “Signed”.',
         'An act is under “Acts”: press “Accept” if everything is fine, or “Return” and describe the reason.',
       ],
     },

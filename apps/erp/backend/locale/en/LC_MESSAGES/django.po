@@ -7325,3 +7325,28 @@ msgstr "updated quote No. %(quote_number)s (version %(quote_version)s) — it re
 #, python-format
 msgid "обновлённое коммерческое предложение <strong>№ %(quote_number)s</strong> (версия %(quote_version)s) — оно заменяет версию %(previous)s."
 msgstr "updated quote <strong>No. %(quote_number)s</strong> (version %(quote_version)s) — it replaces version %(previous)s."
+
+# OUT-C2: shipment, delivery, accepted contract text
+#, python-format
+msgid "Заказ по проекту %(deal)s отгружен"
+msgstr "The order for project %(deal)s has been shipped"
+
+#, python-format
+msgid "Заказ по проекту %(deal)s доставлен"
+msgstr "The order for project %(deal)s has been delivered"
+
+#, python-format
+msgid "Мы отгрузили заказ по проекту %(deal)s. Ход доставки виден в личном кабинете."
+msgstr "We have shipped the order for project %(deal)s. You can follow the delivery in your account."
+
+#, python-format
+msgid "Заказ по проекту %(deal)s доставлен. Проверьте его и подтвердите получение в личном кабинете."
+msgstr "The order for project %(deal)s has been delivered. Check it and confirm receipt in your account."
+
+#, python-format
+msgid "Редакция договора %(number)s принята"
+msgstr "The text of contract %(number)s has been accepted"
+
+#, python-format
+msgid "Редакция договора %(number)s принята. Осталось подписание: когда договор подпишут обе стороны, его статус в личном кабинете сменится на «Подписан»."
+msgstr "The text of contract %(number)s has been accepted. Signing is what remains: once both parties have signed, its status in your account changes to “Signed”."

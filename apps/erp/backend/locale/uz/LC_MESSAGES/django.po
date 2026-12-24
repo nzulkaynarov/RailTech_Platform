@@ -752,3 +752,28 @@ msgstr "Taklifni onlayn oçiş"
 
 msgid "Открыть предложение онлайн (без регистрации) — там же его можно принять:"
 msgstr "Taklifni onlayn oçing (röyxatdan ötmasdan) — uni şu yerda qabul qiliş mumkin:"
+
+# OUT-C2: shipment, delivery, accepted contract text
+#, python-format
+msgid "Заказ по проекту %(deal)s отгружен"
+msgstr "%(deal)s loyihasi böyiça buyurtma jönatildi"
+
+#, python-format
+msgid "Заказ по проекту %(deal)s доставлен"
+msgstr "%(deal)s loyihasi böyiça buyurtma yetkazib berildi"
+
+#, python-format
+msgid "Мы отгрузили заказ по проекту %(deal)s. Ход доставки виден в личном кабинете."
+msgstr "%(deal)s loyihasi böyiça buyurtmani jönatdik. Yetkazib beriş borişi şaxsiy kabinetda körinadi."
+
+#, python-format
+msgid "Заказ по проекту %(deal)s доставлен. Проверьте его и подтвердите получение в личном кабинете."
+msgstr "%(deal)s loyihasi böyiça buyurtma yetkazib berildi. Uni tekşiring va qabul qilganingizni şaxsiy kabinetda tasdiqlang."
+
+#, python-format
+msgid "Редакция договора %(number)s принята"
+msgstr "%(number)s şartnomasi tahriri qabul qilindi"
+
+#, python-format
+msgid "Редакция договора %(number)s принята. Осталось подписание: когда договор подпишут обе стороны, его статус в личном кабинете сменится на «Подписан»."
+msgstr "%(number)s şartnomasi tahriri qabul qilindi. Imzolaş qoldi: şartnomani ikkala tomon imzolagaç, şaxsiy kabinetda uning holati «Imzolangan»ga özgaradi."

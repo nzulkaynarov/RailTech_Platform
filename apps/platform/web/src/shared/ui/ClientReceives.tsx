@@ -11,12 +11,15 @@ export function ClientReceives({
   info,
   inline = false,
   ifChanged = false,
+  whenShipped = false,
 }: {
   info: ClientReceivesInfo | null | undefined;
   /** Внутри строки (`DocRow.note`): `span`, а не абзац. */
   inline?: boolean;
   /** Действие — не кнопка, а событие («Если срок изменится…»): другая вводная фраза. */
   ifChanged?: boolean;
+  /** Отгрузка со склада по частям: сообщение уходит, когда ушёл весь товар. */
+  whenShipped?: boolean;
 }) {
   const { t } = useTranslation("ui");
   if (!info) return null;
@@ -40,10 +43,14 @@ export function ClientReceives({
     .join("; ");
   return (
     <Tag className="pf-hint" data-testid="client-receives">
-      {t(ifChanged ? "clientReceives.leadIfChanged" : "clientReceives.lead", {
-        title: info.title,
-        who,
-      })}
+      {t(
+        whenShipped
+          ? "clientReceives.leadWhenShipped"
+          : ifChanged
+            ? "clientReceives.leadIfChanged"
+            : "clientReceives.lead",
+        { title: info.title, who },
+      )}
     </Tag>
   );
 }

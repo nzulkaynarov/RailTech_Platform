@@ -106,3 +106,15 @@ export function isQuoteOpen(status: Schemas['QuoteStatus']): boolean {
 export function contractAwaitsClient(status: Schemas['ContractStatus']): boolean {
   return status === 'sent' || status === 'signed_by_company';
 }
+
+/**
+ * Что дальше по договору после согласия клиента: подписаны ли мы — по факту подписи, а не по статусу. `null` — сторона
+ * клиента ещё не сделана или договор уже подписан/отменён (об этом говорит сам статус).
+ */
+export function contractNextStepKey(contract: {
+  status: string;
+  signed_by_company_at?: string | null;
+}): 'pages.contracts.next.ours' | 'pages.contracts.next.theirs' | null {
+  if (contract.status !== 'signed_by_client') return null;
+  return contract.signed_by_company_at ? 'pages.contracts.next.theirs' : 'pages.contracts.next.ours';
+}

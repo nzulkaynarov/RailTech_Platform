@@ -20,6 +20,7 @@ from app.clients.erp_company import erp_error
 from app.deps import Authed, require
 from app.errors import PlatformError
 from app.row_logos import company_logos
+from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_projects import DocumentClientLinks, RawDocumentClientLinks
 from app.schemas_erp_calc import CalcSheet, to_sheet
 from app.schemas_erp_stock import (
@@ -304,7 +305,11 @@ async def list_reservations(
     if product_id:
         params["product_id"] = int(product_id)
     data = await erp.stock("GET", "reservations/", params=params or None)
-    return StockReservationList(items=[to_reservation(r) for r in data.get("results", [])])
+    receives = data.get("client_receives")
+    return StockReservationList(
+        items=[to_reservation(r) for r in data.get("results", [])],
+        client_receives=ClientReceives.model_validate(receives) if receives else None,
+    )
 
 
 @router.delete(

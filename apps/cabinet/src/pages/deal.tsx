@@ -5,6 +5,7 @@ import { Briefcase, Check, FileText, RotateCw } from 'lucide-react';
 
 import { itemThumbnailUrl, type DealRef, type ItemRef } from '@/api/portal';
 import { useActs, useContracts, useDeliveries, useDocuments, useInvoices, useQuotes, useRequests } from '@/api/queries';
+import { ContractNextStep } from '@/components/ContractNextStep';
 import { SectionTitle } from '@/components/Details';
 import { DocumentButton } from '@/components/DocumentButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -172,9 +173,7 @@ export function DealPage() {
             >
               <div className="flex flex-col items-start gap-1">
                 <StatusBadge entity="contract" code={item.status} />
-                {item.status === 'signed_by_client' ? (
-                  <span className="max-w-48 text-xs whitespace-normal text-muted-foreground">{t('pages.contracts.willBeSent')}</span>
-                ) : null}
+                <ContractNextStep contract={item} />
               </div>
             </DealRow>
           ))}

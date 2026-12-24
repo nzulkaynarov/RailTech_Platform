@@ -10,6 +10,7 @@ from catalog.constants import TrackingClass
 from catalog.item_ref import ItemRefSerializer
 from core.person_ref import PersonRefSerializer
 from core.quantity import QuantityField
+from crm.serializers.client_receives import ClientReceivesSerializer
 from crm.serializers.projects import RefusalPersonSerializer
 
 RESERVATION_STATUSES = ("active", "released", "fulfilled")
@@ -88,6 +89,11 @@ class StockReservationSerializer(serializers.Serializer):
 
 class StockReservationListSerializer(serializers.Serializer):
     results = StockReservationSerializer(many=True)
+    client_receives = ClientReceivesSerializer(
+        required=False,
+        allow_null=True,
+        help_text="С `deal_id`: что получит клиент, когда отгрузкой уйдёт весь товар (OUT-C2); иначе — нет",
+    )
 
 
 class StockIncomingOrderSerializer(serializers.Serializer):

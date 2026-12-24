@@ -73,6 +73,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Email with act {number} was not delivered",
         "uz": "{number} dalolatnomasi bilan xat yetkazilmadi",
     },
+    "delivery.email_failed": {
+        "en": "The delivery message for project {number} was not delivered",
+        "uz": "{number} loyihasi böyiça yetkazib beriş xabari yetkazilmadi",
+    },
     "contract.link_failed": {
         "en": "The link to contract {number} was not delivered",
         "uz": "{number} şartnomasiga havola yetkazilmadi",
