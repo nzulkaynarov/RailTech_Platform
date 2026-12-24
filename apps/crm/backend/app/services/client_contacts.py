@@ -262,15 +262,25 @@ class ClientContactService:
 
         While ERP is awaited only the connection of this transaction is held: the address and token
         of ERP are read before it, and `EDITS_IN_ERP` saves at most stand there at once."""
-        async with self._sessions() as session:
-            handed_over = (await _client(session, client_id)).erp_company_id is not None
+        for_erp = await self._goes_to_erp(client_id, contact_id, body)
         deadline = asyncio.get_running_loop().time() + EDIT_WAIT_S
-        if not handed_over or body.edited_fields == []:
+        if not for_erp:
             await self._save(who, client_id, contact_id, body, None, deadline)
             return
         async with self._erp_slot(deadline):
             erp = await self._erp.prepared()
             await self._save(who, client_id, contact_id, body, erp, deadline)
+
+    async def _goes_to_erp(self, client_id: int, contact_id: int, body: ContactIn) -> bool:
+        """Whether this save has anything for ERP, read before the transaction: an edit of CRM's
+        own fields needs neither the connector nor a place in the queue for ERP."""
+        async with self._sessions() as session:
+            client = await _client(session, client_id)
+            if client.erp_company_id is None:
+                return False
+            row = await _contact(session, client_id, contact_id, lock=False)
+        body = _without_stale_person_fields(client, row, body)
+        return bool(_changed_person_fields(row, body, _values(body)))
 
     @asynccontextmanager
     async def _erp_slot(self, deadline: float) -> AsyncIterator[None]:
@@ -345,19 +355,11 @@ class ClientContactService:
             return None
         await _check_identity(session, client.id, values["telegram_identity_id"])
         await _check_email_free(session, client.id, values["email"], row.id)
-        if body.edited_fields is None:
-            # не присланное поле — не стирание: прежние клиенты API шлют не все поля
-            changed = {
-                column
-                for name, column in _EDITED_FIELDS.items()
-                if name in body.model_fields_set and values[column] != getattr(row, column)
-            }
-        else:
-            changed = {_EDITED_FIELDS[name] for name in body.edited_fields}
+        changed = _changed_person_fields(row, body, values)
         if not changed:
             return changed
         if erp is None:
-            # handed over to ERP a moment ago: the next try reads ERP's address beforehand
+            # handed over or changed a moment ago: the next try reads ERP's address beforehand
             raise _busy()
         changes = {contact_person.ERP_NAMES[k]: values[k] or "" for k in sorted(changed)}
         # повтор той же правки после обрыва связи получает тот же ответ, а не вторую запись
@@ -414,6 +416,18 @@ async def _lock_contact_edit(session: AsyncSession, contact_id: int, deadline: f
         if asyncio.get_running_loop().time() >= deadline:
             raise _busy()
         await asyncio.sleep(EDIT_RETRY_S)
+
+
+def _changed_person_fields(row: ClientContact, body: ContactIn, values: dict[str, Any]) -> set[str]:
+    """Columns of the person the employee changed — the only ones ERP is sent."""
+    if body.edited_fields is not None:
+        return {_EDITED_FIELDS[name] for name in body.edited_fields}
+    # не присланное поле — не стирание: прежние клиенты API шлют не все поля
+    return {
+        column
+        for name, column in _EDITED_FIELDS.items()
+        if name in body.model_fields_set and values[column] != getattr(row, column)
+    }
 
 
 def _without_stale_person_fields(client: Client, row: ClientContact, body: ContactIn) -> ContactIn:

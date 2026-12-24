@@ -206,3 +206,33 @@ async def test_a_save_needs_one_connection_only(harness: Harness, live_settings:
 
     assert erp.edits == [{"position": "P"}]
     assert card.contacts[0].full_name == "ERP"
+
+
+@pytest.mark.parametrize("edited_fields", [None, []], ids=["compared", "named"])
+async def test_an_edit_of_crm_fields_only_needs_neither_the_connector_nor_a_slot(
+    harness: Harness,
+    live_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    edited_fields: list[str] | None,
+) -> None:
+    erp = FakeErpHttp(delay_s=0.01)
+    [(client_id, contact_id)] = await contacts(harness, 1, erp)
+    # no slot is free and the connector has no address: the edit must not ask for either
+    monkeypatch.setattr(client_contacts, "EDITS_IN_ERP", 0)
+    unconfigured = HttpxErpContactsClient(
+        SecretsStore(harness.sessions, SecretCipher("k" * 40)),
+        live_settings,
+        SettingsService(harness.sessions),
+        http=erp,
+    )
+    svc = ClientContactService(harness.sessions, unconfigured)
+
+    await svc.update(
+        WHO,
+        client_id,
+        contact_id,
+        body(full_name="CRM", preferred_channel="telegram", edited_fields=edited_fields),
+    )
+
+    assert (await contact_of(harness, contact_id)).preferred_channel == "telegram"
+    assert erp.edits == []
