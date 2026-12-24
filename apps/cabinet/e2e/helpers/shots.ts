@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { expect, type Page } from '@playwright/test';
+import { checkGeometry } from '../support/geometry';
 import { SCREENS_DIR } from './env';
 
 const require = createRequire(import.meta.url);
@@ -11,6 +12,8 @@ export const WIDTHS = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ] as const;
+
+const TABLET = { width: 820, height: 1180 } as const;
 
 interface AxeNode {
   target: unknown[];
@@ -117,6 +120,8 @@ export async function snap(
       }
       const axe = withAxe ? await runAxe(page) : { violations: [], passes: 0 };
       const violations = axe.violations;
+      // an ERP or CRM screen of the stand run (`blocking: false`) is not ours to judge
+      if (options.blocking !== false) await checkGeometry(page, screen);
       const overflowPx = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       writeReport({
         screen,
@@ -138,6 +143,12 @@ export async function snap(
         if (blocking.length) console.log(`axe (не блокирует) — ${screen} @${size.width}: ${blocking.map((v) => `${v.id}: ${v.nodes.length}`).join(', ')}`);
       } else expect.soft(blocking.map((v) => `${v.id}: ${v.nodes.length}`), `axe serious/critical — ${screen} @${size.width}`).toEqual([]);
       if (options.blocking !== false) expect.soft(overflowPx, `горизонтальная прокрутка — ${screen} @${size.width}`).toBeLessThanOrEqual(0);
+    }
+    // the tablet is measured, no picture of it is taken
+    if (options.blocking !== false) {
+      await page.setViewportSize(TABLET);
+      await settle(page);
+      await checkGeometry(page, screen);
     }
   } finally {
     await page.setViewportSize(original);

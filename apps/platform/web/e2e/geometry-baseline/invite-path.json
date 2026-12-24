@@ -2,9 +2,5 @@
   "chromium › приглашение сотрудника: поле «Зона ответственности»": [
     "/admin/org@1440 | button-widths | full width button «Отмена»",
     "/admin/org@1440 | button-widths | full width button «Отправить приглашение»"
-  ],
-  "mobile › карточка клиента: «Пригласить» под контактами, после отправки — «Отправить ещё раз»": [
-    "/crm/clients/:id [Карточка контрагента]@390 | row-height | ant-select-selector «Почта» + button «Отправить ещё раз»",
-    "/crm/clients/:id [Карточка контрагента]@390 | row-height | ant-select-selector «Почта» + button «Пригласить»"
   ]
 }

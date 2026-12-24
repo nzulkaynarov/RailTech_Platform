@@ -1,13 +1,12 @@
 /**
  * CAB-LAYOUT-1 · every screen of the Cabinet on the portal mock at 1512, 820 (touch) and 390 (touch): the shared layout
  * rules and axe. `npm run test:e2e:layout`.
+ * Violations already known are listed in `geometry-baseline/`; `GEOMETRY_UPDATE=1` rewrites the list.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { checkScreen } from './support/layout';
-
-/** «Today» of the mock fixtures, as in vitest. */
-const FIXTURE_NOW = new Date('2026-10-14T12:00:00+05:00');
+import { prepare } from './support/session';
 
 const SCREENS: Array<{ name: string; path: string; guest?: boolean }> = [
   { name: 'home', path: '/' },
@@ -33,16 +32,24 @@ const SCREENS: Array<{ name: string; path: string; guest?: boolean }> = [
   { name: 'doc-link', path: '/d/live-token-0123456789', guest: true },
 ];
 
-async function prepare(page: Page, guest: boolean) {
-  await page.clock.setFixedTime(FIXTURE_NOW);
-  await page.route('https://telegram.org/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.addInitScript(
-    (session) => {
-      if (session) window.sessionStorage.setItem('cabinet.mock.session', session);
-      window.localStorage.setItem('cabinet.language', 'ru');
-    },
-    guest ? '' : JSON.stringify({ role: 'actor', auth_method: 'magic_link', dataset: 'demo' }),
-  );
+/** Windows of the deal path: what the client opens to answer. A window is a screen of its own for the rules. */
+const WINDOWS: Array<{ name: string; path: string; button: string }> = [
+  { name: 'quote-accept', path: '/quotes/301', button: 'Принять' },
+  { name: 'quote-decline', path: '/quotes/301', button: 'Отклонить' },
+  { name: 'invoice-paid', path: '/invoices', button: 'Я оплатил: счёт S-2026-0118' },
+  { name: 'contract-accept', path: '/contracts', button: 'Принять редакцию договора D-2026-0048' },
+  { name: 'delivery-remark', path: '/deliveries', button: 'Есть замечания по позиции Редуктор червячный NMRV 063' },
+  { name: 'act-accept', path: '/acts', button: 'Принять акт A-2026-0090' },
+];
+
+for (const window of WINDOWS) {
+  test(`window ${window.name}`, async ({ page }) => {
+    await prepare(page, false);
+    await page.goto(window.path);
+    await page.getByRole('button', { name: window.button, exact: true }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await checkScreen(page, window.name);
+  });
 }
 
 for (const screen of SCREENS) {

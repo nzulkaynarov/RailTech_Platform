@@ -10,7 +10,7 @@ const PORT = Number(process.env.E2E_LAYOUT_PORT ?? 5193);
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /layout\.spec\.ts$/,
+  testMatch: /(layout|geometry-rules)\.spec\.ts$/,
   fullyParallel: true,
   workers: 2,
   // one retry: under load the dev server compiles a lazy page longer than the test waits; a layout defect fails twice
@@ -18,7 +18,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [['list']],
+  // the last one keeps the list of known violations shrinking (e2e/support/geometry-reporter.ts)
+  reporter: [['list'], ['./e2e/support/geometry-reporter.ts']],
   outputDir: 'test-results',
   use: {
     baseURL: `http://localhost:${PORT}`,

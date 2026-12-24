@@ -80,12 +80,13 @@ body {
   }
 }
 @media (pointer: coarse) {
-  [data-slot='button']:not([data-variant='link']),
+  /* `button[data-size]` — кнопка, чей `data-slot` перебила обёртка `asChild` (например «Отмена» окна — DialogClose) */
+  :is([data-slot='button'], button[data-size], a[data-size]):not([data-variant='link']),
   [data-slot='input'],
   [data-slot='select-trigger'] {
     min-height: 44px;
   }
-  [data-slot='button'][data-size^='icon'] {
+  :is([data-slot='button'], button[data-size], a[data-size])[data-size^='icon'] {
     min-width: 44px;
   }
 }

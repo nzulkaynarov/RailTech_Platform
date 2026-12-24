@@ -908,28 +908,40 @@ tr > td.pf-col-num {
     min-width: 0;
   }
 }
-/* Палец (телефон и планшет): кнопки строки фильтров — 44 px (styles/touch.css), поэтому поля, списки, даты и
-   переключатели той же строки той же высоты (UI-GEOM-1) */
+/* Палец (телефон и планшет): кнопки — 44 px (styles/touch.css), поэтому поля, списки, даты и переключатели на любом
+   экране той же высоты (UI-GEOM-1, CAB-LAYOUT-2) */
 @media (pointer: coarse) {
-  .pf-filter-bar .ant-segmented-item-label {
+  /* Свои кнопки берут высоту из токена: под пальцем он равен норме касания */
+  html:root {
+    --rt-density-control-height: var(--rt-density-touch-target-min);
+  }
+  /* четыре класса: перебивают и малый переключатель AntD */
+  :root .ant-segmented .ant-segmented-item .ant-segmented-item-label {
     min-height: calc(var(--rt-density-touch-target-min) - var(--ant-padding-xxs));
     line-height: calc(var(--rt-density-touch-target-min) - var(--ant-padding-xxs));
   }
   /* Высота — у самого списка, рамка заполняет его: иначе рамка выше своего места, соседи слипаются, стрелка не по центру */
-  .pf-filter-bar .ant-select-single,
-  .pf-msg-composer-tools .ant-select-single {
+  :root .ant-select-single {
     height: var(--rt-density-touch-target-min);
   }
-  .pf-filter-bar .ant-select-single > .ant-select-selector,
-  .pf-msg-composer-tools .ant-select-single > .ant-select-selector {
+  :root .ant-select-single > .ant-select-selector {
     height: 100%;
     align-items: center;
   }
-  .pf-filter-bar .ant-input-affix-wrapper,
-  .pf-filter-bar .pf-filter-field > .ant-input,
-  .pf-filter-bar .ant-picker {
+  :root .ant-select-multiple > .ant-select-selector,
+  :root .ant-input-affix-wrapper,
+  :root input.ant-input,
+  :root .ant-picker {
     min-height: var(--rt-density-touch-target-min);
     align-items: center;
+  }
+  /* Числовое поле: растёт сам input (минус рамка 1 px сверху и снизу), иначе значение прижато к верху рамки */
+  :root .ant-input-number input.ant-input-number-input {
+    height: calc(var(--rt-density-touch-target-min) - 2px);
+  }
+  /* Поле внутри рамки со значком: высоту держит рамка */
+  :root .ant-input-affix-wrapper > input.ant-input {
+    min-height: 0;
   }
 }
 /* Вкладки статусов не помещаются на узком экране — прокручиваются вбок, обрезанный край виден (UX-2b) */
@@ -977,7 +989,7 @@ tr > td.pf-col-num {
   margin-bottom: 12px;
 }
 .pf-record-history-chip {
-  min-height: 32px;
+  min-height: var(--rt-density-control-height);
   padding: 0 12px;
   border: 1px solid var(--rt-color-surface-border);
   border-radius: 16px;

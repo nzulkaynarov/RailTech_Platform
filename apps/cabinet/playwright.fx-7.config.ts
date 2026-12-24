@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  reporter: [['list'], ['./e2e/support/geometry-reporter.ts']],
   outputDir: 'test-results',
   use: {
     baseURL: `http://localhost:${PORT}`,

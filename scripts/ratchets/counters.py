@@ -305,25 +305,46 @@ def _outbox_bypass() -> Result:
 # ---------------------------------------------------------------- UI-STANDARD
 # Проверки раскладки, добавленные после первой волны (DECISIONS 2026-12-23): у них свой счётчик
 _SPACING_RULES = ("note-gap", "card-edge")
+_FIELD_RULES = ("field-center", "pop-over-field")
 
 
-def _geometry_keys(spacing: bool) -> Result:
-    """Разные ключи списка нарушений раскладки (e2e/geometry-baseline). Элементы — сами ключи: заменить старое
-    нарушение новым при том же числе нельзя."""
+def _layout_list(app: str) -> set[str]:
+    """Разные ключи списка нарушений раскладки приложения (`<app>/e2e/geometry-baseline`)."""
     keys: set[str] = set()
     for p in tracked():
-        if re.match(r"apps/platform/web/e2e/geometry-baseline/[^/]+\.json$", p):
+        if re.match(rf"{app}/e2e/geometry-baseline/[^/]+\.json$", p):
             for found in json.loads(read(p)).values():
-                keys.update(k for k in found if (k.split(" | ")[1] in _SPACING_RULES) == spacing)
+                keys.update(found)
+    return keys
+
+
+def _geometry_keys(rules: tuple[str, ...] | None) -> Result:
+    """Ключи названных правил, без `rules` — всех остальных. Элементы — сами ключи: заменить старое нарушение новым
+    при том же числе нельзя."""
+    later = _SPACING_RULES + _FIELD_RULES
+    keys = {
+        k
+        for k in _layout_list("apps/platform/web")
+        if (k.split(" | ")[1] in rules if rules else k.split(" | ")[1] not in later)
+    }
     return len(keys), {key: 1 for key in sorted(keys)}
 
 
 def _geometry_violations() -> Result:
-    return _geometry_keys(spacing=False)
+    return _geometry_keys(None)
 
 
 def _geometry_spacing() -> Result:
-    return _geometry_keys(spacing=True)
+    return _geometry_keys(_SPACING_RULES)
+
+
+def _geometry_field_center() -> Result:
+    return _geometry_keys(_FIELD_RULES)
+
+
+def _geometry_cabinet() -> Result:
+    keys = _layout_list("apps/cabinet")
+    return len(keys), {key: 1 for key in sorted(keys)}
 
 
 def _css(scope: str) -> list[str]:
@@ -559,6 +580,10 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("ui-geometry-spacing", "UI-STANDARD", "подписи и подсказки впритык к полю (note-gap) и заголовок карточки не в одну линию с телом (card-edge): ключи тех же списков apps/platform/web/e2e/geometry-baseline",
             "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_spacing,
             "отступов не по стандарту"),
+    Counter("ui-geometry-field-center", "UI-STANDARD", "значок, подсказка клавиш или значение не по центру поля (field-center) и выпавший список на поле (pop-over-field): ключи тех же списков apps/platform/web/e2e/geometry-baseline",
+            "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_field_center),
+    Counter("cabinet-geometry-violations", "UI-STANDARD", "разные нарушения раскладки на экранах Кабинета: ключи «экран@ширина | правило | элемент» в apps/cabinet/e2e/geometry-baseline (проверяет каждый снимок e2e)",
+            "новое нарушение в список не вносится: исправьте вёрстку (ui-standard «Как стандарт проверяется»)", _geometry_cabinet),
     Counter("px-literals", "UI-STANDARD", "значения `px` литералами в CSS Платформы (apps/platform/web/src)",
             "размер и отступ — из токенов (var(--rt-*)), не литералом px", _px_in_platform_css, "значений px литералами"),
     Counter("css-lines-outside-shared", "UI-STANDARD", "строк в CSS Платформы вне src/shared",
