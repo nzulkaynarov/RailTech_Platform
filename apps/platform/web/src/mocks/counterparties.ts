@@ -33,6 +33,15 @@ export const contactEdits = new Map<
   { email?: string; phone?: string; position?: string; primary?: boolean }
 >();
 
+/** Что правка карточки контрагента меняет в значениях контакта: их показывает и карточка клиента CRM. */
+export function erpValuesOf(
+  id: string,
+): Partial<Record<"email" | "phone" | "position", string | null>> {
+  const { email, phone, position } = contactEdits.get(id) ?? {};
+  const changed = Object.entries({ email, phone, position }).filter(([, v]) => v !== undefined);
+  return Object.fromEntries(changed.map(([key, value]) => [key, value || null]));
+}
+
 function level(resource: "crm.clients" | "erp.stock" | "eds.payments"): string | undefined {
   const session = readSession();
   return session ? buildMe(session)?.resources[resource] : undefined;

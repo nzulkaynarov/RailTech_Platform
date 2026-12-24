@@ -1,12 +1,24 @@
 """ERP вместо HTTP для правки контактов (PTY-16): запоминает запросы или отказывает."""
 
+from collections.abc import Awaitable, Callable
 from typing import Any
+
+from app.integrations.erp_contacts import ErpContactLink
 
 
 class FakeErpContacts:
     def __init__(self, error: Exception | None = None) -> None:
         self.error = error
         self.edits: list[dict[str, Any]] = []
+        #: Связи, которые отдаёт чтение; `error` отказывает и ему
+        self.links: list[ErpContactLink] = []
+        #: Что происходит, пока ERP отвечает на первую правку: чужие записи в CRM
+        self.during_first_edit: Callable[[], Awaitable[None]] | None = None
+
+    async def company_contacts(self, erp_company_id: int) -> list[ErpContactLink] | None:
+        if self.error is not None:
+            raise self.error
+        return self.links
 
     async def edit_contact(
         self,
@@ -30,3 +42,6 @@ class FakeErpContacts:
                 "key": idempotency_key,
             }
         )
+        hook, self.during_first_edit = self.during_first_edit, None
+        if hook is not None:
+            await hook()

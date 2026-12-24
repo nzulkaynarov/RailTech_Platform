@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { confirmSend, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
+import { expectNoViolations } from "./support/axe";
 
 // КОНТ-1 на MSW: в карточке клиента у контакта без e-mail — пометка и «Добавить e-mail»; адрес вводится тут же, после
 // сохранения пометка исчезает. Подсказка КП «Добавить e-mail» ведёт сюда (`?contact=`). Длинное название — без прокрутки вбок.
@@ -120,5 +121,41 @@ for (const width of [1512, 390]) {
       "href",
       "/crm/clients?partner=1003&contact=31&panel=open&tab=card",
     );
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`человек один на обеих вкладках карточки (${String(width)})`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "ширину задаёт сам спек");
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "manager@demo.example");
+    await spaGoto(page, "/crm/clients/3?panel=open&tab=card");
+    const panel =
+      width === 390 ? page.getByRole("dialog").last() : page.locator("#pf-context-panel");
+    // вкладка клиента открыта первой и остаётся смонтированной
+    await expect(panel.getByText("Начальник снабжения")).toBeVisible();
+    const overview = panel.getByRole("tabpanel", { name: "Обзор" });
+    const requests = panel.getByRole("tabpanel", { name: "Заявки и проекты" });
+    await panel.getByRole("tab", { name: "Обзор" }).click();
+    await overview.getByRole("button", { name: "Добавить e-mail: Бобур Снабженцев" }).click();
+    await overview.getByLabel("Должность").fill("Директор по закупкам");
+    await overview.getByLabel("E-mail").fill("bobur@relservice.example");
+    await overview.getByRole("button", { name: "Сохранить" }).click();
+    await expect(overview.getByLabel("E-mail")).toHaveCount(0);
+    await expect(overview.getByText(/Директор по закупкам/)).toBeVisible();
+    await settledScreenshot(page, "tabs-overview");
+    await expectNoViolations(page, `tabs ${String(width)}`);
+
+    await panel.getByRole("tab", { name: "Заявки и проекты" }).click();
+    const person = requests.getByText("Директор по закупкам");
+    await expect(person).toBeVisible();
+    await expect(requests.getByText(/bobur@relservice\.example/)).toBeVisible();
+    await expect(requests.getByText("Начальник снабжения")).toHaveCount(0);
+    await person.scrollIntoViewIfNeeded();
+    expect(await page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")).toBe(
+      true,
+    );
+    await settledScreenshot(page, "tabs-requests");
+    await expectNoViolations(page, `tabs ${String(width)}`);
   });
 }
