@@ -2038,7 +2038,8 @@ async def test_automatic_draft_row_says_it_was_created_for_the_project(
 
     check(response, "/queue", "get")
     (item,) = [i for i in response.json()["items"] if i["kind"] == "send_supplier_order"]
-    assert item["subtitle"] == ("ООО Вымышленный Поставщик · черновик создан системой по ПР-2026-007")
+    subtitle = "ООО Вымышленный Поставщик · черновик создан системой по ПР-2026-007"
+    assert item["subtitle"] == subtitle
 
 
 def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
