@@ -666,10 +666,16 @@ class ProjectCardSerializer(ProjectRowSerializer):
         help_text="SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»",
     )
     delivery_wait = serializers.ChoiceField(
-        choices=["invoice", "receipt", "shipment", "mark"],
+        choices=["invoice", "reserve", "order", "send_order", "confirm", "receipt", "shipment", "mark"],
         allow_null=True,
-        help_text="WAY-3: что сделать прежде, чем доставка отмечена: `invoice` — выставить счёт, `receipt` — принять товар "
-        "на склад, `shipment` — отгрузить со склада, `mark` — отметить доставку; `null` — уже отмечено или закрыто",
+        help_text="WAY-3: следующий шаг поставки: `invoice` — выставить счёт, `reserve` — зарезервировать товар со склада, "
+        "`order` — заказать недостающее, `send_order` — отправить черновик заказа, `confirm` — дождаться подтверждения "
+        "поставщика, `receipt` — принять товар, `shipment` — отгрузить, `mark` — отметить доставку; `null` — уже отмечено "
+        "или закрыто",
+    )
+    delivery_can_act = serializers.BooleanField(help_text="Может ли этот сотрудник сделать шаг `delivery_wait`")
+    delivery_order = serializers.CharField(
+        allow_null=True, help_text="Номер заказа партнёру шага `send_order`, `confirm` или `receipt`"
     )
     delivery_lines = DeliveryLineCardSerializer(many=True)
     journal = ProjectJournalEntrySerializer(many=True)

@@ -1228,7 +1228,7 @@ def _ready_to_ship(deals: list, user) -> list[dict]:
     waits = {}
     for deal in deals:
         if deal.pk in held:
-            word = delivery_wait.delivery_wait(deal)
+            word, _number = delivery_wait.delivery_wait(deal)
             if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
                 waits[deal.pk] = (deal.number, word)
     people = project_people(list(waits), can_manage_fulfillment, "fulfillment.manage")

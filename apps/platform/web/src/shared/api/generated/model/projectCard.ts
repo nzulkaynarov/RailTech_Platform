@@ -70,10 +70,17 @@ export interface ProjectCard {
   /** SUPPLY-STUCK: у сотрудника есть право `fulfillment.manage` — он ставит отметки доставки; иначе карточка называет, кто их ставит (`who_can.mark_delivery`) */
   can_mark_delivery?: boolean;
   /**
-   * WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт
+   * WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт
    * @nullable
    */
   delivery_wait?: ProjectCardDeliveryWait;
+  /** WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага) */
+  delivery_can_act?: boolean;
+  /**
+   * WAY-3: номер заказа партнёру шага send_order, confirm или receipt
+   * @nullable
+   */
+  delivery_order?: string | null;
   /** SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
   missing_items?: ProjectMissingItem[];
   /** Строки поставки из ERP — только чтение */

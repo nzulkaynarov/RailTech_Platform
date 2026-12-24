@@ -152,10 +152,16 @@
       "none": "Jönatma hali yöq.",
       "wait": {
         "invoice": "Jönatiş va yetkazib beriş hisob rasmiylaştirilgandan keyin belgilanadi.",
-        "receipt": "Loyiha boyiça tovar omborda hali yöq. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "receipt": "{{number}} buyurtma tasdiqlangan, tovar omborga hali qabul qilinmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
         "shipment": "Tovar zaxirada, jönatişni kutmoqda. Jönatiş va yetkazib beriş şundan keyin belgilanadi.",
-        "toReceipts": "Qabulni oçiş",
-        "toShipments": "Ombordan jönatiş"
+        "toShipments": "Ombordan jönatiş",
+        "reserve": "Tovar omborda bor, ammo loyiha zaxirasida emas. Jönatiş va yetkazib beriş zaxira va jönatişdan keyin belgilanadi.",
+        "order": "Loyiha boyiça tovar hali buyurtma qilinmagan. Jönatiş va yetkazib beriş buyurtma, qabul va jönatişdan keyin belgilanadi.",
+        "send_order": "{{number}} buyurtma hali taʼminotçiga yuborilmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "confirm": "{{number}} buyurtma boyiça taʼminotçi tasdiğini kutyapmiz. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "toReserve": "Hisob-kitobda zaxiralaş",
+        "toOrder": "Hamkordan buyurtma qiliş",
+        "toOrderCard": "{{number}} buyurtmani oçiş"
       },
       "status": "Holat",
       "expected": "Kutilayotgan sana",

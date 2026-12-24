@@ -1,7 +1,7 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
-import { canEdit, canSee } from "../../../app/access";
+import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { pickText } from "../../../features/capabilities/model";
 import type { ProjectCard } from "../../../shared/api/generated/model";
@@ -114,43 +114,32 @@ function people(list: ProjectCard["who_can"]["supply"]): RefusalPerson[] {
  */
 export function DeliveryWait({ card }: { card: ProjectCard }) {
   const { t } = useTranslation("projects");
-  const { me } = useAuth();
   const id = useId();
   const wait = card.delivery_wait;
   if (!wait) return null;
-  // Недостающие позиции выше уже называют, кто заказывает и принимает: имена не повторяются
-  const missing = (card.missing_items ?? []).length > 0;
+  // Блок «Не хватает» уже называет, кто заказывает, и даёт кнопку заказа: на этом шаге они не повторяются
+  const named = wait === "order" && (card.missing_items ?? []).length > 0;
   const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
   let who: readonly RefusalPerson[] = [];
-  let action: ReactNode = null;
-  if (wait === "invoice") {
-    if (!card.can_create_invoice) who = people(card.who_can.create_invoice);
-  } else if (wait === "receipt") {
-    if (canEdit(me, "erp.stock")) {
-      action = (
-        <LinkButton size="small" to="/erp/stock?view=receipts">
-          {t("card.execution.wait.toReceipts")}
-        </LinkButton>
-      );
-    } else if (!missing) who = people(card.who_can.supply);
-  } else if (wait === "shipment" && card.can_mark_delivery) {
-    action = (
-      <LinkButton
-        size="small"
-        to={`/erp/stock?view=shipments&request=${encodeURIComponent(card.number)}`}
-      >
-        {t("card.execution.wait.toShipments")}
-      </LinkButton>
-    );
+  if (!card.delivery_can_act && !named && wait !== "shipment" && wait !== "mark") {
+    who = people(wait === "invoice" ? card.who_can.create_invoice : card.who_can.supply);
   }
+  const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
+  const order = card.delivery_order ?? "";
   return (
     <>
       {wait === "mark" ? null : (
         <div data-testid="project-delivery-wait">
           <DisabledReason id={id} who={who}>
-            {t(`card.execution.wait.${wait}`)}
+            {t(`card.execution.wait.${wait}`, { number: order })}
           </DisabledReason>
-          {action ? <div className="pf-dec-row">{action}</div> : null}
+          {link ? (
+            <div className="pf-dec-row">
+              <LinkButton size="small" to={link.to}>
+                {t(`card.execution.wait.${link.label}`, { number: order })}
+              </LinkButton>
+            </div>
+          ) : null}
         </div>
       )}
       {holders.length > 0 ? (
@@ -162,4 +151,31 @@ export function DeliveryWait({ card }: { card: ProjectCard }) {
       ) : null}
     </>
   );
+}
+
+/** Где делается шаг; у «выставить счёт» и «отметить» действие уже на самой карточке. */
+function stepLink(card: ProjectCard, wait: NonNullable<ProjectCard["delivery_wait"]>) {
+  const number = encodeURIComponent(card.number);
+  switch (wait) {
+    case "reserve":
+      return {
+        to: `/erp/calc/${encodeURIComponent(card.request_number || card.number)}`,
+        label: "toReserve" as const,
+      };
+    case "order":
+      return { to: `/erp/stock/new?mode=shortage&request=${number}`, label: "toOrder" as const };
+    case "send_order":
+    case "confirm":
+    case "receipt":
+      return card.delivery_order
+        ? {
+            to: `/erp/stock/${encodeURIComponent(card.delivery_order)}`,
+            label: "toOrderCard" as const,
+          }
+        : null;
+    case "shipment":
+      return { to: `/erp/stock?view=shipments&request=${number}`, label: "toShipments" as const };
+    default:
+      return null;
+  }
 }

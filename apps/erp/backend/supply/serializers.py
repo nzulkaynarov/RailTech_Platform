@@ -402,7 +402,10 @@ class SupplyTaskSerializer(serializers.Serializer):
         required=False,
         help_text="partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система",
     )
-
+    acting_for = serializers.IntegerField(
+        required=False,
+        help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
+    )
 
 class SupplyTaskListSerializer(serializers.Serializer):
     results = SupplyTaskSerializer(many=True)

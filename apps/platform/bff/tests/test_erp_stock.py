@@ -1728,6 +1728,37 @@ async def test_supply_tasks_are_not_asked_for_roles_without_the_stock_section(
     assert fb.calls(fb.erp["supply_tasks"]) == 0
 
 
+def covered_supply_rows() -> dict[str, Any]:
+    own, colleague = supply_task_rows()[0], shortage_and_ship_rows()[1]
+    return {"results": [own, {**colleague, "acting_for": 604}]}
+
+
+@pytest.mark.parametrize("role", ["SUPPLY", "MANAGER"])
+async def test_deputy_gets_the_supply_rows_of_the_absent_colleague(
+    web: Web, fb: FeedBackends, check: ContractChecker, role: str
+) -> None:
+    """WAY-3: the general deputy rule (CRM `/me/covering`) reaches the supply rows of ERP too."""
+    fb.state["covering"] = [{"user_id": 604, "full_name": "Нодир Алиев"}]
+    fb.state["supply_tasks"] = covered_supply_rows()
+    await web.login([role])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    assert fb.erp["supply_tasks"].calls.last.request.url.params.get_list("covering") == ["604"]
+    rows = {i["kind"]: i for i in response.json()["items"]}
+    ship = rows["ship_project"]
+    assert ship["id"] == "ship_project:71:for:604"
+    assert ship["on_behalf_of"] == {"id": "604", "name": "Нодир Алиев"}
+    assert ship["reason"].startswith("вы замещаете Нодир Алиев")
+    # own rows stay what the role gives
+    assert ("send_supplier_order" in rows) is (role == "SUPPLY")
+    # CRM is asked for the deputy list only: a role without CRM sections stays `not_applicable`
+    crm = response.json()["sources"]["crm"]
+    assert crm == ("not_applicable" if role == "SUPPLY" else "ok")
+
+
 async def test_incomplete_order_is_refused_with_what_is_missing(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:

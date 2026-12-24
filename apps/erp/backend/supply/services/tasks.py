@@ -13,8 +13,12 @@ One row per action the officer owes, oldest first:
   `fulfillment.manage` as the right. The project must be able to ship: a fulfillment exists or an invoice is issued
   (WAY-3).
 
-WAY-3: a draft order of a project is told to the same people (goods assignee, else every `supply.manage` holder); a draft
-made by the system carries `status="auto"` and the project numbers in `note`.
+WAY-3: a draft order of a project is for the same people (goods assignee, else every `supply.manage` holder) and for its
+author; a draft made by the system carries `status="auto"` and the project numbers in `note`.
+
+Deputy: who covers whom is decided by CRM; the BFF passes the covered people's CRM ids in `covering`. A project row of a
+covered assignee is returned with `acting_for`. `covering` only filters by relevance — the right to see and act is the
+viewer's own.
 
 ERP decides what is owed; the BFF only shows it. Overdue orders stay in `/stock/overdue/`.
 """
@@ -92,10 +96,11 @@ def _goods_assignees(deal_ids: list[int]) -> dict[int, set]:
 
 class _Audience:
     """Who sees a project row: the named goods assignees who hold the row's right, else every holder of the right.
-    The right is checked once per distinct person (a small set), not once per project."""
+    The right is checked once per distinct person (a small set), not once per project. `covered` — CRM id → account id of
+    the people the viewer deputises for today."""
 
-    def __init__(self, user, right, assignees: dict[int, set]) -> None:
-        self.user, self.right, self.assignees = user, right, assignees
+    def __init__(self, user, right, assignees: dict[int, set], covered: dict[int, int]) -> None:
+        self.user, self.right, self.assignees, self.covered = user, right, assignees, covered
         self._can: dict[int, bool] = {}
 
     def _holds(self, account) -> bool:
@@ -103,9 +108,15 @@ class _Audience:
             self._can[account.pk] = self.right(account)
         return self._can[account.pk]
 
-    def sees(self, deal_id: int) -> bool:
+    def seat(self, deal_id: int) -> tuple[bool, int | None]:
+        """(is the row for the viewer, CRM id of the covered colleague when it is theirs and not the viewer's)."""
         capable = {account.pk for account in self.assignees.get(deal_id, ()) if self._holds(account)}
-        return not capable or self.user.pk in capable
+        if not capable or self.user.pk in capable:
+            return True, None
+        for crm_id, account_id in self.covered.items():
+            if account_id in capable:
+                return True, crm_id
+        return False, None
 
 
 def project_people(deal_ids: list[int], right, permission: str) -> dict[int, list]:
@@ -139,7 +150,7 @@ def _deals_with_execution_facts(queryset):
     )
 
 
-def _shortage_rows(user) -> list[dict]:
+def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     """`order_shortage`: one row per project that still has uncovered goods in its last approved quote."""
     from sales.models import Deal, Quote
 
@@ -161,10 +172,11 @@ def _shortage_rows(user) -> list[dict]:
         return []
     deals = _deals_with_execution_facts(Deal.objects.filter(pk__in=[quote.deal_id for quote in candidates])).in_bulk()
     candidates = [quote for quote in candidates if not stock.deal_closed_for_stock(deals[quote.deal_id])]
-    audience = _Audience(user, can_manage_supply, _goods_assignees([quote.deal_id for quote in candidates]))
+    audience = _Audience(user, can_manage_supply, _goods_assignees([quote.deal_id for quote in candidates]), covered)
     rows = []
     for quote in candidates:
-        if not audience.sees(quote.deal_id):
+        mine, acting_for = audience.seat(quote.deal_id)
+        if not mine:
             continue  # somebody who can act is named for this project and it is not the viewer
         deal = deals[quote.deal_id]
         lines = [
@@ -181,12 +193,13 @@ def _shortage_rows(user) -> list[dict]:
                 "client_name": deal.company.name if deal.company_id else "",
                 "since": _iso(quote.approved_at or quote.updated_at),
                 "note": "; ".join(lines),
+                **_acting(acting_for),
             }
         )
     return rows
 
 
-def _shipment_rows(user) -> list[dict]:
+def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
     """`ship_project`: a project that can ship (fulfillment or issued invoice) with an active reservation that is not
     shipped out yet."""
     from sales.models import Deal
@@ -219,10 +232,11 @@ def _shipment_rows(user) -> list[dict]:
         for deal in _deals_with_execution_facts(Deal.objects.filter(pk__in=list(left)))
         if not stock.deal_closed_for_stock(deal)
     ]
-    audience = _Audience(user, can_manage_fulfillment, _goods_assignees([deal.pk for deal in deals]))
+    audience = _Audience(user, can_manage_fulfillment, _goods_assignees([deal.pk for deal in deals]), covered)
     rows = []
     for deal in deals:
-        if not audience.sees(deal.pk):
+        mine, acting_for = audience.seat(deal.pk)
+        if not mine:
             continue
         fulfillment = getattr(deal, "fulfillment", None)
         since = max(filter(None, [last_receipt.get(deal.pk), fulfillment and fulfillment.created_at]), default=None)
@@ -235,31 +249,39 @@ def _shipment_rows(user) -> list[dict]:
                 "client_name": deal.company.name if deal.company_id else "",
                 "since": _iso(since),
                 "note": f"в резерве {qty_text(left[deal.pk])}",
+                **_acting(acting_for),
             }
         )
     return rows
 
 
-def supply_tasks(user) -> list[dict]:
+def _acting(crm_user_id: int | None) -> dict:
+    return {} if crm_user_id is None else {"acting_for": crm_user_id}
+
+
+def supply_tasks(user, covering: tuple[int, ...] = ()) -> list[dict]:
     """Rows of the to-do list: supply rows for a holder of `supply.manage`, shipment rows for `fulfillment.manage`;
     neither right — 403."""
     require_staff(user)
     supply, ship = can_manage_supply(user), can_manage_fulfillment(user)
     if not (supply or ship):
         raise StockError("ROLE_NOT_PERMITTED", 403)
+    from crm.services.calc_tasks import _users_by_crm_id
+
+    covered = _users_by_crm_id(covering) if covering else {}
     rows: list[dict] = []
     if supply:
-        rows.extend(_supply_rows(user))
-        rows.extend(_shortage_rows(user))
+        rows.extend(_supply_rows(user, covered))
+        rows.extend(_shortage_rows(user, covered))
     if ship:
-        rows.extend(_shipment_rows(user))
+        rows.extend(_shipment_rows(user, covered))
     rows.sort(key=lambda row: (row["since"] or "", row["kind"], row["id"]))
     return rows[:MAX_ROWS]
 
 
-def _draft_rows(user, orders) -> list[dict]:
-    """`send_order`: a draft of a project is for the project's goods assignee (else every holder of `supply.manage`); a
-    draft without a project is for every holder."""
+def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
+    """`send_order`: a draft of a project is for the project's goods assignee (else every holder of `supply.manage`), the
+    assignee's deputy and the draft's author; a draft without a project is for every holder."""
     from supply.models import SupplierOrderLine
 
     drafts = list(orders.filter(status=OrderStatus.DRAFT).order_by("created_at", "id")[:MAX_ROWS])
@@ -270,22 +292,27 @@ def _draft_rows(user, orders) -> list[dict]:
         .values_list("order_id", "deal_id", "deal__number")
     ):
         projects.setdefault(order_id, {})[deal_id] = number or ""
-    audience = _Audience(user, can_manage_supply, _goods_assignees([d for deals in projects.values() for d in deals]))
+    assignees = _goods_assignees([deal_id for deals in projects.values() for deal_id in deals])
+    audience = _Audience(user, can_manage_supply, assignees, covered)
     rows = []
     for order in drafts:
         deals = projects.get(order.pk, {})
-        if deals and not any(audience.sees(deal_id) for deal_id in deals):
-            continue
         extra: dict[str, Any] = {}
+        if deals and order.created_by_id != user.pk:
+            seats = [audience.seat(deal_id) for deal_id in deals]
+            if not any(mine for mine, _ in seats):
+                continue
+            if all(acting_for is not None for mine, acting_for in seats if mine):
+                extra = _acting(next(acting_for for mine, acting_for in seats if mine))
         if order.created_by_id is None:
-            extra = {"status": "auto", "note": ", ".join(filter(None, deals.values())) or None}
+            extra |= {"status": "auto", "note": ", ".join(filter(None, deals.values())) or None}
         rows.append(_order_row(order, "send_order", order.created_at, **extra))
     return rows
 
 
-def _supply_rows(user) -> list[dict]:
+def _supply_rows(user, covered: dict[int, int]) -> list[dict]:
     orders = test_companies.hide(SupplierOrder.objects.all(), "supplier").select_related("supplier")
-    rows: list[dict] = _draft_rows(user, orders)
+    rows: list[dict] = _draft_rows(user, orders, covered)
 
     for order in orders.filter(status=OrderStatus.CONFIRMED, partner_requested_date__isnull=False).order_by(
         "partner_requested_at", "id"

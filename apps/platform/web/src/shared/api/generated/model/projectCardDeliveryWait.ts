@@ -4,7 +4,7 @@
  */
 
 /**
- * WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт
+ * WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт
  * @nullable
  */
 export type ProjectCardDeliveryWait =
@@ -12,6 +12,10 @@ export type ProjectCardDeliveryWait =
 
 export const ProjectCardDeliveryWait = {
   invoice: "invoice",
+  reserve: "reserve",
+  order: "order",
+  send_order: "send_order",
+  confirm: "confirm",
   receipt: "receipt",
   shipment: "shipment",
   mark: "mark",

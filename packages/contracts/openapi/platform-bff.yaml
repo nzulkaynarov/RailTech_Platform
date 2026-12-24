@@ -27155,8 +27155,14 @@ components:
           type: boolean
         delivery_wait:
           type: [string, 'null']
-          enum: [invoice, receipt, shipment, mark, null]
-          description: 'WAY-3: что сделать прежде, чем доставка отмечена: invoice — выставить счёт, receipt — принять товар на склад, shipment — отгрузить со склада, mark — отметить доставку; null — уже отмечено или проект закрыт'
+          enum: [invoice, reserve, order, send_order, confirm, receipt, shipment, mark, null]
+          description: 'WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт'
+        delivery_can_act:
+          type: boolean
+          description: 'WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага)'
+        delivery_order:
+          type: [string, 'null']
+          description: 'WAY-3: номер заказа партнёру шага send_order, confirm или receipt'
         missing_items:
           description: 'SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто'
           items:

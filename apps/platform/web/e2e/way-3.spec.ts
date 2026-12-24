@@ -18,11 +18,16 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
 }
 
-async function open(page: Page, email: string, width: number): Promise<void> {
+async function open(
+  page: Page,
+  email: string,
+  width: number,
+  goods: "reserved" | "ordered" = "reserved",
+): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-  await page.addInitScript(() => {
-    window.localStorage.setItem("rt-pf-mock-goods-reserved", "on");
-  });
+  await page.addInitScript((flag) => {
+    window.localStorage.setItem(flag, "on");
+  }, `rt-pf-mock-goods-${goods}`);
   await loginAndWait(page, email);
 }
 
@@ -73,6 +78,18 @@ test.describe("WAY-3: пора отгружать и почему «Достав
       await noSideScroll(page);
       await expectNoViolations(page, `проект, снабженец ${String(width)}`);
       await shot(page, "project-supply");
+    });
+
+    test(`снабженец: заказ подтверждён, товар не принят, ${String(width)} px`, async ({ page }) => {
+      await open(page, "supply@demo.example", width, "ordered");
+      await spaGoto(page, PROJECT);
+      const card = execution(page);
+      await expect(card.getByTestId("project-delivery-wait")).toContainText("ещё не принят");
+      await expect(card.getByRole("link", { name: /Открыть заказ ЗП-/ })).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      await noSideScroll(page);
+      await expectNoViolations(page, `проект, приёмка ${String(width)}`);
+      await shot(page, "project-receipt");
     });
 
     test(`менеджер: почему нет «Доставлено», ${String(width)} px`, async ({ page }) => {

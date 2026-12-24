@@ -22,6 +22,7 @@ from supply.tests.test_supply_shortage_tasks import STOCK, _approved, _rows, _ta
 
 from crm.constants import FulfillmentStatusCode, InvoiceStatusCode
 from crm.models import FulfillmentStatus, Invoice, InvoiceStatus
+from integration.models import CrmUserMapping
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -71,9 +72,10 @@ def test_issued_invoice_starts_the_shipment(world):
 def test_card_names_what_comes_before_delivery(world):
     deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
     for account in ("supply", "shipper"):
-        assert _card(world, deal, account)["delivery_wait"] == "receipt", "товара на складе нет"
+        assert _card(world, deal, account)["delivery_wait"] == "order", "ничего не заказано"
 
     _adjust(world, world["rail"], 10)
+    assert _card(world, deal)["delivery_wait"] == "reserve", "товар на складе, но не в резерве"
     assert _reserve(world, deal, rail, 10).status_code == 201
     assert _card(world, deal)["delivery_wait"] == "shipment"
 
@@ -85,6 +87,39 @@ def test_card_names_what_comes_before_delivery(world):
     fulfillment.status = status
     fulfillment.save(update_fields=["status"])
     assert _card(world, deal)["delivery_wait"] is None
+
+
+def _step(world, deal, account="supply") -> tuple:
+    card = _card(world, deal, account)
+    return card["delivery_wait"], card["delivery_can_act"], card["delivery_order"]
+
+
+def test_card_walks_the_order_until_the_goods_are_received(world):
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
+    order = _create(world, [_line(world["rail"], 10)]).json()
+    SupplierOrder.objects.get(pk=order["id"]).lines.update(deal=deal, quote_item=rail)
+    number = order["number"]
+
+    assert _step(world, deal) == ("send_order", True, number)
+    assert _step(world, deal, "shipper") == ("send_order", False, number), "отправляет только снабжение"
+    assert _act(world, order["id"], "send").status_code == 200
+    assert _step(world, deal) == ("confirm", True, number)
+    assert _act(world, order["id"], "confirm", {"expected_date": _tomorrow()}).status_code == 200
+    assert _step(world, deal) == ("receipt", True, number)
+    assert _step(world, deal, "shipper") == ("receipt", False, number), "принимает только снабжение"
+
+
+def test_card_gives_the_right_of_every_step(world):
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
+    assert _step(world, deal) == ("order", True, None)
+    assert _step(world, deal, "shipper") == ("order", False, None)
+
+    _adjust(world, world["rail"], 10)
+    assert _step(world, deal) == ("reserve", True, None)
+    assert _step(world, deal, "shipper") == ("reserve", False, None)
+
+    assert _reserve(world, deal, rail, 10).status_code == 201
+    assert _step(world, deal, "shipper") == ("shipment", True, None)
 
 
 def _received_order(world, deal, item, quantity=10) -> dict:
@@ -156,3 +191,47 @@ def test_manual_draft_is_not_marked_automatic(world):
     (row,) = _rows(world["supply"], "send_order")
 
     assert "status" not in row and "note" not in row
+
+
+def test_author_of_a_project_draft_sees_it_whoever_the_assignee_is(world):
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 3)])
+    _task(deal, (603, world["engineer"]))
+    order = _create(world, [_line(world["rail"], 3)]).json()
+    SupplierOrder.objects.get(pk=order["id"]).lines.update(deal=deal, quote_item=rail)
+
+    assert [row["id"] for row in _rows(world["supply"], "send_order")] == [order["id"]]
+
+
+def _covering(account, *crm_user_ids) -> list[dict]:
+    query = "&".join(f"covering={value}" for value in crm_user_ids)
+    response = api(account).get(f"{STOCK}tasks/?{query}")
+    assert response.status_code == 200, response.content
+    return response.json()["results"]
+
+
+def test_deputy_sees_the_rows_of_the_absent_assignee(world):
+    from supply.services.provision import provision_accepted_quote
+
+    deal, quote, _items = _approved(world, [(world["rail"], 4)])
+    CrmUserMapping.objects.create(crm_user_id=604, user=world["supply"])
+    _task(deal, (604, world["supply"]))
+    provision_accepted_quote(quote)
+    assert _rows(world["engineer"], "send_order") == []
+
+    rows = [row for row in _covering(world["engineer"], 604) if row["kind"] in ("send_order", "order_shortage")]
+
+    assert [(row["kind"], row["acting_for"]) for row in rows] == [("send_order", 604)]
+    assert all("acting_for" not in row for row in _rows(world["supply"]))
+
+
+def test_deputy_sees_the_shipment_of_the_absent_assignee(world):
+    deal, _reservation = _reserved_without_fulfillment(world)
+    _invoice(deal)
+    CrmUserMapping.objects.create(crm_user_id=605, user=world["shipper"])
+    _task(deal, (605, world["shipper"]))
+    assert _rows(world["supply"], "ship_project") == []
+
+    (row,) = [row for row in _covering(world["supply"], 605) if row["kind"] == "ship_project"]
+
+    assert row["acting_for"] == 605
+    assert [r for r in _covering(world["supply"], 999) if r["kind"] == "ship_project"] == []

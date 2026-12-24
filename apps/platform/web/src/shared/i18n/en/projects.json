@@ -152,10 +152,16 @@
       "none": "No shipment yet.",
       "wait": {
         "invoice": "Shipping and delivery can be marked after the invoice is issued.",
-        "receipt": "The goods are not in the warehouse yet. Shipping and delivery can be marked after receiving and shipping.",
+        "receipt": "Order {{number}} is confirmed, the goods are not received yet. Shipping and delivery can be marked after receiving and shipping.",
         "shipment": "The goods are reserved and waiting to be shipped. Shipping and delivery can be marked after that.",
-        "toReceipts": "Open receiving",
-        "toShipments": "Ship from stock"
+        "toShipments": "Ship from stock",
+        "reserve": "The goods are in the warehouse but not reserved for the project. Shipping and delivery can be marked after reserving and shipping.",
+        "order": "The goods for the project are not ordered yet. Shipping and delivery can be marked after ordering, receiving and shipping.",
+        "send_order": "Order {{number}} is not sent to the supplier yet. Shipping and delivery can be marked after receiving and shipping.",
+        "confirm": "Waiting for the supplier to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
+        "toReserve": "Reserve in the estimate",
+        "toOrder": "Order from a partner",
+        "toOrderCard": "Open order {{number}}"
       },
       "status": "Status",
       "expected": "Expected date",

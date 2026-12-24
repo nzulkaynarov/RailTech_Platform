@@ -68,7 +68,6 @@ from app.feeds.snapshot import (
     wants_projects,
     wants_signing,
     wants_supplier_overdue,
-    wants_supply_tasks,
     wants_tickets,
 )
 from app.feeds.text import (
@@ -1209,11 +1208,20 @@ def supply_task_rows(snap: Snapshot, view: View) -> list[Row]:
     out: list[Row] = []
     for task in snap.supply_tasks:
         kind = SUPPLY_TASK_KINDS.get(str(task.get("kind")))
-        if kind is None or not wants_work(view, kind):
+        if kind is None:
             continue
-        item = _supply_task_item(task, kind, _role_id(view, kind))
+        acting_for = task.get("acting_for")
+        owner = (
+            _acting({"acting_for": snap.covering.get(acting_for)})
+            if isinstance(acting_for, int)
+            else None
+        )
+        # a row of a covered colleague does not depend on the reader's role (ERP decides)
+        if owner is None and (acting_for is not None or not wants_work(view, kind)):
+            continue
+        item = _supply_task_item(task, kind, _role_id_for(view, kind, owner))
         if item is not None:
-            out.append(Row(item, parse_dt(task.get("since"))))
+            out.append(Row(_acting_item(item, owner), parse_dt(task.get("since"))))
     return out
 
 
@@ -1239,8 +1247,7 @@ def build_queue(feed: Feed, view: View, snap: Snapshot) -> list[QueueItem]:
         rows_ += mail_rows(snap, now, view)
     if wants_supplier_overdue(view):
         rows_ += supplier_rows(snap, now, view)
-    if wants_supply_tasks(view):
-        rows_ += supply_task_rows(snap, view)
+    rows_ += supply_task_rows(snap, view)
 
     # D2-8: работа ERP — расчёт, счета и платёжки, договор и акт проекта
     def role_of(kind: QueueItemKind) -> str:

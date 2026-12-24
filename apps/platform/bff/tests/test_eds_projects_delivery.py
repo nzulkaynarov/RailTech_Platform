@@ -375,7 +375,16 @@ async def test_card_names_what_comes_before_delivery(
 ) -> None:
     """WAY-3: шаг поставки считает ERP, BFF передаёт его как есть."""
     await _as(web, "MANAGER")
-    erp.cards[DEAL]["delivery_wait"] = "shipment"
+    erp.cards[DEAL] |= {
+        "delivery_wait": "receipt",
+        "delivery_can_act": True,
+        "delivery_order": "ЗП-2026-040",
+    }
     response = await web.client.get(f"{BASE}/{NUMBER}")
     check(response, "/eds/projects/{ref}", "get")
-    assert response.json()["delivery_wait"] == "shipment"
+    body = response.json()
+    assert (body["delivery_wait"], body["delivery_can_act"], body["delivery_order"]) == (
+        "receipt",
+        True,
+        "ЗП-2026-040",
+    )

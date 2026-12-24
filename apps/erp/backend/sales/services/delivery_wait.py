@@ -12,26 +12,59 @@ from sales.services import delivery_progress
 
 from crm.constants import FulfillmentStatusCode as F
 
-#: Выставить счёт · принять товар на склад · отгрузить со склада · отметить доставку.
-INVOICE, RECEIPT, SHIPMENT, MARK = "invoice", "receipt", "shipment", "mark"
-WAITS = (INVOICE, RECEIPT, SHIPMENT, MARK)
+#: Выставить счёт · зарезервировать · заказать недостающее · отправить черновик · дождаться подтверждения поставщика ·
+#: принять товар · отгрузить со склада · отметить доставку.
+INVOICE, RESERVE, ORDER, SEND_ORDER = "invoice", "reserve", "order", "send_order"
+CONFIRM, RECEIPT, SHIPMENT, MARK = "confirm", "receipt", "shipment", "mark"
+WAITS = (INVOICE, RESERVE, ORDER, SEND_ORDER, CONFIRM, RECEIPT, SHIPMENT, MARK)
 
 _DONE = (F.DELIVERED, F.ACCEPTED, F.DISPUTED)
 
 
-def delivery_wait(deal) -> Optional[str]:
-    """Следующий шаг поставки проекта; `None` — доставка отмечена или проект закрыт."""
+def delivery_wait(deal) -> tuple[Optional[str], Optional[str]]:
+    """(следующий шаг поставки проекта, номер заказа партнёру этого шага); `(None, None)` — доставка отмечена или проект
+    закрыт."""
     from inventory.services import stock
 
     if stock.deal_closed_for_stock(deal):
-        return None
+        return None, None
     fulfillment = getattr(deal, "fulfillment", None)
     if fulfillment is None:
         if not delivery_progress.awaiting_first_mark(deal):
-            return INVOICE
+            return INVOICE, None
     elif fulfillment.status_id and fulfillment.status.code in _DONE:
-        return None
+        return None, None
     if not stock.catalog_goods_awaiting_shipment(deal):
-        return MARK
-    held = stock.active_reservations().filter(deal=deal)
-    return SHIPMENT if any(row.remaining > 0 for row in held) else RECEIPT
+        return MARK, None
+    if any(row.remaining > 0 for row in stock.active_reservations().filter(deal=deal)):
+        return SHIPMENT, None
+    return _goods_step(deal)
+
+
+def _goods_step(deal) -> tuple[str, Optional[str]]:
+    """Ничего не в резерве: сначала то, что можно сделать сейчас (свободный остаток, недозаказанное, черновик), потом
+    приёмка подтверждённого заказа и ожидание ответа поставщика."""
+    from django.db.models import F
+    from inventory.services import stock
+    from supply.models import OrderStatus, SupplierOrderLine
+    from supply.services import shortage
+
+    from crm.constants import QuoteStatusCode
+    from sales.models import Quote
+
+    quote = Quote.objects.filter(deal=deal, status__code=QuoteStatusCode.APPROVED).order_by("-version").first()
+    items = shortage.goods_items([quote.pk]).get(quote.pk, []) if quote else []
+    shipped = shortage.shipped_by_item([item.pk for item in items])
+    awaiting = [item for item in items if shipped.get(item.pk, 0) < item.quantity]
+    if any(state.free > 0 for state in stock.availability([item.product_id for item in awaiting]).values()):
+        return RESERVE, None
+    if shortage.shortage_by_item(awaiting):
+        return ORDER, None
+    lines = SupplierOrderLine.objects.filter(
+        quote_item__in=awaiting, order__status__in=shortage.LIVE_STATUSES, quantity__gt=F("received_quantity")
+    ).order_by("order__created_at", "order_id")
+    for status, step in ((OrderStatus.DRAFT, SEND_ORDER), (OrderStatus.CONFIRMED, RECEIPT), (OrderStatus.SENT, CONFIRM)):
+        number = lines.filter(order__status=status).values_list("order__number", flat=True).first()
+        if number is not None:
+            return step, number
+    return ORDER, None

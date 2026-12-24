@@ -850,6 +850,8 @@ def present(raw: RawCard) -> ProjectCard:
         fulfillment=_fulfillment(raw, base["number"]),
         can_mark_delivery=raw.can_mark_delivery,
         delivery_wait=raw.delivery_wait,
+        delivery_can_act=raw.delivery_can_act,
+        delivery_order=raw.delivery_order,
         missing_items=raw.missing_items,
         delivery_lines=raw.delivery_lines,
         journal=raw.journal,
