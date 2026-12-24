@@ -124,6 +124,8 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
     },
     {
       id: "requests",
+      priority: 3,
+      fold: true,
       header: t("orders.columns.requests"),
       width: 160,
       cell: (row) => <Requests row={row} />,
@@ -142,6 +144,8 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
     },
     {
       id: "receipt",
+      priority: 2,
+      fold: true,
       header: t("orders.columns.receipt"),
       width: 110,
       cell: (row) => <Receipt row={row} />,
@@ -150,6 +154,8 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       ? [
           {
             id: "total",
+            priority: 1,
+            fold: true,
             header: t("orders.columns.total"),
             width: 140,
             numeric: true,
@@ -161,6 +167,7 @@ function Rows({ items, prices }: { items: readonly SupplierOrderRow[]; prices: b
       : []),
     {
       id: "action",
+      priority: 4,
       header: t("orders.columns.action"),
       headerHidden: true,
       width: 120,

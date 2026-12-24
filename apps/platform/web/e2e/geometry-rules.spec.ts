@@ -336,6 +336,21 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
   });
 });
 
+test.describe("UI-GEOM-1 · geometry rules under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("touch-height: a control lower than the touch norm", async ({ page }) => {
+    const heights = async (height: number): Promise<GeometryRule[]> => {
+      await page.setContent(`<!doctype html>${BASE}<div class="row">
+        <input class="ant-input" style="height:${String(height)}px" aria-label="Name">
+        <button role="radio" style="height:16px">o</button></div>`);
+      return (await readGeometry(page)).violations.map((v) => v.rule);
+    };
+    expect(await heights(32)).toContain("touch-height");
+    expect(await heights(44)).not.toContain("touch-height");
+  });
+});
+
 /** `spec › project › titles` of every test there is, whatever shard runs it (`--list` starts no server). */
 function allTests(): Set<string> {
   const out = execFileSync("pnpm", ["exec", "playwright", "test", "--list", "--reporter=json"], {

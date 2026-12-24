@@ -12,7 +12,8 @@ export type GeometryRule =
   | "page-overflow"
   | "left-edge"
   | "note-gap"
-  | "card-edge";
+  | "card-edge"
+  | "touch-height";
 
 export interface Violation {
   rule: GeometryRule;
@@ -369,6 +370,16 @@ export function collectGeometry(input: readonly Exclusion[] | Kit): Geometry {
       if (gapX < -1 || gapX > 24 || high <= Math.min(ra.height, rb.height) / 2) continue;
       if (Math.abs(ra.height - rb.height) <= 1.5 || !commonAncestor(a, b, 6)) continue;
       report("row-height", pair(a, b), `${ra.height.toFixed(0)} vs ${rb.height.toFixed(0)}`);
+    }
+  }
+
+  // 10. touch-height: under a finger no control is lower than the touch norm (token `touchTargetMin`, 44 px)
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    for (const control of controls) {
+      // a radio or a tick is a mark beside its label, the label is what the finger hits
+      if (control.matches("[role='radio']")) continue;
+      const { height } = control.getBoundingClientRect();
+      if (height < 43.5) report("touch-height", describe(control), height.toFixed(0));
     }
   }
 
