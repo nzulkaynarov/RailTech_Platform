@@ -570,9 +570,13 @@ def deliver_email(notice_id: int) -> str:
 _DOCUMENT_OBJECTS = {"quote": "Quote", "invoice": "Invoice", "act": "Act", "contract": "Contract"}
 
 
+#: the shipment / delivery message (OUT-C2); its object is the deal, not a CRM document
+_DELIVERY_STATUS_KIND = "delivery_status_changed"
+
+
 def _report_delivery_failure(notice: PortalNotice) -> None:
     """Письмо об отгрузке или доставке не ушло после всех попыток — исполнителю «Не дошло», как о документе (OUT-D)."""
-    if KINDS[notice.kind].object_type != "delivery":
+    if notice.kind != _DELIVERY_STATUS_KIND:
         return
     from notifications import mail_failure
 
@@ -581,7 +585,7 @@ def _report_delivery_failure(notice: PortalNotice) -> None:
 
 def _document_reply(notice: PortalNotice) -> dict:
     """`reply_to` и пометка объекта (`ref`) для письма о документе и о поставке; остальные уведомления — без них."""
-    if KINDS[notice.kind].object_type == "delivery":
+    if notice.kind == _DELIVERY_STATUS_KIND:
         from sales.models import Deal
 
         from crm.services.request_executor import reply_to_for
