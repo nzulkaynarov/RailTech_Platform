@@ -1121,7 +1121,7 @@ def _delivery_mark_item(task: dict[str, Any], role_id: str, number: str) -> Queu
         )
         if task.get("shipped_by_viewer")
         else tr(
-            "у вас право отмечать доставку",
+            "у вас право отмечать поставку",
             "sizda yetkazib beriş belgisini qöyiş huquqi bor",
             "you hold the right to mark deliveries",
         ),
