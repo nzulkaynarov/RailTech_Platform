@@ -371,7 +371,9 @@ def apply_resolution(
             row.save(update_fields=["user"])
         if user_id is None and crm_user_id not in unknown:
             unknown.append(crm_user_id)
-    director = _users_by_crm_id({decided_by_crm_user_id}).get(decided_by_crm_user_id) if decided_by_crm_user_id else None
+    director = (
+        _users_by_crm_id({decided_by_crm_user_id}).get(decided_by_crm_user_id) if decided_by_crm_user_id else None
+    )
     notification_ids = _signal(
         deal,
         task,
