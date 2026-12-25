@@ -28932,7 +28932,7 @@
                         }
                     },
                     "409": {
-                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада)",
+                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада) / GOODS_NOT_SHIPPED (принять или оспорить можно только отгруженное)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -54453,6 +54453,14 @@
                     "action"
                 ]
             },
+            "DeliveryClosingEnum": {
+                "enum": [
+                    "acceptance",
+                    "claim"
+                ],
+                "type": "string",
+                "description": "* `acceptance` - acceptance\n* `claim` - claim"
+            },
             "DeliveryEnum": {
                 "enum": [
                     "manual"
@@ -71441,6 +71449,18 @@
                         "type": "string",
                         "nullable": true,
                         "description": "Номер заказа партнёру шага `send_order`, `confirm` или `receipt`"
+                    },
+                    "delivery_closing": {
+                        "nullable": true,
+                        "description": "SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом (`acceptance`) или претензия по строке (`claim`); `null` — ждать нечего (не доставлено, уже принято или проект выполнен)\n\n* `acceptance` - acceptance\n* `claim` - claim",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryClosingEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     },
                     "delivery_lines": {
                         "type": "array",

@@ -890,6 +890,7 @@ def present(raw: RawCard) -> ProjectCard:
         delivery_can_act=raw.delivery_can_act,
         delivery_order=raw.delivery_order,
         delivery_needs_contract=raw.delivery_needs_contract,
+        delivery_closing=raw.delivery_closing,
         delivery_mark=raw.delivery_mark,
         shipment_trackings=raw.shipment_trackings,
         missing_items=raw.missing_items,

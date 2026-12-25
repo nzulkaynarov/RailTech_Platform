@@ -561,7 +561,7 @@ describe("Проект: договор (строка документа)", () =>
     const noHolder = await within(panel).findByTestId("contract-send-blocker");
     expect(noHolder).toHaveTextContent("Визу «Право» поставить некому.");
     expect(within(noHolder).queryByRole("link")).toBeNull();
-    // WAY-1b #9: без «попросите администратора» — роль и кто может её назначить (имя и должность из ERP)
+    // WAY-1b #9: без «попросите администратора» — роль и кто может её назначить (имя из ERP, без должности)
     expect(noHolder).toHaveTextContent("Назначить может: Дарья Директорова.");
     expect(noHolder).not.toHaveTextContent("Назначьте роль");
     expect(noHolder).not.toHaveTextContent("администратор");

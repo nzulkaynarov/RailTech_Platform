@@ -243,6 +243,20 @@ describe("Проект: следующий шаг после отгрузки", 
     expect(within(next).queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("выполненный проект приёмки не ждёт: кнопки остаются, следующий шаг не называется", async () => {
+    delivered();
+    patch((p) => ({
+      invoices: p.invoices.map((invoice) => ({ ...invoice, status: "paid" })),
+      act: p.act && { ...p.act, status: "signed" },
+    }));
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    expect(await within(card).findByRole("button", { name: "Клиент принял" })).toBeVisible();
+    expect(card).not.toHaveTextContent("Следующий шаг");
+    expect(card).not.toHaveTextContent("Ждём: приёмку клиентом");
+  });
+
   it("имена в «кто может» — без должностей", async () => {
     window.localStorage.setItem("rt-pf-mock-invoice-needed", "on");
     signIn("supply@demo.example");

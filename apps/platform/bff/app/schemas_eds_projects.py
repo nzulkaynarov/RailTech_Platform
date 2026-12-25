@@ -625,6 +625,8 @@ class ProjectCard(ProjectRow):
     delivery_can_act: bool = False
     delivery_order: str | None = None
     delivery_needs_contract: bool = False
+    # SHIP-NEXT-2: что остаётся после доставки; None — ждать нечего (решает ERP)
+    delivery_closing: Literal["acceptance", "claim"] | None = None
     # SHIP-NEXT-1: отметка, которую ждёт отгруженный проект, и трек-номера всех отгрузок
     delivery_mark: DeliveryAction | None = None
     shipment_trackings: list[str] = Field(default_factory=list)
@@ -851,6 +853,8 @@ class RawCard(RawRow):
     delivery_can_act: bool = False
     delivery_order: str | None = None
     delivery_needs_contract: bool = False
+    # SHIP-NEXT-2: что остаётся после доставки; None — ждать нечего (решает ERP)
+    delivery_closing: Literal["acceptance", "claim"] | None = None
     # SHIP-NEXT-1: отметка, которую ждёт отгруженный проект, и трек-номера всех отгрузок
     delivery_mark: DeliveryAction | None = None
     shipment_trackings: list[str] = Field(default_factory=list)

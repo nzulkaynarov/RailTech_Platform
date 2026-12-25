@@ -267,7 +267,7 @@
         },
         "cancel": "Cancel",
         "submit": "Save",
-        "waybillKnown": "Carrier waybill already recorded: {{numbers}}"
+        "waybillKnown": "Carrier waybill already recorded:"
       },
       "closeAndReload": "Close the window: the card will show the current state.",
       "openNext": "Open the project"

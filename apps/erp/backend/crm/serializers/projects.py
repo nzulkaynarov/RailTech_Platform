@@ -703,6 +703,13 @@ class ProjectCardSerializer(ProjectRowSerializer):
     delivery_order = serializers.CharField(
         allow_null=True, help_text="Номер заказа партнёру шага `send_order`, `confirm` или `receipt`"
     )
+    delivery_closing = serializers.ChoiceField(
+        choices=["acceptance", "claim"],
+        allow_null=True,
+        required=False,
+        help_text="SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом (`acceptance`) или претензия по строке "
+        "(`claim`); `null` — ждать нечего (не доставлено, уже принято или проект выполнен)",
+    )
     delivery_lines = DeliveryLineCardSerializer(many=True)
     shipment_trackings = serializers.ListField(
         child=serializers.CharField(),

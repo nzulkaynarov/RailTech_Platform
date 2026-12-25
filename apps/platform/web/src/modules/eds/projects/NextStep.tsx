@@ -42,13 +42,13 @@ function Step({
   marks: React.ReactNode;
   accept: React.ReactNode;
 }) {
-  const { t } = useTranslation("projects");
   const wait = card.delivery_wait ?? null;
+  const closing = card.delivery_closing ?? null;
+  if (closing !== null) {
+    return <DeliveredStep card={card} closing={closing} marks={marks} accept={accept} />;
+  }
   if (wait === null) {
-    if (card.fulfillment?.status === "DELIVERED") {
-      return <DeliveredStep card={card} marks={marks} accept={accept} />;
-    }
-    // проект закрыт: отметки и приёмку, которые сервер всё ещё даёт, не прячем
+    // ждать нечего: кнопки, которые сервер всё ещё даёт, остаются, следующий шаг не называется
     if (!accept && !marks) return null;
     return (
       <Flex
@@ -58,7 +58,6 @@ function Step({
         data-testid="project-next-step"
         className="pf-fp-quiet"
       >
-        {accept ? <div>{t("card.execution.next.accept")}</div> : null}
         {marks}
         {accept}
       </Flex>
@@ -75,15 +74,17 @@ function Step({
  */
 function DeliveredStep({
   card,
+  closing,
   marks,
   accept,
 }: {
   card: ProjectCard;
+  closing: NonNullable<ProjectCard["delivery_closing"]>;
   marks: React.ReactNode;
   accept: React.ReactNode;
 }) {
   const { t } = useTranslation("projects");
-  const claim = card.delivery_lines.some((line) => line.status === "disputed");
+  const claim = closing === "claim";
   const recorders = card.can_mark_delivery ? [] : people(card.who_can.mark_delivery);
   return (
     <Flex

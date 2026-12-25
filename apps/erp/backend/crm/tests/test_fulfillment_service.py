@@ -259,6 +259,8 @@ def test_accepted_closes_deal_won(world, shippable):
     deal.save(update_fields=["stage"])
 
     crm_services.ensure_fulfillment(deal)
+    _, err = crm_services.update_fulfillment_status(deal.id, world["superuser"], FulfillmentStatusCode.DELIVERED)
+    assert err is None
     obj, err = crm_services.update_fulfillment_status(deal.id, world["superuser"], FulfillmentStatusCode.ACCEPTED)
     assert err is None
     assert obj.status.code == FulfillmentStatusCode.ACCEPTED

@@ -9,16 +9,18 @@
 from __future__ import annotations
 
 import pytest
+from integration.tests.world import add_act, lookup
 from inventory.models import Reservation
 from inventory.tests.support import api
-from sales.models import DeliveryLine, Fulfillment
+from sales.models import Deal, DeliveryLine, DeliveryLineStatus, Fulfillment, QuoteItem
 from supply.tests.test_delivery_next import _card, _received_order
 from supply.tests.test_orders import _create, _line, locmem_mail  # noqa: F401
-from supply.tests.test_ship_blocked import _draft_invoice, _no_documents
+from supply.tests.test_ship_blocked import _cancel_contract, _draft_invoice, _no_documents
 from supply.tests.test_ship_marks import _reserved, _ship
 from supply.tests.test_supply_shortage_tasks import _approved
 
-from crm.constants import FulfillmentStatusCode
+from crm.constants import ActStatusCode, DealStageCode, FulfillmentStatusCode, InvoiceStatusCode
+from crm.models import DealStage, InvoiceStatus
 
 pytestmark = pytest.mark.django_db
 
@@ -132,6 +134,101 @@ def test_goods_that_have_not_left_are_neither_accepted_nor_disputed(world, statu
     assert refused.json()["detail"] == "CONTRACT_NOT_SIGNED"
     fulfillment = Fulfillment.objects.get(deal=deal)
     assert (fulfillment.status.code, fulfillment.shipped_at) == (FulfillmentStatusCode.PENDING, None)
+
+
+def _superuser(world):
+    admin = world["supply"]
+    admin.is_superuser = True
+    admin.save(update_fields=["is_superuser"])
+    return admin
+
+
+def _set_status(account, deal, status):
+    return api(account).post(UPDATE_STATUS, {"deal_id": deal.pk, "status": status}, format="json")
+
+
+@pytest.mark.parametrize("status", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])
+def test_reserved_goods_on_the_shelf_are_neither_accepted_nor_disputed(world, status):
+    deal, _reservation = _reserved(world)  # signed, invoiced, 10 reserved, nothing shipped
+
+    refused = _set_status(_superuser(world), deal, status)
+
+    assert refused.status_code == 409, refused.content
+    assert refused.json()["detail"] == "GOODS_NOT_SHIPPED"
+    fulfillment = Fulfillment.objects.get(deal=deal)
+    assert (fulfillment.status.code, fulfillment.shipped_at) == (FulfillmentStatusCode.PENDING, None)
+    deal.refresh_from_db()
+    assert deal.stage.code != DealStageCode.CLOSED_WON
+
+
+@pytest.mark.parametrize("status", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])
+@pytest.mark.parametrize("spoil", [_cancel_contract, _draft_invoice])
+def test_delivered_goods_are_still_decided_when_a_document_changes_later(world, status, spoil):
+    deal = _two_shipments(world)
+    _mark(world["shipper"], deal, "delivered", "")
+    spoil(deal)
+
+    decided = _set_status(_superuser(world), deal, status)
+
+    assert decided.status_code == 200, decided.content
+    assert Fulfillment.objects.get(deal=deal).status.code == status
+
+
+def test_lines_without_a_catalog_card_are_marked_and_then_accepted(world):
+    deal, quote, _items = _approved(world, [(world["rail"], 3)])
+    QuoteItem.objects.filter(quote=quote).update(product=None)
+
+    _mark(world["shipper"], deal, "in_transit", "")
+    _mark(world["shipper"], deal, "delivered", "")
+    accepted = _set_status(_superuser(world), deal, FulfillmentStatusCode.ACCEPTED)
+
+    assert accepted.status_code == 200, accepted.content
+
+
+def _delivered(world):
+    deal = _two_shipments(world)
+    _mark(world["shipper"], deal, "delivered", "")
+    return deal
+
+
+def _finish(deal):
+    """The project is done: the act is signed and the invoices are paid."""
+    deal.invoices.update(status=lookup(InvoiceStatus, InvoiceStatusCode.PAID))
+    add_act(deal, ActStatusCode.SIGNED)
+
+
+def _lose(deal):
+    Deal.objects.filter(pk=deal.pk).update(stage=lookup(DealStage, DealStageCode.CLOSED_LOST))
+
+
+def test_a_delivered_project_waits_for_the_acceptance(world):
+    deal = _delivered(world)
+
+    assert _card(world, deal)["delivery_closing"] == "acceptance"
+
+
+def test_a_done_project_waits_for_nothing(world):
+    deal = _delivered(world)
+    _finish(deal)
+
+    card = _card(world, deal)
+
+    assert (card["delivery_wait"], card["delivery_closing"]) == (None, None)
+
+
+def test_a_lost_deal_has_no_project_card_to_wait_on(world):
+    deal = _delivered(world)
+    _lose(deal)
+
+    assert api(world["supply"]).get(f"/api/v1/crm/projects/{deal.pk}/").status_code == 404
+
+
+def test_an_open_claim_stays_on_a_done_project(world):
+    deal = _delivered(world)
+    _finish(deal)
+    DeliveryLine.objects.filter(deal=deal).update(status=DeliveryLineStatus.DISPUTED)
+
+    assert _card(world, deal)["delivery_closing"] == "claim"
 
 
 def test_the_client_sees_how_much_has_left_and_every_waybill(world):

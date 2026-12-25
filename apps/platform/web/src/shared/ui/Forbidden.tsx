@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AccessRule } from "../../modules/types";
-import { holdersSentence, useHolders } from "../../features/capabilities/holders";
+import { holdersSentence, useHolders, holderNames } from "../../features/capabilities/holders";
 import { findMissing } from "../../features/capabilities/model";
 import { WriteToAdminModal } from "../../features/tickets/WriteToAdminModal";
 import { useGetMyCapabilities } from "../api/generated/platform-bff";
@@ -61,7 +61,7 @@ export function Forbidden({ roles, embedded = false, rule }: ForbiddenProps) {
         ? t("capabilities:denied.who")
         : grantors.length === 0
           ? t("capabilities:denied.nobody")
-          : t("capabilities:denied.grantors", { names: grantors.map((p) => p.name).join(", ") });
+          : t("capabilities:denied.grantors", { names: holderNames(t, grantors) });
   const text = missing
     ? `${t(partial ? "capabilities:denied.needPartial" : "capabilities:denied.need", { name, needed: level, current })} ${who}`
     : roles && roles.length > 0

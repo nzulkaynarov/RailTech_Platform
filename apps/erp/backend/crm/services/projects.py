@@ -26,7 +26,14 @@ from sales.services import deal_numbers, delivery_wait
 
 from core.currency import BASE_CURRENCY
 
-from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
+from ..constants import (
+    ActStatusCode,
+    ContractStatusCode,
+    DealStageCode,
+    FulfillmentStatusCode,
+    InvoiceStatusCode,
+    QuoteStatusCode,
+)
 from ..models import ActivityLog, Deal
 from . import (
     act_flow,
@@ -864,6 +871,23 @@ def _delivery_step(deal, user) -> dict:
     }
 
 
+def _delivery_closing(deal) -> Optional[str]:
+    """SHIP-NEXT-2: что остаётся после доставки — `acceptance` (приёмка клиентом) или `claim` (претензия по строке);
+    `None` — ждать нечего: товар ещё не доставлен, уже принят или проект выполнен (приёмка закрыта и у клиента; открытая
+    претензия остаётся и в выполненном проекте). У проигранной заявки карточки проекта нет (`PROJECT_STAGES`)."""
+    from sales.models import DeliveryLineStatus
+
+    fulfillment = getattr(deal, "fulfillment", None)
+    if fulfillment is None or not fulfillment.status_id:
+        return None
+    if fulfillment.status.code not in (FulfillmentStatusCode.DELIVERED, FulfillmentStatusCode.DISPUTED):
+        return None
+    disputed = fulfillment.status.code == FulfillmentStatusCode.DISPUTED
+    if disputed or any(line.status == DeliveryLineStatus.DISPUTED for line in deal.delivery_lines.all()):
+        return "claim"
+    return None if project_is_done(deal) else "acceptance"
+
+
 def _missing_items(deal, user) -> list:
     """SUPPLY-STUCK: позиции, которые не закрыты ни складом, ни резервом, ни заказом партнёру: без них проект не дойдёт
     до «Отгружено». `actions` — что может сделать этот сотрудник (`order` — право снабжения). Проект, закрытый для
@@ -1191,6 +1215,7 @@ def project_card(deal, user) -> dict:
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
         **_delivery_step(deal, user),
+        "delivery_closing": _delivery_closing(deal),
         "delivery_lines": _delivery_lines(deal, user, shipped),
         "shipment_trackings": trackings,
         "journal": journal,

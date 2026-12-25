@@ -1,6 +1,8 @@
 import { Button, Card, Skeleton, Typography, Flex } from "antd";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
 
@@ -604,9 +606,12 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                   // SHIP-NEXT-1: трек-номера всех отгрузок, а не только последней
                   {
                     label: t("card.execution.tracking"),
-                    value: [...new Set([...(card.shipment_trackings ?? []), f.tracking_number])]
-                      .filter(Boolean)
-                      .join(", "),
+                    value:
+                      f.tracking_number || (card.shipment_trackings ?? []).length > 0 ? (
+                        <TrackNumbers
+                          values={[...(card.shipment_trackings ?? []), f.tracking_number]}
+                        />
+                      ) : null,
                   },
                   {
                     label: t("card.execution.proof"),

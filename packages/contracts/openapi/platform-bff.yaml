@@ -27268,6 +27268,10 @@ components:
         delivery_needs_contract:
           type: boolean
           description: 'SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`'
+        delivery_closing:
+          type: [string, 'null']
+          enum: [acceptance, claim, null]
+          description: 'SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом или претензия по строке; `null` — ждать нечего'
         delivery_mark:
           type: [string, 'null']
           enum: [in_transit, delivered, null]

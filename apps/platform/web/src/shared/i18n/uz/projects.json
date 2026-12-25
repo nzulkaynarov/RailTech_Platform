@@ -267,7 +267,7 @@
         },
         "cancel": "Bekor qiliş",
         "submit": "Saqlaş",
-        "waybillKnown": "Taşuvçi yukxati yozilgan: {{numbers}}"
+        "waybillKnown": "Taşuvçi yukxati yozilgan:"
       },
       "closeAndReload": "Oynani yoping: kartoçka joriy holatni körsatadi.",
       "openNext": "Loyihani oçiş"

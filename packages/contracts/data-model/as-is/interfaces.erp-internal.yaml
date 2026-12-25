@@ -2000,6 +2000,9 @@ schemas:
       "note": {"description": "Текст претензии или итога", "max_length": 2000, "required": false, "type": "string"}
       "outcome": {"allOf": [{"ref": "OutcomeEnum"}], "description": "Итог претензии (`settle`)", "required": false}
       "file": {"description": "Подтверждение клиента: письмо, фото, PDF (до 20 МБ)", "format": "binary", "required": false, "type": "string"}
+  "DeliveryClosingEnum":
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
+    meta: {"description": "* `acceptance` - acceptance", "enum": ["acceptance", "claim"], "type": "string"}
   "DeliveryEnum":
     used_by: {"request": ["stock_order_confirm"], "response": []}
     meta: {"description": "* `manual` - manual", "enum": ["manual"], "type": "string"}
@@ -6115,6 +6118,7 @@ schemas:
       "delivery_needs_contract": {"description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`", "required": true, "type": "boolean"}
       "delivery_mark": {"description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)", "nullable": true, "oneOf": [{"ref": "DeliveryMarkActionEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_order": {"description": "Номер заказа партнёру шага `send_order`, `confirm` или `receipt`", "nullable": true, "required": true, "type": "string"}
+      "delivery_closing": {"description": "SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом (`acceptance`) или претензия по строке (`claim`); `null` — ждать нечего (не доставлено, уже принято или проект выполнен)", "nullable": true, "oneOf": [{"ref": "DeliveryClosingEnum"}, {"ref": "NullEnum"}], "required": false}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
       "shipment_trackings": {"description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов", "items": {"type": "string"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}

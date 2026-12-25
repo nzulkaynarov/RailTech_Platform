@@ -341,6 +341,8 @@ def test_fulfillment_accepted_auto_closes_deal(master_data, deal, manager, buyer
     for stage in ["SOURCING", "CALCULATING", "QUOTE_SENT", "CONTRACT_SIGNED"]:
         deal, err = crm_services.transition_deal_stage(deal, stage, actor=manager)
         assert err is None
+    _, err = crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")
+    assert err is None
     _, err = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
     assert err is None
     deal.refresh_from_db()

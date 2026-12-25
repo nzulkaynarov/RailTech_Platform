@@ -245,7 +245,7 @@ function Shipped({ line }: { line: DeliveryLine }) {
   const shipments = line.shipments ?? [];
   const track = (tracking: string) => (
     <span className="break-all">
-      {t('pages.deliveries.tracking')}: <span className="font-mono">{tracking}</span>
+      {t('pages.deliveries.tracking')}: <span className="inline-block max-w-full font-mono wrap-anywhere">{tracking}</span>
     </span>
   );
   // накладная, записанная отметкой, а не отгрузкой: у отгрузок своих номеров нет

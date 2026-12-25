@@ -2,6 +2,8 @@ import { App, Button, Input, Select } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
 import { Link, useSearchParams } from "react-router";
 
 import type {
@@ -215,7 +217,7 @@ function DeliveryDialog({
         {/* Накладную спрашиваем, только пока её нет: отметка записанную не переписывает */}
         {waybills.length > 0 ? (
           <p className="pf-hint" data-testid="project-mark-waybills">
-            {t("card.delivery.dialog.waybillKnown", { numbers: waybills.join(", ") })}
+            {t("card.delivery.dialog.waybillKnown")} <TrackNumbers values={waybills} />
           </p>
         ) : (
           <FormField

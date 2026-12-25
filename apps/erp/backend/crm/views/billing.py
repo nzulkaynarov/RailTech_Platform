@@ -1242,7 +1242,8 @@ class FulfillmentViewSet(ListScopeMixin, RoleGatedViewMixin, viewsets.ReadOnlyMo
             404: OpenApiResponse(description="NOT_FOUND (сделки нет)"),
             409: OpenApiResponse(
                 description="FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / "
-                "CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада)"
+                "CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада) / GOODS_NOT_SHIPPED "
+                "(принять или оспорить можно только отгруженное)"
             ),
         },
         tags=["CRM"],
@@ -1269,6 +1270,7 @@ class FulfillmentViewSet(ListScopeMixin, RoleGatedViewMixin, viewsets.ReadOnlyMo
                 "FULFILLMENT_NOT_READY": 409,
                 "CONTRACT_NOT_SIGNED": 409,
                 "INVOICE_NOT_ISSUED": 409,
+                "GOODS_NOT_SHIPPED": 409,
                 "NOT_FOUND": 404,
             }.get(err, 400)
             return Response({"detail": err}, status=http_status)

@@ -56,6 +56,10 @@ test.describe("SHIP-NEXT-2: находки прохода отгрузки", () 
       await expect(page.getByRole("link", { name: /^Отметить «В пути»:/ })).toBeVisible();
       await expect(page.getByRole("link", { name: /^Отметить поставку:/ })).toBeVisible();
       await expect(page.getByRole("link", { name: /^Отгрузить: Отметить/ })).toHaveCount(0);
+      // на телефоне список прокручивается внутри страницы: снимок — с изменёнными кнопками
+      await page.getByRole("link", { name: /^Отметить поставку:/ }).scrollIntoViewIfNeeded();
+      // на телефоне список прокручивается внутри страницы: снимок — с изменёнными кнопками
+      await page.getByRole("link", { name: /^Отметить поставку:/ }).scrollIntoViewIfNeeded();
       await check(page, "tasks");
     });
 
@@ -103,7 +107,14 @@ test.describe("SHIP-NEXT-2: находки прохода отгрузки", () 
         flags: ["invoice-needed"],
       });
       await expect(next(page).getByRole("link", { name: /^Открыть черновик / })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Выставить ещё один счёт…" })).toBeVisible();
+      // тихая ссылка начинается там же, где текст блока документов
+      const another = page.getByRole("button", { name: "Выставить ещё один счёт…" });
+      const edge = await another.locator("xpath=ancestor::li[1]").evaluate((row) => {
+        const style = getComputedStyle(row);
+        return row.getBoundingClientRect().left + parseFloat(style.paddingLeft);
+      });
+      const label = await another.locator("span").first().boundingBox();
+      expect(Math.abs((label?.x ?? 0) - edge)).toBeLessThanOrEqual(1);
       await execution(page).scrollIntoViewIfNeeded();
       await check(page, "draft-invoice");
     });

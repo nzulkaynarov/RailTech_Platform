@@ -318,6 +318,7 @@ export function ActionToggle({
         <div className="pf-fp-row pf-fp-actions">
           <Button
             type={quiet ? "link" : "default"}
+            className={quiet ? "pf-fp-link" : undefined}
             danger={danger}
             disabled={disabled}
             aria-label={ariaLabel}

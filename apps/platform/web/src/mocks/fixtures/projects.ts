@@ -181,6 +181,16 @@ function deliveryWaitOf(p: ProjectState, issuable: boolean): ProjectCard["delive
   return (p.missing ?? []).length > 0 ? "order" : "shipment";
 }
 
+/** SHIP-NEXT-2: как `_delivery_closing` ERP — что остаётся после доставки; у выполненного проекта приёмки не ждут. */
+function deliveryClosingOf(p: ProjectState): ProjectCard["delivery_closing"] {
+  const status = p.fulfillment?.status ?? "";
+  if (!["DELIVERED", "DISPUTED"].includes(status)) return null;
+  if (status === "DISPUTED" || (p.lines ?? []).some((line) => line.status === "disputed")) {
+    return "claim";
+  }
+  return stepOf(p) === "DONE" ? null : "acceptance";
+}
+
 function deliveryCanAct(
   p: ProjectState,
   issuable: boolean,
@@ -1670,6 +1680,7 @@ export function toCard(
     fulfillment: fulfillmentOf(p, marker),
     can_mark_delivery: marker,
     delivery_wait: deliveryWaitOf(p, issuable),
+    delivery_closing: deliveryClosingOf(p),
     delivery_needs_contract: Boolean(window.localStorage.getItem("rt-pf-mock-contract-needed")),
     delivery_can_act:
       !window.localStorage.getItem("rt-pf-mock-contract-needed") &&
