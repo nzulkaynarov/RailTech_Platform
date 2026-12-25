@@ -11,22 +11,26 @@
   и в журнал не попадает, снимается на успехе и на сбое, а потерянный вызов выгоняют срок и предел размера. Потоковые
   вызовы и эмбеддинги идут с необратимой маской (`mask_for_model`): восстанавливать в потоке нечем;
   поля паспорта переносятся в стандартные поля журнала (трейс, сессия, пользователь, метки,
-  имя генерации, метаданные); `metadata.step` дополняет имя генерации, `metadata.caller_trace` — генерация идёт в
-  трейс вызывающего (`existing_trace_id`), не переписывая его; штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
+  имя генерации, метаданные); `metadata.step` дополняет имя генерации; трейс открывает только шлюз,
+  поэтому сессия, пользователь, метки и метаданные паспорта есть у каждой генерации; штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
   она одинаково работает на успехе, на сбое вызова и на отказе самого прокси, поэтому строгая маска журнала не зависит
   от пути вызова;
 * вызов шлюза целиком не отключается от колбэков (`no-log` не ставится никому): LiteLLM при `no-log` пропускает и
   колбэки учёта расхода (`_ProxyDBLogger`, `RouterBudgetLimiting`), и CRM выпала бы из расхода ключа, «Расходов» и
   дневного предела поставщика. Дубль записи до ИИ-3 снимает CRM: она не пишет генерацию из кода (`agents/llm.py`),
   запись вызова модели — у шлюза;
+* `log_pre_api_call` — вызов, отклонённый самим прокси (паспорт, ключ, бюджет, лимит), до модели не доходит, но прокси
+  пишет в журнал тело запроса как есть, в том числе вне входа и выхода (`model.parameters`), куда штатная маска
+  Langfuse не достаёт: тело проходит ту же строгую маску прямо в сведениях для журнала;
 * `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
 * подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует);
   на функции с разбором (`stub-answers.json`: заявка, прайс, шапка письма) отвечает правдоподобным JSON по схеме
   функции, на остальные — текстом-заглушкой.
 
-Режим без паспорта — `RT_AI_PASSPORT_MODE`: `warn` (по умолчанию: нарушение в лог и метка `passport-violation`,
-вызов идёт) или `reject` (422 до модели).
+Режим без паспорта — одна настройка `RT_AI_PASSPORT_MODE`, значение по умолчанию задаёт только
+`infra/compose/base.yml`: `reject` — 422 до модели; `warn` (и пустое) — нарушение в лог и метка `passport-violation`,
+вызов идёт.
 """
 
 from __future__ import annotations
@@ -57,12 +61,19 @@ try:  # в тестах без LiteLLM обработчик проверяетс
     from litellm.integrations.custom_logger import CustomLogger
 except ImportError:  # pragma: no cover
     CustomLogger = object  # type: ignore[assignment,misc]
+    NO_UPSTREAM_CALL = "litellm_no_upstream_llm_call"
+else:  # пропажа метки в новой версии LiteLLM должна ронять старт, а не молча отключать обработчик и маску отказа
+    from litellm.constants import LITELLM_LOGGING_NO_UPSTREAM_LLM_CALL as NO_UPSTREAM_CALL
 
 log = logging.getLogger("rt_ai_gateway")
 
 SCHEMA_PATH = Path(__file__).with_name("call-passport.schema.json")
 _VALIDATOR = jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
-MODEL_CALLS = frozenset({"completion", "acompletion", "text_completion", "embeddings", "aembedding"})
+MODEL_CALLS = frozenset(
+    {"completion", "acompletion", "text_completion", "atext_completion", "embeddings", "aembedding"}
+)
+# Другие входы прокси к моделям: общий клиент ими не ходит, паспорт в них не разбирается; без паспорта — только отказ.
+OTHER_MODEL_CALLS = frozenset({"aresponses", "anthropic_messages"})
 REVERSIBLE_CALLS = frozenset({"completion", "acompletion", "text_completion", "atext_completion"})
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
@@ -177,6 +188,30 @@ def mask_value(value: Any) -> Any:
     return value
 
 
+def mask_refused_call(details: dict) -> None:
+    """Сведения для журнала об отклонённом вызове: всё, что прислал клиент, — через строгую маску.
+
+    Значения заменяются копиями: само тело запроса общее с остальными обработчиками прокси и не меняется.
+    """
+    for key in ("messages", "input", "prompt", "user", "optional_params"):
+        if details.get(key) is not None:
+            details[key] = mask_value(details[key])
+    params = details.get("litellm_params")
+    if not isinstance(params, dict):
+        return
+    for name in ("metadata", "litellm_metadata"):
+        metadata = params.get(name)
+        if not isinstance(metadata, dict):
+            continue
+        requester = metadata.get("requester_metadata")
+        # поля клиента лежат вперемешку с полями прокси; `user` запроса — ещё и пользователем ключа
+        sent = [*(requester if isinstance(requester, Mapping) else ()), "requester_metadata", "user_api_key_end_user_id"]
+        params[name] = {**metadata, **{k: mask_value(metadata[k]) for k in sent if k in metadata}}
+    request = params.get("proxy_server_request")
+    if isinstance(request, dict) and request.get("body") is not None:
+        params["proxy_server_request"] = {**request, "body": mask_value(request["body"])}
+
+
 def _load_stub_answers() -> dict[str, Any]:
     answers = json.loads(STUB_ANSWERS_PATH.read_text(encoding="utf-8"))
     return {k: v for k, v in answers.items() if not k.startswith("$")}
@@ -259,7 +294,10 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
     def __init__(self, env: Mapping[str, str] | None = None) -> None:
         super().__init__()
         source = env if env is not None else os.environ
-        self.reject = source.get("RT_AI_PASSPORT_MODE", "warn").strip().lower() == "reject"
+        mode = source.get("RT_AI_PASSPORT_MODE", "").strip().lower()
+        if mode not in ("", "warn", "reject"):
+            log.warning("unknown RT_AI_PASSPORT_MODE=%r: calls without a passport are let through", mode)
+        self.reject = mode == "reject"
         self.stub = stub_enabled(source)
         self.violations = 0
         self._token_maps: dict[str, tuple[float, TokenMap]] = {}  # только память процесса; в журнал и metadata не идёт
@@ -274,6 +312,10 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         self._token_maps[call_id] = (now, tokens)
 
     async def async_pre_call_hook(self, user_api_key_dict: Any, cache: Any, data: dict, call_type: str) -> dict:
+        if call_type in OTHER_MODEL_CALLS and self.reject:
+            problems = passport_problems(data.get("metadata"))
+            if problems:
+                self._refuse(data, data.get("metadata"), problems)
         if call_type not in MODEL_CALLS:
             return data
         data.pop("no-log", None)  # отключило бы и колбэки учёта расхода и бюджета; клиенту этот флаг не отдаём
@@ -300,34 +342,31 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             self._keep_tokens(call_id, tokens)  # type: ignore[arg-type]
         tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
         if problems:
-            self.violations += 1
-            log.warning(
-                "ai passport violation: model=%s tags=%s fields=%s",
-                data.get("model"),
-                tags,
-                problems,
-            )
             if self.reject:
-                from fastapi import HTTPException
-
-                raise HTTPException(
-                    status_code=422,
-                    detail={"error": "passport_incomplete", "fields": problems},
-                )
+                self._refuse(data, metadata, problems)
+            self._note_violation(data, metadata, problems)
             metadata["tags"] = [*tags, "passport-violation"]
         else:
             fields = journal_fields(metadata["passport"])
             step = metadata.get("step")
             if isinstance(step, str) and step:  # шаг графа агентов: генерации одного трейса различимы
                 fields["generation_name"] = f"{fields['generation_name']}:{step}"
-            if metadata.get("caller_trace") is True:  # трейс открыл сам вызывающий: его имя и метки не переписываем
-                fields["existing_trace_id"] = fields.pop("trace_id")
-                del fields["trace_name"]
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
         if self.stub:
             data["mock_response"] = stub_answer(metadata, data.get("messages"))
         return data
+
+    def _note_violation(self, data: dict, metadata: Any, problems: list[str]) -> None:
+        self.violations += 1
+        tags = metadata.get("tags") if isinstance(metadata, Mapping) else None
+        log.warning("ai passport violation: model=%s tags=%s fields=%s", data.get("model"), tags, problems)
+
+    def _refuse(self, data: dict, metadata: Any, problems: list[str]) -> None:
+        from fastapi import HTTPException
+
+        self._note_violation(data, metadata, problems)
+        raise HTTPException(status_code=422, detail={"error": "passport_incomplete", "fields": problems})
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict: Any, response: Any) -> Any:
         """Ответ клиенту: токены маски запроса возвращаются исходными значениями; журнал маскируется отдельно и строго."""
@@ -347,6 +386,10 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         call_id = request_data.get("litellm_call_id")
         if isinstance(call_id, str):
             self._token_maps.pop(call_id, None)
+
+    def log_pre_api_call(self, model: Any, messages: Any, kwargs: dict) -> None:
+        if kwargs.get(NO_UPSTREAM_CALL):
+            mask_refused_call(kwargs)
 
     def logging_hook(self, kwargs: dict, result: object, call_type: str) -> tuple[dict, object]:
         """Перед штатной записью журнала: маска запроса и ответа (клиент получает ответ без изменений)."""
