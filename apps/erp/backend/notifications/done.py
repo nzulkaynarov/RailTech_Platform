@@ -50,22 +50,28 @@ def _calc_done(row: Notification) -> bool:
     if not kept and deal.stage.code != DealStageCode.CALCULATING:
         return True  # сделка ушла из расчёта (КП клиенту, договор, закрыта): считать больше нечего
     task = calc_tasks.latest_task(deal.id)
+    if task is None:
+        return False
+    missing = None
+    if row.event_code == calc_tasks.EXECUTOR_MISSING:
+        # CALC-SIGNAL-1: closed by its own fact — no needed zone of the row still waits for an executor
+        missing = set(calc_tasks.open_executor_zones(deal, task, _param(row, "zones") or []))
+        if not missing:
+            return True
     quote = calc_quote(deal)
-    if task is None or quote is None:
+    if quote is None:
         return False
     if quote.status_id and quote.status.code != QuoteStatusCode.DRAFT and _left_draft_after(quote, row):
         return True  # «Расчёт готов»: КП у директора, отправлено клиенту или дальше — после этого задания
-    zones = set(
-        task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
-    )
-    if row.event_code == calc_tasks.EXECUTOR_MISSING:
-        # CALC-SIGNAL-1: the lead waits for the zones still without an executor, not for every zone they may act in
-        taken = {zone for _c, zone, _u in calc_tasks.visa_assignees(task, persist=False, acting_only=True)}
-        zones |= set(_param(row, "zones") or []) - taken
-        if not zones:
-            return True
+    if missing is not None:
+        zones = missing  # a holder may sign without being named: the work is done then too
     else:
-        zones |= set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
+        zones = set(
+            task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
+        )
+        held = set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
+        told = _param(row, "zones")
+        zones |= held if told is None else held & set(told)  # a row waits only for the zones it was about
     items = [item for item in quote.items.billable().select_related("product", "calc") if zone_of(item) in zones]
     return bool(items) and all(
         is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]

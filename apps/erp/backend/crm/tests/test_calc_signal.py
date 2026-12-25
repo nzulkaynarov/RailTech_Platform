@@ -10,8 +10,10 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
+from accounts.models import CompanyRole
 from crm.models import CalcTaskAssignee, Deal, DealStage
 from crm.services import calc_tasks
+from crm.services.deal_recipients import calc_task_audience
 from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
 from notifications import done
 from notifications.models import Notification
@@ -121,42 +123,141 @@ def test_updated_resolution_does_not_repeat_the_row_of_the_same_executor(world, 
     assert _rows(deal) == [("engineer2@demo.test", ASSIGNED)]
 
 
-def test_the_actor_is_never_told_about_their_own_task(world, crowd):  # noqa: F811
-    head = _staff(world["seller"], "head@demo.test", ["deal.assign"], 50)
-    # the responsible created the request: those who appoint a lead are told, the responsible is not
+def _row_of(user, deal, code):
+    return Notification.objects.select_related("deal__stage").get(user=user, deal=deal, event_code=code, is_read=False)
+
+
+def _strip_appointers(keep=None):
+    for role in CompanyRole.objects.all():
+        if keep is None or role.name != f"Роль {keep.email}":
+            role.permissions = [p for p in role.permissions if p not in ("deal.assign", "deal.manage")]
+            role.save(update_fields=["permissions"])
+
+
+def _grant(user, right):
+    role = CompanyRole.objects.get(name=f"Роль {user.email}")
+    role.permissions = [*role.permissions, right]
+    role.save(update_fields=["permissions"])
+
+
+def test_a_responsible_who_is_the_actor_is_passed_over_while_somebody_else_can_be_asked(world, crowd):  # noqa: F811
+    _strip_appointers()
+    _staff(world["seller"], "head@demo.test", ["deal.assign"], 50)
     deal, _ = _direct(world, crowd, 40, actor=crowd)
     assert _rows(deal) == [("head@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
-    # the only holder of a zone created it: nothing for them, the other zone is told as usual
+
+
+def test_a_request_is_never_left_unheard_of(world, crowd):  # noqa: F811
+    # nobody but the responsible holds `deal.assign` or `deal.manage`, and the responsible created the request
+    _strip_appointers(keep=crowd)
+    deal, _ = _direct(world, crowd, 40, actor=crowd)
+    assert _rows(deal) == [("lead@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
+
+
+def test_a_request_without_a_responsible_still_reaches_somebody(world, crowd):  # noqa: F811
+    _strip_appointers()
+    deal = _deal(world, None)
+    audience = calc_task_audience(deal, ["services"], [], actor_id=crowd.pk)
+    assert audience.unnamed == ["services"] and audience.lead == [crowd.pk]
+    nobody_acted = calc_task_audience(deal, ["services"], [], actor_id=None)
+    assert nobody_acted.lead, "a zone waits for an executor: somebody must be asked"
+
+
+def test_the_actors_own_task_still_reaches_them(world, crowd):  # noqa: F811
     deal, _ = _direct(world, crowd, 40, actor=world["supply"])
-    assert _rows(deal) == [("lead@demo.test", MISSING)]
-    assert head.pk != crowd.pk
-    # the director who names himself in the resolution
+    assert ("supply@demo.test", ASSIGNED) in _rows(deal)
     deal, _ = _resolved(world, crowd, [(42, "services")], director=42)
-    assert _rows(deal) == []
+    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED)]
 
 
-def test_reminder_does_not_go_to_every_holder_of_a_free_zone(world, crowd):  # noqa: F811
+def test_the_actor_is_not_counted_among_the_holders_of_a_free_zone(world):  # noqa: F811
+    lead = _staff(world["seller"], "lead@demo.test", LEAD, 40)
+    second = _staff(world["seller"], "engineer2@demo.test", ENGINEER_RIGHTS, 42)
+    deal, _ = _direct(world, lead, 40, actor=second)
+    assert _rows(deal) == [("engineer@demo.test", ASSIGNED), ("supply@demo.test", ASSIGNED)]
+
+
+def test_a_responsible_named_for_goods_gets_both_rows(world, crowd):  # noqa: F811
+    _grant(crowd, "quote.visa_goods")
+    deal, _ = _resolved(world, crowd, [(40, "goods"), (999, "services")])
+    assert _rows(deal) == [("lead@demo.test", ASSIGNED), ("lead@demo.test", MISSING)]
+
+
+def test_the_only_goods_holder_who_appoints_leads_keeps_his_own_row(world, crowd):  # noqa: F811
+    _strip_appointers(keep=crowd)
+    supply = world["supply"]
+    _grant(supply, "deal.assign")
+    deal, task = _direct(world, crowd, 40, actor=crowd)
+    assert _rows(deal) == [("supply@demo.test", ASSIGNED), ("supply@demo.test", MISSING)]
+    mine, asked = _row_of(supply, deal, ASSIGNED), _row_of(supply, deal, MISSING)
+    assert _api(supply).post(f"/api/v1/calc/{deal.pk}/start/").status_code == 200
+    CalcTaskAssignee.objects.create(task=task, crm_user_id=42, zone="services")
+    done.reconcile(supply)
+    mine.refresh_from_db()
+    asked.refresh_from_db()
+    assert asked.is_read and not mine.is_read
+
+
+def test_naming_an_executor_closes_the_row_before_the_calculation_starts(world, crowd):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(999, "services")], letter=letter)
+    row = _row_of(crowd, deal, MISSING)
+    assert done.reconcile(crowd) == 0
+    _resolve(deal, [(42, "services")], director=3, letter=letter, minutes=5)
+    assert done.reconcile(crowd) == 1
+    row.refresh_from_db()
+    assert row.is_read and _rows(deal) == [("engineer2@demo.test", ASSIGNED), ("lead@demo.test", MISSING)]
+
+
+def test_a_repeated_row_replaces_the_unread_one(world, crowd):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(999, "services")], letter=letter)
+    _resolve(deal, [(999, "services")], director=3, letter=letter, minutes=5)
+    assert Notification.objects.filter(deal=deal, event_code=MISSING, is_read=False).count() == 1
+
+
+def test_no_row_stays_for_a_zone_the_request_does_not_need(world, crowd):  # noqa: F811
+    deal, _ = _direct(world, crowd, 40)
+    api = _api(world["supply"])
+    assert api.post(f"/api/v1/calc/{deal.pk}/start/").status_code == 200
+    assert done.reconcile(crowd) == 0  # no lines yet: both zones are still needed
+    body = {"lines": [{"product_id": str(world["rail"].pk), "quantity": 1}]}
+    assert api.post(f"/api/v1/calc/{deal.pk}/lines/", body, format="json").status_code in (200, 201)
+    assert done.reconcile(crowd) == 1
+
+
+def test_the_row_moves_with_the_request_to_its_new_lead(world, crowd):  # noqa: F811
+    other = _staff(world["seller"], "other@demo.test", LEAD, 60)
+    deal, _ = _direct(world, crowd, 40)
+    response = _api(crowd).post(f"/api/v1/calc/{deal.pk}/executor/", {"executor": other.pk}, format="json")
+    assert response.status_code == 200, response.json()
+    unread = Notification.objects.filter(deal=deal, event_code=MISSING, is_read=False)
+    assert [n.user_id for n in unread] == [other.pk]
+
+
+def test_reminder_pressed_by_a_person_reaches_the_holders_of_a_free_zone(world, crowd):  # noqa: F811
     deal, task = _started_for(world, crowd)
     CalcTaskAssignee.objects.filter(task=task, zone="services").delete()
-    Notification.objects.all().delete()
     api = _api(crowd)
-    waiting = api.get(f"/api/v1/calc/{deal.pk}/request/").json()["waiting"]
-    # supply is one person and is reminded; the three engineers are shown as waited for but not broadcast to
-    assert waiting["remindable"] is True
-    assert {h["name"] for h in waiting["holders"]} >= {"Supply", "Engineer", "Engineer2", "Engineer3"}
+    assert api.get(f"/api/v1/calc/{deal.pk}/request/").json()["waiting"]["remindable"] is True
     assert api.post(f"/api/v1/calc/{deal.pk}/remind/").status_code == 200
     reminded = Notification.objects.filter(event_code="calc.waiting_reminded")
-    assert [n.user_id for n in reminded] == [world["supply"].pk]
+    assert sorted(n.user.email for n in reminded) == [
+        "engineer2@demo.test",
+        "engineer3@demo.test",
+        "engineer@demo.test",
+        "supply@demo.test",
+    ]
+    assert api.post(f"/api/v1/calc/{deal.pk}/remind/").status_code == 429
 
 
-def test_nobody_to_remind_when_only_a_crowded_free_zone_is_waited_for(world, crowd):  # noqa: F811
+def test_reminder_never_goes_to_the_one_who_pressed(world, crowd):  # noqa: F811
+    boss = _staff(world["seller"], "boss@demo.test", [*ENGINEER_RIGHTS, "deal.manage"], 61)
     deal, task = _started_for(world, crowd)
     CalcTaskAssignee.objects.filter(task=task, zone="services").delete()
-    goods = deal.quotes.get().items.get(product=world["rail"])
-    assert _api(world["supply"]).post(f"/api/v1/calc/{deal.pk}/lines/{goods.pk}/visa/").status_code == 200
-    waiting = _api(crowd).get(f"/api/v1/calc/{deal.pk}/request/").json()["waiting"]
-    assert waiting["remindable"] is False
-    assert _api(crowd).post(f"/api/v1/calc/{deal.pk}/remind/").status_code == 409
+    assert _api(boss).post(f"/api/v1/calc/{deal.pk}/remind/").status_code == 200
+    reminded = Notification.objects.filter(event_code="calc.waiting_reminded")
+    assert reminded.exists() and boss.pk not in {n.user_id for n in reminded}
 
 
 def _started_for(world, lead):  # noqa: F811

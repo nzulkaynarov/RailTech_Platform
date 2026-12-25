@@ -26,7 +26,7 @@ from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
 from . import calculation as calc
-from . import request_executor, zone_access
+from . import calc_tasks, request_executor, zone_access
 
 #: Что ещё в работе у человека: заявки до КП, отправленное КП и проекты после подписания договора; закрытые — история.
 ACTIVE_DEAL_STAGES = request_executor.IN_WORK_STAGES
@@ -133,6 +133,8 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
+    for deal in moved_deals:  # after the zones moved: the new lead is asked only for what still has no executor
+        calc_tasks.tell_new_lead(deal)
     return {"requests": moved, "requests_freed": freed, "zones": zones_moved, "zones_freed": zones_freed}
 
 

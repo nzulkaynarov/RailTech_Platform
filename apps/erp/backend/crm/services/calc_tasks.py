@@ -216,33 +216,95 @@ def _signal(
     resolution: bool,
     already_told: frozenset[tuple[str, int]] = frozenset(),
 ) -> list[int]:
-    """The one sender of the costing task bell, recipients by `calc_task_audience`; one row per person.
+    """The one sender of the costing task bell, recipients by `calc_task_audience`. A person may get two rows: their
+    own task and the request for an executor of another zone.
     `already_told` — (zone, person) named before this call: an updated resolution does not repeat their row."""
-    from .deal_recipients import calc_task_audience
+    from .deal_recipients import calc_task_audience, responsible_seller_ids
 
     audience = calc_task_audience(deal, zones, named, actor_id=actor_id)
-    subject = f"расчёт по заявке {request_ref(deal)} до {text_date(task.due)}"
-    subject = f"Резолюция по {task.letter_number}: {subject}" if resolution else subject[0].upper() + subject[1:]
     ids: list[int] = []
     if audience.lead:
-        takers = " ".join(_who_takes(zone) for zone in audience.unnamed)
+        _close_executor_rows(deal)
+        lead = next(iter(responsible_seller_ids(deal)), None)
         ids += [
-            _notify(
-                user_id,
-                deal,
-                task,
-                title="Расчёту нужен исполнитель",
-                message=f"{subject}: исполнитель не назначен. {takers}",
-                code=EXECUTOR_MISSING,
-                zones=audience.unnamed,
-            )
+            _ask_for_executor(user_id, deal, task, audience.unnamed, lead=lead, resolution=resolution)
             for user_id in audience.lead
         ]
     for user_id, own in audience.doers.items():
-        if user_id in audience.lead or all((zone, user_id) in already_told for zone in own):
+        if all((zone, user_id) in already_told for zone in own):
             continue
-        ids.append(_notify(user_id, deal, task, title="Задание на расчёт", message=f"{subject}.", code=ASSIGNED))
+        message = f"{_subject(deal, task, resolution)}."
+        ids.append(_notify(user_id, deal, task, title="Задание на расчёт", message=message, code=ASSIGNED, zones=own))
     return ids
+
+
+def _subject(deal: Deal, task: CalcTask, resolution: bool) -> str:
+    subject = f"расчёт по заявке {request_ref(deal)} до {text_date(task.due)}"
+    return f"Резолюция по {task.letter_number}: {subject}" if resolution else subject[0].upper() + subject[1:]
+
+
+def _ask_for_executor(
+    user_id: int,
+    deal: Deal,
+    task: CalcTask,
+    zones: list[str],
+    *,
+    lead: Optional[int],
+    resolution: bool,
+) -> int:
+    takers = " ".join(_who_takes(zone) for zone in zones)
+    return _notify(
+        user_id,
+        deal,
+        task,
+        title="Расчёту нужен исполнитель",
+        message=f"{_subject(deal, task, resolution)}: исполнитель не назначен. {takers}",
+        code=EXECUTOR_MISSING,
+        zones=zones,
+        lead=lead,
+    )
+
+
+def _close_executor_rows(deal: Deal) -> None:
+    """A repeated «нужен исполнитель» replaces the unread one instead of standing next to it."""
+    from notifications.models import Notification
+
+    Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False).update(is_read=True)
+
+
+def open_executor_zones(deal: Deal, task: CalcTask, zones: Iterable[str]) -> list[str]:
+    """Of `zones`, those still waiting for an executor: nobody named who can act, and the calculation needs the zone."""
+    from .calculation import calc_quote
+    from .zone_access import needed_zones
+
+    taken = {zone for _c, zone, _u in visa_assignees(task, persist=False, acting_only=True)}
+    quote = calc_quote(deal)
+    still = set(zones) - taken
+    return sorted(still if quote is None else still & needed_zones(quote))
+
+
+@transaction.atomic
+def tell_new_lead(deal: Deal) -> None:
+    """The request got another lead: the previous one's «нужен исполнитель» row is closed, and the new lead gets it while
+    a zone still waits for an executor."""
+    from notifications.models import Notification
+
+    from .deal_recipients import responsible_seller_ids
+
+    from .calculation import OPEN_STAGES
+
+    if not deal.stage_id or deal.stage.code not in OPEN_STAGES:
+        return
+    task = latest_task(deal.pk)
+    last = Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING).order_by("-pk").first()
+    lead = next(iter(responsible_seller_ids(deal)), None)
+    if task is None or last is None or lead is None or (last.event_params or {}).get("lead") == lead:
+        return
+    _close_executor_rows(deal)
+    zones = open_executor_zones(deal, task, (last.event_params or {}).get("zones") or [])
+    if zones:
+        row = _ask_for_executor(lead, deal, task, zones, lead=lead, resolution=bool(task.letter_number))
+        _stamp_calc_open([row], deal)
 
 
 def _stamp_calc_open(notification_ids: Iterable[int], deal: Deal) -> None:

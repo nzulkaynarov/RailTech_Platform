@@ -24,7 +24,7 @@ from ..constants import DealStageCode, QuoteStatusCode
 from ..models import ActivityLog, CalcTask, Deal, Quote
 from . import calc_tasks
 from . import calculation as calc
-from . import deal_recipients, zone_access
+from . import zone_access
 
 REMINDED = "calc.waiting_reminded"
 #: Не чаще одного напоминания на шаг в час (как EDS `waiting.REMIND_INTERVAL`).
@@ -80,15 +80,6 @@ def _others(deal: Deal, task: CalcTask, zones: set[str]) -> tuple[list[dict[str,
     return [p for p in people if p["user_id"] not in mine], missing
 
 
-def _to_remind(deal: Deal, task: CalcTask, zones: set[str], user) -> list[dict[str, Any]]:
-    """Whom «Напомнить» tells: of those waited for, only the one person of each zone (`calc_task_audience`) — a free
-    zone with several holders is not broadcast to (CALC-SIGNAL-1)."""
-    named = calc_tasks.visa_assignees(task, persist=False, acting_only=True)
-    pairs = [(zone, user_id) for _c, zone, user_id in named if user_id]
-    doers = deal_recipients.calc_task_audience(deal, zones, pairs, actor_id=user.pk).doers
-    return [p for p in _others(deal, task, zones)[0] if p["user_id"] in doers]
-
-
 def current(deal: Deal, task: Optional[CalcTask], user) -> Optional[dict[str, Any]]:
     """Шаг, который держит не ответственный заявки; `None`, когда ход за ним самим или заявка вне расчёта."""
     stage = deal.stage.code if deal.stage_id else DealStageCode.DRAFT
@@ -114,7 +105,7 @@ def current(deal: Deal, task: Optional[CalcTask], user) -> Optional[dict[str, An
     people, missing = _others(deal, task, zones)
     if not people and not missing:
         return None
-    nudge = _to_remind(deal, task, zones, user)
+    nudge = [p for p in people if p["user_id"] != user.pk]  # a person's own press: everyone waited for, but them
     return _block("calc", people, missing, task.decided_at or deal.created_at, deal, user, nudge=nudge)
 
 
@@ -161,7 +152,7 @@ def remind(deal_id: int, user) -> dict[str, Any]:
         )
     assert task is not None
     zones = {h["zone"] for h in block["holders"]}
-    recipients = _to_remind(deal, task, zones, user)
+    recipients = [p for p in _others(deal, task, zones)[0] if p["user_id"] != user.pk]
     ntype = NotificationType.objects.filter(code="INFO").first()
     for person in recipients:
         notification = Notification.objects.create(
