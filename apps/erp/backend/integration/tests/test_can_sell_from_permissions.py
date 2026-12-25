@@ -1,5 +1,4 @@
-"""СОТР-1: `can_sell` — кому идут уведомления продавца по сделкам — выставляется из прав сотрудника при провижининге,
-а не остаётся «да» у всех; разовая миграция данных чинит существующих участников и обратима."""
+"""СОТР-1: `can_sell` (признак продавца) выставляется из прав сотрудника при провижининге, а не остаётся «да» у всех; разовая миграция данных чинит существующих участников и обратима."""
 
 import importlib
 import uuid
@@ -12,7 +11,6 @@ from rest_framework.test import APIClient
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
 from accounts.services.own_company_setup import create_own_company
 from crm.models import DealStage
-from crm.services.deal_notifications import seller_team_user_ids
 
 pytestmark = pytest.mark.django_db
 
@@ -86,9 +84,6 @@ def test_only_holders_of_deal_rights_are_sellers_at_provisioning(crm, company):
     assert member_of(engineer, company).can_sell is False
     assert member_of(calc, company).can_sell is False, "расчёт без права отправлять КП клиенту — не продавец"
     assert member_of(boss, company).can_sell is False, "администратор (суперпользователь) — не продавец"
-    recipients = set(seller_team_user_ids(deal=None))
-    assert manager.pk in recipients
-    assert not {accountant.pk, supplier.pk, engineer.pk, calc.pk, boss.pk} & recipients
 
 
 def test_reprovisioning_with_the_same_rights_keeps_the_owners_manual_choice(crm, company):

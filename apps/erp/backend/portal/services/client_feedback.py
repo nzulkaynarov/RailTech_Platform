@@ -5,7 +5,8 @@
 сверит поступление с выпиской и подтвердит оплату (`confirm_payment`). Деньгами платёжка не считается.
 
 Комментарий к КП — `portal.QuoteComment`; клиент пишет, пока КП ждёт решения. Оба действия — запись в `ActivityLog`
-сделки (с `company`) и уведомление ответственному по сделке, как замечание по поставке (`sales.services.delivery_lines`).
+сделки (с `company`) и уведомление по общему правилу адресатов (`crm.services.deal_recipients`), как замечание по поставке
+(`sales.services.delivery_lines`); о платёжке узнаёт и тот, кто подтверждает оплату.
 """
 
 from __future__ import annotations
@@ -29,16 +30,6 @@ PROOF_LOG_EVENT = "payment_doc.attached"
 #: Коды уведомлений (центр уведомлений ERP → колокольчик Платформы, вкладка «Решения»).
 PROOF_NOTIFY_EVENT = "payment.proof_received"
 COMMENT_EVENT = "quote.client_commented"
-
-
-def responsible_ids(deal) -> list[int]:
-    """Кому уходит действие клиента: ответственный по сделке, иначе продающие сотрудники своей компании."""
-    from crm.services.deal_notifications import seller_team_user_ids
-
-    for holder in (deal.assigned_to_id, deal.manager_id):
-        if holder:
-            return [holder]
-    return seller_team_user_ids(deal)
 
 
 def submit_payment_proof(
@@ -93,10 +84,11 @@ def submit_payment_proof(
 
 def _notify_proof(invoice: Invoice, confirmation: PaymentConfirmation) -> None:
     from crm.services.deal_notifications import notify_deal_users
+    from crm.services.deal_recipients import deal_event_recipients
     from notifications.services import spa_link
 
     notify_deal_users(
-        responsible_ids(invoice.deal),
+        deal_event_recipients(invoice.deal, "finance.payment", event=PROOF_NOTIFY_EVENT),
         deal=invoice.deal,
         title=f"Клиент приложил платёжку по счёту {invoice.number}",
         message=(
@@ -133,10 +125,11 @@ def add_quote_comment(quote, contact, text: str) -> QuoteComment:
 
 def _notify_comment(quote, number: str, text: str) -> None:
     from crm.services.deal_notifications import notify_deal_users
+    from crm.services.deal_recipients import deal_event_recipients
     from notifications.services import spa_link
 
     notify_deal_users(
-        responsible_ids(quote.deal),
+        deal_event_recipients(quote.deal, event=COMMENT_EVENT),
         deal=quote.deal,
         title=f"Комментарий клиента к КП {number}",
         message=text[:500],

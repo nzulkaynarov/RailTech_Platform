@@ -19,16 +19,23 @@ Bill.com) сходится на минимуме: счёт выставлен, �
 
 import logging
 
-from django.conf import settings
 from django.db import transaction
 
+from notifications.services import deal_path, platform_url
 from notifications.text_format import text_money
 
 logger = logging.getLogger(__name__)
 
 
-def _invoice_url(invoice) -> str:
-    return f"{settings.FRONTEND_URL}/#invoices?open={invoice.pk}"
+def _invoice_readers(user_ids) -> set:
+    """Who of them can open an invoice card in the Platform."""
+    from finance.views_receivables import READ_PERMISSIONS
+
+    from accounts.models import CustomUser
+    from accounts.services.permissions import staff_has_permission
+
+    users = CustomUser.objects.filter(pk__in=list(user_ids))
+    return {u.pk for u in users if staff_has_permission(u, READ_PERMISSIONS)}
 
 
 def _currency_code(invoice) -> str:
@@ -80,9 +87,10 @@ def email_invoice_issued(invoice) -> int:
 
 
 def email_payment_received(payment) -> int:
-    """Продавцу: деньги пришли. У Stripe квитанция об оплате включена по умолчанию; у нас
-    продавец до этого не узнавал об оплате, не зайдя в систему."""
-    from .deal_notifications import seller_team_user_ids
+    """Ответственному сделки и тому, кто выставил этот счёт: деньги пришли (`payment_recipients`, STAFF-SIGNAL-1).
+
+    Ссылка — на Платформу: у кого есть право на счета — карточка этого счёта, остальным — их проект."""
+    from .deal_recipients import payment_recipients
 
     invoice = payment.invoice
     deal = invoice.deal
@@ -94,9 +102,23 @@ def email_payment_received(payment) -> int:
         "paid_total": text_money(invoice.amount_paid, _currency_code(invoice)),
         "total": text_money(invoice.total_incl_vat, _currency_code(invoice)),
         "is_fully_paid": invoice.amount_paid >= invoice.total_incl_vat,
-        "invoice_url": _invoice_url(invoice),
     }
-    return send_deal_email("payment_received", context, seller_team_user_ids(deal), deal=deal)
+    recipients = payment_recipients(payment)
+    readers = _invoice_readers(recipients)
+    groups = (
+        (True, f"/eds/payments/{invoice.pk}?panel=open&tab=payment", [uid for uid in recipients if uid in readers]),
+        (False, deal_path(deal), [uid for uid in recipients if uid not in readers]),
+    )
+    return sum(
+        send_deal_email(
+            "payment_received",
+            context | {"opens_invoice": opens_invoice, "open_url": platform_url(path)},
+            user_ids,
+            deal=deal,
+        )
+        for opens_invoice, path, user_ids in groups
+        if user_ids
+    )
 
 
 def email_payment_reminder(invoice) -> int:
