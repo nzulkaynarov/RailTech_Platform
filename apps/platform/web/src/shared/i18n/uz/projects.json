@@ -169,8 +169,8 @@
         "contract": "Jönatiş — şartnoma imzolangandan keyin.",
         "toContract": "Şartnomani oçiş",
         "signedBy": "Şartnomani imzolangan deb belgilaydiganlar: {{names}}.",
-        "invoicedBy": "Hisobni chiqaradiganlar: {{names}}.",
-        "toIssueInvoice": "Chiqarişga"
+        "invoicedBy": "Hisobni çiqaradiganlar: {{names}}.",
+        "toIssueInvoice": "Çiqarişga"
       },
       "status": "Holat",
       "expected": "Kutilayotgan sana",
@@ -843,7 +843,7 @@
     "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
     "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang.",
     "contract_not_signed": "Jönatiş va belgilar kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
-    "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob chiqariş kerak."
+    "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob çiqariş kerak."
   },
   "state": {
     "retry": "Qayta uriniş",
