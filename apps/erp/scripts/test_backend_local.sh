@@ -12,7 +12,7 @@
 #   scripts/test_backend_local.sh --down               удалить контейнеры и сеть
 #   ERP_TEST_NS=<имя> scripts/test_backend_local.sh …  свой набор контейнеров (параллельные сессии/агенты)
 #
-# Параллельность. По умолчанию `-n auto --maxprocesses=$ERP_TEST_MAXPROCS` (6; замер на 10 vCPU: 4 воркера — 170 с, 6 — 141 с, 8 — 200 с). Последовательно (одна база test_erp, один
+# Параллельность. По умолчанию `-n auto --maxprocesses=$ERP_TEST_MAXPROCS` (на своей машине 3, в CI 6 — см. ниже про память). Последовательно (одна база test_erp, один
 # процесс): args="-n0" или args="-p no:xdist"; сам скрипт идёт последовательно, если выбран один тест (`::`) или `-k`
 # (запуск воркеров и клонирование баз дороже выбранных тестов). Свой `-n N` в args перебивает значение по умолчанию.
 # База тестов. Миграции гоняются один раз на набор файлов */migrations/* (хеш — в имени шаблонной базы rt_tpl_<хеш>
@@ -33,7 +33,20 @@ RD="rt-erp-test${NS}-redis"
 IMAGE="${ERP_TEST_IMAGE:-rt-platform-erp-backend:test${NS}}"
 PG_IMAGE="${ERP_TEST_PG_IMAGE:-pgvector/pgvector:0.8.7-pg17}"
 REDIS_IMAGE="${ERP_TEST_REDIS_IMAGE:-redis:7.4.11}"
-MAXPROCS="${ERP_TEST_MAXPROCS:-6}"
+# Воркеры и потолок памяти контейнера тестов. На своей машине — 3 воркера и --memory. Замер 2026-12-25 (12 vCPU, 11 066 тестов):
+# шесть воркеров — до 8,6 ГБ на прогон (два прогона сразу довели машину до предела памяти; контейнер идёт от root вне лимитов
+# сессий), три воркера — пик 5,25 ГБ, тесты 39 мин 36 с. Воркер растёт весь прогон (около 1,7 ГБ к концу) — причина не найдена.
+# Потолок 7 ГБ — предохранитель: при превышении падает прогон (код 137), а не машина. В CI (CI=true) — как было: 6 воркеров, без потолка.
+# Свои значения: ERP_TEST_MAXPROCS=<n>, ERP_TEST_MEM=<размер docker, например 8g; 0 — без потолка>.
+if [[ "${CI:-}" == true ]]; then
+  MAXPROCS="${ERP_TEST_MAXPROCS:-6}"
+  MEM="${ERP_TEST_MEM:-0}"
+else
+  MAXPROCS="${ERP_TEST_MAXPROCS:-3}"
+  MEM="${ERP_TEST_MEM:-7g}"
+fi
+MEM_FLAGS=()
+[[ "$MEM" == 0 ]] || MEM_FLAGS=(--memory "$MEM" --memory-swap "$MEM")
 PASS=ci-only-password
 # Параметры контейнеров: при смене подписи контейнер пересоздаётся (вместе с ним и шаблонная база — она живёт в Postgres).
 # Postgres одноразовый: fsync и full_page_writes ни к чему, max_connections — под воркеры xdist (пул соединений на процесс).
@@ -57,7 +70,20 @@ esac
 
 command -v docker >/dev/null && docker info >/dev/null 2>&1 \
   || { echo "Docker не запущен: open -a Docker, затем повторите."; exit 1; }
-# Предел тяжёлых проверок на машине (два слота): ждём слот, держим до выхода скрипта; под make/ci_local слот уже взят.
+# Полный набор (нет пути к тестам, нет `-k` и `::`) — через общую очередь машины: запущенный напрямую встаёт в неё сам
+# (scripts/heavy-queue.sh; под ci_local и `heavy` место уже взято). Один файл и служебные режимы очереди не ждут.
+case "${1:-}" in
+  --openapi | --data-model | --data-model-check | --migration-check | --manage) ;;
+  *)
+    full=1
+    for a in "$@"; do [[ "$a" == -* ]] || full=0; done
+    case " $* " in *" -k"* | *"::"*) full=0 ;; esac
+    if [[ "$full" == 1 ]]; then
+      . "$ROOT/../../scripts/heavy-queue.sh"
+      rt_heavy_queue_enter "${RT_HEAVY_MEM:-8}" "$0" "$@"
+    fi ;;
+esac
+# Свой предел тяжёлых проверок (два слота): ждём слот, держим до выхода скрипта; под make/ci_local слот уже взят.
 . "$ROOT/../../scripts/heavy-lock.sh"
 # Уборка брошенных тестовых образов и контейнеров (метки rt.test.image / rt.test.service) и замок от неё на время прогона.
 . "$ROOT/../../scripts/docker-hygiene.sh"
@@ -105,7 +131,7 @@ DB_URL="postgresql://rt:${PASS}@${PG}:5432"
 run_in() {
   # Без entrypoint (он мигрирует и делает collectstatic только для daphne/gunicorn — здесь не нужен).
   # Переменные окружения тестов — через массив RUN_ENV (подготовлен ниже); для --migration-check/--manage он пуст.
-  docker run --rm --network "$NET" --entrypoint "" \
+  docker run --rm --network "$NET" --entrypoint "" ${MEM_FLAGS[@]+"${MEM_FLAGS[@]}"} \
     -e DATABASE_URL="${DB_URL}/erp?sslmode=disable" \
     -e DB_SSLMODE=disable \
     -e DJANGO_SECRET_KEY=ci-test-secret-key-not-for-production \
