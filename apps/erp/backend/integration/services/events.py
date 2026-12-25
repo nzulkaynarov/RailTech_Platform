@@ -423,7 +423,10 @@ def publish_contract_signed(contract: Any, by: str = "both", actor: Optional[Dic
         "number": contract.number or f"CT-{contract.id}",
         "by": by,
     }
-    return publish_event("contract.signed", erp_company_id=deal.company_id, payload=payload, deal=deal, actor=actor)
+    event = publish_event("contract.signed", erp_company_id=deal.company_id, payload=payload, deal=deal, actor=actor)
+    if by == "both":
+        notice_sources.contract_signed(contract)
+    return event
 
 
 def publish_contract_status_changed(
@@ -452,9 +455,11 @@ def publish_contract_status_changed(
         payload["currency"] = str(getattr(currency, "code", currency)).upper()
     if reason:
         payload["reason"] = reason
-    return publish_event(
+    event = publish_event(
         "contract.status_changed", erp_company_id=deal.company_id, payload=payload, deal=deal, actor=actor
     )
+    notice_sources.contract_your_signature(contract)
+    return event
 
 
 def _company_telegram_ids(company_id: int) -> List[int]:

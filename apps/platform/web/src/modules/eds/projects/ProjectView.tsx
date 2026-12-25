@@ -33,6 +33,7 @@ import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AwaitingLine } from "./AwaitingLine";
+import { awaitingNames } from "./awaitingNames";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
@@ -689,7 +690,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     awaiting === null || !writer ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
-        names={awaiting.who.map((p) => (p.position ? `${p.name} (${p.position})` : p.name))}
+        names={awaitingNames(awaiting.waits_for, awaiting.who)}
       />
     );
   const note: ReactNode =

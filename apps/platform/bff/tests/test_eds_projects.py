@@ -16,6 +16,7 @@ import pytest
 
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
+from tests.eds_documents_support import EdsFake
 from tests.eds_projects_support import (
     ACT_ID,
     CONTRACT_ID,
@@ -1780,3 +1781,25 @@ async def test_sign_ours_sends_the_named_signer_and_needs_exactly_one(
         json.loads(c.content) for c in erp.calls_to("POST", rf"contracts/{CONTRACT_ID}/sign-ours/")
     ]
     assert sent[-1] == {"signer_crm_user_id": 41}
+
+
+async def test_card_names_the_visa_holders_the_eds_route_waits_for(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """CONTRACT-SIGN-1: «на визе» называет людей; имена берутся у EDS, а без ответа EDS карточка
+    открывается без имён."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] = card(awaiting={"waits_for": "visas", "who": []})
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    route.respond(200, json={"step": "visa", "people": [{"crm_user_id": 5, "full_name": "Person"}]})
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    assert [p["name"] for p in response.json()["awaiting"]["who"]] == ["Person"]
+    assert route.calls.last.request.url.params["kind"] == "contract"
+
+    route.respond(503, json={})
+    silent = await web.client.get(f"{BASE}/{NUMBER}")
+    assert silent.status_code == 200
+    assert silent.json()["awaiting"]["who"] == []

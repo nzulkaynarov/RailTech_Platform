@@ -355,6 +355,8 @@
 }
 .pf-fdrawer-foot {
   display: flex;
+  /* a second action («Отказать», «Вернуть с замечанием») must not push «Отмена» off a phone */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }

@@ -153,13 +153,15 @@ def _quote_actions(company, today: datetime.date) -> tuple[list[dict], list[dict
 
 
 def _contract_actions(company) -> tuple[list[dict], list[dict]]:
-    """Договор к принятию. Если по нему есть замечание без ответа компании, принять его нельзя (409 `REMARK_OPEN`):
-    это строка «В работе у нас» («ждём ответ на ваши замечания»), а не действие."""
+    """Договор к принятию и к подписи. Если по нему есть замечание без ответа компании, принять его нельзя
+    (409 `REMARK_OPEN`): это строка «В работе у нас» («ждём ответ на ваши замечания»), а не действие. Наша подпись уже
+    стоит под согласованной редакцией — действие «подпишите договор»: подписывают вне Кабинета."""
     from portal.views import _client_contracts
 
+    visible = list(_client_contracts(company).select_related("deal__portal_summary"))
     contracts = [
         contract
-        for contract in _client_contracts(company).select_related("deal__portal_summary")
+        for contract in visible
         if projections.contract_status(contract) in ("sent", "signed_by_company") and not contract.client_signed_at
     ]
     open_remarks = set(
@@ -168,6 +170,17 @@ def _contract_actions(company) -> tuple[list[dict], list[dict]]:
         )
     )
     actions, waiting = [], []
+    for contract in visible:
+        if projections.contract_awaits_client_signature(contract):
+            actions.append(
+                _action(
+                    "contract_sign",
+                    id=contract.pk,
+                    number=contract.number,
+                    subject=_deal_subject(contract.deal),
+                    _deal=contract.deal_id,
+                )
+            )
     for contract in contracts:
         if contract.pk in open_remarks:
             waiting.append(
@@ -411,6 +424,15 @@ def _manager_card(user) -> Optional[dict]:
     return {"name": name, "phone": (user.phone or "").strip() or None}
 
 
+def deal_contact(deal) -> Optional[dict]:
+    """Ведущий сделки для клиента: ответственный (`assigned_to`), затем менеджер; служебные и отключённые не в счёт."""
+    for user in (deal.assigned_to, deal.manager):
+        card = _manager_card(user)
+        if card:
+            return card
+    return None
+
+
 def _contact(company, deals: list) -> Optional[dict]:
     """Ответственный: по отношению с партнёром, иначе ведущий последней сделки компании — в том же порядке, что на карточке
     запроса: ответственный по сделке (`assigned_to`), затем менеджер. Служебные и отключённые сотрудники не показываются.
@@ -425,10 +447,9 @@ def _contact(company, deals: list) -> Optional[dict]:
         if card:
             return card
     for deal in sorted(deals, key=lambda d: (d.created_at, d.pk), reverse=True):
-        for user in (deal.assigned_to, deal.manager):
-            card = _manager_card(user)
-            if card:
-                return card
+        card = deal_contact(deal)
+        if card:
+            return card
     return None
 
 

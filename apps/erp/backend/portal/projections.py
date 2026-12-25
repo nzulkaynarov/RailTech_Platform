@@ -313,6 +313,16 @@ def contract_status(contract) -> str:
     return "sent"
 
 
+def contract_awaits_client_signature(contract) -> bool:
+    """CONTRACT-SIGN-1: the client agreed to the edition and we have signed: the contract waits for the client's
+    signature (given outside the Cabinet). One fact for the home page, the bell and the contract card."""
+    code = contract.status.code if contract.status else None
+    return (
+        code in (ContractStatusCode.PENDING_MANAGER, ContractStatusCode.ISSUED_EXTERNAL)
+        and contract.manager_signed_at is not None
+    )
+
+
 def _seller_key(invoice) -> Optional[tuple]:
     """Ключ продавца счёта, если его видно без запросов: счёт по договору с КП (`select_related("contract__quote")`).
 

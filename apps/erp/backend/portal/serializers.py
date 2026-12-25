@@ -696,6 +696,16 @@ class ContractSerializer(DealLinkedSerializer):
     term = serializers.SerializerMethodField()
     remark = serializers.SerializerMethodField()
     can_download_docx = serializers.SerializerMethodField()
+    awaits_client_signature = serializers.SerializerMethodField()
+    handover_contact = serializers.SerializerMethodField()
+
+    def get_awaits_client_signature(self, contract) -> bool:
+        return projections.contract_awaits_client_signature(contract)
+
+    def get_handover_contact(self, contract) -> Optional[dict]:
+        from portal.services.home import deal_contact
+
+        return deal_contact(contract.deal) if projections.contract_awaits_client_signature(contract) else None
 
     def get_remark(self, contract) -> Optional[dict]:
         """ДП-1: замечания клиента на согласовании или наш ответ на последние (`null` — замечаний нет или приняты)."""

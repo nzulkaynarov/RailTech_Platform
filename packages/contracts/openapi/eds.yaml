@@ -2053,6 +2053,40 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /api/v1/signing/waiting:
+    get:
+      tags: [signing]
+      operationId: getSigningWaiting
+      summary: Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
+      description: |
+        Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
+        `step: null` и пустой список. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+      x-rt-permissions: []
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [quote, contract, invoice, act]
+        - name: object_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Кого ждём
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningWaiting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/signing/people:
     get:
       tags: [signing]
@@ -3190,7 +3224,8 @@ paths:
       summary: Карточка маршрута (шаги, чек-лист КП, снимок КП)
       description: |
         Участник маршрута (в том числе держатель права шага), автор документа или держатель `bus.manage`; маршрут КП (без
-        документа) — ещё и с `registry.read`; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
+        документа) — ещё и с `registry.read`; маршрут подписи документа ERP (`signing`) — участник и тот, кто отправил на
+        подпись; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
         Снимок КП (`quote`) с себестоимостью и маржой — только тем, кто решает шаг маршрута КП (`approvals.decide`).
       x-rt-permissions: [memos.create, memos.approve, approvals.decide, payments.confirm, registry.read, approvals.visa_finance, approvals.visa_legal]
       parameters:
@@ -6027,6 +6062,24 @@ components:
         erp_person_id: { type: integer, minimum: 1 }
         full_name: { type: string }
         position: { type: [string, 'null'] }
+    SigningWaiting:
+      type: object
+      required: [step, people]
+      properties:
+        step:
+          type: [string, 'null']
+          enum: [visa, sign, null]
+        people:
+          type: array
+          items:
+            type: object
+            required: [crm_user_id, full_name]
+            properties:
+              crm_user_id:
+                type: integer
+              full_name:
+                type: string
+
     SigningPeople:
       type: object
       additionalProperties: false
@@ -7986,6 +8039,9 @@ components:
           enum: [quote, contract, invoice, act]
         signing_number:
           type: string
+        signing_object_id:
+          type: [integer, 'null']
+          description: 'CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи'
         signing_version:
           type: [integer, 'null']
         signing_amount_tiyins:

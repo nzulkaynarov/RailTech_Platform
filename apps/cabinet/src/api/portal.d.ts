@@ -2884,11 +2884,12 @@ export interface components {
             policy: components["schemas"]["LegalEdition"] | null;
         };
         /**
-         * @description Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —
+         * @description Что нужно сделать: принять КП, принять редакцию договора, подписать договор (наша подпись уже стоит, подписывают вне
+         *     Кабинета — CONTRACT-SIGN-1), принять акт, принять поставку, оплатить счёт; у партнёра —
          *     ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
          * @enum {string}
          */
-        HomeActionKind: "quote_accept" | "contract_accept" | "act_accept" | "delivery_accept" | "invoice_pay" | "partner_contract_accept" | "price_request_answer" | "order_confirm" | "prices_update" | "products_fix" | "messages_unread";
+        HomeActionKind: "quote_accept" | "contract_accept" | "contract_sign" | "act_accept" | "delivery_accept" | "invoice_pay" | "partner_contract_accept" | "price_request_answer" | "order_confirm" | "prices_update" | "products_fix" | "messages_unread";
         HomeAction: {
             kind: components["schemas"]["HomeActionKind"];
             /**
@@ -3018,11 +3019,11 @@ export interface components {
          *     сотрудник отклонил смену (FX-4; группа `security`, отключить нельзя), `new_device_login` — контакт компании вошёл
          *     с нового устройства (ДВ-6; группа `security`, администраторам и основному контакту; `object.id` — событие журнала
          *     безопасности, `params`: `name`, `device`, `ip`), `contract_renewed` — срок договора продлён (ДС-1; `params`:
-         *     `number`, `until`, `count`, `note`), `contract_renewal_declined` — компания отказалась от продления (`number`, `until`), `contract_remark_answered` — компания ответила на замечания клиента (ДП-1; `number`, `text`), `contract_awaiting_signature` — редакция принята, договор будет выставлен на подписание (`number`).
+         *     `number`, `until`, `count`, `note`), `contract_renewal_declined` — компания отказалась от продления (`number`, `until`), `contract_remark_answered` — компания ответила на замечания клиента (ДП-1; `number`, `text`), `contract_awaiting_signature` — редакция принята, договор будет выставлен на подписание (`number`), `contract_sent` — договор отправлен на согласование (`number`), `contract_your_signature` — подписан нашей стороной и ждёт подписи клиента (`number`), `contract_signed` — подписан обеими сторонами (`number`); три последних — только колокольчик (CONTRACT-SIGN-1).
          *     Незнакомый вид Cabinet показывает общим текстом.
          * @enum {string}
          */
-        NotificationKind: "quote_sent" | "invoice_issued" | "payment_overdue" | "act_issued" | "delivery_status_changed" | "delivery_eta_changed" | "manager_replied" | "partner_card_returned" | "partner_card_published" | "bank_requisites_changed" | "partner_order_sent" | "partner_rfq_sent" | "partner_goods_received" | "bank_requisites_change_requested" | "bank_requisites_change_rejected" | "new_device_login" | "contract_renewed" | "contract_renewal_declined" | "contract_remark_answered" | "contract_awaiting_signature";
+        NotificationKind: "quote_sent" | "invoice_issued" | "payment_overdue" | "act_issued" | "delivery_status_changed" | "delivery_eta_changed" | "manager_replied" | "partner_card_returned" | "partner_card_published" | "bank_requisites_changed" | "partner_order_sent" | "partner_rfq_sent" | "partner_goods_received" | "bank_requisites_change_requested" | "bank_requisites_change_rejected" | "new_device_login" | "contract_renewed" | "contract_renewal_declined" | "contract_remark_answered" | "contract_awaiting_signature" | "contract_sent" | "contract_your_signature" | "contract_signed";
         /**
          * @description Группа событий — основа настройки «группа × канал» в профиле контакта (J3)
          * @enum {string}
@@ -3428,6 +3429,10 @@ export interface components {
             remark?: components["schemas"]["ContractRemark"] | null;
             /** @description Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`) */
             can_download_docx?: boolean;
+            /** @description CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ведущий сделки). `null` — ждать подписи клиента не от чего или ведущего нет */
+            handover_contact?: components["schemas"]["HomeContact"] | null;
+            /** @description CONTRACT-SIGN-1: наша подпись стоит, договор ждёт подписи клиента (подписывают вне Кабинета) */
+            awaits_client_signature?: boolean;
         };
         ContractRemarksIn: {
             /** @description Что изменить */

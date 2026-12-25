@@ -1503,6 +1503,8 @@ export * from "./signingBasis";
 export * from "./signingChange";
 export * from "./signingDecisionIn";
 export * from "./signingDecisionInDecision";
+export * from "./signingDocument";
+export * from "./signingDocumentKind";
 export * from "./signingFile";
 export * from "./signingJournalEntry";
 export * from "./signingJournalEntryAction";

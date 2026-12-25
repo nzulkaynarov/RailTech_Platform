@@ -22417,6 +22417,53 @@
                 }
             }
         },
+        "/api/v1/crm/acts/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_acts_signing_card_retrieve",
+                "description": "Акты — только чтение плюс сервисные экшены ниже (Rule 8).\n\nВыпуск — через `invoices/{id}/generate-act/` (там же проверяется роутинг\nпродавца, аудит H4), подпись — через `acts/{id}/sign/`. Сырые create/update/\ndestroy обходили обе проверки и позволяли проставить номер, статус и даты руками.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Акт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/acts/{id}/signing-status/": {
             "get": {
                 "operationId": "crm_acts_signing_status_retrieve",
@@ -25883,6 +25930,53 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/contracts/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_contracts_signing_card_retrieve",
+                "description": "Contracts -- generated from approved quotes, double-signed.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Контракт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -30249,6 +30343,53 @@
                 }
             }
         },
+        "/api/v1/crm/invoices/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_invoices_signing_card_retrieve",
+                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Инвойс.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/invoices/{id}/signing-status/": {
             "get": {
                 "operationId": "crm_invoices_signing_status_retrieve",
@@ -34128,6 +34269,53 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/quotes/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_quotes_signing_card_retrieve",
+                "description": "CRUD for quotes (commercial proposals).\n\nQuote lifecycle: DRAFT -> SENT -> APPROVED / REJECTED.\nIncludes PDF generation, send-to-client, approve, and reject actions.\n(The approve/reject/force-approve and approval-chain actions come from\n``QuoteApprovalMixin`` — the ``operator_permissions`` map lives there too.)",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Коммерческое предложение.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -75819,6 +76007,26 @@
                 ],
                 "type": "string",
                 "description": "* `mark_signed` - mark_signed"
+            },
+            "SigningCard": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "client_name": {
+                        "type": "string"
+                    },
+                    "deal_number": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "client_name",
+                    "deal_number",
+                    "number"
+                ]
             },
             "SigningStateEnum": {
                 "enum": [

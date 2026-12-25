@@ -264,6 +264,9 @@ def _notify_contract_pending(contract) -> None:
     from .document_letters import email_document
 
     email_document("contract", contract)
+    from portal.services import notice_sources
+
+    notice_sources.contract_sent(contract)
 
 
 def _render_contract_pdf(contract) -> None:

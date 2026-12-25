@@ -165,7 +165,7 @@
       "names": {
         "client": 22,
         "client_id": 31,
-        "client_name": 21,
+        "client_name": 23,
         "company": 46,
         "company_id": 36,
         "company_name": 42,
@@ -178,7 +178,7 @@
         "supplier_id": 10,
         "supplier_name": 10
       },
-      "occurrences": 262,
+      "occurrences": 264,
       "pattern": "(company|counterparty|client|customer|supplier|vendor|partner|organization|organisation|org|seller|buyer|payer|consignee|shipper)(_?(id|ids|uuid|ref|name))?"
     },
     "created": {
@@ -276,7 +276,7 @@
         "basis_number": 12,
         "conformity_doc_number": 1,
         "contract_number": 21,
-        "deal_number": 16,
+        "deal_number": 18,
         "doc_number": 8,
         "erp_number": 1,
         "import_number": 4,
@@ -289,7 +289,7 @@
         "no_offer": 2,
         "no_progress_turns": 2,
         "no_responsible": 2,
-        "number": 213,
+        "number": 215,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -308,7 +308,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 403,
+      "occurrences": 407,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -519,14 +519,14 @@
     "event_defs": 97,
     "event_types": 97,
     "events_without_subscribers": 1,
-    "openapi_extensions": 136,
+    "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2798,
-    "operations": 1820,
-    "operations_with_operation_id": 1820,
-    "properties_all_nested": 15540,
+    "openapi_schemas": 2801,
+    "operations": 1827,
+    "operations_with_operation_id": 1827,
+    "properties_all_nested": 15555,
     "properties_all_nested_events": 807,
-    "properties_with_description": 5308,
+    "properties_with_description": 5312,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 428
@@ -534,7 +534,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 974,
+      "lower": 976,
       "mixed": 10,
       "other": 5
     },
@@ -543,7 +543,7 @@
         "lower": 161
       },
       "eds": {
-        "lower": 62,
+        "lower": 63,
         "other": 1
       },
       "erp-integration": {
@@ -566,7 +566,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 439,
+        "lower": 440,
         "mixed": 10,
         "other": 1
       }
@@ -574,7 +574,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3727,
+      "lower": 3737,
       "other": 60
     }
   },
@@ -586,8 +586,8 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3895,
-        "ErrorDetail": 1583,
+        "Error": 3907,
+        "ErrorDetail": 1595,
         "ErrorOut": 287,
         "Health": 2,
         "ImportError": 60,
@@ -768,13 +768,13 @@
       "schemas": 359
     },
     "eds": {
-      "extensions": 111,
+      "extensions": 112,
       "openapi": "3.1.0",
-      "operations": 116,
-      "operations_with_operation_id": 116,
-      "properties_all_nested": 997,
-      "properties_top_level": 992,
-      "schemas": 228
+      "operations": 117,
+      "operations_with_operation_id": 117,
+      "properties_all_nested": 1002,
+      "properties_top_level": 995,
+      "schemas": 229
     },
     "erp-integration": {
       "extensions": 0,
@@ -788,29 +788,29 @@
     "erp-internal": {
       "extensions": 8,
       "openapi": "3.0.3",
-      "operations": 625,
-      "operations_with_operation_id": 625,
-      "properties_all_nested": 4578,
-      "properties_top_level": 4578,
-      "schemas": 846
+      "operations": 629,
+      "operations_with_operation_id": 629,
+      "properties_all_nested": 4582,
+      "properties_top_level": 4582,
+      "schemas": 847
     },
     "erp-portal": {
       "extensions": 5,
       "openapi": "3.1.0",
       "operations": 107,
       "operations_with_operation_id": 107,
-      "properties_all_nested": 847,
-      "properties_top_level": 823,
+      "properties_all_nested": 849,
+      "properties_top_level": 825,
       "schemas": 180
     },
     "platform-bff": {
       "extensions": 12,
       "openapi": "3.1.0",
-      "operations": 663,
-      "operations_with_operation_id": 663,
-      "properties_all_nested": 5787,
-      "properties_top_level": 5629,
-      "schemas": 1127
+      "operations": 665,
+      "operations_with_operation_id": 665,
+      "properties_all_nested": 5791,
+      "properties_top_level": 5633,
+      "schemas": 1128
     }
   }
 }

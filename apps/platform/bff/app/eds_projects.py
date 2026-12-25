@@ -14,6 +14,7 @@ from typing import Any, cast
 from urllib.parse import quote
 
 import httpx
+import structlog
 
 from app.deps import Authed
 from app.errors import (
@@ -35,6 +36,7 @@ from app.schemas_eds_projects import (
     ProjectCard,
     ProjectFulfillment,
     ProjectPage,
+    ProjectPerson,
     ProjectRow,
     ProjectSigners,
     RawCard,
@@ -43,6 +45,8 @@ from app.schemas_eds_projects import (
     RawRow,
     parse,
 )
+
+log = structlog.get_logger()
 
 Call = Callable[..., Awaitable[httpx.Response]]
 
@@ -327,8 +331,32 @@ class ErpProjects:
         self._call = call
         self._authed = authed
 
+    async def _name_signers(self, card: ProjectCard) -> None:
+        """CONTRACT-SIGN-1: «на визе» и «ждёт подписи» называют людей; маршрут и имена — у EDS.
+        EDS молчит или не отвечает — карточка остаётся без имён, а не ломается."""
+        waiting = card.awaiting
+        if waiting is None or waiting.waits_for not in ("visas", "sign") or card.contract is None:
+            return
+        try:
+            response = await self._call(
+                "eds",
+                "GET",
+                "/api/v1/signing/waiting",
+                params={"kind": "contract", "object_id": card.contract.id},
+            )
+            if response.status_code != 200:
+                return
+            people = response.json()["people"]
+            waiting.who = [
+                ProjectPerson(id=person["crm_user_id"], name=person["full_name"])
+                for person in people
+            ]
+        except (PlatformError, ValueError, KeyError, TypeError):
+            log.warning("project_signers_unavailable", contract=card.contract.id)
+
     async def _with_logo(self, card: ProjectCard) -> ProjectCard:
         """Логотип клиента — в каждой карточке, и после действия: SPA кладёт ответ в кэш."""
+        await self._name_signers(card)
         if self._authed is not None:
             await attach_client_logos(self._authed, [card])
         return card

@@ -69,7 +69,9 @@ test.describe("Договор: кто что делает", () => {
     await expect(panel.getByText(/Ждёт нашей подписи\./)).toBeVisible();
     await expect(panel.getByRole("button", { name: "Отметить: подписан" })).toHaveCount(0);
     await expect(panel.getByLabel("Скан подписанного договора")).toHaveCount(0);
-    await expect(page.getByTestId("project-awaiting")).toHaveText("Ждём: подпись уполномоченного");
+    await expect(page.getByTestId("project-awaiting")).toHaveText(
+      "Ждём: подпись уполномоченного — Демо Директоров",
+    );
     await evidence(page, "ctroles-before-our-signature");
 
     // подписал уполномоченный: отметка появилась; заметка видна в карточке рядом с датой

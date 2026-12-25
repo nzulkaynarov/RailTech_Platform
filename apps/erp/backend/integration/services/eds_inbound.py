@@ -22,6 +22,7 @@ from uuid import UUID
 
 from django.db import transaction
 from django.utils import timezone
+from portal.services import notice_sources
 
 from crm.models import Deal
 from crm.services import calc_tasks, eds_quote_approval
@@ -307,6 +308,8 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
         doc.save(update_fields=fields)
         _render_signed_pdf(kind, doc)
         doc.refresh_from_db()
+        if kind == "contract":
+            notice_sources.contract_your_signature(doc)
 
         company = own_company()
         # «Выпущено» у КП — день отправки клиенту, подпись его не двигает.

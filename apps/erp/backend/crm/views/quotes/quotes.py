@@ -34,6 +34,7 @@ from crm.views._pdf import pdf_generating_response
 from crm.views.quotes.approval import QuoteApprovalMixin, _chain_error_response
 from crm.views.quotes.client_decision import QuoteClientDecisionMixin
 from crm.views.quotes.hand_over import QuoteHandOverMixin
+from crm.views.signing_card import SigningCardMixin
 
 # Коды отказа «Отправить по каналу» (D17G-2), которые доходят до интерфейса как есть; прочее — INVALID_STATUS.
 _DELIVER_ERRORS = frozenset(
@@ -107,6 +108,7 @@ class QuoteViewSet(
     QuoteClientDecisionMixin,
     QuoteHandOverMixin,
     QuoteFxMixin,
+    SigningCardMixin,
     OptimisticLockingMixin,
     viewsets.ModelViewSet,
 ):
