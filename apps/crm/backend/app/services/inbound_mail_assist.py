@@ -152,13 +152,12 @@ class InboundMailAssist:
             pii_policy=cfg.ai.pii_policy,
         ):
             verdict, trace_id = await self._ask(
-                who, cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
+                cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
             )
         return await self._save(who, mail_id, verdict, trace_id, version)
 
     async def _ask(
         self,
-        who: Principal,
         company: str,
         mail: str,
         types: list[ActiveType],

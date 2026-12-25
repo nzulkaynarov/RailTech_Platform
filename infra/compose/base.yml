@@ -330,6 +330,8 @@ services:
       # Режим шлюза — одно место правды здесь: warn — вызов без полного паспорта идёт к модели, нарушение пишется в лог и метку
       # журнала; reject — 422 до модели (переключение — отдельным решением, ADR-0035).
       RT_AI_PASSPORT_MODE: ${RT_AI_PASSPORT_MODE:-warn}
+      # Маршруты к поставщику мимо проверки паспорта (подсчёт токенов, RAG, Assistants) закрыты в обоих режимах.
+      LITELLM_WORKER_STARTUP_HOOKS: rt_ai_gateway.routes:close_routes_around_the_passport
       # Подставная модель (штатный mock_response прокси): auto — пока нет ключей провайдеров; on — всегда; off — никогда.
       # Прод — всегда off (prod.yml).
       RT_AI_STUB_MODE: ${RT_AI_STUB_MODE:-auto}

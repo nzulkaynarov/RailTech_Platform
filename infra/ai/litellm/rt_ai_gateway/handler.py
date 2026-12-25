@@ -20,8 +20,9 @@
   дневного предела поставщика. Дубль записи до ИИ-3 снимает CRM: она не пишет генерацию из кода (`agents/llm.py`),
   запись вызова модели — у шлюза;
 * `log_pre_api_call` — вызов, отклонённый самим прокси (паспорт, ключ, бюджет, лимит), до модели не доходит, но прокси
-  пишет в журнал тело запроса как есть, в том числе вне входа и выхода (`model.parameters`), куда штатная маска
-  Langfuse не достаёт: тело проходит ту же строгую маску прямо в сведениях для журнала;
+  пишет в журнал всё присланное клиентом как есть, в том числе вне входа и выхода (`model.parameters`, пользователь,
+  сессия, метки), куда штатная маска Langfuse не достаёт: все сведения для журнала проходят ту же строгую маску, а если
+  маска не справилась — заменяются заглушкой;
 * `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
 * подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует);
@@ -30,7 +31,10 @@
 
 Режим без паспорта — одна настройка `RT_AI_PASSPORT_MODE`, значение по умолчанию задаёт только
 `infra/compose/base.yml`: `reject` — 422 до модели; `warn` (и пустое) — нарушение в лог и метка `passport-violation`,
-вызов идёт.
+вызов идёт. Паспорт требуется от каждого вида вызова, кроме названных в `SERVICE_CALLS` (за ними нет модели): новый
+или незнакомый вид вызова проверяется, а не пропускается. Обходные входы к поставщику (`/anthropic/*`, `/gemini/*` и
+другие pass-through: ключ поставщика из окружения мимо маршрутизатора, паспорта и дневного предела) закрыты в обоих
+режимах.
 """
 
 from __future__ import annotations
@@ -69,12 +73,19 @@ log = logging.getLogger("rt_ai_gateway")
 
 SCHEMA_PATH = Path(__file__).with_name("call-passport.schema.json")
 _VALIDATOR = jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
+#: Виды вызова чата и эмбеддингов: ими ходит общий клиент `rt-ai`, на них есть подставные ответы стенда.
 MODEL_CALLS = frozenset(
     {"completion", "acompletion", "text_completion", "atext_completion", "embeddings", "aembedding"}
 )
-# Другие входы прокси к моделям: общий клиент ими не ходит, паспорт в них не разбирается; без паспорта — только отказ.
-OTHER_MODEL_CALLS = frozenset({"aresponses", "anthropic_messages"})
+#: Единственные виды вызова без паспорта: список и вызов инструментов MCP — модели за ними нет.
+SERVICE_CALLS = frozenset({"list_mcp_tools", "call_mcp_tool"})
+PASS_THROUGH_CALL = "pass_through_endpoint"
+REQUEST_TEXT_FIELDS = ("messages", "input", "prompt", "instructions")
 REVERSIBLE_CALLS = frozenset({"completion", "acompletion", "text_completion", "atext_completion"})
+MASK_DEPTH = 32
+TOO_DEEP = "[too deep]"
+UNAVAILABLE = "[unavailable]"
+_ID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", re.IGNORECASE)
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
 STUB_TEXT = "[stub] Подставной ответ модели стенда."
@@ -177,39 +188,48 @@ def restore_response(response: Any, tokens: Mapping[str, str]) -> None:
             _restore_in(function, ("arguments",), tokens)
 
 
-def mask_value(value: Any) -> Any:
-    """Маска всех строк структуры; бинарное содержимое (data:-URL) в журнал не идёт."""
+def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0) -> Any:
+    """Строгая маска всех строк структуры, включая ключи; бинарное содержимое (data:-URL) в журнал не идёт.
+
+    Глубже `MASK_DEPTH` структура заменяется заглушкой: вложенность задаёт клиент, а маска не должна падать от неё.
+    `keep_ids` — не портить идентификаторы вида UUID (группы цифр в них похожи на телефон).
+    """
     if isinstance(value, str):
-        return "[binary]" if value.startswith("data:") else mask_text(value)
+        if value.startswith("data:"):
+            return "[binary]"
+        return value if keep_ids and _ID.fullmatch(value) else mask_text(value)
+    if not isinstance(value, Mapping | list | tuple):
+        return value
+    if depth >= MASK_DEPTH:
+        return TOO_DEEP
     if isinstance(value, Mapping):
-        return {k: mask_value(v) for k, v in value.items()}
-    if isinstance(value, list | tuple):
-        return [mask_value(v) for v in value]
-    return value
+        return {
+            mask_text(k) if isinstance(k, str) else k: mask_value(v, keep_ids=keep_ids, depth=depth + 1)
+            for k, v in value.items()
+        }
+    return [mask_value(v, keep_ids=keep_ids, depth=depth + 1) for v in value]
+
+
+def _placeholder(key: str, value: Any) -> Any:
+    if key == "call_type" or not isinstance(value, str | Mapping | list | tuple):
+        return value
+    if key in ("messages", "input") and not isinstance(value, str):
+        return [{"role": "user", "content": UNAVAILABLE}]
+    return {} if isinstance(value, Mapping) else UNAVAILABLE
 
 
 def mask_refused_call(details: dict) -> None:
-    """Сведения для журнала об отклонённом вызове: всё, что прислал клиент, — через строгую маску.
+    """Сведения для журнала об отклонённом вызове — целиком через строгую маску, без перечня полей клиента.
 
-    Значения заменяются копиями: само тело запроса общее с остальными обработчиками прокси и не меняется.
+    Значения заменяются копиями: само тело запроса общее с остальными обработчиками прокси и не меняется. Исключение
+    здесь прокси проглотил бы и записал всё как есть, поэтому при любом сбое маски присланное заменяется заглушкой.
     """
-    for key in ("messages", "input", "prompt", "user", "optional_params"):
-        if details.get(key) is not None:
-            details[key] = mask_value(details[key])
-    params = details.get("litellm_params")
-    if not isinstance(params, dict):
-        return
-    for name in ("metadata", "litellm_metadata"):
-        metadata = params.get(name)
-        if not isinstance(metadata, dict):
-            continue
-        requester = metadata.get("requester_metadata")
-        # поля клиента лежат вперемешку с полями прокси; `user` запроса — ещё и пользователем ключа
-        sent = [*(requester if isinstance(requester, Mapping) else ()), "requester_metadata", "user_api_key_end_user_id"]
-        params[name] = {**metadata, **{k: mask_value(metadata[k]) for k in sent if k in metadata}}
-    request = params.get("proxy_server_request")
-    if isinstance(request, dict) and request.get("body") is not None:
-        params["proxy_server_request"] = {**request, "body": mask_value(request["body"])}
+    try:
+        masked = {key: mask_value(value, keep_ids=True) for key, value in details.items()}
+    except Exception as error:  # noqa: BLE001 — см. выше: наружу исключение выпускать нельзя
+        log.warning("ai journal mask failed (%s): the body of a refused call is dropped", type(error).__name__)
+        masked = {key: _placeholder(key, value) for key, value in details.items()}
+    details.update(masked)
 
 
 def _load_stub_answers() -> dict[str, Any]:
@@ -312,18 +332,25 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         self._token_maps[call_id] = (now, tokens)
 
     async def async_pre_call_hook(self, user_api_key_dict: Any, cache: Any, data: dict, call_type: str) -> dict:
-        if call_type in OTHER_MODEL_CALLS and self.reject:
-            problems = passport_problems(data.get("metadata"))
-            if problems:
-                self._refuse(data, data.get("metadata"), problems)
-        if call_type not in MODEL_CALLS:
+        if call_type in SERVICE_CALLS:
             return data
+        if call_type == PASS_THROUGH_CALL:  # тело уходит поставщику как есть — ничего в него не дописываем
+            self._note_violation(data, data.get("metadata"), ["pass_through"])
+            self._refuse(403, {"error": "route_closed"})
         data.pop("no-log", None)  # отключило бы и колбэки учёта расхода и бюджета; клиенту этот флаг не отдаём
-        metadata = data.setdefault("metadata", {})
+        # У части входов прокси свои поля держит в `litellm_metadata`, а `metadata` — поле клиента для поставщика.
+        bucket = "litellm_metadata" if isinstance(data.get("litellm_metadata"), dict) else "metadata"
+        metadata = data.get(bucket)
+        if not isinstance(metadata, dict):
+            metadata = data[bucket] = {}
+        client = data.get("metadata")
+        source = client if isinstance(client, dict) and "passport" in client else metadata
         # Строгая маска журнала — первой: ниже есть отказ, а прокси пишет и отказанный вызов.
         metadata["langfuse_masking_function"] = mask_value
-        problems = passport_problems(metadata)
-        policy: PiiPolicy = DEFAULT_POLICY if problems else metadata["passport"]["pii_policy"]
+        problems = passport_problems(source)
+        if problems:
+            self._note_violation(data, metadata, problems)
+        policy: PiiPolicy = DEFAULT_POLICY if problems else source["passport"]["pii_policy"]
         call_id = data.get("litellm_call_id")
         tokens: TokenMap | None = None
         if (
@@ -335,38 +362,42 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         ):
             # Метки, уже стоящие где угодно в запросе (клиент маскирует первым), заново не выдаются.
             tokens = TokenMap(literal_tokens([data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]))
-        for key in ("messages", "input", "prompt"):
+        for key in REQUEST_TEXT_FIELDS:
             if data.get(key) is not None:
                 data[key] = mask_request(data[key], policy, tokens)
+        if problems and self.reject:  # после маски запроса: отказанное тело видят и другие обработчики прокси
+            self._refuse(422, {"error": "passport_incomplete", "fields": problems})
         if tokens:
             self._keep_tokens(call_id, tokens)  # type: ignore[arg-type]
         tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
         if problems:
-            if self.reject:
-                self._refuse(data, metadata, problems)
-            self._note_violation(data, metadata, problems)
             metadata["tags"] = [*tags, "passport-violation"]
         else:
-            fields = journal_fields(metadata["passport"])
+            fields = journal_fields(source["passport"])
             step = metadata.get("step")
             if isinstance(step, str) and step:  # шаг графа агентов: генерации одного трейса различимы
                 fields["generation_name"] = f"{fields['generation_name']}:{step}"
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
-        if self.stub:
+        if self.stub and call_type in MODEL_CALLS:
             data["mock_response"] = stub_answer(metadata, data.get("messages"))
         return data
 
     def _note_violation(self, data: dict, metadata: Any, problems: list[str]) -> None:
+        """Лог контейнера читают люди: всё, что прислал клиент (модель, метки), — через маску."""
         self.violations += 1
         tags = metadata.get("tags") if isinstance(metadata, Mapping) else None
-        log.warning("ai passport violation: model=%s tags=%s fields=%s", data.get("model"), tags, problems)
+        log.warning(
+            "ai passport violation: model=%s tags=%s fields=%s",
+            mask_value(data.get("model")),
+            mask_value(tags),
+            problems,
+        )
 
-    def _refuse(self, data: dict, metadata: Any, problems: list[str]) -> None:
+    def _refuse(self, status: int, detail: dict) -> None:
         from fastapi import HTTPException
 
-        self._note_violation(data, metadata, problems)
-        raise HTTPException(status_code=422, detail={"error": "passport_incomplete", "fields": problems})
+        raise HTTPException(status_code=status, detail=detail)
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict: Any, response: Any) -> Any:
         """Ответ клиенту: токены маски запроса возвращаются исходными значениями; журнал маскируется отдельно и строго."""

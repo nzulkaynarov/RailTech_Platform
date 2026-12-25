@@ -21,6 +21,8 @@ from rt_ai.passport import Author, Passport, PromptRef, RecordRef, System
 GATEWAY = Path(__file__).resolve().parents[3] / "infra" / "ai" / "litellm"
 sys.path.append(str(GATEWAY))  # в конец: `rt_ai` берётся из пакета, а не из копии образа шлюза
 
+from rt_ai_gateway import handler as handler_module  # noqa: E402
+from rt_ai_gateway import routes  # noqa: E402
 from rt_ai_gateway.handler import NO_UPSTREAM_CALL, RtAiHandler  # noqa: E402
 
 PHONE, EMAIL = "+998 90 000 11 22", "refused.person@example.org"
@@ -124,16 +126,161 @@ def test_unknown_mode_is_said_aloud(caplog: pytest.LogCaptureFixture) -> None:
     assert "RT_AI_PASSPORT_MODE" in caplog.text
 
 
-@pytest.mark.parametrize("call_type", ["atext_completion", "aresponses", "anthropic_messages"])
-def test_no_other_way_to_a_model_passes_without_passport(call_type: str) -> None:
-    def pre_call(mode: str) -> dict[str, Any]:
-        handler = RtAiHandler({"RT_AI_PASSPORT_MODE": mode})
-        return asyncio.run(handler.async_pre_call_hook(None, None, {"prompt": "x", "input": "x"}, call_type))
+def pre_call(mode: str, data: dict[str, Any], call_type: str) -> dict[str, Any]:
+    handler = RtAiHandler({"RT_AI_PASSPORT_MODE": mode})
+    return asyncio.run(handler.async_pre_call_hook(None, None, data, call_type))
 
+
+@pytest.mark.parametrize(
+    "call_type",
+    [
+        "atext_completion",
+        "aresponses",
+        "acompact_responses",
+        "anthropic_messages",
+        "agenerate_content",
+        "image_generation",
+        "aspeech",
+        "transcription",
+        "moderation",
+        "rerank",
+        "acreate_batch",
+        "_arealtime",
+        "a_call_type_of_a_later_version",
+    ],
+)
+def test_every_call_type_but_the_service_ones_needs_a_passport(call_type: str) -> None:
     with pytest.raises(RefusedError) as caught:
-        pre_call("reject")
+        pre_call("reject", {"prompt": "x", "input": "x"}, call_type)
     assert caught.value.status_code == 422
-    pre_call("warn")
+    marked = pre_call("warn", {"prompt": "x", "input": "x"}, call_type)["metadata"]
+    assert marked["tags"] == ["passport-violation"]  # журнал показывает, что отказ отклонил бы
+
+
+@pytest.mark.parametrize("mode", ["warn", "reject"])
+def test_pass_through_to_a_provider_is_closed_in_both_modes(mode: str) -> None:
+    data = {"messages": [], "metadata": {"passport": passport("crm").as_metadata()}}
+    before = json.dumps(data)
+    with pytest.raises(RefusedError) as caught:
+        pre_call(mode, data, "pass_through_endpoint")
+    assert caught.value.status_code == 403
+    assert json.dumps(data) == before  # тело для поставщика не дописывается
+
+
+def test_a_route_with_its_own_metadata_field_is_masked_and_journalled_too() -> None:
+    """`/v1/responses`: паспорт клиента лежит в `metadata`, поля прокси и журнала — в `litellm_metadata`."""
+    data = {
+        "input": [{"role": "user", "content": "паспорт AA1234567"}],
+        "instructions": "паспорт AA1234567",
+        "metadata": {"passport": passport("crm").as_metadata()},
+        "litellm_metadata": {},
+    }
+    out = pre_call("reject", data, "aresponses")
+    assert "AA1234567" not in json.dumps([out["input"], out["instructions"]], ensure_ascii=False)
+    journal = out["litellm_metadata"]
+    assert (journal["session_id"], journal["trace_user_id"]) == ("s-1", "employee:42")
+    assert callable(journal["langfuse_masking_function"])
+    assert set(out["metadata"]) == {"passport"}
+
+
+def test_container_log_names_the_violation_without_client_values(caplog: pytest.LogCaptureFixture) -> None:
+    data = {"model": EMAIL, "metadata": {"tags": [EMAIL, PHONE]}}
+    with pytest.raises(RefusedError):
+        pre_call("reject", data, "acompletion")
+    assert "passport violation" in caplog.text
+    assert EMAIL not in caplog.text
+    assert PHONE not in caplog.text
+
+
+def refused_before_the_proxy_copied_client_fields() -> dict[str, Any]:
+    """Отказ на проверке ключа: `requester_metadata` ещё нет, поля клиента лежат прямо в `metadata`."""
+    messages = [{"role": "user", "content": TEXT}]
+    return {
+        NO_UPSTREAM_CALL: True,
+        "call_type": "acompletion",
+        "model": EMAIL,
+        "messages": messages,
+        "optional_params": {"tags": [EMAIL]},
+        "litellm_session_id": PHONE,
+        "litellm_trace_id": "0f8fad5b-1234-5678-9012-7c9e6679a1b2",
+        "litellm_params": {
+            "metadata": {
+                "tags": [EMAIL],
+                "trace_user_id": EMAIL,
+                "session_id": PHONE,
+                "a_field_nobody_listed": {EMAIL: PHONE},
+                "user_api_key_alias": "erp",
+            },
+            "proxy_server_request": {"url": f"/v1/x?u={EMAIL}", "headers": {"x-litellm-tags": PHONE}},
+        },
+    }
+
+
+def test_client_fields_are_masked_without_a_list_of_their_names() -> None:
+    details = refused_before_the_proxy_copied_client_fields()
+    RtAiHandler({}).log_pre_api_call(EMAIL, details["messages"], details)
+    journal = json.dumps(details, ensure_ascii=False)
+    assert PHONE not in journal
+    assert EMAIL not in journal
+    assert details["litellm_params"]["metadata"]["user_api_key_alias"] == "erp"
+    assert details["litellm_trace_id"] == "0f8fad5b-1234-5678-9012-7c9e6679a1b2"
+
+
+def nested(depth: int) -> Any:
+    value: Any = TEXT
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
+def test_a_body_nested_deeper_than_the_mask_goes_is_replaced_not_leaked() -> None:
+    details = refused_before_the_proxy_copied_client_fields()
+    details["optional_params"] = {"extra": nested(5000)}
+    details["litellm_params"]["metadata"]["deep"] = nested(5000)
+    RtAiHandler({}).log_pre_api_call("dialog-model", details["messages"], details)
+    journal = json.dumps(details, ensure_ascii=False)
+    assert PHONE not in journal
+    assert EMAIL not in journal
+    assert "[too deep]" in journal
+
+
+def test_a_failing_mask_drops_the_body_instead_of_journalling_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(text: str) -> str:
+        raise RuntimeError(text)
+
+    monkeypatch.setattr(handler_module, "mask_text", broken)
+    details = refused_before_the_proxy_copied_client_fields()
+    details["user"] = EMAIL
+    details["input"] = TEXT
+    RtAiHandler({}).log_pre_api_call("dialog-model", details["messages"], details)
+    journal = json.dumps(details, ensure_ascii=False)
+    assert PHONE not in journal
+    assert EMAIL not in journal
+    assert details["call_type"] == "acompletion"
+    assert details["messages"] == [{"role": "user", "content": "[unavailable]"}]
+    assert details["litellm_params"] == {}
+
+
+def test_routes_that_skip_the_passport_hook_are_closed_ahead_of_the_proxy_ones(monkeypatch: pytest.MonkeyPatch) -> None:
+    route = types.SimpleNamespace(APIRoute=lambda path, endpoint, methods: (path, endpoint, tuple(methods)))
+    monkeypatch.setitem(sys.modules, "fastapi.routing", route)
+    app = types.SimpleNamespace(router=types.SimpleNamespace(routes=["a route of the proxy"]))
+    routes.close(app)
+    *closed, proxy_route = app.router.routes
+    assert proxy_route == "a route of the proxy"
+    assert [path for path, _, _ in closed] == list(routes.CLOSED_PATHS)
+    assert {"/v1/responses/input_tokens", "/v1/messages/count_tokens", "/v1/rag/query", "/v1/threads"} <= set(
+        routes.CLOSED_PATHS
+    )
+    with pytest.raises(RefusedError) as caught:
+        asyncio.run(closed[0][1]())
+    assert caught.value.status_code == 403
+
+
+def test_compose_starts_the_gateway_with_the_route_closure() -> None:
+    compose = (GATEWAY.parents[1] / "compose" / "base.yml").read_text(encoding="utf-8")
+    hook = f"{routes.__name__}:{routes.close_routes_around_the_passport.__name__}"
+    assert f"LITELLM_WORKER_STARTUP_HOOKS: {hook}\n" in compose
 
 
 def refused_call_details() -> dict[str, Any]:
