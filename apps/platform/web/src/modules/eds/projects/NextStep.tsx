@@ -1,0 +1,137 @@
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { ProjectCard } from "../../../shared/api/generated/model";
+import type { RefusalPerson } from "../../../shared/api/errors";
+import { DisabledReason } from "../../../shared/ui/DisabledReason";
+import { LinkButton } from "../../../shared/ui/LinkButton";
+import { DeliveryClientAccept } from "./ClientRecord";
+import { DeliveryActions } from "./DeliveryMarks";
+import { names, people } from "./people";
+
+/**
+ * Следующий шаг поставки — одна строка наверху «Исполнения» для всей лестницы (WAY-3, SHIP-NEXT-1): что сделать, кнопка
+ * или ссылка тому, кто это может, остальным — кого ждём. Шаг считает ERP (`delivery_wait`, `delivery_mark`), имена — по
+ * праву шага; у отгруженного проекта `who_can.mark_delivery` называет того, кто отгрузил.
+ */
+export function NextStep({ card, objectId }: { card: ProjectCard; objectId: string }) {
+  const { t } = useTranslation("projects");
+  const wait = card.delivery_wait ?? null;
+  const actions = card.fulfillment?.actions ?? [];
+  const accept = card.delivery_lines.some((line) => line.actions.includes("accept"));
+  const marks =
+    card.fulfillment && actions.length > 0 ? (
+      <DeliveryActions
+        objectId={objectId}
+        fulfillment={card.fulfillment}
+        primary={card.delivery_mark ?? null}
+        receives={{
+          in_transit: card.client_receives.mark_in_transit ?? null,
+          delivered: card.client_receives.mark_delivery ?? null,
+        }}
+      />
+    ) : null;
+  if (wait === null) {
+    // проект закрыт или доставлен: остаётся приёмка клиентом; отметки, которые сервер всё ещё даёт, не прячем
+    if (!accept && !marks) return null;
+    return (
+      <div className="pf-proj-next" data-testid="project-next-step">
+        {accept ? <p>{t("card.execution.next.accept")}</p> : null}
+        {marks}
+        {accept ? <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} /> : null}
+      </div>
+    );
+  }
+  if (wait === "mark") return <MarkStep card={card}>{marks}</MarkStep>;
+  return <WaitStep card={card} wait={wait} />;
+}
+
+function MarkStep({ card, children }: { card: ProjectCard; children: React.ReactNode }) {
+  const { t } = useTranslation("projects");
+  const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
+  return (
+    <div className="pf-proj-next" data-testid="project-next-step">
+      <p>{t(`card.execution.next.${card.delivery_mark ?? "mark"}`)}</p>
+      {children}
+      {holders.length > 0 ? (
+        <p className="pf-hint" data-testid="project-marks-by">
+          {t("card.execution.next.waiting", {
+            names: names(holders, (n) => t("card.execution.marksByMore", { n })),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * WAY-3 (WAY-OUT): почему «Доставлено» здесь нет и что должно случиться раньше. Ссылка на действие стоит только у того,
+ * кто его может; SUPPLY-STUCK (F5): у сотрудника без права на отметки — строка с именами по праву склада.
+ */
+function WaitStep({
+  card,
+  wait,
+}: {
+  card: ProjectCard;
+  wait: NonNullable<ProjectCard["delivery_wait"]>;
+}) {
+  const { t } = useTranslation("projects");
+  const id = useId();
+  // Блок «Не хватает» уже называет, кто заказывает, и даёт кнопку заказа: на этом шаге они не повторяются
+  const named = wait === "order" && (card.missing_items ?? []).length > 0;
+  const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
+  let who: readonly RefusalPerson[] = [];
+  if (!card.delivery_can_act && !named && wait !== "shipment") {
+    who = people(wait === "invoice" ? card.who_can.create_invoice : card.who_can.supply);
+  }
+  const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
+  const order = card.delivery_order ?? "";
+  return (
+    <div className="pf-proj-next" data-testid="project-next-step">
+      <div data-testid="project-delivery-wait" className="pf-proj-next-main">
+        <DisabledReason id={id} who={who}>
+          {t(`card.execution.wait.${wait}`, { number: order })}
+        </DisabledReason>
+        {link ? (
+          <LinkButton size="small" to={link.to}>
+            {t(`card.execution.wait.${link.label}`, { number: order })}
+          </LinkButton>
+        ) : null}
+      </div>
+      {holders.length > 0 ? (
+        <p className="pf-hint" data-testid="project-marks-by">
+          {t(wait === "shipment" ? "card.execution.shipsBy" : "card.execution.marksBy", {
+            names: names(holders, (n) => t("card.execution.marksByMore", { n })),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Где делается шаг; у «выставить счёт» действие уже на самой карточке. */
+function stepLink(card: ProjectCard, wait: NonNullable<ProjectCard["delivery_wait"]>) {
+  const number = encodeURIComponent(card.number);
+  switch (wait) {
+    case "reserve":
+      return {
+        to: `/erp/calc/${encodeURIComponent(card.request_number || card.number)}`,
+        label: "toReserve" as const,
+      };
+    case "order":
+      return { to: `/erp/stock/new?mode=shortage&request=${number}`, label: "toOrder" as const };
+    case "send_order":
+    case "confirm":
+    case "receipt":
+      return card.delivery_order
+        ? {
+            to: `/erp/stock/${encodeURIComponent(card.delivery_order)}`,
+            label: "toOrderCard" as const,
+          }
+        : null;
+    case "shipment":
+      return { to: `/erp/stock?view=shipments&request=${number}`, label: "toShipments" as const };
+    default:
+      return null;
+  }
+}

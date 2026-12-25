@@ -36,10 +36,10 @@ import { AwaitingLine } from "./AwaitingLine";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
-import { DeliveryClientAccept, LineClientActions, LineRecord } from "./ClientRecord";
+import { LineClientActions, LineRecord } from "./ClientRecord";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
-import { DeliveryActions } from "./DeliveryMarks";
-import { DeliveryWait, MissingItems } from "./SupplyHints";
+import { NextStep } from "./NextStep";
+import { MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
 import { signingStep, actNotSent } from "./model";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
@@ -553,8 +553,10 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const { t } = useTranslation("projects");
   const { date, qty } = useFormat();
   const f = card.fulfillment;
+  const acceptable = card.delivery_lines.filter((line) => line.actions.includes("accept")).length;
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.execution.title")}</h2>}>
+      <NextStep card={card} objectId={objectId} />
       <div className="pf-proj-exec">
         <section aria-label={t("card.execution.shipment")}>
           <h3 className="pf-dec-subhead">{t("card.execution.shipment")}</h3>
@@ -590,7 +592,13 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                   value: f.accepted_at ? date(f.accepted_at) : null,
                 },
                 { label: t("card.execution.carrier"), value: f.carrier },
-                { label: t("card.execution.tracking"), value: f.tracking_number },
+                // SHIP-NEXT-1: трек-номера всех отгрузок, а не только последней
+                {
+                  label: t("card.execution.tracking"),
+                  value: [...new Set([...(card.shipment_trackings ?? []), f.tracking_number])]
+                    .filter(Boolean)
+                    .join(", "),
+                },
                 {
                   label: t("card.execution.proof"),
                   value: f.proof_url ? (
@@ -606,18 +614,6 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
           )}
           {f ? <ClientReceives ifChanged info={card.client_receives.change_delivery_term} /> : null}
           <MissingItems card={card} />
-          <DeliveryWait card={card} />
-          {f ? (
-            <DeliveryActions
-              objectId={objectId}
-              fulfillment={f}
-              receives={{
-                in_transit: card.client_receives.mark_in_transit ?? null,
-                delivered: card.client_receives.mark_delivery ?? null,
-              }}
-            />
-          ) : null}
-          <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} />
         </section>
         <section aria-label={t("card.execution.lines")}>
           <h3 className="pf-dec-subhead">{t("card.execution.lines")}</h3>
@@ -635,8 +631,21 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                     {t(`card.execution.lineStatus.${line.status}`, { defaultValue: line.status })}
                     {line.eta ? ` · ${t("card.execution.line.eta")} ${date(line.eta)}` : ""}
                   </span>
+                  {line.shipped_quantity != null && line.quantity !== null ? (
+                    <span className="pf-hint">
+                      {t("card.execution.line.shipped", {
+                        shipped: qty(line.shipped_quantity),
+                        total: qty(line.quantity),
+                        unit: line.unit,
+                      })}
+                    </span>
+                  ) : null}
                   <LineRecord line={line} />
-                  <LineClientActions objectId={objectId} line={line} />
+                  <LineClientActions
+                    objectId={objectId}
+                    line={line}
+                    acceptAbove={acceptable === 1}
+                  />
                 </li>
               ))}
             </ul>

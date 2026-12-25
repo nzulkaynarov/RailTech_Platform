@@ -41,16 +41,20 @@ type Mode = { kind: "accept"; line: number | null } | { kind: "claim" | "settle"
 export function LineClientActions({
   objectId,
   line,
+  acceptAbove = false,
 }: {
   objectId: string;
   line: ProjectDeliveryLine;
+  /** SHIP-NEXT-1: принять можно только эту строку — «Клиент принял» уже стоит одной кнопкой наверху блока. */
+  acceptAbove?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const [mode, setMode] = useState<Mode | null>(null);
-  if (line.actions.length === 0) return null;
+  const actions = line.actions.filter((action) => !(acceptAbove && action === "accept"));
+  if (actions.length === 0) return null;
   return (
     <span className="pf-dec-row">
-      {line.actions.map((action) => (
+      {actions.map((action) => (
         <Button
           key={action}
           size="small"
@@ -179,6 +183,8 @@ function ClientDeliveryDialog({
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // SHIP-NEXT-1: отказ 409 — состояние уже другое, повторное «Сохранить» даст тот же отказ
+  const [refused, setRefused] = useState(false);
   const record = useRecordEdsProjectDeliveryClient({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -187,6 +193,7 @@ function ClientDeliveryDialog({
         onClose();
       },
       onError: (error) => {
+        setRefused(error instanceof ApiError && error.status === 409);
         setFailure(failureOf(error, t("card.client.failed")));
       },
     },
@@ -195,6 +202,7 @@ function ClientDeliveryDialog({
   const noNote = (claim || settle) && !note.trim();
   const file = files[0];
   const submit = () => {
+    if (refused) return;
     setTouched(true);
     if (settle ? !outcome || noNote : !channel || !person.trim() || badDate || noNote) return;
     setFailure(null);
@@ -224,7 +232,13 @@ function ClientDeliveryDialog({
         <Button key="cancel" onClick={onClose}>
           {t("card.client.cancel")}
         </Button>,
-        <Button key="submit" type="primary" loading={record.isPending} onClick={submit}>
+        <Button
+          key="submit"
+          type="primary"
+          disabled={refused}
+          loading={record.isPending}
+          onClick={submit}
+        >
           {t("card.client.submit")}
         </Button>,
       ]}
@@ -316,6 +330,7 @@ function ClientDeliveryDialog({
           </FormField>
         )}
         <ErrorNote message={failure} />
+        {refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>
   );

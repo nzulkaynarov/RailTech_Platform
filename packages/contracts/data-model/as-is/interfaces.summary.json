@@ -423,7 +423,7 @@
         "renewals_count": 2,
         "request_lines_count": 1,
         "rows_count": 1,
-        "shipped_quantity": 4,
+        "shipped_quantity": 6,
         "stock_quantity": 3,
         "token_count": 2,
         "total_rfqs_count": 1,
@@ -433,7 +433,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 252,
+      "occurrences": 254,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -524,17 +524,17 @@
     "openapi_schemas": 2796,
     "operations": 1820,
     "operations_with_operation_id": 1820,
-    "properties_all_nested": 15524,
+    "properties_all_nested": 15531,
     "properties_all_nested_events": 807,
-    "properties_with_description": 5292,
+    "properties_with_description": 5299,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
-    "properties_with_pattern": 427
+    "properties_with_pattern": 428
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 972,
+      "lower": 973,
       "mixed": 10,
       "other": 5
     },
@@ -566,7 +566,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 437,
+        "lower": 438,
         "mixed": 10,
         "other": 1
       }
@@ -574,7 +574,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3723,
+      "lower": 3725,
       "other": 60
     }
   },
@@ -790,8 +790,8 @@
       "openapi": "3.0.3",
       "operations": 625,
       "operations_with_operation_id": 625,
-      "properties_all_nested": 4570,
-      "properties_top_level": 4570,
+      "properties_all_nested": 4574,
+      "properties_top_level": 4574,
       "schemas": 845
     },
     "erp-portal": {
@@ -808,8 +808,8 @@
       "openapi": "3.1.0",
       "operations": 663,
       "operations_with_operation_id": 663,
-      "properties_all_nested": 5779,
-      "properties_top_level": 5621,
+      "properties_all_nested": 5782,
+      "properties_top_level": 5624,
       "schemas": 1126
     }
   }

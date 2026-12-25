@@ -848,7 +848,12 @@ def _delivery_step(deal, user) -> dict:
         allowed = delivery_progress.may_mark(user)
     else:
         allowed = _may_supply(user)
-    return {"delivery_wait": step, "delivery_can_act": allowed, "delivery_order": order_number}
+    return {
+        "delivery_wait": step,
+        "delivery_can_act": allowed,
+        "delivery_order": order_number,
+        "delivery_mark": delivery_wait.next_mark(deal),
+    }
 
 
 def _missing_items(deal, user) -> list:
@@ -856,15 +861,38 @@ def _missing_items(deal, user) -> list:
     до «Отгружено». `actions` — что может сделать этот сотрудник (`order` — право снабжения). Проект, закрытый для
     склада (проигран или выполнен), позиций не показывает."""
     from inventory.services.stock import deal_closed_for_stock
+    from sales.services.delivery_progress import goods_gone
     from supply.services import shortage
 
-    if deal_closed_for_stock(deal):
+    if deal_closed_for_stock(deal) or goods_gone(getattr(deal, "fulfillment", None)):
         return []
     actions = ["order"] if _may_supply(user) else []
     return [{**item, "actions": actions} for item in shortage.project_shortage(deal)]
 
 
-def _delivery_lines(deal, user=None) -> list:
+def _shipped_from_stock(deal) -> tuple[dict, list]:
+    """SHIP-NEXT-1: (строка поставки → отгружено со склада, трек-номера всех отгрузок по порядку). Проект без складских
+    отгрузок и строка без карточки каталога количества не имеют."""
+    from inventory.models import Shipment
+    from sales.models import QuoteItem
+    from supply.services import shortage
+
+    shipments = list(Shipment.objects.filter(deal=deal).order_by("shipped_at", "id"))
+    if not shipments:
+        return {}, []
+    lines = list(deal.delivery_lines.all())
+    items = QuoteItem.objects.filter(pk__in=[line.quote_item_id for line in lines]).select_related(
+        "product__domain_type"
+    )
+    stocked = {item.pk for item in items if item.product_id and not item.product.is_service}
+    shipped = shortage.shipped_by_item(stocked)
+    trackings = dict.fromkeys(shipment.tracking for shipment in shipments if shipment.tracking)
+    return {line.pk: shipped.get(line.quote_item_id, 0) for line in lines if line.quote_item_id in stocked}, list(
+        trackings
+    )
+
+
+def _delivery_lines(deal, user, shipped: dict) -> list:
     from sales.services.client_record import line_actions, line_record
 
     return [
@@ -872,6 +900,7 @@ def _delivery_lines(deal, user=None) -> list:
             "line_no": line.line_no,
             "title": line.title,
             "quantity": line.quantity,
+            "shipped_quantity": shipped.get(line.pk),
             "unit": line.unit,
             "status": line.status,
             "eta": line.eta,
@@ -915,11 +944,21 @@ _WHO_CAN = {
 }
 
 
+def _staff_person(user, **extra) -> dict:
+    from accounts.services.staff_position import position_of
+
+    return {
+        "id": user.pk,
+        "name": user.get_full_name() or user.get_username(),
+        "position": position_of(user) or None,
+        **extra,
+    }
+
+
 def _people(permission: str) -> list:
     """Сотрудники своей компании с правом `permission` в ролях: `[{id, name, position}]` по имени (без администраторов).
     Права не держит никто — те, кто может его назначить, с `assign: true` (WAY-1b)."""
     from accounts.models import CustomUser
-    from accounts.services.staff_position import position_of
 
     from . import zone_access
     from .deal_notifications import permission_holder_user_ids
@@ -927,18 +966,7 @@ def _people(permission: str) -> list:
     ids = permission_holder_user_ids(permission)
     assign = not ids
     users = zone_access.assigners() if assign else CustomUser.objects.filter(pk__in=ids)
-    return sorted(
-        (
-            {
-                "id": u.pk,
-                "name": u.get_full_name() or u.get_username(),
-                "position": position_of(u) or None,
-                **({"assign": True} if assign else {}),
-            }
-            for u in users
-        ),
-        key=lambda p: p["name"],
-    )
+    return sorted((_staff_person(u, **({"assign": True} if assign else {})) for u in users), key=lambda p: p["name"])
 
 
 def _draft_step(contract) -> str:
@@ -996,8 +1024,17 @@ def _awaiting_card(contract) -> Optional[dict]:
     return {"waits_for": step, "who": _people(permission) if permission else []}
 
 
-def _who_can_card() -> dict:
-    return {key: _people(permission) for key, permission in _WHO_CAN.items()}
+def _who_can_card(deal) -> dict:
+    """SHIP-NEXT-1: отметку отгруженного проекта ждут от того, кто отгрузил (если он вправе её поставить), а не от всех
+    держателей права."""
+    from sales.services import delivery_progress
+
+    result = {key: _people(permission) for key, permission in _WHO_CAN.items()}
+    if delivery_wait.next_mark(deal):
+        shipper = delivery_progress.shippers([deal.pk]).get(deal.pk)
+        if shipper is not None and delivery_progress.may_mark(shipper):
+            result["mark_delivery"] = [_staff_person(shipper)]
+    return result
 
 
 def _may_create_invoice(deal, user) -> bool:
@@ -1063,7 +1100,9 @@ def _client_receives(
     if fulfillment_card is not None:
         out["mark_in_transit"] = am.describe_mark_in_transit(deal)
         out["mark_delivery"] = am.describe_mark_delivery(deal)
-        out["change_delivery_term"] = am.describe_change_delivery_term(deal)
+        # SHIP-NEXT-1: после доставки срок не меняют — «Если срок изменится…» не обещаем.
+        if fulfillment_card.get("delivered_at") is None:
+            out["change_delivery_term"] = am.describe_change_delivery_term(deal)
     return out
 
 
@@ -1099,6 +1138,7 @@ def project_card(deal, user) -> dict:
     can_issue_act = act_blocker is None and act is None
     act_card = _act_card(act, user, journal, deal_currency)
     act_card_actions = act_card["actions"] if act_card else []
+    shipped, trackings = _shipped_from_stock(deal)
     return {
         **row,
         "quote": (
@@ -1117,7 +1157,7 @@ def project_card(deal, user) -> dict:
             deal, user, contract_card, contract, act, fulfillment_card, can_issue_act, act_card_actions
         ),
         "awaiting": _awaiting_card(contract),
-        "who_can": _who_can_card(),
+        "who_can": _who_can_card(deal),
         "can_create_contract": bool(quote and contract is None and may_manage),
         "invoices": [_invoice_card(i, user) for i in sorted(_live_invoices(deal), key=lambda i: i.id)],
         "act": act_card,
@@ -1129,7 +1169,8 @@ def project_card(deal, user) -> dict:
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
         **_delivery_step(deal, user),
-        "delivery_lines": _delivery_lines(deal, user),
+        "delivery_lines": _delivery_lines(deal, user, shipped),
+        "shipment_trackings": trackings,
         "journal": journal,
         # Х-8: с компанией не работаем — полоса в карточке; документы в работе не отменяются
         "do_not_work": do_not_work.facts(deal.company) if deal.company_id else None,

@@ -388,3 +388,19 @@ async def test_card_names_what_comes_before_delivery(
         True,
         "ЗП-2026-040",
     )
+
+
+async def test_card_names_the_owed_mark_and_the_partial_shipments(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """SHIP-NEXT-1: отметку, которую ждёт проект, и трек-номера отгрузок считает ERP."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] |= {
+        "delivery_wait": "mark",
+        "delivery_mark": "in_transit",
+        "shipment_trackings": ["TRK-1", "TRK-2"],
+    }
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert (body["delivery_mark"], body["shipment_trackings"]) == ("in_transit", ["TRK-1", "TRK-2"])

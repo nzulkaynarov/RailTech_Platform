@@ -2691,6 +2691,7 @@ schemas:
       "line_no": {"required": true, "type": "integer"}
       "title": {"required": true, "type": "string"}
       "quantity": {"nullable": true, "required": true, "type": "number"}
+      "shipped_quantity": {"description": "SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская", "nullable": true, "required": false, "type": "number"}
       "unit": {"required": true, "type": "string"}
       "status": {"required": true, "type": "string"}
       "eta": {"format": "date", "nullable": true, "required": true, "type": "string"}
@@ -2769,6 +2770,8 @@ schemas:
       "delivery_wait": {"description": "WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт", "enum": ["invoice", "reserve", "order", "send_order", "confirm", "receipt", "shipment", "mark", null], "nullable": true, "required": false, "type": "string"}
       "delivery_can_act": {"description": "WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага)", "required": false, "type": "boolean"}
       "delivery_order": {"description": "WAY-3: номер заказа партнёру шага send_order, confirm или receipt", "nullable": true, "required": false, "type": "string"}
+      "delivery_mark": {"description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить", "enum": ["in_transit", "delivered", null], "nullable": true, "required": false, "type": "string"}
+      "shipment_trackings": {"description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов", "items": {"type": "string"}, "required": false, "type": "array"}
       "missing_items": {"description": "SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто", "items": {"ref": "ProjectMissingItem"}, "required": false, "type": "array"}
       "delivery_lines": {"description": "Строки поставки из ERP — только чтение", "items": {"ref": "ProjectDeliveryLine"}, "required": true, "type": "array"}
       "journal": {"description": "История документов проекта (договор, счета, акт), новые первыми: кто, когда, что и по какой причине", "items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}

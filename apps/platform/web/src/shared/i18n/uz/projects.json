@@ -161,8 +161,8 @@
         "toShipments": "Ombordan jönatiş",
         "reserve": "Tovar omborda bor, ammo loyiha zaxirasida emas. Jönatiş va yetkazib beriş zaxira va jönatişdan keyin belgilanadi.",
         "order": "Loyiha boyiça tovar hali buyurtma qilinmagan. Jönatiş va yetkazib beriş buyurtma, qabul va jönatişdan keyin belgilanadi.",
-        "send_order": "{{number}} buyurtma hali taʼminotçiga yuborilmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
-        "confirm": "{{number}} buyurtma boyiça taʼminotçi tasdiğini kutyapmiz. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "send_order": "{{number}} buyurtma hali hamkorga yuborilmagan. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
+        "confirm": "{{number}} buyurtma boyiça hamkor tasdiğini kutyapmiz. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
         "toReserve": "Hisob-kitobda zaxiralaş",
         "toOrder": "Hamkordan buyurtma qiliş",
         "toOrderCard": "{{number}} buyurtmani oçiş"
@@ -180,7 +180,8 @@
         "title": "Pozitsiya",
         "quantity": "Soni",
         "status": "Holat",
-        "eta": "Kutilmoqda"
+        "eta": "Kutilmoqda",
+        "shipped": "{{total}} {{unit}} dan {{shipped}} tasi jönatilgan"
       },
       "fulfillmentStatus": {
         "PENDING": "Jönatiş kutilmoqda",
@@ -206,13 +207,20 @@
         "order": "Hamkordan buyurtma beriş",
         "by": "buni bajaradi: {{names}}",
         "byNobody": "{{right}} huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
-        "byNobodyPlain": "Yetkazib beruvçilarga buyurtma yuritiş huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
+        "byNobodyPlain": "Hamkorlarga buyurtma yuritiş huquqi heç kimga berilmagan: uni xodim kartoçkasida («Xodimlar») bering.",
         "byNobodyLink": "Xodimlar",
         "hint": "Pozitsiyani omborda zaxiraga oling yoki hamkordan buyurtma bering, aks holda loyiha «Jönatildi» holatiga yetmaydi."
       },
       "marksBy": "Belgilarni qöyadi: {{names}}",
       "shipsBy": "Jönatadi va belgilarni qöyadi: {{names}}",
-      "marksByMore": "yana {{n}} nafar"
+      "marksByMore": "yana {{n}} nafar",
+      "next": {
+        "in_transit": "Tovar jönatilgan. Keyingi qadam — «Yölda» deb belgilaş.",
+        "delivered": "Tovar yölda. Keyingi qadam — «Yetkazildi» deb belgilaş.",
+        "mark": "Keyingi qadam — jönatiş yoki yetkazib beriş holatini belgilaş.",
+        "accept": "Yetkazildi. Keyingi qadam — mijoz yetkazib berişni qabul qiladi.",
+        "waiting": "Kutilmoqda: {{names}}"
+      }
     },
     "journal": {
       "title": "Loyiha tarixi"
@@ -245,17 +253,18 @@
         },
         "cancel": "Bekor qiliş",
         "submit": "Saqlaş"
-      }
+      },
+      "closeAndReload": "Oynani yoping: kartoçka joriy holatni körsatadi."
     },
     "client": {
       "btn": {
-        "accept": "Mijoz qabul qildi",
+        "accept": "Poziçiya qabul qilindi",
         "claim": "Mijoz daʼvosi",
         "settle": "Daʼvo yopildi"
       },
       "acceptAll": "Mijoz qabul qildi",
       "line": {
-        "accept": "Mijoz qabul qildi: {{title}}",
+        "accept": "Poziçiya qabul qilindi: {{title}}",
         "claim": "Mijoz daʼvosi: {{title}}",
         "settle": "Daʼvo yopildi: {{title}}"
       },

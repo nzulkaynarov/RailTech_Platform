@@ -1721,6 +1721,45 @@ async def test_shortage_covered_by_free_stock_asks_to_reserve(
     assert row["object"]["path"] == "/erp/calc/" + quote("ПР-2026-007", safe="")
 
 
+@pytest.mark.parametrize(
+    ("mark", "shipped_by_viewer", "title", "reason"),
+    [
+        ("in_transit", True, "Отметить «В пути» по ПР-2026-007", "вы отгрузили этот товар"),
+        (
+            "delivered",
+            False,
+            "Отметить «Доставлено» по ПР-2026-007",
+            "у вас право отмечать доставку",
+        ),
+    ],
+)
+async def test_a_shipped_project_asks_for_the_delivery_mark(
+    web: Web,
+    fb: FeedBackends,
+    check: ContractChecker,
+    mark: str,
+    shipped_by_viewer: bool,
+    title: str,
+    reason: str,
+) -> None:
+    """SHIP-NEXT-1: после отгрузки строка ведёт прямо в окно отметки на карточке проекта."""
+    ship = {**shortage_and_ship_rows()[1], "status": mark, "date": "2027-01-09", "note": "TRK-1"}
+    if shipped_by_viewer:
+        ship["shipped_by_viewer"] = True
+    fb.state["supply_tasks"] = {"results": [ship]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    (row,) = [i for i in response.json()["items"] if i["kind"] == "ship_project"]
+    assert (row["title"], row["reason"], row["action_label"]) == (title, reason, "Отметить")
+    assert row["subtitle"] == "ООО Вымышленный Заказчик · отгружено 09.01 · TRK-1"
+    number = quote("ПР-2026-007", safe="")
+    assert row["object"]["path"] == f"/eds/projects/{number}?mark={mark}"
+
+
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
     web: Web, fb: FeedBackends
 ) -> None:

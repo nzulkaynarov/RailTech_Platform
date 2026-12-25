@@ -569,6 +569,12 @@ class DeliveryLineCardSerializer(serializers.Serializer):
     line_no = serializers.IntegerField()
     title = serializers.CharField(allow_blank=True)
     quantity = QuantityField(allow_null=True)
+    shipped_quantity = serializers.DecimalField(
+        max_digits=14,
+        decimal_places=3,
+        allow_null=True,
+        help_text="SHIP-NEXT-1: отгружено со склада по этой строке; `null` — отгрузок не было или строка не складская",
+    )
     unit = serializers.CharField(allow_blank=True)
     status = serializers.CharField()
     eta = serializers.DateField(allow_null=True)
@@ -685,10 +691,20 @@ class ProjectCardSerializer(ProjectRowSerializer):
         "или закрыто",
     )
     delivery_can_act = serializers.BooleanField(help_text="Может ли этот сотрудник сделать шаг `delivery_wait`")
+    delivery_mark = serializers.ChoiceField(
+        choices=["in_transit", "delivered"],
+        allow_null=True,
+        help_text="SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен "
+        "или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)",
+    )
     delivery_order = serializers.CharField(
         allow_null=True, help_text="Номер заказа партнёру шага `send_order`, `confirm` или `receipt`"
     )
     delivery_lines = DeliveryLineCardSerializer(many=True)
+    shipment_trackings = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов",
+    )
     journal = ProjectJournalEntrySerializer(many=True)
     do_not_work = DoNotWorkFacts(
         allow_null=True,

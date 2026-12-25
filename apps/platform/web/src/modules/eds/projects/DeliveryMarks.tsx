@@ -1,7 +1,8 @@
 import { App, Button, Input, Select } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 import type {
   ClientReceives as ClientReceivesInfo,
@@ -35,21 +36,33 @@ export function DeliveryActions({
   objectId,
   fulfillment,
   receives,
+  primary = null,
 }: {
   objectId: string;
   fulfillment: ProjectFulfillment;
+  /** SHIP-NEXT-1: отметка, которую ждут сейчас, — главная кнопка; из «Задач» её окно открывается сразу (`?mark=`). */
+  primary?: ProjectDeliveryAction | null;
   /** OUT-A2: «Клиент получит» после каждой отметки — решение сервера. */
   receives?: Partial<Record<ProjectDeliveryAction, ClientReceivesInfo | null>> | undefined;
 }) {
   const { t } = useTranslation("projects");
-  const [open, setOpen] = useState<ProjectDeliveryAction | null>(null);
-  if (fulfillment.actions.length === 0) return null;
+  const [params, setParams] = useSearchParams();
+  const asked = fulfillment.actions.find((action) => action === params.get("mark")) ?? null;
+  const [open, setOpen] = useState<ProjectDeliveryAction | null>(asked);
+  useEffect(() => {
+    if (params.get("mark") === null) return;
+    const next = new URLSearchParams(params);
+    next.delete("mark");
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+  if (fulfillment.actions.length === 0 && open === null) return null;
   return (
     <>
       <div className="pf-dec-row">
         {fulfillment.actions.map((action) => (
           <Button
             key={action}
+            type={action === primary ? "primary" : "default"}
             onClick={() => {
               setOpen(action);
             }}
@@ -104,6 +117,8 @@ function DeliveryDialog({
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const describe = useReasonText();
+  // Отказ 409 — проект уже в другом состоянии: повторное «Сохранить» даст тот же отказ
+  const [refused, setRefused] = useState(false);
   const mark = useMarkEdsProjectDelivery({
     mutation: {
       onSuccess: (card) => {
@@ -113,6 +128,7 @@ function DeliveryDialog({
       },
       onError: (error) => {
         if (error instanceof ApiError && (error.status === 403 || error.status === 409)) {
+          setRefused(error.status === 409);
           void describe(error, false).then(setFailure);
           return;
         }
@@ -123,6 +139,7 @@ function DeliveryDialog({
   const badDate = !onDate || onDate > today || (shippedOn !== undefined && onDate < shippedOn);
   const file = files[0];
   const submit = () => {
+    if (refused) return;
     setTouched(true);
     if (badDate) return;
     setFailure(null);
@@ -147,7 +164,13 @@ function DeliveryDialog({
         <Button key="cancel" onClick={onClose}>
           {t("card.delivery.dialog.cancel")}
         </Button>,
-        <Button key="submit" type="primary" loading={mark.isPending} onClick={submit}>
+        <Button
+          key="submit"
+          type="primary"
+          disabled={refused}
+          loading={mark.isPending}
+          onClick={submit}
+        >
           {t("card.delivery.dialog.submit")}
         </Button>,
       ]}
@@ -229,6 +252,7 @@ function DeliveryDialog({
         ) : null}
         <ClientReceives info={receives} />
         <ErrorNote message={failure} />
+        {refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>
   );

@@ -2488,7 +2488,10 @@ paths:
         Дела снабжения (СЦ-9; ERP `GET /stock/tasks/`, строки вычисляются в ERP и уже отфильтрованы по человеку):
         `order_shortage` — «Заказать недостающее по ПР-…» (по проекту не заказано всё нужное), строка открывает новый заказ
         `/erp/stock/new?mode=shortage&request=ПР`; `ship_project` — «Отгрузить товар по ПР-…» (товар в резерве проекта),
-        строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. Системному директору эти виды не приходят.
+        строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. SHIP-NEXT-1: после отгрузки тот же вид просит отметку
+        доставки — «Отметить «В пути» по ПР-…», затем «Отметить «Доставлено» по ПР-…» (отгрузившему и его заместителю, если он
+        неизвестен — всем держателям права), строка открывает окно отметки `/eds/projects/{ПР}?mark=in_transit|delivered`.
+        Системному директору эти виды не приходят.
 
         Подпись (СЦ-9): `sign_document` — «Подписать исходящее: ответ на ВХ-…» / «Подписать исходящее: тема» (EDS
         `GET /letter-tasks`, `signatures`; строка открывает карточку письма `/eds/documents?scope=all&doc=…&panel=open`) и
@@ -26971,6 +26974,9 @@ components:
           type: string
         quantity:
           type: [number, 'null']
+        shipped_quantity:
+          type: [number, 'null']
+          description: 'SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская'
         unit:
           type: string
         status:
@@ -27186,6 +27192,15 @@ components:
         delivery_order:
           type: [string, 'null']
           description: 'WAY-3: номер заказа партнёру шага send_order, confirm или receipt'
+        delivery_mark:
+          type: [string, 'null']
+          enum: [in_transit, delivered, null]
+          description: 'SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить'
+        shipment_trackings:
+          type: array
+          items:
+            type: string
+          description: 'SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов'
         missing_items:
           description: 'SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто'
           items:

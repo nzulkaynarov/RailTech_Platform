@@ -15002,6 +15002,8 @@ export interface components {
       line_no: number;
       title: string;
       quantity: number | null;
+      /** @description SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская */
+      shipped_quantity?: number | null;
       unit: string;
       status: string;
       /** Format: date */
@@ -15139,6 +15141,13 @@ export interface components {
       delivery_can_act?: boolean;
       /** @description WAY-3: номер заказа партнёру шага send_order, confirm или receipt */
       delivery_order?: string | null;
+      /**
+       * @description SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
+       * @enum {string|null}
+       */
+      delivery_mark?: "in_transit" | "delivered" | null;
+      /** @description SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов */
+      shipment_trackings?: string[];
       /** @description SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
       missing_items?: components["schemas"]["ProjectMissingItem"][];
       /** @description Строки поставки из ERP — только чтение */

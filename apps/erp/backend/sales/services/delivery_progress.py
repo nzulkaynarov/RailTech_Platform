@@ -37,6 +37,10 @@ DELIVERED = "delivered"
 ACTIONS = (IN_TRANSIT, DELIVERED)
 WAYBILL_MAX = 128
 
+#: Товар уже ушёл к клиенту — факт исполнения главнее складского расчёта (SHIP-NEXT-1): проект, отгруженный или
+#: доставленный до появления складского учёта, не зовут снова заказывать, резервировать и отгружать.
+GONE_STATUSES = (F.SHIPPED, F.IN_TRANSIT, F.DELIVERED, F.ACCEPTED, F.DISPUTED)
+
 #: Отметка → целевой статус исполнения и статусы, из которых она допустима. Решения клиента (`ACCEPTED`, `DISPUTED`)
 #: и уже доставленное назад не переводятся: доставленное принимает или оспаривает клиент.
 TRANSITIONS = {
@@ -86,10 +90,31 @@ def _status_code(fulfillment) -> Optional[str]:
     return fulfillment.status.code if fulfillment.status_id else None
 
 
+def goods_gone(fulfillment) -> bool:
+    """Исполнение говорит, что товар уже ушёл к клиенту."""
+    return fulfillment is not None and _status_code(fulfillment) in GONE_STATUSES
+
+
+def shippers(deal_ids) -> dict:
+    """Проект → учётная запись того, кто отгрузил его со склада последним (действующая); проекта без такой записи нет."""
+    from inventory.models import Shipment
+
+    rows = (
+        Shipment.objects.filter(deal_id__in=list(deal_ids), shipped_by__is_active=True)
+        .select_related("shipped_by")
+        .order_by("deal_id", "-shipped_at", "-id")
+        .distinct("deal_id")
+    )
+    return {row.deal_id: row.shipped_by for row in rows}
+
+
 def goods_not_shipped(fulfillment) -> bool:
     """СЦ-9: товар с карточкой каталога ещё на складе — ручные отметки «В пути» и «Доставлено» не предлагаются и не
     принимаются (иначе акт выпускается по поставке, которой не было). Товар без карточки каталога ручной путь сохраняет.
+    Исполнение, уже отмеченное «Отгружено» или дальше, складским расчётом не перепроверяется (`goods_gone`).
     """
+    if goods_gone(fulfillment):
+        return False
     from inventory.services.stock import catalog_goods_awaiting_shipment
 
     return catalog_goods_awaiting_shipment(fulfillment.deal)
