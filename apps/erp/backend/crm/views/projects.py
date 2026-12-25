@@ -163,12 +163,20 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
             ),
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED / PROJECT_STAFF_ONLY"),
             404: OpenApiResponse(description="NOT_FOUND: сделки нет или она не проект"),
-            409: OpenApiResponse(description="FULFILLMENT_NOT_READY / DELIVERY_TRANSITION_NOT_ALLOWED"),
+            409: OpenApiResponse(
+                description="CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED / DELIVERY_TRANSITION_NOT_ALLOWED / GOODS_NOT_SHIPPED"
+            ),
         },
         tags=["CRM"],
     )
     def post(self, request, deal_id):
-        from sales.services.delivery_progress import HTTP_STATUS, DeliveryMark, mark_delivery
+        from sales.services.delivery_progress import (
+            BLOCKED_CODES,
+            HTTP_STATUS,
+            DeliveryMark,
+            mark_delivery,
+            shipping_refusal,
+        )
 
         if projects.project_for_user(request.user, deal_id) is None:
             raise NotFound("NOT_FOUND")
@@ -187,7 +195,12 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
         )
         _fulfillment, error = mark_delivery(deal_id, request.user, mark)
         if error:
-            return Response({"detail": error}, status=HTTP_STATUS.get(error, 400))
+            body = {"detail": error}
+            if error in BLOCKED_CODES.values():
+                refusal = shipping_refusal(projects.project_for_user(request.user, deal_id)) or {}
+                refusal.pop("reason", None)  # the reason is already the code in `detail`
+                body |= refusal
+            return Response(body, status=HTTP_STATUS.get(error, 400))
         deal = projects.project_for_user(request.user, deal_id)
         return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)
 

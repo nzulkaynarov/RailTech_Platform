@@ -28932,7 +28932,7 @@
                         }
                     },
                     "409": {
-                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора)",
+                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -31156,7 +31156,7 @@
                         }
                     },
                     "409": {
-                        "description": "FULFILLMENT_NOT_READY / DELIVERY_TRANSITION_NOT_ALLOWED",
+                        "description": "CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED / DELIVERY_TRANSITION_NOT_ALLOWED / GOODS_NOT_SHIPPED",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -54474,6 +54474,13 @@
                         "description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)",
                         "nullable": true
                     },
+                    "shipped_quantity": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$",
+                        "nullable": true,
+                        "description": "SHIP-NEXT-1: отгружено со склада по этой строке; `null` — отгрузок не было или строка не складская"
+                    },
                     "unit": {
                         "type": "string"
                     },
@@ -54516,6 +54523,7 @@
                     "line_no",
                     "quantity",
                     "shipped_at",
+                    "shipped_quantity",
                     "status",
                     "title",
                     "tracking",
@@ -65198,7 +65206,7 @@
                 "description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.",
                 "properties": {
                     "kind": {
-                        "$ref": "#/components/schemas/OutboxWindowKindEnum"
+                        "$ref": "#/components/schemas/ShipBlockedReasonEnum"
                     },
                     "number": {
                         "type": "string"
@@ -65279,14 +65287,6 @@
                     "token",
                     "unreachable"
                 ]
-            },
-            "OutboxWindowKindEnum": {
-                "enum": [
-                    "invoice",
-                    "contract"
-                ],
-                "type": "string",
-                "description": "* `invoice` - invoice\n* `contract` - contract"
             },
             "OutcomeEnum": {
                 "enum": [
@@ -71417,6 +71417,22 @@
                         "type": "boolean",
                         "description": "Может ли этот сотрудник сделать шаг `delivery_wait`"
                     },
+                    "delivery_needs_contract": {
+                        "type": "boolean",
+                        "description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`"
+                    },
+                    "delivery_mark": {
+                        "nullable": true,
+                        "description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)\n\n* `in_transit` - in_transit\n* `delivered` - delivered",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryMarkActionEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "delivery_order": {
                         "type": "string",
                         "nullable": true,
@@ -71427,6 +71443,13 @@
                         "items": {
                             "$ref": "#/components/schemas/DeliveryLineCard"
                         }
+                    },
+                    "shipment_trackings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов"
                     },
                     "journal": {
                         "type": "array",
@@ -71459,6 +71482,8 @@
                     "deal_id",
                     "delivery_can_act",
                     "delivery_lines",
+                    "delivery_mark",
+                    "delivery_needs_contract",
                     "delivery_order",
                     "delivery_wait",
                     "do_not_work",
@@ -71473,6 +71498,7 @@
                     "problems",
                     "quote",
                     "responsible",
+                    "shipment_trackings",
                     "step",
                     "title",
                     "total",
@@ -75967,6 +75993,14 @@
                     "fields"
                 ]
             },
+            "ShipBlockedReasonEnum": {
+                "enum": [
+                    "invoice",
+                    "contract"
+                ],
+                "type": "string",
+                "description": "* `invoice` - invoice\n* `contract` - contract"
+            },
             "SigningActionsEnum": {
                 "enum": [
                     "mark_signed"
@@ -76574,6 +76608,15 @@
                             "$ref": "#/components/schemas/StockReservation"
                         }
                     },
+                    "ship_blocked": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StockShipBlocked"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "С `deal_id`: отгружать рано — почему и кто это снимет; нет — можно"
+                    },
                     "client_receives": {
                         "allOf": [
                             {
@@ -76700,6 +76743,36 @@
                     "product_id",
                     "reserved",
                     "unit"
+                ]
+            },
+            "StockShipBlocked": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ShipBlockedReasonEnum"
+                            }
+                        ],
+                        "description": "Договор не подписан или счёт не выставлен\n\n* `contract` - contract\n* `invoice` - invoice"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "Кто отмечает договор подписанным или выставляет счёт"
+                    },
+                    "project": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер проекта; заявка ещё не проект — нет"
+                    }
+                },
+                "required": [
+                    "project",
+                    "reason",
+                    "who_can"
                 ]
             },
             "StockShipInRequest": {
@@ -77490,7 +77563,7 @@
                                 "$ref": "#/components/schemas/SupplyTaskKindEnum"
                             }
                         ],
-                        "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки\n\n* `send_order` - send_order\n* `partner_date_change` - partner_date_change\n* `receive_goods` - receive_goods\n* `partner_application` - partner_application\n* `order_shortage` - order_shortage\n* `ship_project` - ship_project"
+                        "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки, а со `status` — отгруженный проект ждёт отметки доставки\n\n* `send_order` - send_order\n* `partner_date_change` - partner_date_change\n* `receive_goods` - receive_goods\n* `partner_application` - partner_application\n* `order_shortage` - order_shortage\n* `ship_project` - ship_project"
                     },
                     "id": {
                         "type": "integer",
@@ -77518,20 +77591,24 @@
                     "date": {
                         "type": "string",
                         "format": "date",
-                        "description": "partner_date_change: на какую дату просит партнёр"
+                        "description": "partner_date_change: на какую дату просит партнёр; ship_project с отметкой доставки: день отгрузки"
                     },
                     "note": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически"
+                        "description": "Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, созданного автоматически"
                     },
                     "status": {
                         "type": "string",
-                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать"
+                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки"
                     },
                     "acting_for": {
                         "type": "integer",
                         "description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё"
+                    },
+                    "shipped_by_viewer": {
+                        "type": "boolean",
+                        "description": "ship_project с отметкой: отгрузил сам смотрящий"
                     }
                 },
                 "required": [

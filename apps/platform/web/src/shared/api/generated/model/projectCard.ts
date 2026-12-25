@@ -8,6 +8,7 @@ import type { ProjectAwaiting } from "./projectAwaiting";
 import type { ProjectCancelledDocument } from "./projectCancelledDocument";
 import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
+import type { ProjectCardDeliveryMark } from "./projectCardDeliveryMark";
 import type { ProjectCardDeliveryWait } from "./projectCardDeliveryWait";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
 import type { ProjectCardStep } from "./projectCardStep";
@@ -81,6 +82,15 @@ export interface ProjectCard {
    * @nullable
    */
   delivery_order?: string | null;
+  /** SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
+  delivery_needs_contract?: boolean;
+  /**
+   * SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
+   * @nullable
+   */
+  delivery_mark?: ProjectCardDeliveryMark;
+  /** SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов */
+  shipment_trackings?: string[];
   /** SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
   missing_items?: ProjectMissingItem[];
   /** Строки поставки из ERP — только чтение */

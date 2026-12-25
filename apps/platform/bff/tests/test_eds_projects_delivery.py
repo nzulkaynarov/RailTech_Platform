@@ -147,6 +147,8 @@ async def test_mark_on_a_wrong_year_number_is_not_found(web: Web, erp: ProjectsF
         (403, "ROLE_NOT_PERMITTED", 403, "role_not_permitted", None),
         (409, "DELIVERY_TRANSITION_NOT_ALLOWED", 409, "delivery_transition_not_allowed", None),
         (409, "FULFILLMENT_NOT_READY", 409, "fulfillment_not_ready", None),
+        (409, "CONTRACT_NOT_SIGNED", 409, "contract_not_signed", None),
+        (409, "INVOICE_NOT_ISSUED", 409, "invoice_not_issued", None),
         (400, "DELIVERY_DATE_IN_FUTURE", 422, "delivery_date_in_future", "on_date"),
         (400, "DELIVERY_DATE_BEFORE_SHIPPED", 422, "delivery_date_before_shipped", "on_date"),
         (400, "WAYBILL_TOO_LONG", 422, "waybill_too_long", "waybill"),
@@ -388,3 +390,19 @@ async def test_card_names_what_comes_before_delivery(
         True,
         "ЗП-2026-040",
     )
+
+
+async def test_card_names_the_owed_mark_and_the_partial_shipments(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """SHIP-NEXT-1: отметку, которую ждёт проект, и трек-номера отгрузок считает ERP."""
+    await _as(web, "MANAGER")
+    erp.cards[DEAL] |= {
+        "delivery_wait": "mark",
+        "delivery_mark": "in_transit",
+        "shipment_trackings": ["TRK-1", "TRK-2"],
+    }
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert (body["delivery_mark"], body["shipment_trackings"]) == ("in_transit", ["TRK-1", "TRK-2"])

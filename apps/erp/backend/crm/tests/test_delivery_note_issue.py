@@ -17,7 +17,7 @@ from crm.constants import FulfillmentStatusCode
 from crm.models import Fulfillment, FulfillmentStatus
 from crm.services.fulfillment import delivery_note_number
 from crm.tests.test_document_language import _buyer_with_languages
-from crm.tests.test_fulfillment_service import lookups, world  # noqa: F401
+from crm.tests.test_fulfillment_service import lookups, shippable, world  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
@@ -33,6 +33,7 @@ def _ship(world, status=FulfillmentStatusCode.SHIPPED):  # noqa: F811
     return crm_services.update_fulfillment_status(world["deal"].id, world["superuser"], status)
 
 
+@pytest.mark.usefixtures("shippable")
 def test_number_is_assigned_when_the_shipment_is_issued(
     world, render_calls, django_capture_on_commit_callbacks
 ):  # noqa: F811
@@ -50,6 +51,7 @@ def test_number_is_assigned_when_the_shipment_is_issued(
     assert render_calls == [("delivery_note", obj.pk)], "рендер ставится при выпуске"
 
 
+@pytest.mark.usefixtures("shippable")
 def test_number_is_stable_across_later_statuses(world, render_calls, django_capture_on_commit_callbacks):  # noqa: F811
     crm_services.ensure_fulfillment(world["deal"])
     with django_capture_on_commit_callbacks(execute=True):
@@ -98,6 +100,7 @@ def test_delivery_note_language_follows_the_buyer(lookups, caplog, render_calls)
     assert "Could not resolve recipient language" not in caplog.text
 
 
+@pytest.mark.usefixtures("shippable")
 def test_document_created_event_carries_the_final_number(world, render_calls, monkeypatch):  # noqa: F811
     """Событие `document.created` для CRM уходит на переходе в «выпущенный» и несёт итоговый номер, а не `DN-<id>`."""
     sent = []

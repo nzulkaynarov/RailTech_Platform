@@ -1136,7 +1136,10 @@ export interface paths {
      *     Дела снабжения (СЦ-9; ERP `GET /stock/tasks/`, строки вычисляются в ERP и уже отфильтрованы по человеку):
      *     `order_shortage` — «Заказать недостающее по ПР-…» (по проекту не заказано всё нужное), строка открывает новый заказ
      *     `/erp/stock/new?mode=shortage&request=ПР`; `ship_project` — «Отгрузить товар по ПР-…» (товар в резерве проекта),
-     *     строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. Системному директору эти виды не приходят.
+     *     строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. SHIP-NEXT-1: после отгрузки тот же вид просит отметку
+     *     доставки — «Отметить «В пути» по ПР-…», затем «Отметить поставку по ПР-…» (отгрузившему и его заместителю, если он
+     *     неизвестен — всем держателям права), строка открывает окно отметки `/eds/projects/{ПР}?mark=in_transit|delivered`.
+     *     Системному директору эти виды не приходят.
      *
      *     Подпись (СЦ-9): `sign_document` — «Подписать исходящее: ответ на ВХ-…» / «Подписать исходящее: тема» (EDS
      *     `GET /letter-tasks`, `signatures`; строка открывает карточку письма `/eds/documents?scope=all&doc=…&panel=open`) и
@@ -15042,6 +15045,8 @@ export interface components {
       line_no: number;
       title: string;
       quantity: number | null;
+      /** @description SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская */
+      shipped_quantity?: number | null;
       unit: string;
       status: string;
       /** Format: date */
@@ -15179,6 +15184,15 @@ export interface components {
       delivery_can_act?: boolean;
       /** @description WAY-3: номер заказа партнёру шага send_order, confirm или receipt */
       delivery_order?: string | null;
+      /** @description SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
+      delivery_needs_contract?: boolean;
+      /**
+       * @description SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
+       * @enum {string|null}
+       */
+      delivery_mark?: "in_transit" | "delivered" | null;
+      /** @description SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов */
+      shipment_trackings?: string[];
       /** @description SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто */
       missing_items?: components["schemas"]["ProjectMissingItem"][];
       /** @description Строки поставки из ERP — только чтение */
@@ -21387,6 +21401,19 @@ export interface components {
       items: components["schemas"]["StockReservation"][];
       /** @description OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
       client_receives?: components["schemas"]["ClientReceives"] | null;
+      /** @description SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа */
+      ship_blocked?: components["schemas"]["StockShipBlocked"] | null;
+    };
+    StockShipBlocked: {
+      /**
+       * @description Договор не подписан или счёт не выставлен
+       * @enum {string}
+       */
+      reason: "contract" | "invoice";
+      /** @description Кто отмечает договор подписанным или выставляет счёт */
+      who_can: components["schemas"]["RefusalPerson"][];
+      /** @description Номер проекта; заявка ещё не проект — `null` */
+      project: string | null;
     };
     StockIncomingOrder: {
       number: string;

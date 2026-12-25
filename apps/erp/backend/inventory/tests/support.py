@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from integration.tests.world import add_contract, add_invoice
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
@@ -105,7 +106,7 @@ def make_world() -> dict:
 
 def make_deal(world: dict, goods: list[tuple[Product, int]], *, approved: bool = False, signed: bool = False):
     """Заявка с КП расчёта: строки-товары `goods` (товар, количество). `approved` — КП одобрено; `signed` — договор подписан
-    (стадия и исполнение сделки есть: отгрузка возможна)."""
+    (стадия, подписанный договор, выставленный счёт и исполнение есть: отгрузка возможна)."""
     stage = DealStageCode.CONTRACT_SIGNED if signed else DealStageCode.CALCULATING
     deal = Deal.objects.create(
         title="Стрелочные переводы", company=world["client"], stage=DealStage.objects.get(code=stage)
@@ -134,6 +135,9 @@ def make_deal(world: dict, goods: list[tuple[Product, int]], *, approved: bool =
     if signed:
         from crm.services.fulfillment import ensure_fulfillment
 
+        # отгружать можно только по подписанному договору и выставленному счёту (SHIP-NEXT-1)
+        contract = add_contract(deal, quote)
+        add_invoice(deal, contract=contract)
         ensure_fulfillment(deal)
     return deal, quote, items
 

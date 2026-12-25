@@ -1721,6 +1721,45 @@ async def test_shortage_covered_by_free_stock_asks_to_reserve(
     assert row["object"]["path"] == "/erp/calc/" + quote("ПР-2026-007", safe="")
 
 
+@pytest.mark.parametrize(
+    ("mark", "shipped_by_viewer", "title", "reason"),
+    [
+        ("in_transit", True, "Отметить «В пути» по ПР-2026-007", "вы отгрузили этот товар"),
+        (
+            "delivered",
+            False,
+            "Отметить поставку по ПР-2026-007",
+            "у вас право отмечать поставку",
+        ),
+    ],
+)
+async def test_a_shipped_project_asks_for_the_delivery_mark(
+    web: Web,
+    fb: FeedBackends,
+    check: ContractChecker,
+    mark: str,
+    shipped_by_viewer: bool,
+    title: str,
+    reason: str,
+) -> None:
+    """SHIP-NEXT-1: после отгрузки строка ведёт прямо в окно отметки на карточке проекта."""
+    ship = {**shortage_and_ship_rows()[1], "status": mark, "date": "2027-01-09", "note": "TRK-1"}
+    if shipped_by_viewer:
+        ship["shipped_by_viewer"] = True
+    fb.state["supply_tasks"] = {"results": [ship]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    assert response.status_code == 200, response.json()
+    check(response, "/queue", "get")
+    (row,) = [i for i in response.json()["items"] if i["kind"] == "ship_project"]
+    assert (row["title"], row["reason"], row["action_label"]) == (title, reason, "Отметить")
+    assert row["subtitle"] == "ООО Вымышленный Заказчик · отгружено 09.01 · TRK-1"
+    number = quote("ПР-2026-007", safe="")
+    assert row["object"]["path"] == f"/eds/projects/{number}?mark={mark}"
+
+
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
     web: Web, fb: FeedBackends
 ) -> None:
@@ -2104,3 +2143,51 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     assert [p.model_dump(exclude_none=True) for p in hint.who] == [
         {"name": "Демо Складов", "position": "Кладовщик"}
     ]
+
+
+@pytest.mark.parametrize(
+    ("code", "reason", "message"),
+    [
+        ("CONTRACT_NOT_SIGNED", "contract", "Отгрузка ждёт: нужно отметить договор подписанным."),
+        ("INVOICE_NOT_ISSUED", "invoice", "Отгрузка ждёт счёта: нужно выставить счёт."),
+    ],
+)
+async def test_a_blocked_shipment_names_the_way_out(
+    web: Web,
+    erp: respx.MockRouter,
+    check: ContractChecker,
+    code: str,
+    reason: str,
+    message: str,
+) -> None:
+    """SHIP-NEXT-1: отгружать рано — причина, кто её снимает и проект, до нажатия и в отказе."""
+    await web.login(["SUPPLY"])
+    way = {"who_can": [{"id": 7, "name": "Демо Директор", "position": None}], "project": NUMBER}
+    erp.get(f"{STOCK}/reservations/").mock(
+        return_value=httpx.Response(
+            200, json={"results": [], "ship_blocked": {"reason": reason, **way}}
+        )
+    )
+    erp.post(f"{STOCK}/shipments/").mock(
+        return_value=httpx.Response(409, json={"detail": code, **way})
+    )
+
+    listed = await web.client.get("/api/v1/erp/stock/reservations", params={"request": NUMBER})
+    check(listed, "/erp/stock/reservations", "get")
+    assert listed.json()["ship_blocked"] == {
+        "reason": reason,
+        "who_can": [{"name": "Демо Директор"}],
+        "project": NUMBER,
+    }
+
+    refused = await call(
+        web,
+        "POST",
+        "/erp/stock/shipments",
+        {"request": NUMBER, "lines": [{"reservation_id": "41", "quantity": 1}]},
+    )
+    body = refused.json()
+    assert (refused.status_code, body["message"]) == (409, message)
+    assert body["details"]["reason"] == code.lower()
+    assert body["who_can"][0]["name"] == "Демо Директор"
+    assert body["next"]["target"] == f"/eds/projects/{ENCODED}"

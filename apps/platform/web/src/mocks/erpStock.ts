@@ -1020,8 +1020,44 @@ export const erpStockHandlers = [
       .filter((r) => r.status === "active")
       .filter((r) => !number || r.request.slice(3) === number.slice(3))
       .map((r) => presentReservation(state, r));
+    // SHIP-NEXT-1, снимки: резерв есть, а отгружать рано — договор не подписан или счёт не выставлен
+    const early = !number
+      ? null
+      : window.localStorage.getItem("rt-pf-mock-contract-needed")
+        ? "contract"
+        : window.localStorage.getItem("rt-pf-mock-invoice-needed")
+          ? "invoice"
+          : null;
+    const product = state.products[0];
+    if (early && product && items.length === 0) {
+      items.push(
+        presentReservation(state, {
+          id: 1,
+          productId: product.id,
+          request: number ?? "",
+          lineId: 1,
+          quantity: 2,
+          shipped: 0,
+          status: "active",
+          createdAt: "2026-11-20T10:00:00+05:00",
+          createdBy: held.user.name,
+        }),
+      );
+    }
     return HttpResponse.json<StockReservationList>({
       items,
+      ship_blocked:
+        early && number
+          ? {
+              reason: early,
+              who_can: [
+                early === "contract"
+                  ? { name: "Дарья Директорова", position: "Директор" }
+                  : { name: "Вера Бухгалтерова", position: "Бухгалтер" },
+              ],
+              project: `ПР${number.slice(2)}`,
+            }
+          : null,
       client_receives:
         number && items.length > 0
           ? receives("delivery_status_changed", `Заказ по проекту ${number} отгружен`, false)

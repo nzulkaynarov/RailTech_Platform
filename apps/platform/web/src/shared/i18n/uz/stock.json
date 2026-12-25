@@ -80,7 +80,9 @@
     "too_many_lines": "Buyurtmada qatorlar juda köp.",
     "partner_confirms_in_cabinet": "Hamkor buyurtmani Kabinetda tasdiqlaydi: uning ornida belgilab bölmaydi.",
     "quantity_required": "Miqdorni kiriting.",
-    "conflict": "Buyurtma boşqa holatda: ekranni yangilang."
+    "conflict": "Buyurtma boşqa holatda: ekranni yangilang.",
+    "contract_not_signed": "Jönatiş kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
+    "invoice_not_issued": "Jönatiş hisobni kutmoqda: hisob çiqariş kerak."
   },
   "balances": {
     "search": "Tovarni nomi yoki artikuli böyiça toping",
@@ -488,9 +490,14 @@
     },
     "empty": {
       "title": "Jönatmalar hali bölmagan",
-      "text": "Jönatma şartnoma imzolangandan keyin loyiha zaxiralari böyiça rasmiylaştiriladi."
+      "text": "Jönatma şartnoma imzolanib, hisob çiqarilgandan keyin loyiha zaxiralari böyiça rasmiylaştiriladi."
     },
-    "reason": "Kamida bitta pozitsiya uçun miqdorni kiriting."
+    "reason": "Kamida bitta pozitsiya uçun miqdorni kiriting.",
+    "contractNeeded": "Jönatiş — şartnoma imzolangandan keyin.",
+    "toContract": "{{number}} loyihasini oçiş",
+    "signedBy": "Şartnomani imzolangan deb belgilaydiganlar: {{names}}.",
+    "invoicedBy": "Hisobni çiqaradiganlar: {{names}}.",
+    "invoiceNeeded": "Jönatiş — hisob çiqarilgandan keyin."
   },
   "priceRequest": {
     "title": "Hamkordan narx söraş · {{number}}",

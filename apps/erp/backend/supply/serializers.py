@@ -377,7 +377,7 @@ class SupplyTaskSerializer(serializers.Serializer):
         help_text="send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; "
         "receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; "
         "order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; "
-        "ship_project — товар в резерве проекта ждёт отгрузки",
+        "ship_project — товар в резерве проекта ждёт отгрузки, а со `status` — отгруженный проект ждёт отметки доставки",
     )
     id = serializers.IntegerField(
         help_text="Заказ партнёру, заявка на партнёрство или проект (order_shortage, ship_project)"
@@ -392,20 +392,28 @@ class SupplyTaskSerializer(serializers.Serializer):
         required=False, allow_blank=True, help_text="order_shortage, ship_project: клиент проекта"
     )
     since = serializers.DateTimeField(allow_null=True, help_text="С какого момента дело ждёт снабженца")
-    date = serializers.DateField(required=False, help_text="partner_date_change: на какую дату просит партнёр")
+    date = serializers.DateField(
+        required=False,
+        help_text="partner_date_change: на какую дату просит партнёр; ship_project с отметкой доставки: день отгрузки",
+    )
     note = serializers.CharField(
         required=False,
         allow_null=True,
-        help_text="Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически",
+        help_text="Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, "
+        "созданного автоматически",
     )
     status = serializers.CharField(
         required=False,
         help_text="partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; "
-        "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать",
+        "order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — "
+        "товар уже отгружен, ждёт этой отметки",
     )
     acting_for = serializers.IntegerField(
         required=False,
         help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
+    )
+    shipped_by_viewer = serializers.BooleanField(
+        required=False, help_text="ship_project с отметкой: отгрузил сам смотрящий"
     )
 
 

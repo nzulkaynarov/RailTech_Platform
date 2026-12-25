@@ -30,15 +30,42 @@ def delivery_wait(deal) -> tuple[Optional[str], Optional[str]]:
         return None, None
     fulfillment = getattr(deal, "fulfillment", None)
     if fulfillment is None:
-        if not delivery_progress.awaiting_first_mark(deal):
+        if not delivery_progress.invoiced(deal):
             return INVOICE, None
     elif fulfillment.status_id and fulfillment.status.code in _DONE:
         return None, None
+    elif delivery_progress.goods_gone(fulfillment):
+        return MARK, None
+    step, order_number = _before_shipment(deal)
+    # договор подписан, а счёт ещё не выставлен: отгрузки и отметки ждут счёта
+    if step in (SHIPMENT, MARK) and delivery_progress.shipping_blocker(deal) == delivery_progress.NO_INVOICE:
+        return INVOICE, None
+    return step, order_number
+
+
+def _before_shipment(deal) -> tuple[str, Optional[str]]:
+    """Что осталось до отметки, пока товар не ушёл."""
+    from inventory.services import stock
+
     if not stock.catalog_goods_awaiting_shipment(deal):
         return MARK, None
     if any(row.remaining > 0 for row in stock.active_reservations().filter(deal=deal)):
         return SHIPMENT, None
     return _goods_step(deal)
+
+
+def next_mark(deal) -> Optional[str]:
+    """Какую отметку ждёт уже отгруженный проект (SHIP-NEXT-1): «в пути», после неё — «доставлено»; `None` — товар ещё
+    не ушёл, уже доставлен или проект закрыт."""
+    from inventory.services import stock
+
+    fulfillment = getattr(deal, "fulfillment", None)
+    if fulfillment is None or not fulfillment.status_id or stock.deal_closed_for_stock(deal):
+        return None
+    return {
+        F.SHIPPED: delivery_progress.IN_TRANSIT,
+        F.IN_TRANSIT: delivery_progress.DELIVERED,
+    }.get(fulfillment.status.code)
 
 
 def _goods_step(deal) -> tuple[str, Optional[str]]:

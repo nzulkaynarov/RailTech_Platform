@@ -45,12 +45,10 @@ describe("Проект: исполнение не молчит о тупике",
     expect(block).toHaveTextContent("это делает: Демо Складов");
     expect(block).not.toHaveTextContent("уберите");
     expect(within(block).queryByText(/Зарезервируйте/)).toBeNull(); // резерв — не его право
-    expect(within(card).getByTestId("project-marks-by")).toHaveTextContent(
-      "Отметки ставит: Демо Складов",
-    );
+    expect(within(card).getByTestId("project-marks-by")).toHaveTextContent("Ждём: Демо Складов");
   });
 
-  it("STAND28 F4: товар доставлен — «Отметки ставит» не показывается", async () => {
+  it("STAND28 F4: товар доставлен — «Ждём: …» не показывается", async () => {
     const found = readProjects().find((p) => p.id === 98);
     if (!found?.fulfillment) throw new Error("нет исполнения проекта 98");
     writeProject({

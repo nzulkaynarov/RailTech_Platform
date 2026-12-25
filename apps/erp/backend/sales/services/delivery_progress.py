@@ -37,6 +37,10 @@ DELIVERED = "delivered"
 ACTIONS = (IN_TRANSIT, DELIVERED)
 WAYBILL_MAX = 128
 
+#: Товар уже ушёл к клиенту — факт исполнения главнее складского расчёта (SHIP-NEXT-1): проект, отгруженный или
+#: доставленный до появления складского учёта, не зовут снова заказывать, резервировать и отгружать.
+GONE_STATUSES = (F.SHIPPED, F.IN_TRANSIT, F.DELIVERED, F.ACCEPTED, F.DISPUTED)
+
 #: Отметка → целевой статус исполнения и статусы, из которых она допустима. Решения клиента (`ACCEPTED`, `DISPUTED`)
 #: и уже доставленное назад не переводятся: доставленное принимает или оспаривает клиент.
 TRANSITIONS = {
@@ -48,6 +52,8 @@ HTTP_STATUS = {
     "ROLE_NOT_PERMITTED": 403,
     "NOT_FOUND": 404,
     "FULFILLMENT_NOT_READY": 409,
+    "CONTRACT_NOT_SIGNED": 409,
+    "INVOICE_NOT_ISSUED": 409,
     "DELIVERY_TRANSITION_NOT_ALLOWED": 409,
     "GOODS_NOT_SHIPPED": 409,
 }
@@ -86,10 +92,31 @@ def _status_code(fulfillment) -> Optional[str]:
     return fulfillment.status.code if fulfillment.status_id else None
 
 
+def goods_gone(fulfillment) -> bool:
+    """Исполнение говорит, что товар уже ушёл к клиенту."""
+    return fulfillment is not None and _status_code(fulfillment) in GONE_STATUSES
+
+
+def shippers(deal_ids) -> dict:
+    """Проект → учётная запись того, кто отгрузил его со склада последним (действующая); проекта без такой записи нет."""
+    from inventory.models import Shipment
+
+    rows = (
+        Shipment.objects.filter(deal_id__in=list(deal_ids), shipped_by__is_active=True)
+        .select_related("shipped_by")
+        .order_by("deal_id", "-shipped_at", "-id")
+        .distinct("deal_id")
+    )
+    return {row.deal_id: row.shipped_by for row in rows}
+
+
 def goods_not_shipped(fulfillment) -> bool:
     """СЦ-9: товар с карточкой каталога ещё на складе — ручные отметки «В пути» и «Доставлено» не предлагаются и не
     принимаются (иначе акт выпускается по поставке, которой не было). Товар без карточки каталога ручной путь сохраняет.
+    Исполнение, уже отмеченное «Отгружено» или дальше, складским расчётом не перепроверяется (`goods_gone`).
     """
+    if goods_gone(fulfillment):
+        return False
     from inventory.services.stock import catalog_goods_awaiting_shipment
 
     return catalog_goods_awaiting_shipment(fulfillment.deal)
@@ -99,20 +126,59 @@ def goods_not_shipped(fulfillment) -> bool:
 ISSUED_INVOICE_STATUSES = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
 
 
-def awaiting_first_mark(deal) -> bool:
-    """Исполнения у сделки ещё нет, но счёт уже выставлен: первая отметка или отгрузка заведёт его (PENDING)."""
-    if getattr(deal, "fulfillment", None) is not None:
-        return False
+def invoiced(deal) -> bool:
     return any(invoice.status_code in ISSUED_INVOICE_STATUSES for invoice in deal.invoices.all())
 
 
-def start_fulfillment(deal) -> None:
-    """Завести исполнение по выставленному счёту (DELIVERY-STEP): первая отметка доставки или отгрузка со склада."""
+def signed_contract(deal):
     from crm.constants import ContractStatusCode
+
+    return deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
+
+
+#: Почему товар ещё не может уйти со склада по проекту, и код отказа на каждую причину.
+NO_CONTRACT, NO_INVOICE = "contract", "invoice"
+BLOCKED_CODES = {NO_CONTRACT: "CONTRACT_NOT_SIGNED", NO_INVOICE: "INVOICE_NOT_ISSUED"}
+
+
+def shipping_blocker(deal) -> Optional[str]:
+    """Одно правило для всех входов (SHIP-NEXT-1): товар уходит клиенту, только когда договор сделки подписан (и не
+    отменён) И счёт выставлен (не черновик). Решается в момент действия, есть ли исполнение — не важно. Факты о товаре,
+    который уже ушёл («в пути», «доставлено», приёмка, претензия), этим правилом не держатся."""
+    if signed_contract(deal) is None:
+        return NO_CONTRACT
+    if not invoiced(deal):
+        return NO_INVOICE
+    return None
+
+
+def needs_contract(deal) -> bool:
+    return shipping_blocker(deal) == NO_CONTRACT
+
+
+def shipping_refusal(deal) -> Optional[dict]:
+    """WAY-OUT: выход из отказа — причина (`reason`), кто снимает её (`who_can`) и проект, где это делают (заявка, ещё не
+    ставшая проектом, ссылки не имеет); отгружать можно — `None`."""
+    reason = shipping_blocker(deal)
+    if reason is None:
+        return None
+    from crm.services.projects import PROJECT_STAGES, contract_signers, invoice_issuers
+
+    people = contract_signers() if reason == NO_CONTRACT else invoice_issuers()
+    project = deal.number if deal.stage_id and deal.stage.code in PROJECT_STAGES else None
+    return {"reason": reason, "who_can": people, "project": project or None}
+
+
+def awaiting_first_mark(deal) -> bool:
+    """Исполнения у сделки ещё нет, а отгружать уже можно: первая отметка или отгрузка заведёт его (PENDING)."""
+    return getattr(deal, "fulfillment", None) is None and shipping_blocker(deal) is None
+
+
+def start_fulfillment(deal) -> None:
+    """Завести исполнение (DELIVERY-STEP): первая отметка доставки или отгрузка со склада, после `awaiting_first_mark`."""
     from crm.services.fulfillment import ensure_fulfillment
 
-    contract = deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
-    ensure_fulfillment(deal, contract=contract)
+    ensure_fulfillment(deal, contract=signed_contract(deal))
 
 
 def virtual_card(deal, user) -> Optional[dict]:
@@ -144,6 +210,8 @@ def virtual_card(deal, user) -> Optional[dict]:
 def available_actions(fulfillment, user) -> list[str]:
     """Отметки, доступные сотруднику сейчас: по статусу исполнения и праву (страница не угадывает)."""
     if fulfillment is None or not may_mark(user) or goods_not_shipped(fulfillment):
+        return []
+    if not goods_gone(fulfillment) and shipping_blocker(fulfillment.deal):
         return []
     code = _status_code(fulfillment)
     return [action for action in ACTIONS if code in TRANSITIONS[action][1]]
@@ -202,8 +270,7 @@ def _locked_fulfillment(deal_id: int):
     deal = Deal.objects.filter(pk=deal_id).first()
     if deal is None:
         raise _Refused("NOT_FOUND")
-    if not awaiting_first_mark(deal):
-        raise _Refused("FULFILLMENT_NOT_READY")
+    # правило отгрузки спрашивает `_mark`; отказ там откатывает и это заведение
     start_fulfillment(deal)
     return fulfillment.get()
 
@@ -262,6 +329,8 @@ def _mark(deal_id: int, actor, mark: DeliveryMark):
     target, allowed_from = TRANSITIONS[mark.action]
     if _status_code(fulfillment) not in allowed_from:
         raise _Refused("DELIVERY_TRANSITION_NOT_ALLOWED")
+    if not goods_gone(fulfillment) and (reason := shipping_blocker(fulfillment.deal)):
+        raise _Refused(BLOCKED_CODES[reason])
     if goods_not_shipped(fulfillment):
         raise _Refused("GOODS_NOT_SHIPPED")
     shipped = fulfillment.shipped_at

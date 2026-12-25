@@ -227,11 +227,11 @@ def test_shipment_query_count_does_not_grow_with_projects(world):
     assert len(many) <= len(one), (len(one), len(many))
 
 
-def test_no_shipment_row_without_a_fulfillment(world):
+def test_no_shipment_row_without_an_issued_invoice(world):
     _adjust(world, world["rail"], 10)
     deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
     assert _reserve(world, deal, rail, 10).status_code == 201
-    Deal.objects.get(pk=deal.pk).fulfillment.delete()  # отгрузка без исполнения даст 409 — не предлагаем её
+    deal.invoices.all().delete()  # отгрузка без выставленного счёта даст 409 — не предлагаем её
     assert _rows(world["shipper"], "ship_project") == []
 
 

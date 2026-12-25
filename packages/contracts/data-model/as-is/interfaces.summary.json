@@ -423,7 +423,7 @@
         "renewals_count": 2,
         "request_lines_count": 1,
         "rows_count": 1,
-        "shipped_quantity": 4,
+        "shipped_quantity": 6,
         "stock_quantity": 3,
         "token_count": 2,
         "total_rfqs_count": 1,
@@ -433,7 +433,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 252,
+      "occurrences": 254,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -521,20 +521,20 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2799,
+    "openapi_schemas": 2801,
     "operations": 1827,
     "operations_with_operation_id": 1827,
-    "properties_all_nested": 15538,
+    "properties_all_nested": 15555,
     "properties_all_nested_events": 807,
-    "properties_with_description": 5295,
+    "properties_with_description": 5312,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
-    "properties_with_pattern": 427
+    "properties_with_pattern": 428
   },
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 974,
+      "lower": 976,
       "mixed": 10,
       "other": 5
     },
@@ -566,7 +566,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 438,
+        "lower": 440,
         "mixed": 10,
         "other": 1
       }
@@ -574,7 +574,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3733,
+      "lower": 3737,
       "other": 60
     }
   },
@@ -790,9 +790,9 @@
       "openapi": "3.0.3",
       "operations": 629,
       "operations_with_operation_id": 629,
-      "properties_all_nested": 4573,
-      "properties_top_level": 4573,
-      "schemas": 846
+      "properties_all_nested": 4582,
+      "properties_top_level": 4582,
+      "schemas": 847
     },
     "erp-portal": {
       "extensions": 5,
@@ -808,9 +808,9 @@
       "openapi": "3.1.0",
       "operations": 665,
       "operations_with_operation_id": 665,
-      "properties_all_nested": 5783,
-      "properties_top_level": 5625,
-      "schemas": 1127
+      "properties_all_nested": 5791,
+      "properties_top_level": 5633,
+      "schemas": 1128
     }
   }
 }

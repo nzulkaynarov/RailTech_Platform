@@ -553,6 +553,7 @@ class ProjectDeliveryLine(BaseModel):
     line_no: int
     title: str
     quantity: float | None
+    shipped_quantity: float | None = None
     unit: str
     status: str
     eta: dt.date | None
@@ -623,6 +624,10 @@ class ProjectCard(ProjectRow):
     delivery_wait: DeliveryWait | None = None
     delivery_can_act: bool = False
     delivery_order: str | None = None
+    delivery_needs_contract: bool = False
+    # SHIP-NEXT-1: отметка, которую ждёт отгруженный проект, и трек-номера всех отгрузок
+    delivery_mark: DeliveryAction | None = None
+    shipment_trackings: list[str] = Field(default_factory=list)
     missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine]
     journal: list[ProjectJournalEntry]
@@ -845,6 +850,10 @@ class RawCard(RawRow):
     delivery_wait: DeliveryWait | None = None
     delivery_can_act: bool = False
     delivery_order: str | None = None
+    delivery_needs_contract: bool = False
+    # SHIP-NEXT-1: отметка, которую ждёт отгруженный проект, и трек-номера всех отгрузок
+    delivery_mark: DeliveryAction | None = None
+    shipment_trackings: list[str] = Field(default_factory=list)
     missing_items: list[ProjectMissingItem] = Field(default_factory=list)
     delivery_lines: list[ProjectDeliveryLine] = Field(default_factory=list)
     journal: list[ProjectJournalEntry] = Field(default_factory=list)
