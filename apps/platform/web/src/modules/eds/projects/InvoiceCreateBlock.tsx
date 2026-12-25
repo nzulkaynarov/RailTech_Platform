@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import { useCreateEdsProjectInvoice } from "../../../shared/api/generated/platform-bff";
 import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { MissingRequisites } from "../payments/MissingRequisites";
 import { type Requisite, isRequisitesRefusal, missingRequisites } from "../payments/requisites";
 import { projectRef } from "./api";
@@ -113,53 +114,56 @@ export function InvoiceCreateBlock({
             );
           }}
         >
-          <FormField
-            id={`${id}-amount`}
-            label={t("invoice.create.amount.label")}
-            hint={t("invoice.create.amount.hint")}
-          >
-            <Input
+          <FormColumns>
+            <FormField
               id={`${id}-amount`}
-              inputMode="decimal"
-              value={amount}
-              maxLength={16}
-              aria-describedby={`${id}-amount-hint`}
-              onChange={(event) => {
-                setAmount(event.target.value);
-              }}
-            />
-          </FormField>
-          <FormField
-            id={`${id}-purpose`}
-            label={t("invoice.create.purpose.label")}
-            hint={t("invoice.create.purpose.hint")}
-          >
-            <Input
+              label={t("invoice.create.amount.label")}
+              hint={t("invoice.create.amount.hint")}
+            >
+              <Input
+                id={`${id}-amount`}
+                inputMode="decimal"
+                value={amount}
+                maxLength={16}
+                aria-describedby={`${id}-amount-hint`}
+                onChange={(event) => {
+                  setAmount(event.target.value);
+                }}
+              />
+            </FormField>
+            <FormField
               id={`${id}-purpose`}
-              value={purpose}
-              maxLength={500}
-              aria-describedby={`${id}-purpose-hint`}
-              onChange={(event) => {
-                setPurpose(event.target.value);
-              }}
-            />
-          </FormField>
-          <FormField
-            id={`${id}-due`}
-            label={t("invoice.create.due.label")}
-            hint={t("invoice.create.due.hint")}
-          >
-            <Input
+              label={t("invoice.create.purpose.label")}
+              hint={t("invoice.create.purpose.hint")}
+            >
+              <Input
+                className="pf-w-long"
+                id={`${id}-purpose`}
+                value={purpose}
+                maxLength={500}
+                aria-describedby={`${id}-purpose-hint`}
+                onChange={(event) => {
+                  setPurpose(event.target.value);
+                }}
+              />
+            </FormField>
+            <FormField
               id={`${id}-due`}
-              inputMode="numeric"
-              value={due}
-              maxLength={3}
-              aria-describedby={`${id}-due-hint`}
-              onChange={(event) => {
-                setDue(event.target.value);
-              }}
-            />
-          </FormField>
+              label={t("invoice.create.due.label")}
+              hint={t("invoice.create.due.hint")}
+            >
+              <Input
+                id={`${id}-due`}
+                inputMode="numeric"
+                value={due}
+                maxLength={3}
+                aria-describedby={`${id}-due-hint`}
+                onChange={(event) => {
+                  setDue(event.target.value);
+                }}
+              />
+            </FormField>
+          </FormColumns>
           {missing.length > 0 ? <MissingRequisites missing={missing} /> : null}
           <ErrorNote message={error} />
           <div className="pf-fp-row">

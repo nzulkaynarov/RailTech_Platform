@@ -421,6 +421,44 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* На широком экране строка позиции — одна группа: значение стоит рядом с названием, колонки общие для всех строк (WIDE-1) */
+@media (min-width: 48rem) {
+  .pf-fp-lines {
+    display: grid;
+    grid-template-columns: fit-content(var(--rt-control-medium)) repeat(2, minmax(0, 8rem));
+    justify-content: start;
+    column-gap: var(--ant-margin-xs);
+  }
+  .pf-fp-lines--one {
+    grid-template-columns: fit-content(var(--rt-control-medium)) minmax(0, 8rem);
+  }
+  .pf-fp-lines > li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .pf-fp-lines > li > .pf-stock-trace {
+    grid-column: 1 / -1;
+  }
+}
+/* WIDE-1: тот же приём для отмеченных строк с выбором в окне разбора: колонка названия по самому длинному названию,
+   выбор стоит рядом со своей строкой, а не у дальнего края окна. `:root` — стили модуля грузятся позже. */
+@media (min-width: 48rem) {
+  :root .pf-fp-pairs ul {
+    display: grid;
+    grid-template-columns: fit-content(var(--rt-control-medium)) max-content;
+    justify-content: start;
+    column-gap: var(--ant-margin-xs);
+  }
+  :root .pf-fp-pairs ul > li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+/* WIDE-1: строка нового заказа — остаток ширины не достаётся кнопке удаления (щелчок по пустому месту удалял строку) */
+:root .pf-stock-line-row {
+  justify-content: start;
+}
 .pf-fp-lines .ant-input-number {
   width: 100%;
 }

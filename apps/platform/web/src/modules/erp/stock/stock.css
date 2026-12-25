@@ -87,7 +87,7 @@
 }
 .pf-stock-line-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 130px auto;
+  grid-template-columns: minmax(0, var(--rt-control-medium)) 110px 130px auto;
   gap: 8px;
   align-items: start;
 }

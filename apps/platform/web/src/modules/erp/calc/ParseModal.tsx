@@ -351,7 +351,7 @@ export function ParseModal({ sheet, onClose }: { sheet: CalcSheet; onClose: () =
         <p className="pf-hint pf-calc-gap">{t("parse.nothing")}</p>
       ) : null}
       {lines.length ? (
-        <fieldset className="pf-calc-proposal pf-calc-gap">
+        <fieldset className="pf-calc-proposal pf-calc-gap pf-fp-pairs">
           <legend>{local ? t("parse.pasted") : t("parse.proposal")}</legend>
           {!local && data?.truncated ? (
             <p className="pf-hint">{t("parse.truncated", { count: data.recognized ?? 0 })}</p>

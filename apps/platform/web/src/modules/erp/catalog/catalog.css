@@ -233,13 +233,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   min-height: 24px;
 }
 .pf-cat-photo-tools {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
 }
 .pf-cat-photo-main {
   color: var(--rt-color-warning-text);

@@ -26,15 +26,43 @@ export const GROUPED_CONTROLS: readonly Exclusion[] = [
   { selector: ".fc-button-group", reason: "calendar view switch" },
 ];
 
-/** The touch norm from the shared tokens, so the check and the styles cannot drift apart. */
-function touchTargetMin(): number {
+/** The norms come from the shared tokens, so the check and the styles cannot drift apart. */
+function tokens(): {
+  density: { touchTargetMin: number };
+  control: { buttonMax: number; short: number; medium: number; long: number; detached: number };
+} {
   const file = join(
     dirname(fileURLToPath(import.meta.url)),
     "../../../../../packages/ui-tokens/tokens.json",
   );
-  return (JSON.parse(readFileSync(file, "utf8")) as { density: { touchTargetMin: number } }).density
-    .touchTargetMin;
+  return JSON.parse(readFileSync(file, "utf8")) as ReturnType<typeof tokens>;
 }
+
+/** Where a wide control is the right one (ui-standard.md §4); every entry names its reason. */
+export const STRETCH_EXEMPT: readonly Exclusion[] = [
+  { selector: "textarea, .ant-input-textarea-affix-wrapper", reason: "multi-line text" },
+  { selector: ".ProseMirror, .pf-body-editor", reason: "rich text editor and its tools" },
+  { selector: ".pf-gsearch", reason: "search field of the application header" },
+  { selector: ".pf-create-body > .ant-input-search", reason: "search field of the create window" },
+  { selector: "td, th", reason: "a table cell: the column sets the width" },
+];
+
+/** `detached-field`: a gap across these blocks, or inside these bars, is meant. */
+export const APART_BLOCKS: readonly Exclusion[] = [
+  {
+    selector: ".ant-card, .pf-card, .pf-cap-box, aside, .pf-panel-frame, .pf-fp-block",
+    reason: "separate blocks of a page",
+  },
+  {
+    selector: ".pf-filter-bar, .ant-card-head, .pf-msg-composer-bar",
+    reason: "a toolbar with its action on the right",
+  },
+  { selector: "td, th", reason: "a table: the columns set the places" },
+  {
+    selector: ".pf-gsearch",
+    reason: "the search of the application header, after the breadcrumbs",
+  },
+];
 
 const NUMBER = ".ant-input-number";
 
@@ -42,7 +70,15 @@ const NUMBER = ".ant-input-number";
 export const PLATFORM_KIT: Kit = {
   groups: GROUPED_CONTROLS,
   overlays: "",
-  touchTarget: touchTargetMin(),
+  touchTarget: tokens().density.touchTargetMin,
+  stretched: {
+    ...tokens().control,
+    from: 1280,
+    panel: 640,
+    panels: ".ant-drawer-content-wrapper, .ant-modal-content, [role='dialog'], .pf-panel-frame",
+    exempt: STRETCH_EXEMPT,
+    apart: APART_BLOCKS,
+  },
   inField: [
     // the header search: the lens and the key hint over the input, the result list under it
     {
