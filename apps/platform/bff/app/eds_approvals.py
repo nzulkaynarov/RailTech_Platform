@@ -30,6 +30,7 @@ from app.feeds.feed import Feed
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_step, request_path
 from app.rbac import allows, strip_restricted
+from app.refusal import forbidden_for
 from app.schemas_eds_approvals import (
     MEMO_KINDS,
     Channel,
@@ -302,7 +303,7 @@ async def _signing_object(authed: Authed, proxy: EdsProxy, approval_id: str) -> 
     if not allows(authed.access, "eds.projects") and not (
         isinstance(route, dict) and _takes_part(route, int(authed.data.user_id))
     ):
-        raise PlatformError("FORBIDDEN", "Недостаточно прав.", status_code=403)
+        raise await forbidden_for(authed.call, "eds.projects", "read")
     obj = route.get("object") if isinstance(route, dict) else None
     obj = obj if isinstance(obj, dict) else {}
     kind, object_id = obj.get("signing_kind"), obj.get("signing_object_id")
