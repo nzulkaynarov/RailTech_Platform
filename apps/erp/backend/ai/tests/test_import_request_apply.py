@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from unittest.mock import patch
 
 import pytest
 from ai.models import ImportDraft, ImportDraftRow
@@ -235,6 +236,38 @@ def test_accepted_needed_by_and_the_document_date_reach_the_request(api, client_
 
     deal = Deal.objects.get(pk=api.post(url("apply/")).json()["result"]["request"]["id"])
     assert deal.needed_by == date(2026, 12, 22) and deal.requested_on == date(2026, 12, 1)
+
+
+@pytest.mark.parametrize(("ref_date", "expected"), [(None, 1), ("2019-03-04", 0)])
+def test_an_imported_request_signals_its_lead_once_unless_it_is_historical(
+    api, admin, client_company, user_factory, django_capture_on_commit_callbacks, ref_date, expected
+):
+    """STAFF-SIGNAL-2: the client's manager hears of a request a colleague entered from a document; a historical record
+    of work done outside the Platform signals nobody."""
+    from integration.models import CrmClientMapping, CrmUserMapping
+
+    from accounts.models import CompanyMember, WorkspaceRole
+    from accounts.testing import make_own_company
+    from notifications.models import Notification
+
+    manager = user_factory(email="manager@own.example", username="manager")
+    role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
+    own = make_own_company(client_company.__class__.objects.create(name="Own Co", inn="3100000001"))
+    CompanyMember.objects.create(user=manager, company=own, role=role, is_active=True)
+    CrmUserMapping.objects.create(crm_user_id=101, user=manager)
+    CrmClientMapping.objects.create(crm_client_id=55, company=client_company, owner_crm_user_id=101)
+    extra = {"sender_ref_date": {"value": ref_date, "origin": "document"}} if ref_date else None
+    make_draft(ONE_ROW, header(client_company.pk, extra=extra))
+    choose(api, client_company)
+
+    with patch("notifications.tasks.send_transactional_email") as mail:
+        with django_capture_on_commit_callbacks(execute=True):
+            assert api.post(url("apply/")).status_code == 200
+
+    rows = Notification.objects.filter(event_code="rfq.new")
+    assert [row.user_id for row in rows] == [manager.pk] * expected
+    sent = [c.kwargs["to"] for c in mail.delay.call_args_list if c.args[0] == "new_rfq_seller"]
+    assert sent == [[manager.email]] * expected
 
 
 def test_a_document_of_past_years_is_recorded_without_starting_the_calculation(api, client_company, monkeypatch):

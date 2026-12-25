@@ -492,6 +492,10 @@ msgstr "%(seller_name)s sizga kelişiş uçun %(number)s-sonli şartnomani yubor
 msgid "Вам отправлен договор № %(number)s на согласование."
 msgstr "Sizga kelişiş uçun %(number)s-sonli şartnoma yuborildi."
 
+#: templates/emails/base.html:38
+msgid "Письмо отправлено автоматически."
+msgstr "Xat avtomatik yuborilgan."
+
 msgid "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру."
 msgstr "Xat avtomatik yuborilgan. Javobni kabinetda yoki menejeringizga yozişingiz mumkin."
 

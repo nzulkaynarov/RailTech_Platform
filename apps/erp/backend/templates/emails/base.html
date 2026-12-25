@@ -35,7 +35,7 @@
           <tr>
             <td style="padding:16px 32px 24px 32px; font-size:12px; line-height:1.5; color:#475569; border-top:1px solid #E2E8F0;">
               <p style="margin:0 0 6px 0;">
-                {% if signed %}{% translate "Ответьте на это письмо — ответ получит ваш менеджер." %}{% else %}{% translate "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру." %}{% endif %}
+                {% if signed %}{% translate "Ответьте на это письмо — ответ получит ваш менеджер." %}{% elif staff_mail %}{% translate "Письмо отправлено автоматически." %}{% else %}{% translate "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру." %}{% endif %}
               </p>
               {% block telegram_footer %}{% if telegram_notifications_url %}
               <p style="margin:0 0 6px 0;">
@@ -49,7 +49,7 @@
                 <a href="mailto:{{ support_email }}" style="color:#0F172A; text-decoration:underline;">{{ support_email }}</a>.
               </p>
               {% endif %}
-              {% firstof signature_company platform_name as footer_company %}{% if footer_company %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ footer_company }}{% endblocktranslate %}</p>{% endif %}
+              {% firstof signature_company platform_name as footer_company %}{% if footer_company and not staff_mail %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ footer_company }}{% endblocktranslate %}</p>{% endif %}
             </td>
           </tr>
         </table>

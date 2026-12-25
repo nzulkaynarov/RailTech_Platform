@@ -1,12 +1,6 @@
-"""Seller team gets notified when a new заявка opens (Deal → RFQ_OPEN).
+"""What the seller side hears about a deal: the outcome of a КП; a stage change raises no «Новая заявка».
 
-Owner-reported: notifications felt dead on the seller side. Cause: every
-seller-facing notification targeted `deal.manager`, but in the single-seller
-model a buyer's deal has no manager → the seller's bell stayed empty. The
-RFQ_OPEN transition now alerts the seller team.
-
-STAFF-SIGNAL-1: the alert goes to the lead of the deal, else to those who appoint one — never to the whole team
-and never to members of other companies.
+The «new request» signal itself is raised where a request is created — `crm/tests/test_staff_signal_2.py`.
 """
 
 import pytest
@@ -57,30 +51,16 @@ def parties(lookups):
 
 
 @pytest.mark.django_db
-def test_seller_notified_when_request_opens(parties):
+def test_a_stage_change_is_not_the_birth_of_a_request(parties):
     seller, buyer, deal = parties["seller"], parties["buyer"], parties["deal"]
-    assert not Notification.objects.filter(user=seller).exists()  # nothing while DRAFT
 
     deal.stage = DealStage.objects.get(code="RFQ_OPEN")
     deal.save()
 
-    seller_notifs = Notification.objects.filter(user=seller)
-    assert seller_notifs.count() == 1
-    assert "Новая заявка" in seller_notifs.first().title
+    # STAFF-SIGNAL-2: staff hear of a request where it is created, not when its stage moves.
+    assert not Notification.objects.filter(user=seller).exists()
     # The buyer still gets their own stage-change notification.
     assert Notification.objects.filter(user=buyer, title="Статус сделки изменён").exists()
-
-
-@pytest.mark.django_db
-def test_no_seller_spam_on_non_rfq_transitions(parties):
-    seller, deal = parties["seller"], parties["deal"]
-    deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-    deal.save()
-    baseline = Notification.objects.filter(user=seller).count()
-    # A later transition back to DRAFT must NOT mint another "Новая заявка".
-    deal.stage = DealStage.objects.get(code="DRAFT")
-    deal.save()
-    assert Notification.objects.filter(user=seller).count() == baseline
 
 
 @pytest.mark.django_db

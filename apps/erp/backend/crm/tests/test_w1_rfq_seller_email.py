@@ -14,6 +14,7 @@ from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, Cu
 from crm.models import Deal, DealStage
 from notifications.emails import _render_bodies
 from notifications.models import NotificationType
+from notifications.signals import notify_new_request
 
 
 @pytest.fixture
@@ -53,12 +54,11 @@ def world(db):
 
 
 @pytest.mark.django_db(transaction=False)
-def test_rfq_open_transition_emails_each_staff_member_separately(world, django_capture_on_commit_callbacks):
+def test_a_new_request_emails_each_staff_member_separately(world, django_capture_on_commit_callbacks):
     deal = world["deal"]
     with patch("notifications.tasks.send_transactional_email.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-            deal.save()
+            notify_new_request(deal)
     # One task PER addressee (STAFF-SIGNAL-1: those who appoint a lead) — never the whole team, never an outsider.
     assert delay.call_count == 2
     recipients = sorted(call.kwargs["to"][0] for call in delay.call_args_list)
@@ -78,8 +78,7 @@ def test_no_email_when_back_office_has_no_staff(world, django_capture_on_commit_
     lone_deal = Deal.objects.create(title="X", company=buyer, stage=DealStage.objects.get(code="DRAFT"))
     with patch("notifications.tasks.send_transactional_email.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            lone_deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-            lone_deal.save()
+            notify_new_request(lone_deal)
     assert delay.call_count == 0  # сотрудников нет — писать некому
 
 

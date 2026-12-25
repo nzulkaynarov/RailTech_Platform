@@ -293,6 +293,8 @@ def _create_request(company: Company, contact: Optional[Contact], data: Dict[str
         summary=summary,
         contact=contact,
         # Менеджер заявки CRM — владелец сделки ERP: отправляет одобренное КП (`quote.send`, B-008).
+        # Нажавшего шов не несёт (`owner` — менеджер лида или тот, кто передал), поэтому `actor_id` пуст: менеджер заявки
+        # узнаёт о ней всегда, иногда и о своём действии — это меньшее зло, чем заявка, о которой не знает никто.
         manager=manager_for((data.get("owner") or {}).get("crm_user_id")),
         stage=stages.initial_fsm_stage(),
         notes=summary,

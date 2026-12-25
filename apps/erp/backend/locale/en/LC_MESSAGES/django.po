@@ -7124,6 +7124,10 @@ msgstr "%(seller_name)s sent you contract No. %(number)s for approval."
 msgid "Вам отправлен договор № %(number)s на согласование."
 msgstr "Contract No. %(number)s has been sent to you for approval."
 
+#: templates/emails/base.html:38
+msgid "Письмо отправлено автоматически."
+msgstr "This e-mail was sent automatically."
+
 msgid "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру."
 msgstr "This e-mail was sent automatically. You can reply in your account or to your manager."
 
