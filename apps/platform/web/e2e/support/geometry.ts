@@ -50,7 +50,7 @@ export const STRETCH_EXEMPT: readonly Exclusion[] = [
 /** `detached-field`: a gap across these blocks, or inside these bars, is meant. */
 export const APART_BLOCKS: readonly Exclusion[] = [
   {
-    selector: ".ant-card, .pf-card, aside, .pf-panel-frame, .pf-fp-block",
+    selector: ".ant-card, .pf-card, .pf-cap-box, aside, .pf-panel-frame, .pf-fp-block",
     reason: "separate blocks of a page",
   },
   {

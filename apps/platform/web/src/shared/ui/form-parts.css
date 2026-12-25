@@ -453,6 +453,10 @@
     grid-template-columns: subgrid;
   }
 }
+/* WIDE-1: строка нового заказа — остаток ширины не достаётся кнопке удаления (щелчок по пустому месту удалял строку) */
+:root .pf-stock-line-row {
+  justify-content: start;
+}
 .pf-fp-lines .ant-input-number {
   width: 100%;
 }

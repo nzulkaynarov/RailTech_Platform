@@ -466,10 +466,23 @@ export function collectGeometry(kit: Kit): Geometry {
     };
     for (const el of shown) {
       const button = el.matches(".ant-btn") && buttons.includes(el);
-      const field = !button && !el.matches("textarea") && isField(el);
-      if (!button && !field) continue;
+      // a text, link or icon button has no frame: what stretches is the invisible area that takes the click
+      const bare = !button && el.matches("button.ant-btn, a.ant-btn");
+      const field = !button && !bare && !el.matches("textarea") && isField(el);
+      if (!button && !bare && !field) continue;
       if ((exempt && el.closest(exempt)) || panel(el)) continue;
       const { width } = el.getBoundingClientRect();
+      if (bare) {
+        const spare = width - natural(el);
+        if (spare > limits.detached && !onlyActionOfNarrowForm(el)) {
+          report(
+            "stretched-control",
+            describe(el),
+            `click area ${width.toFixed(0)} wide, content ${natural(el).toFixed(0)}`,
+          );
+        }
+        continue;
+      }
       const limit = button ? limits.buttonMax : limitOf(el);
       if (width <= limit + 1) continue;
       if (button && (asWords(el) || alignedWithWords(el) || onlyActionOfNarrowForm(el))) continue;
@@ -504,6 +517,7 @@ export function collectGeometry(kit: Kit): Geometry {
       }
       return right;
     };
+    const FILLED = `${WRAPPERS}, input:not([type='checkbox']):not([type='radio']), textarea`;
     const HEADING = "h1, h2, h3, h4, h5, h6, [role='heading']";
     const APART = limits.apart.map((item) => item.selector).join(", ");
     /** The narrowest gap of one column of fields in one list: the widest row decides. */
@@ -512,12 +526,15 @@ export function collectGeometry(kit: Kit): Geometry {
     for (const field of shown) {
       if (!isField(field) || (exempt && field.closest("td, th"))) continue;
       const own = field.getBoundingClientRect();
-      for (let node: Element = field; node.parentElement; node = node.parentElement) {
-        const parent: Element = node.parentElement;
+      for (
+        let node: Element = field, parent: Element | null = node.parentElement;
+        parent;
+        node = parent ?? node, parent = node.parentElement
+      ) {
         if (parent === document.body || node.matches("main") || (APART && node.matches(APART)))
           break;
         const box = node.getBoundingClientRect();
-        let left: { right: number; width: number } | null = null;
+        let left: { right: number; width: number; field: boolean } | null = null;
         for (let sibling = node.previousElementSibling; sibling;) {
           const other = sibling.getBoundingClientRect();
           if (
@@ -526,13 +543,14 @@ export function collectGeometry(kit: Kit): Geometry {
             other.bottom > own.top + 1 &&
             other.right <= own.left + 1
           ) {
-            // a title on the left and its actions on the right is a header, not a torn row
-            const titled = sibling.matches(HEADING) || sibling.querySelector(HEADING) !== null;
+            // a title on the left and its actions on the right is a header; a name in a list row is not
+            const titled = sibling.matches(HEADING) && !parent.closest("li");
             const right = titled ? own.left : inkRight(sibling);
             if (right > -Infinity && (!left || right > left.right)) {
               left = {
                 right: APART && sibling.matches(APART) ? own.left : right,
                 width: other.width,
+                field: sibling.matches(FILLED) || sibling.querySelector(FILLED) !== null,
               };
             }
           }
@@ -541,11 +559,13 @@ export function collectGeometry(kit: Kit): Geometry {
         if (!left) continue;
         // columns of one width: a short value in a column is not torn off
         const tracks = getComputedStyle(parent).gridTemplateColumns.split(" ").map(parseFloat);
+        // equal columns excuse a gap between two fields, not between a label and its field
         const equal =
-          Math.abs(left.width - box.width) <= 4 ||
-          (getComputedStyle(parent).display === "grid" &&
-            tracks.length > 1 &&
-            Math.max(...tracks) - Math.min(...tracks) <= 4);
+          left.field &&
+          (Math.abs(left.width - box.width) <= 4 ||
+            (getComputedStyle(parent).display === "grid" &&
+              tracks.length > 1 &&
+              Math.max(...tracks) - Math.min(...tracks) <= 4));
         if (!equal && !(APART && parent.matches(APART))) {
           const list = parent.parentElement ?? parent;
           if (!lists.has(list)) lists.set(list, lists.size);

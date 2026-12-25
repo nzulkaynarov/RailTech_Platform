@@ -200,6 +200,18 @@ test.describe("Расчёт по заявке: снабженец и гл. ин�
     await expect(
       page.getByText("Строк пока нет. Добавьте строку или разберите текст заявки."),
     ).toBeVisible();
+    // WIDE-1: форма новой строки расчёта меряется на широких окнах
+    await page.getByRole("button", { name: "Добавить строку" }).click();
+    for (const [width, height] of [
+      [1512, 900],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(page.getByLabel("Единица")).toBeVisible();
+      await settledScreenshot(page, "calc-add-line");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Отмена" }).click();
     await page.getByRole("button", { name: "Разобрать заявку" }).click();
     const dialog = page.getByRole("dialog", { name: "Разбор заявки" });
     await dialog.getByRole("button", { name: "Разобрать", exact: true }).click();

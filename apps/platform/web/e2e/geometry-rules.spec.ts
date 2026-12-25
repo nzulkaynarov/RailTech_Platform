@@ -398,6 +398,27 @@ const CASES: Case[] = [
     width: 1280,
   },
   {
+    rule: "stretched-control",
+    name: "a text button whose click area runs far past its words",
+    bad: `<div style="display:grid;grid-template-columns:480px auto;width:900px"><span>Line</span><button class="ant-btn ant-btn-text" style="border:0;background:transparent">×</button></div>`,
+    good: `<div style="display:grid;grid-template-columns:480px auto;justify-content:start;width:900px"><span>Line</span><button class="ant-btn ant-btn-text" style="border:0;background:transparent">×</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "equal label and field columns do not excuse the gap",
+    bad: `<div style="display:grid;grid-template-columns:1fr 1fr;width:1200px"><span>Name</span><input class="ant-input" aria-label="Name"></div>`,
+    good: `<div style="display:grid;grid-template-columns:200px 400px;gap:8px;width:1200px"><span style="justify-self:end">Name</span><input class="ant-input" aria-label="Name"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "a name set as a heading in a list row is not a card header",
+    bad: `<ul style="width:900px"><li style="display:flex;justify-content:space-between"><h4 style="margin:0">Nut</h4><input class="ant-input" style="width:120px" aria-label="Ship"></li></ul>`,
+    good: `<ul style="width:900px"><li style="display:flex;gap:8px"><h4 style="margin:0">Nut</h4><input class="ant-input" style="width:120px" aria-label="Ship"></li></ul>`,
+    width: 1280,
+  },
+  {
     rule: "detached-field",
     name: "equal columns, a column filled by another line, cards, a toolbar and a titled header are exceptions",
     bad: `<div style="display:flex;width:900px"><span style="width:700px">Flange</span><input class="ant-input" style="width:120px" aria-label="Ship"></div>`,
