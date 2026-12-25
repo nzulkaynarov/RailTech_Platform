@@ -841,7 +841,11 @@ def _delivery_step(deal, user) -> dict:
 
     step, order_number = delivery_wait.delivery_wait(deal)
     # отгрузка и отметки — только после подписанного договора: шаг остаётся ожиданием, действия нет
-    early = step in (delivery_wait.SHIPMENT, delivery_wait.MARK) and delivery_progress.needs_contract(deal)
+    early = (
+        step in (delivery_wait.SHIPMENT, delivery_wait.MARK)
+        and not delivery_progress.goods_gone(getattr(deal, "fulfillment", None))
+        and delivery_progress.needs_contract(deal)
+    )
     if step is None or early:
         allowed = False
     elif step == delivery_wait.INVOICE:
@@ -975,6 +979,11 @@ def _people(permission: str) -> list:
 def contract_signers() -> list:
     """Кто отмечает договор подписанным или вносит скан — те же люди, что в `who_can.mark_signed` карточки."""
     return _people(_WHO_CAN["mark_signed"])
+
+
+def invoice_issuers() -> list:
+    """Кто выставляет счёт — те же люди, что в `who_can.create_invoice` карточки."""
+    return _people(_WHO_CAN["create_invoice"])
 
 
 def _draft_step(contract) -> str:

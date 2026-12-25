@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Sum
+from django.db.models import Exists, F, Max, OuterRef, Subquery, Sum
 from django.utils import timezone
 from inventory.access import StockError, can_manage_fulfillment, can_manage_supply, require_staff
 from inventory.services import stock
@@ -261,7 +261,7 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
 
 
 def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
-    """`ship_project`: a project that can ship (fulfillment or issued invoice) with an active reservation that is not
+    """`ship_project`: a project that can ship (signed contract and issued invoice) with an active reservation that is not
     shipped out yet."""
     from sales.models import Deal
     from sales.services.delivery_progress import ISSUED_INVOICE_STATUSES, goods_gone
@@ -276,7 +276,8 @@ def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
         row["deal_id"]: row["left"]
         for row in test_companies.hide(stock.active_reservations(), "deal__company")
         .filter(
-            Q(deal__fulfillment__isnull=False) | (Exists(invoiced) & Exists(signed)),
+            Exists(invoiced),
+            Exists(signed),
             deal__stage__code__in=PROJECT_STAGES,
         )
         .order_by()
@@ -349,6 +350,8 @@ def supply_tasks(user, covering: tuple[int, ...] = ()) -> list[dict]:
 def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
     """`send_order`: a draft of a project is for the project's goods assignee (else every holder of `supply.manage`), the
     assignee's deputy and the draft's author; a draft without a project is for every holder."""
+    from sales.models import Fulfillment
+    from sales.services.delivery_progress import GONE_STATUSES
     from supply.models import SupplierOrderLine
 
     drafts = list(orders.filter(status=OrderStatus.DRAFT).order_by("created_at", "id")[:MAX_ROWS])
@@ -360,10 +363,18 @@ def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
     ):
         projects.setdefault(order_id, {})[deal_id] = number or ""
     assignees = _goods_assignees([deal_id for deals in projects.values() for deal_id in deals])
+    # товар всех проектов черновика уже у клиента: отправлять нечего, черновик остаётся документом (SHIP-NEXT-1)
+    gone = set(
+        Fulfillment.objects.filter(
+            deal_id__in=[deal_id for deals in projects.values() for deal_id in deals], status__code__in=GONE_STATUSES
+        ).values_list("deal_id", flat=True)
+    )
     audience = _Audience(user, can_manage_supply, assignees, covered)
     rows = []
     for order in drafts:
         deals = projects.get(order.pk, {})
+        if deals and gone.issuperset(deals):
+            continue
         extra: dict[str, Any] = {}
         if deals and order.created_by_id != user.pk:
             seats = [audience.seat(deal_id) for deal_id in deals]

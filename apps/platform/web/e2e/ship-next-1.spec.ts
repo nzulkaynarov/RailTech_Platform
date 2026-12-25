@@ -18,6 +18,23 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
 }
 
+async function stockShot(page: Page, name: string): Promise<void> {
+  const dir = process.env["E2E_SCREENSHOT_DIR"];
+  if (!dir) return;
+  await waitForMotionEnd(page);
+  const width = page.viewportSize()?.width ?? 0;
+  await page.screenshot({ path: `${dir}/${name}-${String(width)}.png`, fullPage: true });
+}
+
+/** Отгружать рано: причина с именами, ни кнопки, ни полей отгрузки. */
+async function blockedStock(page: Page, who: string): Promise<void> {
+  const blocked = page.getByTestId("ship-blocked");
+  await expect(blocked).toContainText(who);
+  await expect(page.getByRole("button", { name: "Отгрузить", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  await expect(page.getByText("Трек-номер", { exact: true })).toHaveCount(0);
+}
+
 async function open(page: Page, email: string, width: number, partial = false): Promise<void> {
   await page.setViewportSize({ width, height: width === 390 ? 1600 : 1200 });
   if (partial) {
@@ -89,17 +106,28 @@ test.describe("SHIP-NEXT-1: что после отгрузки", () => {
       await shot(page, "unsigned");
 
       await spaGoto(page, `/erp/stock?view=shipments&request=${encodeURIComponent("ЗВ-2026-097")}`);
-      await expect(page.getByTestId("ship-contract-needed")).toBeVisible();
-      await expect(page.getByRole("button", { name: "Отгрузить", exact: true })).toHaveCount(0);
+      await blockedStock(page, "Подписанным договор отмечают:");
       await check(page, `склад, договор не подписан ${String(width)}`);
-      const dir = process.env["E2E_SCREENSHOT_DIR"];
-      if (dir) {
-        await waitForMotionEnd(page);
-        await page.screenshot({
-          path: `${dir}/unsigned-stock-${String(width)}.png`,
-          fullPage: true,
-        });
-      }
+      await stockShot(page, "unsigned-stock");
+    });
+
+    test(`счёт не выставлен: склад называет, кто выставляет, ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-invoice-needed", "on");
+      });
+      await open(page, "supply@demo.example", width);
+      await expect(execution(page).getByTestId("project-next-step")).toContainText(
+        "Счёт выставляют:",
+      );
+      await check(page, `проект, счёт не выставлен ${String(width)}`);
+      await shot(page, "no-invoice");
+
+      await spaGoto(page, `/erp/stock?view=shipments&request=${encodeURIComponent("ЗВ-2026-097")}`);
+      await blockedStock(page, "Счёт выставляют:");
+      await check(page, `склад, счёт не выставлен ${String(width)}`);
+      await stockShot(page, "no-invoice-stock");
     });
 
     test(`частичная отгрузка с двумя трек-номерами, ${String(width)} px`, async ({ page }) => {

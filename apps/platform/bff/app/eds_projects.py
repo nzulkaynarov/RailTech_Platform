@@ -134,7 +134,9 @@ _ERP_REASONS: dict[str, str] = {
     "DELIVERY_TRANSITION_NOT_ALLOWED": "Доставка сейчас в другом статусе. Обновите страницу.",
     "GOODS_NOT_SHIPPED": "Товар ещё не отгружен со склада: отметки доставки — после отгрузки.",
     "ACT_NOT_DELIVERED": "Акт выпускается после доставки: товар ещё не доставлен.",
-    "FULFILLMENT_NOT_READY": "Отгрузка и отметки поставки — после подписания договора.",
+    "FULFILLMENT_NOT_READY": "Исполнения по проекту ещё нет: оно появляется после договора.",
+    "CONTRACT_NOT_SIGNED": "Отгрузка и отметки ждут: нужно отметить договор подписанным.",
+    "INVOICE_NOT_ISSUED": "Отгрузка и отметки ждут счёта: нужно выставить счёт.",
     "DELIVERY_ACTION_INVALID": "Выберите отметку: в пути или доставлено.",
     "DELIVERY_DATE_INVALID": "Укажите дату.",
     "DELIVERY_DATE_IN_FUTURE": "Дата не может быть в будущем.",
@@ -293,7 +295,7 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
-        early = reason == "FULFILLMENT_NOT_READY"
+        early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
         project = response.json().get("project") if early else None
         return PlatformError(
             "CONFLICT",

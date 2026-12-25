@@ -1176,6 +1176,7 @@ export const MOCK_WHO_CAN: ProjectWhoCan = {
   request_signing: [ACCOUNTANT, DIRECTOR],
   mark_signed: [ACCOUNTANT, DIRECTOR],
   issue_act: [ACCOUNTANT],
+  create_invoice: [ACCOUNTANT],
   mark_delivery: [STOREKEEPER],
   supply: [STOREKEEPER],
 };
@@ -1429,6 +1430,16 @@ function supplyStage(source: ProjectState): ProjectState {
       contract: p.contract && { ...p.contract, status: "client_agreed", signed_at: null },
     };
   }
+  // SHIP-NEXT-1, снимки: договор подписан, а счёт ещё черновик — отгружать рано
+  if (window.localStorage.getItem("rt-pf-mock-invoice-needed")) {
+    p = {
+      ...p,
+      missing: [],
+      lines: [],
+      fulfillment: null,
+      invoices: p.invoices.map((item) => ({ ...item, status: "to_issue" as const })),
+    };
+  }
   // SHIP-NEXT-1, снимки: ушла только часть товара — двумя отгрузками
   if (window.localStorage.getItem("rt-pf-mock-goods-partial") && p.fulfillment) {
     p = {
@@ -1445,7 +1456,10 @@ function supplyStage(source: ProjectState): ProjectState {
       lines: (p.lines ?? []).map((line) => ({
         ...line,
         status: "assembling" as const,
-        shipped_quantity: Math.floor((line.quantity ?? 0) * 0.7),
+        // как сервер: количество есть только у товара из каталога, у услуги — нет
+        shipped_quantity: line.unit.startsWith("усл")
+          ? null
+          : Math.floor((line.quantity ?? 0) * 0.7),
       })),
     };
   }

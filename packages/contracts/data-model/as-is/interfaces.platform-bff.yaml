@@ -7483,13 +7483,14 @@ schemas:
     properties:
       "items": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
       "client_receives": {"description": "OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа", "nullable": true, "ref": "ClientReceives", "required": false}
-      "contract_needed": {"description": "SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа", "nullable": true, "ref": "StockContractNeeded", "required": false}
-  "StockContractNeeded":
+      "ship_blocked": {"description": "SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа", "nullable": true, "ref": "StockShipBlocked", "required": false}
+  "StockShipBlocked":
     used_by: {"request": [], "response": ["listStockReservations"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "who_can": {"description": "Кто отмечает договор подписанным или вносит скан", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
-      "project": {"description": "Номер проекта с договором; заявка ещё не проект — `null`", "nullable": true, "required": true, "type": "string"}
+      "reason": {"description": "Договор не подписан или счёт не выставлен", "enum": ["contract", "invoice"], "required": true, "type": "string"}
+      "who_can": {"description": "Кто отмечает договор подписанным или выставляет счёт", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "project": {"description": "Номер проекта; заявка ещё не проект — `null`", "nullable": true, "required": true, "type": "string"}
   "StockIncomingOrder":
     used_by: {"request": [], "response": ["adjustStock", "getStockProduct"]}
     meta: {"additionalProperties": false, "type": "object"}

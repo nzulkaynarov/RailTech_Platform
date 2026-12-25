@@ -167,7 +167,10 @@
         "toOrder": "Order from a partner",
         "toOrderCard": "Open order {{number}}",
         "contract": "Shipping starts after the contract is signed.",
-        "toContract": "Open the contract"
+        "toContract": "Open the contract",
+        "signedBy": "The contract is marked as signed by: {{names}}.",
+        "invoicedBy": "Invoices are issued by: {{names}}.",
+        "toIssueInvoice": "To be issued"
       },
       "status": "Status",
       "expected": "Expected date",
@@ -256,7 +259,8 @@
         "cancel": "Cancel",
         "submit": "Save"
       },
-      "closeAndReload": "Close the window: the card will show the current state."
+      "closeAndReload": "Close the window: the card will show the current state.",
+      "openNext": "Open the project"
     },
     "client": {
       "btn": {
@@ -837,7 +841,9 @@
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
     "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
-    "document_changed": "The contract was changed or cancelled. Reload the page."
+    "document_changed": "The contract was changed or cancelled. Reload the page.",
+    "contract_not_signed": "Shipping and delivery marks are waiting: the contract must be marked as signed.",
+    "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued."
   },
   "state": {
     "retry": "Retry",

@@ -87,17 +87,20 @@ class StockReservationSerializer(serializers.Serializer):
     )
 
 
-class StockContractNeededSerializer(serializers.Serializer):
-    who_can = RefusalPersonSerializer(many=True, help_text="Кто отмечает договор подписанным или вносит скан")
-    project = serializers.CharField(allow_null=True, help_text="Номер проекта с договором; заявка ещё не проект — нет")
+class StockShipBlockedSerializer(serializers.Serializer):
+    reason = serializers.ChoiceField(
+        choices=["contract", "invoice"], help_text="Договор не подписан или счёт не выставлен"
+    )
+    who_can = RefusalPersonSerializer(many=True, help_text="Кто отмечает договор подписанным или выставляет счёт")
+    project = serializers.CharField(allow_null=True, help_text="Номер проекта; заявка ещё не проект — нет")
 
 
 class StockReservationListSerializer(serializers.Serializer):
     results = StockReservationSerializer(many=True)
-    contract_needed = StockContractNeededSerializer(
+    ship_blocked = StockShipBlockedSerializer(
         required=False,
         allow_null=True,
-        help_text="С `deal_id`: отгружать рано — договор не подписан; нет — можно",
+        help_text="С `deal_id`: отгружать рано — почему и кто это снимет; нет — можно",
     )
     client_receives = ClientReceivesSerializer(
         required=False,

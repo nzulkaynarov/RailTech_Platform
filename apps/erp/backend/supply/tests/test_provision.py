@@ -14,6 +14,7 @@ from decimal import Decimal
 
 import pytest
 from django.core import mail
+from integration.tests.world import make_shippable
 from inventory.models import Reservation, ReservationStatus
 from inventory.services import stock
 from inventory.tests.support import api, complete_order, make_deal
@@ -24,7 +25,7 @@ from supply.services.provision import provision_accepted_quote
 
 from catalog.models import Product, SupplierOffer
 from crm.constants import DealStageCode, QuoteStatusCode
-from crm.models import ActivityLog, CalcLine, Contract, ContractStatus, DealStage, QuoteStatus
+from crm.models import ActivityLog, CalcLine, DealStage, QuoteStatus
 from master_data.models import Currency
 
 pytestmark = pytest.mark.django_db
@@ -255,10 +256,10 @@ def test_receipt_of_the_shortage_order_lands_in_the_project_reservation_and_ship
     deal, quote, (rail,) = _sent_quote(world, [(world["rail"], 40)])
     _accept(quote)
     # договор подписан: заявка CLOSED_WON, исполнение заведено
-    Contract.objects.filter(deal=deal).update(status=ContractStatus.objects.get_or_create(code="SIGNED")[0])
     from crm.services.fulfillment import ensure_fulfillment
 
     ensure_fulfillment(deal)
+    make_shippable(deal)
     _stage(deal, DealStageCode.CLOSED_WON)
 
     order = SupplierOrder.objects.get()

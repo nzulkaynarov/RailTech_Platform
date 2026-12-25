@@ -21354,13 +21354,18 @@ export interface components {
       items: components["schemas"]["StockReservation"][];
       /** @description OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
       client_receives?: components["schemas"]["ClientReceives"] | null;
-      /** @description SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа */
-      contract_needed?: components["schemas"]["StockContractNeeded"] | null;
+      /** @description SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа */
+      ship_blocked?: components["schemas"]["StockShipBlocked"] | null;
     };
-    StockContractNeeded: {
-      /** @description Кто отмечает договор подписанным или вносит скан */
+    StockShipBlocked: {
+      /**
+       * @description Договор не подписан или счёт не выставлен
+       * @enum {string}
+       */
+      reason: "contract" | "invoice";
+      /** @description Кто отмечает договор подписанным или выставляет счёт */
       who_can: components["schemas"]["RefusalPerson"][];
-      /** @description Номер проекта с договором; заявка ещё не проект — `null` */
+      /** @description Номер проекта; заявка ещё не проект — `null` */
       project: string | null;
     };
     StockIncomingOrder: {

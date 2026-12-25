@@ -491,12 +491,12 @@ import type {
   StaffDirectory,
   StepUp,
   StockBalanceList,
-  StockContractNeeded,
   StockProduct,
   StockReceipts,
   StockRequestRef,
   StockReservation,
   StockReservationList,
+  StockShipBlocked,
   StockShipment,
   StockShipmentList,
   StockSupplierList,
@@ -52600,10 +52600,11 @@ export const getListStockReservationsResponseClientReceivesMock = (
   ...overrideResponse,
 });
 
-export const getListStockReservationsResponseStockContractNeededMock = (
-  overrideResponse: Partial<StockContractNeeded> = {},
-): StockContractNeeded => ({
+export const getListStockReservationsResponseStockShipBlockedMock = (
+  overrideResponse: Partial<StockShipBlocked> = {},
+): StockShipBlocked => ({
   ...{
+    reason: faker.helpers.arrayElement(["contract", "invoice"] as const),
     who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -52666,8 +52667,8 @@ export const getListStockReservationsResponseMock = (
     { ...getListStockReservationsResponseClientReceivesMock() },
     null,
   ]),
-  contract_needed: faker.helpers.arrayElement([
-    { ...getListStockReservationsResponseStockContractNeededMock() },
+  ship_blocked: faker.helpers.arrayElement([
+    { ...getListStockReservationsResponseStockShipBlockedMock() },
     null,
   ]),
   ...overrideResponse,

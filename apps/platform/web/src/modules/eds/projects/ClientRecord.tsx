@@ -23,7 +23,7 @@ import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { projectRef } from "./api";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
-import { useApplyCard } from "./useProjectMutations";
+import { useApplyCard, useRefreshCard } from "./useProjectMutations";
 
 /** Подтверждение клиента и скан акта: изображение, PDF или документ до 20 МБ (проверяет ERP). */
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -51,7 +51,8 @@ export function LineClientActions({
   const { t } = useTranslation("projects");
   const [mode, setMode] = useState<Mode | null>(null);
   const actions = line.actions.filter((action) => !(acceptAbove && action === "accept"));
-  if (actions.length === 0) return null;
+  // окно переживает перечитанную карточку: после отказа 409 кнопок уже может не быть
+  if (actions.length === 0 && !mode) return null;
   return (
     <span className="pf-dec-row">
       {actions.map((action) => (
@@ -83,18 +84,11 @@ export function LineClientActions({
   );
 }
 
-/** «Клиент принял» на всю поставку: все доставленные строки разом. */
-export function DeliveryClientAccept({
-  objectId,
-  lines,
-}: {
-  objectId: string;
-  lines: ProjectDeliveryLine[];
-}) {
+/** «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки. */
+export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState(false);
-  if (!lines.some((line) => line.actions.includes("accept"))) return null;
-  return (
+  const button = lines.some((line) => line.actions.includes("accept")) ? (
     <div className="pf-dec-row">
       <Button
         type="primary"
@@ -104,17 +98,18 @@ export function DeliveryClientAccept({
       >
         {t("card.client.acceptAll")}
       </Button>
-      {open ? (
-        <ClientDeliveryDialog
-          objectId={objectId}
-          mode={{ kind: "accept", line: null }}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      ) : null}
     </div>
-  );
+  ) : null;
+  const dialog = open ? (
+    <ClientDeliveryDialog
+      objectId={objectId}
+      mode={{ kind: "accept", line: null }}
+      onClose={() => {
+        setOpen(false);
+      }}
+    />
+  ) : null;
+  return { button, dialog };
 }
 
 /** Кто записал решение клиента по строке, откуда оно, текст претензии и итог. */
@@ -185,6 +180,7 @@ function ClientDeliveryDialog({
   const [failure, setFailure] = useState<string | null>(null);
   // SHIP-NEXT-1: отказ 409 — состояние уже другое, повторное «Сохранить» даст тот же отказ
   const [refused, setRefused] = useState(false);
+  const refresh = useRefreshCard(objectId);
   const record = useRecordEdsProjectDeliveryClient({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -193,7 +189,9 @@ function ClientDeliveryDialog({
         onClose();
       },
       onError: (error) => {
-        setRefused(error instanceof ApiError && error.status === 409);
+        const taken = error instanceof ApiError && error.status === 409;
+        setRefused(taken);
+        if (taken) refresh();
         setFailure(failureOf(error, t("card.client.failed")));
       },
     },
@@ -384,6 +382,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const refresh = useRefreshCard(objectId);
   const accept = useAcceptEdsProjectAct({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -392,6 +391,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
         onClose();
       },
       onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) refresh();
         setFailure(failureOf(error, t("card.client.failed")));
       },
     },

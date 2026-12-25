@@ -17,8 +17,9 @@
   заявки — `release_for_deal`.
 * Резерв, отгрузка, корректировка и приёмка одного товара идут под блокировкой строки товара (`select_for_update` на
   `catalog.Product`, товары блокируются по возрастанию id): две вкладки не отдадут один остаток двум проектам.
-* **Отгрузка** — по резервам одной заявки, по которой заведено исполнение (`Fulfillment`) или договор подписан и счёт
-  выставлен: тогда исполнение заводит сама отгрузка (WAY-3); иначе 409 `FULFILLMENT_NOT_READY` с тем, кто подписывает. остаток и резерв уменьшаются, выдаётся внутренняя накладная ОТГ-ГГГГ-NNN. Когда весь товар
+* **Отгрузка** — по резервам одной заявки, по которой договор подписан и счёт
+  выставлен (иначе 409 `CONTRACT_NOT_SIGNED` или `INVOICE_NOT_ISSUED` с тем, кто это делает): исполнения нет — его заводит
+  сама отгрузка (WAY-3). остаток и резерв уменьшаются, выдаётся внутренняя накладная ОТГ-ГГГГ-NNN. Когда весь товар
   последнего одобренного КП отгружен, исполнение сделки переводится в «Отгружено» существующим
   `crm.services.fulfillment.update_fulfillment_status` (накладная DN, события шины, карточки поставки клиента) — второго
   пути исполнения здесь нет. Частичная отгрузка карточки поставки клиента не меняет (хвост B-D22-1).
@@ -541,12 +542,12 @@ def ship(
         raise StockError("DEAL_NOT_FOUND", 404)
     if deal.stage_id and deal.stage.code == LOST_STAGE:
         raise StockError("DEAL_LOST", 409)
-    if not Fulfillment.objects.filter(deal_id=deal_id).exists():
-        # Выставленный счёт начинает поставку так же, как первая отметка доставки (DELIVERY-STEP); без него — нечего.
-        from sales.services import delivery_progress
+    # Подписанный договор и выставленный счёт нужны каждой отгрузке, первой и следующей (SHIP-NEXT-1).
+    from sales.services import delivery_progress
 
-        if not delivery_progress.awaiting_first_mark(deal):
-            raise StockError("FULFILLMENT_NOT_READY", 409, **delivery_progress.contract_refusal(deal))
+    if refusal := delivery_progress.shipping_refusal(deal):
+        raise StockError(delivery_progress.BLOCKED_CODES[refusal.pop("reason")], 409, **refusal)
+    if not Fulfillment.objects.filter(deal_id=deal_id).exists():
         delivery_progress.start_fulfillment(deal)
     # Порядок блокировок как у reserve()/receive(): «товар → резерв». Сначала резервы читаются без блокировки — только
     # ради product_id; под блокировкой товаров они перечитываются (состояние могло измениться).

@@ -112,9 +112,10 @@ class StockReservation(BaseModel):
     units: list[StockTraceUnitRef]
 
 
-class StockContractNeeded(BaseModel):
-    """Отгружать рано: договор не подписан; кто подписывает и проект с договором."""
+class StockShipBlocked(BaseModel):
+    """Отгружать рано: договор не подписан или счёт не выставлен; кто это делает и проект."""
 
+    reason: Literal["contract", "invoice"]
     who_can: list[RefusalPerson]
     project: str | None = None
 
@@ -127,8 +128,8 @@ class StockReservationList(BaseModel):
     items: list[StockReservation]
     #: По заявке: что получит клиент, когда отгрузкой уйдёт весь товар (решение ERP, OUT-C2).
     client_receives: ClientReceives | None = None
-    #: По заявке: отгружать рано — договор не подписан.
-    contract_needed: StockContractNeeded | None = None
+    #: По заявке: отгружать рано — почему и кто это снимет.
+    ship_blocked: StockShipBlocked | None = None
 
 
 class StockIncomingOrder(BaseModel):

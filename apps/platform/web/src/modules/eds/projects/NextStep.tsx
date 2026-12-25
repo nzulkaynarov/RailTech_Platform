@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import type { RefusalPerson } from "../../../shared/api/errors";
+import { doersSentence } from "../../../features/capabilities/holders";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { LinkButton } from "../../../shared/ui/LinkButton";
-import { DeliveryClientAccept } from "./ClientRecord";
-import { DeliveryActions } from "./DeliveryMarks";
+import { INVOICES_TO_ISSUE_PATH } from "../../objectLinks";
+import { useDeliveryAccept } from "./ClientRecord";
+import { useDeliveryMarks } from "./DeliveryMarks";
 import { names, people } from "./people";
 
 /**
@@ -16,22 +18,29 @@ import { names, people } from "./people";
  * праву шага; у отгруженного проекта `who_can.mark_delivery` называет того, кто отгрузил.
  */
 export function NextStep({ card, objectId }: { card: ProjectCard; objectId: string }) {
+  const marks = useDeliveryMarks(objectId, card);
+  const accept = useDeliveryAccept(objectId, card.delivery_lines);
+  // окна стоят после шага, на одном месте: смена шага после отказа 409 их не закрывает
+  return (
+    <>
+      <Step card={card} marks={marks.buttons} accept={accept.button} />
+      {marks.dialog}
+      {accept.dialog}
+    </>
+  );
+}
+
+function Step({
+  card,
+  marks,
+  accept,
+}: {
+  card: ProjectCard;
+  marks: React.ReactNode;
+  accept: React.ReactNode;
+}) {
   const { t } = useTranslation("projects");
   const wait = card.delivery_wait ?? null;
-  const actions = card.fulfillment?.actions ?? [];
-  const accept = card.delivery_lines.some((line) => line.actions.includes("accept"));
-  const marks =
-    card.fulfillment && actions.length > 0 ? (
-      <DeliveryActions
-        objectId={objectId}
-        fulfillment={card.fulfillment}
-        primary={card.delivery_mark ?? null}
-        receives={{
-          in_transit: card.client_receives.mark_in_transit ?? null,
-          delivered: card.client_receives.mark_delivery ?? null,
-        }}
-      />
-    ) : null;
   if (wait === null) {
     // проект закрыт или доставлен: остаётся приёмка клиентом; отметки, которые сервер всё ещё даёт, не прячем
     if (!accept && !marks) return null;
@@ -45,7 +54,7 @@ export function NextStep({ card, objectId }: { card: ProjectCard; objectId: stri
       >
         {accept ? <div>{t("card.execution.next.accept")}</div> : null}
         {marks}
-        {accept ? <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} /> : null}
+        {accept}
       </Flex>
     );
   }
@@ -71,8 +80,10 @@ function ContractStep({ card }: { card: ProjectCard }) {
       className="pf-fp-quiet"
     >
       <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
-        <DisabledReason id={id} who={own ? [] : people(card.who_can.mark_signed)}>
-          {t("card.execution.wait.contract")}
+        <DisabledReason id={id}>
+          {own
+            ? t("card.execution.wait.contract")
+            : `${t("card.execution.wait.contract")} ${doersSentence(t, people(card.who_can.mark_signed), "card.execution.wait.signedBy")}`}
         </DisabledReason>
         {contract ? (
           <LinkButton size="small" to={`?focus=contract:${String(contract.id)}`}>
@@ -125,9 +136,13 @@ function WaitStep({
   const named = wait === "order" && (card.missing_items ?? []).length > 0;
   const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
   let who: readonly RefusalPerson[] = [];
-  if (!card.delivery_can_act && !named && wait !== "shipment") {
-    who = people(wait === "invoice" ? card.who_can.create_invoice : card.who_can.supply);
+  if (!card.delivery_can_act && !named && wait !== "shipment" && wait !== "invoice") {
+    who = people(card.who_can.supply);
   }
+  const invoicers =
+    !card.delivery_can_act && wait === "invoice"
+      ? ` ${doersSentence(t, people(card.who_can.create_invoice), "card.execution.wait.invoicedBy")}`
+      : "";
   const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
   const order = card.delivery_order ?? "";
   return (
@@ -140,7 +155,7 @@ function WaitStep({
     >
       <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
         <DisabledReason id={id} who={who}>
-          {t(`card.execution.wait.${wait}`, { number: order })}
+          {`${t(`card.execution.wait.${wait}`, { number: order })}${invoicers}`}
         </DisabledReason>
         {link ? (
           <LinkButton size="small" to={link.to}>
@@ -163,6 +178,11 @@ function WaitStep({
 function stepLink(card: ProjectCard, wait: NonNullable<ProjectCard["delivery_wait"]>) {
   const number = encodeURIComponent(card.number);
   switch (wait) {
+    case "invoice":
+      // черновик счёта выставляют в «Финансах»; нет черновика — форма счёта на самой карточке
+      return card.invoices.some((invoice) => invoice.status === "to_issue")
+        ? { to: INVOICES_TO_ISSUE_PATH, label: "toIssueInvoice" as const }
+        : null;
     case "reserve":
       return {
         to: `/erp/calc/${encodeURIComponent(card.request_number || card.number)}`,

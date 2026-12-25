@@ -1020,15 +1020,21 @@ export const erpStockHandlers = [
       .filter((r) => r.status === "active")
       .filter((r) => !number || r.request.slice(3) === number.slice(3))
       .map((r) => presentReservation(state, r));
-    // SHIP-NEXT-1, снимки: резерв есть, договор не подписан
-    const early = number && window.localStorage.getItem("rt-pf-mock-contract-needed");
+    // SHIP-NEXT-1, снимки: резерв есть, а отгружать рано — договор не подписан или счёт не выставлен
+    const early = !number
+      ? null
+      : window.localStorage.getItem("rt-pf-mock-contract-needed")
+        ? "contract"
+        : window.localStorage.getItem("rt-pf-mock-invoice-needed")
+          ? "invoice"
+          : null;
     const product = state.products[0];
     if (early && product && items.length === 0) {
       items.push(
         presentReservation(state, {
           id: 1,
           productId: product.id,
-          request: number,
+          request: number ?? "",
           lineId: 1,
           quantity: 2,
           shipped: 0,
@@ -1040,10 +1046,15 @@ export const erpStockHandlers = [
     }
     return HttpResponse.json<StockReservationList>({
       items,
-      contract_needed:
-        number && window.localStorage.getItem("rt-pf-mock-contract-needed")
+      ship_blocked:
+        early && number
           ? {
-              who_can: [{ name: "Дарья Директорова", position: "Директор" }],
+              reason: early,
+              who_can: [
+                early === "contract"
+                  ? { name: "Дарья Директорова", position: "Директор" }
+                  : { name: "Вера Бухгалтерова", position: "Бухгалтер" },
+              ],
               project: `ПР${number.slice(2)}`,
             }
           : null,

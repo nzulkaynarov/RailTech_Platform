@@ -2145,22 +2145,37 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     ]
 
 
-async def test_shipping_before_the_signed_contract_names_the_way_out(
-    web: Web, erp: respx.MockRouter, check: ContractChecker
+@pytest.mark.parametrize(
+    ("code", "reason", "message"),
+    [
+        ("CONTRACT_NOT_SIGNED", "contract", "Отгрузка ждёт: нужно отметить договор подписанным."),
+        ("INVOICE_NOT_ISSUED", "invoice", "Отгрузка ждёт счёта: нужно выставить счёт."),
+    ],
+)
+async def test_a_blocked_shipment_names_the_way_out(
+    web: Web,
+    erp: respx.MockRouter,
+    check: ContractChecker,
+    code: str,
+    reason: str,
+    message: str,
 ) -> None:
-    """SHIP-NEXT-1: договор не подписан — кто подписывает и где проект, до нажатия и в отказе."""
+    """SHIP-NEXT-1: отгружать рано — причина, кто её снимает и проект, до нажатия и в отказе."""
     await web.login(["SUPPLY"])
-    needed = {"who_can": [{"id": 7, "name": "Демо Директор", "position": None}], "project": NUMBER}
+    way = {"who_can": [{"id": 7, "name": "Демо Директор", "position": None}], "project": NUMBER}
     erp.get(f"{STOCK}/reservations/").mock(
-        return_value=httpx.Response(200, json={"results": [], "contract_needed": needed})
+        return_value=httpx.Response(
+            200, json={"results": [], "ship_blocked": {"reason": reason, **way}}
+        )
     )
     erp.post(f"{STOCK}/shipments/").mock(
-        return_value=httpx.Response(409, json={"detail": "FULFILLMENT_NOT_READY", **needed})
+        return_value=httpx.Response(409, json={"detail": code, **way})
     )
 
     listed = await web.client.get("/api/v1/erp/stock/reservations", params={"request": NUMBER})
     check(listed, "/erp/stock/reservations", "get")
-    assert listed.json()["contract_needed"] == {
+    assert listed.json()["ship_blocked"] == {
+        "reason": reason,
         "who_can": [{"name": "Демо Директор"}],
         "project": NUMBER,
     }
@@ -2172,9 +2187,7 @@ async def test_shipping_before_the_signed_contract_names_the_way_out(
         {"request": NUMBER, "lines": [{"reservation_id": "41", "quantity": 1}]},
     )
     body = refused.json()
-    assert (refused.status_code, body["message"]) == (
-        409,
-        "Отгрузка — после подписания договора.",
-    )
+    assert (refused.status_code, body["message"]) == (409, message)
+    assert body["details"]["reason"] == code.lower()
     assert body["who_can"][0]["name"] == "Демо Директор"
     assert body["next"]["target"] == f"/eds/projects/{ENCODED}"

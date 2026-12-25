@@ -167,7 +167,10 @@
         "toOrder": "Hamkordan buyurtma qiliş",
         "toOrderCard": "{{number}} buyurtmani oçiş",
         "contract": "Jönatiş — şartnoma imzolangandan keyin.",
-        "toContract": "Şartnomani oçiş"
+        "toContract": "Şartnomani oçiş",
+        "signedBy": "Şartnomani imzolangan deb belgilaydiganlar: {{names}}.",
+        "invoicedBy": "Hisobni chiqaradiganlar: {{names}}.",
+        "toIssueInvoice": "Chiqarişga"
       },
       "status": "Holat",
       "expected": "Kutilayotgan sana",
@@ -256,7 +259,8 @@
         "cancel": "Bekor qiliş",
         "submit": "Saqlaş"
       },
-      "closeAndReload": "Oynani yoping: kartoçka joriy holatni körsatadi."
+      "closeAndReload": "Oynani yoping: kartoçka joriy holatni körsatadi.",
+      "openNext": "Loyihani oçiş"
     },
     "client": {
       "btn": {
@@ -837,7 +841,9 @@
     "signed_on_in_future": "Imzolangan sana kelajakda böla olmaydi.",
     "signing_registry": "Vakolatlar reyestri javob bermadi. Keyinroq urinib köring.",
     "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
-    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang."
+    "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang.",
+    "contract_not_signed": "Jönatiş va belgilar kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
+    "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob chiqariş kerak."
   },
   "state": {
     "retry": "Qayta uriniş",

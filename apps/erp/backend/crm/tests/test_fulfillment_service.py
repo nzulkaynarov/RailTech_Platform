@@ -20,6 +20,7 @@ codes the flow asserts on, exactly like test_golden_path.py.
 import datetime
 
 import pytest
+from integration.tests.world import make_shippable
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from crm import services as crm_services
@@ -104,6 +105,12 @@ def world(lookups):
     }
 
 
+@pytest.fixture
+def shippable(world):
+    """Товар по сделке уже можно отгружать (SHIP-NEXT-1): договор подписан, счёт выставлен."""
+    make_shippable(world["deal"])
+
+
 # ── ensure_fulfillment ──────────────────────────────────────────────────────
 
 
@@ -169,6 +176,7 @@ def test_seller_status_by_outsider_rejected(world):
         (FulfillmentStatusCode.DELIVERED, "delivered_at"),
     ],
 )
+@pytest.mark.usefixtures("shippable")
 def test_seller_status_by_staff_succeeds(world, status_code, stamp_field):
     crm_services.ensure_fulfillment(world["deal"])
     obj, err = crm_services.update_fulfillment_status(world["deal"].id, world["seller"], status_code)
@@ -177,6 +185,7 @@ def test_seller_status_by_staff_succeeds(world, status_code, stamp_field):
     assert getattr(obj, stamp_field) is not None
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_superuser_authorized_for_any_status(world):
     """Superuser is the DBA bypass — authorized for a seller status without any membership."""
@@ -191,6 +200,7 @@ def test_superuser_authorized_for_any_status(world):
 # ── update_fulfillment_status: side effects ─────────────────────────────────
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_timestamp_not_overwritten_on_repeat(world):
     crm_services.ensure_fulfillment(world["deal"])
@@ -207,6 +217,7 @@ def test_timestamp_not_overwritten_on_repeat(world):
     assert obj2.shipped_at == first_shipped_at
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_extra_fields_persisted_and_none_ignored(world):
     crm_services.ensure_fulfillment(world["deal"])

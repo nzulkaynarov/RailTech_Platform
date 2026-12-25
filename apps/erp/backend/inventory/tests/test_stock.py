@@ -364,7 +364,7 @@ def test_shipping_before_the_contract_is_refused(world):
         format="json",
     )
     body = refused.json()
-    assert (refused.status_code, body["detail"], body["project"]) == (409, "FULFILLMENT_NOT_READY", None)
+    assert (refused.status_code, body["detail"], body["project"]) == (409, "CONTRACT_NOT_SIGNED", None)
     assert "who_can" in body
 
 

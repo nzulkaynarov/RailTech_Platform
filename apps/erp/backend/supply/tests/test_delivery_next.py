@@ -30,12 +30,12 @@ pytestmark = pytest.mark.django_db
 
 def _invoice(deal) -> None:
     status, _ = InvoiceStatus.objects.get_or_create(code=InvoiceStatusCode.ISSUED, defaults={"name": "Выставлен"})
-    Invoice.objects.create(deal=deal, number=f"INV-{deal.pk}", status=status, total_incl_vat=Decimal("1000"))
+    Invoice.objects.create(deal=deal, number=f"INV-T{deal.pk}", status=status, total_incl_vat=Decimal("1000"))
 
 
 def _sign(deal) -> Contract:
     status, _ = ContractStatus.objects.get_or_create(code=ContractStatusCode.SIGNED, defaults={"name": "Подписан"})
-    return Contract.objects.create(deal=deal, quote=deal.quotes.first(), number=f"CT-{deal.pk}", status=status)
+    return Contract.objects.create(deal=deal, quote=deal.quotes.first(), number=f"CT-T{deal.pk}", status=status)
 
 
 def _card(world, deal, account="supply") -> dict:
@@ -49,6 +49,8 @@ def _reserved_without_fulfillment(world, quantity=10):
     deal, _quote, (rail,) = _approved(world, [(world["rail"], quantity)])
     assert _reserve(world, deal, rail, quantity).status_code == 201
     Deal.objects.get(pk=deal.pk).fulfillment.delete()
+    deal.invoices.all().delete()
+    deal.contracts.all().delete()
     return Deal.objects.get(pk=deal.pk), Reservation.objects.get(quote_item=rail)
 
 

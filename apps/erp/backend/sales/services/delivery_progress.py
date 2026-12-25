@@ -52,6 +52,8 @@ HTTP_STATUS = {
     "ROLE_NOT_PERMITTED": 403,
     "NOT_FOUND": 404,
     "FULFILLMENT_NOT_READY": 409,
+    "CONTRACT_NOT_SIGNED": 409,
+    "INVOICE_NOT_ISSUED": 409,
     "DELIVERY_TRANSITION_NOT_ALLOWED": 409,
     "GOODS_NOT_SHIPPED": 409,
 }
@@ -134,28 +136,42 @@ def signed_contract(deal):
     return deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
 
 
+#: Почему товар ещё не может уйти со склада по проекту, и код отказа на каждую причину.
+NO_CONTRACT, NO_INVOICE = "contract", "invoice"
+BLOCKED_CODES = {NO_CONTRACT: "CONTRACT_NOT_SIGNED", NO_INVOICE: "INVOICE_NOT_ISSUED"}
+
+
+def shipping_blocker(deal) -> Optional[str]:
+    """Одно правило для всех входов (SHIP-NEXT-1): товар уходит клиенту, только когда договор сделки подписан (и не
+    отменён) И счёт выставлен (не черновик). Решается в момент действия, есть ли исполнение — не важно. Факты о товаре,
+    который уже ушёл («в пути», «доставлено», приёмка, претензия), этим правилом не держатся."""
+    if signed_contract(deal) is None:
+        return NO_CONTRACT
+    if not invoiced(deal):
+        return NO_INVOICE
+    return None
+
+
 def needs_contract(deal) -> bool:
-    """Отгружать и отмечать поставку рано: исполнения нет и договор не подписан."""
-    return getattr(deal, "fulfillment", None) is None and signed_contract(deal) is None
+    return shipping_blocker(deal) == NO_CONTRACT
 
 
-def contract_refusal(deal) -> dict:
-    """WAY-OUT: выход из отказа «после подписания договора» — кто подписывает и проект с договором (заявка, ещё не
-    ставшая проектом, ссылки не имеет); договор подписан — пусто."""
-    if not needs_contract(deal):
-        return {}
-    from crm.services.projects import PROJECT_STAGES, contract_signers
+def shipping_refusal(deal) -> Optional[dict]:
+    """WAY-OUT: выход из отказа — причина (`reason`), кто снимает её (`who_can`) и проект, где это делают (заявка, ещё не
+    ставшая проектом, ссылки не имеет); отгружать можно — `None`."""
+    reason = shipping_blocker(deal)
+    if reason is None:
+        return None
+    from crm.services.projects import PROJECT_STAGES, contract_signers, invoice_issuers
 
+    people = contract_signers() if reason == NO_CONTRACT else invoice_issuers()
     project = deal.number if deal.stage_id and deal.stage.code in PROJECT_STAGES else None
-    return {"who_can": contract_signers(), "project": project or None}
+    return {"reason": reason, "who_can": people, "project": project or None}
 
 
 def awaiting_first_mark(deal) -> bool:
-    """Исполнения у сделки ещё нет, но договор подписан и счёт выставлен: первая отметка или отгрузка заведёт его
-    (PENDING)."""
-    if getattr(deal, "fulfillment", None) is not None:
-        return False
-    return invoiced(deal) and signed_contract(deal) is not None
+    """Исполнения у сделки ещё нет, а отгружать уже можно: первая отметка или отгрузка заведёт его (PENDING)."""
+    return getattr(deal, "fulfillment", None) is None and shipping_blocker(deal) is None
 
 
 def start_fulfillment(deal) -> None:
@@ -194,6 +210,8 @@ def virtual_card(deal, user) -> Optional[dict]:
 def available_actions(fulfillment, user) -> list[str]:
     """Отметки, доступные сотруднику сейчас: по статусу исполнения и праву (страница не угадывает)."""
     if fulfillment is None or not may_mark(user) or goods_not_shipped(fulfillment):
+        return []
+    if not goods_gone(fulfillment) and shipping_blocker(fulfillment.deal):
         return []
     code = _status_code(fulfillment)
     return [action for action in ACTIONS if code in TRANSITIONS[action][1]]
@@ -252,8 +270,7 @@ def _locked_fulfillment(deal_id: int):
     deal = Deal.objects.filter(pk=deal_id).first()
     if deal is None:
         raise _Refused("NOT_FOUND")
-    if not awaiting_first_mark(deal):
-        raise _Refused("FULFILLMENT_NOT_READY")
+    # правило отгрузки спрашивает `_mark`; отказ там откатывает и это заведение
     start_fulfillment(deal)
     return fulfillment.get()
 
@@ -312,6 +329,8 @@ def _mark(deal_id: int, actor, mark: DeliveryMark):
     target, allowed_from = TRANSITIONS[mark.action]
     if _status_code(fulfillment) not in allowed_from:
         raise _Refused("DELIVERY_TRANSITION_NOT_ALLOWED")
+    if not goods_gone(fulfillment) and (reason := shipping_blocker(fulfillment.deal)):
+        raise _Refused(BLOCKED_CODES[reason])
     if goods_not_shipped(fulfillment):
         raise _Refused("GOODS_NOT_SHIPPED")
     shipped = fulfillment.shipped_at

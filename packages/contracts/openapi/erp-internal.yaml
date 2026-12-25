@@ -15651,7 +15651,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
-          description: FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора)
+          description: FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED
+            (товар ещё не может уйти со склада)
           content:
             application/json:
               schema:
@@ -17280,7 +17281,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
-          description: FULFILLMENT_NOT_READY / DELIVERY_TRANSITION_NOT_ALLOWED
+          description: CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED / DELIVERY_TRANSITION_NOT_ALLOWED / GOODS_NOT_SHIPPED
           content:
             application/json:
               schema:
@@ -41567,7 +41568,7 @@ components:
       description: 'Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.'
       properties:
         kind:
-          $ref: '#/components/schemas/OutboxWindowKindEnum'
+          $ref: '#/components/schemas/ShipBlockedReasonEnum'
         number:
           type: string
         title:
@@ -41628,14 +41629,6 @@ components:
       - title
       - token
       - unreachable
-    OutboxWindowKindEnum:
-      enum:
-      - invoice
-      - contract
-      type: string
-      description: |-
-        * `invoice` - invoice
-        * `contract` - contract
     OutcomeEnum:
       enum:
       - accepted
@@ -49937,6 +49930,14 @@ components:
       required:
       - detail
       - fields
+    ShipBlockedReasonEnum:
+      enum:
+      - invoice
+      - contract
+      type: string
+      description: |-
+        * `invoice` - invoice
+        * `contract` - contract
     SigningActionsEnum:
       enum:
       - mark_signed
@@ -50081,21 +50082,6 @@ components:
       required:
       - cell
       - on_hand
-    StockContractNeeded:
-      type: object
-      properties:
-        who_can:
-          type: array
-          items:
-            $ref: '#/components/schemas/RefusalPerson'
-          description: Кто отмечает договор подписанным или вносит скан
-        project:
-          type: string
-          nullable: true
-          description: Номер проекта с договором; заявка ещё не проект — нет
-      required:
-      - project
-      - who_can
     StockDealRef:
       type: object
       properties:
@@ -50395,11 +50381,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockReservation'
-        contract_needed:
+        ship_blocked:
           allOf:
-          - $ref: '#/components/schemas/StockContractNeeded'
+          - $ref: '#/components/schemas/StockShipBlocked'
           nullable: true
-          description: 'С `deal_id`: отгружать рано — договор не подписан; нет — можно'
+          description: 'С `deal_id`: отгружать рано — почему и кто это снимет; нет — можно'
         client_receives:
           allOf:
           - $ref: '#/components/schemas/ClientReceives'
@@ -50493,6 +50479,30 @@ components:
       - product_id
       - reserved
       - unit
+    StockShipBlocked:
+      type: object
+      properties:
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ShipBlockedReasonEnum'
+          description: |-
+            Договор не подписан или счёт не выставлен
+
+            * `contract` - contract
+            * `invoice` - invoice
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: Кто отмечает договор подписанным или выставляет счёт
+        project:
+          type: string
+          nullable: true
+          description: Номер проекта; заявка ещё не проект — нет
+      required:
+      - project
+      - reason
+      - who_can
     StockShipInRequest:
       type: object
       properties:

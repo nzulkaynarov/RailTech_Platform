@@ -36,6 +36,17 @@ def delivery_wait(deal) -> tuple[Optional[str], Optional[str]]:
         return None, None
     elif delivery_progress.goods_gone(fulfillment):
         return MARK, None
+    step, order_number = _before_shipment(deal)
+    # договор подписан, а счёт ещё не выставлен: отгрузки и отметки ждут счёта
+    if step in (SHIPMENT, MARK) and delivery_progress.shipping_blocker(deal) == delivery_progress.NO_INVOICE:
+        return INVOICE, None
+    return step, order_number
+
+
+def _before_shipment(deal) -> tuple[str, Optional[str]]:
+    """Что осталось до отметки, пока товар не ушёл."""
+    from inventory.services import stock
+
     if not stock.catalog_goods_awaiting_shipment(deal):
         return MARK, None
     if any(row.remaining > 0 for row in stock.active_reservations().filter(deal=deal)):

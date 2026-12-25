@@ -2,11 +2,12 @@ import { App, Button, Input, Select } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import type {
   ClientReceives as ClientReceivesInfo,
   OnBehalfChannel,
+  ProjectCard,
   ProjectDeliveryAction,
   ProjectFulfillment,
 } from "../../../shared/api/generated/model";
@@ -20,7 +21,7 @@ import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { projectRef } from "./api";
 import { useReasonText } from "./errors";
-import { useApplyCard } from "./useProjectMutations";
+import { useApplyCard, useRefreshCard } from "./useProjectMutations";
 
 /** Подтверждение доставки: изображение, PDF или документ до 20 МБ — как у вложений ERP (`validate_document_upload`). */
 const PROOF_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -31,23 +32,17 @@ const PROOF_MAX = 20 * 1024 * 1024;
  * сервер (`fulfillment.actions`: статус исполнения и право склада). После «Доставлено» клиент принимает поставку в кабинете.
  * Эталоны: Odoo — «Validate» доставки и Proof of Delivery, Business Central — «Posted Sales Shipment» с номером отправления,
  * SAP S/4HANA — «Proof of Delivery».
+ *
+ * Кнопки и окно отдаются порознь: окно стоит у шага на одном месте и переживает смену кнопок — после отказа 409 карточка
+ * перечитывается, а причина остаётся перед глазами (SHIP-NEXT-1).
  */
-export function DeliveryActions({
-  objectId,
-  fulfillment,
-  receives,
-  primary = null,
-}: {
-  objectId: string;
-  fulfillment: ProjectFulfillment;
-  /** SHIP-NEXT-1: отметка, которую ждут сейчас, — главная кнопка; из «Задач» её окно открывается сразу (`?mark=`). */
-  primary?: ProjectDeliveryAction | null;
-  /** OUT-A2: «Клиент получит» после каждой отметки — решение сервера. */
-  receives?: Partial<Record<ProjectDeliveryAction, ClientReceivesInfo | null>> | undefined;
-}) {
+export function useDeliveryMarks(objectId: string, card: ProjectCard) {
   const { t } = useTranslation("projects");
   const [params, setParams] = useSearchParams();
-  const asked = fulfillment.actions.find((action) => action === params.get("mark")) ?? null;
+  const fulfillment = card.fulfillment ?? null;
+  const actions = fulfillment?.actions ?? [];
+  // из «Задач» окно отметки открывается сразу (`?mark=`)
+  const asked = actions.find((action) => action === params.get("mark")) ?? null;
   const [open, setOpen] = useState<ProjectDeliveryAction | null>(asked);
   useEffect(() => {
     if (params.get("mark") === null) return;
@@ -55,14 +50,17 @@ export function DeliveryActions({
     next.delete("mark");
     setParams(next, { replace: true });
   }, [params, setParams]);
-  if (fulfillment.actions.length === 0 && open === null) return null;
-  return (
-    <>
+  const receives = {
+    in_transit: card.client_receives.mark_in_transit ?? null,
+    delivered: card.client_receives.mark_delivery ?? null,
+  };
+  const buttons =
+    actions.length > 0 ? (
       <div className="pf-dec-row">
-        {fulfillment.actions.map((action) => (
+        {actions.map((action) => (
           <Button
             key={action}
-            type={action === primary ? "primary" : "default"}
+            type={action === card.delivery_mark ? "primary" : "default"}
             onClick={() => {
               setOpen(action);
             }}
@@ -70,20 +68,21 @@ export function DeliveryActions({
             {t(`card.delivery.${action}`)}
           </Button>
         ))}
-        {open ? (
-          <DeliveryDialog
-            objectId={objectId}
-            action={open}
-            fulfillment={fulfillment}
-            receives={receives?.[open]}
-            onClose={() => {
-              setOpen(null);
-            }}
-          />
-        ) : null}
       </div>
-    </>
-  );
+    ) : null;
+  const dialog =
+    open && fulfillment ? (
+      <DeliveryDialog
+        objectId={objectId}
+        action={open}
+        fulfillment={fulfillment}
+        receives={receives[open]}
+        onClose={() => {
+          setOpen(null);
+        }}
+      />
+    ) : null;
+  return { buttons, dialog };
 }
 
 function DeliveryDialog({
@@ -119,6 +118,8 @@ function DeliveryDialog({
   const describe = useReasonText();
   // Отказ 409 — проект уже в другом состоянии: повторное «Сохранить» даст тот же отказ
   const [refused, setRefused] = useState(false);
+  const [openTarget, setOpenTarget] = useState<string | null>(null);
+  const refresh = useRefreshCard(objectId);
   const mark = useMarkEdsProjectDelivery({
     mutation: {
       onSuccess: (card) => {
@@ -128,7 +129,12 @@ function DeliveryDialog({
       },
       onError: (error) => {
         if (error instanceof ApiError && (error.status === 403 || error.status === 409)) {
-          setRefused(error.status === 409);
+          if (error.status === 409) {
+            // состояние уже другое: карточка под окном перечитывается и показывает его
+            setRefused(true);
+            setOpenTarget(error.next?.target ?? null);
+            refresh();
+          }
           void describe(error, false).then(setFailure);
           return;
         }
@@ -251,7 +257,13 @@ function DeliveryDialog({
           </FormField>
         ) : null}
         <ClientReceives info={receives} />
-        <ErrorNote message={failure} />
+        <ErrorNote message={failure}>
+          {openTarget ? (
+            <Link className="pf-focusable" to={openTarget} onClick={onClose}>
+              {t("card.delivery.openNext")}
+            </Link>
+          ) : null}
+        </ErrorNote>
         {refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>

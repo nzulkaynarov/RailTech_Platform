@@ -94,7 +94,20 @@ def test_card_offers_actions_only_to_who_may_mark(pw, storekeeper):  # noqa: F81
 )
 def test_available_actions_follow_the_status(pw, storekeeper, status, actions):  # noqa: F811
     fulfillment = w.add_fulfillment(pw.deal, status)
+    w.make_shippable(pw.deal)
     assert delivery_progress.available_actions(fulfillment, storekeeper) == actions
+
+
+@pytest.mark.parametrize(
+    ("contract_status", "invoiced"), [(ContractStatusCode.SIGNED, False), (ContractStatusCode.CANCELLED, True)]
+)
+def test_a_fulfillment_alone_offers_no_marks(pw, storekeeper, contract_status, invoiced):  # noqa: F811
+    """SHIP-NEXT-1: исполнение заведено, товара из каталога нет — без договора или счёта кнопок всё равно нет."""
+    fulfillment = w.add_fulfillment(pw.deal, F.PENDING)
+    w.add_contract(pw.deal, pw.quote, contract_status)
+    if invoiced:
+        w.add_invoice(pw.deal)
+    assert delivery_progress.available_actions(fulfillment, storekeeper) == []
 
 
 # ── переходы ──────────────────────────────────────────────────────────────────────────────────────────
@@ -112,6 +125,7 @@ def test_available_actions_follow_the_status(pw, storekeeper, status, actions): 
 )
 def test_allowed_transitions(pw, storekeeper, start, action, expected):  # noqa: F811
     fulfillment = w.add_fulfillment(pw.deal, start)
+    w.make_shippable(pw.deal)
     response = post(storekeeper, pw.deal.id, action=action, on_date=_today().isoformat())
     assert response.status_code == 200, response.content
     assert status_of(fulfillment) == expected
@@ -139,9 +153,9 @@ def test_refused_transitions_change_nothing(pw, storekeeper, start, action):  # 
     assert not ActivityLog.objects.filter(event_code__startswith="project.delivery_").exists()
 
 
-def test_no_fulfillment_yet_is_a_conflict(pw, storekeeper):  # noqa: F811
+def test_no_fulfillment_and_no_documents_is_a_conflict(pw, storekeeper):  # noqa: F811
     response = post(storekeeper, pw.deal.id, action="in_transit", on_date=_today().isoformat())
-    assert response.status_code == 409 and response.json()["detail"] == "FULFILLMENT_NOT_READY"
+    assert response.status_code == 409 and response.json()["detail"] == "CONTRACT_NOT_SIGNED"
     assert post(storekeeper, 999999, action="in_transit", on_date=_today().isoformat()).status_code == 404
 
 
@@ -185,7 +199,7 @@ def test_invoice_without_signed_contract_offers_no_marks(pw, storekeeper, contra
     assert card["fulfillment"] is None
     response = post(storekeeper, pw.deal.id, action="delivered", on_date=_today().isoformat())
     body = response.json()
-    assert (response.status_code, body["detail"]) == (409, "FULFILLMENT_NOT_READY")
+    assert (response.status_code, body["detail"]) == (409, "CONTRACT_NOT_SIGNED")
     assert "who_can" in body and "project" in body
     assert not Fulfillment.objects.filter(deal=pw.deal).exists()
 

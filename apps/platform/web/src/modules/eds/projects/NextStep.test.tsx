@@ -42,14 +42,21 @@ describe("Проект: следующий шаг после отгрузки", 
     ).toBeInTheDocument();
   });
 
-  it("после отказа 409 «Сохранить» недоступна и сказано, что делать", async () => {
+  it("после отказа 409 карточка перечитывается под окном, причина и ссылка остаются", async () => {
     server.use(
-      http.post("*/eds/projects/:ref/delivery", () =>
-        HttpResponse.json(
-          { code: "conflict", message: "Отметка уже поставлена", details: {} },
+      http.post("*/eds/projects/:ref/delivery", () => {
+        // пока окно было открыто, договор отменили: сервер отказывает и отдаёт уже другое состояние
+        window.localStorage.setItem("rt-pf-mock-contract-needed", "on");
+        return HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "Отгрузка и отметки ждут: нужно отметить договор подписанным.",
+            details: { reason: "contract_not_signed" },
+            next: { action: "open", target: "/eds/projects/PR-97" },
+          },
           { status: 409 },
-        ),
-      ),
+        );
+      }),
     );
     signIn("supply@demo.example");
     renderAt(`${PR97}?mark=in_transit`);
@@ -59,7 +66,31 @@ describe("Проект: следующий шаг после отгрузки", 
     await waitFor(() => {
       expect(save).toBeDisabled();
     });
-    expect(screen.getByRole("dialog")).toHaveTextContent("Закройте окно");
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => {
+      expect(dialog).toHaveTextContent("нужно отметить договор подписанным");
+    });
+    expect(within(dialog).getByRole("link", { name: "Открыть проект" })).toHaveAttribute(
+      "href",
+      "/eds/projects/PR-97",
+    );
+    expect(dialog).toHaveTextContent("Закройте окно");
+    // карточка за окном уже показывает новое состояние
+    await waitFor(async () => {
+      expect(await execution()).toHaveTextContent("Отгрузка — после подписания договора");
+    });
+    window.localStorage.removeItem("rt-pf-mock-contract-needed");
+  });
+
+  it("счёт не выставлен — названо, кто выставляет", async () => {
+    window.localStorage.setItem("rt-pf-mock-invoice-needed", "on");
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    const next = await within(card).findByTestId("project-next-step");
+    expect(next).toHaveTextContent("после выставления счёта. Счёт выставляют:");
+    expect(within(next).queryByRole("button")).not.toBeInTheDocument();
+    window.localStorage.removeItem("rt-pf-mock-invoice-needed");
   });
 
   it("договор не подписан — ждём подписи, отгрузку не предлагают", async () => {
@@ -68,7 +99,9 @@ describe("Проект: следующий шаг после отгрузки", 
     renderAt(PR97);
     const card = await execution();
     const next = await within(card).findByTestId("project-next-step");
-    expect(next).toHaveTextContent("Отгрузка — после подписания договора");
+    expect(next).toHaveTextContent(
+      "Отгрузка — после подписания договора. Подписанным договор отмечают:",
+    );
     expect(within(next).queryByRole("link", { name: /отгрузк/i })).not.toBeInTheDocument();
     expect(within(next).queryByRole("button")).not.toBeInTheDocument();
     window.localStorage.removeItem("rt-pf-mock-contract-needed");
@@ -109,6 +142,51 @@ describe("Проект: следующий шаг после отгрузки", 
     await within(card).findByTestId("project-next-step");
     expect(within(card).getAllByRole("button", { name: "Клиент принял" })).toHaveLength(1);
     expect(within(card).getAllByRole("button", { name: /^Принята позиция/ })).toHaveLength(2);
+  });
+
+  it("отказ 409 на «Клиент принял»: карточка перечитывается, окно с причиной остаётся", async () => {
+    const delivered = (status: string) => {
+      patch((p) => ({
+        fulfillment: p.fulfillment && {
+          ...p.fulfillment,
+          status: "DELIVERED",
+          status_name: "Доставлено",
+          delivered_at: "2026-11-25T10:00:00+05:00",
+        },
+        lines: (p.lines ?? []).slice(0, 1).map((line) => ({ ...line, status })),
+      }));
+    };
+    delivered("delivered");
+    server.use(
+      http.post("*/eds/projects/:ref/delivery/client", () => {
+        // клиент успел принять сам, пока сотрудник заполнял окно
+        delivered("accepted");
+        return HttpResponse.json(
+          { code: "CONFLICT", message: "Клиент уже принял поставку.", details: {} },
+          { status: 409 },
+        );
+      }),
+    );
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    fireEvent.click(await within(card).findByRole("button", { name: /Клиент принял/ }));
+    const form = await screen.findByRole("form", { name: /прин/i });
+    fireEvent.mouseDown(within(form).getByRole("combobox"));
+    fireEvent.click(await screen.findByTitle("телефон"));
+    fireEvent.change(within(form).getByRole("textbox", { name: /Кто/ }), {
+      target: { value: "Иван Петров" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toHaveTextContent("Клиент уже принял поставку.");
+    });
+    await waitFor(async () => {
+      expect(
+        within(await execution()).queryByRole("button", { name: /Клиент принял/ }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("частичная отгрузка: сколько из скольких и все трек-номера", async () => {

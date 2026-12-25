@@ -147,6 +147,8 @@ async def test_mark_on_a_wrong_year_number_is_not_found(web: Web, erp: ProjectsF
         (403, "ROLE_NOT_PERMITTED", 403, "role_not_permitted", None),
         (409, "DELIVERY_TRANSITION_NOT_ALLOWED", 409, "delivery_transition_not_allowed", None),
         (409, "FULFILLMENT_NOT_READY", 409, "fulfillment_not_ready", None),
+        (409, "CONTRACT_NOT_SIGNED", 409, "contract_not_signed", None),
+        (409, "INVOICE_NOT_ISSUED", 409, "invoice_not_issued", None),
         (400, "DELIVERY_DATE_IN_FUTURE", 422, "delivery_date_in_future", "on_date"),
         (400, "DELIVERY_DATE_BEFORE_SHIPPED", 422, "delivery_date_before_shipped", "on_date"),
         (400, "WAYBILL_TOO_LONG", 422, "waybill_too_long", "waybill"),

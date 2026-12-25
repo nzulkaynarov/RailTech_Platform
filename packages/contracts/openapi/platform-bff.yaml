@@ -36007,22 +36007,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
-        contract_needed:
-          description: 'SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа'
+        ship_blocked:
+          description: 'SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа'
           oneOf:
-            - $ref: '#/components/schemas/StockContractNeeded'
+            - $ref: '#/components/schemas/StockShipBlocked'
             - type: 'null'
 
-    StockContractNeeded:
+    StockShipBlocked:
       type: object
       additionalProperties: false
-      required: [who_can, project]
+      required: [reason, who_can, project]
       properties:
+        reason: {type: string, enum: [contract, invoice], description: 'Договор не подписан или счёт не выставлен'}
         who_can:
           type: array
           items: {$ref: '#/components/schemas/RefusalPerson'}
-          description: 'Кто отмечает договор подписанным или вносит скан'
-        project: {type: [string, 'null'], description: 'Номер проекта с договором; заявка ещё не проект — `null`'}
+          description: 'Кто отмечает договор подписанным или выставляет счёт'
+        project: {type: [string, 'null'], description: 'Номер проекта; заявка ещё не проект — `null`'}
 
     StockIncomingOrder:
       type: object
