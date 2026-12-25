@@ -1463,6 +1463,20 @@ function supplyStage(source: ProjectState): ProjectState {
       })),
     };
   }
+  // SHIP-NEXT-2, снимки: товар доставлен клиенту, приёмки ещё нет
+  if (window.localStorage.getItem("rt-pf-mock-goods-delivered") && p.fulfillment) {
+    p = {
+      ...p,
+      missing: [],
+      fulfillment: {
+        ...p.fulfillment,
+        status: "DELIVERED",
+        status_name: "Доставлено",
+        delivered_at: "2026-10-25T10:00:00+05:00",
+      },
+      lines: (p.lines ?? []).map((line) => ({ ...line, status: "delivered" as const })),
+    };
+  }
   // WAY-3, снимки: заказ партнёру подтверждён, товар ещё не принят
   if (window.localStorage.getItem("rt-pf-mock-goods-ordered") && p.fulfillment) {
     const order = `ЗП-${String(new Date().getFullYear())}-028`;

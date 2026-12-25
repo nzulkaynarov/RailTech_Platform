@@ -305,7 +305,7 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     await openCalc("accountant@demo.example");
     expect(screen.getByText("Строки и визу по товарам делает: Пётр Закупкин.")).toBeVisible();
     expect(
-      screen.getByText("Строки и визу по услугам делает: Демо Инженеров (Главный инженер)."),
+      screen.getByText("Строки и визу по услугам делает: Демо Инженеров."),
     ).toBeVisible();
   });
 

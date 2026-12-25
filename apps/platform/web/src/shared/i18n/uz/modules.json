@@ -143,8 +143,7 @@
         "partner_date_change": "Hal qiliş",
         "receive_goods": "Qabul qiliş",
         "partner_application": "Körib çiqiş",
-        "order_shortage": "Buyurtma beriş",
-        "ship_project": "Jönatiş"
+        "order_shortage": "Buyurtma beriş"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Barça vazifalar körsatilmadi: manba faqat bir qismini berdi. Qolgani bölimlarda.",

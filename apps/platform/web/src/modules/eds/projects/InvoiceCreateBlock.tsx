@@ -32,11 +32,14 @@ function parseAmount(raw: string): string | null {
 export function InvoiceCreateBlock({
   objectId,
   suggestedAmount,
+  hasDraft = false,
   onCreated,
 }: {
   objectId: string;
   /** Сумма принятого КП без НДС («1500.00»): форма открывается с ней, человек правит как нужно (QUOTE-V2-CLIENT) */
   suggestedAmount?: string | null;
+  /** По проекту уже есть черновик счёта: его выставляют, а не заводят второй */
+  hasDraft?: boolean;
   /** Счёт выставлен: сказать, что клиент его не видит, и дать отправить */
   onCreated: (card: ProjectCard) => void;
 }) {
@@ -77,7 +80,8 @@ export function InvoiceCreateBlock({
   return (
     <li className="pf-doc pf-doc--detail">
       <ActionToggle
-        label={t("invoice.create.toggle")}
+        label={t(hasDraft ? "invoice.create.another" : "invoice.create.toggle")}
+        quiet={hasDraft}
         open={open}
         hideWhenOpen
         disabled={create.isPending}

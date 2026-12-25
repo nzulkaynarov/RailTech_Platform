@@ -218,8 +218,7 @@ def update_fulfillment_status(
     # товаре это не держит.
     from sales.services import delivery_progress
 
-    leaves = (FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT, FulfillmentStatusCode.DELIVERED)
-    if status_code in leaves and not delivery_progress.goods_gone(obj):
+    if status_code in delivery_progress.GONE_STATUSES and not delivery_progress.goods_gone(obj):
         if reason := delivery_progress.shipping_blocker(obj.deal):
             return None, delivery_progress.BLOCKED_CODES[reason]
     if status_code in FULFILLMENT_NOTE_ISSUED_STATUSES:

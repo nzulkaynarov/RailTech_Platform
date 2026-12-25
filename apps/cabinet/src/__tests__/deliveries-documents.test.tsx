@@ -28,6 +28,19 @@ describe('Поставки по строкам', () => {
     await expectNoAxeViolations();
   });
 
+  it('частичная отгрузка: сколько ушло и каждая накладная с перевозчиком', async () => {
+    signedIn();
+    renderApp('/deliveries');
+    const deal29 = await screen.findByRole('list', { name: 'Проект ПР-2026-029' });
+    const line = within(deal29).getByText('Задвижка 30с41нж Ду100').closest('li') as HTMLElement;
+    expect(within(line).getByText('Отгружено 3 шт из 4 шт')).toBeInTheDocument();
+    expect(within(line).getByText('UZP-77816001')).toBeInTheDocument();
+    expect(within(line).getByText('UZP-77816002')).toBeInTheDocument();
+    expect(within(line).getByText('Перевозчик: Демо Карго')).toBeInTheDocument();
+    expect(within(line).getByText('Перевозчик: Демо Экспресс')).toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
   // D-7 (FIX-51): на 390 px название сделки уходило на новую строку, и «·» висел перед «Заявка: …».
   it('название сделки — отдельный элемент, разделитель «·» декоративный и скрыт на узком экране', async () => {
     signedIn();

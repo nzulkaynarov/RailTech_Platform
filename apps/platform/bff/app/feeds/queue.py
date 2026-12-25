@@ -1125,7 +1125,9 @@ def _delivery_mark_item(task: dict[str, Any], role_id: str, number: str) -> Queu
             "sizda yetkazib beriş belgisini qöyiş huquqi bor",
             "you hold the right to mark deliveries",
         ),
-        action_label=tr("Отметить", "Belgilaş", "Mark"),
+        action_label=tr("Отметить поставку", "«Yetkazildi» deb belgilaş", "Mark delivered")
+        if delivered
+        else tr("Отметить «В пути»", "«Yölda» deb belgilaş", "Mark in transit"),
         object=ObjectRef(
             kind="project",
             number=number,

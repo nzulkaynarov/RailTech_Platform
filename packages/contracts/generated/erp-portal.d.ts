@@ -3735,6 +3735,18 @@ export interface components {
       resolution?: components["schemas"]["DeliveryResolution"] | null;
       /** @description Заметка сотрудника к итогу претензии; клиент видит её в кабинете */
       resolution_note?: string | null;
+      /** @description Сколько строки уже отгружено со склада (частичная отгрузка видна до статуса `shipped`); `null` — складских отгрузок нет */
+      shipped_quantity?: string | null;
+      /** @description Складские отгрузки строки по порядку, с накладной перевозчика каждой; строка без складского учёта — пусто */
+      shipments?: components["schemas"]["DeliveryShipment"][];
+    };
+    /** @description Отгрузка строки глазами клиента */
+    DeliveryShipment: {
+      /** Format: date-time */
+      shipped_at: string;
+      quantity: string;
+      tracking?: string | null;
+      carrier?: string | null;
     };
     /** @enum {string} */
     DocumentKind:

@@ -148,7 +148,8 @@
       "payments": "Finance",
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
       "invoiceHint": "Issuing and confirming payment are in “Finance”.",
-      "notDelivered": "Not everyone received it."
+      "notDelivered": "Not everyone received it.",
+      "openDraft": "Open the draft"
     },
     "execution": {
       "title": "Fulfilment",
@@ -170,7 +171,9 @@
         "toContract": "Open the contract",
         "signedBy": "The contract is marked as signed by: {{names}}.",
         "invoicedBy": "Invoices are issued by: {{names}}.",
-        "toIssueInvoice": "To be issued"
+        "partly": "Part of the goods has already been shipped.",
+        "shipmentRest": "Part of the goods has already been shipped, the rest is reserved and waiting for shipment. Dispatch and receipt marks come after it.",
+        "toDraftInvoice": "Open draft {{number}}"
       },
       "status": "Status",
       "expected": "Expected date",
@@ -224,8 +227,14 @@
         "delivered": "The goods are in transit. Next step: mark them as delivered.",
         "mark": "Next step: mark the shipment or the delivery.",
         "accept": "Delivered. Next step: the client accepts the delivery.",
-        "waiting": "Waiting for: {{names}}"
-      }
+        "waiting": "Waiting for: {{names}}",
+        "claim": "The client has raised remarks. Next step: close the claim.",
+        "client": "acceptance by the client",
+        "ourSide": "closing the claim",
+        "recordedBy": "Acceptance on the client’s behalf is recorded by: {{names}}.",
+        "settledBy": "The claim is closed by: {{names}}."
+      },
+      "partlyShipped": "Partly shipped"
     },
     "journal": {
       "title": "Project history"
@@ -257,7 +266,8 @@
           "delivered": "The client will see “Delivered” and can accept the delivery or report issues."
         },
         "cancel": "Cancel",
-        "submit": "Save"
+        "submit": "Save",
+        "waybillKnown": "Carrier waybill already recorded: {{numbers}}"
       },
       "closeAndReload": "Close the window: the card will show the current state.",
       "openNext": "Open the project"
@@ -757,7 +767,8 @@
       "submit": "Issue the invoice",
       "cancel": "Don't issue",
       "disabled": "Enter an amount above zero and a purpose.",
-      "done": "Invoice issued. The client does not see it yet."
+      "done": "Invoice issued. The client does not see it yet.",
+      "another": "Issue one more invoice…"
     },
     "cancelled": {
       "at": "{{date}}",
@@ -787,7 +798,7 @@
     "act_already_exists": "The project already has an act.",
     "not_delivered": "The act is issued after delivery: the goods are not delivered yet.",
     "goods_not_shipped": "The goods are not shipped from the warehouse yet: delivery marks are available after shipping.",
-    "delivery_transition_not_allowed": "The delivery is already in another status. Refresh the page.",
+    "delivery_transition_not_allowed": "The delivery status has already changed.",
     "fulfillment_not_ready": "There is no fulfilment for the project yet: it appears after the contract.",
     "no_invoice": "The act is issued against an issued invoice: there is none yet.",
     "contract_exists": "The contract draft is already created.",

@@ -143,8 +143,7 @@
         "partner_date_change": "Decide",
         "receive_goods": "Receive",
         "partner_application": "Review",
-        "order_shortage": "Order",
-        "ship_project": "Ship"
+        "order_shortage": "Order"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Not every task is shown: a source returned only part. The rest is in the sections.",

@@ -7262,6 +7262,29 @@ components:
         resolution_note:
           type: [string, 'null']
           description: Заметка сотрудника к итогу претензии; клиент видит её в кабинете
+        shipped_quantity:
+          type: [string, 'null']
+          description: Сколько строки уже отгружено со склада (частичная отгрузка видна до статуса `shipped`); `null` — складских отгрузок нет
+        shipments:
+          type: array
+          description: Складские отгрузки строки по порядку, с накладной перевозчика каждой; строка без складского учёта — пусто
+          items:
+            $ref: '#/components/schemas/DeliveryShipment'
+
+    DeliveryShipment:
+      type: object
+      description: Отгрузка строки глазами клиента
+      required: [shipped_at, quantity]
+      properties:
+        shipped_at:
+          type: string
+          format: date-time
+        quantity:
+          type: string
+        tracking:
+          type: [string, 'null']
+        carrier:
+          type: [string, 'null']
 
     DocumentKind:
       type: string

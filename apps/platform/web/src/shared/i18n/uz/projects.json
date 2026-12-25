@@ -148,7 +148,8 @@
       "payments": "Moliya",
       "paymentsLater": "Hisob çiqariş va tölov «Moliya» bölimida (bölim alohida ulanadi)",
       "invoiceHint": "Hisob çiqariş va tölovni tasdiqlaş — «Moliya» bölimida.",
-      "notDelivered": "Hammaga ham yetib bormadi."
+      "notDelivered": "Hammaga ham yetib bormadi.",
+      "openDraft": "Qoralamani oçiş"
     },
     "execution": {
       "title": "Bajarilişi",
@@ -170,7 +171,9 @@
         "toContract": "Şartnomani oçiş",
         "signedBy": "Şartnomani imzolangan deb belgilaydiganlar: {{names}}.",
         "invoicedBy": "Hisobni çiqaradiganlar: {{names}}.",
-        "toIssueInvoice": "Çiqarişga"
+        "partly": "Tovarning bir qismi jönatilgan.",
+        "shipmentRest": "Tovarning bir qismi jönatilgan, qolgani zaxirada va jönatişni kutmoqda. Jönatiş va qabul belgilari — şundan keyin.",
+        "toDraftInvoice": "{{number}} qoralamasini oçiş"
       },
       "status": "Holat",
       "expected": "Kutilayotgan sana",
@@ -224,8 +227,14 @@
         "delivered": "Tovar yölda. Keyingi qadam — «Yetkazildi» deb belgilaş.",
         "mark": "Keyingi qadam — jönatiş yoki yetkazib beriş holatini belgilaş.",
         "accept": "Yetkazildi. Keyingi qadam — mijoz yetkazib berişni qabul qiladi.",
-        "waiting": "Kutilmoqda: {{names}}"
-      }
+        "waiting": "Kutilmoqda: {{names}}",
+        "claim": "Mijoz eʼtiroz bildirdi. Keyingi qadam — daʼvoni yopiş.",
+        "client": "mijozning qabul qilişi",
+        "ourSide": "daʼvoni yopiş",
+        "recordedBy": "Mijoz sözidan qabulni yozadiganlar: {{names}}.",
+        "settledBy": "Daʼvoni yopadiganlar: {{names}}."
+      },
+      "partlyShipped": "Qisman jönatilgan"
     },
     "journal": {
       "title": "Loyiha tarixi"
@@ -257,7 +266,8 @@
           "delivered": "Mijoz «Yetkazildi»ni köradi va qabul qilişi yoki eʼtiroz yozişi mumkin."
         },
         "cancel": "Bekor qiliş",
-        "submit": "Saqlaş"
+        "submit": "Saqlaş",
+        "waybillKnown": "Taşuvçi yukxati yozilgan: {{numbers}}"
       },
       "closeAndReload": "Oynani yoping: kartoçka joriy holatni körsatadi.",
       "openNext": "Loyihani oçiş"
@@ -757,7 +767,8 @@
       "submit": "Hisob çiqariş",
       "cancel": "Çiqarmaslik",
       "disabled": "Noldan katta summa va maqsadni kiriting.",
-      "done": "Hisob rasmiylaştirildi. Mijoz uni hali körmayapti."
+      "done": "Hisob rasmiylaştirildi. Mijoz uni hali körmayapti.",
+      "another": "Yana bitta hisob yoziş…"
     },
     "cancelled": {
       "at": "{{date}}",
@@ -787,7 +798,7 @@
     "act_already_exists": "Loyihada dalolatnoma allaqaçon bor.",
     "not_delivered": "Dalolatnoma yetkazib berilgandan keyin çiqariladi: tovar hali yetkazilmagan.",
     "goods_not_shipped": "Tovar ombordan hali jönatilmagan: yetkazib beriş belgilari jönatilgandan keyin mavjud.",
-    "delivery_transition_not_allowed": "Yetkazib beriş allaqaçon boşqa holatda. Sahifani yangilang.",
+    "delivery_transition_not_allowed": "Yetkazib beriş holati özgarib bölgan.",
     "fulfillment_not_ready": "Loyiha böyiça bajariliş hali yöq: u şartnomadan keyin paydo böladi.",
     "no_invoice": "Dalolatnoma rasmiylaştirilgan hisob böyiça çiqariladi: hisob hali yöq.",
     "contract_exists": "Şartnoma loyihasi allaqaçon şakllantirilgan.",

@@ -196,6 +196,9 @@ class OrderPriceRequestStateSerializer(serializers.Serializer):
 class OrderShipPersonSerializer(serializers.Serializer):
     name = serializers.CharField()
     position = serializers.CharField(allow_null=True)
+    assign = serializers.BooleanField(
+        required=False, help_text="Права не держит никто: человек может его назначить, а не выставляет сам"
+    )
 
 
 class OrderReadyToShipSerializer(serializers.Serializer):
@@ -206,7 +209,9 @@ class OrderReadyToShipSerializer(serializers.Serializer):
         choices=["invoice", "shipment"], help_text="`shipment` — пора отгружать; `invoice` — сначала выставить счёт"
     )
     can_ship = serializers.BooleanField(help_text="Читающий может отгрузить (право `fulfillment.manage`)")
-    who = OrderShipPersonSerializer(many=True, help_text="Кому идёт задача «Отгрузить товар»")
+    who = OrderShipPersonSerializer(
+        many=True, help_text="`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт"
+    )
 
 
 class OrderDetailSerializer(OrderRowSerializer):

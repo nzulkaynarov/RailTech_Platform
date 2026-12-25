@@ -64709,7 +64709,7 @@
                         "items": {
                             "$ref": "#/components/schemas/OrderShipPerson"
                         },
-                        "description": "Кому идёт задача «Отгрузить товар»"
+                        "description": "`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт"
                     }
                 },
                 "required": [
@@ -65021,6 +65021,10 @@
                     "position": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "Права не держит никто: человек может его назначить, а не выставляет сам"
                     }
                 },
                 "required": [

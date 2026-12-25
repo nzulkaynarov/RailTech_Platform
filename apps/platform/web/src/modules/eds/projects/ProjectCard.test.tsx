@@ -562,7 +562,7 @@ describe("Проект: договор (строка документа)", () =>
     expect(noHolder).toHaveTextContent("Визу «Право» поставить некому.");
     expect(within(noHolder).queryByRole("link")).toBeNull();
     // WAY-1b #9: без «попросите администратора» — роль и кто может её назначить (имя и должность из ERP)
-    expect(noHolder).toHaveTextContent("Назначить может: Дарья Директорова (Директор).");
+    expect(noHolder).toHaveTextContent("Назначить может: Дарья Директорова.");
     expect(noHolder).not.toHaveTextContent("Назначьте роль");
     expect(noHolder).not.toHaveTextContent("администратор");
   });

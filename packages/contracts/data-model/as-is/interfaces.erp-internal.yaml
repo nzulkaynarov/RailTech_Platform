@@ -4582,7 +4582,7 @@ schemas:
       "number": {"description": "Номер проекта", "required": true, "type": "string"}
       "wait": {"allOf": [{"ref": "WaitEnum"}], "description": "`shipment` — пора отгружать; `invoice` — сначала выставить счёт", "required": true}
       "can_ship": {"description": "Читающий может отгрузить (право `fulfillment.manage`)", "required": true, "type": "boolean"}
-      "who": {"description": "Кому идёт задача «Отгрузить товар»", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
+      "who": {"description": "`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
   "OrderReceipt":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
     meta: {"type": "object"}
@@ -4655,6 +4655,7 @@ schemas:
     properties:
       "name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+      "assign": {"description": "Права не держит никто: человек может его назначить, а не выставляет сам", "required": false, "type": "boolean"}
   "OrderShipment":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
     meta: {"type": "object"}

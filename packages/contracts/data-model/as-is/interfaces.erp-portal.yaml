@@ -1168,6 +1168,16 @@ schemas:
       "remark": {"description": "Замечание клиента при `disputed`", "nullable": true, "required": false, "type": "string"}
       "resolution": {"description": "Итог претензии, которую закрыл сотрудник (строка при этом `accepted`); `null` — претензии не было или она открыта", "nullable": true, "ref": "DeliveryResolution", "required": false}
       "resolution_note": {"description": "Заметка сотрудника к итогу претензии; клиент видит её в кабинете", "nullable": true, "required": false, "type": "string"}
+      "shipped_quantity": {"description": "Сколько строки уже отгружено со склада (частичная отгрузка видна до статуса `shipped`); `null` — складских отгрузок нет", "nullable": true, "required": false, "type": "string"}
+      "shipments": {"description": "Складские отгрузки строки по порядку, с накладной перевозчика каждой; строка без складского учёта — пусто", "items": {"ref": "DeliveryShipment"}, "required": false, "type": "array"}
+  "DeliveryShipment":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "disputeDeliveryLine", "listDeliveries"]}
+    meta: {"description": "Отгрузка строки глазами клиента", "type": "object"}
+    properties:
+      "shipped_at": {"format": "date-time", "required": true, "type": "string"}
+      "quantity": {"required": true, "type": "string"}
+      "tracking": {"nullable": true, "required": false, "type": "string"}
+      "carrier": {"nullable": true, "required": false, "type": "string"}
   "DocumentKind":
     used_by: {"request": ["listDocuments"], "response": ["listDocuments"]}
     meta: {"enum": ["quote", "contract", "invoice", "act", "specification", "waybill", "receipt", "other"], "type": "string"}

@@ -76,6 +76,10 @@ export function useDeliveryMarks(objectId: string, card: ProjectCard) {
         objectId={objectId}
         action={open}
         fulfillment={fulfillment}
+        // уже записанные накладные: отгрузок со склада и самого исполнения
+        waybills={[
+          ...new Set([...(card.shipment_trackings ?? []), fulfillment.tracking_number]),
+        ].filter((value): value is string => Boolean(value))}
         receives={receives[open]}
         onClose={() => {
           setOpen(null);
@@ -89,12 +93,14 @@ function DeliveryDialog({
   objectId,
   action,
   fulfillment,
+  waybills,
   receives,
   onClose,
 }: {
   objectId: string;
   action: ProjectDeliveryAction;
   fulfillment: ProjectFulfillment;
+  waybills: string[];
   receives?: ClientReceivesInfo | null | undefined;
   onClose: () => void;
 }) {
@@ -111,7 +117,7 @@ function DeliveryDialog({
   const ids = { date: useId(), waybill: useId(), file: useId(), channel: useId() };
   const [channel, setChannel] = useState<OnBehalfChannel | undefined>(undefined);
   const [onDate, setOnDate] = useState(today);
-  const [waybill, setWaybill] = useState(fulfillment.tracking_number ?? "");
+  const [waybill, setWaybill] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -206,21 +212,28 @@ function DeliveryDialog({
             onChange={setOnDate}
           />
         </FormField>
-        <FormField
-          id={ids.waybill}
-          label={t("card.delivery.dialog.waybill")}
-          hint={t("card.delivery.dialog.waybillHint")}
-        >
-          <Input
+        {/* Накладную спрашиваем, только пока её нет: отметка записанную не переписывает */}
+        {waybills.length > 0 ? (
+          <p className="pf-hint" data-testid="project-mark-waybills">
+            {t("card.delivery.dialog.waybillKnown", { numbers: waybills.join(", ") })}
+          </p>
+        ) : (
+          <FormField
             id={ids.waybill}
-            maxLength={128}
-            value={waybill}
-            aria-describedby={`${ids.waybill}-hint`}
-            onChange={(event) => {
-              setWaybill(event.target.value);
-            }}
-          />
-        </FormField>
+            label={t("card.delivery.dialog.waybill")}
+            hint={t("card.delivery.dialog.waybillHint")}
+          >
+            <Input
+              id={ids.waybill}
+              maxLength={128}
+              value={waybill}
+              aria-describedby={`${ids.waybill}-hint`}
+              onChange={(event) => {
+                setWaybill(event.target.value);
+              }}
+            />
+          </FormField>
+        )}
         <FormField
           id={ids.channel}
           label={t("card.delivery.dialog.channel")}

@@ -25,7 +25,7 @@ from integration.tests.world import make_shippable
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from crm import services as crm_services
 from crm.constants import DealStageCode, FulfillmentStatusCode
-from crm.models import Contract, ContractStatus, Deal, DealStage, Fulfillment, FulfillmentStatus, Quote, QuoteStatus
+from crm.models import ContractStatus, Deal, DealStage, Fulfillment, FulfillmentStatus, QuoteStatus
 
 
 @pytest.fixture
@@ -251,14 +251,12 @@ def test_extra_fields_persisted_and_none_ignored(world):
 
 
 @pytest.mark.django_db
-def test_accepted_closes_deal_won(world):
-    """ACCEPTED auto-closes the deal — requires CONTRACT_SIGNED + a signed Contract (set by the administrator
-    here: the client's own acceptance comes from the portal, FIX-24)."""
+def test_accepted_closes_deal_won(world, shippable):
+    """ACCEPTED auto-closes the deal — requires CONTRACT_SIGNED + a signed Contract and an issued invoice (set by the
+    administrator here: the client's own acceptance comes from the portal, FIX-24)."""
     deal = world["deal"]
     deal.stage = DealStage.objects.get(code=DealStageCode.CONTRACT_SIGNED)
     deal.save(update_fields=["stage"])
-    quote = Quote.objects.create(deal=deal, version=1, status=QuoteStatus.objects.get(code="DRAFT"))
-    Contract.objects.create(deal=deal, quote=quote, number="C-1", status=ContractStatus.objects.get(code="SIGNED"))
 
     crm_services.ensure_fulfillment(deal)
     obj, err = crm_services.update_fulfillment_status(deal.id, world["superuser"], FulfillmentStatusCode.ACCEPTED)

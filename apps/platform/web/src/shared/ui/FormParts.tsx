@@ -295,6 +295,7 @@ export function ActionToggle({
   disabled = false,
   ariaLabel,
   hideWhenOpen = false,
+  quiet = false,
   children,
 }: {
   label: string;
@@ -306,6 +307,8 @@ export function ActionToggle({
   disabled?: boolean;
   /** Форма сама несёт «Отменить»: пока она открыта, кнопка-раскрывашка не дублирует заголовок формы */
   hideWhenOpen?: boolean;
+  /** Не равное действие рядом с главным (второй счёт при черновике): кнопкой-ссылкой */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const regionId = useId();
@@ -314,6 +317,7 @@ export function ActionToggle({
       {hideWhenOpen && open ? null : (
         <div className="pf-fp-row pf-fp-actions">
           <Button
+            type={quiet ? "link" : "default"}
             danger={danger}
             disabled={disabled}
             aria-label={ariaLabel}
