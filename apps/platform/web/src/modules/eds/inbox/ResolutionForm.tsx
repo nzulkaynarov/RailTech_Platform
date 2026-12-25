@@ -13,6 +13,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { DateField } from "../../../shared/ui/DateField";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { companyDate, fieldsOf, reasonOf, reasonText, useRefreshLetters } from "./api";
 import { type ResolutionDraft, type ZonePick, clearDraft, readDraft, writeDraft } from "./draft";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
@@ -316,55 +317,57 @@ export function ResolutionForm({ letter, variant = "panel", onDone }: Resolution
         ) : null}
       </fieldset>
 
-      <FormField
-        id={id("due")}
-        label={t("form.due.label")}
-        hint={errors.due ? undefined : t("form.due.hint")}
-      >
-        <DateField
-          id={id("due")}
-          value={state.due}
-          min={today}
-          status={errors.due ? "error" : undefined}
-          aria-invalid={errors.due ? true : undefined}
-          aria-describedby={errors.due ? id("due-error") : id("due-hint")}
-          onChange={(next) => {
-            patch({ due: next }, ["due"]);
-          }}
-        />
-        {errors.due ? (
-          <span className="pf-res-error" id={id("due-error")} role="alert">
-            {errors.due}
-          </span>
-        ) : null}
-      </FormField>
-
-      {canMargin ? (
+      <FormColumns>
         <FormField
-          id={id("margin")}
-          label={<UnitLabel label={t("form.margin.label")} />}
-          hint={errors.margin ? undefined : t("form.margin.hint")}
+          id={id("due")}
+          label={t("form.due.label")}
+          hint={errors.due ? undefined : t("form.due.hint")}
         >
-          <Input
-            suffix={unitOf(t("form.margin.label"))}
-            id={id("margin")}
-            inputMode="decimal"
-            value={state.margin}
-            maxLength={6}
-            status={errors.margin ? "error" : undefined}
-            aria-invalid={errors.margin ? true : undefined}
-            aria-describedby={errors.margin ? id("margin-error") : id("margin-hint")}
-            onChange={(event) => {
-              patch({ margin: event.target.value }, ["margin"]);
+          <DateField
+            id={id("due")}
+            value={state.due}
+            min={today}
+            status={errors.due ? "error" : undefined}
+            aria-invalid={errors.due ? true : undefined}
+            aria-describedby={errors.due ? id("due-error") : id("due-hint")}
+            onChange={(next) => {
+              patch({ due: next }, ["due"]);
             }}
           />
-          {errors.margin ? (
-            <span className="pf-res-error" id={id("margin-error")} role="alert">
-              {errors.margin}
+          {errors.due ? (
+            <span className="pf-res-error" id={id("due-error")} role="alert">
+              {errors.due}
             </span>
           ) : null}
         </FormField>
-      ) : null}
+
+        {canMargin ? (
+          <FormField
+            id={id("margin")}
+            label={<UnitLabel label={t("form.margin.label")} />}
+            hint={errors.margin ? undefined : t("form.margin.hint")}
+          >
+            <Input
+              suffix={unitOf(t("form.margin.label"))}
+              id={id("margin")}
+              inputMode="decimal"
+              value={state.margin}
+              maxLength={6}
+              status={errors.margin ? "error" : undefined}
+              aria-invalid={errors.margin ? true : undefined}
+              aria-describedby={errors.margin ? id("margin-error") : id("margin-hint")}
+              onChange={(event) => {
+                patch({ margin: event.target.value }, ["margin"]);
+              }}
+            />
+            {errors.margin ? (
+              <span className="pf-res-error" id={id("margin-error")} role="alert">
+                {errors.margin}
+              </span>
+            ) : null}
+          </FormField>
+        ) : null}
+      </FormColumns>
 
       <fieldset className="pf-res-fieldset">
         <legend>{t("form.other.title")}</legend>

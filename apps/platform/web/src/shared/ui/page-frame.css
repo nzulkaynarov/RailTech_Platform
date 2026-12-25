@@ -45,3 +45,39 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 0 16px;
 }
+/* Поля формы колонками (`FormColumns`). Колонка — половина длинного поля, поэтому длинное поле занимает ровно две,
+   а в ряду и в столбике одна ширина; не больше трёх колонок. В один столбик всё не шире обычного поля. */
+.pf-fp-colsbox {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.pf-fp-cols {
+  --pf-col-gap: calc(var(--rt-density-spacing-unit) * 4);
+  --pf-col: calc((var(--rt-control-long) - var(--pf-col-gap)) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, var(--rt-control-medium));
+  gap: var(--pf-col-gap);
+  align-items: start;
+}
+.pf-fp-cols > * {
+  min-width: 0;
+}
+@container (min-width: 40rem) {
+  .pf-fp-cols {
+    grid-template-columns: repeat(2, var(--pf-col));
+  }
+  .pf-fp-cols > :has(.pf-w-long),
+  .pf-fp-cols > .pf-fp-long {
+    grid-column: span 2;
+  }
+  /* Пояснение и плашка колонками не режутся */
+  .pf-fp-cols > :is(p, .ant-alert) {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 60.5rem) {
+  .pf-fp-cols {
+    grid-template-columns: repeat(3, var(--pf-col));
+  }
+}

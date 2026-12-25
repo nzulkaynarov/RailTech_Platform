@@ -8,6 +8,7 @@ import { App } from "./app/App";
 import "./shared/i18n";
 import "./styles/global.css";
 import "./shared/ui/form-parts.css";
+import "./shared/ui/control-width.css";
 import "./styles/toast.css";
 import "./styles/touch.css";
 

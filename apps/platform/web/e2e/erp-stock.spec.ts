@@ -212,6 +212,20 @@ test.describe("Склад и закупки: снабженец", () => {
     ).toBeVisible();
     await expect(page.locator("#pf-context-panel")).toBeHidden();
     await expect(page.getByText("Сведений нет")).toHaveCount(0);
+
+    // WIDE-1: шаг «Строки» с двумя строками меряется на широких окнах (кнопка удаления строки)
+    for (const [width, height] of [
+      [1512, 900],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await spaGoto(page, "/erp/stock");
+      await spaGoto(page, "/erp/stock/new");
+      await page.getByRole("button", { name: "Изменить" }).first().click();
+      await page.getByRole("button", { name: "Добавить строку" }).click();
+      await expect(page.getByRole("button", { name: "Убрать строку 2" })).toBeVisible();
+      await settledScreenshot(page, "order-new-lines");
+    }
   });
 
   test("просроченный заказ — в «Моих задачах» и ведёт на карточку заказа", async ({ page }) => {

@@ -323,6 +323,114 @@ const CASES: Case[] = [
       <div style="background:#eef;padding:8px 24px">Focused row</div><p style="padding-left:100px">Empty</p>
       <p style="text-align:center;margin:0 4px">A centred line of an empty state, nearly as wide as the card</p></div>`,
   },
+  {
+    rule: "stretched-control",
+    name: "a text field across a wide screen",
+    bad: `<div style="width:900px"><label>Carrier<input class="ant-input" style="width:100%"></label></div>`,
+    good: `<div style="width:900px"><label>Carrier<input class="ant-input" style="width:480px"></label></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a long one-line field has a wider limit",
+    bad: `<div class="pf-w-long"><input class="ant-input" style="width:700px" aria-label="Subject"></div>`,
+    good: `<div class="pf-w-long"><input class="ant-input" style="width:640px" aria-label="Subject"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a number and a date are short",
+    bad: `<div class="ant-picker" style="width:300px"><input aria-label="Date"></div>`,
+    good: `<div class="ant-picker" style="width:240px"><input aria-label="Date" style="width:200px"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a button is as wide as its words",
+    bad: `<div style="width:900px"><button class="ant-btn" style="width:340px">Save</button></div>`,
+    good: `<div style="width:900px"><button class="ant-btn" style="width:320px">Save</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a side panel fills with its controls, a wider one does not",
+    bad: `<div class="ant-drawer-content-wrapper" style="width:900px"><input class="ant-input" style="width:100%" aria-label="Name"></div>`,
+    good: `<div class="ant-drawer-content-wrapper" style="width:640px"><input class="ant-input" style="width:100%" aria-label="Name"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "multi-line text, a table cell and the header search are exceptions",
+    bad: `<div><input class="ant-input" type="search" style="width:900px" aria-label="Search"></div>`,
+    good: `<div class="pf-gsearch"><input class="ant-input" type="search" style="width:900px" aria-label="Search"></div>
+      <textarea class="ant-input" style="width:900px" aria-label="Note"></textarea>
+      <table><tbody><tr><td><input class="ant-input" style="width:900px" aria-label="Price"></td></tr></tbody></table>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a header of a card is not the application header",
+    bad: `<header><input class="ant-input" style="width:900px" aria-label="Title"></header>`,
+    good: `<header><input class="ant-input" style="width:480px" aria-label="Title"></header>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "long words make a long button, and its column follows it",
+    bad: `<form style="width:400px"><button class="ant-btn" style="width:360px">Save</button><button class="ant-btn">Cancel</button></form>`,
+    good: `<div style="display:flex;flex-direction:column;align-items:stretch;width:max-content">
+      <button class="ant-btn">Mark that the payment order for this invoice has been requested from the client</button>
+      <button class="ant-btn">Send</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "a value field at the far edge of its line",
+    bad: `<ul style="width:900px"><li style="display:grid;grid-template-columns:1fr 128px;gap:8px"><div>Flange</div><input class="ant-input" aria-label="Ship"></li></ul>`,
+    good: `<ul style="width:900px"><li style="display:grid;grid-template-columns:fit-content(480px) 128px;gap:8px"><div>Flange</div><input class="ant-input" aria-label="Ship"></li></ul>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "a narrowed control left in a wide track",
+    bad: `<div style="display:grid;grid-template-columns:1fr 110px;gap:8px;width:900px"><input class="ant-input" style="max-width:480px" aria-label="Product"><input class="ant-input" aria-label="Quantity"></div>`,
+    good: `<div style="display:grid;grid-template-columns:minmax(0,480px) 110px;gap:8px;width:900px"><input class="ant-input" aria-label="Product"><input class="ant-input" aria-label="Quantity"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "stretched-control",
+    name: "a text button whose click area runs far past its words",
+    bad: `<div style="display:grid;grid-template-columns:480px auto;width:900px"><span>Line</span><button class="ant-btn ant-btn-text" style="border:0;background:transparent">×</button></div>`,
+    good: `<div style="display:grid;grid-template-columns:480px auto;justify-content:start;width:900px"><span>Line</span><button class="ant-btn ant-btn-text" style="border:0;background:transparent">×</button></div>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "equal label and field columns do not excuse the gap",
+    bad: `<div style="display:grid;grid-template-columns:1fr 1fr;width:1200px"><span>Name</span><input class="ant-input" aria-label="Name"></div>`,
+    good: `<div style="display:grid;grid-template-columns:200px 400px;gap:8px;width:1200px"><span style="justify-self:end">Name</span><input class="ant-input" aria-label="Name"></div>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "a name set as a heading in a list row is not a card header",
+    bad: `<ul style="width:900px"><li style="display:flex;justify-content:space-between"><h4 style="margin:0">Nut</h4><input class="ant-input" style="width:120px" aria-label="Ship"></li></ul>`,
+    good: `<ul style="width:900px"><li style="display:flex;gap:8px"><h4 style="margin:0">Nut</h4><input class="ant-input" style="width:120px" aria-label="Ship"></li></ul>`,
+    width: 1280,
+  },
+  {
+    rule: "detached-field",
+    name: "equal columns, a column filled by another line, cards, a toolbar and a titled header are exceptions",
+    bad: `<div style="display:flex;width:900px"><span style="width:700px">Flange</span><input class="ant-input" style="width:120px" aria-label="Ship"></div>`,
+    good: `<div style="display:grid;grid-template-columns:1fr 1fr;width:900px"><input class="ant-input" style="width:120px" aria-label="Date"><input class="ant-input" aria-label="Name"></div>
+      <ul style="width:900px"><li style="display:grid;grid-template-columns:400px 128px;gap:8px"><div>Nut</div><input class="ant-input" aria-label="Ship"></li>
+      <li style="display:grid;grid-template-columns:400px 128px;gap:8px"><div style="background:#eee"><input class="ant-input" style="width:400px" aria-label="Name"></div><input class="ant-input" aria-label="Ship"></li></ul>
+      <div class="pf-filter-bar" style="display:flex;justify-content:space-between;width:900px"><span style="width:100px">All</span><input class="ant-input" style="width:120px" aria-label="Sort"></div>
+      <div style="display:flex;justify-content:space-between;width:900px"><h2 style="margin:0;font-size:14px">Card title</h2><input class="ant-input" style="width:120px" aria-label="Recipient"></div>
+      <div style="display:grid;grid-template-columns:170px 120px;gap:8px;width:900px"><div>Centrifugal pumping unit assembly</div><input class="ant-input" aria-label="Count"></div>
+      <div style="display:flex;gap:16px;width:900px"><div class="ant-card" style="width:700px">Facts</div><input class="ant-input" style="width:120px" aria-label="Note"></div>`,
+    width: 1280,
+  },
 ];
 
 test.describe("UI-GEOM-1 · geometry rules", () => {
@@ -337,6 +445,16 @@ test.describe("UI-GEOM-1 · geometry rules", () => {
       expect(await rulesOn(item.good)).not.toContain(item.rule);
     });
   }
+
+  test("stretched-control: below 1280 a full-width field and button are right", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.setContent(`<!doctype html>${BASE}<input class="ant-input" style="width:900px" aria-label="Name">
+      <button class="ant-btn" style="width:900px">Save</button>`);
+    const rules = (await readGeometry(page)).violations.map((v) => v.rule);
+    expect(rules).not.toContain("stretched-control");
+  });
 
   test("an element without a name keeps its key through a class rename", async ({ page }) => {
     const elements = async (cell: string): Promise<string[]> => {

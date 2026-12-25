@@ -17,6 +17,7 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ScopedEmptyState } from "../../../shared/ui/ScopedEmptyState";
 import { ErrorNote, FormField, QueryState } from "../../../shared/ui/FormParts";
 import { clean, useErrorText, useRefreshStock, useStateLabels } from "./api";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ShipUnits } from "./Tracking";
 import { ItemRefCell } from "../../ItemRefCell";
@@ -142,7 +143,7 @@ function NewShipment({ manage }: { manage: boolean }) {
                       </li>
                     ))}
                   </ul>
-                  <div className="pf-calc-add-row">
+                  <FormColumns>
                     <label className="pf-calc-crew-field">
                       <span className="pf-hint">{t("shipments.tracking")}</span>
                       <Input
@@ -163,7 +164,7 @@ function NewShipment({ manage }: { manage: boolean }) {
                         }}
                       />
                     </label>
-                  </div>
+                  </FormColumns>
                   <ErrorNote message={error} />
                   {early ? (
                     <div className="pf-calc-stack" data-testid="ship-contract-needed">

@@ -228,8 +228,12 @@ test.describe("Меню настроек не прыгает", () => {
 
       // выбор над страницей (меню свёрнуто): те же названия в том же порядке
       await page.keyboard.press("Escape");
+      // окно открыто наведением: пока мышь над ним, оно лежит поверх выбора
+      await page.mouse.move(size.width - 100, 400);
+      await expect(flyout).toHaveCount(0);
       await spaGoto(page, "/admin/company");
       await page.locator("#pf-set-frame-nav").click({ force: true });
+      await expect(page.locator(".ant-select-item-option")).toHaveCount(menuLinks.length);
       const options: string[] = [];
       for (const option of await page.locator(".ant-select-item-option").all()) {
         options.push(((await option.getAttribute("title")) ?? "").trim());
