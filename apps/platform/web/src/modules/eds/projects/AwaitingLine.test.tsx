@@ -49,9 +49,7 @@ describe("SIGN-NEXT-1: чья подпись", () => {
         action={<button type="button">Подписать</button>}
       />,
     );
-    expect(screen.getByTestId("project-awaiting")).toHaveTextContent(
-      "Ждём подпись: Сотрудник 1",
-    );
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent("Ждём подпись: Сотрудник 1");
     expect(screen.getByRole("button", { name: "Подписать" })).toBeInTheDocument();
   });
 });

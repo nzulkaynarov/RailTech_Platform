@@ -3556,10 +3556,12 @@ export interface components {
       remark?: components["schemas"]["ContractRemark"] | null;
       /** @description Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`) */
       can_download_docx?: boolean;
-      /** @description CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ведущий сделки). `null` — ждать подписи клиента не от чего или ведущего нет */
+      /** @description CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ваш менеджер, как на главной). `null` — ждать подписи клиента не от чего или ведущего нет */
       handover_contact?: components["schemas"]["HomeContact"] | null;
       /** @description CONTRACT-SIGN-1: наша подпись стоит, договор ждёт подписи клиента (подписывают вне Кабинета) */
       awaits_client_signature?: boolean;
+      /** @description SIGN-NEXT-1: клиенту надо согласовать редакцию: она у клиента и нет его замечаний без нашего ответа (тогда ход наш). Строка договора, счётчик раздела и «Что от вас нужно» считают по этому полю */
+      awaits_client_acceptance?: boolean;
     };
     ContractRemarksIn: {
       /** @description Что изменить */

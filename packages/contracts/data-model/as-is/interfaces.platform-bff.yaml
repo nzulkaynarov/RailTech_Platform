@@ -2355,7 +2355,8 @@ schemas:
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "waits_for": {"enum": ["request_signing", "visas", "sign", "sign_ours", "deviation", "send_to_client", "client", "mark_signed"], "required": true, "type": "string"}
-      "who": {"description": "Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "who": {"description": "Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "signing_approval_id": {"description": "SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его", "nullable": true, "required": false, "type": "string"}
   "ProjectWhoCan":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}

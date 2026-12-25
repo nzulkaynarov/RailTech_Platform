@@ -1746,6 +1746,8 @@ describe("SIGN-NEXT-1: подписать из карточки", () => {
     expect(await screen.findByTestId("project-awaiting")).toHaveTextContent(
       "Ждём подпись: Демо Директоров",
     );
+    // одна главная кнопка на экран: действие договора рядом с чужой очередью не спорит с «Подписать»
+    expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Подписать" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("Договор поставки");
   });

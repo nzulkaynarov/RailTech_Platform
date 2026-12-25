@@ -14509,8 +14509,10 @@ export interface components {
         | "send_to_client"
         | "client"
         | "mark_signed";
-      /** @description Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
+      /** @description Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил */
       who: components["schemas"]["ProjectPerson"][];
+      /** @description SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его */
+      signing_approval_id?: string | null;
     };
     ProjectWhoCan: {
       /** @description Кто отправляет договор на визы */
