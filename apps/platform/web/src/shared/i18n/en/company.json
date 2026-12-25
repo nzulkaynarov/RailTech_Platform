@@ -300,8 +300,8 @@
         "save": "Save terms"
       },
       "reminders": {
-        "title": "Invoice and act reminders",
-        "hint": "Overdue invoices and acts: when and how often to remind.",
+        "title": "Messages to clients on due dates",
+        "hint": "Overdue invoices, acts and contract renewal: what the client gets and when.",
         "note": "Takes effect from the next reminder.",
         "save": "Save reminders"
       },

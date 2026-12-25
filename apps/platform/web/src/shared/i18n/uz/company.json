@@ -300,8 +300,8 @@
         "save": "Şartlarni saqlaş"
       },
       "reminders": {
-        "title": "Hisob va dalolatnoma eslatmalari",
-        "hint": "Muddati ötgan hisoblar va dalolatnomalar: qaçon va qançalik tez eslatiş.",
+        "title": "Mijozlarga muddat böyiça xabarlar",
+        "hint": "Muddati ötgan hisoblar, dalolatnomalar va şartnoma uzayişi: mijoz nima va qaçon oladi.",
         "note": "Keyingi eslatmadan boşlab amal qiladi.",
         "save": "Eslatmalarni saqlaş"
       },
