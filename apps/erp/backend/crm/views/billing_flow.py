@@ -11,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from core.permissions import require_action_right
 from crm.serializers.projects import (
     ActAcceptedInSerializer,
     ActFlowSerializer,
@@ -29,7 +30,6 @@ from crm.serializers.projects import (
     OutboxWindowSerializer,
 )
 from crm.services import act_flow, contract_flow, contract_visas
-from core.permissions import require_action_right
 from crm.views.request_body import invalid_body_response, is_object_body
 
 _HTTP = {
