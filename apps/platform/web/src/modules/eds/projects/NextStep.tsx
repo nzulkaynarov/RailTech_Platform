@@ -36,7 +36,13 @@ export function NextStep({ card, objectId }: { card: ProjectCard; objectId: stri
     // проект закрыт или доставлен: остаётся приёмка клиентом; отметки, которые сервер всё ещё даёт, не прячем
     if (!accept && !marks) return null;
     return (
-      <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+      <Flex
+        vertical
+        gap="small"
+        align="flex-start"
+        data-testid="project-next-step"
+        className="pf-fp-quiet"
+      >
         {accept ? <div>{t("card.execution.next.accept")}</div> : null}
         {marks}
         {accept ? <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} /> : null}
@@ -57,7 +63,13 @@ function ContractStep({ card }: { card: ProjectCard }) {
     (contract?.actions.includes("mark_signed") ?? false) ||
     (contract?.original_actions?.includes("record_original") ?? false);
   return (
-    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+    <Flex
+      vertical
+      gap="small"
+      align="flex-start"
+      data-testid="project-next-step"
+      className="pf-fp-quiet"
+    >
       <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
         <DisabledReason id={id} who={own ? [] : people(card.who_can.mark_signed)}>
           {t("card.execution.wait.contract")}
@@ -76,7 +88,13 @@ function MarkStep({ card, children }: { card: ProjectCard; children: React.React
   const { t } = useTranslation("projects");
   const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
   return (
-    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+    <Flex
+      vertical
+      gap="small"
+      align="flex-start"
+      data-testid="project-next-step"
+      className="pf-fp-quiet"
+    >
       <div>{t(`card.execution.next.${card.delivery_mark ?? "mark"}`)}</div>
       {children}
       {holders.length > 0 ? (
@@ -113,7 +131,13 @@ function WaitStep({
   const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
   const order = card.delivery_order ?? "";
   return (
-    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+    <Flex
+      vertical
+      gap="small"
+      align="flex-start"
+      data-testid="project-next-step"
+      className="pf-fp-quiet"
+    >
       <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
         <DisabledReason id={id} who={who}>
           {t(`card.execution.wait.${wait}`, { number: order })}
