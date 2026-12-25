@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 from django.utils import timezone
-from portal.tests.conftest import forbidden_json
+from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, component, response_schema
 from sales.models import DeliveryLine, DeliveryLineStatus
 from sales.services.delivery_lines import accept_delivery_line, dispute_delivery_line, sync_delivery_lines
@@ -150,10 +150,11 @@ def test_accept_unknown_line_is_404_and_without_session_401(contract_world, port
 
 
 def test_dispute_delivered_line_records_the_remark_and_notifies_the_deal_manager(
-    contract_world, portal_client, listed, client_contact, django_capture_on_commit_callbacks
+    contract_world, portal_client, listed, client_contact, seller_company, django_capture_on_commit_callbacks
 ):
     line = lines_of(contract_world, "delivered")[0]
     manager = CustomUser.objects.create_user(email="mgr@fix22.test", username="mgr@fix22.test", password="x")
+    join_own_company(manager, seller_company)
     type(line.deal).objects.filter(pk=line.deal_id).update(assigned_to=manager)
     NotificationType.objects.get_or_create(code="WARNING", defaults={"name": "Warning", "sort_order": 20})
 

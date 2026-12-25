@@ -57,6 +57,19 @@ class GrowthTurnsRed(unittest.TestCase):
         red, _ = check.run(base_ref=ref)
         self.assertEqual(red, [], msg="\n".join(red))
 
+    # RESPONSIBLE
+    def test_deal_team_broadcasts(self) -> None:
+        planted = (
+            "ids = CompanyMember.objects.filter(\n    company_id=own_company_id(), can_sell=True\n)",
+            "ids = own.members.filter(is_active=True)",
+            "ids = seller_team_user_ids(deal)",
+        )
+        for code in planted:
+            with self.subTest(code=code):
+                self.assertRed(grow("deal-team-broadcasts", {"apps/erp/backend/crm/services/new_mail.py": code}))
+        buyers = {"apps/erp/backend/crm/services/new_mail.py": "ids = deal.company.members.filter(is_active=True)"}
+        self.assertEqual(grow("deal-team-broadcasts", buyers), [])
+
     # DATA-MODEL
     def test_free_text_mark(self) -> None:
         p = "packages/contracts/openapi/zz_probe.yaml"

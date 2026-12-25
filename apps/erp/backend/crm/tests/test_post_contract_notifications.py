@@ -83,7 +83,9 @@ def chain(lookups):
     seller_co = _company("Seller Notify", "S600", "SUPPLIER")
     seller_user = _member(seller_co, "seller@notify.test", can_sell=True)
 
-    deal = Deal.objects.create(title="Notify deal", company=buyer_co, stage=DealStage.objects.get(code="CLOSED_WON"))
+    deal = Deal.objects.create(
+        title="Notify deal", company=buyer_co, stage=DealStage.objects.get(code="CLOSED_WON"), assigned_to=seller_user
+    )
     quote = Quote.objects.create(
         deal=deal,
         version=1,
@@ -183,7 +185,8 @@ def test_shipment_notifies_the_buyer_not_the_shipping_seller(chain, django_captu
     assert fulfillment is not None
 
     assert [n.title for n in _notifications_for(chain["buyer_user"])] == ["Груз отгружен"]
-    assert not _notifications_for(chain["seller_user"]), "отгрузивший получил уведомление о себе"
+    codes = [n.event_code for n in _notifications_for(chain["seller_user"])]
+    assert "fulfillment.status_changed" not in codes, "отгрузивший получил уведомление о себе"
 
 
 def test_acceptance_notifies_the_seller_not_the_accepting_buyer(chain, django_capture_on_commit_callbacks):

@@ -165,6 +165,15 @@ def seller_company(db):
     return company
 
 
+def join_own_company(user, company):
+    """Make `user` a working member of the own company: only such a person leads a deal (RESP-3)."""
+    from accounts.models import CompanyMember, WorkspaceRole
+
+    role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
+    CompanyMember.objects.create(user=user, company=company, role=role, is_active=True)
+    return user
+
+
 @pytest.fixture
 def client_company(db, client_type):
     comp = Company.objects.create(

@@ -13,6 +13,7 @@ import pytest
 from integration.models import CrmClientMapping
 from integration.services import events as bus_events
 from integration.tests import bus_support
+from portal.tests.conftest import join_own_company
 from sales.models import ActivityLog, DeliveryLine, DeliveryLineStatus
 
 pytestmark = pytest.mark.django_db
@@ -227,7 +228,7 @@ def test_schema_accepts_a_valid_body_and_rejects_broken_ones():
 
 
 def test_a_claim_filed_by_the_client_himself_keeps_the_client_wording_in_the_managers_bell(
-    contract_world, portal_client, listed, mapped, client_contact, django_capture_on_commit_callbacks
+    contract_world, portal_client, listed, mapped, client_contact, seller_company, django_capture_on_commit_callbacks
 ):
     """ФРОНТ-1.6 (находка стенда 12), негатив: «отмечено сотрудником» — только когда претензию записал сотрудник; поданная
     клиентом в Кабинете остаётся «Клиент оспорил поставку», без пометки и без `on_behalf`."""
@@ -238,6 +239,7 @@ def test_a_claim_filed_by_the_client_himself_keeps_the_client_wording_in_the_man
     manager = CustomUser.objects.create_user(
         email="mgr@own.test", username="mgr@own.test", password="x", is_active=True
     )
+    join_own_company(manager, seller_company)
     line.deal.assigned_to = manager
     line.deal.save(update_fields=["assigned_to"])
     with django_capture_on_commit_callbacks(execute=True):
