@@ -6,6 +6,8 @@ from .ai import *  # noqa: F401,F403 — последовательная ком
 
 # Frontend URL for email links (password setup, invitations, etc.)
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
+# Staff work only in the Platform: links in staff emails point there (compose sets it from PLATFORM_DOMAIN).
+PLATFORM_PUBLIC_URL = os.environ.get("PLATFORM_PUBLIC_URL") or "http://platform.localhost"
 
 # Support contact printed in the footer of every transactional email (was hardcoded in
 # templates/emails/base.html). Overridable per deployment.

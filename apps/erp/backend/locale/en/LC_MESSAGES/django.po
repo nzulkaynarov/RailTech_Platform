@@ -5868,6 +5868,10 @@ msgstr "Payment is due by <strong>%(due_date)s</strong>."
 msgid "Открыть счёт"
 msgstr "Open the invoice"
 
+#: templates/emails/payment_received.html
+msgid "Открыть проект"
+msgstr "Open the project"
+
 #: templates/emails/invoice_issued.html:27
 msgid "Счёт и его PDF доступны в вашем кабинете."
 msgstr "The invoice and its PDF are available in your account."
@@ -5897,6 +5901,10 @@ msgstr "Payment is due by %(due_date)s."
 #: templates/emails/payment_reminder.txt:9
 msgid "Открыть счёт:"
 msgstr "Open the invoice:"
+
+#: templates/emails/payment_received.txt
+msgid "Открыть проект:"
+msgstr "Open the project:"
 
 #: templates/emails/kyc_revoked.html:12
 msgid "Проверка компании не пройдена"
@@ -6101,8 +6109,8 @@ msgid "Оплата получена"
 msgstr "Payment received"
 
 #: templates/emails/payment_received.html:7
-msgid "По вашему счёту поступила оплата"
-msgstr "A payment has been received for your invoice"
+msgid "Поступила оплата по счёту"
+msgstr "A payment has been received for the invoice"
 
 #: templates/emails/payment_received.html:10
 #, python-format

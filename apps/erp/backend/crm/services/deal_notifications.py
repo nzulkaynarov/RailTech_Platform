@@ -17,61 +17,15 @@ from typing import Iterable, List
 from notifications.services import notify_user, spa_link
 from notifications.text_format import deal_ref, text_date, text_money
 
+from .deal_recipients import permission_holder_user_ids  # noqa: F401  (re-exported for its callers)
+from .deal_recipients import deal_event_recipients, doer_or_holders, payment_recipients
+
 
 def buyer_team_user_ids(deal) -> List[int]:
     """Активные члены компании-покупателя (владельца сделки)."""
     if not deal.company_id:
         return []
     return list(deal.company.members.filter(is_active=True).values_list("user_id", flat=True))
-
-
-def seller_team_user_ids(deal) -> List[int]:
-    """Активные продающие сотрудники компании-владельца — продавца любой сделки (BUSINESS §3.3)."""
-    from accounts.models import CustomUser
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
-    if not company_id:
-        return []
-    return list(
-        CustomUser.objects.filter(
-            is_active=True,
-            is_service=False,
-            memberships__is_active=True,
-            memberships__can_sell=True,
-            memberships__company_id=company_id,
-        )
-        .values_list("id", flat=True)
-        .distinct()
-    )
-
-
-def permission_holder_user_ids(permission: str) -> List[int]:
-    """Активные сотрудники своей компании с правом `permission` в ролях (СОТР-1): кому адресовано действие, а не
-    «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его."""
-    from accounts.models import CompanyMember
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
-    if not company_id:
-        return []
-    members = CompanyMember.objects.filter(
-        company_id=company_id,
-        is_active=True,
-        user__is_active=True,
-        user__is_superuser=False,
-        user__is_service=False,  # RESP-2: служебная запись — не держатель права «для людей»
-    ).prefetch_related("company_roles")
-    return [m.user_id for m in members if any(permission in (role.permissions or []) for role in m.company_roles.all())]
-
-
-def responsible_seller_ids(deal) -> List[int]:
-    """Ответственный продавец сделки — взявший её из очереди (`assigned_to`), иначе прежний `manager`;
-    только если он ещё сотрудник своей компании."""
-    responsible = getattr(deal, "assigned_to_id", None) or getattr(deal, "manager_id", None)
-    if not responsible:
-        return []
-    return [uid for uid in seller_team_user_ids(deal) if uid == responsible]
 
 
 def notify_deal_users(
@@ -109,12 +63,11 @@ def notify_deal_users(
 
 
 def notify_payment_recorded(payment) -> int:
-    """Продавцу — что деньги пришли. Раньше об оплате он не узнавал никак: событие писалось
-    только в журнал активности."""
+    """Что деньги пришли — ответственному сделки и тому, кто выставил этот счёт (`payment_recipients`)."""
     invoice = payment.invoice
     deal = invoice.deal
     return notify_deal_users(
-        seller_team_user_ids(deal),
+        payment_recipients(payment),
         deal=deal,
         title="Оплата получена",
         message=f"По счёту {invoice.number} записана оплата на сумму {text_money(payment.amount, invoice.currency.code if invoice.currency_id else '')}",
@@ -142,7 +95,7 @@ def notify_act_issued(act) -> int:
 
 
 def notify_act_signed(act, signer, *, accepted_by_client: bool = False, on_behalf: bool = False) -> int:
-    """Обеим сторонам — что акт принят; себе уведомление не шлём.
+    """Обеим сторонам — что акт принят; себе уведомление не шлём. У нас — ответственный и тот, кто выпустил акт.
 
     Приёмка клиентом в кабинете — не подпись: в тексте «принят клиентом» (решение владельца 2026-11-22); скан,
     прикреплённый сотрудником, остаётся «подписан». `on_behalf` — приёмку записал сотрудник со слов клиента: так и
@@ -160,8 +113,11 @@ def notify_act_signed(act, signer, *, accepted_by_client: bool = False, on_behal
     else:
         title, message = ("Акт подписан", f"Акт {act.number} по сделке {deal_ref(act.deal)} подписан")
     deal = act.deal
-    recipients = set(buyer_team_user_ids(deal)) | set(seller_team_user_ids(deal))
-    recipients.discard(getattr(signer, "id", None))
+    signer_id = getattr(signer, "id", None)
+    recipients = set(buyer_team_user_ids(deal)) | set(
+        deal_event_recipients(deal, people=doer_or_holders(act.issuer_signer_id, "fulfillment.act"))
+    )
+    recipients.discard(signer_id)
     return notify_deal_users(
         recipients,
         deal=deal,
@@ -182,8 +138,7 @@ def notify_act_rejected(act, actor, reason: str) -> int:
     """
     deal = act.deal
     # Акт возвращён на доработку: его дорабатывает тот, кто ведёт исполнение (`fulfillment.act`), и ответственный продавец
-    recipients = set(permission_holder_user_ids("fulfillment.act")) | set(responsible_seller_ids(deal))
-    recipients.discard(getattr(actor, "id", None))
+    recipients = deal_event_recipients(deal, "fulfillment.act", actor_id=getattr(actor, "id", None))
     return notify_deal_users(
         recipients,
         deal=deal,
@@ -229,8 +184,13 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor, *, on_behalf
 
     deal = fulfillment.deal
     buyer_side_event = status_code in (FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED)
-    recipients = set(seller_team_user_ids(deal)) if buyer_side_event else set(buyer_team_user_ids(deal))
-    recipients.discard(getattr(actor, "id", None))
+    actor_id = getattr(actor, "id", None)
+    if buyer_side_event:
+        # Принято — дальше акт; оспорено — разбирает тот, кто ведёт поставку.
+        next_step = "fulfillment.manage" if status_code == FulfillmentStatusCode.DISPUTED else "fulfillment.act"
+        recipients = set(deal_event_recipients(deal, next_step, actor_id=actor_id))
+    else:
+        recipients = set(buyer_team_user_ids(deal)) - {actor_id}
     titles = {
         FulfillmentStatusCode.SHIPPED: "Груз отгружен",
         FulfillmentStatusCode.IN_TRANSIT: "Груз в пути",
@@ -262,7 +222,7 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor, *, on_behalf
 
 
 def notify_delivery_overdue(fulfillment) -> int:
-    """Просрочка доставки — ОБЕИМ сторонам.
+    """Просрочка доставки — ОБЕИМ сторонам (у нас — ответственный и те, кто ведёт поставки).
 
     Прежде уведомление уходило на `deal.manager` — legacy-поле, у реальных сделок
     покупатель/продавец почти всегда пустое, так что задача считала обработанные строки, но
@@ -276,7 +236,7 @@ def notify_delivery_overdue(fulfillment) -> int:
     marker = {"fulfillment_id": fulfillment.pk, "expected": str(fulfillment.expected_delivery_date or "")}
     if Notification.objects.filter(event_code="fulfillment.overdue", event_params__contains=marker).exists():
         return 0
-    recipients = set(buyer_team_user_ids(deal)) | set(seller_team_user_ids(deal))
+    recipients = set(buyer_team_user_ids(deal)) | set(deal_event_recipients(deal, "fulfillment.manage"))
     return notify_deal_users(
         recipients,
         deal=deal,

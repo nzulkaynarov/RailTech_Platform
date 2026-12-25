@@ -187,16 +187,6 @@ def sync_company_delivery_lines(company) -> None:
     sync_delivery_lines(Fulfillment.objects.filter(deal__company=company).select_related("status"))
 
 
-def _manager_recipient_ids(deal) -> list[int]:
-    """Кому уйдёт замечание клиента: ответственный по сделке, иначе продающие сотрудники своей компании."""
-    from crm.services.deal_notifications import seller_team_user_ids
-
-    for holder in (deal.assigned_to_id, deal.manager_id):
-        if holder:
-            return [holder]
-    return seller_team_user_ids(deal)
-
-
 def _can_act(contact, line: DeliveryLine) -> bool:
     return bool(contact is not None and contact.can_act and contact.company_id == line.deal.company_id)
 
@@ -430,14 +420,15 @@ def _close_dispute_notices(line: DeliveryLine) -> None:
 
 
 def _notify_dispute(line: DeliveryLine, reason: str, *, recorded_by: bool = False) -> None:
-    """Задача менеджеру сделки: уведомление ERP с разбором причины (центр уведомлений бэк-офиса).
+    """Задача ответственному сделки и тем, кто ведёт поставки: уведомление ERP с разбором причины (центр уведомлений бэк-офиса).
 
     `recorded_by` — претензию записал сотрудник со слов клиента: так и сказано (§18.3)."""
     from crm.services.deal_notifications import notify_deal_users
+    from crm.services.deal_recipients import deal_event_recipients
     from notifications.services import spa_link
 
     notify_deal_users(
-        _manager_recipient_ids(line.deal),
+        deal_event_recipients(line.deal, "fulfillment.manage"),
         deal=line.deal,
         title="Поставка оспорена: отмечено сотрудником" if recorded_by else "Клиент оспорил поставку",
         message=f"Сделка {deal_ref(line.deal)}, строка {line.line_no} «{line.title}»: {reason}",

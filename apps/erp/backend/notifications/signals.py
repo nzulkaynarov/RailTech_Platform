@@ -1,6 +1,5 @@
 import logging
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -9,14 +8,14 @@ from crm.constants import DealStageCode
 from crm.models import Deal
 
 from .models import Notification, NotificationType
-from .services import push_notification_ws
+from .services import deal_path, platform_url, push_notification_ws
 from .text_format import deal_ref, request_ref
 
 logger = logging.getLogger(__name__)
 
 
 def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
-    """W1 (spec-inbound-rfq): the instant-assign-notification email — the seller must learn
+    """W1 (spec-inbound-rfq): the instant-assign-notification email — the addressee must learn
     about a new заявка even OFFLINE (the in-app bell reaches only who is logged in; the B2B
     median first response of 42h is lost exactly here). One task PER RECIPIENT — addresses
     never share one message. Enqueued
@@ -35,7 +34,7 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     context = {
         "buyer_name": deal.company.name if deal.company else "",
         "deal_title": deal.title or "",
-        "deal_url": f"{settings.FRONTEND_URL}/#request-detail/{deal.pk}",
+        "deal_url": platform_url(deal_path(deal)),
         "assigned": assigned,
     }
 
@@ -53,39 +52,12 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     transaction.on_commit(_enqueue)
 
 
-def _seller_user_ids_for_companies(company_ids) -> set:
-    """Active can_sell member user ids of the given seller companies."""
-    from accounts.models import CustomUser
+def _notify_new_request(deal, info_type):
+    """A new заявка (RFQ_OPEN), deep-linking to the deal (ADR-0006 Move 2): its lead, or — while nobody leads it — those
+    who appoint one (`deal_recipients`, STAFF-SIGNAL-1). The shared queue itself stays visible to the whole team."""
+    from crm.services.deal_recipients import deal_event_recipients
 
-    company_ids = list(company_ids)
-    if not company_ids:
-        return set()
-    return set(
-        CustomUser.objects.filter(
-            is_active=True,
-            is_service=False,
-            memberships__is_active=True,
-            memberships__can_sell=True,
-            memberships__company_id__in=company_ids,
-        )
-        .values_list("id", flat=True)
-        .distinct()
-    )
-
-
-def _own_staff_user_ids() -> set:
-    """Active can_sell staff of the own company — the seller of every deal (BUSINESS §3.3)."""
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
-    return _seller_user_ids_for_companies([company_id] if company_id else [])
-
-
-def _notify_seller_team(deal, info_type):
-    """Alert the back-office team about a new заявка, deep-linking to the specific deal (ADR-0006
-    Move 2). Fires on the RFQ_OPEN transition. The заявка lands in the team's shared work-queue; a
-    member then CLAIMS it (crm.services.assignment)."""
-    seller_user_ids = _own_staff_user_ids()
+    seller_user_ids = deal_event_recipients(deal)
     if not seller_user_ids:
         return
     company_name = deal.company.name if deal.company else ""
@@ -182,7 +154,6 @@ def notify_deal_stage_change(sender, instance, created, **kwargs):
         )
         push_notification_ws(notif)
 
-    # Seller team learns a new заявка has opened for sourcing (no deal.manager
-    # is assigned in the single-seller model, so this is their only signal).
+    # The back office learns a new заявка has opened for sourcing.
     if new_stage and new_stage.code == DealStageCode.RFQ_OPEN:
-        _notify_seller_team(instance, info_type)
+        _notify_new_request(instance, info_type)
