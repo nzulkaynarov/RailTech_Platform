@@ -36,7 +36,9 @@ REDIS_IMAGE="${ERP_TEST_REDIS_IMAGE:-redis:7.4.11}"
 # Воркеры и потолок памяти контейнера тестов. На своей машине — 3 воркера и --memory. Замер 2026-12-25 (12 vCPU, 11 066 тестов):
 # шесть воркеров — до 8,6 ГБ на прогон (два прогона сразу довели машину до предела памяти; контейнер идёт от root вне лимитов
 # сессий), три воркера — пик 5,25 ГБ, тесты 39 мин 36 с. Воркер растёт весь прогон (около 1,7 ГБ к концу) — причина не найдена.
-# Потолок 7 ГБ — предохранитель: при превышении падает прогон (код 137), а не машина. В CI (CI=true) — как было: 6 воркеров, без потолка.
+# Потолок 7 ГБ — предохранитель: при превышении ядро убивает процесс тестов внутри контейнера, а не машину. В выводе это
+# «node down: Not properly terminated» и «worker … crashed while running <тест>», код выхода 1: виновата память, а не
+# названный тест (он просто шёл в этот момент); без xdist — код 137. В CI (CI=true) — как было: 6 воркеров, без потолка.
 # Свои значения: ERP_TEST_MAXPROCS=<n>, ERP_TEST_MEM=<размер docker, например 8g; 0 — без потолка>.
 if [[ "${CI:-}" == true ]]; then
   MAXPROCS="${ERP_TEST_MAXPROCS:-6}"
@@ -70,18 +72,14 @@ esac
 
 command -v docker >/dev/null && docker info >/dev/null 2>&1 \
   || { echo "Docker не запущен: open -a Docker, затем повторите."; exit 1; }
-# Полный набор (нет пути к тестам, нет `-k` и `::`) — через общую очередь машины: запущенный напрямую встаёт в неё сам
-# (scripts/heavy-queue.sh; под ci_local и `heavy` место уже взято). Один файл и служебные режимы очереди не ждут.
+# Полный набор (аргументы не называют путь к тестам, `-k` или `::`) — через общую очередь машины: запущенный напрямую встаёт в
+# неё сам (scripts/heavy-queue.sh; под ci_local и `heavy` место уже взято). Часть набора и служебные режимы очереди не ждут.
 case "${1:-}" in
   --openapi | --data-model | --data-model-check | --migration-check | --manage) ;;
   *)
-    full=1
-    for a in "$@"; do [[ "$a" == -* ]] || full=0; done
-    case " $* " in *" -k"* | *"::"*) full=0 ;; esac
-    if [[ "$full" == 1 ]]; then
-      . "$ROOT/../../scripts/heavy-queue.sh"
-      rt_heavy_queue_enter "${RT_HEAVY_MEM:-8}" "$0" "$@"
-    fi ;;
+    . "$ROOT/../../scripts/heavy-queue.sh"
+    rt_pytest_names_tests "$ROOT/backend" "$@" || rt_heavy_queue_enter "${RT_HEAVY_MEM:-8}" "$0" "$@"
+    ;;
 esac
 # Свой предел тяжёлых проверок (два слота): ждём слот, держим до выхода скрипта; под make/ci_local слот уже взят.
 . "$ROOT/../../scripts/heavy-lock.sh"
@@ -232,6 +230,11 @@ case "${1:-}" in
     # .mo не в git — компилируем, как в CI (тест каталога проверяет реальный перевод). База каждого прогона создаётся заново
     # (--create-db, клон шаблона): транзакционные тесты (`django_db(transaction=True)`) сбрасывают таблицы, и переиспользованная
     # база теряла бы словари, посеянные миграциями.
+    rc=0
     run_in sh -c 'find locale -name "*.po" -exec sh -c "msgfmt -o \"\${1%.po}.mo\" \"\$1\"" _ {} \; ; exec "$@"' sh \
-      pytest --create-db -p no:cacheprovider ${PAR[@]+"${PAR[@]}"} "$@" ;;
+      pytest --create-db -p no:cacheprovider ${PAR[@]+"${PAR[@]}"} "$@" || rc=$?
+    if [[ "$rc" != 0 && "$MEM" != 0 ]]; then
+      echo "▸ если выше «node down» или «worker … crashed» (или код 137) — это потолок памяти контейнера тестов ($MEM, ERP_TEST_MEM), а не названный тест" >&2
+    fi
+    exit "$rc" ;;
 esac

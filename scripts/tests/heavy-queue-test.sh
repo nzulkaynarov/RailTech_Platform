@@ -7,9 +7,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 queue="$here/../heavy-queue.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-unset CI RT_HEAVY_QUEUE
+unset CI RT_HEAVY_QUEUE RT_HEAVY_QUEUE_HELD HEAVY_OFF
 export HEAVY_QUEUE_DIR="$tmp/queue"
-mkdir -p "$tmp/bin" "$HEAVY_QUEUE_DIR"
+mkdir -p "$tmp/bin" "$tmp/bin-noticket" "$HEAVY_QUEUE_DIR"
 fail() { echo "FAIL: $*"; exit 1; }
 [[ -d /proc/$$ ]] || { echo "heavy-queue-test: пропуск (нет /proc)"; exit 0; }
 
@@ -59,5 +59,40 @@ nopath="$tmp/empty"
 mkdir -p "$nopath"
 for tool in bash cat id; do ln -s "$(command -v "$tool")" "$nopath/$tool"; done
 [[ "$(PATH="$nopath" bash "$queue" 7 bash -c "echo plain")" == plain ]] || fail "без heavy"
+
+# 6. очередь запустила команду без билета (HEAVY_OFF у настоящей очереди, каталог очереди недоступен) — скрипт не встаёт в неё
+#    снова и снова: один вход, работа выполнена
+cat >"$tmp/bin-noticket/heavy" <<'SH'
+#!/usr/bin/env bash
+echo "mem=$2" >>"$HEAVY_QUEUE_DIR/calls"
+shift 2
+[[ "$1" == -- ]] && shift
+exec "$@"
+SH
+chmod +x "$tmp/bin-noticket/heavy"
+before="$(calls)"
+out="$(PATH="$tmp/bin-noticket:$PATH" timeout 20 "$tmp/full.sh" c 2>/dev/null)" || fail "скрипт без билета не завершился"
+[[ "$out" == "full c" ]] || fail "скрипт без билета: $out"
+[[ "$(calls)" == $((before + 1)) ]] || fail "без билета вход в очередь должен быть один, их $(($(calls) - before))"
+[[ "$(HEAVY_OFF=1 PATH="$tmp/bin:$PATH" "$tmp/full.sh" d 2>/dev/null)" == "full d" ]] || fail "HEAVY_OFF"
+[[ "$(calls)" == $((before + 1)) ]] || fail "HEAVY_OFF вошёл в очередь"
+
+# 7. `bash full.sh` из своей папки: имя без пути очередь искала бы в PATH
+out="$(cd "$tmp" && PATH="$tmp/bin:$PATH" bash full.sh e 2>/dev/null)" || fail "запуск по имени без пути"
+[[ "$out" == "full e" ]] || fail "запуск по имени без пути: $out"
+
+# 8. что считается частью набора тестов (очередь не нужна), а что — полным набором
+. "$queue"
+mkdir -p "$tmp/backend/accounts"
+part() { rt_pytest_names_tests "$tmp/backend" "$@"; }
+for args in "accounts/tests/test_a.py -x -q" "accounts" "tests/test_a.py::test_b" "-k name" "-kname" "--collect-only" "-x crm/tests"; do
+  # shellcheck disable=SC2086
+  part $args || fail "часть набора принята за полный: $args"
+done
+for args in "" "-x -q" "-n 6" "-n auto" "-p no:xdist" "--maxfail 1 -q" "--durations 20" "--shard=1/4" "-n0"; do
+  # shellcheck disable=SC2086
+  part $args && fail "полный набор принят за часть: $args"
+done
+part -m "not slow" && fail "полный набор принят за часть: -m \"not slow\""
 
 echo "heavy-queue-test: OK"
