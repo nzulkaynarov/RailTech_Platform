@@ -480,6 +480,7 @@ import type {
   SigningApprovalPage,
   SigningAuthorityDetail,
   SigningAuthorityList,
+  SigningDocument,
   SigningFile,
   SigningPeople,
   SigningResolution,
@@ -13018,6 +13019,27 @@ export const getListSigningApprovalsResponseMock = (
   })),
   ...overrideResponse,
 });
+
+export const getGetSigningDocumentResponseMock = (
+  overrideResponse: Partial<Extract<SigningDocument, object>> = {},
+): SigningDocument => ({
+  kind: faker.helpers.arrayElement(["quote", "contract", "invoice", "act"] as const),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  deal_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getDownloadSigningDocumentResponseMock = (
+  overrideResponse: Partial<Extract<Blob | ProjectFileGenerating, object>> = {},
+): Blob | ProjectFileGenerating =>
+  faker.helpers.arrayElement([
+    new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
+    { detail: "GENERATING", retry_after: faker.number.int(), ...overrideResponse },
+  ]);
 
 export const getCreateEdsProjectInvoiceResponseProjectMoneyMock = (
   overrideResponse: Partial<ProjectMoney> = {},
@@ -72846,6 +72868,57 @@ export const getListSigningApprovalsMockHandler = (
   );
 };
 
+export const getGetSigningDocumentMockHandler = (
+  overrideResponse?:
+    | SigningDocument
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SigningDocument> | SigningDocument),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/signing-approvals/:id/document",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSigningDocumentResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDownloadSigningDocumentMockHandler = (
+  overrideResponse?:
+    | Blob
+    | ProjectFileGenerating
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<Blob | ProjectFileGenerating> | Blob | ProjectFileGenerating),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/signing-approvals/:id/file",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadSigningDocumentResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      });
+    },
+    options,
+  );
+};
+
 export const getDecideSigningApprovalMockHandler = (
   overrideResponse?:
     void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
@@ -85736,6 +85809,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getUploadEdsProjectContractRemarksFileMockHandler(),
   getRequestEdsProjectSigningMockHandler(),
   getListSigningApprovalsMockHandler(),
+  getGetSigningDocumentMockHandler(),
+  getDownloadSigningDocumentMockHandler(),
   getDecideSigningApprovalMockHandler(),
   getCreateEdsProjectInvoiceMockHandler(),
   getCancelEdsProjectInvoiceMockHandler(),

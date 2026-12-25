@@ -26,6 +26,9 @@ const KNOWN_TEXTS = new Set([
   'contract_renewal_declined',
   'contract_remark_answered',
   'contract_awaiting_signature',
+  'contract_sent',
+  'contract_your_signature',
+  'contract_signed',
 ]);
 
 /** Статусы поставки в параметре `status` (`DeliveryEvent.status` ERP) — подписи из `status.delivery.*`. */

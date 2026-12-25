@@ -115,6 +115,10 @@ KINDS: dict[str, NoticeKind] = {
         # ДП-1: ответ компании на замечания клиента и «редакция принята»
         NoticeKind("contract_remark_answered", "documents", "contract", "status_changed", "contracts", True, False),
         NoticeKind("contract_awaiting_signature", "documents", "contract", "status_changed", "contracts", True, False),
+        # CONTRACT-SIGN-1: a contract waiting for the client's move is named in the bell only, never mailed or messaged
+        NoticeKind("contract_sent", "documents", "contract", "awaiting_decision", "contracts", False, False),
+        NoticeKind("contract_your_signature", "documents", "contract", "awaiting_decision", "contracts", False, False),
+        NoticeKind("contract_signed", "documents", "contract", "status_changed", "contracts", False, False),
         # ДВ-6: вход контакта с нового устройства — администраторам и основному контакту, письмом и в Telegram
         NoticeKind(
             "new_device_login", "security", "security_event", "status_changed", "profile", True, False, None, True

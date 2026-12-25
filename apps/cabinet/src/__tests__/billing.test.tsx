@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { contractNextStepKey } from '@/lib/status';
 
 import { setDownloadWait } from '@/lib/download';
-import { invoices } from '@/mocks/fixtures';
+import { DOC_PREPARING_ONCE, acts, contracts, invoices } from '@/mocks/fixtures';
 import { portalServer } from '@/mocks/server';
 import { renderApp, signedIn } from '@/test/render';
 import { captureBody, captureText, expectNoAxeViolations, failWith, heading, openRowMenu, requestLog } from '@/test/screens';
@@ -30,14 +30,16 @@ describe('Скачивание из меню строки', () => {
       return new Promise<void>((resolve) => (release = resolve));
     });
     const user = userEvent.setup();
-    renderApp('/contracts');
-    await screen.findByRole('list', { name: 'Договоры' });
-    const row = card('Договоры', 'D-2026-0048');
-    await openRowMenu(user, row, 'D-2026-0048');
+    // the document that renders on the first request (202); contracts have their own visible button now
+    portalServer.use(http.get('*/acts', () => HttpResponse.json([{ ...acts[0], document_id: DOC_PREPARING_ONCE }])));
+    renderApp('/acts');
+    await screen.findByRole('list', { name: 'Акты' });
+    const row = card('Акты', 'A-2026-0090');
+    await openRowMenu(user, row, 'A-2026-0090');
     await user.click(await screen.findByRole('menuitem', { name: 'Скачать' }));
     expect(await screen.findByText('Документ готовится…')).toBeInTheDocument();
     // второй клик по тому же документу, пока он готовится
-    await openRowMenu(user, row, 'D-2026-0048');
+    await openRowMenu(user, row, 'A-2026-0090');
     await user.click(await screen.findByRole('menuitem', { name: 'Скачать' }));
     expect(screen.getAllByText('Документ готовится…')).toHaveLength(1);
     expect(window.URL.createObjectURL).not.toHaveBeenCalled();
@@ -76,10 +78,41 @@ describe('Договоры', () => {
     expect(await screen.findByText('Редакция договора D-2026-0029 принята. Осталось подписание.')).toBeInTheDocument();
     const agreed = card('Договоры', 'D-2026-0029');
     expect(within(agreed).getByText('Согласован')).toBeInTheDocument();
-    expect(within(agreed).getByText('С нашей стороны договор подписан. Осталась подпись вашей стороны.')).toBeInTheDocument();
+    expect(
+      within(agreed).getByText('С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его менеджеру Илья Смирнов.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('1 договор ждёт вашей подписи')).toBeInTheDocument();
     expect(within(agreed).queryByText('Подписан')).not.toBeInTheDocument();
     expect(within(agreed).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
     expect(await screen.findByText('1 договор ждёт вашего согласования')).toBeInTheDocument();
+  });
+
+  it('ждёт подписи клиента: главная кнопка — «Скачать на подпись», рядом сказано, кому передать (CONTRACT-SIGN-1)', async () => {
+    signedIn();
+    window.localStorage.setItem('cabinet.language', 'ru');
+    const [first] = contracts;
+    portalServer.use(
+      http.get('*/contracts', () =>
+        HttpResponse.json([
+          {
+            ...first,
+            status: 'signed_by_client',
+            signed_by_client_at: '2026-10-09T10:00:00+05:00',
+            signed_by_company_at: '2026-10-09T17:10:00+05:00',
+            awaits_client_signature: true,
+            handover_contact: null,
+          },
+        ]),
+      ),
+    );
+    renderApp('/contracts');
+    await screen.findByRole('list', { name: 'Договоры' });
+    const row = card('Договоры', 'D-2026-0048');
+    const download = within(row).getByRole('button', { name: 'Скачать: D-2026-0048' });
+    expect(download).toHaveTextContent('Скачать на подпись');
+    expect(within(row).getByText(/передайте его вашему менеджеру/)).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
+    await expectNoAxeViolations();
   });
 
   it('409 — договор уже подписан: понятное сообщение', async () => {
@@ -94,7 +127,7 @@ describe('Договоры', () => {
     expect(await within(dialog).findByText('Договор уже согласован, подписан или отменён — обновите страницу.')).toBeInTheDocument();
   });
 
-  it('can_act=false — «Принять редакцию» видна, недоступна и называет коллегу; скачать можно (в меню строки)', async () => {
+  it('can_act=false — «Принять редакцию» видна, недоступна и называет коллегу; скачать можно прямо в строке', async () => {
     signedIn('viewer');
     window.localStorage.setItem('cabinet.language', 'ru');
     const user = userEvent.setup();
@@ -106,8 +139,7 @@ describe('Договоры', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(await screen.findByTestId('no-right')).toHaveTextContent('Кто может: Алишер Каримов, Нигора Рахимова');
     await user.keyboard('{Escape}');
-    await openRowMenu(user, card('Договоры', 'D-2026-0048'), 'D-2026-0048');
-    expect(await screen.findByRole('menuitem', { name: 'Скачать' })).toBeInTheDocument();
+    expect(within(card('Договоры', 'D-2026-0048')).getByRole('button', { name: 'Скачать: D-2026-0048' })).toBeEnabled();
   });
 
   it('«Есть замечания» (ДП-1): одно окно, свою редакцию можно приложить; пока замечания на согласовании — принять редакцию нельзя', async () => {

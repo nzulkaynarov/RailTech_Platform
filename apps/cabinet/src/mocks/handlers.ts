@@ -262,6 +262,9 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
         if ((contract.status === 'sent' || contract.status === 'signed_by_company') && !contract.signed_by_client_at) {
           actions.push(action('contract_accept', { id: contract.id, number: contract.number, deal_id: contract.deal.id, subject: contract.deal.title }));
         }
+        if (contract.awaits_client_signature) {
+          actions.push(action('contract_sign', { id: contract.id, number: contract.number, deal_id: contract.deal.id, subject: contract.deal.title }));
+        }
       }
     }
     if (modules.includes('invoices')) {
@@ -1254,6 +1257,10 @@ export const handlers = [
         if (contract.remark?.state === 'review') return error(409, 'REMARK_OPEN');
         contract.status = 'signed_by_client';
         contract.signed_by_client_at = new Date().toISOString();
+        // CONTRACT-SIGN-1: наша подпись уже стоит — договор ждёт подписи клиента, передать экземпляр — ведущему
+        contract.awaits_client_signature = Boolean(contract.signed_by_company_at);
+        if (contract.awaits_client_signature) contract.document_id ??= 902; // our signed copy exists as a file
+        contract.handover_contact = contract.awaits_client_signature ? { name: 'Илья Смирнов', phone: null } : null;
         contract.remark = null;
         contract.can_download_docx = false;
         return json(contract);

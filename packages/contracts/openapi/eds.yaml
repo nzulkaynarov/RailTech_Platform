@@ -2053,6 +2053,39 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /api/v1/signing/waiting:
+    get:
+      tags: [signing]
+      operationId: getSigningWaiting
+      summary: Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
+      description: |
+        Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
+        `step: null` и пустой список. Доступно любому сотруднику: это имена, без прав и контактов.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [quote, contract, invoice, act]
+        - name: object_id
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Кого ждём
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningWaiting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/signing/people:
     get:
       tags: [signing]
@@ -6027,6 +6060,24 @@ components:
         erp_person_id: { type: integer, minimum: 1 }
         full_name: { type: string }
         position: { type: [string, 'null'] }
+    SigningWaiting:
+      type: object
+      required: [step, people]
+      properties:
+        step:
+          type: [string, 'null']
+          enum: [visa, sign, null]
+        people:
+          type: array
+          items:
+            type: object
+            required: [crm_user_id, full_name]
+            properties:
+              crm_user_id:
+                type: integer
+              full_name:
+                type: string
+
     SigningPeople:
       type: object
       additionalProperties: false
@@ -7986,6 +8037,9 @@ components:
           enum: [quote, contract, invoice, act]
         signing_number:
           type: string
+        signing_object_id:
+          type: [integer, 'null']
+          description: 'CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи'
         signing_version:
           type: [integer, 'null']
         signing_amount_tiyins:

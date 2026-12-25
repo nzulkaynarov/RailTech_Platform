@@ -2535,3 +2535,38 @@ async def test_approve_without_the_email_channel_stages_nothing(
 
     assert response.status_code == 200
     assert eds.staged_documents == []
+
+
+async def test_signing_window_gets_the_client_and_the_pdf_of_the_document(
+    web: Web, eds: ApprovalsFake, check: ContractChecker
+) -> None:
+    """CONTRACT-SIGN-1: по маршруту — клиент, номер и PDF документа из ERP."""
+    await _director(web)
+    route_id = "40000000-0000-4000-8000-000000000777"
+    eds.routes[route_id] = {
+        "id": route_id,
+        "object": {"kind": "signing", "signing_kind": "contract", "signing_object_id": 41},
+    }
+    card = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/signing-card/").respond(
+        200, json={"number": "CT-41", "client_name": "Client LLC", "deal_number": None}
+    )
+    pdf = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/download-pdf/").respond(
+        200, content=b"%PDF-1.4", headers={"content-type": "application/pdf"}
+    )
+
+    response = await web.client.get(f"/api/v1/eds/signing-approvals/{route_id}/document")
+    check(response, "/eds/signing-approvals/{id}/document", "get")
+    assert response.json() == {
+        "kind": "contract",
+        "number": "CT-41",
+        "client_name": "Client LLC",
+        "deal_number": None,
+    }
+    file = await web.client.get(f"/api/v1/eds/signing-approvals/{route_id}/file")
+    assert (file.status_code, file.content) == (200, b"%PDF-1.4")
+    assert card.called
+    assert pdf.called
+
+    pdf.respond(202, headers={"Retry-After": "3"}, json={})
+    pending = await web.client.get(f"/api/v1/eds/signing-approvals/{route_id}/file")
+    assert (pending.status_code, pending.headers["retry-after"]) == (202, "3")

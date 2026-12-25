@@ -897,7 +897,9 @@ class QuoteCommentView(BasePortalView):
 
 def _client_contracts(company):
     """Договоры компании, которые видит клиент: на подписи и подписанные. Черновик и отменённый — 404 (FIX-22)."""
-    return Contract.objects.filter(client_contracts_q(), deal__company=company).select_related("status", "deal")
+    return Contract.objects.filter(client_contracts_q(), deal__company=company).select_related(
+        "status", "deal__assigned_to", "deal__manager"
+    )
 
 
 class ContractListView(BasePortalView):

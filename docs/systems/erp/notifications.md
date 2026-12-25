@@ -60,6 +60,9 @@
 | вход контакта с нового устройства (ДВ-6) | `new_device_login` · security | событие журнала безопасности → `/company` | да | нет | администраторам и основному контакту, письмом и в Telegram; первый вход контакта и вход через Telegram не уведомляют |
 | срок договора продлён сам или по соглашению (ДС-1; одно уведомление на компанию и новую дату окончания) | `contract_renewed` · documents | договор → `/billing` | да | нет | письмо; `params`: `number`, `until`, `count`, `note` (строка шаблона) |
 | компания отказалась от продления договора (ДС-1) | `contract_renewal_declined` · documents | договор → `/billing` | да | нет | письмо; `params`: `number`, `until` |
+| договор отправлен клиенту на согласование редакции (CONTRACT-SIGN-1) | `contract_sent` · documents | договор → `/contracts?focus={id}` | да | нет | нет (письмо с договором уходит своим путём); `params`: `number` |
+| наша подпись стоит, договор ждёт подписи клиента (CONTRACT-SIGN-1) | `contract_your_signature` · documents | договор → `/contracts?focus={id}` | да | нет | нет; `params`: `number` |
+| договор подписан обеими сторонами (CONTRACT-SIGN-1) | `contract_signed` · documents | договор → `/contracts?focus={id}` | да | нет | нет; `params`: `number` |
 | `request.created` (заявка принята) | — | — | — | да (без Telegram — письмо CRM) | колокольчика нет: клиент сам создал заявку или её завёл менеджер |
 | `invoice.paid`, `quote.accepted`, `act.accepted`, `act.returned`, `delivery.line_*` | — | — | — | `invoice.paid` — да; остальные — сотруднику | нет: решение самого клиента или факт оплаты, о котором он знает |
 

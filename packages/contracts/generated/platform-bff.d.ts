@@ -1976,6 +1976,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/signing-approvals/{id}/document": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Что визируют и подписывают: клиент и номер документа
+     * @description CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Шаг виден — решает EDS, документ виден — решает ERP.
+     */
+    get: operations["getSigningDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/eds/signing-approvals/{id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · PDF документа, ждущего визы или подписи
+     * @description CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП). PDF ещё готовится — 202 с `Retry-After`.
+     */
+    get: operations["downloadSigningDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/signing-approvals/{id}/decision": {
     parameters: {
       query?: never;
@@ -16847,6 +16887,13 @@ export interface components {
       /** Format: date-time */
       created_at: string;
     };
+    SigningDocument: {
+      /** @enum {string} */
+      kind: "quote" | "contract" | "invoice" | "act";
+      number: string;
+      client_name: string;
+      deal_number: string | null;
+    };
     SigningApprovalPage: {
       items: components["schemas"]["SigningApprovalRow"][];
     };
@@ -28481,6 +28528,70 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  getSigningDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Клиент и номер */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningDocument"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  downloadSigningDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      /** @description PDF ещё готовится — повторите через `retry_after` секунд */
+      202: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProjectFileGenerating"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
     };
   };
   decideSigningApproval: {

@@ -25,7 +25,7 @@ from app.deal_number_live import live_deal_number, number_of
 from app.deps import Authed
 from app.doc_numbers import DOC_NUMBER_RE
 from app.eds_documents import API, EdsProxy, eds_error
-from app.errors import PlatformError, backend_code, from_backend
+from app.errors import PlatformError, backend_code, backend_unavailable, from_backend
 from app.feeds.feed import Feed
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_step, request_path
@@ -65,6 +65,7 @@ from app.schemas_eds_approvals import (
     RawPage,
     SigningApprovalPage,
     SigningApprovalRow,
+    SigningDocument,
     parse,
     person,
     route_step,
@@ -278,6 +279,43 @@ async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
             )
         )
     return SigningApprovalPage(items=rows)
+
+
+#: Path of each signable document in ERP and of its PDF (CONTRACT-SIGN-1).
+_SIGNING_ERP = {"quote": "quotes", "contract": "contracts", "invoice": "invoices", "act": "acts"}
+
+
+async def _signing_object(proxy: EdsProxy, approval_id: str) -> tuple[str, int]:
+    """Kind and ERP id of a signing route's document; EDS decides whether the caller sees it."""
+    route = await proxy.request("GET", f"{API}/approvals/{approval_id}")
+    obj = route.get("object") if isinstance(route, dict) else None
+    obj = obj if isinstance(obj, dict) else {}
+    kind, object_id = obj.get("signing_kind"), obj.get("signing_object_id")
+    if kind not in _SIGNING_ERP or not isinstance(object_id, int):
+        raise not_found("Документ не найден.")
+    return kind, object_id
+
+
+async def signing_document(authed: Authed, proxy: EdsProxy, approval_id: str) -> SigningDocument:
+    from app.eds_projects import project_error
+
+    kind, object_id = await _signing_object(proxy, approval_id)
+    response = await authed.call(
+        "erp", "GET", f"/api/v1/crm/{_SIGNING_ERP[kind]}/{object_id}/signing-card/"
+    )
+    if response.status_code != 200:
+        raise project_error(response)
+    try:
+        return SigningDocument.model_validate({**response.json(), "kind": kind})
+    except ValueError as exc:
+        raise backend_unavailable("erp", "bad_response") from exc
+
+
+async def signing_file_path(proxy: EdsProxy, approval_id: str) -> tuple[str, str, int]:
+    kind, object_id = await _signing_object(proxy, approval_id)
+    base = f"/api/v1/crm/{_SIGNING_ERP[kind]}/{object_id}"
+    tail = "export/?export_format=pdf" if kind == "quote" else "download-pdf/"
+    return f"{base}/{tail}", kind, object_id
 
 
 async def memo_page(

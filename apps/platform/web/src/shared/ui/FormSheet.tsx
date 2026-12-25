@@ -29,6 +29,7 @@ export function FormSheet({
   submitDisabled = false,
   layer = "panel",
   wide = false,
+  secondary,
   onSubmit,
   onCancel,
   children,
@@ -53,6 +54,8 @@ export function FormSheet({
   layer?: "panel" | "drawer";
   /** Широкая выезжающая панель 640 px: форма с таблицей строк или предпросмотром (только `layer="drawer"`) */
   wide?: boolean;
+  /** Второе действие подвала — между «Отмена» и главной кнопкой («Отказать», «Вернуть с замечанием») */
+  secondary?: ReactNode;
   onSubmit?: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -79,6 +82,7 @@ export function FormSheet({
   ) : (
     <>
       <Button onClick={close}>{t("formSheet.cancel")}</Button>
+      {secondary}
       <Button
         type="primary"
         loading={saving}

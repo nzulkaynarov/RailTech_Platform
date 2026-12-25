@@ -454,6 +454,15 @@ class SigningApprovalPage(BaseModel):
     items: list[SigningApprovalRow]
 
 
+class SigningDocument(BaseModel):
+    """CONTRACT-SIGN-1: what the visa or signature window shows above the document itself."""
+
+    kind: Literal["quote", "contract", "invoice", "act"]
+    number: str
+    client_name: str
+    deal_number: str | None = None
+
+
 class QuoteDecisionIn(_DecisionIn):
     channels: list[Channel] = Field(default_factory=list, max_length=3)
     # Документы товаров из окна одобрения — вложениями в письмо автоотправки (с каналом `email`)

@@ -32,10 +32,12 @@ from app.schemas.signing import (
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
+    SigningWaiting,
+    SigningWaitingPerson,
     StatusFilter,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import dictionaries, files, persons, signing_registry, signing_resolve
+from app.services import commercial_signing, dictionaries, files, persons, signing_registry, signing_resolve
 from app.services.storage import ObjectStorage
 
 
@@ -185,6 +187,22 @@ async def resolve_signers(
         currency=currency,
         on_date=on_date or signing_registry.today(),
         kind_label=item.name_ru if item else None,
+    )
+
+
+AnyEmployee = Annotated[Employee, Depends(require_permission())]
+
+
+@router.get("/waiting", response_model=SigningWaiting, operation_id="getSigningWaiting")
+async def get_waiting(
+    _: AnyEmployee,
+    session: Session,
+    kind: KindCode,
+    object_id: Annotated[int, Query(ge=1)],
+) -> SigningWaiting:
+    step, people = await commercial_signing.waiting_on(session, kind, object_id)
+    return SigningWaiting(
+        step=step, people=[SigningWaitingPerson(crm_user_id=uid, full_name=name) for uid, name in people]
     )
 
 

@@ -6,20 +6,21 @@ import {
   useDecideSigningApproval,
   useListSigningApprovals,
 } from "../../../shared/api/generated/platform-bff";
-import { useFormat } from "../../../shared/lib/useFormat";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { FormSheet } from "../../../shared/ui/FormSheet";
 import { reasonText } from "../documents/errors";
 import { useRefreshSigning } from "../refreshKeys";
+import { SigningFacts, SigningFile } from "./SigningDocument";
 
 /**
  * Решение по подписи или визе документа ERP (SIGN-4, ГЛ-1): строка «Подписать …» / «Завизировать …» очереди открывает это окно
- * по адресу `/dashboard/queue?signing=<маршрут>`. «Подписать» — с подтверждением (подпись необратима); «Согласовать» (виза) —
+ * по адресу `/dashboard/queue?signing=<маршрут>`. Окно показывает, что визируют и подписывают: клиент, номер, сумма и
+ * сам документ. «Подписать» — с подтверждением (подпись необратима); «Согласовать» (виза) —
  * один клик без окна (CONFIRM-TRIM: виза обратима, автор получит замечание, если что); «Отказать» или
  * «Вернуть с замечанием» — с причиной, её увидит автор. Шага уже нет в списке (решили без вас) — окно закрывается само.
  */
 export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useTranslation("approvals");
-  const { money } = useFormat();
   const { message } = App.useApp();
   const list = useListSigningApprovals({ query: { enabled: id !== null } });
   const refresh = useRefreshSigning();
@@ -53,9 +54,7 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
   const visa = row.action === "visa";
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
-  const hint = [row.step, row.amount ? money(row.amount, { currency: row.currency }) : null]
-    .filter(Boolean)
-    .join(" · ");
+  const facts = <SigningFacts id={row.id} amount={row.amount} currency={row.currency} />;
 
   if (step === "reject") {
     return (
@@ -100,38 +99,37 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
         onOk={() => {
           decide.mutate({ id: row.id, data: { decision: "approve" } });
         }}
-      />
+      >
+        {facts}
+      </Dialog>
     );
   }
   return (
-    <Dialog
-      open
+    <FormSheet
+      layer="drawer"
+      wide
       title={row.title}
+      submitLabel={yes}
+      saving={decide.isPending}
       onCancel={close}
-      footer={
-        <>
-          <Button
-            onClick={() => {
-              setStep("reject");
-            }}
-          >
-            {no}
-          </Button>
-          <Button
-            type="primary"
-            loading={decide.isPending}
-            onClick={() => {
-              // визу обратимо — решение уходит сразу; подпись — через окно подтверждения
-              if (visa) decide.mutate({ id: row.id, data: { decision: "approve" } });
-              else setStep("confirm");
-            }}
-          >
-            {yes}
-          </Button>
-        </>
+      onSubmit={() => {
+        // визу обратимо — решение уходит сразу; подпись — через окно подтверждения
+        if (visa) decide.mutate({ id: row.id, data: { decision: "approve" } });
+        else setStep("confirm");
+      }}
+      secondary={
+        <Button
+          onClick={() => {
+            setStep("reject");
+          }}
+        >
+          {no}
+        </Button>
       }
     >
-      <p className="pf-hint">{hint}</p>
-    </Dialog>
+      <p className="pf-hint">{row.step}</p>
+      {facts}
+      <SigningFile id={row.id} name={row.title} />
+    </FormSheet>
   );
 }

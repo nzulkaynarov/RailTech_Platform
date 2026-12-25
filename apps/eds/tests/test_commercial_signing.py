@@ -546,3 +546,56 @@ async def _open_titles(client: httpx.AsyncClient, staff: dict[str, Person]) -> l
         for item in resp.json()["items"]:
             titles[item["id"]] = f"{item.get('title')} {item.get('object')}"
     return list(titles.values())
+
+
+async def test_waiting_names_the_visa_holders_then_the_signer(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    """CONTRACT-SIGN-1: the project card names who is expected, and the signing route names its ERP object."""
+    auth = await client.post(
+        URL_AUTHORITIES,
+        json={
+            "crm_user_id": staff["director"].id,
+            "kinds": ["contract"],
+            "basis": "charter",
+            "valid_from": "2026-01-01",
+        },
+        headers=staff["admin"].headers,
+    )
+    assert auth.status_code == 201, auth.text
+    envelope = signing_requested(kind="contract", object_id=77, number="CT-77", signer_crm_user_id=staff["director"].id)
+    assert await deliver_erp(client, container, envelope) == "processed"
+
+    async def waiting() -> dict[str, Any]:
+        resp = await client.get(
+            "/api/v1/signing/waiting",
+            params={"kind": "contract", "object_id": 77},
+            headers=staff["director"].headers,
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    first = await waiting()
+    assert first["step"] == "visa"
+    assert staff["accountant"].id in {p["crm_user_id"] for p in first["people"]}
+    assert staff["director"].id not in {p["crm_user_id"] for p in first["people"]}
+
+    approval_id = (await _open_ids(client, staff))[0]
+    listed = await client.get(f"/api/v1/approvals/{approval_id}", headers=staff["accountant"].headers)
+    assert listed.json()["object"]["signing_object_id"] == 77
+    for who in ("accountant", "lawyer"):
+        decided = await client.post(
+            f"/api/v1/approvals/{approval_id}/decision", json={"decision": "approve"}, headers=staff[who].headers
+        )
+        assert decided.status_code == 200, decided.text
+
+    assert await waiting() == {
+        "step": "sign",
+        "people": [{"crm_user_id": staff["director"].id, "full_name": staff["director"].name}],
+    }
+    nothing = await client.get(
+        "/api/v1/signing/waiting",
+        params={"kind": "contract", "object_id": 999},
+        headers=staff["director"].headers,
+    )
+    assert nothing.json() == {"step": None, "people": []}
