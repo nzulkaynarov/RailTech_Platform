@@ -7,6 +7,11 @@ import type { ProjectPerson } from "./projectPerson";
 
 export interface ProjectAwaiting {
   waits_for: ProjectAwaitingWaitsFor;
-  /** Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
+  /** Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил */
   who: ProjectPerson[];
+  /**
+   * SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его
+   * @nullable
+   */
+  signing_approval_id?: string | null;
 }

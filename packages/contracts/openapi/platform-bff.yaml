@@ -26205,10 +26205,17 @@ components:
           enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed]
           type: string
         who:
-          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
+          description: >-
+            Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS
+            не ответил
           items:
             $ref: '#/components/schemas/ProjectPerson'
           type: array
+        signing_approval_id:
+          description: >-
+            SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи);
+            `null` — шаг не его
+          type: [string, 'null']
       required: [waits_for, who]
       additionalProperties: false
     ProjectWhoCan:

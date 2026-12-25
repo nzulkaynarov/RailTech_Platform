@@ -216,7 +216,11 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
     shown = [
         {**person, "assign": None} for person in people
     ]  # `assign` — WAY-1b, у держателей права пуст
-    assert body["awaiting"] == {"waits_for": "request_signing", "who": shown}
+    assert body["awaiting"] == {
+        "waits_for": "request_signing",
+        "who": shown,
+        "signing_approval_id": None,
+    }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
 
@@ -1803,3 +1807,24 @@ async def test_card_names_the_visa_holders_the_eds_route_waits_for(
     silent = await web.client.get(f"{BASE}/{NUMBER}")
     assert silent.status_code == 200
     assert silent.json()["awaiting"]["who"] == []
+
+
+async def test_the_card_offers_the_signer_the_signing_window(web: Web, erp: ProjectsFake) -> None:
+    """SIGN-NEXT-1: our signature is awaited before sending: the route names the signer,
+    not everyone with the right, and only the signer gets the route to decide on."""
+    await _as(web, "DIRECTOR")
+    erp.cards[DEAL] = card(
+        awaiting={"waits_for": "sign_ours", "who": [{"id": 9, "name": "Holder"}]}
+    )
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    route.respond(200, json={"step": "sign", "people": people, "approval_id": "a-1"})
+    awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
+    assert [p["name"] for p in awaiting["who"]] == ["Person"]
+    assert awaiting["signing_approval_id"] == "a-1"
+
+    route.respond(200, json={"step": None, "people": [], "approval_id": None})
+    awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
+    assert [p["name"] for p in awaiting["who"]] == ["Holder"], "no open route: the names stay"
+    assert awaiting["signing_approval_id"] is None

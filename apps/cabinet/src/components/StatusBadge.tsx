@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
-import type { ClientRequest, QuoteListItem } from '@/api/portal';
+import type { ClientRequest, Contract, QuoteListItem } from '@/api/portal';
 import { quoteExpired } from '@/lib/quotes';
 import { cn } from '@/lib/utils';
-import { statusLabelKey, statusTone, type StatusCode, type StatusEntity, type StatusTone } from '@/lib/status';
+import { contractAwaitsClient, statusLabelKey, statusTone, type StatusCode, type StatusEntity, type StatusTone } from '@/lib/status';
 
 /**
  * Тон → семантические токены темы кабинета (`packages/ui-tokens`, shadcnThemes.cabinet): текст статуса на его 10 %
@@ -34,6 +34,19 @@ export function StatusBadge<E extends StatusEntity>({ entity, code, nowrap }: { 
       {t(statusLabelKey(entity, code))}
     </ToneBadge>
   );
+}
+
+/** Contract status: while the client's remarks wait for our answer it does not say «awaits your agreement». */
+export function ContractStatusBadge({ contract, nowrap }: { contract: Pick<Contract, 'status' | 'remark'>; nowrap?: boolean }) {
+  const { t } = useTranslation();
+  if (contractAwaitsClient(contract.status) && contract.remark?.state === 'review') {
+    return (
+      <ToneBadge tone="info" nowrap={nowrap}>
+        {t('pages.contracts.remarks.badge')}
+      </ToneBadge>
+    );
+  }
+  return <StatusBadge entity="contract" code={contract.status} nowrap={nowrap} />;
 }
 
 /**

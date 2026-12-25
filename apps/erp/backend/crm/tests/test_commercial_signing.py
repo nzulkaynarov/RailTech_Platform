@@ -8,6 +8,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.cache import cache
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from portal.models import PortalDocumentVerification
@@ -274,3 +275,30 @@ def test_signed_projection_date_is_the_company_day_not_utc(lookups, deal, seller
     with patch("crm.services.contracts._render_contract_pdf"):
         apply_signing_decided({**_signed("contract", contract, "NIGHT12345"), "signed_at": "2026-11-05T21:30:00Z"})
     assert str(PortalDocumentVerification.objects.get(code="NIGHT12345").date) == "2026-11-06"
+
+
+@pytest.mark.django_db
+def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
+    lookups, deal, seller_company  # noqa: F811
+):
+    from crm.services.contracts import render_signing_pdf, signing_pdf_key
+    from crm.views.billing import _stream_signing_pdf
+
+    seller = _seller(seller_company, "window@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    with patch("crm.tasks.render_document_pdf.delay") as queued:
+        assert _stream_signing_pdf(contract).status_code == 202
+    queued.assert_called_once_with("contract_signing", contract.pk)
+    with (
+        patch("crm.services.documents.rt_documents.enabled", return_value=True),
+        patch("crm.services.documents.rt_documents.contract_pdf", return_value=b"%PDF signing") as render,
+    ):
+        render_signing_pdf(contract)
+    assert _stream_signing_pdf(contract).content == b"%PDF signing"
+    assert render.call_args.kwargs["draft"] is False
+    assert cache.get(signing_pdf_key(contract)) == b"%PDF signing"
+    contract.refresh_from_db()
+    assert not contract.pdf_file
+    before = signing_pdf_key(contract)
+    contract.notes = "another edition"
+    assert signing_pdf_key(contract) != before

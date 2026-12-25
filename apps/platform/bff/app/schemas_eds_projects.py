@@ -580,6 +580,8 @@ class ProjectAwaiting(BaseModel):
 
     waits_for: AwaitingStep
     who: list[ProjectPerson] = Field(default_factory=list)
+    #: SIGN-NEXT-1: the signing route this viewer may decide on now; else `None`.
+    signing_approval_id: str | None = None
 
 
 class ProjectWhoCan(BaseModel):

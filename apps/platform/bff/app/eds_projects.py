@@ -333,9 +333,12 @@ class ErpProjects:
 
     async def _name_signers(self, card: ProjectCard) -> None:
         """CONTRACT-SIGN-1: «на визе» и «ждёт подписи» называют людей; маршрут и имена — у EDS.
-        EDS молчит или не отвечает — карточка остаётся без имён, а не ломается."""
+        SIGN-NEXT-1: так же «наша подпись до отправки»: подписанта называет маршрут,
+        а не держатели права ERP,
+        и EDS говорит, вправе ли зритель решить шаг. EDS молчит — карточка остаётся как есть."""
         waiting = card.awaiting
-        if waiting is None or waiting.waits_for not in ("visas", "sign") or card.contract is None:
+        steps = ("visas", "sign", "sign_ours")
+        if waiting is None or waiting.waits_for not in steps or card.contract is None:
             return
         try:
             response = await self._call(
@@ -346,11 +349,14 @@ class ErpProjects:
             )
             if response.status_code != 200:
                 return
-            people = response.json()["people"]
-            waiting.who = [
+            body = response.json()
+            people = [
                 ProjectPerson(id=person["crm_user_id"], name=person["full_name"])
-                for person in people
+                for person in body["people"]
             ]
+            if people:  # no open route: the names ERP gave stay
+                waiting.who = people
+                waiting.signing_approval_id = body.get("approval_id")
         except (PlatformError, ValueError, KeyError, TypeError):
             log.warning("project_signers_unavailable", contract=card.contract.id)
 

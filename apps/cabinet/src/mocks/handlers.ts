@@ -225,6 +225,12 @@ function me(session: MockSession): Schemas['Me'] {
   };
 }
 
+/** «Ваш менеджер»: one person for the home page and for the contract (the server has one rule, SIGN-NEXT-1). */
+function clientManager(db: Db) {
+  const name = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
+  return name ? { name, phone: '+998 71 200-00-00' } : null;
+}
+
 /**
  * Главная «Что от вас нужно» (CAB-HOME-1): те же правила, что у ERP (`portal/services/home.py`) — по модулям сессии, только
  * для контакта с правом действовать, срок и сумма только если они есть в данных мока, по сроку, без срока в конце.
@@ -259,7 +265,10 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
     }
     if (modules.includes('contracts')) {
       for (const contract of db.contracts) {
-        if ((contract.status === 'sent' || contract.status === 'signed_by_company') && !contract.signed_by_client_at) {
+        if (contract.remark?.state === 'review') {
+          waiting.push({ kind: 'contract', id: contract.id, number: contract.number, subject: contract.deal.title ?? null, step: 'contract_remark', next_date: null });
+        }
+        if (contract.awaits_client_acceptance) {
           actions.push(action('contract_accept', { id: contract.id, number: contract.number, deal_id: contract.deal.id, subject: contract.deal.title }));
         }
         if (contract.awaits_client_signature) {
@@ -346,8 +355,7 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
     }
   }
   inProgress.sort((a, b) => (a.next_date === null ? 1 : 0) - (b.next_date === null ? 1 : 0) || (a.next_date ?? '').localeCompare(b.next_date ?? ''));
-  const contactName = db.requests.find((request) => request.manager_name)?.manager_name ?? null;
-  return { can_act: canAct, unread, actions, in_progress: inProgress.slice(0, 20), contact: contactName ? { name: contactName, phone: '+998 71 200-00-00' } : null };
+  return { can_act: canAct, unread, actions, in_progress: inProgress.slice(0, 20), contact: clientManager(db) };
 }
 
 function readSessionFlag(key: string): string | null {
@@ -1260,7 +1268,7 @@ export const handlers = [
         // CONTRACT-SIGN-1: наша подпись уже стоит — договор ждёт подписи клиента, передать экземпляр — ведущему
         contract.awaits_client_signature = Boolean(contract.signed_by_company_at);
         if (contract.awaits_client_signature) contract.document_id ??= 902; // our signed copy exists as a file
-        contract.handover_contact = contract.awaits_client_signature ? { name: 'Илья Смирнов', phone: null } : null;
+        contract.handover_contact = contract.awaits_client_signature ? clientManager(db) : null;
         if (contract.awaits_client_signature) {
           db.notifications.unshift({
             id: (db.notifications[0]?.id ?? 0) + 1,
@@ -1276,6 +1284,7 @@ export const handlers = [
           });
         }
         contract.remark = null;
+        contract.awaits_client_acceptance = false;
         contract.can_download_docx = false;
         return json(contract);
       },
@@ -1302,6 +1311,7 @@ export const handlers = [
           created_at: now,
           answered_at: null,
         };
+        contract.awaits_client_acceptance = false; // our move now
         return json(contract, 201);
       },
       { action: true },

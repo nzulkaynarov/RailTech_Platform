@@ -85,6 +85,24 @@ def _stream_or_render_pdf(obj):
     return stream_file_field(obj.pdf_file)
 
 
+def _stream_signing_pdf(contract):
+    """SIGN-NEXT-1: a project contract is shown with its number and date; an issued or signed one is the stored file."""
+    from django.core.cache import cache
+    from django.http import HttpResponse
+
+    from crm.services.contracts import signing_pdf_key
+    from crm.services.documents import contract_is_draft
+
+    if not (contract_is_draft(contract) and contract.number):
+        return _stream_or_render_pdf(contract)
+    content = cache.get(signing_pdf_key(contract))
+    if content is None:
+        from crm.views._pdf import pdf_generating_response
+
+        return pdf_generating_response("contract_signing", contract.pk)
+    return HttpResponse(content, content_type="application/pdf")
+
+
 def _pdf_is_stale(obj) -> bool:
     from crm.services.documents import act_is_draft, contract_is_draft, invoice_is_draft, pdf_is_stale
 
@@ -312,6 +330,15 @@ class ContractViewSet(
     @action(detail=True, methods=["get"], url_path="download-pdf")
     def download_pdf(self, request, pk=None):
         return _stream_or_render_pdf(self.get_object())
+
+    @extend_schema(
+        summary="PDF of the contract as it will be signed, for the visa and signature window (202 while it is built)",
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY, 202: OpenApiResponse(description="Generating")},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="signing-pdf")
+    def signing_pdf(self, request, pk=None):
+        return _stream_signing_pdf(self.get_object())
 
     @action(detail=True, methods=["get"], url_path="download-signed")
     def download_signed(self, request, pk=None):

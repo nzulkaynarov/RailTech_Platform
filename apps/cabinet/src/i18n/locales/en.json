@@ -758,6 +758,7 @@
       },
       "remarks": {
         "open": "I have remarks",
+        "badge": "We are reviewing your remarks",
         "openNamed": "I have remarks on contract {{number}}",
         "title": "I have remarks on contract {{number}}",
         "text": "Say what to change. You can attach your own edition: download ours as Word, edit it and upload.",

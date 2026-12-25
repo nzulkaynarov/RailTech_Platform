@@ -4620,6 +4620,10 @@ export const getGetEdsProjectResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5649,6 +5653,10 @@ export const getCreateEdsProjectContractResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -6717,6 +6725,10 @@ export const getActEdsProjectContractResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -7821,6 +7833,10 @@ export const getScanEdsProjectContractResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -8902,6 +8918,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -9970,6 +9990,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -11038,6 +11062,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectAwaitingMock =
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -12106,6 +12134,10 @@ export const getRequestEdsProjectSigningResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -13218,6 +13250,10 @@ export const getCreateEdsProjectInvoiceResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -14286,6 +14322,10 @@ export const getCancelEdsProjectInvoiceResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -15354,6 +15394,10 @@ export const getActEdsProjectActResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -16437,6 +16481,10 @@ export const getScanEdsProjectActResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -17493,6 +17541,10 @@ export const getMarkEdsProjectDeliveryResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -18558,6 +18610,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });
@@ -19626,6 +19682,10 @@ export const getAcceptEdsProjectActResponseProjectAwaitingMock = (
       ]),
       assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
     })),
+    signing_approval_id: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });

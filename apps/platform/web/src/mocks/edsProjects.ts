@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 
 import type {
+  ProjectAwaiting,
   ClientOnBehalfSource,
   OutboxWindow,
   ProjectActActionIn,
@@ -1052,8 +1053,12 @@ export const edsProjectsHandlers = [
   http.post("*/eds/projects/:ref/mock/signing-step", async ({ request }) => {
     const p = findProject(refOf(request));
     if (!p?.contract) return notFound();
-    const body = (await request.json()) as { visas: "pending" | "collected" | "signed" };
-    writeProject({ ...p, contract: { ...p.contract, visas: body.visas } });
+    const body = (await request.json()) as {
+      visas: "pending" | "collected" | "signed";
+      awaiting?: ProjectAwaiting;
+    };
+    const awaiting = body.awaiting ? { mock_awaiting: body.awaiting } : {};
+    writeProject({ ...p, contract: { ...p.contract, visas: body.visas, ...awaiting } });
     return HttpResponse.json({ ok: true });
   }),
 

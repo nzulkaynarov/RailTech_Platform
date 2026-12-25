@@ -758,6 +758,7 @@
       },
       "remarks": {
         "open": "Izohlarim bor",
+        "badge": "Izohlaringiz bizda",
         "openNamed": "Izohlarim bor: {{number}} şartnomasi",
         "title": "{{number}} şartnomasiga izohlar",
         "text": "Nimani özgartiriş kerakligini yozing.",
