@@ -27,6 +27,9 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     testTimeout: 20_000,
+    // On a developer machine a full run took 12 processes and 7-9 GB (measured 2026-12-25); CI keeps the default.
+    // Override: VITEST_LOCAL_WORKERS=<n> or --maxWorkers on the command line.
+    maxWorkers: process.env.CI ? undefined : Number(process.env.VITEST_LOCAL_WORKERS ?? 4),
     server: { deps: { inline: [/antd/, /@ant-design/] } },
   },
 });
