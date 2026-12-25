@@ -76009,7 +76009,8 @@
                     },
                     "project": {
                         "type": "string",
-                        "description": "Номер проекта с договором"
+                        "nullable": true,
+                        "description": "Номер проекта с договором; заявка ещё не проект — нет"
                     }
                 },
                 "required": [

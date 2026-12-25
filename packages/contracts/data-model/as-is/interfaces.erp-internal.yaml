@@ -7227,7 +7227,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "who_can": {"description": "Кто отмечает договор подписанным или вносит скан", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
-      "project": {"description": "Номер проекта с договором", "required": true, "type": "string"}
+      "project": {"description": "Номер проекта с договором; заявка ещё не проект — нет", "nullable": true, "required": true, "type": "string"}
   "StockDealRef":
     used_by: {"request": [], "response": ["stock_adjust", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_product_detail", "stock_receipts_list", "stock_reservation_release", "stock_reservations_list", "stock_reserve", "stock_ship", "stock_shipments_list", "stock_trace_search"]}
     meta: {"type": "object"}

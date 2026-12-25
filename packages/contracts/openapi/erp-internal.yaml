@@ -50091,7 +50091,8 @@ components:
           description: Кто отмечает договор подписанным или вносит скан
         project:
           type: string
-          description: Номер проекта с договором
+          nullable: true
+          description: Номер проекта с договором; заявка ещё не проект — нет
       required:
       - project
       - who_can
