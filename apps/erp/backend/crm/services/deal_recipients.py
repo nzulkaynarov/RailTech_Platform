@@ -76,15 +76,20 @@ def deal_event_recipients(
     """Staff recipients of one deal event.
 
     `next_step` — rights whose holders make the next move; `people` — named doers (e.g. who issued the invoice);
-    `actor_id` — who caused the event: nobody is told about their own action. Nobody left — a warning in the log
-    (`event` and the deal id only), never a silent drop.
+    `actor_id` — who caused the event: nobody is told about their own action. Nobody to tell even with the actor
+    counted — a warning in the log (`event` and the deal id only), never a silent drop; only the actor — silent.
     """
-    recipients = responsible_seller_ids(deal) or _unassigned_deal_user_ids(actor_id)
-    recipients += acting_user_ids(people)
-    for permission in next_step:
-        recipients += permission_holder_user_ids(permission)
-    recipients = [uid for uid in dict.fromkeys(recipients) if uid != actor_id]
-    if not recipients:
+    people = list(people)
+
+    def audience(without: Optional[int]) -> List[int]:
+        found = responsible_seller_ids(deal) or _unassigned_deal_user_ids(without)
+        found += acting_user_ids(people)
+        for permission in next_step:
+            found += permission_holder_user_ids(permission)
+        return [uid for uid in dict.fromkeys(found) if uid != without]
+
+    recipients = audience(actor_id)
+    if not recipients and (actor_id is None or not audience(None)):
         logger.warning("deal event %s of deal %s has no staff recipient", event, deal.pk)
     return recipients
 

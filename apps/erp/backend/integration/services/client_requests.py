@@ -110,11 +110,13 @@ def create_client_request(crm_client_id: int, data: Dict[str, Any]) -> Tuple[Dic
         company = mapping.company
         owner = data["owner"]
         summary = data["need"]["summary"].strip()
+        manager = manager_for(owner.get("crm_user_id"))
         deal = create_request_deal(  # название и суть — как у заявки из Кабинета (ПРАВДА-2)
             company=company,
             summary=summary,
             contact=_contact(company, data),
-            manager=manager_for(owner.get("crm_user_id")),
+            manager=manager,
+            actor_id=manager.pk if manager else None,  # CRM ставит владельцем того, кто нажал «Создать заявку»
             stage=stages.initial_fsm_stage(),
             notes=summary,
             process="v3",

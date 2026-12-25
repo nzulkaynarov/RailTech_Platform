@@ -162,6 +162,18 @@ CLIENT_MAIL_TEMPLATES = frozenset(
     {"portal_invitation", "quote_sent", "quote_acceptance_code", "quote_accepted_contact", "generated_document"}
 )
 
+#: Письма сотрудникам: клиентская строка подвала «Отправлено из кабинета …» им не пишется.
+STAFF_MAIL_TEMPLATES = frozenset(
+    {
+        "new_rfq_seller",
+        "payment_received",
+        "reset_password",
+        "setup_password",
+        "invite_member",
+        "account_created_by_operator",
+    }
+)
+
 
 def real_support_email(value: str | None) -> str:
     """Адрес поддержки для письма или пусто: заглушка `…@example.com` клиенту не показывается (СЦ-4).
@@ -257,6 +269,7 @@ def send_templated_email(
         "brand_name": platform_name,
         "support_email": real_support_email(support_email),
         "frontend_url": getattr(settings, "FRONTEND_URL", ""),
+        "staff_mail": template_name in STAFF_MAIL_TEMPLATES,
         # «Получать мгновенно в Telegram» ведёт в профиль кабинета: ссылка — только тому, кто в кабинет может войти
         # (`ui-standard.md` §14 п. 2: действие, которое не может получиться, не предлагается).
         **(

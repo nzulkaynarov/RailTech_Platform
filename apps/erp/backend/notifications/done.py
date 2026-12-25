@@ -117,12 +117,29 @@ def _shipment_no_longer_disputed(row: Notification) -> bool:
     return fulfillment is not None and getattr(fulfillment.status, "code", "") != FulfillmentStatusCode.DISPUTED
 
 
+def _request_taken(row: Notification) -> bool:
+    """«Новая заявка»: у того, кто назначает, снята, когда у заявки есть действующий ответственный (не он); у
+    ответственного — когда заявка ушла из стадий заявки, то есть за неё взялись или её закрыли."""
+    from crm.constants import DealStageCode
+    from crm.services.deal_recipients import responsible_seller_ids
+
+    deal = row.deal
+    if deal is None:
+        return False
+    lead = responsible_seller_ids(deal)
+    if lead and row.user_id not in lead:
+        return True
+    waiting = (DealStageCode.DRAFT, DealStageCode.KYC_PENDING, DealStageCode.RFQ_OPEN)
+    return deal.stage_id is not None and deal.stage.code not in waiting
+
+
 def _param(row: Notification, key: str):
     params = row.event_params if isinstance(row.event_params, dict) else {}
     return params.get(key)
 
 
 _GONE: dict[str, Callable[[Notification], bool]] = {
+    "rfq.new": _request_taken,
     "invoice.draft_created": _invoice_issued,
     "deal.calc_assigned": _calc_done,
     "supplier_order.partner_shipped": _order_received,

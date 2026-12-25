@@ -353,6 +353,7 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
             summary=summary,
             contact=contact,
             manager=_client_manager(company) or user,
+            actor_id=user.pk,
             stage=initial_fsm_stage(),
             notes=f"Заявка создана из импорта {draft.number}",
             origin_kind="import",
