@@ -76,9 +76,9 @@ def test_nobody_holds_the_right_names_the_manager(readonly_portal_client, client
     from unittest import mock
 
     Contact.objects.filter(pk=client_contact.pk).update(can_act=False)
-    manager = mock.Mock(is_active=True, email="m@example.uz", phone="+998711234567")
+    manager = mock.Mock(is_active=True, is_service=False, email="m@example.uz", phone="+998711234567")
     manager.get_full_name.return_value = "Ilya Manager"
-    with mock.patch("portal.services.requests._client_manager", return_value=manager):
+    with mock.patch("portal.services.client_manager.manager_for", return_value=manager):
         who = readonly_portal_client.post(ACTIONS[0][1], data={}, format="json").json()["who_can"]
     assert who["holders"] == [] and who["pending"] == []
     assert who["manager"] == {"name": "Ilya Manager", "phone": "+998711234567"}
