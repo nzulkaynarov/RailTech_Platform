@@ -100,6 +100,14 @@ class CompanySettings(models.Model):
             "кабинета и письмо. По умолчанию выключено (DECISIONS 2026-11-04, эталон Stripe и QuickBooks)."
         ),
     )
+    notify_contract_renewal = models.BooleanField(
+        default=False,
+        verbose_name=_("Сообщать клиентам о продлении договора"),
+        help_text=_(
+            "Договор, продлённый сам по сроку, — колокольчик кабинета и письмо контактам клиента. По умолчанию выключено "
+            "(DECISIONS 2026-12-16): сообщения по таймеру идут только после включения; сотрудник о продлении узнаёт всегда."
+        ),
+    )
     default_payment_terms = models.CharField(
         max_length=255,
         blank=True,

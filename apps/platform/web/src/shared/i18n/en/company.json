@@ -275,6 +275,8 @@
     "note": "New quotes take these values; issued quotes do not change.",
     "remindOverdue": "Remind customers about overdue invoices",
     "remindOverdueHint": "Once a day at 10:00 Tashkent time — a reminder for every invoice more than three days past due: in the client's notifications and by email. Off by default.",
+    "notifyRenewal": "Tell customers when a contract renews",
+    "notifyRenewalHint": "When a contract renews by its term, the client gets a notification and an email. Off by default.",
     "confirmDays": "Partner price confirmation, days",
     "expiringDays": "Warn before a partner price expires, days",
     "actReminderHours": "Pause between act reminders, hours",

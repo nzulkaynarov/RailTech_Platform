@@ -150,13 +150,14 @@ def update_company_settings(
             setattr(settings_row, field, value)
             changed.append(field)
 
-    # Напоминания клиентам о просрочке (NOTIFY-2, DECISIONS 2026-11-04): только `true` / `false`.
-    if "remind_overdue_invoices" in data:
-        value = data.get("remind_overdue_invoices")
-        if not isinstance(value, bool):
-            return None, "BAD_BOOLEAN"
-        settings_row.remind_overdue_invoices = value
-        changed.append("remind_overdue_invoices")
+    # Сообщения клиенту по таймеру (NOTIFY-2, OUT-TIMER-1; DECISIONS 2026-12-16): только `true` / `false`.
+    for flag in ("remind_overdue_invoices", "notify_contract_renewal"):
+        if flag in data:
+            value = data.get(flag)
+            if not isinstance(value, bool):
+                return None, "BAD_BOOLEAN"
+            setattr(settings_row, flag, value)
+            changed.append(flag)
 
     # ДОК-10: правила договора по шаблону — три флага и шаблон по умолчанию на вид контрагента (только утверждённый).
     for flag in (

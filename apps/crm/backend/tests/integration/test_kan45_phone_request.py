@@ -190,27 +190,36 @@ async def test_no_channel_is_a_refusal_with_the_reason(
     assert result.json()["details"]["reason"] == "no_reply_channel"
 
 
-async def test_take_never_asks_by_mail_and_survives_a_failing_request(
+async def test_take_sends_no_phone_request_by_any_channel(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
-    monkeypatch: pytest.MonkeyPatch,
+    bot: FakeBot,
 ) -> None:
+    """OUT-TIMER-1: the request goes only by the employee's button, never as a side effect."""
     await connect_smtp(sessions, client)
-    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-take")
+    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-take", reply_to="email")
+    chat, me2 = await web_lead(
+        sessions, client, live_settings, "kan4-take2", reply_to="telegram", email="b@rail.uz"
+    )
+    async with sessions.begin() as session:
+        session.add(TelegramIdentity(tg_user_id=557, lead_id=chat, tg_first_name="A"))
+        session.add(Conversation(lead_id=chat, tg_chat_id=557))
+    card = client.get(f"/api/v1/leads/{chat}", headers=me2).json()["my_access"]
+    assert card["request_phone_notice"], "the button shows what the client will get"
 
     assert client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=me).status_code == 200
-    await asyncio.sleep(0.5)  # the automatic request runs in the background
-    assert await mails(sessions) == []  # OUT-A1: «Взять» never asks for the phone by e-mail
+    assert client.post(f"/api/v1/leads/{chat}/actions/take", headers=me2).status_code == 200
+    await asyncio.sleep(0.5)
 
-    other, me2 = await web_lead(sessions, client, live_settings, "kan4-take2", email="b@rail.uz")
-    container = client.app.state.container  # type: ignore[attr-defined]
+    assert await mails(sessions) == []
+    assert bot.sent == []
+    assert await audit(sessions, "lead.phone_request") == []
 
-    async def broken(*_: Any, **__: Any) -> None:
-        raise RuntimeError("bot is down")
-
-    monkeypatch.setattr(container.phone_request_service, "request_phone", broken)
-    assert client.post(f"/api/v1/leads/{other}/actions/take", headers=me2).status_code == 200
+    client.post(f"/api/v1/leads/{chat}/actions/request_phone", headers=me2)
+    assert [text for _, text, _ in bot.sent] == [card["request_phone_notice"]]
+    after = client.get(f"/api/v1/leads/{chat}", headers=me2).json()["my_access"]
+    assert after["request_phone_notice"] is None, "asked just now: the button sends nothing"
 
 
 async def test_bot_link_is_signed_for_that_lead_and_the_journal_has_no_link(
@@ -287,16 +296,3 @@ async def test_telegram_lead_without_consent_gets_neither_bot_message_nor_letter
     assert result.json()["details"]["reason"] == "no_reply_channel"
     assert await mails(sessions) == []
     assert bot.sent == []
-
-
-async def test_take_of_a_lead_without_consent_sends_nothing(
-    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
-) -> None:
-    await connect_smtp(sessions, client)
-    lead_id, me = await web_lead(sessions, client, live_settings, "kan4-takenoc")
-    await no_consent_lead(sessions, lead_id, telegram=False)
-
-    assert client.post(f"/api/v1/leads/{lead_id}/actions/take", headers=me).status_code == 200
-    await asyncio.sleep(2)  # the request runs in the background: give it time to (wrongly) send
-
-    assert await mails(sessions) == []

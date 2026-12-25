@@ -11,7 +11,10 @@ import datetime as dt
 import pytest
 from django.utils import timezone
 from documents.models.documents import DocumentTemplate, DocumentTemplateKind, TemplateApproval
+from notifications.models import Notification
+from parties.models import Contact
 from parties.models.company_settings import CompanySettings
+from portal.models import PortalNotice
 
 from core.models import Country
 from crm.constants import ContractStatusCode as S
@@ -432,6 +435,7 @@ def test_one_failing_contract_does_not_stop_the_others(pw, monkeypatch):  # noqa
 
 
 def test_renewal_notice_is_retried_until_it_is_sent_and_then_not_repeated(pw, monkeypatch):  # noqa: F811
+    rules(pw, notify_contract_renewal=True)
     contract = signed(pw, D(2025, 3, 10))
     calls = []
     state = {"fail": True}
@@ -449,6 +453,35 @@ def test_renewal_notice_is_retried_until_it_is_sent_and_then_not_repeated(pw, mo
     assert second["failed"] == 0 and calls == [(pw.client.pk, (contract.pk,), "2026-12-31")]
     svc.run_daily(D(2026, 1, 7))
     assert len(calls) == 1  # метка «уведомление отправлено» стоит — повторов нет
+
+
+def test_with_the_switch_off_the_client_gets_nothing_and_the_employee_is_told(pw):  # noqa: F811
+    """OUT-TIMER-1: письмо о продлении по таймеру выключено по умолчанию; сотрудник узнаёт о продлении всегда."""
+    contract = signed(pw, D(2025, 3, 10))
+    assert svc.run_daily(D(2026, 1, 5)) == {"renewed": 1, "reminded": 0, "failed": 0}
+    assert not PortalNotice.objects.filter(kind="contract_renewed").exists()
+    told = Notification.objects.filter(event_code="contract.term_renewed")
+    assert [n.user_id for n in told] == [pw.manager.pk]
+    assert contract.number in told[0].message
+    svc.run_daily(D(2026, 1, 6))
+    assert told.count() == 1  # один раз
+    rules(pw, notify_contract_renewal=True)
+    svc.run_daily(D(2026, 1, 7))
+    assert not PortalNotice.objects.filter(kind="contract_renewed").exists()  # включение не высылает прошлое
+
+
+def test_with_the_switch_on_the_letter_goes_once(pw):  # noqa: F811
+    rules(pw, notify_contract_renewal=True)
+    Contact.objects.create(
+        company=pw.client, name="Contact", email="contact@client.test", invited_at=timezone.now(), can_act=True
+    )
+    signed(pw, D(2025, 3, 10))
+    svc.run_daily(D(2026, 1, 5))
+    sent = PortalNotice.objects.filter(kind="contract_renewed").count()
+    assert sent >= 1
+    svc.run_daily(D(2026, 1, 6))
+    assert PortalNotice.objects.filter(kind="contract_renewed").count() == sent
+    assert not Notification.objects.filter(event_code="contract.term_renewed").exists()
 
 
 def test_renewing_twice_in_a_day_adds_one_term(pw):  # noqa: F811

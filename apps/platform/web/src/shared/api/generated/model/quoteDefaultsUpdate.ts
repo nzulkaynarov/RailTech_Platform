@@ -48,6 +48,8 @@ export interface QuoteDefaultsUpdate {
   payment_terms_days?: number | null;
   /** Напоминать клиентам о просроченных счетах — раз в сутки в 10:00 по Ташкенту, одно напоминание на счёт контактам клиента (колокольчик кабинета и письмо); по умолчанию выключено (NOTIFY-2, DECISIONS 2026-11-04) */
   remind_overdue_invoices?: boolean;
+  /** Сообщать клиентам о продлении договора по сроку (колокольчик кабинета и письмо); по умолчанию выключено (OUT-TIMER-1, DECISIONS 2026-12-16) */
+  notify_contract_renewal?: boolean;
   /** Условия оплаты текстом */
   default_payment_terms?: string;
   /**

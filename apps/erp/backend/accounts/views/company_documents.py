@@ -207,7 +207,9 @@ class CompanyDocumentsMixin:
             "(auto-created); PATCH updates them. delivery_basis / cost_currency are sent as "
             "master-data CODES (e.g. 'USD', 'FCA'). OWNER of THIS company (or platform admin) only. "
             "`payment_terms_days` is the invoice payment term in days (0..32767, null = platform default). "
-            "`remind_overdue_invoices` turns on daily overdue-invoice reminders to client contacts (default off)."
+            "`remind_overdue_invoices` turns on daily overdue-invoice reminders to client contacts (default off). "
+            "`notify_contract_renewal` turns on the letter to client contacts about a contract renewed by its term "
+            "(default off)."
         ),
         request=CompanySettingsUpdateSerializer,
         responses={

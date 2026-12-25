@@ -69,15 +69,14 @@ function me() {
   return { id: actor?.id ?? "0", name, initials: initialsOf(name) };
 }
 
+/** Текст просьбы о номере из настроек бота по умолчанию (ru). */
+const PHONE_REQUEST_TEXT =
+  "Чтобы менеджер мог при необходимости позвонить, поделитесь номером телефона кнопкой ниже. Это необязательно.";
+
 /**
  * Что CRM разрешает сотруднику с лидом (LEAD-CLOSE-PATH): лид без ведущего или свой — всё; чужой — только администратору
  * (в жизни ещё держателю зоны «Первый контакт»/«Продажи»), и тогда в ответе названо, кто ведёт.
  */
-/** Текст «менеджер подключился» из настроек бота по умолчанию (ru). */
-export function joinedNotice(manager: string): string {
-  return `Здравствуйте! Вашим вопросом занимается ${manager}, ответ придёт в этот чат.`;
-}
-
 export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager"): LeadAccess {
   const session = readSession();
   const admin = (session && buildMe(session)?.resources["admin"]) === "full";
@@ -99,12 +98,9 @@ export function leadAccessFor(assigned: PersonRef | null, ownerMode = "manager")
     snooze: mine || override,
     hand_over: assigned === null || bot,
     return_to_bot: (mine && !bot) || override,
-    take_asks_phone: bot && (claim || (override && !mine)),
+    // OUT-TIMER-1: что уйдёт по «Запросить номер»; показывать ли, экран решает по карточке (номер, канал)
+    request_phone_notice: PHONE_REQUEST_TEXT,
     who_can: assigned !== null && !mine ? [assigned] : [],
-    // OUT-A1: чат-лид у бота — клиент получит «менеджер подключился» (то же, что считает CRM)
-    ...(bot && (claim || (override && !mine))
-      ? { take_notice: joinedNotice(currentActor()?.name ?? "") }
-      : {}),
     led_by: !mine && strong ? assigned : null,
   };
 }

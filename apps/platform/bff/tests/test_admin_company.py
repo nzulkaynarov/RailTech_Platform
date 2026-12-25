@@ -1069,6 +1069,7 @@ def settings_json(**extra: Any) -> dict[str, Any]:
         "default_offer_validity_days": 14,
         "payment_terms_days": None,
         "remind_overdue_invoices": False,
+        "notify_contract_renewal": False,
         "default_payment_terms": "Предоплата 30%",
         "default_warranty_months": 12,
         "catalog_price_visibility": "cabinet",
@@ -1275,6 +1276,15 @@ async def test_quote_defaults_overdue_reminders_switch(
     check(response, "/admin/company/quote-defaults", "patch")
     assert sent(route) == {"remind_overdue_invoices": True}
     assert response.json()["remind_overdue_invoices"] is True
+
+    # OUT-TIMER-1: письмо о продлении договора — вторая настройка того же рода
+    assert current.json()["notify_contract_renewal"] is False
+    route.mock(return_value=httpx.Response(200, json=settings_json(notify_contract_renewal=True)))
+    response = await web.send(
+        "PATCH", "/api/v1/admin/company/quote-defaults", json={"notify_contract_renewal": True}
+    )
+    assert sent(route) == {"notify_contract_renewal": True}
+    assert response.json()["notify_contract_renewal"] is True
 
 
 async def test_quote_defaults_validation_codes_become_fields(
