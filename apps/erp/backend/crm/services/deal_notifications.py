@@ -115,9 +115,7 @@ def notify_act_signed(act, signer, *, accepted_by_client: bool = False, on_behal
     deal = act.deal
     signer_id = getattr(signer, "id", None)
     recipients = set(buyer_team_user_ids(deal)) | set(
-        deal_event_recipients(
-            deal, event="act.signed", people=doer_or_holders(act.issuer_signer_id, "fulfillment.act")
-        )
+        deal_event_recipients(deal, event="act.signed", people=doer_or_holders(act.issuer_signer_id, "fulfillment.act"))
     )
     recipients.discard(signer_id)
     return notify_deal_users(
@@ -240,8 +238,8 @@ def notify_delivery_overdue(fulfillment) -> int:
     marker = {"fulfillment_id": fulfillment.pk, "expected": str(fulfillment.expected_delivery_date or "")}
     if Notification.objects.filter(event_code="fulfillment.overdue", event_params__contains=marker).exists():
         return 0
-    recipients = set(buyer_team_user_ids(deal)) | set(deal_event_recipients(deal, "fulfillment.manage", event="fulfillment.overdue")
-    )
+    staff = deal_event_recipients(deal, "fulfillment.manage", event="fulfillment.overdue")
+    recipients = set(buyer_team_user_ids(deal)) | set(staff)
     return notify_deal_users(
         recipients,
         deal=deal,
