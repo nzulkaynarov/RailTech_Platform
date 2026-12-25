@@ -245,7 +245,7 @@ def test_texts_that_say_request_carry_the_request_number_of_a_project():
     from crm.services import assignment, calc_tasks
     from crm.services.documents.rt_documents import quote_request_number
     from notifications.models import Notification
-    from notifications.signals import _notify_seller_team
+    from notifications.signals import _notify_new_request
     from notifications.text_format import request_ref
 
     deal = _deal()
@@ -274,10 +274,10 @@ def test_texts_that_say_request_carry_the_request_number_of_a_project():
     assert request_ref(old) == "Насосы"
 
     with (
-        patch("notifications.signals._own_staff_user_ids", return_value=[user.pk]),
+        patch("crm.services.deal_recipients.deal_event_recipients", return_value=[user.pk]),
         patch("notifications.signals.notify_new_rfq_by_email"),
         patch("notifications.signals.push_notification_ws"),
     ):
-        _notify_seller_team(deal, None)
+        _notify_new_request(deal, None)
     team = Notification.objects.get(user=user, event_code="rfq.new").message
     assert request_number in team and deal.number not in team

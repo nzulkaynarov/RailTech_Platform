@@ -6,9 +6,11 @@ See ADR-0001 and CONVENTIONS.md IRON RULE 8.
 """
 
 import logging
+from urllib.parse import quote
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.conf import settings
 from django.db.models import QuerySet
 
 from .models import Notification
@@ -67,6 +69,17 @@ def spa_link(page: str, object_id=None) -> str:
     на карточку сделки вообще, а не к документу, о котором его известили.
     """
     return f"#{page}?open={object_id}" if object_id else f"#{page}"
+
+
+def platform_url(path: str) -> str:
+    """Absolute Platform address for a staff email (`PLATFORM_PUBLIC_URL` + `path`): staff work only in the Platform."""
+    return f"{settings.PLATFORM_PUBLIC_URL.rstrip('/')}{path}"
+
+
+def deal_path(deal) -> str:
+    """Platform screen of a deal: a project card, else the request's task window (the BFF `deal_ref` rule)."""
+    number = quote(deal.number or f"D-{deal.pk}", safe="")
+    return f"/eds/projects/{number}" if deal.is_project else f"/erp/requests?request={number}&panel=open&tab=task"
 
 
 def notify_user(

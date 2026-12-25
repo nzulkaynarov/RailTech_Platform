@@ -16,7 +16,7 @@ from django.utils import timezone
 from finance.models import PaymentConfirmation
 from finance.services import receivables
 from portal.models import PortalUpload, QuoteComment
-from portal.tests.conftest import forbidden_json
+from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, response_schema
 
 from accounts.models import CustomUser
@@ -42,8 +42,9 @@ def upload(client, name="platezhka.pdf", content=PDF, content_type="application/
 
 
 @pytest.fixture
-def manager(contract_world):
+def manager(contract_world, seller_company):
     user = CustomUser.objects.create_user(email="m@seller.uz", username="m@seller.uz", password="x")
+    join_own_company(user, seller_company)
     deal = contract_world["main"]
     deal.assigned_to = user
     deal.save(update_fields=["assigned_to"])

@@ -5,13 +5,13 @@ seller-facing notification targeted `deal.manager`, but in the single-seller
 model a buyer's deal has no manager → the seller's bell stayed empty. The
 RFQ_OPEN transition now alerts the seller team.
 
-ADR-0006 Move 2: the alert goes to the back-office team — the staff of the own company
-(the seller of every deal, M1-ERP-02 wave 3), not to members of other companies.
+STAFF-SIGNAL-1: the alert goes to the lead of the deal, else to those who appoint one — never to the whole team
+and never to members of other companies.
 """
 
 import pytest
 
-from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from crm.models import Deal, DealStage
 from notifications.models import Notification, NotificationType
 
@@ -50,7 +50,9 @@ def parties(lookups):
     buyer = _member(buyer_co, "buyer@t.test")
 
     deal = Deal.objects.create(title="z", company=buyer_co, client=buyer, stage=DealStage.objects.get(code="DRAFT"))
-    # ADR-0006 Move 2: the seller hears about the заявка — the own company sells every deal.
+    # STAFF-SIGNAL-1: nobody leads a new заявка yet — the one who appoints a lead hears about it.
+    head = CompanyRole.objects.create(company=seller_co, name="Head", permissions=["deal.assign"])
+    seller.memberships.get(company=seller_co).company_roles.add(head)
     return {"seller": seller, "buyer": buyer, "deal": deal}
 
 
