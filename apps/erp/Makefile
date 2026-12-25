@@ -4,6 +4,8 @@
 SHELL := /bin/bash
 # Общий предел тяжёлых проверок (два слота на машину): lint/typecheck/test/check берут слот целиком, вложенные — нет (scripts/heavy-lock.sh).
 HEAVY := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/heavy-lock.sh)
+# Целое приложение (check) — через общую очередь машины: запущенное напрямую встаёт в неё само (scripts/heavy-queue.sh).
+QUEUE := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/heavy-queue.sh)
 .DEFAULT_GOAL := help
 
 BACKEND  := backend
@@ -61,7 +63,7 @@ test: test-backend ## Все тесты
 
 .PHONY: check
 check: ## Всё — обязательно перед PR (make check-erp из корня)
-	@$(HEAVY) $(MAKE) --no-print-directory check-run
+	@$(QUEUE) 8 $(HEAVY) $(MAKE) --no-print-directory check-run
 
 .PHONY: check-run
 check-run: lint test
