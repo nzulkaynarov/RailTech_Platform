@@ -25,7 +25,33 @@ test.describe("CONTRACT-SIGN-1", () => {
         await expect(window.locator("canvas").first()).toBeVisible();
         await expectNoViolations(page, `${item.name} ${String(width)}`);
         await settledScreenshot(page, item.name);
+        if (item.name === "sign" && width !== 1920) {
+          await window.getByRole("button", { name: "Подписать", exact: true }).click();
+          const confirm = page.getByRole("dialog", { name: /^Подписать .+\?$/ });
+          await expect(confirm.getByText("ООО «Демо-Трейд»", { exact: true })).toBeVisible();
+          await expectNoViolations(page, `sign confirm ${String(width)}`);
+          await settledScreenshot(page, "sign-confirm");
+        }
       });
     }
+
+    test(`карточка проекта называет, чью визу ждут, ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await loginAndWait(page, "director@demo.example");
+      // Только мок: по договору проекта 111 идут визы
+      await page.evaluate(() =>
+        fetch("/api/v1/eds/projects/111/mock/signing-step", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ visas: "pending" }),
+        }),
+      );
+      await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
+      await expect(page.getByTestId("project-awaiting")).toHaveText(
+        "Ждём: визы по договору — Демо Бухгалтеров",
+      );
+      await expectNoViolations(page, `project card ${String(width)}`);
+      await settledScreenshot(page, "project-waiting");
+    });
   }
 });

@@ -285,9 +285,24 @@ async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
 _SIGNING_ERP = {"quote": "quotes", "contract": "contracts", "invoice": "invoices", "act": "acts"}
 
 
-async def _signing_object(proxy: EdsProxy, approval_id: str) -> tuple[str, int]:
-    """Kind and ERP id of a signing route's document; EDS decides whether the caller sees it."""
+def _takes_part(route: dict[str, Any], user_id: int) -> bool:
+    """The step waits for this employee, or one of the steps names them."""
+    if route.get("can_decide"):
+        return True
+    return any(
+        (step.get(field) or {}).get("crm_user_id") == user_id
+        for step in route.get("steps") or []
+        for field in ("assignee", "decided_by")
+    )
+
+
+async def _signing_object(authed: Authed, proxy: EdsProxy, approval_id: str) -> tuple[str, int]:
+    """Kind and ERP id of a route's document, for a participant or a reader of projects."""
     route = await proxy.request("GET", f"{API}/approvals/{approval_id}")
+    if not allows(authed.access, "eds.projects") and not (
+        isinstance(route, dict) and _takes_part(route, int(authed.data.user_id))
+    ):
+        raise PlatformError("FORBIDDEN", "Недостаточно прав.", status_code=403)
     obj = route.get("object") if isinstance(route, dict) else None
     obj = obj if isinstance(obj, dict) else {}
     kind, object_id = obj.get("signing_kind"), obj.get("signing_object_id")
@@ -299,7 +314,7 @@ async def _signing_object(proxy: EdsProxy, approval_id: str) -> tuple[str, int]:
 async def signing_document(authed: Authed, proxy: EdsProxy, approval_id: str) -> SigningDocument:
     from app.eds_projects import project_error
 
-    kind, object_id = await _signing_object(proxy, approval_id)
+    kind, object_id = await _signing_object(authed, proxy, approval_id)
     response = await authed.call(
         "erp", "GET", f"/api/v1/crm/{_SIGNING_ERP[kind]}/{object_id}/signing-card/"
     )
@@ -311,8 +326,10 @@ async def signing_document(authed: Authed, proxy: EdsProxy, approval_id: str) ->
         raise backend_unavailable("erp", "bad_response") from exc
 
 
-async def signing_file_path(proxy: EdsProxy, approval_id: str) -> tuple[str, str, int]:
-    kind, object_id = await _signing_object(proxy, approval_id)
+async def signing_file_path(
+    authed: Authed, proxy: EdsProxy, approval_id: str
+) -> tuple[str, str, int]:
+    kind, object_id = await _signing_object(authed, proxy, approval_id)
     base = f"/api/v1/crm/{_SIGNING_ERP[kind]}/{object_id}"
     tail = "export/?export_format=pdf" if kind == "quote" else "download-pdf/"
     return f"{base}/{tail}", kind, object_id

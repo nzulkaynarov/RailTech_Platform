@@ -2570,3 +2570,35 @@ async def test_signing_window_gets_the_client_and_the_pdf_of_the_document(
     pdf.respond(202, headers={"Retry-After": "3"}, json={})
     pending = await web.client.get(f"/api/v1/eds/signing-approvals/{route_id}/file")
     assert (pending.status_code, pending.headers["retry-after"]) == (202, "3")
+
+
+@pytest.mark.parametrize("path", ["document", "file"])
+async def test_signing_document_is_closed_to_one_outside_the_route_without_projects(
+    web: Web, eds: ApprovalsFake, path: str
+) -> None:
+    """CONTRACT-SIGN-1: «Письма» без шага и без «Проектов» не открывают ни клиента, ни PDF."""
+    await web.login([custom(61, "Только записки", {"eds.memo.create": "full"})])
+    route_id = "40000000-0000-4000-8000-000000000778"
+    other = {"crm_user_id": 99, "permission": None}
+    route: dict[str, Any] = {
+        "id": route_id,
+        "object": {"kind": "signing", "signing_kind": "contract", "signing_object_id": 41},
+        "steps": [{"assignee": other, "decided_by": None}],
+        "can_decide": False,
+    }
+    eds.routes[route_id] = route
+    erp = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/.*").respond(
+        200, json={"number": "CT-41", "client_name": "Client LLC", "deal_number": None}
+    )
+    url = f"/api/v1/eds/signing-approvals/{route_id}/{path}"
+
+    refused = await web.client.get(url)
+    assert refused.status_code == 403, refused.text
+    assert not erp.called
+
+    # a visa step is given to a permission, not to a person: EDS says it waits for this employee
+    route["can_decide"] = True
+    assert (await web.client.get(url)).status_code == 200
+    route["can_decide"] = False
+    route["steps"] = [{"assignee": {"crm_user_id": 7}, "decided_by": None}]
+    assert (await web.client.get(url)).status_code == 200

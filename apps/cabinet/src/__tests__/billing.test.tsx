@@ -79,7 +79,7 @@ describe('Договоры', () => {
     const agreed = card('Договоры', 'D-2026-0029');
     expect(within(agreed).getByText('Согласован')).toBeInTheDocument();
     expect(
-      within(agreed).getByText('С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его менеджеру Илья Смирнов.'),
+      within(agreed).getByText('С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его вашему менеджеру (Илья Смирнов).'),
     ).toBeInTheDocument();
     expect(await screen.findByText('1 договор ждёт вашей подписи')).toBeInTheDocument();
     expect(within(agreed).queryByText('Подписан')).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('Договоры', () => {
     renderApp('/contracts');
     await screen.findByRole('list', { name: 'Договоры' });
     const row = card('Договоры', 'D-2026-0048');
-    const download = within(row).getByRole('button', { name: 'Скачать: D-2026-0048' });
+    const download = within(row).getByRole('button', { name: 'Скачать на подпись: D-2026-0048' });
     expect(download).toHaveTextContent('Скачать на подпись');
     expect(within(row).getByText(/передайте его вашему менеджеру/)).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();

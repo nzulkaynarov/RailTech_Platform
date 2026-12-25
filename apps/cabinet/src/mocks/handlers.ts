@@ -1261,6 +1261,20 @@ export const handlers = [
         contract.awaits_client_signature = Boolean(contract.signed_by_company_at);
         if (contract.awaits_client_signature) contract.document_id ??= 902; // our signed copy exists as a file
         contract.handover_contact = contract.awaits_client_signature ? { name: 'Илья Смирнов', phone: null } : null;
+        if (contract.awaits_client_signature) {
+          db.notifications.unshift({
+            id: (db.notifications[0]?.id ?? 0) + 1,
+            kind: 'contract_your_signature',
+            group: 'documents',
+            object: { type: 'contract', id: contract.id, number: contract.number },
+            action: 'awaiting_decision',
+            text_key: 'contract_your_signature',
+            params: { number: contract.number },
+            link: `/contracts?focus=${contract.id}`,
+            created_at: new Date().toISOString(),
+            read_at: null,
+          });
+        }
         contract.remark = null;
         contract.can_download_docx = false;
         return json(contract);

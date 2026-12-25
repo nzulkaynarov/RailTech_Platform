@@ -357,9 +357,9 @@ async def get_signing_document(id: ApprovalId, authed: MemoReader) -> SigningDoc
     operation_id="downloadSigningDocument",
 )
 async def download_signing_document(id: ApprovalId, authed: MemoReader) -> Response:
-    """PDF документа, который визируют или подписывают; видимость решают EDS (шаг) и ERP
-    (документ)."""
-    path, kind, object_id = await signing_file_path(_proxy(authed), str(id))
+    """PDF документа, который визируют или подписывают: участнику маршрута или читателю проектов
+    (`eds.projects`); маршрут ещё раз проверяет EDS, документ — ERP."""
+    path, kind, object_id = await signing_file_path(authed, _proxy(authed), str(id))
     upstream = await authed.call("erp", "GET", path, stream=True)
     if upstream.status_code == 202:
         try:

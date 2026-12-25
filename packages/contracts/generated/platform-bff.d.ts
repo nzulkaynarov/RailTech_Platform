@@ -1985,7 +1985,7 @@ export interface paths {
     };
     /**
      * EDS · Что визируют и подписывают: клиент и номер документа
-     * @description CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Шаг виден — решает EDS, документ виден — решает ERP.
+     * @description CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Отдаётся участнику маршрута (его шаг или шаг с его именем) и читателю проектов (`eds.projects`), остальным — 403. Маршрут ещё раз проверяет EDS, документ — ERP.
      */
     get: operations["getSigningDocument"];
     put?: never;
@@ -2005,7 +2005,7 @@ export interface paths {
     };
     /**
      * EDS · PDF документа, ждущего визы или подписи
-     * @description CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП). PDF ещё готовится — 202 с `Retry-After`.
+     * @description CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП) участнику маршрута или читателю проектов (`eds.projects`), остальным — 403. PDF ещё готовится — 202 с `Retry-After`.
      */
     get: operations["downloadSigningDocument"];
     put?: never;

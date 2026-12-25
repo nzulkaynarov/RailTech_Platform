@@ -288,7 +288,9 @@ def route_administrator(employee: Employee) -> bool:
 def route_visible(employee: Employee) -> ColumnElement[bool]:
     """Условие видимости для запроса по `ApprovalRoute` (ACCESS-0, случай A): подробности маршрута — шаги, исполнители,
     визы, снимок КП — получают участник маршрута, автор документа и администратор (`route_administrator`); маршрут КП
-    без документа — как прежде, держатель `registry.read` (маржа скрыта).
+    без документа — как прежде, держатель `registry.read` (маржа скрыта). Маршрут подписи документа ERP
+    (`signing`, CONTRACT-SIGN-1) открыт участникам и тому, кто отправил документ на подпись: документа EDS у него тоже
+    нет, но через него показывают клиента и сам документ, и одного `registry.read` для этого мало.
 
     Держатель `registry.read` или `letters.read` видит документ и строку реестра (`route_in_registry`), но не маршрут:
     для него это `404`, как и для постороннего.
@@ -299,9 +301,13 @@ def route_visible(employee: Employee) -> ColumnElement[bool]:
     author = exists(
         select(1).where(Document.id == ApprovalRoute.document_id, Document.author_crm_user_id == employee.crm_user_id)
     )
+    initiator = and_(
+        ApprovalRoute.template == "signing",
+        ApprovalRoute.signing_snapshot["requested_by"].astext == str(employee.crm_user_id),
+    )
     # КП (маршрут без документа и автора) — как прежде, с `registry.read`; маржа и снимок скрыты от не решающих.
-    quote_seen = and_(ApprovalRoute.document_id.is_(None), literal(has(employee, EdsPermission.REGISTRY_READ)))
-    return or_(participant, author, quote_seen)
+    quote_seen = and_(ApprovalRoute.template == "quote", literal(has(employee, EdsPermission.REGISTRY_READ)))
+    return or_(participant, author, initiator, quote_seen)
 
 
 def route_in_registry(employee: Employee) -> ColumnElement[bool]:

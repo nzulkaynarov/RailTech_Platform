@@ -728,7 +728,7 @@
       "next": {
         "ours": "Tahrir qabul qilindi. Endi şartnomani biz imzolaymiz.",
         "theirs": "Şartnoma biz tomondan imzolandi. Nusxangizni imzolang va menejeringizga topşiring.",
-        "theirsContact": "Şartnoma biz tomondan imzolandi. Nusxangizni imzolang va menejeringiz {{name}}ga topşiring."
+        "theirsContact": "Şartnoma biz tomondan imzolandi. Nusxangizni imzolang va menejeringizga ({{name}}) topşiring."
       },
       "sign": "Tahrirni qabul qiliş",
       "signNamed": "Tahrirni qabul qiliş: {{number}} şartnomasi",
