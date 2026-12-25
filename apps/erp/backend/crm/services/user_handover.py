@@ -25,8 +25,9 @@ from accounts.models import CustomUser
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
+from . import calc_tasks
 from . import calculation as calc
-from . import calc_tasks, request_executor, zone_access
+from . import request_executor, zone_access
 
 #: Что ещё в работе у человека: заявки до КП, отправленное КП и проекты после подписания договора; закрытые — история.
 ACTIVE_DEAL_STAGES = request_executor.IN_WORK_STAGES

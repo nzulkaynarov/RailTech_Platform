@@ -289,9 +289,8 @@ def tell_new_lead(deal: Deal) -> None:
     a zone still waits for an executor."""
     from notifications.models import Notification
 
-    from .deal_recipients import responsible_seller_ids
-
     from .calculation import OPEN_STAGES
+    from .deal_recipients import responsible_seller_ids
 
     if not deal.stage_id or deal.stage.code not in OPEN_STAGES:
         return
