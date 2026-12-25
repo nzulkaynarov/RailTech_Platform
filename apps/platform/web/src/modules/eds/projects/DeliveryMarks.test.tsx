@@ -22,7 +22,7 @@ async function openDialog(card: HTMLElement, button: string, title: string) {
 
 /** L0-1: «Отправлено, в пути» и «Доставлено» в карточке проекта — у того, кому положен склад. */
 describe("Проект: отметки доставки", () => {
-  it("снабженец отмечает «в пути», затем «доставлено» с накладной и файлом", async () => {
+  it("снабженец отмечает «в пути», затем «доставлено» с файлом", async () => {
     signIn("supply@demo.example");
     renderAt(PR97);
     const card = await execution();
@@ -38,9 +38,9 @@ describe("Проект: отметки доставки", () => {
     expect(card).toHaveTextContent("Товар в пути");
 
     const delivered = await openDialog(card, "Доставлено", "Доставлено клиенту");
-    fireEvent.change(within(delivered).getByLabelText("№ накладной перевозчика или трек"), {
-      target: { value: "CMR-0042" },
-    });
+    // записанную накладную окно не спрашивает и не переписывает
+    expect(within(delivered).queryByLabelText("№ накладной перевозчика или трек")).toBeNull();
+    expect(within(delivered).getByTestId("project-mark-waybills")).toHaveTextContent("TRK-4471");
     const file = new File(["%PDF-1.4 pod"], "pod.pdf", { type: "application/pdf" });
     fireEvent.change(within(delivered).getByLabelText("Подтверждение доставки"), {
       target: { files: [file] },
@@ -50,7 +50,7 @@ describe("Проект: отметки доставки", () => {
     await waitFor(() => {
       expect(within(card).getByRole("link", { name: "pod.pdf" })).toBeVisible();
     });
-    expect(card).toHaveTextContent("CMR-0042");
+    expect(card).toHaveTextContent("TRK-4471");
     expect(within(card).queryByRole("button", { name: "Доставлено" })).toBeNull();
     const lines = within(card).getByRole("region", { name: "Строки поставки" });
     expect(lines).toHaveTextContent("Доставлено");
