@@ -276,7 +276,10 @@ def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
     left = {
         row["deal_id"]: row["left"]
         for row in test_companies.hide(stock.active_reservations(), "deal__company")
-        .filter(Q(deal__fulfillment__isnull=False) | (Exists(invoiced) & Exists(signed)), deal__stage__code__in=PROJECT_STAGES)
+        .filter(
+            Q(deal__fulfillment__isnull=False) | (Exists(invoiced) & Exists(signed)),
+            deal__stage__code__in=PROJECT_STAGES,
+        )
         .order_by()
         .values("deal_id")
         .annotate(left=Sum(F("quantity") - F("shipped_quantity")))

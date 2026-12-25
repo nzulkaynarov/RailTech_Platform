@@ -412,7 +412,9 @@ class SupplyTaskSerializer(serializers.Serializer):
         required=False,
         help_text="Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё",
     )
-    shipped_by_viewer = serializers.BooleanField(required=False, help_text="ship_project с отметкой: отгрузил сам смотрящий")
+    shipped_by_viewer = serializers.BooleanField(
+        required=False, help_text="ship_project с отметкой: отгрузил сам смотрящий"
+    )
 
 
 class SupplyTaskListSerializer(serializers.Serializer):

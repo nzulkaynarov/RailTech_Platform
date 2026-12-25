@@ -71,7 +71,11 @@ def test_issued_invoice_starts_the_shipment(world):
     # счёт есть, договор не подписан: отгружать рано, и отказ называет выход
     assert _rows(world["shipper"], "ship_project") == []
     card = _card(world, deal, "shipper")
-    assert (card["delivery_wait"], card["delivery_can_act"], card["delivery_needs_contract"]) == ("shipment", False, True)
+    assert (card["delivery_wait"], card["delivery_can_act"], card["delivery_needs_contract"]) == (
+        "shipment",
+        False,
+        True,
+    )
     refused = _ship_post(world, reservation)
     assert (refused.status_code, refused.json()["project"]) == (409, deal.number)
     assert "who_can" in refused.json()

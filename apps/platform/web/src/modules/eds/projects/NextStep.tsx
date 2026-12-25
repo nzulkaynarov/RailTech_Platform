@@ -63,7 +63,7 @@ function ContractStep({ card }: { card: ProjectCard }) {
           {t("card.execution.wait.contract")}
         </DisabledReason>
         {contract ? (
-          <LinkButton size="small" to={`?focus=contract:${contract.id}`}>
+          <LinkButton size="small" to={`?focus=contract:${String(contract.id)}`}>
             {t("card.execution.wait.toContract")}
           </LinkButton>
         ) : null}

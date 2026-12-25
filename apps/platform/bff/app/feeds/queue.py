@@ -1100,7 +1100,7 @@ def _delivery_mark_item(task: dict[str, Any], role_id: str, number: str) -> Queu
         role_id=role_id,
         kind="ship_project",
         title=tr(
-            f"Отметить «Доставлено» по {number}",
+            f"Отметить доставку по {number}",
             f"{number} böyiça «Yetkazildi» deb belgilaş",
             f"Mark {number} as delivered",
         )

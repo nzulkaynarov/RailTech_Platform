@@ -52614,7 +52614,10 @@ export const getListStockReservationsResponseStockContractNeededMock = (
         assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
       }),
     ),
-    project: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    project: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   },
   ...overrideResponse,
 });

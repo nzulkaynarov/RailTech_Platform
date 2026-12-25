@@ -7,6 +7,9 @@ import type { RefusalPerson } from "./refusalPerson";
 export interface StockContractNeeded {
   /** Кто отмечает договор подписанным или вносит скан */
   who_can: RefusalPerson[];
-  /** Номер проекта с договором */
-  project: string;
+  /**
+   * Номер проекта с договором; заявка ещё не проект — `null`
+   * @nullable
+   */
+  project: string | null;
 }

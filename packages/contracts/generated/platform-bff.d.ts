@@ -1137,7 +1137,7 @@ export interface paths {
      *     `order_shortage` — «Заказать недостающее по ПР-…» (по проекту не заказано всё нужное), строка открывает новый заказ
      *     `/erp/stock/new?mode=shortage&request=ПР`; `ship_project` — «Отгрузить товар по ПР-…» (товар в резерве проекта),
      *     строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. SHIP-NEXT-1: после отгрузки тот же вид просит отметку
-     *     доставки — «Отметить «В пути» по ПР-…», затем «Отметить «Доставлено» по ПР-…» (отгрузившему и его заместителю, если он
+     *     доставки — «Отметить «В пути» по ПР-…», затем «Отметить доставку по ПР-…» (отгрузившему и его заместителю, если он
      *     неизвестен — всем держателям права), строка открывает окно отметки `/eds/projects/{ПР}?mark=in_transit|delivered`.
      *     Системному директору эти виды не приходят.
      *
@@ -21360,8 +21360,8 @@ export interface components {
     StockContractNeeded: {
       /** @description Кто отмечает договор подписанным или вносит скан */
       who_can: components["schemas"]["RefusalPerson"][];
-      /** @description Номер проекта с договором */
-      project: string;
+      /** @description Номер проекта с договором; заявка ещё не проект — `null` */
+      project: string | null;
     };
     StockIncomingOrder: {
       number: string;

@@ -1728,7 +1728,7 @@ async def test_shortage_covered_by_free_stock_asks_to_reserve(
         (
             "delivered",
             False,
-            "Отметить «Доставлено» по ПР-2026-007",
+            "Отметить доставку по ПР-2026-007",
             "у вас право отмечать доставку",
         ),
     ],
