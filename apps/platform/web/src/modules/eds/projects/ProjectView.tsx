@@ -1,4 +1,4 @@
-import { Button, Card, Skeleton, Typography } from "antd";
+import { Button, Card, Skeleton, Typography, Flex } from "antd";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
@@ -556,102 +556,106 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const acceptable = card.delivery_lines.filter((line) => line.actions.includes("accept")).length;
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.execution.title")}</h2>}>
-      <NextStep card={card} objectId={objectId} />
-      <div className="pf-proj-exec">
-        <section aria-label={t("card.execution.shipment")}>
-          <h3 className="pf-dec-subhead">{t("card.execution.shipment")}</h3>
-          {f ? (
-            <DefinitionList
-              items={[
-                {
-                  label: t("card.execution.status"),
-                  value:
-                    f.status === null
-                      ? f.status_name
-                      : f.status === "DELIVERED"
-                        ? // «Доставлено» уже есть подписью даты этой же карточки
-                          t("card.execution.delivered")
-                        : t(`card.execution.fulfillmentStatus.${f.status}`, {
-                            defaultValue: f.status_name ?? f.status,
-                          }),
-                },
-                {
-                  label: t("card.execution.expected"),
-                  value: f.expected_delivery_date ? date(f.expected_delivery_date) : null,
-                },
-                {
-                  label: t("card.execution.shipped"),
-                  value: f.shipped_at ? date(f.shipped_at) : null,
-                },
-                {
-                  label: t("card.execution.delivered"),
-                  value: f.delivered_at ? date(f.delivered_at) : null,
-                },
-                {
-                  label: t("card.execution.accepted"),
-                  value: f.accepted_at ? date(f.accepted_at) : null,
-                },
-                { label: t("card.execution.carrier"), value: f.carrier },
-                // SHIP-NEXT-1: трек-номера всех отгрузок, а не только последней
-                {
-                  label: t("card.execution.tracking"),
-                  value: [...new Set([...(card.shipment_trackings ?? []), f.tracking_number])]
-                    .filter(Boolean)
-                    .join(", "),
-                },
-                {
-                  label: t("card.execution.proof"),
-                  value: f.proof_url ? (
-                    <a className="pf-focusable" href={f.proof_url} download>
-                      {f.proof_name ?? t("card.execution.proofFile")}
-                    </a>
-                  ) : null,
-                },
-              ]}
-            />
-          ) : (
-            <p className="pf-hint">{t("card.execution.none")}</p>
-          )}
-          {f ? <ClientReceives ifChanged info={card.client_receives.change_delivery_term} /> : null}
-          <MissingItems card={card} />
-        </section>
-        <section aria-label={t("card.execution.lines")}>
-          <h3 className="pf-dec-subhead">{t("card.execution.lines")}</h3>
-          {card.delivery_lines.length === 0 ? (
-            <p className="pf-hint">{t("card.execution.linesNone")}</p>
-          ) : (
-            <ul className="pf-proj-lines">
-              {card.delivery_lines.map((line) => (
-                <li key={line.line_no}>
-                  <span>
-                    {line.title}
-                    {line.quantity !== null ? ` · ${qty(line.quantity)} ${line.unit}` : ""}
-                  </span>
-                  <span className="pf-hint">
-                    {t(`card.execution.lineStatus.${line.status}`, { defaultValue: line.status })}
-                    {line.eta ? ` · ${t("card.execution.line.eta")} ${date(line.eta)}` : ""}
-                  </span>
-                  {line.shipped_quantity != null && line.quantity !== null ? (
-                    <span className="pf-hint">
-                      {t("card.execution.line.shipped", {
-                        shipped: qty(line.shipped_quantity),
-                        total: qty(line.quantity),
-                        unit: line.unit,
-                      })}
+      <Flex vertical gap="middle">
+        <NextStep card={card} objectId={objectId} />
+        <div className="pf-proj-exec">
+          <section aria-label={t("card.execution.shipment")}>
+            <h3 className="pf-dec-subhead">{t("card.execution.shipment")}</h3>
+            {f ? (
+              <DefinitionList
+                items={[
+                  {
+                    label: t("card.execution.status"),
+                    value:
+                      f.status === null
+                        ? f.status_name
+                        : f.status === "DELIVERED"
+                          ? // «Доставлено» уже есть подписью даты этой же карточки
+                            t("card.execution.delivered")
+                          : t(`card.execution.fulfillmentStatus.${f.status}`, {
+                              defaultValue: f.status_name ?? f.status,
+                            }),
+                  },
+                  {
+                    label: t("card.execution.expected"),
+                    value: f.expected_delivery_date ? date(f.expected_delivery_date) : null,
+                  },
+                  {
+                    label: t("card.execution.shipped"),
+                    value: f.shipped_at ? date(f.shipped_at) : null,
+                  },
+                  {
+                    label: t("card.execution.delivered"),
+                    value: f.delivered_at ? date(f.delivered_at) : null,
+                  },
+                  {
+                    label: t("card.execution.accepted"),
+                    value: f.accepted_at ? date(f.accepted_at) : null,
+                  },
+                  { label: t("card.execution.carrier"), value: f.carrier },
+                  // SHIP-NEXT-1: трек-номера всех отгрузок, а не только последней
+                  {
+                    label: t("card.execution.tracking"),
+                    value: [...new Set([...(card.shipment_trackings ?? []), f.tracking_number])]
+                      .filter(Boolean)
+                      .join(", "),
+                  },
+                  {
+                    label: t("card.execution.proof"),
+                    value: f.proof_url ? (
+                      <a className="pf-focusable" href={f.proof_url} download>
+                        {f.proof_name ?? t("card.execution.proofFile")}
+                      </a>
+                    ) : null,
+                  },
+                ]}
+              />
+            ) : (
+              <p className="pf-hint">{t("card.execution.none")}</p>
+            )}
+            {f ? (
+              <ClientReceives ifChanged info={card.client_receives.change_delivery_term} />
+            ) : null}
+            <MissingItems card={card} />
+          </section>
+          <section aria-label={t("card.execution.lines")}>
+            <h3 className="pf-dec-subhead">{t("card.execution.lines")}</h3>
+            {card.delivery_lines.length === 0 ? (
+              <p className="pf-hint">{t("card.execution.linesNone")}</p>
+            ) : (
+              <ul className="pf-proj-lines">
+                {card.delivery_lines.map((line) => (
+                  <li key={line.line_no}>
+                    <span>
+                      {line.title}
+                      {line.quantity !== null ? ` · ${qty(line.quantity)} ${line.unit}` : ""}
                     </span>
-                  ) : null}
-                  <LineRecord line={line} />
-                  <LineClientActions
-                    objectId={objectId}
-                    line={line}
-                    acceptAbove={acceptable === 1}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+                    <span className="pf-hint">
+                      {t(`card.execution.lineStatus.${line.status}`, { defaultValue: line.status })}
+                      {line.eta ? ` · ${t("card.execution.line.eta")} ${date(line.eta)}` : ""}
+                    </span>
+                    {line.shipped_quantity != null && line.quantity !== null ? (
+                      <span className="pf-hint">
+                        {t("card.execution.line.shipped", {
+                          shipped: qty(line.shipped_quantity),
+                          total: qty(line.quantity),
+                          unit: line.unit,
+                        })}
+                      </span>
+                    ) : null}
+                    <LineRecord line={line} />
+                    <LineClientActions
+                      objectId={objectId}
+                      line={line}
+                      acceptAbove={acceptable === 1}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </Flex>
     </Card>
   );
 }

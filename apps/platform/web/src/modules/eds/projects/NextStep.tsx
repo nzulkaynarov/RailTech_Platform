@@ -1,3 +1,4 @@
+import { Flex } from "antd";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -35,11 +36,11 @@ export function NextStep({ card, objectId }: { card: ProjectCard; objectId: stri
     // проект закрыт или доставлен: остаётся приёмка клиентом; отметки, которые сервер всё ещё даёт, не прячем
     if (!accept && !marks) return null;
     return (
-      <div className="pf-proj-next" data-testid="project-next-step">
-        {accept ? <p>{t("card.execution.next.accept")}</p> : null}
+      <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+        {accept ? <div>{t("card.execution.next.accept")}</div> : null}
         {marks}
         {accept ? <DeliveryClientAccept objectId={objectId} lines={card.delivery_lines} /> : null}
-      </div>
+      </Flex>
     );
   }
   if (card.delivery_needs_contract) return <ContractStep card={card} />;
@@ -56,8 +57,8 @@ function ContractStep({ card }: { card: ProjectCard }) {
     (contract?.actions.includes("mark_signed") ?? false) ||
     (contract?.original_actions?.includes("record_original") ?? false);
   return (
-    <div className="pf-proj-next" data-testid="project-next-step">
-      <div data-testid="project-delivery-wait" className="pf-proj-next-main">
+    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+      <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
         <DisabledReason id={id} who={own ? [] : people(card.who_can.mark_signed)}>
           {t("card.execution.wait.contract")}
         </DisabledReason>
@@ -66,8 +67,8 @@ function ContractStep({ card }: { card: ProjectCard }) {
             {t("card.execution.wait.toContract")}
           </LinkButton>
         ) : null}
-      </div>
-    </div>
+      </Flex>
+    </Flex>
   );
 }
 
@@ -75,8 +76,8 @@ function MarkStep({ card, children }: { card: ProjectCard; children: React.React
   const { t } = useTranslation("projects");
   const holders = card.can_mark_delivery ? [] : (card.who_can.mark_delivery ?? []);
   return (
-    <div className="pf-proj-next" data-testid="project-next-step">
-      <p>{t(`card.execution.next.${card.delivery_mark ?? "mark"}`)}</p>
+    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+      <div>{t(`card.execution.next.${card.delivery_mark ?? "mark"}`)}</div>
       {children}
       {holders.length > 0 ? (
         <p className="pf-hint" data-testid="project-marks-by">
@@ -85,7 +86,7 @@ function MarkStep({ card, children }: { card: ProjectCard; children: React.React
           })}
         </p>
       ) : null}
-    </div>
+    </Flex>
   );
 }
 
@@ -112,8 +113,8 @@ function WaitStep({
   const link = named || !card.delivery_can_act ? null : stepLink(card, wait);
   const order = card.delivery_order ?? "";
   return (
-    <div className="pf-proj-next" data-testid="project-next-step">
-      <div data-testid="project-delivery-wait" className="pf-proj-next-main">
+    <Flex vertical gap="small" align="flex-start" data-testid="project-next-step">
+      <Flex wrap gap="small" align="center" data-testid="project-delivery-wait">
         <DisabledReason id={id} who={who}>
           {t(`card.execution.wait.${wait}`, { number: order })}
         </DisabledReason>
@@ -122,7 +123,7 @@ function WaitStep({
             {t(`card.execution.wait.${link.label}`, { number: order })}
           </LinkButton>
         ) : null}
-      </div>
+      </Flex>
       {holders.length > 0 ? (
         <p className="pf-hint" data-testid="project-marks-by">
           {t(wait === "shipment" ? "card.execution.shipsBy" : "card.execution.marksBy", {
@@ -130,7 +131,7 @@ function WaitStep({
           })}
         </p>
       ) : null}
-    </div>
+    </Flex>
   );
 }
 
