@@ -11,8 +11,10 @@ BFF не решает: проект, его шаг, статус для клие
 
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
+from urllib.parse import quote
 
 import httpx
+import structlog
 
 from app.deps import Authed
 from app.errors import (
@@ -34,6 +36,7 @@ from app.schemas_eds_projects import (
     ProjectCard,
     ProjectFulfillment,
     ProjectPage,
+    ProjectPerson,
     ProjectRow,
     ProjectSigners,
     RawCard,
@@ -42,6 +45,8 @@ from app.schemas_eds_projects import (
     RawRow,
     parse,
 )
+
+log = structlog.get_logger()
 
 Call = Callable[..., Awaitable[httpx.Response]]
 
@@ -134,6 +139,8 @@ _ERP_REASONS: dict[str, str] = {
     "GOODS_NOT_SHIPPED": "Товар ещё не отгружен со склада: отметки доставки — после отгрузки.",
     "ACT_NOT_DELIVERED": "Акт выпускается после доставки: товар ещё не доставлен.",
     "FULFILLMENT_NOT_READY": "Исполнения по проекту ещё нет: оно появляется после договора.",
+    "CONTRACT_NOT_SIGNED": "Отгрузка и отметки ждут: нужно отметить договор подписанным.",
+    "INVOICE_NOT_ISSUED": "Отгрузка и отметки ждут счёта: нужно выставить счёт.",
     "DELIVERY_ACTION_INVALID": "Выберите отметку: в пути или доставлено.",
     "DELIVERY_DATE_INVALID": "Укажите дату.",
     "DELIVERY_DATE_IN_FUTURE": "Дата не может быть в будущем.",
@@ -292,12 +299,18 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
+        early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
+        project = response.json().get("project") if early else None
         return PlatformError(
             "CONFLICT",
             message,
             status_code=409,
             source="erp",
             details=details,
+            who_can=backend_who_can("erp", response) if early else None,
+            next={"action": "open", "target": f"/eds/projects/{quote(project)}"}
+            if project
+            else None,
         )
     if reason == "SIGNING_REGISTRY_NOT_CONFIGURED":
         return backend_unavailable("erp", "signing_registry_not_configured")
@@ -318,8 +331,32 @@ class ErpProjects:
         self._call = call
         self._authed = authed
 
+    async def _name_signers(self, card: ProjectCard) -> None:
+        """CONTRACT-SIGN-1: «на визе» и «ждёт подписи» называют людей; маршрут и имена — у EDS.
+        EDS молчит или не отвечает — карточка остаётся без имён, а не ломается."""
+        waiting = card.awaiting
+        if waiting is None or waiting.waits_for not in ("visas", "sign") or card.contract is None:
+            return
+        try:
+            response = await self._call(
+                "eds",
+                "GET",
+                "/api/v1/signing/waiting",
+                params={"kind": "contract", "object_id": card.contract.id},
+            )
+            if response.status_code != 200:
+                return
+            people = response.json()["people"]
+            waiting.who = [
+                ProjectPerson(id=person["crm_user_id"], name=person["full_name"])
+                for person in people
+            ]
+        except (PlatformError, ValueError, KeyError, TypeError):
+            log.warning("project_signers_unavailable", contract=card.contract.id)
+
     async def _with_logo(self, card: ProjectCard) -> ProjectCard:
         """Логотип клиента — в каждой карточке, и после действия: SPA кладёт ответ в кэш."""
+        await self._name_signers(card)
         if self._authed is not None:
             await attach_client_logos(self._authed, [card])
         return card
@@ -852,6 +889,10 @@ def present(raw: RawCard) -> ProjectCard:
         delivery_wait=raw.delivery_wait,
         delivery_can_act=raw.delivery_can_act,
         delivery_order=raw.delivery_order,
+        delivery_needs_contract=raw.delivery_needs_contract,
+        delivery_closing=raw.delivery_closing,
+        delivery_mark=raw.delivery_mark,
+        shipment_trackings=raw.shipment_trackings,
         missing_items=raw.missing_items,
         delivery_lines=raw.delivery_lines,
         journal=raw.journal,

@@ -100,9 +100,10 @@ def auto_invoice_on_closed_won(self, deal_id: int) -> dict:
     result = {"deal_id": deal_id, "invoice": None, "act": None, "fulfillment": True, "idempotent_reuse": False}
     # Договор передаётся как ПРИВЯЗКА К ВЛАДЕЛЬЦУ: без неё отгрузка уходит в фолбэк видимости
     # и становится видна проигравшему со-роутед продавцу (см. ensure_fulfillment).
-    ensure_fulfillment(deal, contract=contract)
     if not contract:
+        result["fulfillment"] = False
         return result
+    ensure_fulfillment(deal, contract=contract)
 
     # Reuse existing Invoice for this contract if present (idempotency).
     invoice = (

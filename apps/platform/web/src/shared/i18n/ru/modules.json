@@ -143,8 +143,7 @@
         "partner_date_change": "Решить",
         "receive_goods": "Принять",
         "partner_application": "Рассмотреть",
-        "order_shortage": "Заказать",
-        "ship_project": "Отгрузить"
+        "order_shortage": "Заказать"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Показаны не все задачи: источник отдал только часть. Остальное — в разделах.",

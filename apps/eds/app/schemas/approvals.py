@@ -80,6 +80,7 @@ class ApprovalObject(BaseModel):
     # Подпись коммерческого документа ERP (SIGN-4, FX-10): что подписывается.
     signing_kind: str | None = None
     signing_number: str | None = None
+    signing_object_id: int | None = None
     signing_version: int | None = None
     signing_amount_tiyins: int | None = None
     signing_currency: str | None = None

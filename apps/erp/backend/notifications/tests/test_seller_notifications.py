@@ -1,17 +1,11 @@
-"""Seller team gets notified when a new заявка opens (Deal → RFQ_OPEN).
+"""What the seller side hears about a deal: the outcome of a КП; a stage change raises no «Новая заявка».
 
-Owner-reported: notifications felt dead on the seller side. Cause: every
-seller-facing notification targeted `deal.manager`, but in the single-seller
-model a buyer's deal has no manager → the seller's bell stayed empty. The
-RFQ_OPEN transition now alerts the seller team.
-
-ADR-0006 Move 2: the alert goes to the back-office team — the staff of the own company
-(the seller of every deal, M1-ERP-02 wave 3), not to members of other companies.
+The «new request» signal itself is raised where a request is created — `crm/tests/test_staff_signal_2.py`.
 """
 
 import pytest
 
-from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from crm.models import Deal, DealStage
 from notifications.models import Notification, NotificationType
 
@@ -50,35 +44,23 @@ def parties(lookups):
     buyer = _member(buyer_co, "buyer@t.test")
 
     deal = Deal.objects.create(title="z", company=buyer_co, client=buyer, stage=DealStage.objects.get(code="DRAFT"))
-    # ADR-0006 Move 2: the seller hears about the заявка — the own company sells every deal.
+    # STAFF-SIGNAL-1: nobody leads a new заявка yet — the one who appoints a lead hears about it.
+    head = CompanyRole.objects.create(company=seller_co, name="Head", permissions=["deal.assign"])
+    seller.memberships.get(company=seller_co).company_roles.add(head)
     return {"seller": seller, "buyer": buyer, "deal": deal}
 
 
 @pytest.mark.django_db
-def test_seller_notified_when_request_opens(parties):
+def test_a_stage_change_is_not_the_birth_of_a_request(parties):
     seller, buyer, deal = parties["seller"], parties["buyer"], parties["deal"]
-    assert not Notification.objects.filter(user=seller).exists()  # nothing while DRAFT
 
     deal.stage = DealStage.objects.get(code="RFQ_OPEN")
     deal.save()
 
-    seller_notifs = Notification.objects.filter(user=seller)
-    assert seller_notifs.count() == 1
-    assert "Новая заявка" in seller_notifs.first().title
+    # STAFF-SIGNAL-2: staff hear of a request where it is created, not when its stage moves.
+    assert not Notification.objects.filter(user=seller).exists()
     # The buyer still gets their own stage-change notification.
     assert Notification.objects.filter(user=buyer, title="Статус сделки изменён").exists()
-
-
-@pytest.mark.django_db
-def test_no_seller_spam_on_non_rfq_transitions(parties):
-    seller, deal = parties["seller"], parties["deal"]
-    deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-    deal.save()
-    baseline = Notification.objects.filter(user=seller).count()
-    # A later transition back to DRAFT must NOT mint another "Новая заявка".
-    deal.stage = DealStage.objects.get(code="DRAFT")
-    deal.save()
-    assert Notification.objects.filter(user=seller).count() == baseline
 
 
 @pytest.mark.django_db

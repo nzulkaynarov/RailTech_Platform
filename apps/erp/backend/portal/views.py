@@ -112,7 +112,12 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sales.models import DeliveryLine
-from sales.services.delivery_lines import accept_delivery_line, dispute_delivery_line, sync_company_delivery_lines
+from sales.services.delivery_lines import (
+    accept_delivery_line,
+    dispute_delivery_line,
+    shipments_by_item,
+    sync_company_delivery_lines,
+)
 
 from catalog.item_ref import main_photos
 from catalog.published import project, project_many, published_products
@@ -897,7 +902,9 @@ class QuoteCommentView(BasePortalView):
 
 def _client_contracts(company):
     """Договоры компании, которые видит клиент: на подписи и подписанные. Черновик и отменённый — 404 (FIX-22)."""
-    return Contract.objects.filter(client_contracts_q(), deal__company=company).select_related("status", "deal")
+    return Contract.objects.filter(client_contracts_q(), deal__company=company).select_related(
+        "status", "deal__assigned_to", "deal__manager"
+    )
 
 
 class ContractListView(BasePortalView):
@@ -1179,7 +1186,8 @@ class DeliveryListView(BasePortalView):
         sync_company_delivery_lines(request.portal_company)
         lines = list(_client_delivery_lines(request.portal_company).order_by("-deal_id", "line_no"))
         photos = main_photos(line.quote_item.product_id for line in lines if line.quote_item_id)
-        return Response(DeliveryLineSerializer(lines, many=True, context={"item_photos": photos}).data)
+        context = {"item_photos": photos, "shipments": shipments_by_item([line.quote_item_id for line in lines])}
+        return Response(DeliveryLineSerializer(lines, many=True, context=context).data)
 
 
 def _delivery_line_or_404(request, pk):
@@ -1192,7 +1200,9 @@ def _delivery_line_or_404(request, pk):
 
 
 def _delivery_response(request, pk) -> Response:
-    return Response(DeliveryLineSerializer(_client_delivery_lines(request.portal_company).get(pk=pk)).data)
+    line = _client_delivery_lines(request.portal_company).get(pk=pk)
+    context = {"shipments": shipments_by_item([line.quote_item_id])}
+    return Response(DeliveryLineSerializer(line, context=context).data)
 
 
 def _raise_delivery_error(error: str) -> None:

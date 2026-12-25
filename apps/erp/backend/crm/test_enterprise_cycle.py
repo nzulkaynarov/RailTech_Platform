@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 from integration.tests import world as w
+from integration.tests.world import add_invoice
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
 from catalog.models import DomainType, ProductStatus, StockStatus
@@ -333,11 +334,15 @@ def test_fulfillment_accepted_auto_closes_deal(master_data, deal, manager, buyer
     contract, _ = crm_services.generate_contract_from_quote(quote.id, actor=manager)
     crm_services.sign_contract_by_client(contract.id, manager)
     w.sign_via_scan(contract.id)
+    # товар нельзя принять, пока он не ушёл: нужен и выставленный счёт
+    add_invoice(deal)
     crm_services.ensure_fulfillment(deal)
     # Move deal to CONTRACT_SIGNED legally (via FSM hop DRAFT→SOURCING→CALCULATING→QUOTE_SENT→CONTRACT_SIGNED)
     for stage in ["SOURCING", "CALCULATING", "QUOTE_SENT", "CONTRACT_SIGNED"]:
         deal, err = crm_services.transition_deal_stage(deal, stage, actor=manager)
         assert err is None
+    _, err = crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")
+    assert err is None
     _, err = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
     assert err is None
     deal.refresh_from_db()

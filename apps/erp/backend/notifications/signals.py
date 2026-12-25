@@ -1,22 +1,21 @@
 import logging
+from functools import partial
 
-from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from crm.constants import DealStageCode
 from crm.models import Deal
 
 from .models import Notification, NotificationType
-from .services import push_notification_ws
+from .services import deal_path, platform_url, push_notification_ws
 from .text_format import deal_ref, request_ref
 
 logger = logging.getLogger(__name__)
 
 
 def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
-    """W1 (spec-inbound-rfq): the instant-assign-notification email — the seller must learn
+    """W1 (spec-inbound-rfq): the instant-assign-notification email — the addressee must learn
     about a new заявка even OFFLINE (the in-app bell reaches only who is logged in; the B2B
     median first response of 42h is lost exactly here). One task PER RECIPIENT — addresses
     never share one message. Enqueued
@@ -33,9 +32,10 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     if not emails:
         return
     context = {
+        "request_number": request_ref(deal),
         "buyer_name": deal.company.name if deal.company else "",
         "deal_title": deal.title or "",
-        "deal_url": f"{settings.FRONTEND_URL}/#request-detail/{deal.pk}",
+        "deal_url": platform_url(deal_path(deal)),
         "assigned": assigned,
     }
 
@@ -53,42 +53,24 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     transaction.on_commit(_enqueue)
 
 
-def _seller_user_ids_for_companies(company_ids) -> set:
-    """Active can_sell member user ids of the given seller companies."""
-    from accounts.models import CustomUser
+def notify_new_request(deal, *, actor_id: int | None = None) -> None:
+    """The one staff signal «new request» (STAFF-SIGNAL-2): bell and mail, raised where a request is born.
 
-    company_ids = list(company_ids)
-    if not company_ids:
-        return set()
-    return set(
-        CustomUser.objects.filter(
-            is_active=True,
-            is_service=False,
-            memberships__is_active=True,
-            memberships__can_sell=True,
-            memberships__company_id__in=company_ids,
-        )
-        .values_list("id", flat=True)
-        .distinct()
-    )
+    Called by the two functions that create one — `create_request_deal` and `register_new_deal` — and by nothing else: a
+    stage change is not a birth. To the lead of the deal, or while nobody leads it to those who appoint one
+    (`deal_recipients`, STAFF-SIGNAL-1); `actor_id` — the employee who entered it, never told about their own action.
+    A deal without a company is a calculator draft, and a historical import was handled outside the Platform: neither is
+    a request somebody has to take up.
+    """
+    from crm.services.deal_recipients import deal_event_recipients
 
-
-def _own_staff_user_ids() -> set:
-    """Active can_sell staff of the own company — the seller of every deal (BUSINESS §3.3)."""
-    from core.tenant import own_company_id
-
-    company_id = own_company_id()
-    return _seller_user_ids_for_companies([company_id] if company_id else [])
-
-
-def _notify_seller_team(deal, info_type):
-    """Alert the back-office team about a new заявка, deep-linking to the specific deal (ADR-0006
-    Move 2). Fires on the RFQ_OPEN transition. The заявка lands in the team's shared work-queue; a
-    member then CLAIMS it (crm.services.assignment)."""
-    seller_user_ids = _own_staff_user_ids()
+    if deal.company_id is None or (deal.origin_ref or {}).get("historical"):
+        return
+    seller_user_ids = deal_event_recipients(deal, event="rfq.new", actor_id=actor_id)
     if not seller_user_ids:
         return
-    company_name = deal.company.name if deal.company else ""
+    info_type = NotificationType.objects.filter(code="INFO").first()
+    company_name = deal.company.name
     notifications = [
         Notification(
             user_id=uid,
@@ -102,34 +84,10 @@ def _notify_seller_team(deal, info_type):
         )
         for uid in seller_user_ids
     ]
-    if notifications:
-        for notif in Notification.objects.bulk_create(notifications):
-            push_notification_ws(notif)
+    for notif in Notification.objects.bulk_create(notifications):
+        transaction.on_commit(partial(push_notification_ws, notif))  # a rolled back request is never announced
     # W1: the same event by EMAIL — the only channel that reaches an offline seller.
     notify_new_rfq_by_email(deal, seller_user_ids)
-
-
-@receiver(post_save, sender=Deal)
-def notify_deal_created(sender, instance, created, **kwargs):
-    """Notify manager when a new deal is created by a client."""
-    if not created:
-        return
-
-    # Notify assigned manager (if any)
-    if instance.manager and instance.client and instance.manager != instance.client:
-        info_type = NotificationType.objects.filter(code="INFO").first()
-        company_name = instance.company.name if instance.company else ""
-        notif = Notification.objects.create(
-            user=instance.manager,
-            type=info_type,
-            title="Новая сделка",
-            message=f"Создана сделка {deal_ref(instance)} от {company_name}",
-            link="/crm/deals",
-            deal=instance,
-            event_code="deal.created",
-            event_params={"deal_id": instance.pk, "company": company_name},
-        )
-        push_notification_ws(notif)
 
 
 @receiver(pre_save, sender=Deal)
@@ -181,8 +139,3 @@ def notify_deal_stage_change(sender, instance, created, **kwargs):
             event_params={"deal_id": instance.pk, "stage_code": new_stage.code if new_stage else ""},
         )
         push_notification_ws(notif)
-
-    # Seller team learns a new заявка has opened for sourcing (no deal.manager
-    # is assigned in the single-seller model, so this is their only signal).
-    if new_stage and new_stage.code == DealStageCode.RFQ_OPEN:
-        _notify_seller_team(instance, info_type)

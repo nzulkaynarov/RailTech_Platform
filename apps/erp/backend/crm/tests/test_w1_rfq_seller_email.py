@@ -1,8 +1,8 @@
 """W1 (spec-inbound-rfq-gap-analysis, утв. 27-07): email продавцу о новой заявке.
 
 Паттерн instant-assign-notification (Odoo/Bitrix24/Salesforce): in-app колокольчик достигает
-только залогиненных — email обязан долететь до оффлайн-продавца. Получатели — сотрудники своей
-компании (продавец любой сделки, M1-ERP-02 волна 3); один task НА ПОЛУЧАТЕЛЯ — адреса не
+только залогиненных — email обязан долететь до оффлайн-адресата. Получатели — по общему правилу
+(STAFF-SIGNAL-1: ответственный, иначе те, кто его назначает); один task НА ПОЛУЧАТЕЛЯ — адреса не
 встречаются в одном письме; участники других компаний писем не получают.
 """
 
@@ -10,10 +10,11 @@ from unittest.mock import patch
 
 import pytest
 
-from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from crm.models import Deal, DealStage
 from notifications.emails import _render_bodies
 from notifications.models import NotificationType
+from notifications.signals import notify_new_request
 
 
 @pytest.fixture
@@ -42,6 +43,10 @@ def world(db):
 
     user_a = _member(own, "a@sella.test")
     user_b = _member(own, "b@sellb.test")
+    _member(own, "c@sellc.test")  # sells, but appoints nobody and leads nothing
+    head = CompanyRole.objects.create(company=own, name="Head", permissions=["deal.assign"])
+    for user in (user_a, user_b):
+        user.memberships.get(company=own).company_roles.add(head)
     _member(other, "x@other.test")  # can_sell in ANOTHER company — not the back office
     buyer = Company.objects.create(name="ООО «Покупатель»", inn="7700000042")
     deal = Deal.objects.create(title="Рельсы Р65", company=buyer, stage=DealStage.objects.get(code="DRAFT"))
@@ -49,13 +54,12 @@ def world(db):
 
 
 @pytest.mark.django_db(transaction=False)
-def test_rfq_open_transition_emails_each_staff_member_separately(world, django_capture_on_commit_callbacks):
+def test_a_new_request_emails_each_staff_member_separately(world, django_capture_on_commit_callbacks):
     deal = world["deal"]
     with patch("notifications.tasks.send_transactional_email.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-            deal.save()
-    # One task PER staff member — addresses never share a message; the outsider gets nothing.
+            notify_new_request(deal)
+    # One task PER addressee (STAFF-SIGNAL-1: those who appoint a lead) — never the whole team, never an outsider.
     assert delay.call_count == 2
     recipients = sorted(call.kwargs["to"][0] for call in delay.call_args_list)
     assert recipients == ["a@sella.test", "b@sellb.test"]
@@ -63,7 +67,7 @@ def test_rfq_open_transition_emails_each_staff_member_separately(world, django_c
         assert call.args[0] == "new_rfq_seller"
         context = call.args[1]
         assert context["buyer_name"] == "ООО «Покупатель»"
-        assert context["deal_url"].endswith(f"#request-detail/{deal.pk}")
+        assert context["deal_url"].endswith(f"/erp/requests?request={deal.number}&panel=open&tab=task")
         assert len(call.kwargs["to"]) == 1
 
 
@@ -74,8 +78,7 @@ def test_no_email_when_back_office_has_no_staff(world, django_capture_on_commit_
     lone_deal = Deal.objects.create(title="X", company=buyer, stage=DealStage.objects.get(code="DRAFT"))
     with patch("notifications.tasks.send_transactional_email.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            lone_deal.stage = DealStage.objects.get(code="RFQ_OPEN")
-            lone_deal.save()
+            notify_new_request(lone_deal)
     assert delay.call_count == 0  # сотрудников нет — писать некому
 
 

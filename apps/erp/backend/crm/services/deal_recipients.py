@@ -1,0 +1,121 @@
+"""STAFF-SIGNAL-1: which staff members hear about a deal event. One rule, one place (program RESPONSIBLE).
+
+A signal about a deal goes to the person who leads it and to whoever has to make the next move; never to every employee
+(owner decision 2026-12-23). The lead is `assigned_to` (else the legacy `manager`) while that person can act (RESP-3).
+A deal without such a lead goes to those who appoint one (`deal.assign`), then to those who run requests (`deal.manage`),
+then to an owner holding `deal.assign` through a role of their own set, so the signal is never lost. Service accounts are
+never recipients; superusers are not added for being superusers, only when the deal or the document is personally theirs.
+"""
+
+import logging
+from typing import Iterable, List, Optional
+
+logger = logging.getLogger(__name__)
+
+
+def permission_holder_user_ids(permission: str) -> List[int]:
+    """Активные сотрудники своей компании с правом `permission` в ролях (СОТР-1): кому адресовано действие, а не
+    «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его."""
+    from accounts.models import CompanyMember
+    from core.tenant import own_company_id
+
+    company_id = own_company_id()
+    if not company_id:
+        return []
+    members = CompanyMember.objects.filter(
+        company_id=company_id,
+        is_active=True,
+        user__is_active=True,
+        user__is_superuser=False,
+        user__is_service=False,  # RESP-2: служебная запись — не держатель права «для людей»
+    ).prefetch_related("company_roles")
+    return [m.user_id for m in members if any(permission in (role.permissions or []) for role in m.company_roles.all())]
+
+
+def acting_user_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
+    """Those of `user_ids` who can still act: active, not a service account, a member of the own company (RESP-3)."""
+    from accounts.models import CustomUser
+
+    from .assignment import leader_can_act
+
+    wanted = [uid for uid in dict.fromkeys(user_ids) if uid]
+    users = CustomUser.objects.in_bulk(wanted)
+    return [uid for uid in wanted if leader_can_act(users.get(uid))]
+
+
+def responsible_seller_ids(deal) -> List[int]:
+    """Ответственный сделки — взявший её из очереди (`assigned_to`), иначе прежний `manager`; только пока он может
+    действовать."""
+    return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
+
+
+def _unassigned_deal_user_ids(actor_id: Optional[int]) -> List[int]:
+    """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
+
+    The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
+    from .zone_access import holder_ids
+
+    def others(user_ids) -> List[int]:
+        return [uid for uid in user_ids if uid != actor_id]
+
+    return (
+        others(permission_holder_user_ids("deal.assign"))
+        or others(permission_holder_user_ids("deal.manage"))
+        or others(sorted(holder_ids("deal.assign")))
+    )
+
+
+def doer_or_holders(user_id: Optional[int], permission: str) -> List[int]:
+    """The person who did the step this event answers; gone or unknown — the holders of the right for that step."""
+    return acting_user_ids([user_id]) or permission_holder_user_ids(permission)
+
+
+def deal_event_recipients(
+    deal, *next_step: str, event: str, people: Iterable[Optional[int]] = (), actor_id: Optional[int] = None
+) -> List[int]:
+    """Staff recipients of one deal event.
+
+    `next_step` — rights whose holders make the next move; `people` — named doers (e.g. who issued the invoice);
+    `actor_id` — who caused the event: nobody is told about their own action. Nobody to tell even with the actor
+    counted — a warning in the log (`event` and the deal id only), never a silent drop; only the actor — silent.
+    """
+    people = list(people)
+
+    def audience(without: Optional[int]) -> List[int]:
+        found = responsible_seller_ids(deal) or _unassigned_deal_user_ids(without)
+        found += acting_user_ids(people)
+        for permission in next_step:
+            found += permission_holder_user_ids(permission)
+        return [uid for uid in dict.fromkeys(found) if uid != without]
+
+    recipients = audience(actor_id)
+    if not recipients and (actor_id is None or not audience(None)):
+        logger.warning("deal event %s of deal %s has no staff recipient", event, deal.pk)
+    return recipients
+
+
+def invoice_issuer_id(invoice) -> Optional[int]:
+    """Who issued this invoice (the journal entry of «Выставить»); no such entry — who created it."""
+    from ..models import ActivityLog
+
+    issued = (
+        ActivityLog.objects.filter(
+            deal_id=invoice.deal_id, event_code="invoice.issued", event_params__number=invoice.number
+        )
+        .exclude(user=None)
+        .order_by("-pk")
+        .values_list("user_id", flat=True)
+        .first()
+    )
+    return issued or invoice.created_by_id
+
+
+def payment_recipients(payment) -> List[int]:
+    """Money arrived: the lead of the deal and whoever issued this invoice."""
+    invoice = payment.invoice
+    return deal_event_recipients(
+        invoice.deal,
+        event="payment.recorded",
+        people=doer_or_holders(invoice_issuer_id(invoice), "finance.invoice"),
+        actor_id=payment.recorded_by_id,
+    )

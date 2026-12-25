@@ -49,6 +49,11 @@
   padding-block: var(--ant-padding-xxs);
   white-space: normal;
 }
+/* Тихое действие-ссылка (`ActionToggle quiet`) стоит по левому краю блока, как текст вокруг */
+.pf-fp-actions > .ant-btn.pf-fp-link {
+  padding-inline: 0;
+  border-inline-width: 0;
+}
 /* Кнопка открытой формы отличается видом, а не только `aria-expanded` */
 .pf-fp-actions > .ant-btn.pf-fp-toggle-open {
   border-color: var(--ant-color-primary);
@@ -123,6 +128,11 @@
     flex-direction: column;
     align-items: stretch;
     width: auto;
+  }
+  /* Ссылка не растягивается на ширину столбика: иначе подпись встаёт по центру */
+  .pf-fp-actions > .ant-btn.pf-fp-link {
+    align-self: flex-start;
+    text-align: start;
   }
   /* Пары: кнопки по половине ряда, одинокая — во всю ширину; всё прочее (меню, причины) — своей строкой */
   .pf-fp-actions.pf-fp-pairs {
@@ -355,6 +365,8 @@
 }
 .pf-fdrawer-foot {
   display: flex;
+  /* a second action («Отказать», «Вернуть с замечанием») must not push «Отмена» off a phone */
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }

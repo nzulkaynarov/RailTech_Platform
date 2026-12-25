@@ -80,7 +80,9 @@
     "too_many_lines": "The order has too many lines.",
     "partner_confirms_in_cabinet": "The partner confirms the order themselves: you cannot mark it for them.",
     "quantity_required": "Enter the quantity.",
-    "conflict": "The order is already in another status: refresh the screen."
+    "conflict": "The order is already in another status: refresh the screen.",
+    "contract_not_signed": "Shipping is waiting: the contract must be marked as signed.",
+    "invoice_not_issued": "Shipping is waiting for the invoice: it must be issued."
   },
   "balances": {
     "search": "Find an item by name or article",
@@ -223,10 +225,15 @@
   },
   "order": {
     "readyToShip": {
-      "title": "Time to ship",
+      "title": {
+        "shipment": "Time to ship",
+        "invoice": "The client needs an invoice"
+      },
       "shipment": "The goods for project {{number}} are received and reserved.",
       "invoice": "The goods for project {{number}} are reserved. Shipping comes after the invoice.",
-      "link": "Ship {{number}}"
+      "link": "Ship {{number}}",
+      "invoicedBy": "Invoices are issued by: {{names}}.",
+      "project": "Open project {{number}}"
     },
     "noSupplier": "Supplier not chosen",
     "title": "Partner order {{number}}",
@@ -280,7 +287,10 @@
       "label": "Order receipts",
       "doc": "waybill {{doc}}",
       "scroll": "Order receipts: scroll",
-      "columns": { "date": "Received", "who": "Received by" }
+      "columns": {
+        "date": "Received",
+        "who": "Received by"
+      }
     },
     "log": {
       "label": "Order log",
@@ -488,9 +498,14 @@
     },
     "empty": {
       "title": "No shipments yet",
-      "text": "A shipment is made from project reservations after the contract is signed."
+      "text": "A shipment is made from project reservations after the contract is signed and the invoice is issued."
     },
-    "reason": "Set a quantity for at least one item."
+    "reason": "Set a quantity for at least one item.",
+    "contractNeeded": "Shipping starts after the contract is signed.",
+    "toContract": "Open project {{number}}",
+    "signedBy": "The contract is marked as signed by: {{names}}.",
+    "invoicedBy": "Invoices are issued by: {{names}}.",
+    "invoiceNeeded": "Shipping starts after the invoice is issued."
   },
   "priceRequest": {
     "title": "Request a partner price · {{number}}",

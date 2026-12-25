@@ -2,6 +2,8 @@ import { App, Button, Tooltip } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { holderNames } from "../../../features/capabilities/holders";
+
 import type { ProjectSigner, ProjectSigningInKind } from "../../../shared/api/generated/model";
 import { useRequestEdsProjectSigning } from "../../../shared/api/generated/platform-bff";
 import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
@@ -82,7 +84,7 @@ export function SigningButton({
   if (denied !== null) {
     // КОНТРАКТ-РОЛИ (ui-standard §15.8): причина — видимой строкой, а не только в подсказке (на телефоне её нет); с именами,
     // если ERP их назвал: «Отправляет на визы: …», иначе — слова о том, какой возможности не хватает
-    const names = holders.map((h) => h.name).join(", ");
+    const names = holderNames(t, holders);
     const reason = note?.text ?? denied;
     // Одна связь с причиной: строка под счетами уже на экране — ссылаемся на неё, иначе причина — имя обёртки
     const why = note ? { "aria-describedby": note.id } : { "aria-label": reason };

@@ -1055,6 +1055,12 @@ tr > td.pf-col-num {
 }
 
 /* Длинное значение не рвётся посреди слова: одна строка с многоточием, полное значение — в title (СОТР-3) */
+/* Трек-номер (`TrackNumbers`): целиком на строке; рвётся, только если сам длиннее блока */
+.pf-track {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .pf-nobreak {
   display: block;
   min-width: 0;

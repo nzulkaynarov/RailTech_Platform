@@ -33,6 +33,7 @@
       "partner_contract_accept": "Hamkorlik şartnomasi loyihasini kelişing",
       "quote_accept": "Taklifga javob bering",
       "contract_accept": "Şartnoma tahririni qabul qiling",
+      "contract_sign": "Şartnomani imzolang",
       "act_accept": "Dalolatnomani qabul qiling",
       "delivery_accept": "Yetkazib berişni qabul qiling",
       "invoice_pay": "Hisobni tölang",
@@ -48,6 +49,7 @@
       "partner_contract_accept": "Loyihani oçiş",
       "quote_accept": "Javob beriş",
       "contract_accept": "Şartnomani oçiş",
+      "contract_sign": "Şartnomani oçiş",
       "act_accept": "Dalolatnomani oçiş",
       "delivery_accept": "Yetkazib berişni tekşiriş",
       "invoice_pay": "Tölaş",
@@ -725,7 +727,8 @@
       },
       "next": {
         "ours": "Tahrir qabul qilindi. Endi şartnomani biz imzolaymiz.",
-        "theirs": "Biz tomondan şartnoma imzolangan. Sizning tomoningiz imzosi qoldi."
+        "theirs": "Şartnoma biz tomondan imzolandi. Nusxangizni imzolang va menejeringizga topşiring.",
+        "theirsContact": "Şartnoma biz tomondan imzolandi. Nusxangizni imzolang va menejeringizga ({{name}}) topşiring."
       },
       "sign": "Tahrirni qabul qiliş",
       "signNamed": "Tahrirni qabul qiliş: {{number}} şartnomasi",
@@ -771,7 +774,10 @@
           "tooLarge": "Fayl 10 MB dan katta.",
           "badType": "Word (.docx) yoki Excel (.xlsx) fayli kerak."
         }
-      }
+      },
+      "downloadToSign": "Imzolaş uçun yuklab oliş",
+      "awaitingSignature_one": "{{count}} ta şartnoma imzoingizni kutmoqda",
+      "awaitingSignature_other": "{{count}} ta şartnoma imzoingizni kutmoqda"
     },
     "invoices": {
       "title": "Hisob-fakturalar",
@@ -872,6 +878,9 @@
       "etaUnknown": "Sana aniqlanmoqda",
       "shippedAt": "Jönatilgan: {{date}}",
       "tracking": "Kuzatuv raqami",
+      "shippedPart": "{{total}} dan {{shipped}} jönatildi",
+      "shipment": "{{date}} — {{quantity}} jönatildi",
+      "carrier": "Taşuvçi: {{name}}",
       "projectDone": "Loyiha yakunlangan — qabul yopilgan.",
       "acceptLine": "Qabul qiliş",
       "acceptLineNamed": "{{name}} elementini qabul qiliş",
@@ -1947,7 +1956,10 @@
       "contract_renewed": "{{number}} şartnomasi {{until}}gaça uzaytirildi",
       "contract_renewal_declined": "Biz {{number}} şartnomasini uzaytirişdan boş tortdik: u {{until}}da tugaydi",
       "contract_remark_answered": "Izohlaringizga javobimiz ({{number}}): {{text}}",
-      "contract_awaiting_signature": "{{number}} şartnomasi tahriri qabul qilindi"
+      "contract_awaiting_signature": "{{number}} şartnomasi tahriri qabul qilindi",
+      "contract_sent": "{{number}} şartnoma kelişiş uçun sizga yuborildi",
+      "contract_your_signature": "{{number}} şartnoma biz tomondan imzolandi va imzoingizni kutmoqda",
+      "contract_signed": "{{number}} şartnoma ikkala tomondan imzolandi"
     }
   },
   "verify": {

@@ -5,7 +5,7 @@ import { expectNoViolations } from "./support/axe";
 
 // SUPPLY-STUCK на MSW, 1440 и 390 px, axe WCAG 2.1 AA: в «Исполнении» проекта ПР-2026-098 две позиции без склада, резерва
 // и заказа партнёру. Снабженец видит «Не хватает» с кнопкой «Заказать у партнёра»; менеджер, который ведёт проект, —
-// «это делает: …» и «Отметки ставит: …». Снимки — в E2E_SCREENSHOT_DIR (docs/screens/supply-stuck), если он задан.
+// «это делает: …» и «Ждём: …». Снимки — в E2E_SCREENSHOT_DIR (docs/screens/supply-stuck), если он задан.
 const WIDTHS = [1440, 390] as const;
 const PROJECT = `/eds/projects/${encodeURIComponent("ПР-2026-098")}`;
 
@@ -43,7 +43,7 @@ test.describe("SUPPLY-STUCK: что держит проект и кто став
       await shot(page, "supply-missing");
     });
 
-    test(`менеджер: «это делает» и «Отметки ставит», ${String(width)} px`, async ({ page }) => {
+    test(`менеджер: «это делает» и «Ждём», ${String(width)} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await loginAndWait(page, "manager@demo.example");
       await spaGoto(page, PROJECT);
@@ -53,9 +53,7 @@ test.describe("SUPPLY-STUCK: что держит проект и кто став
       await expect(card.getByTestId("project-missing-items")).toContainText(
         "это делает: Демо Складов",
       );
-      await expect(card.getByTestId("project-marks-by")).toContainText(
-        "Отметки ставит: Демо Складов",
-      );
+      await expect(card.getByTestId("project-marks-by")).toContainText("Ждём: Демо Складов");
       await expect(card.getByRole("link", { name: "Заказать у партнёра" })).toHaveCount(0);
       await scrollTo(card);
       await expectNoViolations(page, `исполнение, менеджер ${String(width)}`);

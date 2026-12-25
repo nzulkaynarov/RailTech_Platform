@@ -1,7 +1,8 @@
-"""СЦ-9: заявка клиента из кабинета — колокольчик и Telegram менеджеру, а не только директору.
+"""СЦ-9: заявка клиента из кабинета — Telegram менеджеру, а не только директору.
 
-Получатель: менеджер из события, иначе владелец клиента, иначе держатели `crm.clients: full`
-(администратор карточку клиента открыть не может). Заявка не из кабинета сотруднику не пишется.
+Получатель: менеджер из события, иначе владелец клиента, иначе никто. Колокольчик и письмо «новая
+заявка» шлёт ERP по общему правилу (STAFF-SIGNAL-2) — CRM своей строки колокольчика не пишет.
+Заявка не из кабинета сотруднику не пишется.
 """
 
 from collections.abc import Iterator
@@ -71,7 +72,7 @@ def cabinet_payload(**extra: object) -> dict[str, object]:
     return {"source": "cabinet", "erp_request_id": ERP_DEAL, "summary": "Оси колёсных пар", **extra}
 
 
-async def test_event_manager_gets_the_bell_with_a_client_link_and_telegram(
+async def test_event_manager_gets_telegram_and_no_second_bell(
     harness: Harness, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     client_id, _ = await harness.seed_client(tg_user_id=None)
@@ -84,13 +85,8 @@ async def test_event_manager_gets_the_bell_with_a_client_link_and_telegram(
 
     assert await harness.process(event_id) == "processed"
 
-    [note] = await bell(sessions)
-    assert note.user_id == manager, "названный в событии менеджер, не владелец клиента"
-    assert (note.kind, note.tab, note.title) == ("erp.cabinet_request", "clients", TEXT)
-    assert (note.object_kind, note.object_id) == ("client", str(client_id))
-    assert note.object_number == f"D-{ERP_DEAL}"
-    assert note.subtitle == f"D-{ERP_DEAL} · Оси колёсных пар"
-    assert harness.bot.sent == [(9002, TEXT)]
+    assert harness.bot.sent == [(9002, TEXT)], "названный в событии менеджер, не владелец клиента"
+    assert await bell(sessions) == [], "колокольчик «новая заявка» — из ERP, второй строки нет"
 
 
 async def test_without_a_manager_the_client_owner_is_told(
@@ -103,23 +99,22 @@ async def test_without_a_manager_the_client_owner_is_told(
 
     assert await harness.process(event_id) == "processed"
 
-    assert [n.user_id for n in await bell(sessions)] == [owner]
     assert harness.bot.sent == [(9001, TEXT)]
 
 
-async def test_without_manager_and_owner_holders_of_clients_get_it_and_admins_do_not(
+async def test_without_manager_and_owner_nobody_is_written_to_from_crm(
     harness: Harness, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
+    """Не «всем, у кого полный доступ к клиентам»: кому назначать ответственного, решает ERP."""
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    holder = await staff(sessions, "mgr@x.uz", 9002, "tpl:MANAGER")
-    await staff(sessions, "reader@x.uz", 9003, "tpl:ENGINEER")  # crm.clients: read — не адресат
-    await staff(sessions, "admin@x.uz", 9004, "ADMIN")  # администратор карточку не откроет
+    await staff(sessions, "mgr@x.uz", 9002, "tpl:MANAGER")
+    await staff(sessions, "admin@x.uz", 9004, "ADMIN")
     event_id = await harness.store("request.created", client_id, payload=cabinet_payload())
 
     assert await harness.process(event_id) == "processed"
 
-    assert [n.user_id for n in await bell(sessions)] == [holder]
-    assert harness.bot.sent == [(9002, TEXT)]
+    assert harness.bot.sent == []
+    assert await bell(sessions) == []
 
 
 async def test_an_inactive_manager_falls_through_to_the_owner(
@@ -137,7 +132,7 @@ async def test_an_inactive_manager_falls_through_to_the_owner(
 
     assert await harness.process(event_id) == "processed"
 
-    assert [n.user_id for n in await bell(sessions)] == [owner]
+    assert harness.bot.sent == [(9001, TEXT)]
 
 
 @pytest.mark.parametrize("source", ["erp", "crm"])
@@ -159,7 +154,7 @@ async def test_a_request_not_from_the_cabinet_does_not_write_to_staff(
     assert harness.bot.sent == []
 
 
-async def test_redelivery_does_not_duplicate_the_bell(
+async def test_redelivery_does_not_duplicate_the_message(
     harness: Harness, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     client_id, _ = await harness.seed_client(tg_user_id=None)
@@ -179,7 +174,6 @@ async def test_redelivery_does_not_duplicate_the_bell(
     assert repeat.body["status"] == "duplicate"
     assert await harness.notices.deliver(event_id) == 0
 
-    assert len(await bell(sessions)) == 1
     assert len(harness.bot.sent) == 1
 
 
@@ -203,17 +197,17 @@ async def test_lead_feed_names_the_request_and_quote_by_number_not_internal_id(
 async def test_request_of_a_test_company_reaches_only_who_shows_test(
     harness: Harness, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
-    """ТЕСТ-2: шлюз — колокольчик и Telegram по тестовому клиенту только при включённом показе."""
+    """ТЕСТ-2: шлюз — Telegram по тестовому клиенту только при включённом показе."""
     client_id, _ = await harness.seed_client(tg_user_id=None)
-    off = await staff(sessions, "off@x.uz", 9101, "tpl:MANAGER")
-    on = await staff(sessions, "on@x.uz", 9102, "tpl:MANAGER")
+    off = await staff(sessions, "off@x.uz", 9101)
+    on = await staff(sessions, "on@x.uz", 9102)
     async with sessions() as session, session.begin():
         await session.execute(update(User).where(User.id == on).values(show_test=True))
         await session.execute(update(Client).where(Client.id == client_id).values(is_test=True))
-    event_id = await harness.store("request.created", client_id, payload=cabinet_payload())
-
-    assert await harness.process(event_id) == "processed"
-
-    assert [n.user_id for n in await bell(sessions)] == [on]
-    assert harness.bot.sent == [(9102, TEXT)]
-    assert off != on
+    for manager, expected in ((off, []), (on, [(9102, TEXT)])):
+        harness.bot.sent.clear()
+        event_id = await harness.store(
+            "request.created", client_id, payload=cabinet_payload(manager_crm_user_id=manager)
+        )
+        assert await harness.process(event_id) == "processed"
+        assert harness.bot.sent == expected

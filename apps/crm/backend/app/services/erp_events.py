@@ -45,7 +45,7 @@ from app.services.erp_bot_messages import (
 from app.services.erp_event_handlers import aware, dispatch
 from app.services.erp_invite_delivery import InviteDelivery
 from app.services.settings import SettingsService
-from app.services.staff_tickets import active_user_ids, client_holder_user_ids
+from app.services.staff_tickets import active_user_ids
 
 logger = structlog.get_logger(__name__)
 
@@ -86,14 +86,15 @@ def _staff_target(deal: Deal | None, client: Client, lead: Lead | None) -> int |
 async def _cabinet_request_recipients(
     session: AsyncSession, client: Client, manager_crm_user_id: int | None
 ) -> list[int]:
-    """Кому сообщить о заявке из кабинета: названный в событии менеджер, иначе владелец клиента,
-    иначе держатели `crm.clients: full` (администратор карточку клиента открыть не может)."""
+    """Кому написать в Telegram о заявке из кабинета: названный в событии менеджер, иначе владелец
+    клиента. Нет никого — никому: колокольчик и письмо «новая заявка» шлёт ERP по общему правилу
+    (ответственный, иначе те, кто его назначает, STAFF-SIGNAL-2)."""
     for candidate in (manager_crm_user_id, client.owner_user_id):
         if candidate:
             active = await active_user_ids(session, [int(candidate)])
             if active:
                 return active
-    return await client_holder_user_ids(session)
+    return []
 
 
 class ErpEventsService:
@@ -284,23 +285,9 @@ class ErpEventsService:
                 session, client, env.payload.manager_crm_user_id
             )
             text = f"Заявка клиента {client.name} из кабинета · ждёт резолюции директора"
-            number = env_deal.number if env_deal else None
             notices.extend(
                 await test_delivery.deliver_staff(
-                    session,
-                    recipients,
-                    test=client.is_test,
-                    bell={
-                        "kind": "erp.cabinet_request",
-                        "tab": "clients",
-                        "title": text,
-                        "subtitle": " · ".join(p for p in (number, env.payload.summary) if p)
-                        or None,
-                        "object_kind": "client",
-                        "object_id": str(client.id),
-                        "object_number": number,
-                    },
-                    text=text,
+                    session, recipients, test=client.is_test, text=text
                 )
             )
 

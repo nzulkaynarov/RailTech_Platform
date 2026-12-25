@@ -11,7 +11,7 @@ from integration.tests import bus_support
 from rest_framework.test import APIClient
 
 from crm import services as crm_services
-from crm.tests.test_fulfillment_service import lookups, world  # noqa: F401
+from crm.tests.test_fulfillment_service import lookups, shippable, world  # noqa: F401
 
 URL = "/api/v1/crm/fulfillments/update-status/"
 
@@ -60,6 +60,7 @@ def test_endpoint_non_numeric_deal_id_is_400(world, garbage):  # noqa: F811
     assert response.json()["detail"] == "DEAL_ID_INVALID"
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_endpoint_works_once_fulfillment_exists(world):  # noqa: F811
     crm_services.ensure_fulfillment(world["deal"])
@@ -78,6 +79,7 @@ def test_unauthorized_actor_learns_nothing_about_the_deal(world):  # noqa: F811
     assert no_fulfillment == no_deal == (None, "MEMBER_REQUIRED_FOR_ACTION")
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_manual_status_with_delivery_date_string_is_200_and_event_carries_dates(world):  # noqa: F811
     """LIST 25: дата поставки из тела запроса — строка; раньше `.isoformat()` в событии ронял ответ 500."""
@@ -96,6 +98,7 @@ def test_manual_status_with_delivery_date_string_is_200_and_event_carries_dates(
     assert envelope["data"]["payload"]["eta"] == "2026-12-20"
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_manual_status_changing_eta_keeps_previous_eta_as_date(world):  # noqa: F811
     crm_services.ensure_fulfillment(world["deal"])
@@ -125,6 +128,7 @@ def test_manual_status_with_invalid_delivery_date_is_400(world, garbage):  # noq
     assert response.json()["detail"] == "FULFILLMENT_INVALID_DATE"
 
 
+@pytest.mark.usefixtures("shippable")
 @pytest.mark.django_db
 def test_manual_status_with_empty_delivery_date_keeps_the_old_one(world):  # noqa: F811
     crm_services.ensure_fulfillment(world["deal"])

@@ -148,7 +148,8 @@
       "payments": "Finance",
       "paymentsLater": "Issuing and payment live in “Finance” (the section is connected separately)",
       "invoiceHint": "Issuing and confirming payment are in “Finance”.",
-      "notDelivered": "Not everyone received it."
+      "notDelivered": "Not everyone received it.",
+      "openDraft": "Open the draft"
     },
     "execution": {
       "title": "Fulfilment",
@@ -161,11 +162,18 @@
         "toShipments": "Ship from stock",
         "reserve": "The goods are in the warehouse but not reserved for the project. Shipping and delivery can be marked after reserving and shipping.",
         "order": "The goods for the project are not ordered yet. Shipping and delivery can be marked after ordering, receiving and shipping.",
-        "send_order": "Order {{number}} is not sent to the supplier yet. Shipping and delivery can be marked after receiving and shipping.",
-        "confirm": "Waiting for the supplier to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
+        "send_order": "Order {{number}} is not sent to the partner yet. Shipping and delivery can be marked after receiving and shipping.",
+        "confirm": "Waiting for the partner to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
         "toReserve": "Reserve in the estimate",
         "toOrder": "Order from a partner",
-        "toOrderCard": "Open order {{number}}"
+        "toOrderCard": "Open order {{number}}",
+        "contract": "Shipping starts after the contract is signed.",
+        "toContract": "Open the contract",
+        "signedBy": "The contract is marked as signed by: {{names}}.",
+        "invoicedBy": "Invoices are issued by: {{names}}.",
+        "partly": "Part of the goods has already been shipped.",
+        "shipmentRest": "Part of the goods has already been shipped, the rest is reserved and waiting for shipment. Dispatch and receipt marks come after it.",
+        "toDraftInvoice": "Open draft {{number}}"
       },
       "status": "Status",
       "expected": "Expected date",
@@ -180,7 +188,8 @@
         "title": "Item",
         "quantity": "Qty",
         "status": "Status",
-        "eta": "Expected"
+        "eta": "Expected",
+        "shipped": "shipped {{shipped}} of {{total}} {{unit}}"
       },
       "fulfillmentStatus": {
         "PENDING": "Awaiting shipment",
@@ -206,13 +215,26 @@
         "order": "Order from partner",
         "by": "done by: {{names}}",
         "byNobody": "Nobody holds the {{right}} right: grant it to an employee in the employee card (“Employees”).",
-        "byNobodyPlain": "Nobody holds the right to run supplier orders: grant it to an employee in the employee card (“Employees”).",
+        "byNobodyPlain": "Nobody holds the right to run partner orders: grant it to an employee in the employee card (“Employees”).",
         "byNobodyLink": "Employees",
         "hint": "Reserve the item from stock or order it from the partner, otherwise the project cannot reach “Shipped”."
       },
       "marksBy": "Marks are set by: {{names}}",
       "shipsBy": "Ships and sets marks: {{names}}",
-      "marksByMore": "and {{n}} more"
+      "marksByMore": "and {{n}} more",
+      "next": {
+        "in_transit": "The goods are shipped. Next step: mark them as in transit.",
+        "delivered": "The goods are in transit. Next step: mark them as delivered.",
+        "mark": "Next step: mark the shipment or the delivery.",
+        "accept": "Delivered. Next step: the client accepts the delivery.",
+        "waiting": "Waiting for: {{names}}",
+        "claim": "The client has raised remarks. Next step: close the claim.",
+        "client": "acceptance by the client",
+        "ourSide": "closing the claim",
+        "recordedBy": "Acceptance on the client’s behalf is recorded by: {{names}}.",
+        "settledBy": "The claim is closed by: {{names}}."
+      },
+      "partlyShipped": "Partly shipped"
     },
     "journal": {
       "title": "Project history"
@@ -244,18 +266,21 @@
           "delivered": "The client will see “Delivered” and can accept the delivery or report issues."
         },
         "cancel": "Cancel",
-        "submit": "Save"
-      }
+        "submit": "Save",
+        "waybillKnown": "Carrier waybill already recorded:"
+      },
+      "closeAndReload": "Close the window: the card will show the current state.",
+      "openNext": "Open the project"
     },
     "client": {
       "btn": {
-        "accept": "Client accepted",
+        "accept": "Line accepted",
         "claim": "Client claim",
         "settle": "Claim closed"
       },
       "acceptAll": "Client accepted",
       "line": {
-        "accept": "Client accepted: {{title}}",
+        "accept": "Line accepted: {{title}}",
         "claim": "Client claim: {{title}}",
         "settle": "Claim closed: {{title}}"
       },
@@ -742,7 +767,8 @@
       "submit": "Issue the invoice",
       "cancel": "Don't issue",
       "disabled": "Enter an amount above zero and a purpose.",
-      "done": "Invoice issued. The client does not see it yet."
+      "done": "Invoice issued. The client does not see it yet.",
+      "another": "Issue one more invoice…"
     },
     "cancelled": {
       "at": "{{date}}",
@@ -772,7 +798,7 @@
     "act_already_exists": "The project already has an act.",
     "not_delivered": "The act is issued after delivery: the goods are not delivered yet.",
     "goods_not_shipped": "The goods are not shipped from the warehouse yet: delivery marks are available after shipping.",
-    "delivery_transition_not_allowed": "The delivery is already in another status. Refresh the page.",
+    "delivery_transition_not_allowed": "The delivery status has already changed.",
     "fulfillment_not_ready": "There is no fulfilment for the project yet: it appears after the contract.",
     "no_invoice": "The act is issued against an issued invoice: there is none yet.",
     "contract_exists": "The contract draft is already created.",
@@ -826,7 +852,9 @@
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
     "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
-    "document_changed": "The contract was changed or cancelled. Reload the page."
+    "document_changed": "The contract was changed or cancelled. Reload the page.",
+    "contract_not_signed": "Shipping and delivery marks are waiting: the contract must be marked as signed.",
+    "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued."
   },
   "state": {
     "retry": "Retry",

@@ -47,6 +47,8 @@ def _contact(world):
 
 def test_helper_gives_the_executor_only_never_the_author(world):
     deal = world["deal"]
+    deal.assigned_to = None  # the shared world has a lead; here nobody leads the deal yet
+    deal.save(update_fields=["assigned_to"])
     assert reply_to_for(deal) == [] and reply_to_for(None) == []
     _manager(world)
     deal.refresh_from_db()

@@ -1231,28 +1231,38 @@ def _price_from_calc(line) -> bool:
 def _ready_to_ship(deals: list, user) -> list[dict]:
     """WAY-3: проекты принятого заказа, товар которых пора отгружать (или сперва выставить счёт), и кто отгружает."""
     from inventory.access import can_manage_fulfillment
-    from sales.services import delivery_wait
+    from sales.services import delivery_progress, delivery_wait
     from supply.services.tasks import project_people
 
     from accounts.services.staff_position import position_of
+    from crm.services.projects import invoice_issuers
 
     held = {row.deal_id for row in stock.active_reservations().filter(deal__in=deals) if row.remaining > 0}
     waits = {}
     for deal in deals:
         if deal.pk in held:
             word, _number = delivery_wait.delivery_wait(deal)
-            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
+            # без подписанного договора отгружать рано: «пора отгружать» такому проекту не говорим
+            early = delivery_progress.needs_contract(deal)
+            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE) and not early:
                 waits[deal.pk] = (deal.number, word)
     people = project_people(list(waits), can_manage_fulfillment, "fulfillment.manage")
     can_ship = can_manage_fulfillment(user)
+    # пока счёт не выставлен, выход — у тех, кто его выставляет
+    issuers = invoice_issuers() if delivery_wait.INVOICE in {word for _number, word in waits.values()} else []
     return [
         {
             "number": number,
             "wait": word,
             "can_ship": can_ship,
-            "who": [
-                {"name": person_name(account), "position": position_of(account) or None} for account in people[deal_id]
-            ],
+            "who": (
+                [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in issuers]
+                if word == delivery_wait.INVOICE
+                else [
+                    {"name": person_name(account), "position": position_of(account) or None}
+                    for account in people[deal_id]
+                ]
+            ),
         }
         for deal_id, (number, word) in waits.items()
     ]

@@ -35,6 +35,8 @@ from app.eds_approvals import (
     record_client_decision,
     revoke_client_link,
     send_quote,
+    signing_document,
+    signing_file_path,
     signing_page,
     stage_mail_documents,
 )
@@ -53,6 +55,7 @@ from app.schemas_eds_approvals import (
     RouteStatus,
     SigningApprovalPage,
     SigningDecisionIn,
+    SigningDocument,
 )
 from app.schemas_eds_projects import FileGenerating
 
@@ -335,6 +338,53 @@ async def record_quote_client_decision(
 )
 async def list_signing(authed: MemoReader) -> SigningApprovalPage:
     return await signing_page(_proxy(authed))
+
+
+@router.get(
+    "/signing-approvals/{id}/document",
+    response_model=SigningDocument,
+    operation_id="getSigningDocument",
+)
+async def get_signing_document(id: ApprovalId, authed: MemoReader) -> SigningDocument:
+    """CONTRACT-SIGN-1: кто клиент и что за документ ждёт визы или подписи."""
+    return await signing_document(authed, _proxy(authed), str(id))
+
+
+@router.get(
+    "/signing-approvals/{id}/file",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/pdf": {}}}, 202: {"model": FileGenerating}},
+    operation_id="downloadSigningDocument",
+)
+async def download_signing_document(id: ApprovalId, authed: MemoReader) -> Response:
+    """PDF документа, который визируют или подписывают: участнику маршрута или читателю проектов
+    (`eds.projects`); маршрут ещё раз проверяет EDS, документ — ERP."""
+    path, kind, object_id = await signing_file_path(authed, _proxy(authed), str(id))
+    upstream = await authed.call("erp", "GET", path, stream=True)
+    if upstream.status_code == 202:
+        try:
+            await upstream.aread()
+            retry = int(upstream.headers.get("retry-after", "2") or 2)
+        finally:
+            await upstream.aclose()
+        return JSONResponse(
+            {"detail": "GENERATING", "retry_after": retry},
+            status_code=202,
+            headers={"Retry-After": str(retry), "Cache-Control": "no-store"},
+        )
+    if upstream.status_code != 200:
+        try:
+            await upstream.aread()
+            raise project_error(upstream)
+        finally:
+            await upstream.aclose()
+    headers = {
+        "Content-Disposition": f'attachment; filename="{kind}-{object_id}.pdf"',
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+    }
+    return FileStream(upstream, headers, "application/pdf")
 
 
 @router.post(

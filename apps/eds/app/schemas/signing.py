@@ -281,3 +281,15 @@ class SigningPeople(BaseModel):
     """Люди своей компании (проекция PTY-16) для выбора держателя полномочия без учётной записи."""
 
     items: list[OffSystemHolder]
+
+
+class SigningWaitingPerson(BaseModel):
+    crm_user_id: int
+    full_name: str
+
+
+class SigningWaiting(BaseModel):
+    """CONTRACT-SIGN-1: who is expected on the open signing route of an ERP document."""
+
+    step: Literal["visa", "sign"] | None
+    people: list[SigningWaitingPerson]

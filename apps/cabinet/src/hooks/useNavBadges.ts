@@ -14,7 +14,7 @@ export function useNavBadges(): Record<string, number> {
   const count = (...kinds: string[]) => (home?.actions ?? []).filter((action) => kinds.includes(action.kind)).length;
   return {
     '/quotes': count('quote_accept'),
-    '/contracts': count('contract_accept'),
+    '/contracts': count('contract_accept') + count('contract_sign'),
     '/invoices': count('invoice_pay'),
     '/acts': count('act_accept'),
     '/deliveries': count('delivery_accept'),

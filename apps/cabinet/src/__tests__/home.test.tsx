@@ -79,6 +79,16 @@ describe('главная «Что от вас нужно»', () => {
     expect(noDeadline.textContent).not.toMatch(/сум|UZS/);
   });
 
+  it('договор ждёт подписи клиента — строка называет действие и ведёт прямо к договору (CONTRACT-SIGN-1)', async () => {
+    signedIn();
+    window.localStorage.setItem('cabinet.language', 'ru');
+    mockHome({ actions: [action({ kind: 'contract_sign', id: 403, number: 'D-2026-0029' })] });
+    renderApp('/');
+    const list = await screen.findByRole('list', { name: 'Что от вас нужно' });
+    expect(within(list).getByText('Подпишите договор')).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: /^Открыть договор/ })).toHaveAttribute('href', '/contracts?focus=403');
+  });
+
   it('нечего решать — «Сейчас от вас ничего не нужно», «Новая заявка» и «Написать нам»', async () => {
     signedIn('actor', 'empty');
     renderApp('/');

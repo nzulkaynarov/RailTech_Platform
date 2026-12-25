@@ -19,7 +19,7 @@ test.describe("Недоступное действие называет, кто 
       await page.setViewportSize(size);
       await loginAndWait(page, "universal@demo.example");
       await spaGoto(page, `/erp/calc/${encodeURIComponent("ЗВ-2026-120")}`);
-      await expect(page.getByText("Дарья Директорова · Директор")).toBeVisible();
+      await expect(page.getByText("Дарья Директорова")).toBeVisible();
       await expectNoViolations(page, `заявка ${String(width)}`);
       await shot(page, "request-waiting");
     });

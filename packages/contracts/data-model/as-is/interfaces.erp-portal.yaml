@@ -713,7 +713,7 @@ schemas:
       "policy": {"nullable": true, "ref": "LegalEdition", "required": true}
   "HomeActionKind":
     used_by: {"request": [], "response": ["getHome"]}
-    meta: {"description": "Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —", "enum": ["quote_accept", "contract_accept", "act_accept", "delivery_accept", "invoice_pay", "partner_contract_accept", "price_request_answer", "order_confirm", "prices_update", "products_fix", "messages_unread"], "type": "string"}
+    meta: {"description": "Что нужно сделать: принять КП, принять редакцию договора, подписать договор (наша подпись уже стоит, подписывают вне", "enum": ["quote_accept", "contract_accept", "contract_sign", "act_accept", "delivery_accept", "invoice_pay", "partner_contract_accept", "price_request_answer", "order_confirm", "prices_update", "products_fix", "messages_unread"], "type": "string"}
   "HomeAction":
     used_by: {"request": [], "response": ["getHome"]}
     meta: {"type": "object"}
@@ -742,7 +742,7 @@ schemas:
       "step": {"ref": "HomeWorkStep", "required": true}
       "next_date": {"description": "Ближайшая дата по делу: ожидаемая поставка, срок заказа; `null` — даты нет", "format": "date", "nullable": true, "required": true, "type": "string"}
   "HomeContact":
-    used_by: {"request": [], "response": ["getHome"]}
+    used_by: {"request": [], "response": ["declineContractRenewal", "getHome", "listContracts", "restoreContractRenewal", "signContract", "submitContractRemarks"]}
     meta: {"type": "object"}
     properties:
       "name": {"description": "Имя ведущего сотрудника: у партнёра — ответственный по отношению, иначе ответственный по последней сделке", "required": true, "type": "string"}
@@ -792,7 +792,7 @@ schemas:
     meta: {"description": "Раздел кабинета. `catalog_requests` — каталог и заявки (два пункта меню). Cabinet рисует только известные ему коды,", "enum": ["catalog_requests", "quotes", "documents", "contracts", "invoices", "acts", "deliveries", "company", "team", "profile", "my_products", "messages", "letters"], "type": "string"}
   "NotificationKind":
     used_by: {"request": [], "response": ["listNotifications"]}
-    meta: {"description": "Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,", "enum": ["quote_sent", "invoice_issued", "payment_overdue", "act_issued", "delivery_status_changed", "delivery_eta_changed", "manager_replied", "partner_card_returned", "partner_card_published", "bank_requisites_changed", "partner_order_sent", "partner_rfq_sent", "partner_goods_received", "bank_requisites_change_requested", "bank_requisites_change_rejected", "new_device_login", "contract_renewed", "contract_renewal_declined", "contract_remark_answered", "contract_awaiting_signature"], "type": "string"}
+    meta: {"description": "Вид уведомления (событие для контрагента): `quote_sent` — КП ждёт решения, `invoice_issued` — выставлен счёт,", "enum": ["quote_sent", "invoice_issued", "payment_overdue", "act_issued", "delivery_status_changed", "delivery_eta_changed", "manager_replied", "partner_card_returned", "partner_card_published", "bank_requisites_changed", "partner_order_sent", "partner_rfq_sent", "partner_goods_received", "bank_requisites_change_requested", "bank_requisites_change_rejected", "new_device_login", "contract_renewed", "contract_renewal_declined", "contract_remark_answered", "contract_awaiting_signature", "contract_sent", "contract_your_signature", "contract_signed"], "type": "string"}
   "NotificationGroup":
     used_by: {"request": [], "response": ["listNotifications"]}
     meta: {"description": "Группа событий — основа настройки «группа × канал» в профиле контакта (J3)", "enum": ["documents", "money", "deliveries", "messages", "partner_products", "security"], "type": "string"}
@@ -1058,6 +1058,8 @@ schemas:
       "term": {"description": "Срок подписанного договора (ДС-1); `null` — договор ещё не подписан или подписан до введения срока", "nullable": true, "ref": "ContractTerm", "required": false}
       "remark": {"description": "Замечания клиента к редакции (ДП-1): на согласовании у компании или наш ответ; `null` — замечаний нет (или они приняты и договор согласован)", "nullable": true, "ref": "ContractRemark", "required": false}
       "can_download_docx": {"description": "Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`)", "required": false, "type": "boolean"}
+      "handover_contact": {"description": "CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ведущий сделки). `null` — ждать подписи клиента не от чего или ведущего нет", "nullable": true, "ref": "HomeContact", "required": false}
+      "awaits_client_signature": {"description": "CONTRACT-SIGN-1: наша подпись стоит, договор ждёт подписи клиента (подписывают вне Кабинета)", "required": false, "type": "boolean"}
   "ContractRemarksIn":
     used_by: {"request": ["submitContractRemarks"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1166,6 +1168,16 @@ schemas:
       "remark": {"description": "Замечание клиента при `disputed`", "nullable": true, "required": false, "type": "string"}
       "resolution": {"description": "Итог претензии, которую закрыл сотрудник (строка при этом `accepted`); `null` — претензии не было или она открыта", "nullable": true, "ref": "DeliveryResolution", "required": false}
       "resolution_note": {"description": "Заметка сотрудника к итогу претензии; клиент видит её в кабинете", "nullable": true, "required": false, "type": "string"}
+      "shipped_quantity": {"description": "Сколько строки уже отгружено со склада (частичная отгрузка видна до статуса `shipped`); `null` — складских отгрузок нет", "nullable": true, "required": false, "type": "string"}
+      "shipments": {"description": "Складские отгрузки строки по порядку, с накладной перевозчика каждой; строка без складского учёта — пусто", "items": {"ref": "DeliveryShipment"}, "required": false, "type": "array"}
+  "DeliveryShipment":
+    used_by: {"request": [], "response": ["acceptDeliveryLine", "disputeDeliveryLine", "listDeliveries"]}
+    meta: {"description": "Отгрузка строки глазами клиента", "type": "object"}
+    properties:
+      "shipped_at": {"format": "date-time", "required": true, "type": "string"}
+      "quantity": {"required": true, "type": "string"}
+      "tracking": {"nullable": true, "required": false, "type": "string"}
+      "carrier": {"nullable": true, "required": false, "type": "string"}
   "DocumentKind":
     used_by: {"request": ["listDocuments"], "response": ["listDocuments"]}
     meta: {"enum": ["quote", "contract", "invoice", "act", "specification", "waybill", "receipt", "other"], "type": "string"}

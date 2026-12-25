@@ -33,6 +33,7 @@
       "partner_contract_accept": "Agree the partner contract draft",
       "quote_accept": "Respond to the quote",
       "contract_accept": "Accept the contract revision",
+      "contract_sign": "Sign the contract",
       "act_accept": "Accept the act",
       "delivery_accept": "Accept the delivery",
       "invoice_pay": "Pay the invoice",
@@ -48,6 +49,7 @@
       "partner_contract_accept": "Open draft",
       "quote_accept": "Respond",
       "contract_accept": "Open contract",
+      "contract_sign": "Open contract",
       "act_accept": "Open act",
       "delivery_accept": "Check delivery",
       "invoice_pay": "Pay",
@@ -725,7 +727,8 @@
       },
       "next": {
         "ours": "Text accepted. Now we sign the contract.",
-        "theirs": "We have signed the contract. Your signature is what remains."
+        "theirs": "We have signed the contract. Sign your copy and hand it to your manager.",
+        "theirsContact": "We have signed the contract. Sign your copy and hand it to your manager {{name}}."
       },
       "sign": "Accept the edition",
       "signNamed": "Accept the edition of contract {{number}}",
@@ -771,7 +774,10 @@
           "tooLarge": "The file is larger than 10 MB.",
           "badType": "A Word (.docx) or Excel (.xlsx) file is needed."
         }
-      }
+      },
+      "downloadToSign": "Download to sign",
+      "awaitingSignature_one": "{{count}} contract awaits your signature",
+      "awaitingSignature_other": "{{count}} contracts await your signature"
     },
     "invoices": {
       "title": "Invoices",
@@ -872,6 +878,9 @@
       "etaUnknown": "Date to be confirmed",
       "shippedAt": "Shipped {{date}}",
       "tracking": "Tracking",
+      "shippedPart": "Shipped {{shipped}} of {{total}}",
+      "shipment": "{{date}} — {{quantity}} shipped",
+      "carrier": "Carrier: {{name}}",
       "projectDone": "The project is completed — acceptance is closed.",
       "acceptLine": "Accept",
       "acceptLineNamed": "Accept item {{name}}",
@@ -1952,7 +1961,10 @@
       "contract_renewed": "Contract {{number}} renewed until {{until}}",
       "contract_renewal_declined": "We declined the renewal of contract {{number}}: it ends on {{until}}",
       "contract_remark_answered": "Our reply to your remarks on contract {{number}}: {{text}}",
-      "contract_awaiting_signature": "The text of contract {{number}} is accepted"
+      "contract_awaiting_signature": "The text of contract {{number}} is accepted",
+      "contract_sent": "Contract {{number}} was sent to you for approval",
+      "contract_your_signature": "Contract {{number}} is signed by us and awaits your signature",
+      "contract_signed": "Contract {{number}} is signed by both parties"
     }
   },
   "verify": {

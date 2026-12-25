@@ -18,7 +18,8 @@ from fastapi import APIRouter, Body, Depends, Path, Query, status
 from app.api.erp_calc import ErpCalc, Number
 from app.clients.erp_company import erp_error
 from app.deps import Authed, require
-from app.errors import PlatformError
+from app.errors import PlatformError, backend_who_can
+from app.refusal import who_can_of
 from app.row_logos import company_logos
 from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_projects import DocumentClientLinks, RawDocumentClientLinks
@@ -39,6 +40,7 @@ from app.schemas_erp_stock import (
     StockReservation,
     StockReservationList,
     StockReserveIn,
+    StockShipBlocked,
     StockShipIn,
     StockShipment,
     StockShipmentList,
@@ -83,6 +85,9 @@ RequestId = Annotated[str, Path(pattern=r"^[0-9]+$", max_length=12)]
 OrderNumber = Annotated[str, Path(min_length=1, max_length=40)]
 
 # Отказ ERP (409) -> сообщение для человека; подкод — в `details.reason`.
+#: Отгружать рано: у отказа есть кто это снимет и проект, где это делают.
+_SHIP_BLOCKED = ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
+
 _CONFLICTS = {
     "NOT_ENOUGH_STOCK": "Столько свободного товара на складе нет.",
     "BELOW_RESERVED": "Остаток не может стать меньше резервов проектов.",
@@ -101,6 +106,8 @@ _CONFLICTS = {
     "NOTHING_TO_PRICE": "У всех строк уже есть цена.",
     "EMAIL_FAILED": "Письмо поставщику не ушло. Статус заказа не изменён: повторите позже.",
     "FULFILLMENT_NOT_READY": "Проект ещё не подписан: отгрузка возможна после подписания договора.",
+    "CONTRACT_NOT_SIGNED": "Отгрузка ждёт: нужно отметить договор подписанным.",
+    "INVOICE_NOT_ISSUED": "Отгрузка ждёт счёта: нужно выставить счёт.",
     "PRODUCT_REQUIRED": "Сначала сопоставьте строку с карточкой каталога.",
     "NO_SHORTAGE": "Дефицита нет: всё удержано резервом или уже заказано.",
     "DEAL_CLOSED": (
@@ -168,6 +175,9 @@ def stock_error(response: Any) -> PlatformError:
     if response.status_code == 409:
         message = _CONFLICTS.get(code, "Действие сейчас недоступно: обновите экран.")
         covering = _covering_orders(body)
+        project = body.get("project") if isinstance(body, dict) else None
+        if code not in _SHIP_BLOCKED or not isinstance(project, str):
+            project = None
         if covering:
             details["orders"] = covering  # NO_SHORTAGE: где товар этой заявки
         return PlatformError(
@@ -178,7 +188,10 @@ def stock_error(response: Any) -> PlatformError:
             details=details,
             next={"action": "open", "target": f"/erp/stock/{quote(covering[0]['number'])}"}
             if covering
+            else {"action": "open", "target": f"/eds/projects/{quote(project)}"}
+            if project
             else None,
+            who_can=backend_who_can("erp", response),
         )
     if response.status_code in (403, 404):
         error = erp_error(response)
@@ -306,9 +319,17 @@ async def list_reservations(
         params["product_id"] = int(product_id)
     data = await erp.stock("GET", "reservations/", params=params or None)
     receives = data.get("client_receives")
+    blocked = data.get("ship_blocked")
     return StockReservationList(
         items=[to_reservation(r) for r in data.get("results", [])],
         client_receives=ClientReceives.model_validate(receives) if receives else None,
+        ship_blocked=StockShipBlocked(
+            reason=blocked["reason"],
+            who_can=who_can_of(blocked["who_can"]) or [],
+            project=blocked["project"],
+        )
+        if blocked
+        else None,
     )
 
 

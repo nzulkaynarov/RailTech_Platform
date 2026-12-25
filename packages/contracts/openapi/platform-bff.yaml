@@ -2488,7 +2488,10 @@ paths:
         Дела снабжения (СЦ-9; ERP `GET /stock/tasks/`, строки вычисляются в ERP и уже отфильтрованы по человеку):
         `order_shortage` — «Заказать недостающее по ПР-…» (по проекту не заказано всё нужное), строка открывает новый заказ
         `/erp/stock/new?mode=shortage&request=ПР`; `ship_project` — «Отгрузить товар по ПР-…» (товар в резерве проекта),
-        строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. Системному директору эти виды не приходят.
+        строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. SHIP-NEXT-1: после отгрузки тот же вид просит отметку
+        доставки — «Отметить «В пути» по ПР-…», затем «Отметить поставку по ПР-…» (отгрузившему и его заместителю, если он
+        неизвестен — всем держателям права), строка открывает окно отметки `/eds/projects/{ПР}?mark=in_transit|delivered`.
+        Системному директору эти виды не приходят.
 
         Подпись (СЦ-9): `sign_document` — «Подписать исходящее: ответ на ВХ-…» / «Подписать исходящее: тема» (EDS
         `GET /letter-tasks`, `signatures`; строка открывает карточку письма `/eds/documents?scope=all&doc=…&panel=open`) и
@@ -3898,6 +3901,79 @@ paths:
           $ref: '#/components/responses/SessionExpired'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /eds/signing-approvals/{id}/document:
+    get:
+      tags: [eds-approvals]
+      operationId: getSigningDocument
+      summary: 'EDS · Что визируют и подписывают: клиент и номер документа'
+      description: >-
+        CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Отдаётся участнику маршрута
+        (его шаг или шаг с его именем) и читателю проектов (`eds.projects`), остальным — 403. Маршрут ещё раз
+        проверяет EDS, документ — ERP.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Клиент и номер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningDocument'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /eds/signing-approvals/{id}/file:
+    get:
+      tags: [eds-approvals]
+      operationId: downloadSigningDocument
+      summary: 'EDS · PDF документа, ждущего визы или подписи'
+      description: >-
+        CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП) участнику маршрута или читателю проектов
+        (`eds.projects`), остальным — 403. PDF ещё готовится — 202 с `Retry-After`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '202':
+          description: PDF ещё готовится — повторите через `retry_after` секунд
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectFileGenerating'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /eds/signing-approvals/{id}/decision:
     post:
       tags: [eds-approvals]
@@ -26971,6 +27047,9 @@ components:
           type: string
         quantity:
           type: [number, 'null']
+        shipped_quantity:
+          type: [number, 'null']
+          description: 'SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская'
         unit:
           type: string
         status:
@@ -27186,6 +27265,22 @@ components:
         delivery_order:
           type: [string, 'null']
           description: 'WAY-3: номер заказа партнёру шага send_order, confirm или receipt'
+        delivery_needs_contract:
+          type: boolean
+          description: 'SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`'
+        delivery_closing:
+          type: [string, 'null']
+          enum: [acceptance, claim, null]
+          description: 'SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом или претензия по строке; `null` — ждать нечего'
+        delivery_mark:
+          type: [string, 'null']
+          enum: [in_transit, delivered, null]
+          description: 'SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить'
+        shipment_trackings:
+          type: array
+          items:
+            type: string
+          description: 'SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов'
         missing_items:
           description: 'SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто'
           items:
@@ -29247,6 +29342,15 @@ components:
         created_at:
           type: string
           format: date-time
+    SigningDocument:
+      type: object
+      required: [kind, number, client_name, deal_number]
+      properties:
+        kind: {type: string, enum: [quote, contract, invoice, act]}
+        number: {type: string}
+        client_name: {type: string}
+        deal_number: {type: [string, 'null']}
+
     SigningApprovalPage:
       type: object
       additionalProperties: false
@@ -35989,6 +36093,23 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
+        ship_blocked:
+          description: 'SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа'
+          oneOf:
+            - $ref: '#/components/schemas/StockShipBlocked'
+            - type: 'null'
+
+    StockShipBlocked:
+      type: object
+      additionalProperties: false
+      required: [reason, who_can, project]
+      properties:
+        reason: {type: string, enum: [contract, invoice], description: 'Договор не подписан или счёт не выставлен'}
+        who_can:
+          type: array
+          items: {$ref: '#/components/schemas/RefusalPerson'}
+          description: 'Кто отмечает договор подписанным или выставляет счёт'
+        project: {type: [string, 'null'], description: 'Номер проекта; заявка ещё не проект — `null`'}
 
     StockIncomingOrder:
       type: object

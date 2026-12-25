@@ -1087,6 +1087,56 @@ def _auto_draft(task: dict[str, Any]) -> str | None:
     )
 
 
+def _delivery_mark_item(task: dict[str, Any], role_id: str, number: str) -> QueueItem:
+    """SHIP-NEXT-1: товар отгружен — ERP ждёт отметку «в пути», потом «доставлено»; строка ведёт
+    прямо в окно отметки на карточке проекта."""
+    mark = str(task.get("status"))
+    delivered = mark == "delivered"
+    shipped = parse_deadline(task.get("date"))
+    tracking = _text(task.get("note"))
+    day = f"{shipped.astimezone(COMPANY_TZ):%d.%m}" if shipped else None
+    return QueueItem(
+        id=f"ship_project:{task.get('id')}:{mark}",
+        role_id=role_id,
+        kind="ship_project",
+        title=tr(
+            f"Отметить поставку по {number}",
+            f"{number} böyiça «Yetkazildi» deb belgilaş",
+            f"Mark {number} as delivered",
+        )
+        if delivered
+        else tr(
+            f"Отметить «В пути» по {number}",
+            f"{number} böyiça «Yölda» deb belgilaş",
+            f"Mark {number} as in transit",
+        ),
+        subtitle=join(
+            _text(task.get("client_name")),
+            tr(f"отгружено {day}", f"{day} da jönatilgan", f"shipped {day}") if day else None,
+            tracking,
+        ),
+        due_label="later",
+        reason=tr(
+            "вы отгрузили этот товар", "bu tovarni siz jönatgansiz", "you shipped these goods"
+        )
+        if task.get("shipped_by_viewer")
+        else tr(
+            "у вас право отмечать поставку",
+            "sizda yetkazib beriş belgisini qöyiş huquqi bor",
+            "you hold the right to mark deliveries",
+        ),
+        action_label=tr("Отметить поставку", "«Yetkazildi» deb belgilaş", "Mark delivered")
+        if delivered
+        else tr("Отметить «В пути»", "«Yölda» deb belgilaş", "Mark in transit"),
+        object=ObjectRef(
+            kind="project",
+            number=number,
+            title=_text(task.get("client_name")),
+            path=f"/eds/projects/{segment(number)}?mark={mark}",
+        ),
+    )
+
+
 def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -> QueueItem | None:
     """Строка дела снабженца (план 0.7, FR-6): ERP решает, что ждёт снабженца, BFF только
     называет."""
@@ -1118,6 +1168,8 @@ def _supply_task_item(task: dict[str, Any], kind: QueueItemKind, role_id: str) -
         )
     if number is None:
         return None
+    if kind == "ship_project" and task.get("status") in ("in_transit", "delivered"):
+        return _delivery_mark_item(task, role_id, number)
     if kind in ("order_shortage", "ship_project"):
         # СЦ-9: номер — проект (ПР-…), заказа ещё нет; клиент и состав — в `client_name` и `note`.
         subtitle = join(_text(task.get("client_name")), note)

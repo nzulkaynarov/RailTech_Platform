@@ -163,6 +163,8 @@ SPECTACULAR_SETTINGS = {
         "PriceVisibilityEnum": "catalog.constants.PriceVisibility",
         # RESP-CALC-HOME: зона расчёта у исполнителя задания и в `my_zones` строки списка — одно перечисление.
         "CalcZoneEnum": ["goods", "services", "payment_terms"],
+        # SHIP-NEXT-1: почему по заявке отгружать рано.
+        "ShipBlockedReasonEnum": ["contract", "invoice"],
         # DOC-CANCEL: «Отменить» счёт и акт — одно значение, одно перечисление; договор — своё слово.
         "DocumentCancelActionEnum": ["cancel"],
         "ContractCancelActionEnum": ["withdraw"],

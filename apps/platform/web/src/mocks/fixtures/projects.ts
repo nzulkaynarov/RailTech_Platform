@@ -126,6 +126,8 @@ export interface ProjectState {
   missing?: { item_id: number; title: string; quantity: number; unit: string }[];
   /** WAY-3: шаг поставки, который мок из состояния проекта не выводит. */
   delivery_step?: { wait: NonNullable<ProjectCard["delivery_wait"]>; order: string | null };
+  /** SHIP-NEXT-1: трек-номера складских отгрузок. */
+  trackings?: string[];
 }
 
 export interface MockCancelled {
@@ -138,7 +140,11 @@ export interface MockCancelled {
 }
 
 /** Строка поставки в памяти мока: действия сотрудника считает `toCard` (как ERP по статусу и праву склада). */
-export type MockLine = Omit<ProjectDeliveryLine, "actions" | "client_record"> & {
+export type MockLine = Omit<
+  ProjectDeliveryLine,
+  "actions" | "client_record" | "shipped_quantity"
+> & {
+  shipped_quantity?: number | null;
   record?: ProjectDeliveryLineRecord | null;
 };
 
@@ -156,15 +162,33 @@ export const DELIVERY_FROM: Record<ProjectDeliveryAction, readonly string[]> = {
   delivered: ["PENDING", "SHIPPED", "IN_TRANSIT"],
 };
 
+/** SHIP-NEXT-1: как `delivery_wait.next_mark` ERP — отметка, которую ждёт отгруженный проект. */
+function deliveryMarkOf(p: ProjectState): ProjectDeliveryAction | null {
+  const status = p.fulfillment?.status;
+  if (stepOf(p) === "DONE") return null;
+  return status === "SHIPPED" ? "in_transit" : status === "IN_TRANSIT" ? "delivered" : null;
+}
+
 /** WAY-3: как `sales/services/delivery_wait` ERP — что сделать прежде, чем доставка отмечена. */
 function deliveryWaitOf(p: ProjectState, issuable: boolean): ProjectCard["delivery_wait"] {
   const f = p.fulfillment;
   if (stepOf(p) === "DONE") return null;
   if (!f && !issuable) return "invoice";
   if (f && ["DELIVERED", "ACCEPTED", "DISPUTED"].includes(f.status ?? "")) return null;
+  if (deliveryMarkOf(p)) return "mark";
   if (!f?.goods_not_shipped) return "mark";
   if (p.delivery_step) return p.delivery_step.wait;
   return (p.missing ?? []).length > 0 ? "order" : "shipment";
+}
+
+/** SHIP-NEXT-2: как `_delivery_closing` ERP — что остаётся после доставки; у выполненного проекта приёмки не ждут. */
+function deliveryClosingOf(p: ProjectState): ProjectCard["delivery_closing"] {
+  const status = p.fulfillment?.status ?? "";
+  if (!["DELIVERED", "DISPUTED"].includes(status)) return null;
+  if (status === "DISPUTED" || (p.lines ?? []).some((line) => line.status === "disputed")) {
+    return "claim";
+  }
+  return stepOf(p) === "DONE" ? null : "acceptance";
 }
 
 function deliveryCanAct(
@@ -1145,14 +1169,14 @@ export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
     if (code === null) return { waits_for: "send_to_client", who: holders };
     if (code === "CONTRACT_NEEDS_OUR_SIGNATURE") return { waits_for: "sign_ours", who: holders };
     if (code === "CONTRACT_DEVIATION_PENDING") return { waits_for: "deviation", who: [DIRECTOR] };
-    if (code === "visas_pending") return { waits_for: "visas", who: [] };
+    if (code === "visas_pending") return { waits_for: "visas", who: [ACCOUNTANT] };
     return { waits_for: "request_signing", who: holders };
   }
   if (c.status === "client_agreed" || c.status === "issued_at_operator") {
     if (signedByUs(c)) return { waits_for: "mark_signed", who: holders };
     const state = signingStateOf(c);
-    if (state === "visas") return { waits_for: "visas", who: [] };
-    if (state === "on_signature") return { waits_for: "sign", who: [] };
+    if (state === "visas") return { waits_for: "visas", who: [ACCOUNTANT] };
+    if (state === "on_signature") return { waits_for: "sign", who: [DIRECTOR] };
     return { waits_for: "request_signing", who: holders };
   }
   return null;
@@ -1162,6 +1186,7 @@ export const MOCK_WHO_CAN: ProjectWhoCan = {
   request_signing: [ACCOUNTANT, DIRECTOR],
   mark_signed: [ACCOUNTANT, DIRECTOR],
   issue_act: [ACCOUNTANT],
+  create_invoice: [ACCOUNTANT],
   mark_delivery: [STOREKEEPER],
   supply: [STOREKEEPER],
 };
@@ -1404,6 +1429,64 @@ function supplyStage(source: ProjectState): ProjectState {
       },
     };
   }
+  // SHIP-NEXT-1, снимки: товар в резерве, а договор ещё на подписании — отгружать рано
+  if (window.localStorage.getItem("rt-pf-mock-contract-needed")) {
+    p = {
+      ...p,
+      missing: [],
+      lines: [],
+      fulfillment: null,
+      delivery_step: { wait: "shipment", order: null },
+      contract: p.contract && { ...p.contract, status: "client_agreed", signed_at: null },
+    };
+  }
+  // SHIP-NEXT-1, снимки: договор подписан, а счёт ещё черновик — отгружать рано
+  if (window.localStorage.getItem("rt-pf-mock-invoice-needed")) {
+    p = {
+      ...p,
+      missing: [],
+      lines: [],
+      fulfillment: null,
+      invoices: p.invoices.map((item) => ({ ...item, status: "to_issue" as const })),
+    };
+  }
+  // SHIP-NEXT-1, снимки: ушла только часть товара — двумя отгрузками
+  if (window.localStorage.getItem("rt-pf-mock-goods-partial") && p.fulfillment) {
+    p = {
+      ...p,
+      missing: [],
+      trackings: ["TRK-2026-118", "TRK-2026-131"],
+      fulfillment: {
+        ...p.fulfillment,
+        status: "PENDING",
+        shipped_at: null,
+        tracking_number: "",
+        goods_not_shipped: true,
+      },
+      lines: (p.lines ?? []).map((line) => ({
+        ...line,
+        status: "assembling" as const,
+        // как сервер: количество есть только у товара из каталога, у услуги — нет
+        shipped_quantity: line.unit.startsWith("усл")
+          ? null
+          : Math.floor((line.quantity ?? 0) * 0.7),
+      })),
+    };
+  }
+  // SHIP-NEXT-2, снимки: товар доставлен клиенту, приёмки ещё нет
+  if (window.localStorage.getItem("rt-pf-mock-goods-delivered") && p.fulfillment) {
+    p = {
+      ...p,
+      missing: [],
+      fulfillment: {
+        ...p.fulfillment,
+        status: "DELIVERED",
+        status_name: "Доставлено",
+        delivered_at: "2026-10-25T10:00:00+05:00",
+      },
+      lines: (p.lines ?? []).map((line) => ({ ...line, status: "delivered" as const })),
+    };
+  }
   // WAY-3, снимки: заказ партнёру подтверждён, товар ещё не принят
   if (window.localStorage.getItem("rt-pf-mock-goods-ordered") && p.fulfillment) {
     const order = `ЗП-${String(new Date().getFullYear())}-028`;
@@ -1541,13 +1624,14 @@ export function toCard(
           : null,
       mark_in_transit: deliveryReceives(p, "shipped"),
       mark_delivery: deliveryReceives(p, "delivered"),
-      change_delivery_term: p.fulfillment
-        ? receives(
-            "delivery_eta_changed",
-            `Изменился срок поставки по проекту ${numberOf(p)}`,
-            false,
-          )
-        : null,
+      change_delivery_term:
+        p.fulfillment && !p.fulfillment.delivered_at
+          ? receives(
+              "delivery_eta_changed",
+              `Изменился срок поставки по проекту ${numberOf(p)}`,
+              false,
+            )
+          : null,
     },
     can_create_contract: writer && c === null,
     // DOC-CANCEL: счёт без оплат отменяется (ERP: `finance.invoice`); отменённый остаётся строкой «Отменён»
@@ -1596,14 +1680,21 @@ export function toCard(
     fulfillment: fulfillmentOf(p, marker),
     can_mark_delivery: marker,
     delivery_wait: deliveryWaitOf(p, issuable),
-    delivery_can_act: deliveryCanAct(p, issuable, writer, marker),
+    delivery_closing: deliveryClosingOf(p),
+    delivery_needs_contract: Boolean(window.localStorage.getItem("rt-pf-mock-contract-needed")),
+    delivery_can_act:
+      !window.localStorage.getItem("rt-pf-mock-contract-needed") &&
+      deliveryCanAct(p, issuable, writer, marker),
     delivery_order: p.delivery_step?.order ?? null,
+    delivery_mark: deliveryMarkOf(p),
+    shipment_trackings: p.trackings ?? [],
     missing_items: (p.missing ?? []).map((item) => ({
       ...item,
       actions: marker ? ["order"] : [],
     })),
     delivery_lines: (p.lines ?? []).map(({ record, ...line }) => ({
       ...line,
+      shipped_quantity: line.shipped_quantity ?? null,
       actions: !marker
         ? []
         : line.status === "delivered"

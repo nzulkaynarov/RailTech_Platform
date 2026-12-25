@@ -3,9 +3,8 @@ import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { grantorNames } from "../../features/capabilities/useDeniedReason";
 import { useNotify } from "../notify/NotifyProvider";
-import { holdersSentence, whoSentence } from "../../features/capabilities/holders";
+import { holdersSentence, whoSentence, holderNames } from "../../features/capabilities/holders";
 import {
   getGetCapabilityHoldersQueryOptions,
   getGetMyCapabilitiesQueryOptions,
@@ -129,7 +128,7 @@ export function useDescribeAction(
       }
       const names = await client
         .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
-        .then((mine) => grantorNames(mine.grantors))
+        .then((mine) => holderNames(tc, mine.grantors ?? []))
         .catch(() => "");
       return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
     },

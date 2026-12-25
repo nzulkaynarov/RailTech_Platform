@@ -43,6 +43,7 @@ from crm.views.billing_filters import ActFilter, ContractFilter, FulfillmentFilt
 from crm.views.billing_flow import ActFlowMixin, ContractFlowMixin
 from crm.views.document_links import DocumentLinksMixin
 from crm.views.request_body import invalid_body_response, is_object_body
+from crm.views.signing_card import SigningCardMixin
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -159,7 +160,7 @@ def _billing_visibility_q(user, request, *, deal_path):
     return buyer_q | seller_q
 
 
-class CommercialSigningMixin:
+class CommercialSigningMixin(SigningCardMixin):
     """Отправка документа на подпись уполномоченному в EDS и последний итог (SIGN-4, FX-10)."""
 
     signing_kind = ""
@@ -1239,7 +1240,11 @@ class FulfillmentViewSet(ListScopeMixin, RoleGatedViewMixin, viewsets.ReadOnlyMo
                 description="DEAL_ID_AND_STATUS_REQUIRED / DEAL_ID_INVALID / FULFILLMENT_INVALID_STATUS"
             ),
             404: OpenApiResponse(description="NOT_FOUND (сделки нет)"),
-            409: OpenApiResponse(description="FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора)"),
+            409: OpenApiResponse(
+                description="FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / "
+                "CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада) / GOODS_NOT_SHIPPED "
+                "(принять или оспорить можно только отгруженное)"
+            ),
         },
         tags=["CRM"],
     )
@@ -1261,7 +1266,13 @@ class FulfillmentViewSet(ListScopeMixin, RoleGatedViewMixin, viewsets.ReadOnlyMo
             **extra,
         )
         if err:
-            http_status = {"FULFILLMENT_NOT_READY": 409, "NOT_FOUND": 404}.get(err, 400)
+            http_status = {
+                "FULFILLMENT_NOT_READY": 409,
+                "CONTRACT_NOT_SIGNED": 409,
+                "INVOICE_NOT_ISSUED": 409,
+                "GOODS_NOT_SHIPPED": 409,
+                "NOT_FOUND": 404,
+            }.get(err, 400)
             return Response({"detail": err}, status=http_status)
         return Response(FulfillmentSerializer(obj).data)
 

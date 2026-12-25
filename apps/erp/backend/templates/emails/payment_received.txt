@@ -4,8 +4,8 @@
 
 {% if is_fully_paid %}{% translate "Счёт оплачен полностью." %}{% else %}{% blocktranslate %}Оплачено {{ paid_total }} из {{ total }}.{% endblocktranslate %}{% endif %}
 
-{% translate "Открыть счёт:" %}
+{% if opens_invoice %}{% translate "Открыть счёт:" %}{% else %}{% translate "Открыть проект:" %}{% endif %}
 
-{{ invoice_url }}
+{{ open_url }}
 
 {% if platform_name %}— {{ platform_name }}{% endif %}

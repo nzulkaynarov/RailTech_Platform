@@ -529,3 +529,33 @@ def contract_awaiting_signature(contract) -> None:
         link="/contracts",
         dedup=f"{contract.pk}:{contract.remarks.count()}:agreed",
     )
+
+
+def _contract_notice(kind: str, contract, dedup: str) -> None:
+    notify(
+        kind,
+        company=contract.deal.company,
+        object_id=contract.pk,
+        object_number=contract.number,
+        params={"number": contract.number},
+        link=f"/contracts?focus={contract.pk}",
+        dedup=dedup,
+    )
+
+
+def contract_sent(contract) -> None:
+    """CONTRACT-SIGN-1: the draft went to the client. A revised edition is sent again and rings again."""
+    _contract_notice("contract_sent", contract, f"{contract.pk}:{contract.updated_at.isoformat()}")
+
+
+def contract_your_signature(contract) -> None:
+    """CONTRACT-SIGN-1: the edition is agreed and our signature is on it, the client's signature is what is missing.
+    Does nothing in every other state, so each path that may reach this one can simply call it."""
+    if not projections.contract_awaits_client_signature(contract):
+        return
+    _contract_notice("contract_your_signature", contract, f"{contract.pk}:{contract.manager_signed_at.isoformat()}")
+
+
+def contract_signed(contract) -> None:
+    """CONTRACT-SIGN-1: signed by both sides."""
+    _contract_notice("contract_signed", contract, f"{contract.pk}:signed")

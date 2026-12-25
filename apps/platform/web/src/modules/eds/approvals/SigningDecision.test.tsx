@@ -6,6 +6,15 @@ import { server } from "../../../test/server";
 import { renderUi } from "../../../test/renderUi";
 import { SigningDecision } from "./SigningDecision";
 
+// pdf.js does not run in jsdom: the viewer is replaced, the bytes and the address are real
+vi.mock("../../../shared/ui/PdfViewer", () => ({
+  default: ({ name, data }: { name: string; data: ArrayBuffer }) => (
+    <div>
+      viewer {name} {data.byteLength}
+    </div>
+  ),
+}));
+
 const ID = "40000000-0000-4000-8000-000000000116";
 const ROW = {
   id: ID,
@@ -21,6 +30,17 @@ function listWith(extra: object) {
   server.use(
     http.get("*/api/v1/eds/signing-approvals", () =>
       HttpResponse.json({ items: [{ ...ROW, ...extra }] }),
+    ),
+  );
+}
+
+function documentIs(kind: string) {
+  server.use(
+    http.get("*/api/v1/eds/signing-approvals/:id/document", () =>
+      HttpResponse.json({ kind, number: "X-1", client_name: "ООО Клиент", deal_number: null }),
+    ),
+    http.get("*/api/v1/eds/signing-approvals/:id/file", () =>
+      HttpResponse.arrayBuffer(new ArrayBuffer(4)),
     ),
   );
 }
@@ -60,12 +80,13 @@ describe("Решение по подписи и визе из строки оч�
       action: "sign",
       step: "Подписать",
     });
+    documentIs("act");
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Акт АКТ-2026/001" });
     expect(within(window).getByRole("button", { name: "Подписать" })).toBeInTheDocument();
     expect(within(window).getByRole("button", { name: "Отказать" })).toBeInTheDocument();
     expect(within(window).queryByText(/604800000\.00/)).toBeNull();
-    expect(within(window).getByText(/604\s800\s000\sсум/)).toBeInTheDocument();
+    expect(await within(window).findByText(/604\s800\s000\sсум/)).toBeInTheDocument();
   });
 
   it("«Согласовать» — один клик: решение уходит сразу, второго окна «Согласовать?» нет", async () => {
@@ -137,5 +158,51 @@ describe("Решение по подписи и визе из строки оч�
     renderUi(<SigningDecision id={null} onClose={() => undefined} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(asked).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["quote", "КП № X-1"],
+    ["contract", "Договор № X-1"],
+    ["invoice", "Счёт № X-1"],
+    ["act", "Акт № X-1"],
+  ] as const)(
+    "%s: окна визы и подписи показывают клиента, номер, сумму и сам документ",
+    async (kind, shown) => {
+      for (const action of ["visa", "sign"] as const) {
+        listWith({ kind, action, step: "Шаг", amount: "1000.00", currency: "UZS" });
+        documentIs(kind);
+        const view = renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+        const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
+        expect(await within(window).findByText("ООО Клиент")).toBeInTheDocument();
+        expect(within(window).getByText(shown)).toBeInTheDocument();
+        expect(within(window).getByText(/1\s000\sсум/)).toBeInTheDocument();
+        expect(await within(window).findByText("viewer Договор Д-501 4")).toBeInTheDocument();
+        view.unmount();
+      }
+    },
+  );
+
+  it("подтверждение подписи повторяет, что и кому подписывают", async () => {
+    listWith({ action: "sign", step: "Подписать" });
+    documentIs("contract");
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
+    fireEvent.click(within(window).getByRole("button", { name: "Подписать" }));
+    const confirm = await screen.findByRole("dialog", { name: "Подписать Договор Д-501?" });
+    expect(await within(confirm).findByText("ООО Клиент")).toBeInTheDocument();
+  });
+
+  it("документ не открылся: сказано словами, решение не пропадает", async () => {
+    listWith({ action: "visa", step: "Виза юриста" });
+    documentIs("contract");
+    server.use(
+      http.get("*/api/v1/eds/signing-approvals/:id/file", () =>
+        HttpResponse.json({}, { status: 503 }),
+      ),
+    );
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
+    expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
+    expect(within(window).getByRole("button", { name: "Согласовать" })).toBeEnabled();
   });
 });

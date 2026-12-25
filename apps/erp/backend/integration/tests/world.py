@@ -193,6 +193,13 @@ def add_order_quote(deal, version=1, *, currency=None) -> Quote:
     return make_quote(deal, version, QuoteStatusCode.APPROVED, uzs=currency or uzs())
 
 
+def make_shippable(deal) -> None:
+    """Товар по сделке можно отгружать (SHIP-NEXT-1): договор подписан и счёт выставлен."""
+    quote = deal.quotes.first() or add_order_quote(deal)
+    add_contract(deal, quote)
+    add_invoice(deal)
+
+
 # ── По одной сделке на каждую стадию контракта (`DealStage`) ──────────────────────────────────────────
 # Единый набор для тестов стадий и сторожа контракта: сделка собирается из настоящих документов, а не из «кода стадии».
 

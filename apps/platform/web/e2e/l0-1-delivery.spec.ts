@@ -5,7 +5,7 @@ import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { pickFiles } from "./support/fields";
 
 // L0-1 волны L0 «В пути / Доставлено» на MSW, 1440 и 390 px, axe WCAG 2.1 AA: проект ПР-2026-097 отгружен со склада;
-// снабженец отмечает «Отправлено, в пути», затем «Доставлено» с датой, № накладной перевозчика и подтверждением доставки;
+// снабженец отмечает «Отправлено, в пути», затем «Доставлено» с датой и подтверждением доставки (накладная уже записана отгрузкой);
 // строки поставки — «Доставлено» (клиент принимает их в кабинете), в исполнении — ссылка на файл, в журнале — запись.
 // Снимки — в E2E_SCREENSHOT_DIR (docs/screens/l0-1), если он задан.
 const WIDTHS = [1440, 390] as const;
@@ -65,7 +65,9 @@ test.describe("L0-1: отметки доставки клиенту в карт�
 
       await card.getByRole("button", { name: "Доставлено" }).click();
       const delivered = page.getByRole("dialog", { name: "Доставлено клиенту" });
-      await delivered.getByLabel("№ накладной перевозчика или трек").fill("CMR-0042");
+      // записанную накладную окно не спрашивает и не переписывает
+      await expect(delivered.getByLabel("№ накладной перевозчика или трек")).toHaveCount(0);
+      await expect(delivered.getByTestId("project-mark-waybills")).toContainText("TRK-4471");
       await pickFiles(delivered.getByLabel("Подтверждение доставки"), {
         name: "pod.pdf",
         mimeType: "application/pdf",
@@ -78,7 +80,7 @@ test.describe("L0-1: отметки доставки клиенту в карт�
       await delivered.getByRole("button", { name: "Сохранить" }).click();
       await expect(delivered).toHaveCount(0);
       await expect(card.getByRole("link", { name: "pod.pdf" })).toBeVisible();
-      await expect(card.getByText("CMR-0042")).toBeVisible();
+      await expect(card.getByText("TRK-4471").first()).toBeVisible();
       await expect(card.getByRole("button", { name: "Доставлено" })).toHaveCount(0);
       const lines = card.getByRole("region", { name: "Строки поставки" });
       await expect(lines.getByText("Доставлено").first()).toBeVisible();

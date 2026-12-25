@@ -5868,6 +5868,10 @@ msgstr "Payment is due by <strong>%(due_date)s</strong>."
 msgid "Открыть счёт"
 msgstr "Open the invoice"
 
+#: templates/emails/payment_received.html
+msgid "Открыть проект"
+msgstr "Open the project"
+
 #: templates/emails/invoice_issued.html:27
 msgid "Счёт и его PDF доступны в вашем кабинете."
 msgstr "The invoice and its PDF are available in your account."
@@ -5897,6 +5901,10 @@ msgstr "Payment is due by %(due_date)s."
 #: templates/emails/payment_reminder.txt:9
 msgid "Открыть счёт:"
 msgstr "Open the invoice:"
+
+#: templates/emails/payment_received.txt
+msgid "Открыть проект:"
+msgstr "Open the project:"
 
 #: templates/emails/kyc_revoked.html:12
 msgid "Проверка компании не пройдена"
@@ -6101,8 +6109,8 @@ msgid "Оплата получена"
 msgstr "Payment received"
 
 #: templates/emails/payment_received.html:7
-msgid "По вашему счёту поступила оплата"
-msgstr "A payment has been received for your invoice"
+msgid "Поступила оплата по счёту"
+msgstr "A payment has been received for the invoice"
 
 #: templates/emails/payment_received.html:10
 #, python-format
@@ -7116,6 +7124,10 @@ msgstr "%(seller_name)s sent you contract No. %(number)s for approval."
 msgid "Вам отправлен договор № %(number)s на согласование."
 msgstr "Contract No. %(number)s has been sent to you for approval."
 
+#: templates/emails/base.html:38
+msgid "Письмо отправлено автоматически."
+msgstr "This e-mail was sent automatically."
+
 msgid "Письмо отправлено автоматически. Ответить можно в кабинете или вашему менеджеру."
 msgstr "This e-mail was sent automatically. You can reply in your account or to your manager."
 
@@ -7350,3 +7362,27 @@ msgstr "The text of contract %(number)s has been accepted"
 #, python-format
 msgid "Редакция договора %(number)s принята. Осталось подписание: когда договор подпишут обе стороны, его статус в личном кабинете сменится на «Подписан»."
 msgstr "The text of contract %(number)s has been accepted. Signing is what remains: once both parties have signed, its status in your account changes to “Signed”."
+
+#, python-format
+msgid "Договор %(number)s ждёт согласования"
+msgstr "Contract %(number)s is waiting for your agreement"
+
+#, python-format
+msgid "Договор %(number)s ждёт вашей подписи"
+msgstr "Contract %(number)s is waiting for your signature"
+
+#, python-format
+msgid "Договор %(number)s подписан обеими сторонами"
+msgstr "Contract %(number)s is signed by both parties"
+
+#, python-format
+msgid "Договор %(number)s отправлен вам на согласование: откройте его в личном кабинете."
+msgstr "Contract %(number)s has been sent to you for agreement: open it in your account."
+
+#, python-format
+msgid "Договор %(number)s подписан с нашей стороны и ждёт вашей подписи."
+msgstr "Contract %(number)s is signed by us and is waiting for your signature."
+
+#, python-format
+msgid "Договор %(number)s подписан обеими сторонами."
+msgstr "Contract %(number)s is signed by both parties."

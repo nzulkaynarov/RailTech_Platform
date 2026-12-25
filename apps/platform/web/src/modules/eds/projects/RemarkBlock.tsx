@@ -2,6 +2,8 @@ import { Button, Input } from "antd";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { holderNames } from "../../../features/capabilities/holders";
+
 import type { ProjectCard, ProjectContractRemark } from "../../../shared/api/generated/model";
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -259,7 +261,7 @@ export function RemarkBlock({
           {remark.deciders.length > 0 ? (
             <p className="pf-hint" style={{ margin: 0 }} data-testid="remark-deciders">
               {t("contract.remark.decide.who", {
-                names: remark.deciders.map((p) => p.name).join(", "),
+                names: holderNames(t, remark.deciders),
               })}
             </p>
           ) : (

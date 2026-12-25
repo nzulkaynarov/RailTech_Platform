@@ -118,7 +118,6 @@ const ACTION_KINDS: ReadonlySet<string> = new Set([
   "receive_goods",
   "partner_application",
   "order_shortage",
-  "ship_project",
 ]);
 
 /** Идентификатор письма в строке «Ознакомиться»: `acquaint:<id письма>`. */

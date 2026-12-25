@@ -108,6 +108,7 @@ def test_golden_path_publishes_the_events_of_the_whole_chain_in_the_same_transac
     assert bus_support.only("invoice.paid")["data"]["payload"]["erp_invoice_id"] == invoice.pk
 
     crm_services.ensure_fulfillment(deal)
+    assert crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")[1] is None
     _, error = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
     assert error is None
 

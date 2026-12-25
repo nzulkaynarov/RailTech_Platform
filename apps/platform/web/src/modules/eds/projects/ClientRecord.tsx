@@ -23,7 +23,7 @@ import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { projectRef } from "./api";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
-import { useApplyCard } from "./useProjectMutations";
+import { useApplyCard, useRefreshCard } from "./useProjectMutations";
 
 /** Подтверждение клиента и скан акта: изображение, PDF или документ до 20 МБ (проверяет ERP). */
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -41,16 +41,21 @@ type Mode = { kind: "accept"; line: number | null } | { kind: "claim" | "settle"
 export function LineClientActions({
   objectId,
   line,
+  acceptAbove = false,
 }: {
   objectId: string;
   line: ProjectDeliveryLine;
+  /** SHIP-NEXT-1: принять можно только эту строку — «Клиент принял» уже стоит одной кнопкой наверху блока. */
+  acceptAbove?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const [mode, setMode] = useState<Mode | null>(null);
-  if (line.actions.length === 0) return null;
+  const actions = line.actions.filter((action) => !(acceptAbove && action === "accept"));
+  // окно переживает перечитанную карточку: после отказа 409 кнопок уже может не быть
+  if (actions.length === 0 && !mode) return null;
   return (
     <span className="pf-dec-row">
-      {line.actions.map((action) => (
+      {actions.map((action) => (
         <Button
           key={action}
           size="small"
@@ -79,18 +84,11 @@ export function LineClientActions({
   );
 }
 
-/** «Клиент принял» на всю поставку: все доставленные строки разом. */
-export function DeliveryClientAccept({
-  objectId,
-  lines,
-}: {
-  objectId: string;
-  lines: ProjectDeliveryLine[];
-}) {
+/** «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки. */
+export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState(false);
-  if (!lines.some((line) => line.actions.includes("accept"))) return null;
-  return (
+  const button = lines.some((line) => line.actions.includes("accept")) ? (
     <div className="pf-dec-row">
       <Button
         type="primary"
@@ -100,17 +98,18 @@ export function DeliveryClientAccept({
       >
         {t("card.client.acceptAll")}
       </Button>
-      {open ? (
-        <ClientDeliveryDialog
-          objectId={objectId}
-          mode={{ kind: "accept", line: null }}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      ) : null}
     </div>
-  );
+  ) : null;
+  const dialog = open ? (
+    <ClientDeliveryDialog
+      objectId={objectId}
+      mode={{ kind: "accept", line: null }}
+      onClose={() => {
+        setOpen(false);
+      }}
+    />
+  ) : null;
+  return { button, dialog };
 }
 
 /** Кто записал решение клиента по строке, откуда оно, текст претензии и итог. */
@@ -179,6 +178,9 @@ function ClientDeliveryDialog({
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // SHIP-NEXT-1: отказ 409 — состояние уже другое, повторное «Сохранить» даст тот же отказ
+  const [refused, setRefused] = useState(false);
+  const refresh = useRefreshCard(objectId);
   const record = useRecordEdsProjectDeliveryClient({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -187,6 +189,9 @@ function ClientDeliveryDialog({
         onClose();
       },
       onError: (error) => {
+        const taken = error instanceof ApiError && error.status === 409;
+        setRefused(taken);
+        if (taken) refresh();
         setFailure(failureOf(error, t("card.client.failed")));
       },
     },
@@ -195,6 +200,7 @@ function ClientDeliveryDialog({
   const noNote = (claim || settle) && !note.trim();
   const file = files[0];
   const submit = () => {
+    if (refused) return;
     setTouched(true);
     if (settle ? !outcome || noNote : !channel || !person.trim() || badDate || noNote) return;
     setFailure(null);
@@ -224,7 +230,13 @@ function ClientDeliveryDialog({
         <Button key="cancel" onClick={onClose}>
           {t("card.client.cancel")}
         </Button>,
-        <Button key="submit" type="primary" loading={record.isPending} onClick={submit}>
+        <Button
+          key="submit"
+          type="primary"
+          disabled={refused}
+          loading={record.isPending}
+          onClick={submit}
+        >
           {t("card.client.submit")}
         </Button>,
       ]}
@@ -316,6 +328,7 @@ function ClientDeliveryDialog({
           </FormField>
         )}
         <ErrorNote message={failure} />
+        {refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>
   );
@@ -369,6 +382,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const refresh = useRefreshCard(objectId);
   const accept = useAcceptEdsProjectAct({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -377,6 +391,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
         onClose();
       },
       onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) refresh();
         setFailure(failureOf(error, t("card.client.failed")));
       },
     },

@@ -97,7 +97,9 @@ def world(lookups):
     seller_settings.remind_overdue_invoices = True
     seller_settings.save(update_fields=["remind_overdue_invoices"])
 
-    deal = Deal.objects.create(title="G3 deal", company=buyer_co, stage=DealStage.objects.get(code="CLOSED_WON"))
+    deal = Deal.objects.create(
+        title="G3 deal", company=buyer_co, stage=DealStage.objects.get(code="CLOSED_WON"), assigned_to=seller_user
+    )
     quote = Quote.objects.create(
         deal=deal,
         version=1,

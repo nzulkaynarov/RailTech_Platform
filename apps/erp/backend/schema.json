@@ -22417,6 +22417,53 @@
                 }
             }
         },
+        "/api/v1/crm/acts/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_acts_signing_card_retrieve",
+                "description": "Акты — только чтение плюс сервисные экшены ниже (Rule 8).\n\nВыпуск — через `invoices/{id}/generate-act/` (там же проверяется роутинг\nпродавца, аудит H4), подпись — через `acts/{id}/sign/`. Сырые create/update/\ndestroy обходили обе проверки и позволяли проставить номер, статус и даты руками.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Акт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/acts/{id}/signing-status/": {
             "get": {
                 "operationId": "crm_acts_signing_status_retrieve",
@@ -25896,6 +25943,53 @@
                 }
             }
         },
+        "/api/v1/crm/contracts/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_contracts_signing_card_retrieve",
+                "description": "Contracts -- generated from approved quotes, double-signed.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Контракт.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/contracts/{id}/signing-status/": {
             "get": {
                 "operationId": "crm_contracts_signing_status_retrieve",
@@ -28838,7 +28932,7 @@
                         }
                     },
                     "409": {
-                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора)",
+                        "description": "FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED (товар ещё не может уйти со склада) / GOODS_NOT_SHIPPED (принять или оспорить можно только отгруженное)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -30249,6 +30343,53 @@
                 }
             }
         },
+        "/api/v1/crm/invoices/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_invoices_signing_card_retrieve",
+                "description": "Счета. Сырые `create`/`destroy` НЕ подключены намеренно (Rule 8).\n\nВыставление счёта — только через сервисные экшены `create-manual` и\n`generate-from-contract`; отмена — через `cancel` (сервис `cancel_invoice`).\nСырое удаление обходило бы отмену, а при наличии платежей падало бы в\n`ProtectedError` → 500 (`Payment.invoice` объявлен с `on_delete=PROTECT`).\n`update` оставлен: им правят черновик (due_date / notes), и он уже загейчен\nна DRAFT ниже — фронтенд использует именно его.",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Инвойс.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
         "/api/v1/crm/invoices/{id}/signing-status/": {
             "get": {
                 "operationId": "crm_invoices_signing_status_retrieve",
@@ -31015,7 +31156,7 @@
                         }
                     },
                     "409": {
-                        "description": "FULFILLMENT_NOT_READY / DELIVERY_TRANSITION_NOT_ALLOWED",
+                        "description": "CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED / DELIVERY_TRANSITION_NOT_ALLOWED / GOODS_NOT_SHIPPED",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -34128,6 +34269,53 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/BadRequestResponse"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/UnauthorizedResponse"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/ForbiddenResponse"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundResponse"
+                    }
+                }
+            }
+        },
+        "/api/v1/crm/quotes/{id}/signing-card/": {
+            "get": {
+                "operationId": "crm_quotes_signing_card_retrieve",
+                "description": "CRUD for quotes (commercial proposals).\n\nQuote lifecycle: DRAFT -> SENT -> APPROVED / REJECTED.\nIncludes PDF generation, send-to-client, approve, and reject actions.\n(The approve/reject/force-approve and approval-chain actions come from\n``QuoteApprovalMixin`` — the ``operator_permissions`` map lives there too.)",
+                "summary": "Client and number of a document for the visa and signature window",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this Коммерческое предложение.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "CRM"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SigningCard"
+                                }
+                            }
+                        },
+                        "description": ""
                     },
                     "401": {
                         "$ref": "#/components/responses/UnauthorizedResponse"
@@ -54265,6 +54453,14 @@
                     "action"
                 ]
             },
+            "DeliveryClosingEnum": {
+                "enum": [
+                    "acceptance",
+                    "claim"
+                ],
+                "type": "string",
+                "description": "* `acceptance` - acceptance\n* `claim` - claim"
+            },
             "DeliveryEnum": {
                 "enum": [
                     "manual"
@@ -54285,6 +54481,13 @@
                         "type": "number",
                         "description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)",
                         "nullable": true
+                    },
+                    "shipped_quantity": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$",
+                        "nullable": true,
+                        "description": "SHIP-NEXT-1: отгружено со склада по этой строке; `null` — отгрузок не было или строка не складская"
                     },
                     "unit": {
                         "type": "string"
@@ -54328,6 +54531,7 @@
                     "line_no",
                     "quantity",
                     "shipped_at",
+                    "shipped_quantity",
                     "status",
                     "title",
                     "tracking",
@@ -64513,7 +64717,7 @@
                         "items": {
                             "$ref": "#/components/schemas/OrderShipPerson"
                         },
-                        "description": "Кому идёт задача «Отгрузить товар»"
+                        "description": "`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт"
                     }
                 },
                 "required": [
@@ -64825,6 +65029,10 @@
                     "position": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "Права не держит никто: человек может его назначить, а не выставляет сам"
                     }
                 },
                 "required": [
@@ -65010,7 +65218,7 @@
                 "description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.",
                 "properties": {
                     "kind": {
-                        "$ref": "#/components/schemas/OutboxWindowKindEnum"
+                        "$ref": "#/components/schemas/ShipBlockedReasonEnum"
                     },
                     "number": {
                         "type": "string"
@@ -65091,14 +65299,6 @@
                     "token",
                     "unreachable"
                 ]
-            },
-            "OutboxWindowKindEnum": {
-                "enum": [
-                    "invoice",
-                    "contract"
-                ],
-                "type": "string",
-                "description": "* `invoice` - invoice\n* `contract` - contract"
             },
             "OutcomeEnum": {
                 "enum": [
@@ -71229,16 +71429,51 @@
                         "type": "boolean",
                         "description": "Может ли этот сотрудник сделать шаг `delivery_wait`"
                     },
+                    "delivery_needs_contract": {
+                        "type": "boolean",
+                        "description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`"
+                    },
+                    "delivery_mark": {
+                        "nullable": true,
+                        "description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)\n\n* `in_transit` - in_transit\n* `delivered` - delivered",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryMarkActionEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "delivery_order": {
                         "type": "string",
                         "nullable": true,
                         "description": "Номер заказа партнёру шага `send_order`, `confirm` или `receipt`"
+                    },
+                    "delivery_closing": {
+                        "nullable": true,
+                        "description": "SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом (`acceptance`) или претензия по строке (`claim`); `null` — ждать нечего (не доставлено, уже принято или проект выполнен)\n\n* `acceptance` - acceptance\n* `claim` - claim",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/DeliveryClosingEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     },
                     "delivery_lines": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/DeliveryLineCard"
                         }
+                    },
+                    "shipment_trackings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов"
                     },
                     "journal": {
                         "type": "array",
@@ -71271,6 +71506,8 @@
                     "deal_id",
                     "delivery_can_act",
                     "delivery_lines",
+                    "delivery_mark",
+                    "delivery_needs_contract",
                     "delivery_order",
                     "delivery_wait",
                     "do_not_work",
@@ -71285,6 +71522,7 @@
                     "problems",
                     "quote",
                     "responsible",
+                    "shipment_trackings",
                     "step",
                     "title",
                     "total",
@@ -75779,12 +76017,40 @@
                     "fields"
                 ]
             },
+            "ShipBlockedReasonEnum": {
+                "enum": [
+                    "invoice",
+                    "contract"
+                ],
+                "type": "string",
+                "description": "* `invoice` - invoice\n* `contract` - contract"
+            },
             "SigningActionsEnum": {
                 "enum": [
                     "mark_signed"
                 ],
                 "type": "string",
                 "description": "* `mark_signed` - mark_signed"
+            },
+            "SigningCard": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "client_name": {
+                        "type": "string"
+                    },
+                    "deal_number": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "client_name",
+                    "deal_number",
+                    "number"
+                ]
             },
             "SigningStateEnum": {
                 "enum": [
@@ -76366,6 +76632,15 @@
                             "$ref": "#/components/schemas/StockReservation"
                         }
                     },
+                    "ship_blocked": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StockShipBlocked"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "С `deal_id`: отгружать рано — почему и кто это снимет; нет — можно"
+                    },
                     "client_receives": {
                         "allOf": [
                             {
@@ -76492,6 +76767,36 @@
                     "product_id",
                     "reserved",
                     "unit"
+                ]
+            },
+            "StockShipBlocked": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ShipBlockedReasonEnum"
+                            }
+                        ],
+                        "description": "Договор не подписан или счёт не выставлен\n\n* `contract` - contract\n* `invoice` - invoice"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "Кто отмечает договор подписанным или выставляет счёт"
+                    },
+                    "project": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер проекта; заявка ещё не проект — нет"
+                    }
+                },
+                "required": [
+                    "project",
+                    "reason",
+                    "who_can"
                 ]
             },
             "StockShipInRequest": {
@@ -77282,7 +77587,7 @@
                                 "$ref": "#/components/schemas/SupplyTaskKindEnum"
                             }
                         ],
-                        "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки\n\n* `send_order` - send_order\n* `partner_date_change` - partner_date_change\n* `receive_goods` - receive_goods\n* `partner_application` - partner_application\n* `order_shortage` - order_shortage\n* `ship_project` - ship_project"
+                        "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки, а со `status` — отгруженный проект ждёт отметки доставки\n\n* `send_order` - send_order\n* `partner_date_change` - partner_date_change\n* `receive_goods` - receive_goods\n* `partner_application` - partner_application\n* `order_shortage` - order_shortage\n* `ship_project` - ship_project"
                     },
                     "id": {
                         "type": "integer",
@@ -77310,20 +77615,24 @@
                     "date": {
                         "type": "string",
                         "format": "date",
-                        "description": "partner_date_change: на какую дату просит партнёр"
+                        "description": "partner_date_change: на какую дату просит партнёр; ship_project с отметкой доставки: день отгрузки"
                     },
                     "note": {
                         "type": "string",
                         "nullable": true,
-                        "description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически"
+                        "description": "Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, созданного автоматически"
                     },
                     "status": {
                         "type": "string",
-                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать"
+                        "description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки"
                     },
                     "acting_for": {
                         "type": "integer",
                         "description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё"
+                    },
+                    "shipped_by_viewer": {
+                        "type": "boolean",
+                        "description": "ship_project с отметкой: отгрузил сам смотрящий"
                     }
                 },
                 "required": [

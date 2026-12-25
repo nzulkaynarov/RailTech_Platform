@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 
-import type { QueueItem, SigningApprovalRow } from "../shared/api/generated/model";
+import type { QueueItem, SigningApprovalRow, SigningDocument } from "../shared/api/generated/model";
 import { QUEUE, allows } from "../app/rbac.generated";
 import type { MockRole } from "./fixtures/roles";
 import { closeMockNotifications } from "./bellClosed";
@@ -41,6 +41,19 @@ const SEED: Step[] = [
     amount: "37500000.00",
     currency: "UZS",
     created_at: "2026-11-20T11:10:00Z",
+  },
+  {
+    // Виза: строки очереди для неё нет (`signingQueueItems` берёт только подпись), окно открывается по адресу
+    id: "d1a00000-0000-4000-8000-000000000003",
+    signer: "u-demo-accountant",
+    kind: "contract",
+    action: "visa",
+    step: "Виза бухгалтера",
+    number: "CT-2026-015",
+    title: "Договор поставки · ООО «Демо-Трейд»",
+    amount: "84000000.00",
+    currency: "UZS",
+    created_at: "2026-11-20T12:00:00Z",
   },
 ];
 
@@ -91,7 +104,49 @@ export function signingQueueItems(view: readonly MockRole[]): QueueItem[] {
     }));
 }
 
+/** Demo PDF of the document itself: one page with real text, so the viewer has something to draw. */
+function demoPdf(lines: readonly string[]): ArrayBuffer {
+  const text = lines.map((line, i) => `BT /F1 14 Tf 60 ${String(760 - i * 28)} Td (${line}) Tj ET`);
+  const stream = text.join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets = objects.map((object, i) => {
+    const at = body.length;
+    body += `${String(i + 1)} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${String(objects.length + 1)}\n0000000000 65535 f \n`;
+  body += offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("");
+  body += `trailer\n<< /Size ${String(objects.length + 1)} /Root 1 0 R >>\nstartxref\n${String(xref)}\n%%EOF\n`;
+  return new TextEncoder().encode(body).buffer;
+}
+
 export const edsSigningHandlers = [
+  http.get("*/eds/signing-approvals/:id/document", ({ params }) => {
+    const step = mine().find((s) => s.id === params["id"]);
+    if (!step) return HttpResponse.json({ code: "NOT_FOUND" }, { status: 404 });
+    const card: SigningDocument = {
+      kind: step.kind,
+      number: step.number,
+      client_name: "ООО «Демо-Трейд»",
+      deal_number: "ПР-2026/014",
+    };
+    return HttpResponse.json(card);
+  }),
+  http.get("*/eds/signing-approvals/:id/file", ({ params }) => {
+    const step = mine().find((s) => s.id === params["id"]);
+    if (!step) return HttpResponse.json({ code: "NOT_FOUND" }, { status: 404 });
+    return new HttpResponse(demoPdf([`Demo document ${step.number}`, "Demo Trade LLC"]), {
+      headers: { "content-type": "application/pdf" },
+    });
+  }),
   http.get("*/eds/signing-approvals", () => {
     if (!readSession()) {
       return HttpResponse.json(

@@ -19,6 +19,7 @@ import { recordPath } from '@/lib/recordLinks';
 export const ACTION_ICONS: Record<HomeAction['kind'], LucideIcon> = {
   quote_accept: FileText,
   contract_accept: FileSignature,
+  contract_sign: FileSignature,
   act_accept: ClipboardCheck,
   delivery_accept: Truck,
   invoice_pay: Receipt,
@@ -40,6 +41,7 @@ export function actionPath(action: HomeAction): string {
     case 'quote_accept':
       return id != null ? `/quotes/${id}` : '/quotes';
     case 'contract_accept':
+    case 'contract_sign':
       return id != null ? recordPath('contract', id) : '/contracts';
     case 'act_accept':
       return id != null ? recordPath('act', id) : '/acts';

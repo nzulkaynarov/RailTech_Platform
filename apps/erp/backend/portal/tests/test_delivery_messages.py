@@ -4,6 +4,7 @@
 
 import pytest
 from django.core import mail
+from integration.tests.world import make_shippable
 from portal.models import PortalNotice
 from portal.services import auto_messages, notices
 from portal.tests.test_auto_messages import crm_mapped, outputs, telegram_contact  # noqa: F401  (fixtures)
@@ -39,6 +40,7 @@ def shipment(deal, manager):
         FulfillmentStatus.objects.get_or_create(code=code, defaults={"name": code})
     deal.manager = manager
     deal.save(update_fields=["manager"])
+    make_shippable(deal)  # товар уходит только по подписанному договору и выставленному счёту (SHIP-NEXT-1)
     return Fulfillment.objects.create(deal=deal, status=FulfillmentStatus.objects.get(code="PENDING"))
 
 

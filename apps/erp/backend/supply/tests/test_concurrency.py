@@ -22,6 +22,7 @@ import pytest
 from django.core import mail
 from django.db import connection
 from django.utils import timezone
+from integration.tests.world import make_shippable
 from inventory.services import stock
 from inventory.tests.support import SUPPLY, api, complete_order
 from supply.models import SupplierOrder
@@ -254,6 +255,7 @@ def test_shipping_and_reserving_the_same_line_do_not_deadlock(lab, monkeypatch):
     stock.adjust(lab["supply"], lab["product"].pk, 10, cell="A-01")
     deal, item = _deal_item(lab, 4)
     Fulfillment.objects.create(deal=deal)
+    make_shippable(deal)
     reservation = (
         api(lab["supply"])
         .post(f"{STOCK}reservations/", {"deal_id": deal.pk, "quote_item_id": item.pk, "quantity": 4}, format="json")

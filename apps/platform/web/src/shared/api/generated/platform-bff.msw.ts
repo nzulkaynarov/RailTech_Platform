@@ -480,6 +480,7 @@ import type {
   SigningApprovalPage,
   SigningAuthorityDetail,
   SigningAuthorityList,
+  SigningDocument,
   SigningFile,
   SigningPeople,
   SigningResolution,
@@ -496,6 +497,7 @@ import type {
   StockRequestRef,
   StockReservation,
   StockReservationList,
+  StockShipBlocked,
   StockShipment,
   StockShipmentList,
   StockSupplierList,
@@ -5524,6 +5526,21 @@ export const getGetEdsProjectResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -5541,6 +5558,7 @@ export const getGetEdsProjectResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -6573,6 +6591,21 @@ export const getCreateEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -6590,6 +6623,7 @@ export const getCreateEdsProjectContractResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -7622,6 +7656,21 @@ export const getActEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -7639,6 +7688,7 @@ export const getActEdsProjectContractResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -8710,6 +8760,21 @@ export const getScanEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -8727,6 +8792,7 @@ export const getScanEdsProjectContractResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -9778,6 +9844,21 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -9795,6 +9876,7 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -10830,6 +10912,21 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -10847,6 +10944,7 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -11882,6 +11980,21 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -11899,6 +12012,7 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -12934,6 +13048,21 @@ export const getRequestEdsProjectSigningResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -12951,6 +13080,7 @@ export const getRequestEdsProjectSigningResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -13018,6 +13148,27 @@ export const getListSigningApprovalsResponseMock = (
   })),
   ...overrideResponse,
 });
+
+export const getGetSigningDocumentResponseMock = (
+  overrideResponse: Partial<Extract<SigningDocument, object>> = {},
+): SigningDocument => ({
+  kind: faker.helpers.arrayElement(["quote", "contract", "invoice", "act"] as const),
+  number: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  deal_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  ...overrideResponse,
+});
+
+export const getDownloadSigningDocumentResponseMock = (
+  overrideResponse: Partial<Extract<Blob | ProjectFileGenerating, object>> = {},
+): Blob | ProjectFileGenerating =>
+  faker.helpers.arrayElement([
+    new Blob([new Uint8Array(faker.number.int({ min: 1, max: 64 }))]),
+    { detail: "GENERATING", retry_after: faker.number.int(), ...overrideResponse },
+  ]);
 
 export const getCreateEdsProjectInvoiceResponseProjectMoneyMock = (
   overrideResponse: Partial<ProjectMoney> = {},
@@ -14009,6 +14160,21 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -14026,6 +14192,7 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -15061,6 +15228,21 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -15078,6 +15260,7 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -16089,6 +16272,21 @@ export const getActEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -16106,6 +16304,7 @@ export const getActEdsProjectActResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -17168,6 +17367,21 @@ export const getScanEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -17185,6 +17399,7 @@ export const getScanEdsProjectActResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -18217,6 +18432,21 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -18234,6 +18464,7 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -19269,6 +19500,21 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -19286,6 +19532,7 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -20318,6 +20565,21 @@ export const getAcceptEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
+  delivery_mark: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["in_transit", "delivered"] as const),
+    null,
+  ]),
+  shipment_trackings: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    undefined,
+  ]),
   missing_items: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       item_id: faker.number.int(),
@@ -20335,6 +20597,7 @@ export const getAcceptEdsProjectActResponseMock = (
     line_no: faker.number.int(),
     title: faker.string.alpha({ length: { min: 10, max: 20 } }),
     quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
+    shipped_quantity: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), null]),
     unit: faker.string.alpha({ length: { min: 10, max: 20 } }),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     eta: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
@@ -52419,6 +52682,29 @@ export const getListStockReservationsResponseClientReceivesMock = (
   ...overrideResponse,
 });
 
+export const getListStockReservationsResponseStockShipBlockedMock = (
+  overrideResponse: Partial<StockShipBlocked> = {},
+): StockShipBlocked => ({
+  ...{
+    reason: faker.helpers.arrayElement(["contract", "invoice"] as const),
+    who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    project: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+  },
+  ...overrideResponse,
+});
+
 export const getListStockReservationsResponseMock = (
   overrideResponse: Partial<Extract<StockReservationList, object>> = {},
 ): StockReservationList => ({
@@ -52461,6 +52747,10 @@ export const getListStockReservationsResponseMock = (
   })),
   client_receives: faker.helpers.arrayElement([
     { ...getListStockReservationsResponseClientReceivesMock() },
+    null,
+  ]),
+  ship_blocked: faker.helpers.arrayElement([
+    { ...getListStockReservationsResponseStockShipBlockedMock() },
     null,
   ]),
   ...overrideResponse,
@@ -72846,6 +73136,57 @@ export const getListSigningApprovalsMockHandler = (
   );
 };
 
+export const getGetSigningDocumentMockHandler = (
+  overrideResponse?:
+    | SigningDocument
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SigningDocument> | SigningDocument),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/signing-approvals/:id/document",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetSigningDocumentResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDownloadSigningDocumentMockHandler = (
+  overrideResponse?:
+    | Blob
+    | ProjectFileGenerating
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<Blob | ProjectFileGenerating> | Blob | ProjectFileGenerating),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/eds/signing-approvals/:id/file",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      const binaryBody =
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getDownloadSigningDocumentResponseMock();
+      return new HttpResponse(binaryBody, {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      });
+    },
+    options,
+  );
+};
+
 export const getDecideSigningApprovalMockHandler = (
   overrideResponse?:
     void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
@@ -85736,6 +86077,8 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getUploadEdsProjectContractRemarksFileMockHandler(),
   getRequestEdsProjectSigningMockHandler(),
   getListSigningApprovalsMockHandler(),
+  getGetSigningDocumentMockHandler(),
+  getDownloadSigningDocumentMockHandler(),
   getDecideSigningApprovalMockHandler(),
   getCreateEdsProjectInvoiceMockHandler(),
   getCancelEdsProjectInvoiceMockHandler(),
