@@ -132,6 +132,7 @@ schemas:
       "unreachable": {"description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.", "items": {"ref": "OutboxUnreachable"}, "required": true, "type": "array"}
       "last_sent_on": {"description": "Когда отправляли в последний раз (акт); иначе null.", "format": "date", "nullable": true, "required": true, "type": "string"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому.", "required": true, "type": "boolean"}
+      "counterparty_id": {"description": "Компания-контрагент документа: в её карточке добавляют получателя.", "nullable": true, "required": true, "type": "integer"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания.", "required": true, "type": "string"}
       "reply_to": {"description": "Почта исполнителя сделки (если есть).", "items": {"type": "string"}, "required": true, "type": "array"}
       "reply_to_company_mailbox": {"description": "Ответы получает ещё и входящий ящик компании.", "required": true, "type": "boolean"}
@@ -4723,6 +4724,7 @@ schemas:
       "unreachable": {"description": "Кого ничем не достать: нет почты, Telegram и доступа в Кабинет; получателями не считаются.", "items": {"ref": "OutboxUnreachable"}, "required": true, "type": "array"}
       "last_sent_on": {"description": "Когда отправляли в последний раз (акт); иначе null.", "format": "date", "nullable": true, "required": true, "type": "string"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому.", "required": true, "type": "boolean"}
+      "counterparty_id": {"description": "Компания-контрагент документа: в её карточке добавляют получателя.", "nullable": true, "required": true, "type": "integer"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания.", "required": true, "type": "string"}
       "reply_to": {"description": "Почта исполнителя сделки (если есть).", "items": {"type": "string"}, "required": true, "type": "array"}
       "reply_to_company_mailbox": {"description": "Ответы получает ещё и входящий ящик компании.", "required": true, "type": "boolean"}
