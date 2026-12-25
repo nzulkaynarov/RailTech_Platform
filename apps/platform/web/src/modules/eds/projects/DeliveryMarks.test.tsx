@@ -33,9 +33,9 @@ describe("Проект: отметки доставки", () => {
     expect(within(transit).queryByLabelText("Подтверждение доставки")).toBeNull(); // файл — только к «доставлено»
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() => {
-      expect(card).toHaveTextContent("В пути");
+      expect(within(card).queryByRole("button", { name: "Отправлено, в пути" })).toBeNull();
     });
-    expect(within(card).queryByRole("button", { name: "Отправлено, в пути" })).toBeNull();
+    expect(card).toHaveTextContent("Товар в пути");
 
     const delivered = await openDialog(card, "Доставлено", "Доставлено клиенту");
     fireEvent.change(within(delivered).getByLabelText("№ накладной перевозчика или трек"), {

@@ -2010,6 +2010,7 @@ schemas:
       "line_no": {"required": true, "type": "integer"}
       "title": {"required": true, "type": "string"}
       "quantity": {"description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)", "nullable": true, "required": true, "type": "number"}
+      "shipped_quantity": {"description": "SHIP-NEXT-1: отгружено со склада по этой строке; `null` — отгрузок не было или строка не складская", "format": "decimal", "nullable": true, "pattern": "^-?\\d{0,11}(?:\\.\\d{0,3})?$", "required": true, "type": "string"}
       "unit": {"required": true, "type": "string"}
       "status": {"required": true, "type": "string"}
       "eta": {"format": "date", "nullable": true, "required": true, "type": "string"}
@@ -4710,7 +4711,7 @@ schemas:
     used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
     meta: {"description": "Окно «Отправка» для счёта, договора или акта (OUTBOX): что, кому, как, от кого, на каком языке.", "type": "object"}
     properties:
-      "kind": {"ref": "OutboxWindowKindEnum", "required": true}
+      "kind": {"ref": "ShipBlockedReasonEnum", "required": true}
       "number": {"required": true, "type": "string"}
       "title": {"description": "Тема письма — ровно та, что увидит получатель.", "required": true, "type": "string"}
       "recipients": {"items": {"ref": "OutboxRecipient"}, "required": true, "type": "array"}
@@ -4724,9 +4725,6 @@ schemas:
       "language": {"description": "Язык письма: `ru`, `uz`, `en`.", "required": true, "type": "string"}
       "attachment_pdf": {"required": true, "type": "boolean"}
       "token": {"description": "Подпись показанного: возвращается в запросе отправки.", "required": true, "type": "string"}
-  "OutboxWindowKindEnum":
-    used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve"]}
-    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "contract"], "type": "string"}
   "OutcomeEnum":
     used_by: {"request": ["crm_projects_delivery_client_create"], "response": []}
     meta: {"description": "* `accepted` - accepted", "enum": ["accepted", "replaced", "returned", "price_reduced"], "type": "string"}
@@ -6113,8 +6111,11 @@ schemas:
       "missing_items": {"description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»", "items": {"ref": "MissingItem"}, "required": true, "type": "array"}
       "delivery_wait": {"description": "WAY-3: следующий шаг поставки: `invoice` — выставить счёт, `reserve` — зарезервировать товар со склада, `order` — заказать недостающее, `send_order` — отправить черновик заказа, `confirm` — дождаться подтверждения поставщика, `receipt` — принять товар, `shipment` — отгрузить, `mark` — отметить доставку; `null` — уже отмечено или закрыто", "nullable": true, "oneOf": [{"ref": "DeliveryWaitEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_can_act": {"description": "Может ли этот сотрудник сделать шаг `delivery_wait`", "required": true, "type": "boolean"}
+      "delivery_needs_contract": {"description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`", "required": true, "type": "boolean"}
+      "delivery_mark": {"description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)", "nullable": true, "oneOf": [{"ref": "DeliveryMarkActionEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_order": {"description": "Номер заказа партнёру шага `send_order`, `confirm` или `receipt`", "nullable": true, "required": true, "type": "string"}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
+      "shipment_trackings": {"description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов", "items": {"type": "string"}, "required": true, "type": "array"}
       "journal": {"items": {"ref": "ProjectJournalEntry"}, "required": true, "type": "array"}
       "do_not_work": {"allOf": [{"ref": "DoNotWorkFacts"}], "description": "Х-8: у компании проекта отметка «Не работать» — полоса в карточке; документы в работе не отменяются", "nullable": true, "required": true}
   "ProjectClientReceives":
@@ -7160,6 +7161,9 @@ schemas:
     properties:
       "detail": {"required": true, "type": "string"}
       "fields": {"items": {"type": "string"}, "required": true, "type": "array"}
+  "ShipBlockedReasonEnum":
+    used_by: {"request": [], "response": ["crm_contracts_send_window_retrieve", "crm_invoices_send_window_retrieve", "stock_reservations_list"]}
+    meta: {"description": "* `invoice` - invoice", "enum": ["invoice", "contract"], "type": "string"}
   "SigningActionsEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `mark_signed` - mark_signed", "enum": ["mark_signed"], "type": "string"}
@@ -7326,6 +7330,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "results": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
+      "ship_blocked": {"allOf": [{"ref": "StockShipBlocked"}], "description": "С `deal_id`: отгружать рано — почему и кто это снимет; нет — можно", "nullable": true, "required": false}
       "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "С `deal_id`: что получит клиент, когда отгрузкой уйдёт весь товар (OUT-C2); иначе — нет", "nullable": true, "required": false}
   "StockReservationStatusEnum":
     used_by: {"request": [], "response": ["stock_adjust", "stock_product_detail", "stock_reservation_release", "stock_reservations_list", "stock_reserve"]}
@@ -7358,6 +7363,13 @@ schemas:
       "incoming": {"description": "Ожидается по отправленным и подтверждённым заказам поставщикам", "required": true, "type": "integer"}
       "next_expected": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "cells": {"items": {"ref": "StockCell"}, "required": true, "type": "array"}
+  "StockShipBlocked":
+    used_by: {"request": [], "response": ["stock_reservations_list"]}
+    meta: {"type": "object"}
+    properties:
+      "reason": {"allOf": [{"ref": "ShipBlockedReasonEnum"}], "description": "Договор не подписан или счёт не выставлен", "required": true}
+      "who_can": {"description": "Кто отмечает договор подписанным или выставляет счёт", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "project": {"description": "Номер проекта; заявка ещё не проект — нет", "nullable": true, "required": true, "type": "string"}
   "StockShipInRequest":
     used_by: {"request": ["stock_ship"], "response": []}
     meta: {"type": "object"}
@@ -7551,16 +7563,17 @@ schemas:
     used_by: {"request": [], "response": ["stock_tasks_list"]}
     meta: {"description": "Строка списка дел снабженца (план 0.7, FR-6): заказ партнёру или заявка на партнёрство.", "type": "object"}
     properties:
-      "kind": {"allOf": [{"ref": "SupplyTaskKindEnum"}], "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки", "required": true}
+      "kind": {"allOf": [{"ref": "SupplyTaskKindEnum"}], "description": "send_order — черновик не отправлен; partner_date_change — партнёр просит перенести дату; receive_goods — партнёр отгрузил, товар не принят; partner_application — заявка на партнёрство ждёт решения; order_shortage — по проекту есть непокрытый товар, нужно заказать недостающее; ship_project — товар в резерве проекта ждёт отгрузки, а со `status` — отгруженный проект ждёт отметки доставки", "required": true}
       "id": {"description": "Заказ партнёру, заявка на партнёрство или проект (order_shortage, ship_project)", "required": true, "type": "integer"}
       "number": {"description": "Номер заказа или проекта; у заявки на партнёрство — null", "nullable": true, "required": true, "type": "string"}
       "supplier_name": {"description": "Партнёр или компания-заявитель; у строк проекта — пусто", "required": true, "type": "string"}
       "client_name": {"description": "order_shortage, ship_project: клиент проекта", "required": false, "type": "string"}
       "since": {"description": "С какого момента дело ждёт снабженца", "format": "date-time", "nullable": true, "required": true, "type": "string"}
-      "date": {"description": "partner_date_change: на какую дату просит партнёр", "format": "date", "required": false, "type": "string"}
-      "note": {"description": "Причина переноса, накладная отгрузки или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
-      "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать", "required": false, "type": "string"}
+      "date": {"description": "partner_date_change: на какую дату просит партнёр; ship_project с отметкой доставки: день отгрузки", "format": "date", "required": false, "type": "string"}
+      "note": {"description": "Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
+      "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки", "required": false, "type": "string"}
       "acting_for": {"description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё", "required": false, "type": "integer"}
+      "shipped_by_viewer": {"description": "ship_project с отметкой: отгрузил сам смотрящий", "required": false, "type": "boolean"}
   "SupplyTaskKindEnum":
     used_by: {"request": [], "response": ["stock_tasks_list"]}
     meta: {"description": "* `send_order` - send_order", "enum": ["send_order", "partner_date_change", "receive_goods", "partner_application", "order_shortage", "ship_project"], "type": "string"}

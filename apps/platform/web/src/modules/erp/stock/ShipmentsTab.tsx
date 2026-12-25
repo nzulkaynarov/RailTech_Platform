@@ -1,4 +1,6 @@
+import { doersSentence } from "../../../features/capabilities/holders";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
+import { ApiError } from "../../../shared/api/errors";
 import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { App, Button, Card, Flex, Input, InputNumber } from "antd";
 import { useState } from "react";
@@ -62,11 +64,14 @@ function NewShipment({ manage }: { manage: boolean }) {
       },
       onError: (e) => {
         setError(errorText(e));
+        // 409 — состояние уже другое (договор отменён, счёта нет): блок перечитывается и называет причину
+        if (e instanceof ApiError && e.status === 409) refresh();
       },
     },
   });
   const labels = useStateLabels();
   const rows: StockReservation[] = reservations.data?.items ?? [];
+  const blocked = reservations.data?.ship_blocked ?? null;
   const qtyOf = (r: StockReservation) => quantities[r.id] ?? r.remaining;
   const picked = rows.filter((r) => qtyOf(r) > 0);
   const chosenOf = (r: StockReservation) =>
@@ -115,20 +120,22 @@ function NewShipment({ manage }: { manage: boolean }) {
                             })}
                           </div>
                         </div>
-                        <FormField id={`pf-ship-qty-${r.id}`} label={t("shipments.submit")}>
-                          <InputNumber
-                            id={`pf-ship-qty-${r.id}`}
-                            min={0}
-                            max={r.remaining}
-                            value={qtyOf(r)}
-                            disabled={!manage}
-                            aria-label={t("shipments.quantityLabel", { name: r.product_name })}
-                            onChange={(value) => {
-                              setQuantities((prev) => ({ ...prev, [r.id]: value ?? 0 }));
-                            }}
-                          />
-                        </FormField>
-                        {r.tracking !== "none" && manage && qtyOf(r) > 0 ? (
+                        {blocked ? null : (
+                          <FormField id={`pf-ship-qty-${r.id}`} label={t("shipments.submit")}>
+                            <InputNumber
+                              id={`pf-ship-qty-${r.id}`}
+                              min={0}
+                              max={r.remaining}
+                              value={qtyOf(r)}
+                              disabled={!manage}
+                              aria-label={t("shipments.quantityLabel", { name: r.product_name })}
+                              onChange={(value) => {
+                                setQuantities((prev) => ({ ...prev, [r.id]: value ?? 0 }));
+                              }}
+                            />
+                          </FormField>
+                        )}
+                        {r.tracking !== "none" && manage && !blocked && qtyOf(r) > 0 ? (
                           <ShipUnits
                             name={r.product_name}
                             units={r.units}
@@ -142,30 +149,52 @@ function NewShipment({ manage }: { manage: boolean }) {
                       </li>
                     ))}
                   </ul>
-                  <FormColumns>
-                    <label className="pf-calc-crew-field">
-                      <span className="pf-hint">{t("shipments.tracking")}</span>
-                      <Input
-                        value={tracking}
-                        maxLength={128}
-                        onChange={(event) => {
-                          setTracking(event.target.value);
-                        }}
-                      />
-                    </label>
-                    <label className="pf-calc-crew-field">
-                      <span className="pf-hint">{t("shipments.carrier")}</span>
-                      <Input
-                        value={carrier}
-                        maxLength={128}
-                        onChange={(event) => {
-                          setCarrier(event.target.value);
-                        }}
-                      />
-                    </label>
-                  </FormColumns>
+                  {blocked ? null : (
+                    <FormColumns>
+                      <label className="pf-calc-crew-field">
+                        <span className="pf-hint">{t("shipments.tracking")}</span>
+                        <Input
+                          value={tracking}
+                          maxLength={128}
+                          onChange={(event) => {
+                            setTracking(event.target.value);
+                          }}
+                        />
+                      </label>
+                      <label className="pf-calc-crew-field">
+                        <span className="pf-hint">{t("shipments.carrier")}</span>
+                        <Input
+                          value={carrier}
+                          maxLength={128}
+                          onChange={(event) => {
+                            setCarrier(event.target.value);
+                          }}
+                        />
+                      </label>
+                    </FormColumns>
+                  )}
                   <ErrorNote message={error} />
-                  {manage ? (
+                  {blocked ? (
+                    <div className="pf-calc-stack" data-testid="ship-blocked">
+                      <DisabledReason id="pf-ship-blocked">
+                        {`${t(blocked.reason === "contract" ? "shipments.contractNeeded" : "shipments.invoiceNeeded")} ${doersSentence(
+                          t,
+                          blocked.who_can,
+                          blocked.reason === "contract"
+                            ? "shipments.signedBy"
+                            : "shipments.invoicedBy",
+                        )}`}
+                      </DisabledReason>
+                      {blocked.project ? (
+                        <Link
+                          className="pf-focusable"
+                          to={`/eds/projects/${encodeURIComponent(blocked.project)}`}
+                        >
+                          {t("shipments.toContract", { number: blocked.project })}
+                        </Link>
+                      ) : null}
+                    </div>
+                  ) : manage ? (
                     <>
                       <ClientReceives whenShipped info={reservations.data?.client_receives} />
                       <DisabledReason id="pf-ship-why">

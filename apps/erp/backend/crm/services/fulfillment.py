@@ -214,6 +214,14 @@ def update_fulfillment_status(
         return None, ("FULFILLMENT_NOT_READY" if Deal.objects.filter(pk=deal_id).exists() else "NOT_FOUND")
     if client_contact is not None and client_contact.company_id != obj.deal.company_id:
         return None, "MEMBER_REQUIRED_FOR_ACTION"
+    # Товар уходит клиенту только по подписанному договору и выставленному счёту (SHIP-NEXT-1); факты об уже ушедшем
+    # товаре это не держит.
+    from sales.services import delivery_progress
+
+    leaves = (FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT, FulfillmentStatusCode.DELIVERED)
+    if status_code in leaves and not delivery_progress.goods_gone(obj):
+        if reason := delivery_progress.shipping_blocker(obj.deal):
+            return None, delivery_progress.BLOCKED_CODES[reason]
     if status_code in FULFILLMENT_NOTE_ISSUED_STATUSES:
         # Номер накладной — ДО смены статуса: событие `document.created` для CRM (шина rt_bus, на переходе в «выпущенный»)
         # должно нести итоговый номер, а не `DN-<id>` (FIX-55, m2 D-6).

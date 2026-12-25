@@ -39,6 +39,16 @@ export function whoSentence(t: TFunction, people: readonly Who[]): string {
 }
 
 /**
+ * Кто делает шаг, которого ждёт чужое действие (SHIP-NEXT-1): фраза называет само действие («Счёт выставляют: …»), а не
+ * «Это могут», чтобы не читалось, будто эти люди могут то, что стоит на неактивной кнопке. `key` — фраза с `{{names}}`.
+ */
+export function doersSentence(t: TFunction, people: readonly Who[], key: string): string {
+  if (people.length === 0) return t("capabilities:denied.nobodyHolds");
+  if (people.every((p) => p.assign === true)) return whoSentence(t, people);
+  return t(key, { names: holderNames(t, people) });
+}
+
+/**
  * Кто может это сделать — одна фраза отказа (ACCESS-HINT): «Это могут: <имена>.»; не может никто — честно об этом и куда идти
  * администратору. `null` — список не пришёл (нет данных, не «никого»): экран говорит прежними словами.
  */

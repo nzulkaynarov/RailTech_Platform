@@ -1231,7 +1231,7 @@ def _price_from_calc(line) -> bool:
 def _ready_to_ship(deals: list, user) -> list[dict]:
     """WAY-3: проекты принятого заказа, товар которых пора отгружать (или сперва выставить счёт), и кто отгружает."""
     from inventory.access import can_manage_fulfillment
-    from sales.services import delivery_wait
+    from sales.services import delivery_progress, delivery_wait
     from supply.services.tasks import project_people
 
     from accounts.services.staff_position import position_of
@@ -1241,7 +1241,9 @@ def _ready_to_ship(deals: list, user) -> list[dict]:
     for deal in deals:
         if deal.pk in held:
             word, _number = delivery_wait.delivery_wait(deal)
-            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
+            # без подписанного договора отгружать рано: «пора отгружать» такому проекту не говорим
+            early = word == delivery_wait.SHIPMENT and delivery_progress.needs_contract(deal)
+            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE) and not early:
                 waits[deal.pk] = (deal.number, word)
     people = project_people(list(waits), can_manage_fulfillment, "fulfillment.manage")
     can_ship = can_manage_fulfillment(user)

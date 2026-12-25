@@ -12,7 +12,10 @@ One row per action the officer owes, oldest first:
   to every holder of `supply.manage` when nobody named can act on it (no ERP account, deactivated, no right);
 * ``ship_project`` — goods reserved for a project are waiting for the shipment (СЦ-9); the same assignee rule with
   `fulfillment.manage` as the right. The project must be able to ship: a fulfillment exists or an invoice is issued
-  (WAY-3).
+  (WAY-3);
+* ``ship_project`` with ``status`` = ``in_transit`` / ``delivered`` — the goods have left, the next delivery mark is
+  owed by whoever shipped, else by every holder of `fulfillment.manage` (SHIP-NEXT-1). Such a project owes nothing else
+  to supply: the shipment is a fact, whatever the stock arithmetic says.
 
 WAY-3: a draft order of a project is for the same people (goods assignee, else every `supply.manage` holder) and for its
 author; a draft made by the system carries `status="auto"` and the project numbers in `note`.
@@ -28,7 +31,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Sum
+from django.db.models import Exists, F, Max, OuterRef, Subquery, Sum
+from django.utils import timezone
 from inventory.access import StockError, can_manage_fulfillment, can_manage_supply, require_staff
 from inventory.services import stock
 from parties import test_companies
@@ -154,6 +158,7 @@ def _deals_with_execution_facts(queryset):
 def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     """`order_shortage`: one row per project that still has uncovered goods in its last approved quote."""
     from sales.models import Deal, Quote
+    from sales.services.delivery_progress import goods_gone
 
     from crm.constants import QuoteStatusCode
     from crm.services.projects import PROJECT_STAGES
@@ -172,7 +177,12 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     if not candidates:
         return []
     deals = _deals_with_execution_facts(Deal.objects.filter(pk__in=[quote.deal_id for quote in candidates])).in_bulk()
-    candidates = [quote for quote in candidates if not stock.deal_closed_for_stock(deals[quote.deal_id])]
+    candidates = [
+        quote
+        for quote in candidates
+        if not stock.deal_closed_for_stock(deals[quote.deal_id])
+        and not goods_gone(getattr(deals[quote.deal_id], "fulfillment", None))
+    ]
     audience = _Audience(user, can_manage_supply, _goods_assignees([quote.deal_id for quote in candidates]), covered)
     products = [item.product_id for quote in candidates for item in by_quote[quote.pk] if item.pk in missing]
     free = {pid: state.free for pid, state in stock.availability(products).items()}
@@ -205,20 +215,71 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     return rows
 
 
+def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
+    """SHIP-NEXT-1: the goods have left and the next delivery mark is owed — `ship_project` with `status` = the mark
+    (`in_transit`, then `delivered`). For whoever shipped (and their deputy); when that person is unknown or may not
+    mark, for every holder of `fulfillment.manage`."""
+    from sales.models import Deal
+    from sales.services import delivery_progress, delivery_wait
+
+    from crm.constants import FulfillmentStatusCode
+    from crm.services.projects import PROJECT_STAGES
+
+    queryset = test_companies.hide(
+        Deal.objects.filter(
+            stage__code__in=PROJECT_STAGES,
+            fulfillment__status__code__in=(FulfillmentStatusCode.SHIPPED, FulfillmentStatusCode.IN_TRANSIT),
+        ),
+        "company",
+    )
+    marks = {deal: delivery_wait.next_mark(deal) for deal in _deals_with_execution_facts(queryset)}
+    deals = [deal for deal, mark in marks.items() if mark]
+    shippers = delivery_progress.shippers(deal.pk for deal in deals)
+    audience = _Audience(user, can_manage_fulfillment, {pk: {account} for pk, account in shippers.items()}, covered)
+    rows = []
+    for deal in deals:
+        mine, acting_for = audience.seat(deal.pk)
+        if not mine:
+            continue
+        fulfillment = deal.fulfillment
+        rows.append(
+            {
+                "kind": "ship_project",
+                "id": deal.pk,
+                "number": deal.number,
+                "supplier_name": "",
+                "client_name": deal.company.name if deal.company_id else "",
+                "status": marks[deal],
+                "since": _iso(fulfillment.shipped_at or fulfillment.created_at),
+                "date": _iso(fulfillment.shipped_at and timezone.localtime(fulfillment.shipped_at).date()),
+                "note": fulfillment.tracking_number or None,
+                **({"shipped_by_viewer": True} if shippers.get(deal.pk) == user else {}),
+                **_acting(acting_for),
+            }
+        )
+    return rows
+
+
 def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
-    """`ship_project`: a project that can ship (fulfillment or issued invoice) with an active reservation that is not
+    """`ship_project`: a project that can ship (signed contract and issued invoice) with an active reservation that is not
     shipped out yet."""
     from sales.models import Deal
-    from sales.services.delivery_progress import ISSUED_INVOICE_STATUSES
+    from sales.services.delivery_progress import ISSUED_INVOICE_STATUSES, goods_gone
 
-    from crm.models import Invoice
+    from crm.constants import ContractStatusCode
+    from crm.models import Contract, Invoice
     from crm.services.projects import PROJECT_STAGES
 
     invoiced = Invoice.objects.filter(deal_id=OuterRef("deal_id"), status__code__in=ISSUED_INVOICE_STATUSES)
+    signed = Contract.objects.filter(deal_id=OuterRef("deal_id"), status__code=ContractStatusCode.SIGNED)
     left = {
         row["deal_id"]: row["left"]
         for row in test_companies.hide(stock.active_reservations(), "deal__company")
-        .filter(Q(deal__fulfillment__isnull=False) | Exists(invoiced), deal__stage__code__in=PROJECT_STAGES)
+        .filter(
+            Exists(invoiced),
+            Exists(signed),
+            deal__stage__code__in=PROJECT_STAGES,
+        )
         .order_by()
         .values("deal_id")
         .annotate(left=Sum(F("quantity") - F("shipped_quantity")))
@@ -236,7 +297,7 @@ def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
     deals = [
         deal
         for deal in _deals_with_execution_facts(Deal.objects.filter(pk__in=list(left)))
-        if not stock.deal_closed_for_stock(deal)
+        if not stock.deal_closed_for_stock(deal) and not goods_gone(getattr(deal, "fulfillment", None))
     ]
     audience = _Audience(user, can_manage_fulfillment, _goods_assignees([deal.pk for deal in deals]), covered)
     rows = []
@@ -281,6 +342,7 @@ def supply_tasks(user, covering: tuple[int, ...] = ()) -> list[dict]:
         rows.extend(_shortage_rows(user, covered))
     if ship:
         rows.extend(_shipment_rows(user, covered))
+        rows.extend(_mark_rows(user, covered))
     rows.sort(key=lambda row: (row["since"] or "", row["kind"], row["id"]))
     return rows[:MAX_ROWS]
 
@@ -288,6 +350,8 @@ def supply_tasks(user, covering: tuple[int, ...] = ()) -> list[dict]:
 def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
     """`send_order`: a draft of a project is for the project's goods assignee (else every holder of `supply.manage`), the
     assignee's deputy and the draft's author; a draft without a project is for every holder."""
+    from sales.models import Fulfillment
+    from sales.services.delivery_progress import GONE_STATUSES
     from supply.models import SupplierOrderLine
 
     drafts = list(orders.filter(status=OrderStatus.DRAFT).order_by("created_at", "id")[:MAX_ROWS])
@@ -299,10 +363,18 @@ def _draft_rows(user, orders, covered: dict[int, int]) -> list[dict]:
     ):
         projects.setdefault(order_id, {})[deal_id] = number or ""
     assignees = _goods_assignees([deal_id for deals in projects.values() for deal_id in deals])
+    # товар всех проектов черновика уже у клиента: отправлять нечего, черновик остаётся документом (SHIP-NEXT-1)
+    gone = set(
+        Fulfillment.objects.filter(
+            deal_id__in=[deal_id for deals in projects.values() for deal_id in deals], status__code__in=GONE_STATUSES
+        ).values_list("deal_id", flat=True)
+    )
     audience = _Audience(user, can_manage_supply, assignees, covered)
     rows = []
     for order in drafts:
         deals = projects.get(order.pk, {})
+        if deals and gone.issuperset(deals):
+            continue
         extra: dict[str, Any] = {}
         if deals and order.created_by_id != user.pk:
             seats = [audience.seat(deal_id) for deal_id in deals]

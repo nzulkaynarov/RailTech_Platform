@@ -4,9 +4,12 @@
  */
 import type { ClientReceives } from "./clientReceives";
 import type { StockReservation } from "./stockReservation";
+import type { StockShipBlocked } from "./stockShipBlocked";
 
 export interface StockReservationList {
   items: StockReservation[];
   /** OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
   client_receives?: ClientReceives | null;
+  /** SHIP-NEXT-1: по заявке отгружать рано — договор не подписан или счёт не выставлен; `null` — можно или заявка не названа */
+  ship_blocked?: StockShipBlocked | null;
 }

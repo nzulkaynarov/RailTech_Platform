@@ -363,7 +363,9 @@ def test_shipping_before_the_contract_is_refused(world):
         {"deal_id": deal.pk, "lines": [{"reservation_id": reservation["id"], "quantity": 2}]},
         format="json",
     )
-    assert refused.status_code == 409 and refused.json() == {"detail": "FULFILLMENT_NOT_READY"}
+    body = refused.json()
+    assert (refused.status_code, body["detail"], body["project"]) == (409, "CONTRACT_NOT_SIGNED", None)
+    assert "who_can" in body
 
 
 def test_shipments_listing(world):

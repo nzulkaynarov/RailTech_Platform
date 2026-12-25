@@ -10,6 +10,11 @@ export interface ProjectDeliveryLine {
   title: string;
   /** @nullable */
   quantity: number | null;
+  /**
+   * SHIP-NEXT-1: отгружено со склада по этой строке; null — отгрузок не было или строка не складская
+   * @nullable
+   */
+  shipped_quantity?: number | null;
   unit: string;
   status: string;
   /** @nullable */

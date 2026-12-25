@@ -15,6 +15,7 @@ from sales.services import delivery_lines, delivery_progress
 
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
 from core.tests.openapi_fixtures import conforms
+from crm.constants import ContractStatusCode
 from crm.constants import FulfillmentStatusCode as F
 from crm.tests.projects_world import PDF, api, pw, scan  # noqa: F401
 
@@ -93,7 +94,20 @@ def test_card_offers_actions_only_to_who_may_mark(pw, storekeeper):  # noqa: F81
 )
 def test_available_actions_follow_the_status(pw, storekeeper, status, actions):  # noqa: F811
     fulfillment = w.add_fulfillment(pw.deal, status)
+    w.make_shippable(pw.deal)
     assert delivery_progress.available_actions(fulfillment, storekeeper) == actions
+
+
+@pytest.mark.parametrize(
+    ("contract_status", "invoiced"), [(ContractStatusCode.SIGNED, False), (ContractStatusCode.CANCELLED, True)]
+)
+def test_a_fulfillment_alone_offers_no_marks(pw, storekeeper, contract_status, invoiced):  # noqa: F811
+    """SHIP-NEXT-1: исполнение заведено, товара из каталога нет — без договора или счёта кнопок всё равно нет."""
+    fulfillment = w.add_fulfillment(pw.deal, F.PENDING)
+    w.add_contract(pw.deal, pw.quote, contract_status)
+    if invoiced:
+        w.add_invoice(pw.deal)
+    assert delivery_progress.available_actions(fulfillment, storekeeper) == []
 
 
 # ── переходы ──────────────────────────────────────────────────────────────────────────────────────────
@@ -111,6 +125,7 @@ def test_available_actions_follow_the_status(pw, storekeeper, status, actions): 
 )
 def test_allowed_transitions(pw, storekeeper, start, action, expected):  # noqa: F811
     fulfillment = w.add_fulfillment(pw.deal, start)
+    w.make_shippable(pw.deal)
     response = post(storekeeper, pw.deal.id, action=action, on_date=_today().isoformat())
     assert response.status_code == 200, response.content
     assert status_of(fulfillment) == expected
@@ -138,9 +153,9 @@ def test_refused_transitions_change_nothing(pw, storekeeper, start, action):  # 
     assert not ActivityLog.objects.filter(event_code__startswith="project.delivery_").exists()
 
 
-def test_no_fulfillment_yet_is_a_conflict(pw, storekeeper):  # noqa: F811
+def test_no_fulfillment_and_no_documents_is_a_conflict(pw, storekeeper):  # noqa: F811
     response = post(storekeeper, pw.deal.id, action="in_transit", on_date=_today().isoformat())
-    assert response.status_code == 409 and response.json()["detail"] == "FULFILLMENT_NOT_READY"
+    assert response.status_code == 409 and response.json()["detail"] == "CONTRACT_NOT_SIGNED"
     assert post(storekeeper, 999999, action="in_transit", on_date=_today().isoformat()).status_code == 404
 
 
@@ -152,6 +167,7 @@ def test_issued_invoice_without_fulfillment_offers_marks_and_creates_it(pw, stor
 
     from crm.services import billing
 
+    w.add_contract(pw.deal, pw.quote, ContractStatusCode.SIGNED)
     w.add_invoice(pw.deal)
     assert not Fulfillment.objects.filter(deal=pw.deal).exists()
     card = api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()
@@ -170,6 +186,22 @@ def test_issued_invoice_without_fulfillment_offers_marks_and_creates_it(pw, stor
     assert billing.act_not_delivered(type(pw.deal).objects.get(pk=pw.deal.pk)) is False  # акт открыт
     log = ActivityLog.objects.get(event_code="project.delivery_delivered")
     assert log.event_params["channel"] == "phone" and "источник: телефон" in log.detail
+
+
+@pytest.mark.parametrize("contract_status", [None, ContractStatusCode.PENDING_MANAGER])
+def test_invoice_without_signed_contract_offers_no_marks(pw, storekeeper, contract_status):  # noqa: F811
+    from sales.models import Fulfillment
+
+    if contract_status:
+        w.add_contract(pw.deal, pw.quote, contract_status)
+    w.add_invoice(pw.deal)
+    card = api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()
+    assert card["fulfillment"] is None
+    response = post(storekeeper, pw.deal.id, action="delivered", on_date=_today().isoformat())
+    body = response.json()
+    assert (response.status_code, body["detail"]) == (409, "CONTRACT_NOT_SIGNED")
+    assert "who_can" in body and "project" in body
+    assert not Fulfillment.objects.filter(deal=pw.deal).exists()
 
 
 def test_without_invoice_there_is_still_nothing_to_mark(pw, storekeeper):  # noqa: F811

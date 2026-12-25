@@ -161,11 +161,16 @@
         "toShipments": "Ship from stock",
         "reserve": "The goods are in the warehouse but not reserved for the project. Shipping and delivery can be marked after reserving and shipping.",
         "order": "The goods for the project are not ordered yet. Shipping and delivery can be marked after ordering, receiving and shipping.",
-        "send_order": "Order {{number}} is not sent to the supplier yet. Shipping and delivery can be marked after receiving and shipping.",
-        "confirm": "Waiting for the supplier to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
+        "send_order": "Order {{number}} is not sent to the partner yet. Shipping and delivery can be marked after receiving and shipping.",
+        "confirm": "Waiting for the partner to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
         "toReserve": "Reserve in the estimate",
         "toOrder": "Order from a partner",
-        "toOrderCard": "Open order {{number}}"
+        "toOrderCard": "Open order {{number}}",
+        "contract": "Shipping starts after the contract is signed.",
+        "toContract": "Open the contract",
+        "signedBy": "The contract is marked as signed by: {{names}}.",
+        "invoicedBy": "Invoices are issued by: {{names}}.",
+        "toIssueInvoice": "To be issued"
       },
       "status": "Status",
       "expected": "Expected date",
@@ -180,7 +185,8 @@
         "title": "Item",
         "quantity": "Qty",
         "status": "Status",
-        "eta": "Expected"
+        "eta": "Expected",
+        "shipped": "shipped {{shipped}} of {{total}} {{unit}}"
       },
       "fulfillmentStatus": {
         "PENDING": "Awaiting shipment",
@@ -206,13 +212,20 @@
         "order": "Order from partner",
         "by": "done by: {{names}}",
         "byNobody": "Nobody holds the {{right}} right: grant it to an employee in the employee card (“Employees”).",
-        "byNobodyPlain": "Nobody holds the right to run supplier orders: grant it to an employee in the employee card (“Employees”).",
+        "byNobodyPlain": "Nobody holds the right to run partner orders: grant it to an employee in the employee card (“Employees”).",
         "byNobodyLink": "Employees",
         "hint": "Reserve the item from stock or order it from the partner, otherwise the project cannot reach “Shipped”."
       },
       "marksBy": "Marks are set by: {{names}}",
       "shipsBy": "Ships and sets marks: {{names}}",
-      "marksByMore": "and {{n}} more"
+      "marksByMore": "and {{n}} more",
+      "next": {
+        "in_transit": "The goods are shipped. Next step: mark them as in transit.",
+        "delivered": "The goods are in transit. Next step: mark them as delivered.",
+        "mark": "Next step: mark the shipment or the delivery.",
+        "accept": "Delivered. Next step: the client accepts the delivery.",
+        "waiting": "Waiting for: {{names}}"
+      }
     },
     "journal": {
       "title": "Project history"
@@ -245,17 +258,19 @@
         },
         "cancel": "Cancel",
         "submit": "Save"
-      }
+      },
+      "closeAndReload": "Close the window: the card will show the current state.",
+      "openNext": "Open the project"
     },
     "client": {
       "btn": {
-        "accept": "Client accepted",
+        "accept": "Line accepted",
         "claim": "Client claim",
         "settle": "Claim closed"
       },
       "acceptAll": "Client accepted",
       "line": {
-        "accept": "Client accepted: {{title}}",
+        "accept": "Line accepted: {{title}}",
         "claim": "Client claim: {{title}}",
         "settle": "Claim closed: {{title}}"
       },
@@ -826,7 +841,9 @@
     "signed_on_in_future": "The signing date cannot be in the future.",
     "signing_registry": "The authority registry did not respond. Try again later.",
     "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
-    "document_changed": "The contract was changed or cancelled. Reload the page."
+    "document_changed": "The contract was changed or cancelled. Reload the page.",
+    "contract_not_signed": "Shipping and delivery marks are waiting: the contract must be marked as signed.",
+    "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued."
   },
   "state": {
     "retry": "Retry",
