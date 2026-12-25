@@ -526,11 +526,11 @@ export function collectGeometry(kit: Kit): Geometry {
     for (const field of shown) {
       if (!isField(field) || (exempt && field.closest("td, th"))) continue;
       const own = field.getBoundingClientRect();
-      for (
-        let node: Element = field, parent: Element | null = node.parentElement;
-        parent;
-        node = parent ?? node, parent = node.parentElement
-      ) {
+      const chain: Element[] = [];
+      for (let up: Element | null = field; up; up = up.parentElement) chain.push(up);
+      for (const node of chain) {
+        const parent = node.parentElement;
+        if (!parent) break;
         if (parent === document.body || node.matches("main") || (APART && node.matches(APART)))
           break;
         const box = node.getBoundingClientRect();
