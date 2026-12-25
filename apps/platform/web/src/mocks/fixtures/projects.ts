@@ -1145,14 +1145,14 @@ export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
     if (code === null) return { waits_for: "send_to_client", who: holders };
     if (code === "CONTRACT_NEEDS_OUR_SIGNATURE") return { waits_for: "sign_ours", who: holders };
     if (code === "CONTRACT_DEVIATION_PENDING") return { waits_for: "deviation", who: [DIRECTOR] };
-    if (code === "visas_pending") return { waits_for: "visas", who: [] };
+    if (code === "visas_pending") return { waits_for: "visas", who: [ACCOUNTANT] };
     return { waits_for: "request_signing", who: holders };
   }
   if (c.status === "client_agreed" || c.status === "issued_at_operator") {
     if (signedByUs(c)) return { waits_for: "mark_signed", who: holders };
     const state = signingStateOf(c);
-    if (state === "visas") return { waits_for: "visas", who: [] };
-    if (state === "on_signature") return { waits_for: "sign", who: [] };
+    if (state === "visas") return { waits_for: "visas", who: [ACCOUNTANT] };
+    if (state === "on_signature") return { waits_for: "sign", who: [DIRECTOR] };
     return { waits_for: "request_signing", who: holders };
   }
   return null;

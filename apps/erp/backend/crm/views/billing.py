@@ -43,6 +43,7 @@ from crm.views.billing_filters import ActFilter, ContractFilter, FulfillmentFilt
 from crm.views.billing_flow import ActFlowMixin, ContractFlowMixin
 from crm.views.document_links import DocumentLinksMixin
 from crm.views.request_body import invalid_body_response, is_object_body
+from crm.views.signing_card import SigningCardMixin
 
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -159,7 +160,7 @@ def _billing_visibility_q(user, request, *, deal_path):
     return buyer_q | seller_q
 
 
-class CommercialSigningMixin:
+class CommercialSigningMixin(SigningCardMixin):
     """Отправка документа на подпись уполномоченному в EDS и последний итог (SIGN-4, FX-10)."""
 
     signing_kind = ""

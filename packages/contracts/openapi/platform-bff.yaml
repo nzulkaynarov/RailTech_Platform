@@ -3898,6 +3898,79 @@ paths:
           $ref: '#/components/responses/SessionExpired'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /eds/signing-approvals/{id}/document:
+    get:
+      tags: [eds-approvals]
+      operationId: getSigningDocument
+      summary: 'EDS · Что визируют и подписывают: клиент и номер документа'
+      description: >-
+        CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Отдаётся участнику маршрута
+        (его шаг или шаг с его именем) и читателю проектов (`eds.projects`), остальным — 403. Маршрут ещё раз
+        проверяет EDS, документ — ERP.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Клиент и номер
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningDocument'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /eds/signing-approvals/{id}/file:
+    get:
+      tags: [eds-approvals]
+      operationId: downloadSigningDocument
+      summary: 'EDS · PDF документа, ждущего визы или подписи'
+      description: >-
+        CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП) участнику маршрута или читателю проектов
+        (`eds.projects`), остальным — 403. PDF ещё готовится — 202 с `Retry-After`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '202':
+          description: PDF ещё готовится — повторите через `retry_after` секунд
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectFileGenerating'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /eds/signing-approvals/{id}/decision:
     post:
       tags: [eds-approvals]
@@ -29247,6 +29320,15 @@ components:
         created_at:
           type: string
           format: date-time
+    SigningDocument:
+      type: object
+      required: [kind, number, client_name, deal_number]
+      properties:
+        kind: {type: string, enum: [quote, contract, invoice, act]}
+        number: {type: string}
+        client_name: {type: string}
+        deal_number: {type: [string, 'null']}
+
     SigningApprovalPage:
       type: object
       additionalProperties: false

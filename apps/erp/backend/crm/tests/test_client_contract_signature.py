@@ -1,0 +1,151 @@
+"""CONTRACT-SIGN-1: a contract that waits for the client's move is named on the Cabinet home page and in the bell.
+
+Both sides of the path are covered: what the client is asked to do in every contract state, which notices appear, and
+that nothing is left once the contract is finished. No e-mail or messenger notice is ever queued for these kinds.
+"""
+
+from unittest.mock import patch
+
+import pytest
+from django.utils import timezone
+from parties.models import Contact
+from portal.models import NoticeChannel, PortalNotice
+from portal.services import notices
+from portal.services.home import build_home
+
+from crm.constants import ContractStatusCode as S
+from crm.services import contract_flow
+from crm.services.contracts import sign_contract_by_client
+from crm.tests.projects_world import contract_in, pw, scan  # noqa: F401
+
+pytestmark = pytest.mark.django_db
+
+MODULES = ["contracts", "catalog_requests"]
+KINDS = ("contract_sent", "contract_your_signature", "contract_signed")
+
+
+@pytest.fixture
+def contact(pw):  # noqa: F811
+    return Contact.objects.create(company=pw.client, name="Client Person", can_act=True, email="c@client.test")
+
+
+def home(pw, contact):  # noqa: F811
+    return build_home(pw.client, contact, MODULES)
+
+
+def actions(pw, contact):  # noqa: F811
+    return [(a["kind"], a["id"]) for a in home(pw, contact)["actions"]]
+
+
+def bell(contact):
+    return sorted(PortalNotice.objects.filter(contact=contact, kind__in=KINDS).values_list("kind", flat=True))
+
+
+def _client_agreed(pw, contract):  # noqa: F811
+    _, error = contract_flow.apply_transition(
+        contract.pk, "client_agreed", pw.accountant, channel="phone", counterparty_person="Client Person"
+    )
+    assert error is None, error
+
+
+def test_bell_kinds_never_leave_the_cabinet():
+    for code in KINDS:
+        kind = notices.KINDS[code]
+        assert (kind.important, kind.bot_sends, kind.module) == (False, False, "contracts")
+
+
+def test_edition_to_agree_is_an_action(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT)
+    assert ("contract_accept", contract.pk) in actions(pw, contact)
+
+
+def test_contract_signed_by_us_waits_for_the_client_signature(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    assert actions(pw, contact) == [("contract_sign", contract.pk)]
+
+
+def test_agreed_contract_without_our_signature_asks_nothing(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    assert actions(pw, contact) == []
+    assert contract.manager_signed_at is None
+
+
+@pytest.mark.parametrize("code", [S.SIGNED, S.CANCELLED, S.REJECTED, S.DRAFT])
+def test_finished_or_hidden_contract_is_not_an_action(pw, contact, code):  # noqa: F811
+    contract_in(pw, code, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    assert actions(pw, contact) == []
+
+
+def test_contact_without_right_to_act_gets_no_signature_action(pw, contact):  # noqa: F811
+    contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    contact.can_act = False
+    contact.save(update_fields=["can_act"])
+    assert actions(pw, contact) == []
+
+
+def test_agreement_after_our_signature_rings_the_bell(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT, manager_signed_at=timezone.now())
+    _client_agreed(pw, contract)
+    assert bell(contact) == ["contract_your_signature"]
+    row = PortalNotice.objects.get(contact=contact, kind="contract_your_signature")
+    assert row.link == f"/contracts?focus={contract.pk}" and row.channel == NoticeChannel.CABINET
+
+
+def test_agreement_without_our_signature_does_not_ask_the_client_to_sign(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_CLIENT)
+    _, error = sign_contract_by_client(contract.pk, portal_contact=contact)
+    assert error is None, error
+    assert bell(contact) == []
+
+
+def test_our_signature_from_eds_rings_the_bell_once(pw, contact):  # noqa: F811
+    from crm.tests.test_contract_visas import _director_signs, collect_visas
+
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    collect_visas(contract)
+    with patch("crm.services.contracts._render_contract_pdf"):
+        assert _director_signs(contract).applied
+        _director_signs(contract)
+    assert bell(contact) == ["contract_your_signature"]
+
+
+def test_sending_to_the_client_rings_the_bell(pw, contact):  # noqa: F811
+    from crm.tests.test_contract_visas import _send, collect_visas
+
+    contract = contract_in(pw, S.DRAFT)
+    collect_visas(contract)
+    assert _send(pw.accountant, contract).status_code == 200
+    assert bell(contact) == ["contract_sent"]
+
+
+def test_signed_by_both_rings_the_bell_and_ends_the_actions(pw, contact):  # noqa: F811
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    _, error = contract_flow.apply_transition(contract.pk, "attach_scan", pw.accountant, scan=scan())
+    assert error is None, error
+    assert bell(contact) == ["contract_signed"]
+    assert ("contract_sign", contract.pk) not in actions(pw, contact)
+
+
+def test_contract_card_names_the_wait_and_the_person_to_hand_it_to(pw, contact):  # noqa: F811
+    from portal.serializers import ContractSerializer
+
+    pw.manager.first_name, pw.manager.last_name = "Lead", "Manager"
+    pw.manager.save(update_fields=["first_name", "last_name"])
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
+    data = ContractSerializer(contract).data
+    assert (data["awaits_client_signature"], data["handover_contact"]) == (False, None)
+
+    contract.manager_signed_at = timezone.now()
+    data = ContractSerializer(contract).data
+    assert data["awaits_client_signature"] is True and data["handover_contact"]["name"] == "Lead Manager"
+
+
+@pytest.mark.parametrize("path", ["contracts", "quotes"])
+def test_signing_card_names_the_client(pw, path):  # noqa: F811
+    from crm.tests.projects_world import api
+
+    document = contract_in(pw, S.DRAFT) if path == "contracts" else pw.quote
+    response = api(pw.director).get(f"/api/v1/crm/{path}/{document.pk}/signing-card/")
+    assert response.status_code == 200, response.content
+    assert response.json()["client_name"] == pw.client.name
+    assert api(pw.stranger).get(f"/api/v1/crm/{path}/{document.pk}/signing-card/").status_code == 404

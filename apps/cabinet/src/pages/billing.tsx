@@ -11,7 +11,7 @@ import { ContractNextStep } from '@/components/ContractNextStep';
 import { ConsequenceCallout } from '@/components/ConsequenceCallout';
 import { DateField } from '@/components/DateField';
 import { DealLink, SummaryNote } from '@/components/Details';
-import { DocumentMenuItem } from '@/components/DocumentButton';
+import { DocumentButton, DocumentMenuItem } from '@/components/DocumentButton';
 import { downloadContractDocx } from '@/lib/download';
 import { EmptyState } from '@/components/EmptyState';
 import { Field, FieldPair } from '@/components/FieldPair';
@@ -97,6 +97,7 @@ export function ContractsPage() {
   const [remarking, setRemarking] = useState<Contract | null>(null);
   const [declining, setDeclining] = useState<Contract | null>(null);
   const awaiting = (contracts.data ?? []).filter((item) => contractAwaitsClient(item.status)).length;
+  const toSign = (contracts.data ?? []).filter((item) => item.awaits_client_signature).length;
 
   const close = () => {
     setTarget(null);
@@ -116,6 +117,7 @@ export function ContractsPage() {
       ) : (
         <>
           {awaiting > 0 ? <SummaryNote icon={PenLine}>{t('pages.contracts.awaiting', { count: awaiting })}</SummaryNote> : null}
+          {toSign > 0 ? <SummaryNote icon={FileSignature}>{t('pages.contracts.awaitingSignature', { count: toSign })}</SummaryNote> : null}
           <ResponsiveList<Contract>
             label={t('pages.contracts.title')}
             rows={contracts.data}
@@ -184,6 +186,15 @@ export function ContractsPage() {
                       </Button>
                     </GatedAction>
                   ) : null}
+                  {row.document_id !== null && row.document_id !== undefined ? (
+                    <DocumentButton
+                      documentId={row.document_id}
+                      fileName={`${row.number}.pdf`}
+                      label={row.number}
+                      variant={row.awaits_client_signature ? 'default' : contractAwaitsClient(row.status) ? 'ghost' : 'outline'}
+                      text={row.awaits_client_signature ? t('pages.contracts.downloadToSign') : undefined}
+                    />
+                  ) : null}
                   {row.term?.can_decline ? (
                     <CanAct>
                       <Button
@@ -199,7 +210,9 @@ export function ContractsPage() {
                     </CanAct>
                   ) : null}
                   <RowMenu name={row.number}>
-                    <RowDocumentItem documentId={row.document_id} number={row.number} />
+                    {row.document_id === null || row.document_id === undefined ? (
+                      <RowDocumentItem documentId={row.document_id} number={row.number} />
+                    ) : null}
                     {row.can_download_docx ? (
                       <RowMenuAction icon={Download} onSelect={() => void downloadContractDocx(row.id, `${row.number}.docx`)}>
                         {t('pages.contracts.remarks.docx')}

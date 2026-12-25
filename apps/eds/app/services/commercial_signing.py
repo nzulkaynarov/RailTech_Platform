@@ -16,7 +16,7 @@ from typing import Any
 
 import structlog
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import any_, literal, select
+from sqlalchemy import and_, any_, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
@@ -161,6 +161,40 @@ async def _routes_of(session: AsyncSession, snap: dict[str, Any]) -> list[Approv
         .with_for_update()
     )
     return list(rows.scalars())
+
+
+async def waiting_on(session: AsyncSession, kind: str, erp_id: int) -> tuple[str | None, list[tuple[int, str]]]:
+    """CONTRACT-SIGN-1: whose turn it is on the open signing route of an ERP document: the step (`visa` or `sign`) and
+    the people who can take it, by name. No open route: nobody is expected."""
+    route = await session.scalar(
+        select(ApprovalRoute)
+        .where(
+            ApprovalRoute.template == ApprovalTemplate.SIGNING.value,
+            ApprovalRoute.status == RouteStatus.OPEN.value,
+            ApprovalRoute.signing_snapshot["kind"].astext == kind,
+            ApprovalRoute.signing_snapshot["object_id"].astext == str(erp_id),
+        )
+        .order_by(ApprovalRoute.round.desc())
+        .limit(1)
+    )
+    if route is None:
+        return None, []
+    current = [step for step in await approvals.load_steps(session, route.id) if step.status == "current"]
+    if not current:
+        return None, []
+    step = current[0]
+    holder = (
+        Employee.crm_user_id == step.assignee_crm_user_id
+        if step.assignee_crm_user_id is not None
+        else and_(literal(step.assignee_permission) == any_(Employee.permissions_eds), Employee.is_active.is_(True))
+    )
+    rows = await session.execute(
+        select(Employee.crm_user_id, Employee.full_name)
+        .where(holder, Employee.is_service.is_(False))
+        .order_by(Employee.full_name, Employee.crm_user_id)
+    )
+    word = "visa" if step.assignee_permission in VISA_PERMISSIONS else "sign"
+    return word, [(int(uid), name) for uid, name in rows.all()]
 
 
 async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute, version: int | None) -> None:

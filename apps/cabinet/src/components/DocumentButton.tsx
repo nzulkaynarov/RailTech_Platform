@@ -50,7 +50,8 @@ export function DocumentButton({
         variant={variant}
         onClick={() => void download()}
         disabled={busy}
-        aria-label={t('documents.downloadNamed', { name: label })}
+        // the accessible name starts with what the button says
+        aria-label={text ? `${text}: ${label}` : t('documents.downloadNamed', { name: label })}
       >
         {busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
         {state === 'pending' ? t('documents.preparing') : (text ?? t('documents.download'))}

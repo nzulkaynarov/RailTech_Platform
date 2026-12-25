@@ -7358,3 +7358,27 @@ msgstr "The text of contract %(number)s has been accepted"
 #, python-format
 msgid "Редакция договора %(number)s принята. Осталось подписание: когда договор подпишут обе стороны, его статус в личном кабинете сменится на «Подписан»."
 msgstr "The text of contract %(number)s has been accepted. Signing is what remains: once both parties have signed, its status in your account changes to “Signed”."
+
+#, python-format
+msgid "Договор %(number)s ждёт согласования"
+msgstr "Contract %(number)s is waiting for your agreement"
+
+#, python-format
+msgid "Договор %(number)s ждёт вашей подписи"
+msgstr "Contract %(number)s is waiting for your signature"
+
+#, python-format
+msgid "Договор %(number)s подписан обеими сторонами"
+msgstr "Contract %(number)s is signed by both parties"
+
+#, python-format
+msgid "Договор %(number)s отправлен вам на согласование: откройте его в личном кабинете."
+msgstr "Contract %(number)s has been sent to you for agreement: open it in your account."
+
+#, python-format
+msgid "Договор %(number)s подписан с нашей стороны и ждёт вашей подписи."
+msgstr "Contract %(number)s is signed by us and is waiting for your signature."
+
+#, python-format
+msgid "Договор %(number)s подписан обеими сторонами."
+msgstr "Contract %(number)s is signed by both parties."

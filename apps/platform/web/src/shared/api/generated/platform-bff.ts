@@ -606,6 +606,7 @@ import type {
   SigningAuthorityList,
   SigningAuthorityPatch,
   SigningDecisionIn,
+  SigningDocument,
   SigningPeople,
   SigningResolution,
   SigningRevokeIn,
@@ -13850,6 +13851,345 @@ export function useListSigningApprovals<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListSigningApprovalsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetSigningDocumentUrl = (id: string) => {
+  return `/api/v1/eds/signing-approvals/${id}/document`;
+};
+
+/**
+ * CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Отдаётся участнику маршрута (его шаг или шаг с его именем) и читателю проектов (`eds.projects`), остальным — 403. Маршрут ещё раз проверяет EDS, документ — ERP.
+ * @summary EDS · Что визируют и подписывают: клиент и номер документа
+ */
+export const getSigningDocument = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<SigningDocument> => {
+  return http<SigningDocument>(getGetSigningDocumentUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSigningDocumentQueryKey = (id: string) => {
+  return [`/api/v1/eds/signing-approvals/${id}/document`] as const;
+};
+
+export const getGetSigningDocumentQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSigningDocumentQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSigningDocument>>> = ({ signal }) =>
+    getSigningDocument(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetSigningDocumentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSigningDocument>>
+>;
+export type GetSigningDocumentQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+
+export function useGetSigningDocument<
+  TData = Awaited<ReturnType<typeof getSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningDocument>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningDocument>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetSigningDocument<
+  TData = Awaited<ReturnType<typeof getSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningDocument>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningDocument>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetSigningDocument<
+  TData = Awaited<ReturnType<typeof getSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Что визируют и подписывают: клиент и номер документа
+ */
+
+export function useGetSigningDocument<
+  TData = Awaited<ReturnType<typeof getSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningDocument>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSigningDocumentQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getDownloadSigningDocumentUrl = (id: string) => {
+  return `/api/v1/eds/signing-approvals/${id}/file`;
+};
+
+/**
+ * CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП) участнику маршрута или читателю проектов (`eds.projects`), остальным — 403. PDF ещё готовится — 202 с `Retry-After`.
+ * @summary EDS · PDF документа, ждущего визы или подписи
+ */
+export const downloadSigningDocument = async (
+  id: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Blob | ProjectFileGenerating> => {
+  return http<Blob | ProjectFileGenerating>(getDownloadSigningDocumentUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadSigningDocumentQueryKey = (id: string) => {
+  return [`/api/v1/eds/signing-approvals/${id}/file`] as const;
+};
+
+export const getDownloadSigningDocumentQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getDownloadSigningDocumentQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadSigningDocument>>> = ({
+    signal,
+  }) => downloadSigningDocument(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type DownloadSigningDocumentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadSigningDocument>>
+>;
+export type DownloadSigningDocumentQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+
+export function useDownloadSigningDocument<
+  TData = Awaited<ReturnType<typeof downloadSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadSigningDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadSigningDocument>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadSigningDocument<
+  TData = Awaited<ReturnType<typeof downloadSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadSigningDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadSigningDocument>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useDownloadSigningDocument<
+  TData = Awaited<ReturnType<typeof downloadSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · PDF документа, ждущего визы или подписи
+ */
+
+export function useDownloadSigningDocument<
+  TData = Awaited<ReturnType<typeof downloadSigningDocument>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof downloadSigningDocument>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getDownloadSigningDocumentQueryOptions(id, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

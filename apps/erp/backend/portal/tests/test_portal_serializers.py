@@ -370,6 +370,9 @@ def test_contract_fields_and_signature_dates(contract_world):
         "status",
         "signed_by_client_at",
         "signed_by_company_at",
+        # CONTRACT-SIGN-1: waiting for the client's signature and whom to hand the signed copy to
+        "awaits_client_signature",
+        "handover_contact",
         "document_id",
         "term",
         "remark",

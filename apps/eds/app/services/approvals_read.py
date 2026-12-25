@@ -45,6 +45,7 @@ def object_of(
         return ApprovalObject(
             kind=ApprovalTemplate.SIGNING,
             signing_kind=snap.get("kind"),
+            signing_object_id=snap.get("object_id"),
             signing_number=snap.get("number"),
             signing_version=snap.get("version"),
             signing_amount_tiyins=snap.get("amount_tiyins"),

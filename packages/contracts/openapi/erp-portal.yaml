@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.28.0
+  version: 0.29.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -20,6 +20,10 @@ info:
     Коды ошибок `detail` — перечень `ErrorCode` (Q-17); незнакомый код Cabinet показывает по HTTP-статусу.
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
+
+    0.29.0 (CONTRACT-SIGN-1): договор, ждущий подписи клиента, — действие `contract_sign` на главной, поля договора
+    `awaits_client_signature` и `handover_contact`, уведомления `contract_sent`, `contract_your_signature`,
+    `contract_signed`.
 
     0.3.0 (FIX-25): сняты устаревшие `deal_id` (везде `deal.id`) и `GET /auth/magic/{token}`; у КП `subtotal` и `vat`;
     `FILE_TOO_LARGE` — 422 на `/uploads`; `DELIVERY_FAILED` — 503 на `/team/invite`; `lines` в `POST /requests` необязателен.
@@ -6020,6 +6024,7 @@ components:
       enum:
         - quote_accept
         - contract_accept
+        - contract_sign
         - act_accept
         - delivery_accept
         - invoice_pay
@@ -6030,7 +6035,8 @@ components:
         - products_fix
         - messages_unread
       description: |
-        Что нужно сделать: принять КП, принять редакцию договора, принять акт, принять поставку, оплатить счёт; у партнёра —
+        Что нужно сделать: принять КП, принять редакцию договора, подписать договор (наша подпись уже стоит, подписывают вне
+        Кабинета — CONTRACT-SIGN-1), принять акт, принять поставку, оплатить счёт; у партнёра —
         ответить на запрос цены, подтвердить заказ, обновить цены, исправить карточки товаров.
 
     HomeAction:
@@ -6248,7 +6254,7 @@ components:
         сотрудник отклонил смену (FX-4; группа `security`, отключить нельзя), `new_device_login` — контакт компании вошёл
         с нового устройства (ДВ-6; группа `security`, администраторам и основному контакту; `object.id` — событие журнала
         безопасности, `params`: `name`, `device`, `ip`), `contract_renewed` — срок договора продлён (ДС-1; `params`:
-        `number`, `until`, `count`, `note`), `contract_renewal_declined` — компания отказалась от продления (`number`, `until`), `contract_remark_answered` — компания ответила на замечания клиента (ДП-1; `number`, `text`), `contract_awaiting_signature` — редакция принята, договор будет выставлен на подписание (`number`).
+        `number`, `until`, `count`, `note`), `contract_renewal_declined` — компания отказалась от продления (`number`, `until`), `contract_remark_answered` — компания ответила на замечания клиента (ДП-1; `number`, `text`), `contract_awaiting_signature` — редакция принята, договор будет выставлен на подписание (`number`), `contract_sent` — договор отправлен на согласование (`number`), `contract_your_signature` — подписан нашей стороной и ждёт подписи клиента (`number`), `contract_signed` — подписан обеими сторонами (`number`); три последних — только колокольчик (CONTRACT-SIGN-1).
         Незнакомый вид Cabinet показывает общим текстом.
       enum:
         - quote_sent
@@ -6271,6 +6277,9 @@ components:
         - contract_renewal_declined
         - contract_remark_answered
         - contract_awaiting_signature
+        - contract_sent
+        - contract_your_signature
+        - contract_signed
 
     NotificationGroup:
       type: string
@@ -6987,6 +6996,16 @@ components:
         can_download_docx:
           type: boolean
           description: Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`)
+        handover_contact:
+          description: >-
+            CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента:
+            кому передать подписанный экземпляр (ведущий сделки). `null` — ждать подписи клиента не от чего или ведущего нет
+          oneOf:
+            - $ref: '#/components/schemas/HomeContact'
+            - type: 'null'
+        awaits_client_signature:
+          type: boolean
+          description: 'CONTRACT-SIGN-1: наша подпись стоит, договор ждёт подписи клиента (подписывают вне Кабинета)'
 
     ContractRemarksIn:
       type: object

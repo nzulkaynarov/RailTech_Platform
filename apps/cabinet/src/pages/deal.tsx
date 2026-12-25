@@ -169,7 +169,13 @@ export function DealPage() {
               key={item.id}
               to={recordPath('contract', item.id)}
               title={item.number}
-              action={contractAwaitsClient(item.status) && !item.signed_by_client_at ? t('pages.contracts.sign') : undefined}
+              action={
+                item.awaits_client_signature
+                  ? t('pages.contracts.downloadToSign')
+                  : contractAwaitsClient(item.status) && !item.signed_by_client_at
+                    ? t('pages.contracts.sign')
+                    : undefined
+              }
             >
               <div className="flex flex-col items-start gap-1">
                 <StatusBadge entity="contract" code={item.status} />

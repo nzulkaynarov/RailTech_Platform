@@ -114,7 +114,9 @@ export function contractAwaitsClient(status: Schemas['ContractStatus']): boolean
 export function contractNextStepKey(contract: {
   status: string;
   signed_by_company_at?: string | null;
+  awaits_client_signature?: boolean;
 }): 'pages.contracts.next.ours' | 'pages.contracts.next.theirs' | null {
+  if (contract.awaits_client_signature) return 'pages.contracts.next.theirs';
   if (contract.status !== 'signed_by_client') return null;
   return contract.signed_by_company_at ? 'pages.contracts.next.theirs' : 'pages.contracts.next.ours';
 }

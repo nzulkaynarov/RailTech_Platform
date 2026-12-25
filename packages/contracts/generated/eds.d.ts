@@ -1128,6 +1128,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/signing/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
+     * @description Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
+     *     `step: null` и пустой список. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+     */
+    get: operations["getSigningWaiting"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/signing/people": {
     parameters: {
       query?: never;
@@ -1905,7 +1926,8 @@ export interface paths {
     /**
      * Карточка маршрута (шаги, чек-лист КП, снимок КП)
      * @description Участник маршрута (в том числе держатель права шага), автор документа или держатель `bus.manage`; маршрут КП (без
-     *     документа) — ещё и с `registry.read`; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
+     *     документа) — ещё и с `registry.read`; маршрут подписи документа ERP (`signing`) — участник и тот, кто отправил на
+     *     подпись; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
      *     Снимок КП (`quote`) с себестоимостью и маржой — только тем, кто решает шаг маршрута КП (`approvals.decide`).
      */
     get: operations["getApproval"];
@@ -3371,6 +3393,14 @@ export interface components {
       full_name: string;
       position: string | null;
     };
+    SigningWaiting: {
+      /** @enum {string|null} */
+      step: "visa" | "sign" | null;
+      people: {
+        crm_user_id: number;
+        full_name: string;
+      }[];
+    };
     SigningPeople: {
       items: components["schemas"]["SigningOffSystemHolder"][];
     };
@@ -4461,6 +4491,8 @@ export interface components {
       /** @enum {string} */
       signing_kind?: "quote" | "contract" | "invoice" | "act";
       signing_number?: string;
+      /** @description CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи */
+      signing_object_id?: number | null;
       signing_version?: number | null;
       signing_amount_tiyins?: number | null;
       signing_currency?: string | null;
@@ -6418,6 +6450,31 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getSigningWaiting: {
+    parameters: {
+      query: {
+        kind: "quote" | "contract" | "invoice" | "act";
+        object_id: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кого ждём */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningWaiting"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
       422: components["responses"]["ValidationFailed"];
     };
   };

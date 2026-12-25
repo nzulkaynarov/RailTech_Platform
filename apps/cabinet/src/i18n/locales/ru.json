@@ -33,6 +33,7 @@
       "partner_contract_accept": "Согласуйте проект партнёрского договора",
       "quote_accept": "Примите предложение",
       "contract_accept": "Примите редакцию договора",
+      "contract_sign": "Подпишите договор",
       "act_accept": "Примите акт",
       "delivery_accept": "Примите поставку",
       "invoice_pay": "Оплатите счёт",
@@ -52,6 +53,7 @@
       "partner_contract_accept": "Открыть проект",
       "quote_accept": "Ответить",
       "contract_accept": "Открыть договор",
+      "contract_sign": "Открыть договор",
       "act_accept": "Открыть акт",
       "delivery_accept": "Проверить поставку",
       "invoice_pay": "Оплатить",
@@ -743,7 +745,8 @@
       },
       "next": {
         "ours": "Редакция принята. Теперь договор подписываем мы.",
-        "theirs": "С нашей стороны договор подписан. Осталась подпись вашей стороны."
+        "theirs": "С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его вашему менеджеру.",
+        "theirsContact": "С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его вашему менеджеру ({{name}})."
       },
       "sign": "Принять редакцию",
       "signNamed": "Принять редакцию договора {{number}}",
@@ -789,7 +792,12 @@
           "tooLarge": "Файл больше 10 МБ.",
           "badType": "Нужен файл Word (.docx) или Excel (.xlsx)."
         }
-      }
+      },
+      "downloadToSign": "Скачать на подпись",
+      "awaitingSignature_one": "{{count}} договор ждёт вашей подписи",
+      "awaitingSignature_few": "{{count}} договора ждут вашей подписи",
+      "awaitingSignature_many": "{{count}} договоров ждут вашей подписи",
+      "awaitingSignature_other": "{{count}} договора ждут вашей подписи"
     },
     "invoices": {
       "title": "Счета",
@@ -1996,7 +2004,10 @@
       "contract_renewed": "Договор {{number}} продлён до {{until}}",
       "contract_renewal_declined": "Мы отказались от продления договора {{number}}: он закончится {{until}}",
       "contract_remark_answered": "Наш ответ на ваши замечания к договору {{number}}: {{text}}",
-      "contract_awaiting_signature": "Редакция договора {{number}} принята"
+      "contract_awaiting_signature": "Редакция договора {{number}} принята",
+      "contract_sent": "Договор {{number}} отправлен вам на согласование",
+      "contract_your_signature": "Договор {{number}} подписан нашей стороной и ждёт вашей подписи",
+      "contract_signed": "Договор {{number}} подписан обеими сторонами"
     }
   },
   "verify": {

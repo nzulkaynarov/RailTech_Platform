@@ -206,6 +206,21 @@
     "reason": "Sabab, muallif köradi",
     "done": "Qaror saqlandi",
     "failed": "Qarorni saqlab bölmadi",
-    "failedReason": "Saqlanmadi: {{reason}}"
+    "failedReason": "Saqlanmadi: {{reason}}",
+    "facts": {
+      "client": "Mijoz",
+      "document": "Hujjat",
+      "amount": "Summa",
+      "project": "Loyiha"
+    },
+    "kind": {
+      "quote": "KP № {{number}}",
+      "contract": "Şartnoma № {{number}}",
+      "invoice": "Hisob № {{number}}",
+      "act": "Dalolatnoma № {{number}}"
+    },
+    "factsFailed": "Hujjat maʼlumotlarini yuklab bölmadi",
+    "fileFailed": "Hujjatni oçib bölmadi",
+    "filePending": "Hujjat tayyorlanmoqda, bu bir neça soniya oladi"
   }
 }

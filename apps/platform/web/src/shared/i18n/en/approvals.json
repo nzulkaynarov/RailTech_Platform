@@ -206,6 +206,21 @@
     "reason": "Reason, visible to the author",
     "done": "Decision saved",
     "failed": "Could not save the decision",
-    "failedReason": "Not saved: {{reason}}"
+    "failedReason": "Not saved: {{reason}}",
+    "facts": {
+      "client": "Client",
+      "document": "Document",
+      "amount": "Amount",
+      "project": "Project"
+    },
+    "kind": {
+      "quote": "Quote No. {{number}}",
+      "contract": "Contract No. {{number}}",
+      "invoice": "Invoice No. {{number}}",
+      "act": "Act No. {{number}}"
+    },
+    "factsFailed": "Could not load the document details",
+    "fileFailed": "Could not open the document",
+    "filePending": "The document is being prepared, this takes a few seconds"
   }
 }
