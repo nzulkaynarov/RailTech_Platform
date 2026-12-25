@@ -9,7 +9,7 @@ from django.core import mail
 from django.test import override_settings
 from portal.tests.conftest import LOCMEM_BACKEND
 
-from notifications.emails import send_templated_email
+from notifications.emails import STAFF_MAIL_TEMPLATES, send_templated_email
 
 pytestmark = pytest.mark.django_db
 
@@ -44,7 +44,7 @@ def test_stock_erp_name_never_reaches_the_client(template):
     for body in (message.body, html, message.subject):
         assert "ERP" not in body
         assert "платформ" not in body.lower()
-    assert FOOTER in html
+    assert (FOOTER in html) is (template not in STAFF_MAIL_TEMPLATES)  # STAFF-SIGNAL-2: не клиентский подвал
 
 
 @override_settings(EMAIL_BACKEND=LOCMEM_BACKEND)

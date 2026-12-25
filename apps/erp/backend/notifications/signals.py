@@ -1,4 +1,5 @@
 import logging
+from functools import partial
 
 from django.db import transaction
 from django.db.models.signals import post_save, pre_save
@@ -84,7 +85,7 @@ def notify_new_request(deal, *, actor_id: int | None = None) -> None:
         for uid in seller_user_ids
     ]
     for notif in Notification.objects.bulk_create(notifications):
-        push_notification_ws(notif)
+        transaction.on_commit(partial(push_notification_ws, notif))  # a rolled back request is never announced
     # W1: the same event by EMAIL — the only channel that reaches an offline seller.
     notify_new_rfq_by_email(deal, seller_user_ids)
 

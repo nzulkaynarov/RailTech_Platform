@@ -9,6 +9,7 @@ import logging
 from unittest.mock import patch
 
 import pytest
+from django.db import transaction
 from integration.mcp.context import AgentContext
 from integration.mcp.tools import create_request_tool
 from integration.models import CrmClientMapping, CrmUserMapping
@@ -23,6 +24,8 @@ from accounts.models import Company, CompanyMember, CompanyRole, CustomUser, Wor
 from accounts.testing import make_own_company
 from crm.models import Deal, DealStage
 from crm.services import register_new_deal
+from notifications import done
+from notifications.emails import STAFF_MAIL_TEMPLATES, send_templated_email
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -140,9 +143,12 @@ def test_a_deferred_partner_request_is_signalled_once_at_birth(team, buyer, mail
     _assert_signalled(team, mail, "assigner")
 
 
-@pytest.mark.parametrize(("manager_mapped", "expected"), [(True, []), (False, ["assigner"])])
-def test_a_handoff_from_crm(team, mail, django_capture_on_commit_callbacks, manager_mapped, expected):
-    """The owner CRM names is the one who acted (the seam carries no other actor); unknown to ERP — those who appoint."""
+@pytest.mark.parametrize(("manager_mapped", "expected"), [(True, "lead"), (False, "assigner")])
+def test_a_handoff_from_crm_is_signalled_exactly_once(
+    team, mail, django_capture_on_commit_callbacks, manager_mapped, expected
+):
+    """The seam names the lead's manager, not who pressed the button — a colleague may have done it for them, so the
+    manager is always told. Unknown to ERP — those who appoint."""
     body = payload()
     if not manager_mapped:
         body["owner"]["crm_user_id"] = 999
@@ -151,7 +157,7 @@ def test_a_handoff_from_crm(team, mail, django_capture_on_commit_callbacks, mana
     with django_capture_on_commit_callbacks(execute=True):
         assert handoff(api, body).status_code == 201
         assert handoff(api, body).status_code == 200  # a retry gives birth to nothing
-    _assert_signalled(team, mail, *expected)
+    _assert_signalled(team, mail, expected)
 
 
 @pytest.mark.parametrize(("owner", "expected"), [(LEAD_CRM_ID, []), (999, ["assigner"])])
@@ -208,6 +214,55 @@ def test_a_calculator_draft_without_a_client_is_no_request(team, mail, django_ca
     _assert_signalled(team, mail)
 
 
+def test_the_bell_is_pushed_only_after_the_request_is_committed(team, buyer, mail, django_capture_on_commit_callbacks):
+    with patch("notifications.signals.push_notification_ws") as push:
+        with django_capture_on_commit_callbacks(execute=True):
+            with pytest.raises(RuntimeError), transaction.atomic():
+                _cabinet(buyer)
+                raise RuntimeError("the creation failed")
+        push.assert_not_called()
+        with django_capture_on_commit_callbacks(execute=True):
+            _cabinet(buyer)
+            push.assert_not_called()
+        push.assert_called_once()
+
+
+def test_the_creator_being_the_only_recipient_is_no_warning(team, buyer, django_capture_on_commit_callbacks, caplog):
+    api = _seller_api(team)
+    with caplog.at_level(logging.WARNING), django_capture_on_commit_callbacks(execute=True):
+        response = api.post("/api/v1/crm/deals/", {"contact_id": buyer[1].pk, "title": "Bearings"}, format="json")
+    assert response.status_code == 201, response.content
+    assert "has no staff recipient" not in caplog.text
+
+
+def _unread(team):
+    by_pk = {user.pk: name for name, user in team.items()}
+    for user in team.values():
+        done.reconcile(user)
+    rows = Notification.objects.filter(event_code="rfq.new", is_read=False).values_list("user_id", flat=True)
+    return sorted(by_pk[pk] for pk in rows)
+
+
+def test_the_appointers_row_is_done_once_the_request_has_a_lead(team, buyer, mail, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        deal = _cabinet(buyer)
+    assert _unread(team) == ["assigner"]  # nobody leads it yet
+    deal.assigned_to = team["lead"]
+    deal.save(update_fields=["assigned_to"])
+    assert _unread(team) == []
+
+
+def test_the_leads_row_is_done_once_work_on_the_request_started(team, buyer, mail, django_capture_on_commit_callbacks):
+    DealStage.objects.get_or_create(code="CALCULATING", defaults={"name": "Calculating", "sort_order": 40})
+    _mapped(buyer[0])
+    with django_capture_on_commit_callbacks(execute=True):
+        deal = _cabinet(buyer)
+    assert _unread(team) == ["lead"]  # leading it is not yet work on it
+    deal.stage = DealStage.objects.get(code="CALCULATING")
+    deal.save()
+    assert _unread(team) == []
+
+
 def test_nobody_to_tell_is_a_warning_not_a_crash(team, buyer, mail, django_capture_on_commit_callbacks, caplog):
     CompanyMember.objects.filter(user=team["assigner"]).update(is_active=False)
     with caplog.at_level(logging.WARNING), django_capture_on_commit_callbacks(execute=True):
@@ -217,12 +272,24 @@ def test_nobody_to_tell_is_a_warning_not_a_crash(team, buyer, mail, django_captu
     assert f"deal event rfq.new of deal {deal.pk} has no staff recipient" in caplog.text
 
 
-def test_the_staff_mail_has_no_client_footer():
-    from notifications.emails import send_templated_email
+CLIENT_PHRASES = ("Ответить можно в кабинете или вашему менеджеру", "Отправлено из кабинета")
 
-    context = {"buyer_name": "B", "request_number": "RQ-1", "deal_url": "https://x/y", "brand_name": "Seller"}
+
+@pytest.mark.parametrize("template", sorted(STAFF_MAIL_TEMPLATES))
+def test_a_staff_mail_has_no_client_footer(template):
+    log = send_templated_email(template, {"brand_name": "Seller"}, to=["a@sig.test"])
+    for phrase in CLIENT_PHRASES:
+        assert phrase not in log.body_html and phrase not in log.body_text
+    assert "Письмо отправлено автоматически." in log.body_html
+
+
+def test_the_new_request_mail_names_the_request_and_the_client():
+    context = {"buyer_name": "B", "request_number": "RQ-1", "deal_url": "https://x/y"}
     log = send_templated_email("new_rfq_seller", context, to=["a@sig.test"])
     assert "RQ-1" in log.subject and "B" in log.subject
-    assert "Отправлено из кабинета" not in log.body_html
-    client = send_templated_email("quote_sent", {"brand_name": "Seller"}, to=["c@sig.test"])
-    assert "Отправлено из кабинета Seller" in client.body_html
+
+
+def test_a_client_mail_keeps_its_footer():
+    log = send_templated_email("quote_sent", {"brand_name": "Seller"}, to=["c@sig.test"])
+    for phrase in CLIENT_PHRASES:
+        assert phrase in log.body_html

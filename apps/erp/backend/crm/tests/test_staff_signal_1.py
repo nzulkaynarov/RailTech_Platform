@@ -149,10 +149,20 @@ def test_the_fallback_skips_the_one_who_caused_the_event(world, team):
     assert _names(team, ids) == {"manager"}
 
 
-def test_nobody_to_tell_is_written_to_the_log(world, team, caplog):
+def test_only_the_actor_left_is_silent(world, team, caplog):
+    """STAFF-SIGNAL-2: the responsible person did it themself — nothing to warn about."""
     _unassign(world)
     with caplog.at_level("WARNING", logger="crm.services.deal_recipients"):
         ids = deal_event_recipients(world["deal"], event="test.event", actor_id=team["assigner"].pk)
+    assert ids == []
+    assert [r for r in caplog.records if r.name == "crm.services.deal_recipients"] == []
+
+
+def test_nobody_to_tell_is_written_to_the_log(world, team, caplog):
+    _unassign(world)
+    CustomUser.objects.filter(pk=team["assigner"].pk).update(is_active=False)
+    with caplog.at_level("WARNING", logger="crm.services.deal_recipients"):
+        ids = deal_event_recipients(world["deal"], event="test.event", actor_id=team["lead"].pk)
     assert ids == []
     messages = [r.getMessage() for r in caplog.records if r.name == "crm.services.deal_recipients"]
     assert messages == [f"deal event test.event of deal {world['deal'].pk} has no staff recipient"]
