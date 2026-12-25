@@ -32,10 +32,10 @@ def _invoice_readers(user_ids) -> set:
     from finance.views_receivables import READ_PERMISSIONS
 
     from accounts.models import CustomUser
-    from accounts.services import holds_by_role
+    from accounts.services.permissions import staff_has_permission
 
     users = CustomUser.objects.filter(pk__in=list(user_ids))
-    return {u.pk for u in users if u.is_superuser or holds_by_role(u, READ_PERMISSIONS)}
+    return {u.pk for u in users if staff_has_permission(u, READ_PERMISSIONS)}
 
 
 def _currency_code(invoice) -> str:

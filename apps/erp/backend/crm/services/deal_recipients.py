@@ -7,7 +7,10 @@ then to an owner holding `deal.assign` through a role of their own set, so the s
 never recipients; superusers are not added for being superusers, only when the deal or the document is personally theirs.
 """
 
+import logging
 from typing import Iterable, List, Optional
+
+logger = logging.getLogger(__name__)
 
 
 def permission_holder_user_ids(permission: str) -> List[int]:
@@ -46,14 +49,19 @@ def responsible_seller_ids(deal) -> List[int]:
     return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
-def _unassigned_deal_user_ids() -> List[int]:
-    """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team."""
+def _unassigned_deal_user_ids(actor_id: Optional[int]) -> List[int]:
+    """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
+
+    The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
     from .zone_access import holder_ids
 
+    def others(user_ids) -> List[int]:
+        return [uid for uid in user_ids if uid != actor_id]
+
     return (
-        permission_holder_user_ids("deal.assign")
-        or permission_holder_user_ids("deal.manage")
-        or sorted(holder_ids("deal.assign"))
+        others(permission_holder_user_ids("deal.assign"))
+        or others(permission_holder_user_ids("deal.manage"))
+        or others(sorted(holder_ids("deal.assign")))
     )
 
 
@@ -63,18 +71,22 @@ def doer_or_holders(user_id: Optional[int], permission: str) -> List[int]:
 
 
 def deal_event_recipients(
-    deal, *next_step: str, people: Iterable[Optional[int]] = (), actor_id: Optional[int] = None
+    deal, *next_step: str, event: str, people: Iterable[Optional[int]] = (), actor_id: Optional[int] = None
 ) -> List[int]:
     """Staff recipients of one deal event.
 
     `next_step` — rights whose holders make the next move; `people` — named doers (e.g. who issued the invoice);
-    `actor_id` — who caused the event: nobody is told about their own action.
+    `actor_id` — who caused the event: nobody is told about their own action. Nobody left — a warning in the log
+    (`event` and the deal id only), never a silent drop.
     """
-    recipients = responsible_seller_ids(deal) or _unassigned_deal_user_ids()
+    recipients = responsible_seller_ids(deal) or _unassigned_deal_user_ids(actor_id)
     recipients += acting_user_ids(people)
     for permission in next_step:
         recipients += permission_holder_user_ids(permission)
-    return [uid for uid in dict.fromkeys(recipients) if uid != actor_id]
+    recipients = [uid for uid in dict.fromkeys(recipients) if uid != actor_id]
+    if not recipients:
+        logger.warning("deal event %s of deal %s has no staff recipient", event, deal.pk)
+    return recipients
 
 
 def invoice_issuer_id(invoice) -> Optional[int]:
@@ -98,6 +110,7 @@ def payment_recipients(payment) -> List[int]:
     invoice = payment.invoice
     return deal_event_recipients(
         invoice.deal,
+        event="payment.recorded",
         people=doer_or_holders(invoice_issuer_id(invoice), "finance.invoice"),
         actor_id=payment.recorded_by_id,
     )

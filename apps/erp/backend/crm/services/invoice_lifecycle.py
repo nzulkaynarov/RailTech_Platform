@@ -47,7 +47,7 @@ def notify_seller_invoice_draft(invoice) -> None:
 
     deal = invoice.deal
     # Счёт выставляет тот, у кого `finance.invoice` (бухгалтер), и ответственный сделки; не все продавцы (СОТР-1)
-    recipients = deal_event_recipients(deal, "finance.invoice")
+    recipients = deal_event_recipients(deal, "finance.invoice", event="invoice.draft_created")
     notify_deal_users(
         recipients,
         deal=deal,

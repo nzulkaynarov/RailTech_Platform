@@ -88,7 +88,7 @@ def _notify_proof(invoice: Invoice, confirmation: PaymentConfirmation) -> None:
     from notifications.services import spa_link
 
     notify_deal_users(
-        deal_event_recipients(invoice.deal, "finance.payment"),
+        deal_event_recipients(invoice.deal, "finance.payment", event=PROOF_NOTIFY_EVENT),
         deal=invoice.deal,
         title=f"Клиент приложил платёжку по счёту {invoice.number}",
         message=(
@@ -129,7 +129,7 @@ def _notify_comment(quote, number: str, text: str) -> None:
     from notifications.services import spa_link
 
     notify_deal_users(
-        deal_event_recipients(quote.deal),
+        deal_event_recipients(quote.deal, event=COMMENT_EVENT),
         deal=quote.deal,
         title=f"Комментарий клиента к КП {number}",
         message=text[:500],

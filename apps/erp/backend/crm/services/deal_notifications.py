@@ -115,7 +115,9 @@ def notify_act_signed(act, signer, *, accepted_by_client: bool = False, on_behal
     deal = act.deal
     signer_id = getattr(signer, "id", None)
     recipients = set(buyer_team_user_ids(deal)) | set(
-        deal_event_recipients(deal, people=doer_or_holders(act.issuer_signer_id, "fulfillment.act"))
+        deal_event_recipients(
+            deal, event="act.signed", people=doer_or_holders(act.issuer_signer_id, "fulfillment.act")
+        )
     )
     recipients.discard(signer_id)
     return notify_deal_users(
@@ -138,7 +140,9 @@ def notify_act_rejected(act, actor, reason: str) -> int:
     """
     deal = act.deal
     # Акт возвращён на доработку: его дорабатывает тот, кто ведёт исполнение (`fulfillment.act`), и ответственный продавец
-    recipients = deal_event_recipients(deal, "fulfillment.act", actor_id=getattr(actor, "id", None))
+    recipients = deal_event_recipients(
+        deal, "fulfillment.act", event="act.rejected", actor_id=getattr(actor, "id", None)
+    )
     return notify_deal_users(
         recipients,
         deal=deal,
@@ -188,7 +192,7 @@ def notify_fulfillment_status(fulfillment, status_code: str, actor, *, on_behalf
     if buyer_side_event:
         # Принято — дальше акт; оспорено — разбирает тот, кто ведёт поставку.
         next_step = "fulfillment.manage" if status_code == FulfillmentStatusCode.DISPUTED else "fulfillment.act"
-        recipients = set(deal_event_recipients(deal, next_step, actor_id=actor_id))
+        recipients = set(deal_event_recipients(deal, next_step, event="fulfillment.status_changed", actor_id=actor_id))
     else:
         recipients = set(buyer_team_user_ids(deal)) - {actor_id}
     titles = {
@@ -236,7 +240,8 @@ def notify_delivery_overdue(fulfillment) -> int:
     marker = {"fulfillment_id": fulfillment.pk, "expected": str(fulfillment.expected_delivery_date or "")}
     if Notification.objects.filter(event_code="fulfillment.overdue", event_params__contains=marker).exists():
         return 0
-    recipients = set(buyer_team_user_ids(deal)) | set(deal_event_recipients(deal, "fulfillment.manage"))
+    recipients = set(buyer_team_user_ids(deal)) | set(deal_event_recipients(deal, "fulfillment.manage", event="fulfillment.overdue")
+    )
     return notify_deal_users(
         recipients,
         deal=deal,

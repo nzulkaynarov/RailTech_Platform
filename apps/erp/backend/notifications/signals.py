@@ -57,7 +57,7 @@ def _notify_new_request(deal, info_type):
     who appoint one (`deal_recipients`, STAFF-SIGNAL-1). The shared queue itself stays visible to the whole team."""
     from crm.services.deal_recipients import deal_event_recipients
 
-    seller_user_ids = deal_event_recipients(deal)
+    seller_user_ids = deal_event_recipients(deal, event="rfq.new")
     if not seller_user_ids:
         return
     company_name = deal.company.name if deal.company else ""

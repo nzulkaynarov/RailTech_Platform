@@ -125,20 +125,37 @@ def test_a_gone_issuer_is_replaced_by_the_holders_of_the_invoice_right(world, te
 
 def test_a_deal_nobody_leads_goes_to_those_who_appoint_a_lead(world, team):
     _unassign(world)
-    assert _names(team, deal_event_recipients(world["deal"])) == {"assigner"}
+    assert _names(team, deal_event_recipients(world["deal"], event="test")) == {"assigner"}
 
 
 @pytest.mark.parametrize("gone", [{"is_active": False}, {"is_service": True}])
 def test_a_lead_who_cannot_act_is_no_lead(world, team, gone):
     CustomUser.objects.filter(pk=team["lead"].pk).update(**gone)
     world["deal"].refresh_from_db()
-    assert _names(team, deal_event_recipients(world["deal"])) == {"assigner"}
+    assert _names(team, deal_event_recipients(world["deal"], event="test")) == {"assigner"}
 
 
 def test_an_owner_holding_the_right_through_a_role_is_the_last_resort(world, team):
     _unassign(world)
     CustomUser.objects.filter(pk=team["assigner"].pk).update(is_superuser=True)
-    assert _names(team, deal_event_recipients(world["deal"])) == {"assigner"}
+    assert _names(team, deal_event_recipients(world["deal"], event="test")) == {"assigner"}
+
+
+def test_the_fallback_skips_the_one_who_caused_the_event(world, team):
+    """The only holder of `deal.assign` caused it — the chain goes on to `deal.manage`."""
+    _unassign(world)
+    team["manager"] = _person(world, "manager@sig.test", "deal.manage")
+    ids = deal_event_recipients(world["deal"], event="test", actor_id=team["assigner"].pk)
+    assert _names(team, ids) == {"manager"}
+
+
+def test_nobody_to_tell_is_written_to_the_log(world, team, caplog):
+    _unassign(world)
+    with caplog.at_level("WARNING", logger="crm.services.deal_recipients"):
+        ids = deal_event_recipients(world["deal"], event="test.event", actor_id=team["assigner"].pk)
+    assert ids == []
+    messages = [r.getMessage() for r in caplog.records if r.name == "crm.services.deal_recipients"]
+    assert messages == [f"deal event test.event of deal {world['deal'].pk} has no staff recipient"]
 
 
 def test_act_signed(world, team, django_capture_on_commit_callbacks):

@@ -492,6 +492,26 @@ def _refusal_copies() -> Result:
     return sum(items.values()), items
 
 
+# Every member of the own company as an audience. `deal.company.members` is the client's side of a deal, not our team.
+_ARGS = r"(?:[^()]|\((?:[^()]|\([^()]*\))*\))*?"  # arguments of a call, with up to two levels of nested parentheses
+_TEAM_BROADCAST = (
+    r"seller_team_user_ids|_own_staff_user_ids|memberships__can_sell\s*="
+    rf"|CompanyMember\.objects\s*\.filter\({_ARGS}\bcan_sell\s*=\s*True"
+    r"|(?<!deal\.company)\.members\s*\.filter\(\s*is_active\s*=\s*True"
+)
+# Not a mailing, each for its own reason.
+_NOT_A_BROADCAST = {
+    "apps/erp/backend/accounts/services/company_lifecycle.py",  # `.exists()`: may the company be deleted
+    "apps/erp/backend/sourcing/views_imports.py",  # the requesting user's own membership: whose offers he imports
+}
+
+
+def _deal_team_broadcasts() -> Result:
+    _, items = by_signature(r"^apps/erp/backend/.*\.py$", _TEAM_BROADCAST, per_file=True)
+    kept = {p: n for p, n in (items or {}).items() if p not in _NOT_A_BROADCAST}
+    return len(kept), kept
+
+
 @dataclass(frozen=True)
 class Counter:
     name: str
@@ -548,9 +568,9 @@ COUNTERS: tuple[Counter, ...] = (
     Counter("tables-as-is", "DATA-MODEL", "таблиц во всех трёх базах в as-is/summary.json (`total.tables`)",
             "новая таблица до утверждения модели данных — только с решением владельца (строка DECISIONS, `raised_because`); когда в main появится packages/contracts/data-model/model.yaml, этот счётчик заменяется проверкой модели", lambda: _as_is("tables"), "таблиц во всех базах"),
     Counter("deal-team-broadcasts", "RESPONSIBLE",
-            "обращения в коде ERP к «всей продающей команде» как адресату (`seller_team_user_ids`, выборка участников по `memberships__can_sell`)",
+            "файлы ERP с выборкой «всей своей команды» как адресата (`seller_team_user_ids`, участники по `can_sell=True`, `<компания>.members.filter(is_active=True)` кроме компании сделки)",
             "сигнал по делу идёт ответственному и тому, кто делает следующий шаг: `crm.services.deal_recipients.deal_event_recipients`",
-            lambda: by_signature(r"^apps/erp/backend/.*\.py$", r"seller_team_user_ids|_own_staff_user_ids|memberships__can_sell\s*=")),
+            _deal_team_broadcasts),
     Counter("access-settings-pages", "ACCESS", "записи `group: \"people\"` в admin/settingsRegistry.ts",
             "новая страница «Люди и доступ» не добавляется: всё идёт в один пункт «Сотрудники» (ADR-0033)", _settings_people_pages,
             "страниц «Люди и доступ»"),

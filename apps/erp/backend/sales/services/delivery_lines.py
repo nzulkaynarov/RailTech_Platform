@@ -428,7 +428,7 @@ def _notify_dispute(line: DeliveryLine, reason: str, *, recorded_by: bool = Fals
     from notifications.services import spa_link
 
     notify_deal_users(
-        deal_event_recipients(line.deal, "fulfillment.manage"),
+        deal_event_recipients(line.deal, "fulfillment.manage", event="delivery.line_disputed"),
         deal=line.deal,
         title="Поставка оспорена: отмечено сотрудником" if recorded_by else "Клиент оспорил поставку",
         message=f"Сделка {deal_ref(line.deal)}, строка {line.line_no} «{line.title}»: {reason}",
