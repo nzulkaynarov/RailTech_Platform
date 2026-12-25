@@ -788,6 +788,7 @@ export const edsProjectsHandlers = [
       ],
       channels: ["email", "cabinet"],
       reaches_nobody: false,
+      counterparty_id: 1003,
       unreachable: [],
       from_name: "Демо Менеджеров",
       reply_to: ["manager@demo.example"],
@@ -1107,6 +1108,19 @@ export const edsProjectsHandlers = [
   // --- акт --------------------------------------------------------------------------------------------------
 
   http.get("*/eds/projects/:ref/act/send-window", ({ request }) => {
+    // WAY-BILL-1: права отправлять акт нет — отказ ERP с «кто может»
+    if (localStorage.getItem("rt-pf-mock-act-window-forbidden") === "on") {
+      return HttpResponse.json(
+        {
+          code: "FORBIDDEN",
+          message: "Действие не положено вашей роли.",
+          source: "erp",
+          details: { reason: "role_not_permitted" },
+          who_can: [{ name: "Дарья Директорова" }, { name: "Борис Счётов" }],
+        },
+        { status: 403 },
+      );
+    }
     const ok = guard("full");
     if (ok.error) return ok.error;
     const p = findProject(refOf(request));
@@ -1129,6 +1143,7 @@ export const edsProjectsHandlers = [
       recipients: nobody ? [] : [person],
       channels: nobody ? [] : person.channels,
       reaches_nobody: nobody,
+      counterparty_id: 1003,
       unreachable: nobody ? [{ name: "Мадина Тестова", address: "" }] : [],
       last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
       from_name: "Демо Менеджеров",

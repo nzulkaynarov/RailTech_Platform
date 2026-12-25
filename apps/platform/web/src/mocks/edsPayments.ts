@@ -56,6 +56,7 @@ function outboxWindowOf(card: { id: number; number: string }): OutboxWindow {
     ],
     channels: ["email", "cabinet"],
     reaches_nobody: false,
+    counterparty_id: 1003,
     unreachable: [],
     from_name: ACCOUNTANT_NAME,
     reply_to: ["manager@demo.example"],

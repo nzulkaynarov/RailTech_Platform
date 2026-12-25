@@ -46547,6 +46547,11 @@
                         "type": "boolean",
                         "description": "Получателей нет: отправлять некому."
                     },
+                    "counterparty_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Компания-контрагент документа: в её карточке добавляют получателя."
+                    },
                     "from_name": {
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
@@ -46577,6 +46582,7 @@
                 "required": [
                     "attachment_pdf",
                     "channels",
+                    "counterparty_id",
                     "from_name",
                     "kind",
                     "language",
@@ -65256,6 +65262,11 @@
                         "type": "boolean",
                         "description": "Получателей нет: отправлять некому."
                     },
+                    "counterparty_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "Компания-контрагент документа: в её карточке добавляют получателя."
+                    },
                     "from_name": {
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
@@ -65286,6 +65297,7 @@
                 "required": [
                     "attachment_pdf",
                     "channels",
+                    "counterparty_id",
                     "from_name",
                     "kind",
                     "language",

@@ -29,6 +29,7 @@ from crm.serializers.projects import (
     OutboxWindowSerializer,
 )
 from crm.services import act_flow, contract_flow, contract_visas
+from core.permissions import require_action_right
 from crm.views.request_body import invalid_body_response, is_object_body
 
 _HTTP = {
@@ -157,6 +158,7 @@ class ContractFlowMixin:
         from crm.services import outbox
 
         contract = self.get_object()
+        require_action_right(request.user, "contract.manage")
         if not (contract_flow.is_staff(request.user) and contract_flow.may(request.user, "contract.manage")):
             return _fail("MEMBER_REQUIRED_FOR_ACTION")
         # уже отправлен, подписан или отменён: действующей «Отправить» у такого договора нет

@@ -381,6 +381,8 @@
     "send": "Send",
     "fromCompany": "the company",
     "replyMailbox": "the company inbox",
+    "addPerson": "Add a counterparty contact",
+    "askHolder": "Ask one of them to send the document.",
     "noRecipients": "No recipients: there is nobody to send to.",
     "issueOnly": "Issue only",
     "releaseOnly": "Issue only",

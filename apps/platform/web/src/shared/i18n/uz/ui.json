@@ -381,6 +381,8 @@
     "send": "Yuboriş",
     "fromCompany": "kompaniya",
     "replyMailbox": "kompaniyaning kiruvçi qutisi",
+    "addPerson": "Kontragent xodimini qöşiş",
+    "askHolder": "Ulardan biridan hujjatni yuboriğni söräñ.",
     "noRecipients": "Qabul qiluvçi yöq: yuboradigan kimsa yöq.",
     "issueOnly": "Faqat çiqariş",
     "releaseOnly": "Faqat çiqariş",
