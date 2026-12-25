@@ -575,9 +575,7 @@ def _skip_renewal_notice(contract, renewal_log: int, until: str) -> None:
         deal_event_recipients(contract.deal, event="contract.term_renewed"),
         deal=contract.deal,
         title="Договор продлён",
-        message=(
-            f"Договор {contract.number} продлён сам до {valid_until:%d.%m.%Y}. Клиенту об этом не сообщалось."
-        ),
+        message=(f"Договор {contract.number} продлён сам до {valid_until:%d.%m.%Y}. Клиенту об этом не сообщалось."),
         link="/crm/deals",
         type_code="WARNING",
         event_code="contract.term_renewed",

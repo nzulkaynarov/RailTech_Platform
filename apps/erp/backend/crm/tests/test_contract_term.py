@@ -11,7 +11,6 @@ import datetime as dt
 import pytest
 from django.utils import timezone
 from documents.models.documents import DocumentTemplate, DocumentTemplateKind, TemplateApproval
-from notifications.models import Notification
 from parties.models import Contact
 from parties.models.company_settings import CompanySettings
 from portal.models import PortalNotice
@@ -22,6 +21,7 @@ from crm.models import ActivityLog, Contract
 from crm.services import contract_term as svc
 from crm.services import draft_quote
 from crm.tests.projects_world import api, contract_in, pw, scan  # noqa: F401
+from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
