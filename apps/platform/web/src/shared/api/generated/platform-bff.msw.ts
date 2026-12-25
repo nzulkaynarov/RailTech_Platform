@@ -5527,6 +5527,10 @@ export const getGetEdsProjectResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -6588,6 +6592,10 @@ export const getCreateEdsProjectContractResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -7649,6 +7657,10 @@ export const getActEdsProjectContractResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -8749,6 +8761,10 @@ export const getScanEdsProjectContractResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -9829,6 +9845,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -10893,6 +10913,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -11957,6 +11981,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -13021,6 +13049,10 @@ export const getRequestEdsProjectSigningResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -14129,6 +14161,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -15193,6 +15229,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -16233,6 +16273,10 @@ export const getActEdsProjectActResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -17324,6 +17368,10 @@ export const getScanEdsProjectActResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -18385,6 +18433,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -19449,6 +19501,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -20510,6 +20566,10 @@ export const getAcceptEdsProjectActResponseMock = (
     null,
   ]),
   delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+  delivery_closing: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["acceptance", "claim"] as const),
+    null,
+  ]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,

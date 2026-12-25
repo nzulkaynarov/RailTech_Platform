@@ -274,6 +274,8 @@ def test_golden_path_rfq_to_closed_won(deal, buyer, manager):
 
     # 9. Fulfillment accepted → deal auto-closes as CLOSED_WON. Story complete.
     crm_services.ensure_fulfillment(deal)
+    _, err = crm_services.update_fulfillment_status(deal.id, manager, "DELIVERED")
+    assert err is None, f"update_fulfillment_status failed: {err}"
     _, err = crm_services.update_fulfillment_status(deal.id, manager, "ACCEPTED")
     assert err is None, f"update_fulfillment_status failed: {err}"
     deal.refresh_from_db()

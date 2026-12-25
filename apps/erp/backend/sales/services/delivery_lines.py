@@ -45,21 +45,62 @@ def _line_status(fulfillment: Fulfillment) -> str:
     return FULFILLMENT_TO_LINE_STATUS.get(code, DeliveryLineStatus.ASSEMBLING)
 
 
-def _shipped_from_stock(deal_ids: list[int]) -> dict[int, tuple]:
-    """Отгруженное со склада по строкам заказа: `{quote_item_id: (количество, время последней отгрузки)}`.
+def shipments_by_item(quote_item_ids) -> dict[int, list[dict]]:
+    """Отгрузки со склада по строкам заказа: `{quote_item_id: [{shipped_at, quantity, tracking, carrier}]}` по порядку.
 
     Факт, из которого строка становится «Отгружено», пока исполнение сделки целиком ещё «Собирается» (частичная
-    отгрузка): статус исполнения ставится только когда ушёл весь товар, а склад уже отдал часть строк.
+    отгрузка): статус исполнения ставится только когда ушёл весь товар, а склад уже отдал часть строк. Отсюда же клиент
+    видит, сколько ушло и каждую накладную перевозчика. Склад, ячейка и номер внутренней накладной клиенту не уходят.
     """
-    from django.db.models import Max, Sum
+    from django.db.models import Sum
     from inventory.models import ShipmentLine
 
     rows = (
-        ShipmentLine.objects.filter(shipment__deal_id__in=deal_ids, quote_item__isnull=False)
-        .values("quote_item_id")
-        .annotate(total=Sum("quantity"), last=Max("shipment__shipped_at"))
+        ShipmentLine.objects.filter(quote_item_id__in=quote_item_ids)
+        .values(
+            "quote_item_id",
+            "shipment_id",
+            "shipment__shipped_at",
+            "shipment__tracking",
+            "shipment__carrier",
+        )
+        .annotate(total=Sum("quantity"))
+        .order_by("shipment__shipped_at", "shipment_id")
     )
-    return {row["quote_item_id"]: (row["total"], row["last"]) for row in rows}
+    result: dict[int, list[dict]] = {}
+    for row in rows:
+        result.setdefault(row["quote_item_id"], []).append(
+            {
+                "shipped_at": row["shipment__shipped_at"],
+                "quantity": row["total"],
+                "tracking": row["shipment__tracking"],
+                "carrier": row["shipment__carrier"],
+            }
+        )
+    return result
+
+
+def _line_tracking(shipments: list[dict], fulfillment: Fulfillment, deal_trackings: set) -> str:
+    """Накладные строки: свои отгрузки; нет своих — накладная исполнения, если это не накладная чужой отгрузки."""
+    limit = DeliveryLine._meta.get_field("tracking").max_length
+    own: list[str] = []
+    for tracking in dict.fromkeys(row["tracking"] for row in shipments if row["tracking"]):
+        if len(", ".join([*own, tracking])) <= limit:
+            own.append(tracking)
+    if own:
+        return ", ".join(own)
+    common = fulfillment.tracking_number or ""
+    return "" if shipments and common in deal_trackings else common
+
+
+def _shipment_trackings(deal_ids: list[int]) -> dict[int, set]:
+    from inventory.models import Shipment
+
+    result: dict[int, set] = {}
+    for deal_id, tracking in Shipment.objects.filter(deal_id__in=deal_ids).values_list("deal_id", "tracking"):
+        if tracking:
+            result.setdefault(deal_id, set()).add(tracking)
+    return result
 
 
 def _unit_name(item: QuoteItem) -> str:
@@ -110,7 +151,8 @@ def sync_delivery_lines(fulfillments: Iterable[Fulfillment]) -> int:
         line.quote_item_id: line
         for line in DeliveryLine.objects.filter(deal_id__in=deal_ids).select_related("quote_item")
     }
-    shipped_from_stock = _shipped_from_stock(deal_ids)
+    shipments = shipments_by_item([item.pk for quote in quotes.values() for item in quote.order_items])
+    deal_trackings = _shipment_trackings(deal_ids)
 
     to_create: list[DeliveryLine] = []
     to_update: list[tuple[list[int], dict]] = []  # (id строк, новые значения) — по сделке
@@ -137,12 +179,16 @@ def sync_delivery_lines(fulfillments: Iterable[Fulfillment]) -> int:
         changed_ids: list[int] = []
         for number, item in enumerate(quote.order_items, start=1):
             line = existing.get(item.pk)
+            own = shipments.get(item.pk, [])
             line_wanted = wanted
-            shipped_qty, shipped_last = shipped_from_stock.get(item.pk, (0, None))
+            tracking = _line_tracking(own, fulfillment, deal_trackings.get(fulfillment.deal_id, set()))
+            if tracking != wanted["tracking"]:
+                line_wanted = {**wanted, "tracking": tracking}
+            shipped_qty = sum(row["quantity"] for row in own)
             if item.quantity is not None and shipped_qty and shipped_qty >= item.quantity:
                 # Склад отдал строку целиком: дата отгрузки — факт склада, а не момент, когда ушло всё исполнение
                 # (при отгрузке в разные дни дата ушедшей раньше строки не должна сдвигаться).
-                line_wanted = {**wanted, "shipped_at": shipped_last}
+                line_wanted = {**line_wanted, "shipped_at": own[-1]["shipped_at"]}
                 if wanted["status"] == DeliveryLineStatus.ASSEMBLING:
                     # Исполнение ещё «Собирается» (ушла часть заказа), а эта строка отгружена целиком.
                     line_wanted["status"] = DeliveryLineStatus.SHIPPED

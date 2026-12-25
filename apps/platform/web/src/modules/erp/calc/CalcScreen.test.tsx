@@ -304,9 +304,7 @@ describe("Расчёт · файлы заявки клиента (СЦ-10)", () 
     patchCalcMock(NUMBER, { lines: [], assignees: [{ zone: "goods", name: "Пётр Закупкин" }] });
     await openCalc("accountant@demo.example");
     expect(screen.getByText("Строки и визу по товарам делает: Пётр Закупкин.")).toBeVisible();
-    expect(
-      screen.getByText("Строки и визу по услугам делает: Демо Инженеров (Главный инженер)."),
-    ).toBeVisible();
+    expect(screen.getByText("Строки и визу по услугам делает: Демо Инженеров.")).toBeVisible();
   });
 
   it("WAY-1a: больше трёх держателей — «Показать ещё N» раскрывает всех, пустое состояние и «Выдать право»", async () => {

@@ -5,6 +5,8 @@ import { WhoCan } from "../../../features/capabilities/WhoCan";
 import { App, Button, Card, Flex, Input, InputNumber } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
 import { Link, useSearchParams } from "react-router";
 
 import type { StockReservation, StockShipment } from "../../../shared/api/generated/model";
@@ -320,7 +322,7 @@ function Rows({ items }: { items: readonly StockShipment[] }) {
       fold: true,
       cell: ({ shipment }) => (
         <>
-          {shipment.tracking ?? "—"}
+          {shipment.tracking ? <TrackNumbers values={[shipment.tracking]} /> : "—"}
           {shipment.carrier ? <div className="pf-hint">{shipment.carrier}</div> : null}
         </>
       ),

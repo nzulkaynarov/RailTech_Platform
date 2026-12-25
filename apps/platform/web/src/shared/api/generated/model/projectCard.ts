@@ -8,6 +8,7 @@ import type { ProjectAwaiting } from "./projectAwaiting";
 import type { ProjectCancelledDocument } from "./projectCancelledDocument";
 import type { ProjectCardActBlocker } from "./projectCardActBlocker";
 import type { ProjectCardClientStatus } from "./projectCardClientStatus";
+import type { ProjectCardDeliveryClosing } from "./projectCardDeliveryClosing";
 import type { ProjectCardDeliveryMark } from "./projectCardDeliveryMark";
 import type { ProjectCardDeliveryWait } from "./projectCardDeliveryWait";
 import type { ProjectCardProblemsItem } from "./projectCardProblemsItem";
@@ -84,6 +85,11 @@ export interface ProjectCard {
   delivery_order?: string | null;
   /** SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
   delivery_needs_contract?: boolean;
+  /**
+   * SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом или претензия по строке; `null` — ждать нечего
+   * @nullable
+   */
+  delivery_closing?: ProjectCardDeliveryClosing;
   /**
    * SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
    * @nullable

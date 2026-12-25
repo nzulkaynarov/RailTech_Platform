@@ -773,8 +773,13 @@ export const deliveries: Schemas["DeliveryLine"][] = [
     unit: "шт",
     status: "ready_to_ship",
     eta: "2026-10-16",
-    tracking: null,
+    tracking: "UZP-77816001, UZP-77816002",
     shipped_at: null,
+    shipped_quantity: "3",
+    shipments: [
+      { shipped_at: "2026-10-09T10:30:00+05:00", quantity: "1", tracking: "UZP-77816001", carrier: "Демо Карго" },
+      { shipped_at: "2026-10-11T16:00:00+05:00", quantity: "2", tracking: "UZP-77816002", carrier: "Демо Экспресс" },
+    ],
   },
   {
     id: 103,

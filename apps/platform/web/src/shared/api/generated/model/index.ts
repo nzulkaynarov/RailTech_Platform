@@ -1198,6 +1198,7 @@ export * from "./projectCancelledDocumentStatus";
 export * from "./projectCard";
 export * from "./projectCardActBlocker";
 export * from "./projectCardClientStatus";
+export * from "./projectCardDeliveryClosing";
 export * from "./projectCardDeliveryMark";
 export * from "./projectCardDeliveryWait";
 export * from "./projectCardProblemsItem";

@@ -15,7 +15,10 @@
 
 Исполнение заводится при отметке, если его ещё нет (DELIVERY-STEP): договор, подписанный сотрудником на Платформе, и счёт,
 выставленный вручную, не ведут сделку через `CLOSED_WON`, а сотрудник вправе провести всю сделку сам — отсутствие
-отгрузки не должно быть тупиком. Условие — по сделке выставлен счёт (черновик отгрузкой не считается).
+отгрузки не должно быть тупиком. Условие — то же, что у любой отгрузки (`shipping_blocker`): договор сделки подписан и
+счёт выставлен (черновик не считается).
+
+Отметка не переписывает накладную перевозчика: № из окна записывается, только пока у исполнения его нет (SHIP-NEXT-2).
 """
 
 from __future__ import annotations
@@ -122,7 +125,7 @@ def goods_not_shipped(fulfillment) -> bool:
     return catalog_goods_awaiting_shipment(fulfillment.deal)
 
 
-#: Счёт выставлен (черновик и отменённый не считаются): по такой сделке первый шаг поставки заводит исполнение.
+#: Счёт выставлен: черновик и отменённый не считаются.
 ISSUED_INVOICE_STATUSES = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
 
 
@@ -326,6 +329,9 @@ def _mark(deal_id: int, actor, mark: DeliveryMark):
 
     day, waybill = _validated(mark)
     fulfillment = _locked_fulfillment(deal_id)
+    # Уже записанную накладную (свою или отгрузки со склада) отметка не переписывает
+    if fulfillment.tracking_number:
+        waybill = ""
     target, allowed_from = TRANSITIONS[mark.action]
     if _status_code(fulfillment) not in allowed_from:
         raise _Refused("DELIVERY_TRANSITION_NOT_ALLOWED")

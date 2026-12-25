@@ -1,6 +1,8 @@
 import { Button, Card, Skeleton, Typography, Flex } from "antd";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
 import { useSearchParams } from "react-router";
 import type { TFunction } from "i18next";
 
@@ -33,7 +35,6 @@ import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AwaitingLine } from "./AwaitingLine";
-import { awaitingNames } from "./awaitingNames";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
@@ -42,7 +43,8 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { NextStep } from "./NextStep";
 import { MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
-import { signingStep, actNotSent } from "./model";
+import { signingStep, actNotSent, partlyShipped } from "./model";
+import { holderNames } from "../../../features/capabilities/holders";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { type ActSendMode, ActSendWindow } from "./ActSendWindow";
@@ -225,7 +227,9 @@ function InvoiceList({
       ) : null}
       {linkable ? (
         <LinkButton size="small" to={invoiceCardPath(invoice.id)}>
-          {t("card.documents.payments")}
+          {t(
+            invoice.status === "to_issue" ? "card.documents.openDraft" : "card.documents.payments",
+          )}
         </LinkButton>
       ) : null}
       {/* Which invoice «На подпись» accepts is the server's rule; the reason instead of the button is in the row's note */}
@@ -245,6 +249,8 @@ function InvoiceList({
       key={suggested ?? ""}
       objectId={objectId}
       suggestedAmount={suggested}
+      // черновик уже есть: второй счёт — тихой ссылкой, чтобы не завести дубль вместо выставления
+      hasDraft={card.invoices.some((invoice) => invoice.status === "to_issue")}
       onCreated={created}
     />
   ) : null;
@@ -334,6 +340,7 @@ function InvoiceList({
 
 function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const { t } = useTranslation("projects");
+  const { t: tc } = useTranslation("capabilities");
   const { me } = useAuth();
   const { date } = useFormat();
   const quote = card.quote;
@@ -507,7 +514,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           type={t("card.documents.act")}
           status={
             <span className="pf-hint">
-              {actHint(card.act_blocker, t, contract !== null, card.who_can.issue_act)}
+              {actHint(card.act_blocker, t, contract !== null, card.who_can.issue_act, tc)}
             </span>
           }
           action={
@@ -531,6 +538,7 @@ function actHint(
   t: TFunction<"projects">,
   hasContract: boolean,
   actHolders: readonly { name: string }[],
+  tc: TFunction,
 ): ReactNode {
   switch (blocker) {
     case "no_invoice":
@@ -540,7 +548,7 @@ function actHint(
       // КОНТРАКТ-РОЛИ: «Недостаточно прав» без адреса — тупик; называем, кто выпускает акт
       return actHolders.length === 0
         ? t("act.none.forbidden")
-        : t("act.none.forbiddenBy", { names: actHolders.map((p) => p.name).join(", ") });
+        : t("act.none.forbiddenBy", { names: holderNames(tc, actHolders) });
     case "not_delivered":
       return t("card.documents.actAfterDelivery");
     case null:
@@ -567,8 +575,9 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                 items={[
                   {
                     label: t("card.execution.status"),
-                    value:
-                      f.status === null
+                    value: partlyShipped(card)
+                      ? t("card.execution.partlyShipped")
+                      : f.status === null
                         ? f.status_name
                         : f.status === "DELIVERED"
                           ? // «Доставлено» уже есть подписью даты этой же карточки
@@ -597,9 +606,12 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                   // SHIP-NEXT-1: трек-номера всех отгрузок, а не только последней
                   {
                     label: t("card.execution.tracking"),
-                    value: [...new Set([...(card.shipment_trackings ?? []), f.tracking_number])]
-                      .filter(Boolean)
-                      .join(", "),
+                    value:
+                      f.tracking_number || (card.shipment_trackings ?? []).length > 0 ? (
+                        <TrackNumbers
+                          values={[...(card.shipment_trackings ?? []), f.tracking_number]}
+                        />
+                      ) : null,
                   },
                   {
                     label: t("card.execution.proof"),
@@ -690,7 +702,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     awaiting === null || !writer ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
-        names={awaitingNames(awaiting.waits_for, awaiting.who)}
+        names={awaiting.who.map((person) => person.name)}
       />
     );
   const note: ReactNode =

@@ -80,7 +80,7 @@ describe("Расчёт · «Закрыть заявку» (ЛХ-2)", () => {
     expect(screen.getByText(/Сейчас ждём: Резолюцию по заявке/)).toBeVisible();
     expect(screen.queryByText("Ждёт резолюции.")).toBeNull();
     // WAY-OUT: «Ждёт резолюции» называет, кто её накладывает
-    expect(screen.getByText("Дарья Директорова · Директор")).toBeVisible();
+    expect(screen.getByText("Дарья Директорова")).toBeVisible();
     // карточка показывает строки заявки как написаны: текст, количество, единица
     const lines = screen.getByTestId("request-card-lines");
     expect(within(lines).getByText("Насос центробежный Н65")).toBeVisible();

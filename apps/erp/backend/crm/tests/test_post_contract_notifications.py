@@ -194,6 +194,9 @@ def test_acceptance_notifies_the_seller_not_the_accepting_buyer(chain, django_ca
 
     ensure_fulfillment(chain["deal"], contract=chain["contract"])
     with django_capture_on_commit_callbacks(execute=True):
+        assert update_fulfillment_status(chain["deal"].id, chain["admin"], "DELIVERED")[1] is None
+    Notification.objects.all().delete()  # остаются уведомления самой приёмки
+    with django_capture_on_commit_callbacks(execute=True):
         _, error = update_fulfillment_status(chain["deal"].id, chain["admin"], "ACCEPTED")
     assert error is None, error
 

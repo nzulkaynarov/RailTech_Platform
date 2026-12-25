@@ -588,6 +588,19 @@ function orderRow(order: MockOrder, user: Me): SupplierOrderRow {
 
 /** WAY-3: принятый товар проекта ждёт отгрузки (ERP: резерв без отгрузки); кто отгружает — по праву склада. */
 function readyToShip(order: MockOrder, user: Me): SupplierOrderDetail["ready_to_ship"] {
+  // SHIP-NEXT-2, снимки: товар принят, а счёт по проекту не выставлен — выход на карточке проекта
+  if (window.localStorage.getItem("rt-pf-mock-order-unbilled")) {
+    const number = "ПР-2026-097";
+    return [
+      {
+        number,
+        path: `/eds/projects/${seg(number)}`,
+        wait: "invoice" as const,
+        can_ship: canEdit(user, "erp.stock"),
+        who: [{ name: "Демо Бухгалтеров", position: "Бухгалтер" }],
+      },
+    ];
+  }
   const numbers = new Set(
     order.lines.flatMap((l) => (l.received > 0 && l.request ? [l.request] : [])),
   );
@@ -865,6 +878,7 @@ export function supplyTaskQueueItems(
             title: `Отгрузить товар по ${project.number}`,
             subtitle: `${project.client} · в резерве 40 т`,
             due_label: "later",
+            action_label: "Отгрузить",
             object: {
               kind: "project",
               number: project.number,
@@ -872,6 +886,27 @@ export function supplyTaskQueueItems(
               path: `/erp/stock?view=shipments&request=${seg(project.number)}`,
             },
           },
+          // SHIP-NEXT-2, снимки: отгруженный товар ждёт отметок (как BFF `_delivery_mark_item`)
+          ...(window.localStorage.getItem("rt-pf-mock-queue-marks")
+            ? (["in_transit", "delivered"] as const).map((mark): QueueItem => ({
+                id: `ship_project:901:${mark}`,
+                role_id: executor.id,
+                kind: "ship_project",
+                title:
+                  mark === "delivered"
+                    ? `Отметить поставку по ${project.number}`
+                    : `Отметить «В пути» по ${project.number}`,
+                subtitle: `${project.client} · отгружено 22.10`,
+                due_label: "later",
+                action_label: mark === "delivered" ? "Отметить поставку" : "Отметить «В пути»",
+                object: {
+                  kind: "project",
+                  number: project.number,
+                  title: project.client,
+                  path: `/eds/projects/${seg(project.number)}?mark=${mark}`,
+                },
+              }))
+            : []),
         ]
       : [];
   return [

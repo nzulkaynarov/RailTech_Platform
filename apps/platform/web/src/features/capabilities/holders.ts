@@ -8,15 +8,13 @@ import type { CapabilityHolders } from "../../shared/api/generated/model";
 /** Сколько имён называет отказ; остальные — «и ещё N». */
 const SHOWN = 3;
 
-/** «Вера Бухгалтерова, Олег Счётов и ещё 2»: до трёх имён, дальше счётчик. */
+/** «Вера Бухгалтерова, Олег Счётов и ещё 2»: до трёх имён, дальше счётчик. Должности не называются (CONVENTIONS §2). */
 export function holderNames(
   t: TFunction,
-  people: readonly { name: string; position?: string | null | undefined }[],
+  people: readonly { name: string }[],
   mode: "count" | "all" | "shown" = "count",
 ): string {
-  const shown = people
-    .slice(0, mode === "all" ? people.length : SHOWN)
-    .map((p) => (p.position ? `${p.name} (${p.position})` : p.name));
+  const shown = people.slice(0, mode === "all" ? people.length : SHOWN).map((p) => p.name);
   const rest = people.length - shown.length;
   return rest > 0 && mode === "count"
     ? `${shown.join(", ")} ${t("capabilities:denied.holdersMore", { count: rest })}`
@@ -26,7 +24,6 @@ export function holderNames(
 /** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
 type Who = {
   name: string;
-  position?: string | null | undefined;
   assign?: boolean | null | undefined;
 };
 

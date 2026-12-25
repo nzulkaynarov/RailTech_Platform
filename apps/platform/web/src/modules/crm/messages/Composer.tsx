@@ -5,6 +5,8 @@ import { useId, useRef, useState } from "react";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+
+import { holderNames } from "../../../features/capabilities/holders";
 import { takeLineText } from "../common/TakeLine";
 
 import { useAuth } from "../../../app/auth/useAuth";
@@ -63,9 +65,12 @@ function useDraft(external: DraftState | undefined) {
 /** Почему поле ответа закрыто: «заберите» — только там, где «Взять» есть; иначе называем, кто может ответить (RESP-1) */
 function blockedReason(t: TFunction, card: ConversationCard): string {
   if (card.my?.take) return t("composer.takeFirst");
-  const names = (card.my?.who_can ?? []).map((person) => person.name);
+  const names = card.my?.who_can ?? [];
   if (card.assigned && names.length > 0) {
-    return t("composer.ledByWho", { name: card.assigned.name, names: names.join(", ") });
+    return t("composer.ledByWho", {
+      name: card.assigned.name,
+      names: holderNames(t, card.my?.who_can ?? []),
+    });
   }
   if (card.assigned) return t("composer.ledBy", { name: card.assigned.name });
   return t("composer.readOnly");

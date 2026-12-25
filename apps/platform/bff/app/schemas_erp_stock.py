@@ -1062,9 +1062,16 @@ def _price_request_state(raw: Any) -> SupplierOrderPriceRequestState | None:
 
 
 def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
+    number = segment(row["number"])
+    # без счёта отгружать нельзя: выход — карточка проекта, где его выставляют
+    path = (
+        f"/eds/projects/{number}"
+        if row["wait"] == "invoice"
+        else f"/erp/stock?view=shipments&request={number}"
+    )
     return SupplierOrderReadyToShip(
         number=row["number"],
-        path=f"/erp/stock?view=shipments&request={segment(row['number'])}",
+        path=path,
         wait=row["wait"],
         can_ship=bool(row.get("can_ship")),
         who=who_can_of(row.get("who")) or [],

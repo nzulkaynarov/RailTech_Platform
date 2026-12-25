@@ -218,4 +218,110 @@ describe("Проект: следующий шаг после отгрузки", 
     expect(card).toHaveTextContent("отгружено 7 из 10 шт.");
     expect(card).toHaveTextContent("TRK-1, TRK-2");
   });
+
+  const delivered = () => {
+    patch((p) => ({
+      fulfillment: p.fulfillment && {
+        ...p.fulfillment,
+        status: "DELIVERED",
+        status_name: "Доставлено",
+        delivered_at: "2026-11-25T10:00:00+05:00",
+      },
+      lines: (p.lines ?? []).map((line) => ({ ...line, status: "delivered" })),
+    }));
+  };
+
+  it("после доставки без права отмечать: следующий шаг, кого ждём и кто записывает", async () => {
+    delivered();
+    signIn("manager@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    const next = await within(card).findByTestId("project-next-step");
+    expect(next).toHaveTextContent("клиент принимает поставку");
+    expect(next).toHaveTextContent("Ждём: приёмку клиентом");
+    expect(next).toHaveTextContent("Приёмку со слов клиента записывают:");
+    expect(within(next).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("выполненный проект приёмки не ждёт: кнопки остаются, следующий шаг не называется", async () => {
+    delivered();
+    patch((p) => ({
+      invoices: p.invoices.map((invoice) => ({ ...invoice, status: "paid" })),
+      act: p.act && { ...p.act, status: "signed" },
+    }));
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    expect(await within(card).findByRole("button", { name: "Клиент принял" })).toBeVisible();
+    expect(card).not.toHaveTextContent("Следующий шаг");
+    expect(card).not.toHaveTextContent("Ждём: приёмку клиентом");
+  });
+
+  it("имена в «кто может» — без должностей", async () => {
+    window.localStorage.setItem("rt-pf-mock-invoice-needed", "on");
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const next = await within(await execution()).findByTestId("project-next-step");
+    expect(next).toHaveTextContent("Счёт выставляют:");
+    expect(next.textContent).not.toContain("(");
+    window.localStorage.removeItem("rt-pf-mock-invoice-needed");
+  });
+
+  it("часть ушла: статус и подсказка говорят об этом", async () => {
+    window.localStorage.setItem("rt-pf-mock-goods-partial", "on");
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    const next = await within(card).findByTestId("project-next-step");
+    expect(next).toHaveTextContent("Часть товара уже отгружена, остаток в резерве");
+    expect(card).toHaveTextContent("Отгружено частично");
+    expect(card).not.toHaveTextContent("Ожидает отгрузки");
+    window.localStorage.removeItem("rt-pf-mock-goods-partial");
+  });
+
+  it("черновик счёта: шаг ведёт на него, второй счёт — не равное действие", async () => {
+    window.localStorage.setItem("rt-pf-mock-invoice-needed", "on");
+    signIn("all@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    const draft = readProjects().find((p) => p.id === 97)?.invoices[0];
+    const next = await within(card).findByTestId("project-next-step");
+    expect(
+      within(next).getByRole("link", { name: `Открыть черновик ${draft?.number ?? ""}` }),
+    ).toHaveAttribute("href", `/eds/payments/${String(draft?.id)}?panel=open&tab=payment`);
+    expect(screen.queryByRole("button", { name: "Выставить счёт…" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Выставить ещё один счёт…" })).toHaveClass(
+      "ant-btn-link",
+    );
+    window.localStorage.removeItem("rt-pf-mock-invoice-needed");
+  });
+
+  it("окно отметки не спрашивает записанную накладную и не шлёт её", async () => {
+    let sent: string | null = null;
+    server.use(
+      http.post("*/eds/projects/:ref/delivery", async ({ request }) => {
+        sent = JSON.stringify(Object.fromEntries(await request.formData()));
+        return HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "Статус поставки уже изменился.",
+            details: { reason: "delivery_transition_not_allowed" },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    signIn("supply@demo.example");
+    renderAt(`${PR97}?mark=in_transit`);
+    const form = await screen.findByRole("form", { name: "Отправлено клиенту, в пути" });
+    expect(form).toHaveTextContent("Накладная перевозчика уже записана: TRK-4471");
+    expect(within(form).queryByRole("textbox", { name: /накладн/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toHaveTextContent("Закройте окно");
+    });
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Обновите страницу");
+    expect(sent).not.toBeNull();
+    expect(sent).not.toContain("waybill");
+  });
 });

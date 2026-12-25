@@ -1552,11 +1552,10 @@ export const edsProjectsHandlers = [
     if (onDate > companyToday()) {
       return fieldFailure("delivery_date_in_future", "on_date", "Дата не может быть в будущем.");
     }
-    if (!DELIVERY_FROM[action].includes(f.status ?? "")) {
-      return conflict(
-        "delivery_transition_not_allowed",
-        "Доставка сейчас в другом статусе. Обновите страницу.",
-      );
+    // SHIP-NEXT-2, снимки: пока окно было открыто, отметку поставил кто-то другой
+    const stale = window.localStorage.getItem("rt-pf-mock-delivery-stale") !== null;
+    if (stale || !DELIVERY_FROM[action].includes(f.status ?? "")) {
+      return conflict("delivery_transition_not_allowed", "Статус поставки уже изменился.");
     }
     const at = `${onDate}T12:00:00+05:00`;
     const waybill = (form.waybill ?? "").trim();
@@ -1571,7 +1570,7 @@ export const edsProjectsHandlers = [
           status_name: delivered ? "Доставлено" : "В пути",
           shipped_at: f.shipped_at ?? at,
           delivered_at: delivered ? at : f.delivered_at,
-          tracking_number: waybill || f.tracking_number,
+          tracking_number: f.tracking_number || waybill,
           proof_name: form.fileName ?? f.proof_name,
         },
         lines: (p.lines ?? []).map((line) => ({ ...line, status: lineStatus })),

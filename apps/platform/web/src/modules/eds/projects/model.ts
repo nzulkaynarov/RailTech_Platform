@@ -146,3 +146,11 @@ export function projectHistoryEntries(
     number: entry.number,
   }));
 }
+
+/** Часть товара уже ушла со склада, а исполнение всего проекта ещё «ожидает отгрузки». */
+export function partlyShipped(card: ProjectCard): boolean {
+  return (
+    card.fulfillment?.status === "PENDING" &&
+    card.delivery_lines.some((line) => (line.shipped_quantity ?? 0) > 0)
+  );
+}

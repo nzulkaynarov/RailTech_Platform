@@ -146,14 +146,7 @@ export function DeliveriesPage() {
                             {line.eta ? t('pages.deliveries.eta', { date: formatDate(line.eta) }) : t('pages.deliveries.etaUnknown')}
                           </span>
                         )}
-                        {line.shipped_at ? (
-                          <span className="text-muted-foreground">{t('pages.deliveries.shippedAt', { date: formatDateTime(line.shipped_at) })}</span>
-                        ) : null}
-                        {line.tracking ? (
-                          <span className="break-all">
-                            {t('pages.deliveries.tracking')}: <span className="font-mono">{line.tracking}</span>
-                          </span>
-                        ) : null}
+                        <Shipped line={line} />
                         {line.status === 'accepted' && line.accepted_at && !line.resolution ? (
                           <span className="text-muted-foreground">{t('pages.deliveries.acceptedAt', { date: formatDateTime(line.accepted_at) })}</span>
                         ) : null}
@@ -239,6 +232,57 @@ export function DeliveriesPage() {
           )
         }
       />
+    </>
+  );
+}
+
+/**
+ * Что уже ушло по строке: сколько из заказанного и каждая отгрузка со складским фактом — дата, количество, перевозчик и
+ * накладная. Складских отгрузок нет (строка без складского учёта) — дата и накладная самой строки.
+ */
+function Shipped({ line }: { line: DeliveryLine }) {
+  const { t } = useTranslation();
+  const shipments = line.shipments ?? [];
+  const track = (tracking: string) => (
+    <span className="break-all">
+      {t('pages.deliveries.tracking')}: <span className="inline-block max-w-full font-mono wrap-anywhere">{tracking}</span>
+    </span>
+  );
+  // накладная, записанная отметкой, а не отгрузкой: у отгрузок своих номеров нет
+  const lineTracking = shipments.some((row) => row.tracking) ? null : line.tracking;
+  if (shipments.length === 0) {
+    return (
+      <>
+        {line.shipped_at ? (
+          <span className="text-muted-foreground">{t('pages.deliveries.shippedAt', { date: formatDateTime(line.shipped_at) })}</span>
+        ) : null}
+        {lineTracking ? track(lineTracking) : null}
+      </>
+    );
+  }
+  const partly = Number(line.shipped_quantity) < Number(line.quantity);
+  return (
+    <>
+      {partly ? (
+        <span className="font-medium">
+          {t('pages.deliveries.shippedPart', {
+            shipped: formatQuantity(line.shipped_quantity, line.unit),
+            total: formatQuantity(line.quantity, line.unit),
+          })}
+        </span>
+      ) : null}
+      <div className="flex min-w-0 flex-col gap-1">
+        {shipments.map((row, index) => (
+          <div key={index} className="flex min-w-0 flex-col">
+            <span className="text-muted-foreground">
+              {t('pages.deliveries.shipment', { date: formatDateTime(row.shipped_at), quantity: formatQuantity(row.quantity, line.unit) })}
+            </span>
+            {row.carrier ? <span className="wrap-break-word text-muted-foreground">{t('pages.deliveries.carrier', { name: row.carrier })}</span> : null}
+            {row.tracking ? track(row.tracking) : null}
+          </div>
+        ))}
+      </div>
+      {lineTracking ? track(lineTracking) : null}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { canEdit, canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { useGetMyCapabilities } from "../../shared/api/generated/platform-bff";
-import { holdersSentence, useHolders } from "./holders";
+import { holderNames, holdersSentence, useHolders } from "./holders";
 import { findMissing } from "./model";
 
 /**
@@ -20,7 +20,7 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   const holders = useHolders(resource, level, !allowed);
   if (allowed) return null;
   const missing = mine.data ? findMissing(mine.data, [resource], level) : null;
-  const names = grantorNames(mine.data?.grantors);
+  const names = holderNames(t, mine.data?.grantors ?? []);
   const who = holdersSentence(t, holders.data);
   // Одна обычная фраза: «У вас нет возможности работать с договорами. Её выдают: …»; для возможности без своей фразы — нейтральная.
   const phrase = missing
@@ -35,9 +35,4 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   const cant = t("denied.cant", { what: phrase });
   if (who !== null) return `${cant} ${who}`;
   return names === "" ? cant : `${cant} ${t("denied.cantGrantors", { names })}`;
-}
-
-/** Имена тех, кто выдаёт возможности, через запятую; пусто — имён нет или каталог не пришёл. */
-export function grantorNames(grantors: readonly { name: string }[] | undefined): string {
-  return (grantors ?? []).map((p) => p.name).join(", ");
 }

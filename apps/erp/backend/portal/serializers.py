@@ -902,6 +902,15 @@ class ActSerializer(DealLinkedSerializer):
         return act_scan.scan_document_id(act)  # документ-скан приёмки; id — из `GET /documents` (Q-FIX23-3)
 
 
+class DeliveryShipmentSerializer(serializers.Serializer):
+    """Отгрузка строки глазами клиента: когда, сколько, чьей накладной."""
+
+    shipped_at = serializers.DateTimeField()
+    quantity = serializers.CharField()
+    tracking = serializers.CharField(allow_null=True)
+    carrier = serializers.CharField(allow_null=True)
+
+
 class DeliveryLineSerializer(DealLinkedSerializer):
     """`DeliveryLine`: на входе `sales.DeliveryLine` (с `select_related("deal")`)."""
 
@@ -919,6 +928,28 @@ class DeliveryLineSerializer(DealLinkedSerializer):
     resolution = serializers.SerializerMethodField()
     resolution_note = serializers.SerializerMethodField()
     item = serializers.SerializerMethodField()
+    shipped_quantity = serializers.SerializerMethodField()
+    shipments = serializers.SerializerMethodField()
+
+    def _shipments(self, line) -> list:
+        """Отгрузки строки из `context["shipments"]` (`delivery_lines.shipments_by_item`, одной выборкой на список)."""
+        return self.context.get("shipments", {}).get(line.quote_item_id, [])
+
+    def get_shipped_quantity(self, line) -> Optional[str]:
+        rows = self._shipments(line)
+        return format_quantity(sum(row["quantity"] for row in rows)) if rows else None
+
+    @extend_schema_field(DeliveryShipmentSerializer(many=True))
+    def get_shipments(self, line):
+        return [
+            {
+                "shipped_at": serializers.DateTimeField().to_representation(row["shipped_at"]),
+                "quantity": format_quantity(row["quantity"]),
+                "tracking": projections.blank_to_none(row["tracking"]),
+                "carrier": projections.blank_to_none(row["carrier"]),
+            }
+            for row in self._shipments(line)
+        ]
 
     @extend_schema_field(ItemRefSerializer(allow_null=True))
     def get_item(self, line):

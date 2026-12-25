@@ -15715,7 +15715,7 @@ paths:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
           description: FULFILLMENT_NOT_READY (отгрузку ещё не создала задача после договора) / CONTRACT_NOT_SIGNED / INVOICE_NOT_ISSUED
-            (товар ещё не может уйти со склада)
+            (товар ещё не может уйти со склада) / GOODS_NOT_SHIPPED (принять или оспорить можно только отгруженное)
           content:
             application/json:
               schema:
@@ -33412,6 +33412,14 @@ components:
           description: 'Подтверждение клиента: письмо, фото, PDF (до 20 МБ)'
       required:
       - action
+    DeliveryClosingEnum:
+      enum:
+      - acceptance
+      - claim
+      type: string
+      description: |-
+        * `acceptance` - acceptance
+        * `claim` - claim
     DeliveryEnum:
       enum:
       - manual
@@ -41334,7 +41342,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderShipPerson'
-          description: Кому идёт задача «Отгрузить товар»
+          description: '`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт'
       required:
       - can_ship
       - number
@@ -41565,6 +41573,9 @@ components:
         position:
           type: string
           nullable: true
+        assign:
+          type: boolean
+          description: 'Права не держит никто: человек может его назначить, а не выставляет сам'
       required:
       - name
       - position
@@ -46512,6 +46523,16 @@ components:
           type: string
           nullable: true
           description: Номер заказа партнёру шага `send_order`, `confirm` или `receipt`
+        delivery_closing:
+          nullable: true
+          description: |-
+            SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом (`acceptance`) или претензия по строке (`claim`); `null` — ждать нечего (не доставлено, уже принято или проект выполнен)
+
+            * `acceptance` - acceptance
+            * `claim` - claim
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryClosingEnum'
+          - $ref: '#/components/schemas/NullEnum'
         delivery_lines:
           type: array
           items:

@@ -1722,14 +1722,21 @@ async def test_shortage_covered_by_free_stock_asks_to_reserve(
 
 
 @pytest.mark.parametrize(
-    ("mark", "shipped_by_viewer", "title", "reason"),
+    ("mark", "shipped_by_viewer", "title", "reason", "action"),
     [
-        ("in_transit", True, "Отметить «В пути» по ПР-2026-007", "вы отгрузили этот товар"),
+        (
+            "in_transit",
+            True,
+            "Отметить «В пути» по ПР-2026-007",
+            "вы отгрузили этот товар",
+            "Отметить «В пути»",
+        ),
         (
             "delivered",
             False,
             "Отметить поставку по ПР-2026-007",
             "у вас право отмечать поставку",
+            "Отметить поставку",
         ),
     ],
 )
@@ -1741,6 +1748,7 @@ async def test_a_shipped_project_asks_for_the_delivery_mark(
     shipped_by_viewer: bool,
     title: str,
     reason: str,
+    action: str,
 ) -> None:
     """SHIP-NEXT-1: после отгрузки строка ведёт прямо в окно отметки на карточке проекта."""
     ship = {**shortage_and_ship_rows()[1], "status": mark, "date": "2027-01-09", "note": "TRK-1"}
@@ -1754,7 +1762,7 @@ async def test_a_shipped_project_asks_for_the_delivery_mark(
     assert response.status_code == 200, response.json()
     check(response, "/queue", "get")
     (row,) = [i for i in response.json()["items"] if i["kind"] == "ship_project"]
-    assert (row["title"], row["reason"], row["action_label"]) == (title, reason, "Отметить")
+    assert (row["title"], row["reason"], row["action_label"]) == (title, reason, action)
     assert row["subtitle"] == "ООО Вымышленный Заказчик · отгружено 09.01 · TRK-1"
     number = quote("ПР-2026-007", safe="")
     assert row["object"]["path"] == f"/eds/projects/{number}?mark={mark}"
@@ -2143,6 +2151,8 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     assert [p.model_dump(exclude_none=True) for p in hint.who] == [
         {"name": "Демо Складов", "position": "Кладовщик"}
     ]
+    unbilled = to_order(order_detail(ready_to_ship=[{**ready, "wait": "invoice"}]), prices=True)
+    assert unbilled.ready_to_ship[0].path == f"/eds/projects/{quote('ПР-2026-007', safe='')}"
 
 
 @pytest.mark.parametrize(

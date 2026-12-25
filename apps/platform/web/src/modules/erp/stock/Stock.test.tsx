@@ -60,8 +60,24 @@ describe("Склад · принятый товар проекта (WAY-3)", () 
       );
     } else {
       expect(within(note).queryByRole("link")).toBeNull();
-      expect(note).toHaveTextContent("Это могут: Демо Складов (Кладовщик)");
+      expect(note).toHaveTextContent("Это могут: Демо Складов");
+      expect(note).not.toHaveTextContent("Кладовщик");
     }
+  });
+
+  it("счёт не выставлен: заголовок не обещает отгрузку, названо, кто выставляет, и дорога в проект", async () => {
+    const path = `/eds/projects/${encodeURIComponent("ПР-2026-097")}`;
+    patchOrderMock(ORDER, { readyToShip: [{ ...hint(false), wait: "invoice" as const, path }] });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(note).toHaveTextContent("Нужен счёт клиенту");
+    expect(note).not.toHaveTextContent("Пора отгружать");
+    expect(note).toHaveTextContent("Счёт выставляют: Демо Складов.");
+    expect(within(note).getByRole("link", { name: "Открыть проект ПР-2026-097" })).toHaveAttribute(
+      "href",
+      path,
+    );
   });
 });
 

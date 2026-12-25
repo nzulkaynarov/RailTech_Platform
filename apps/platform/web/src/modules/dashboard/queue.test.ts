@@ -215,16 +215,15 @@ describe("actionKeyOf: подпись кнопки строки — из i18n п
     ).toBe("instruction_reply");
   });
 
+  it("отгрузка и отметки — разные дела одного вида: подпись даёт только BFF", () => {
+    expect(
+      actionKeyOf({ kind: "ship_project", category: "supply", action_label: "Отметить поставку" }),
+    ).toBeNull();
+  });
+
   it.each(["ru", "en", "uz"])("у каждого ключа есть текст на языке %s", async (lang) => {
     await i18n.changeLanguage(lang);
-    const keys = [
-      "sign_document",
-      "visa",
-      "acquaint",
-      "take_lead",
-      "instruction_reply",
-      "ship_project",
-    ];
+    const keys = ["sign_document", "visa", "acquaint", "take_lead", "instruction_reply"];
     for (const key of keys) {
       expect(i18n.exists(`modules:dashboard.queue.actions.${key}`)).toBe(true);
     }

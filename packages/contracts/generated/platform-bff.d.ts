@@ -15187,6 +15187,11 @@ export interface components {
       /** @description SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
       delivery_needs_contract?: boolean;
       /**
+       * @description SHIP-NEXT-2: что остаётся после доставки — приёмка клиентом или претензия по строке; `null` — ждать нечего
+       * @enum {string|null}
+       */
+      delivery_closing?: "acceptance" | "claim" | null;
+      /**
        * @description SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
        * @enum {string|null}
        */

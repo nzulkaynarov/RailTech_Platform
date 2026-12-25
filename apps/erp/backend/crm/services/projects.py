@@ -26,7 +26,14 @@ from sales.services import deal_numbers, delivery_wait
 
 from core.currency import BASE_CURRENCY
 
-from ..constants import ActStatusCode, ContractStatusCode, DealStageCode, InvoiceStatusCode, QuoteStatusCode
+from ..constants import (
+    ActStatusCode,
+    ContractStatusCode,
+    DealStageCode,
+    FulfillmentStatusCode,
+    InvoiceStatusCode,
+    QuoteStatusCode,
+)
 from ..models import ActivityLog, Deal
 from . import (
     act_flow,
@@ -840,9 +847,10 @@ def _delivery_step(deal, user) -> dict:
     from sales.services import delivery_progress
 
     step, order_number = delivery_wait.delivery_wait(deal)
-    # отгрузка и отметки — только после подписанного договора: шаг остаётся ожиданием, действия нет
+    # отгрузка и отметки — только после подписанного договора: шаг остаётся ожиданием, действия нет. Договор называется
+    # раньше счёта, как в отказе сервера (`shipping_blocker`)
     early = (
-        step in (delivery_wait.SHIPMENT, delivery_wait.MARK)
+        step in (delivery_wait.INVOICE, delivery_wait.SHIPMENT, delivery_wait.MARK)
         and not delivery_progress.goods_gone(getattr(deal, "fulfillment", None))
         and delivery_progress.needs_contract(deal)
     )
@@ -863,6 +871,23 @@ def _delivery_step(deal, user) -> dict:
     }
 
 
+def _delivery_closing(deal) -> Optional[str]:
+    """SHIP-NEXT-2: что остаётся после доставки — `acceptance` (приёмка клиентом) или `claim` (претензия по строке);
+    `None` — ждать нечего: товар ещё не доставлен, уже принят или проект выполнен (приёмка закрыта и у клиента; открытая
+    претензия остаётся и в выполненном проекте). У проигранной заявки карточки проекта нет (`PROJECT_STAGES`)."""
+    from sales.models import DeliveryLineStatus
+
+    fulfillment = getattr(deal, "fulfillment", None)
+    if fulfillment is None or not fulfillment.status_id:
+        return None
+    if fulfillment.status.code not in (FulfillmentStatusCode.DELIVERED, FulfillmentStatusCode.DISPUTED):
+        return None
+    disputed = fulfillment.status.code == FulfillmentStatusCode.DISPUTED
+    if disputed or any(line.status == DeliveryLineStatus.DISPUTED for line in deal.delivery_lines.all()):
+        return "claim"
+    return None if project_is_done(deal) else "acceptance"
+
+
 def _missing_items(deal, user) -> list:
     """SUPPLY-STUCK: позиции, которые не закрыты ни складом, ни резервом, ни заказом партнёру: без них проект не дойдёт
     до «Отгружено». `actions` — что может сделать этот сотрудник (`order` — право снабжения). Проект, закрытый для
@@ -877,8 +902,8 @@ def _missing_items(deal, user) -> list:
     return [{**item, "actions": actions} for item in shortage.project_shortage(deal)]
 
 
-def _shipped_from_stock(deal) -> tuple[dict, list]:
-    """SHIP-NEXT-1: (строка поставки → отгружено со склада, трек-номера всех отгрузок по порядку). Проект без складских
+def _shipped_from_stock(deal) -> tuple[dict, list, list]:
+    """SHIP-NEXT-1: (строка поставки → отгружено со склада, трек-номера и перевозчики всех отгрузок по порядку). Проект без складских
     отгрузок и строка без карточки каталога количества не имеют."""
     from inventory.models import Shipment
     from sales.models import QuoteItem
@@ -886,7 +911,7 @@ def _shipped_from_stock(deal) -> tuple[dict, list]:
 
     shipments = list(Shipment.objects.filter(deal=deal).order_by("shipped_at", "id"))
     if not shipments:
-        return {}, []
+        return {}, [], []
     lines = list(deal.delivery_lines.all())
     items = QuoteItem.objects.filter(pk__in=[line.quote_item_id for line in lines]).select_related(
         "product__domain_type"
@@ -894,9 +919,9 @@ def _shipped_from_stock(deal) -> tuple[dict, list]:
     stocked = {item.pk for item in items if item.product_id and not item.product.is_service}
     shipped = shortage.shipped_by_item(stocked)
     trackings = dict.fromkeys(shipment.tracking for shipment in shipments if shipment.tracking)
-    return {line.pk: shipped.get(line.quote_item_id, 0) for line in lines if line.quote_item_id in stocked}, list(
-        trackings
-    )
+    carriers = dict.fromkeys(shipment.carrier for shipment in shipments if shipment.carrier)
+    by_line = {line.pk: shipped.get(line.quote_item_id, 0) for line in lines if line.quote_item_id in stocked}
+    return by_line, list(trackings), list(carriers)
 
 
 def _delivery_lines(deal, user, shipped: dict) -> list:
@@ -1155,7 +1180,11 @@ def project_card(deal, user) -> dict:
     can_issue_act = act_blocker is None and act is None
     act_card = _act_card(act, user, journal, deal_currency)
     act_card_actions = act_card["actions"] if act_card else []
-    shipped, trackings = _shipped_from_stock(deal)
+    shipped, trackings, carriers = _shipped_from_stock(deal)
+    if fulfillment_card is not None:
+        # Перевозчик каждой отгрузки: пока ушла часть заказа, у самого исполнения его ещё нет
+        own = fulfillment_card["carrier"]
+        fulfillment_card["carrier"] = ", ".join(dict.fromkeys([*carriers, *([own] if own else [])]))
     return {
         **row,
         "quote": (
@@ -1186,6 +1215,7 @@ def project_card(deal, user) -> dict:
         "can_mark_delivery": delivery_progress.may_mark(user),
         "missing_items": _missing_items(deal, user),
         **_delivery_step(deal, user),
+        "delivery_closing": _delivery_closing(deal),
         "delivery_lines": _delivery_lines(deal, user, shipped),
         "shipment_trackings": trackings,
         "journal": journal,

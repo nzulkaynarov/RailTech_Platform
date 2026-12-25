@@ -5,7 +5,7 @@ import { Link } from "react-router";
 
 import { PanelPortal } from "../../../app/shell/PanelSlot";
 import { canSee } from "../../../app/access";
-import { whoSentence } from "../../../features/capabilities/holders";
+import { doersSentence, whoSentence } from "../../../features/capabilities/holders";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ADMIN_MAIL_PATH } from "../../eds/mail/mailModel";
 import { ApiError } from "../../../shared/api/errors";
@@ -97,11 +97,18 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
       type="info"
       showIcon
       data-testid="order-ready-to-ship"
-      message={t("order.readyToShip.title")}
+      message={t(`order.readyToShip.title.${item.wait}`)}
       description={
         <Flex vertical gap="small" align="flex-start">
           <span>{t(`order.readyToShip.${item.wait}`, { number: item.number })}</span>
-          {item.wait !== "shipment" ? null : item.can_ship ? (
+          {item.wait === "invoice" ? (
+            <>
+              <span>{doersSentence(tCap, item.who, "stock:order.readyToShip.invoicedBy")}</span>
+              <LinkButton size="small" to={item.path}>
+                {t("order.readyToShip.project", { number: item.number })}
+              </LinkButton>
+            </>
+          ) : item.can_ship ? (
             <LinkButton size="small" to={item.path}>
               {t("order.readyToShip.link", { number: item.number })}
             </LinkButton>
