@@ -20,9 +20,7 @@ async function openWindow(page: Page, flag: string): Promise<void> {
 
 /** Ничего не выходит за окно и не обрезано по ширине. */
 async function fits(page: Page): Promise<void> {
-  const overflow = await page
-    .getByRole("dialog")
-    .evaluate((el) => el.scrollWidth - el.clientWidth);
+  const overflow = await page.getByRole("dialog").evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
 

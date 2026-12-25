@@ -830,7 +830,9 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
         ]
     elif contract.manager_signer_id:
         seller_details = _pep(contract.manager_signer, contract.manager_signed_at, staff=True)
-    buyer_details = _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
+    buyer_details = (
+        _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
+    )
     signatures = _signatures(
         [_signing_party(frame.first_sign, name=signer), _signing_party(frame.second_sign)],
         [seller_details, buyer_details],
