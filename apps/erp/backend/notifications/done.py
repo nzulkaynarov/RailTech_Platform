@@ -58,7 +58,14 @@ def _calc_done(row: Notification) -> bool:
     zones = set(
         task.assignees.filter(user_id=row.user_id, zone__in=["goods", "services"]).values_list("zone", flat=True)
     )
-    zones |= set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
+    if row.event_code == calc_tasks.EXECUTOR_MISSING:
+        # CALC-SIGNAL-1: the lead waits for the zones still without an executor, not for every zone they may act in
+        taken = {zone for _c, zone, _u in calc_tasks.visa_assignees(task, persist=False, acting_only=True)}
+        zones |= set(_param(row, "zones") or []) - taken
+        if not zones:
+            return True
+    else:
+        zones |= set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
     items = [item for item in quote.items.billable().select_related("product", "calc") if zone_of(item) in zones]
     return bool(items) and all(
         is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]
@@ -142,6 +149,7 @@ _GONE: dict[str, Callable[[Notification], bool]] = {
     "rfq.new": _request_taken,
     "invoice.draft_created": _invoice_issued,
     "deal.calc_assigned": _calc_done,
+    "deal.calc_executor_missing": _calc_done,
     "supplier_order.partner_shipped": _order_received,
     "delivery.line_disputed": _dispute_settled,
     "fulfillment.status_changed": _shipment_no_longer_disputed,

@@ -152,7 +152,13 @@ def test_fixture_is_what_the_bff_returns() -> None:
 
 
 @pytest.mark.parametrize(
-    "code", ["deal.calc_assigned", "invoice.draft_created", "supplier_order.partner_shipped"]
+    "code",
+    [
+        "deal.calc_assigned",
+        "deal.calc_executor_missing",
+        "invoice.draft_created",
+        "supplier_order.partner_shipped",
+    ],
 )
 def test_actions_that_erp_closes_when_done_are_in_the_action_list(code: str) -> None:
     assert tab_of(code) == "decisions"

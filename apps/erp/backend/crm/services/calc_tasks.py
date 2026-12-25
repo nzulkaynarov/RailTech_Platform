@@ -30,7 +30,7 @@ from ..constants import DealStageCode
 from ..models import ActivityLog, CalcTask, CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
-from .zone_access import holds_zone, zone_holders
+from .zone_access import holds_zone, who_can, zone_permission
 
 logger = logging.getLogger(__name__)
 
@@ -170,26 +170,79 @@ def _users_by_crm_id(crm_user_ids: Iterable[int]) -> dict[int, int]:
     return dict(rows.values_list("crm_user_id", "user_id"))
 
 
-def _notify_assignee(user_id: int, deal: Deal, task: CalcTask, *, resolution: bool = True) -> int:
+#: CALC-SIGNAL-1: the two rows of a costing task — «yours to cost» and «a zone has nobody, told to the lead».
+ASSIGNED = "deal.calc_assigned"
+EXECUTOR_MISSING = "deal.calc_executor_missing"
+
+_ZONE_WORDS = {Zone.GOODS: "Товары", Zone.SERVICES: "Услуги"}
+
+
+def _notify(user_id: int, deal: Deal, task: CalcTask, *, title: str, message: str, code: str, **params) -> int:
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
     notification = Notification.objects.create(
         user_id=user_id,
         type=NotificationType.objects.filter(code="INFO").first(),
-        title="Задание на расчёт",
-        message=(
-            f"Резолюция по {task.letter_number}: расчёт по заявке {request_ref(deal)} до {text_date(task.due)}."
-            if resolution
-            else f"Расчёт по заявке {request_ref(deal)} до {text_date(task.due)}."
-        ),
+        title=title,
+        message=message,
         link=f"#deal/{deal.id}",
         deal=deal,  # ТЕСТ-2: по сделке шлюз уведомлений решает, тестовая ли она
-        event_code="deal.calc_assigned",
-        event_params={"deal_id": deal.id, "letter_number": task.letter_number, "due": task.due.isoformat()},
+        event_code=code,
+        event_params={"deal_id": deal.id, "letter_number": task.letter_number, "due": task.due.isoformat(), **params},
     )
     push_notification_ws(notification)
     return notification.pk
+
+
+def _who_takes(zone: str) -> str:
+    """One zone of the «nobody is named» text: the names of those who can take it, or of those who grant the right."""
+    people = who_can(zone_permission(zone))
+    names = ", ".join(p["name"] for p in people)
+    if not names:
+        return f"{_ZONE_WORDS[zone]}: права ни у кого нет."
+    if all(p.get("assign") for p in people):
+        return f"{_ZONE_WORDS[zone]}: права ни у кого нет, выдать может {names}."
+    return f"{_ZONE_WORDS[zone]} — взять могут: {names}."
+
+
+def _signal(
+    deal: Deal,
+    task: CalcTask,
+    zones: Iterable[str],
+    named: Iterable[tuple[str, int]],
+    *,
+    actor_id: Optional[int],
+    resolution: bool,
+    already_told: frozenset[tuple[str, int]] = frozenset(),
+) -> list[int]:
+    """The one sender of the costing task bell, recipients by `calc_task_audience`; one row per person.
+    `already_told` — (zone, person) named before this call: an updated resolution does not repeat their row."""
+    from .deal_recipients import calc_task_audience
+
+    audience = calc_task_audience(deal, zones, named, actor_id=actor_id)
+    subject = f"расчёт по заявке {request_ref(deal)} до {text_date(task.due)}"
+    subject = f"Резолюция по {task.letter_number}: {subject}" if resolution else subject[0].upper() + subject[1:]
+    ids: list[int] = []
+    if audience.lead:
+        takers = " ".join(_who_takes(zone) for zone in audience.unnamed)
+        ids += [
+            _notify(
+                user_id,
+                deal,
+                task,
+                title="Расчёту нужен исполнитель",
+                message=f"{subject}: исполнитель не назначен. {takers}",
+                code=EXECUTOR_MISSING,
+                zones=audience.unnamed,
+            )
+            for user_id in audience.lead
+        ]
+    for user_id, own in audience.doers.items():
+        if user_id in audience.lead or all((zone, user_id) in already_told for zone in own):
+            continue
+        ids.append(_notify(user_id, deal, task, title="Задание на расчёт", message=f"{subject}.", code=ASSIGNED))
+    return ids
 
 
 def _stamp_calc_open(notification_ids: Iterable[int], deal: Deal) -> None:
@@ -306,27 +359,28 @@ def apply_resolution(
     )
     existing = {(a.crm_user_id, a.zone): a for a in task.assignees.all()}
     task.assignees.exclude(pk__in=[a.pk for key, a in existing.items() if key in wanted]).delete()
-    notified: set[int] = set()
-    notification_ids: list[int] = []
+    told_before = frozenset((a.zone, a.user_id) for key, a in existing.items() if key in wanted and a.user_id)
     unknown: list[int] = []
     for crm_user_id, zone in sorted(wanted):
         user_id = users.get(crm_user_id)
         row = existing.get((crm_user_id, zone))
         if row is None:
             CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
-            if user_id and user_id not in notified:
-                notification_ids.append(_notify_assignee(user_id, deal, task))
-                notified.add(user_id)
         elif row.user_id != user_id:
             row.user_id = user_id
             row.save(update_fields=["user"])
         if user_id is None and crm_user_id not in unknown:
             unknown.append(crm_user_id)
-    for zone in free_zones:
-        for holder in zone_holders(zone):
-            if holder.pk not in notified:
-                notified.add(holder.pk)
-                notification_ids.append(_notify_assignee(holder.pk, deal, task))
+    director = _users_by_crm_id({decided_by_crm_user_id}).get(decided_by_crm_user_id) if decided_by_crm_user_id else None
+    notification_ids = _signal(
+        deal,
+        task,
+        {zone for _c, zone in named},
+        [(zone, users[crm_user_id]) for crm_user_id, zone in wanted if crm_user_id in users],
+        actor_id=director,
+        resolution=True,
+        already_told=told_before,
+    )
 
     deal_log(
         deal,
@@ -357,10 +411,13 @@ def apply_resolution(
 
 
 @transaction.atomic
-def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pending: bool = False) -> CalcTask:
+def apply_without_resolution(
+    deal: Deal, *, crm_user_id: int, due: date, file_pending: bool = False, actor_id: Optional[int] = None
+) -> CalcTask:
     """РЕЗ-1: настройка компании «резолюция не нужна» — задание расчёта ответственному без письма директору.
 
     Одно такое задание на сделку (повтор возвращает его); ответственный — исполнитель тех зон виз, право которых он держит по роли.
+    `actor_id` — пользователь ERP, чьё действие завело задание: о своём действии ему не сообщают (CALC-SIGNAL-1).
     """
     deal = Deal.objects.select_for_update(of=("self",)).select_related("stage").get(pk=deal.pk)
     existing = CalcTask.objects.filter(deal=deal, eds_letter_id__isnull=True).first()
@@ -386,13 +443,8 @@ def apply_without_resolution(deal: Deal, *, crm_user_id: int, due: date, file_pe
             CalcTaskAssignee.objects.create(task=task, crm_user_id=crm_user_id, zone=zone, user_id=user_id)
         else:
             free_zones.append(zone)
-    notification_ids = [_notify_assignee(user_id, deal, task, resolution=False)]
-    notified = {user_id}
-    for zone in free_zones:
-        for holder in zone_holders(zone):
-            if holder.pk not in notified:
-                notified.add(holder.pk)
-                notification_ids.append(_notify_assignee(holder.pk, deal, task, resolution=False))
+    own = [(zone, user_id) for zone in _VISA_ZONES if zone not in free_zones]
+    notification_ids = _signal(deal, task, _VISA_ZONES, own, actor_id=actor_id, resolution=False)
     deal_log(
         deal,
         "Расчёт без резолюции: задание ответственному",
