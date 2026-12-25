@@ -53,6 +53,8 @@ usage() {
                     и его старт под эмуляцией CPU qemu64 (scripts/qemu_cpu_check.sh); на Mac arm64 долго, образы по одному
 
 Стенд ансамбля и его БД не используются. Логи — .ci-local/<задание>.log. Код выхода 1 при любом сбое.
+Прогон с тяжёлыми заданиями сам встаёт в общую очередь машины (команда heavy, если она есть): ждёт свободной памяти и
+идёт по одному; состояние — heavy --status, заявка — RT_HEAVY_MEM (10 ГБ), без очереди — RT_HEAVY_QUEUE=0.
 Нехватка памяти Docker (OOM, код 137) — запускайте при остановленном стенде (make down) или
 увеличьте память Docker Desktop (Settings → Resources, 10–12 ГБ).
 EOF
@@ -248,7 +250,16 @@ stage_cpu-baseline() {
   "$ROOT/scripts/qemu_cpu_check.sh" run
 }
 
-# Предел тяжёлых проверок на машине (два слота, scripts/heavy-lock.sh): весь прогон — один слот; задания внутри его не берут.
+# Общая очередь машины (scripts/heavy-queue.sh, DECISIONS 2026-12-26): прогон, запущенный напрямую, сам встаёт в неё с заявкой
+# RT_HEAVY_MEM ГБ (10) и перезапускается, когда память свободна; запущенный уже через `heavy` второй раз не ждёт. Только
+# лёгкие задания (gitleaks, tokens, infra) очереди не ждут. В CI очереди нет.
+. "$ROOT/scripts/heavy-queue.sh"
+needs_queue=0
+for s in "${STAGES[@]}"; do
+  case "$s" in gitleaks | tokens | infra) ;; *) needs_queue=1 ;; esac
+done
+[ "$needs_queue" = 0 ] || rt_heavy_queue_enter "${RT_HEAVY_MEM:-10}" "$0" "$@"
+# Свой предел тяжёлых проверок (два слота, scripts/heavy-lock.sh): весь прогон — один слот; задания внутри его не берут.
 . "$ROOT/scripts/heavy-lock.sh"
 
 declare -a RESULT=()
