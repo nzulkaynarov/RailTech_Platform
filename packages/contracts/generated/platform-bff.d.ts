@@ -14279,13 +14279,6 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
-      /** @description RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего */
-      take_notice?: string | null;
-      /**
-       * @description RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)
-       * @default false
-       */
-      take_asks_phone: boolean;
     };
     /**
      * @description ГЛ-1: группа списка «Что ждёт вас» — только из срока строки: просрочено, сегодня, «позже» (всё остальное, в том числе строки без срока: «сегодня» без срока не выдумывается)
@@ -17091,6 +17084,8 @@ export interface components {
       payment_terms_days: number | null;
       /** @description Напоминать клиентам о просроченных счетах — раз в сутки в 10:00 по Ташкенту, одно напоминание на счёт контактам клиента (колокольчик кабинета и письмо); по умолчанию выключено (NOTIFY-2, DECISIONS 2026-11-04) */
       remind_overdue_invoices: boolean;
+      /** @description Сообщать клиентам о продлении договора по сроку (колокольчик кабинета и письмо); по умолчанию выключено (OUT-TIMER-1, DECISIONS 2026-12-16) */
+      notify_contract_renewal: boolean;
       /** @description Условия оплаты текстом */
       default_payment_terms: string;
       /** @description Гарантия, месяцев */
@@ -17182,6 +17177,8 @@ export interface components {
       payment_terms_days?: number | null;
       /** @description Напоминать клиентам о просроченных счетах — раз в сутки в 10:00 по Ташкенту, одно напоминание на счёт контактам клиента (колокольчик кабинета и письмо); по умолчанию выключено (NOTIFY-2, DECISIONS 2026-11-04) */
       remind_overdue_invoices?: boolean;
+      /** @description Сообщать клиентам о продлении договора по сроку (колокольчик кабинета и письмо); по умолчанию выключено (OUT-TIMER-1, DECISIONS 2026-12-16) */
+      notify_contract_renewal?: boolean;
       /** @description Условия оплаты текстом */
       default_payment_terms?: string;
       /** @description Гарантия, месяцев */
@@ -22272,13 +22269,6 @@ export interface components {
        * @default false
        */
       take: boolean;
-      /** @description RESP-1: что получит клиент после «Взять» этой строки; нет — ничего */
-      take_notice?: string | null;
-      /**
-       * @description RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)
-       * @default false
-       */
-      take_asks_phone: boolean;
       /**
        * @description RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER)
        * @default false
@@ -22558,20 +22548,10 @@ export interface components {
        */
       who_can: components["schemas"]["PersonRef"][];
       /**
-       * @description OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт
+       * @description OUT-TIMER-1 «Клиент получит»: что уйдёт клиенту по «Запросить номер» (текст бота или тема письма); null — ничего
        * @default null
        */
-      take_notice: string | null;
-      /**
-       * @description OUT-A1: «Взять» само попросит номер у клиента (только через бота, не письмом)
-       * @default false
-       */
-      take_asks_phone: boolean;
-      /**
-       * @description OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Вернуть боту»
-       * @default null
-       */
-      return_notice: string | null;
+      request_phone_notice: string | null;
     };
     LeadRequest: {
       deal: number;
