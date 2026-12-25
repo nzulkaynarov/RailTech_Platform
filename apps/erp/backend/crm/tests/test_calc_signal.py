@@ -163,11 +163,20 @@ def test_a_request_without_a_responsible_still_reaches_somebody(world, crowd):  
     assert nobody_acted.lead, "a zone waits for an executor: somebody must be asked"
 
 
-def test_the_actors_own_task_still_reaches_them(world, crowd):  # noqa: F811
+def _mine(user):
+    results = _api(user).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"]
+    return {str(r["deal"]["id"]) for r in results}
+
+
+def test_the_actor_gets_no_row_about_their_own_zone_and_finds_it_in_the_list(world, crowd):  # noqa: F811
+    # the only goods holder created the request
     deal, _ = _direct(world, crowd, 40, actor=world["supply"])
-    assert ("supply@demo.test", ASSIGNED) in _rows(deal)
+    assert _rows(deal) == [("lead@demo.test", MISSING)]
+    assert str(deal.pk) in _mine(world["supply"])
+    # the director names himself
     deal, _ = _resolved(world, crowd, [(42, "services")], director=42)
-    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED)]
+    assert _rows(deal) == []
+    assert str(deal.pk) in _mine(type(crowd).objects.get(email="engineer2@demo.test"))
 
 
 def test_the_actor_is_not_counted_among_the_holders_of_a_free_zone(world):  # noqa: F811

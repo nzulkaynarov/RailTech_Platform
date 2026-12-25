@@ -111,8 +111,9 @@ def calc_task_audience(
 
     `zones` — the zones of the task; `named` — (zone, person) of the named executors who can act. A named zone goes to
     its executor; a free zone to the only holder of its right, or to the only one left once the actor and the lead are
-    not counted; otherwise nobody in that zone is told and the lead is asked for an executor instead. A person's own
-    task reaches them even when they are the actor or the lead. `actor_id` caused the signal.
+    not counted; otherwise nobody in that zone is told and the lead is asked for an executor instead. `actor_id` caused
+    the signal and gets no «Задание на расчёт», even for a zone of their own; the lead keeps their own task next to the
+    request for an executor.
     """
     from .calculation import ZONE_PERMISSION
     from .zone_access import holder_ids
@@ -133,7 +134,8 @@ def calc_task_audience(
             else:
                 unnamed.append(zone)
         for user_id in people:
-            doers.setdefault(user_id, []).append(zone)
+            if user_id != actor_id:  # never told about their own action: the work list shows it to them
+                doers.setdefault(user_id, []).append(zone)
     lead = _executor_askers(deal, unnamed, responsible, actor_id) if unnamed else []
     return CalcAudience(doers=doers, unnamed=unnamed, lead=lead)
 
