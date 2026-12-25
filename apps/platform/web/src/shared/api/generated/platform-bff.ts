@@ -13864,7 +13864,7 @@ export const getGetSigningDocumentUrl = (id: string) => {
 };
 
 /**
- * CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Шаг виден — решает EDS, документ виден — решает ERP.
+ * CONTRACT-SIGN-1. Для окна визы и подписи: вид и номер документа, клиент, номер проекта. Отдаётся участнику маршрута (его шаг или шаг с его именем) и читателю проектов (`eds.projects`), остальным — 403. Маршрут ещё раз проверяет EDS, документ — ERP.
  * @summary EDS · Что визируют и подписывают: клиент и номер документа
  */
 export const getSigningDocument = async (
@@ -14029,7 +14029,7 @@ export const getDownloadSigningDocumentUrl = (id: string) => {
 };
 
 /**
- * CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП). PDF ещё готовится — 202 с `Retry-After`.
+ * CONTRACT-SIGN-1. Поток PDF из ERP (договор, счёт, акт, КП) участнику маршрута или читателю проектов (`eds.projects`), остальным — 403. PDF ещё готовится — 202 с `Retry-After`.
  * @summary EDS · PDF документа, ждущего визы или подписи
  */
 export const downloadSigningDocument = async (
