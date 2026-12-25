@@ -288,12 +288,14 @@ def _create_request(company: Company, contact: Optional[Contact], data: Dict[str
     summary = data["need"]["summary"]
     from .client_requests import manager_for
 
+    manager = manager_for((data.get("owner") or {}).get("crm_user_id"))
     deal = create_request_deal(
         company=company,
         summary=summary,
         contact=contact,
         # Менеджер заявки CRM — владелец сделки ERP: отправляет одобренное КП (`quote.send`, B-008).
-        manager=manager_for((data.get("owner") or {}).get("crm_user_id")),
+        manager=manager,
+        actor_id=manager.pk if manager else None,  # шов не несёт нажавшего: это действие самого менеджера
         stage=stages.initial_fsm_stage(),
         notes=summary,
     )

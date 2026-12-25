@@ -1,14 +1,15 @@
 {% extends "emails/base.html" %}
 {% load i18n %}
-{% block subject %}{% translate "Новая заявка" %}{% if buyer_name %} {% blocktranslate %}от {{ buyer_name }}{% endblocktranslate %}{% endif %} {% translate "— ожидает КП" %}{% endblock %}
-{% block header_hint %}{% translate "Новая заявка" %}{% endblock %}
+{% block subject %}{% translate "Новая заявка" %} {{ request_number }}{% if buyer_name %} {% blocktranslate %}от {{ buyer_name }}{% endblocktranslate %}{% endif %} {% translate "— ожидает КП" %}{% endblock %}
+{% block header_hint %}{% translate "Новая заявка" %} {% endblock %}
+{% block header_number %}{{ request_number }}{% endblock %}
 {% block content %}
   <h1 style="margin:0 0 16px 0; font-size:22px; line-height:1.3; color:#111827;">
     {% translate "Вам поступила новая заявка" %}
   </h1>
   <p style="margin:0 0 16px 0;">
     {% if buyer_name %}{% blocktranslate %}Компания <strong>{{ buyer_name }}</strong> направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %}
-    {% translate "заявку" %}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}
+    {% translate "заявку" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}
   </p>
   {% if assigned %}
   <p style="margin:0 0 16px 0;">{% translate "Заявка назначена лично вам." %}</p>

@@ -225,13 +225,13 @@ def test_disputed_delivery_line(world, team):
 
 @pytest.mark.parametrize(("led", "expected"), [(True, {"lead"}), (False, {"assigner"})])
 def test_new_request(world, team, django_capture_on_commit_callbacks, led, expected):
-    from notifications.signals import _notify_new_request
+    from notifications.signals import notify_new_request
 
     if not led:
         _unassign(world)
     with patch("notifications.tasks.send_transactional_email") as mail:
         with django_capture_on_commit_callbacks(execute=True):
-            _notify_new_request(world["deal"], None)
+            notify_new_request(world["deal"])
 
     assert _bell(team, "rfq.new") == expected
     assert [call.kwargs["to"] for call in mail.delay.call_args_list] == [[team[name].email] for name in expected]

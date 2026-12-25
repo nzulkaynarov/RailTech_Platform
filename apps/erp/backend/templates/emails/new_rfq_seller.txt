@@ -1,6 +1,6 @@
 {% load i18n %}{% translate "Здравствуйте!" %}
 
-{% if buyer_name %}{% blocktranslate %}Компания «{{ buyer_name }}» направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %} {% translate "заявку" %}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}
+{% if buyer_name %}{% blocktranslate %}Компания «{{ buyer_name }}» направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %} {% translate "заявку" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}
 {% if assigned %}
 {% translate "Заявка назначена лично вам." %}
 {% endif %}

@@ -4,7 +4,6 @@ from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
-from crm.constants import DealStageCode
 from crm.models import Deal
 
 from .models import Notification, NotificationType
@@ -32,6 +31,7 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     if not emails:
         return
     context = {
+        "request_number": request_ref(deal),
         "buyer_name": deal.company.name if deal.company else "",
         "deal_title": deal.title or "",
         "deal_url": platform_url(deal_path(deal)),
@@ -52,15 +52,24 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     transaction.on_commit(_enqueue)
 
 
-def _notify_new_request(deal, info_type):
-    """A new заявка (RFQ_OPEN), deep-linking to the deal (ADR-0006 Move 2): its lead, or — while nobody leads it — those
-    who appoint one (`deal_recipients`, STAFF-SIGNAL-1). The shared queue itself stays visible to the whole team."""
+def notify_new_request(deal, *, actor_id: int | None = None) -> None:
+    """The one staff signal «new request» (STAFF-SIGNAL-2): bell and mail, raised where a request is born.
+
+    Called by the two functions that create one — `create_request_deal` and `register_new_deal` — and by nothing else: a
+    stage change is not a birth. To the lead of the deal, or while nobody leads it to those who appoint one
+    (`deal_recipients`, STAFF-SIGNAL-1); `actor_id` — the employee who entered it, never told about their own action.
+    A deal without a company is a calculator draft, and a historical import was handled outside the Platform: neither is
+    a request somebody has to take up.
+    """
     from crm.services.deal_recipients import deal_event_recipients
 
-    seller_user_ids = deal_event_recipients(deal, event="rfq.new")
+    if deal.company_id is None or (deal.origin_ref or {}).get("historical"):
+        return
+    seller_user_ids = deal_event_recipients(deal, event="rfq.new", actor_id=actor_id)
     if not seller_user_ids:
         return
-    company_name = deal.company.name if deal.company else ""
+    info_type = NotificationType.objects.filter(code="INFO").first()
+    company_name = deal.company.name
     notifications = [
         Notification(
             user_id=uid,
@@ -74,34 +83,10 @@ def _notify_new_request(deal, info_type):
         )
         for uid in seller_user_ids
     ]
-    if notifications:
-        for notif in Notification.objects.bulk_create(notifications):
-            push_notification_ws(notif)
+    for notif in Notification.objects.bulk_create(notifications):
+        push_notification_ws(notif)
     # W1: the same event by EMAIL — the only channel that reaches an offline seller.
     notify_new_rfq_by_email(deal, seller_user_ids)
-
-
-@receiver(post_save, sender=Deal)
-def notify_deal_created(sender, instance, created, **kwargs):
-    """Notify manager when a new deal is created by a client."""
-    if not created:
-        return
-
-    # Notify assigned manager (if any)
-    if instance.manager and instance.client and instance.manager != instance.client:
-        info_type = NotificationType.objects.filter(code="INFO").first()
-        company_name = instance.company.name if instance.company else ""
-        notif = Notification.objects.create(
-            user=instance.manager,
-            type=info_type,
-            title="Новая сделка",
-            message=f"Создана сделка {deal_ref(instance)} от {company_name}",
-            link="/crm/deals",
-            deal=instance,
-            event_code="deal.created",
-            event_params={"deal_id": instance.pk, "company": company_name},
-        )
-        push_notification_ws(notif)
 
 
 @receiver(pre_save, sender=Deal)
@@ -153,7 +138,3 @@ def notify_deal_stage_change(sender, instance, created, **kwargs):
             event_params={"deal_id": instance.pk, "stage_code": new_stage.code if new_stage else ""},
         )
         push_notification_ws(notif)
-
-    # The back office learns a new заявка has opened for sourcing.
-    if new_stage and new_stage.code == DealStageCode.RFQ_OPEN:
-        _notify_new_request(instance, info_type)

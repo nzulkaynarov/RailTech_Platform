@@ -106,6 +106,10 @@ def register_new_deal(deal: Deal, actor: CustomUser) -> Deal:
 
         assign_creator_as_owner(deal, actor)
 
+    from notifications.signals import notify_new_request
+
+    notify_new_request(deal, actor_id=actor.pk)  # после назначения: получатель считается по ответственному
+
     # Событие шины `request.created` (rt_bus, B3): заявка заведена сотрудником — источник `erp` (портал и передача из CRM
     # публикуют своё, со своим источником). Сделка без клиента (калькулятор) события не даёт. Вызывать в транзакции создания.
     from integration.services import events

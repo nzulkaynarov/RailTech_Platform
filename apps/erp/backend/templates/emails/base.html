@@ -49,7 +49,7 @@
                 <a href="mailto:{{ support_email }}" style="color:#0F172A; text-decoration:underline;">{{ support_email }}</a>.
               </p>
               {% endif %}
-              {% firstof signature_company platform_name as footer_company %}{% if footer_company %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ footer_company }}{% endblocktranslate %}</p>{% endif %}
+              {% firstof signature_company platform_name as footer_company %}{% if footer_company and not staff_mail %}<p style="margin:0;">{% blocktranslate %}Отправлено из кабинета {{ footer_company }}{% endblocktranslate %}</p>{% endif %}
             </td>
           </tr>
         </table>
