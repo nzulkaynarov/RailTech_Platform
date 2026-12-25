@@ -280,7 +280,10 @@
       "label": "Order receipts",
       "doc": "waybill {{doc}}",
       "scroll": "Order receipts: scroll",
-      "columns": { "date": "Received", "who": "Received by" }
+      "columns": {
+        "date": "Received",
+        "who": "Received by"
+      }
     },
     "log": {
       "label": "Order log",
@@ -490,7 +493,9 @@
       "title": "No shipments yet",
       "text": "A shipment is made from project reservations after the contract is signed."
     },
-    "reason": "Set a quantity for at least one item."
+    "reason": "Set a quantity for at least one item.",
+    "contractNeeded": "Shipping starts after the contract is signed.",
+    "toContract": "Open project {{number}}"
   },
   "priceRequest": {
     "title": "Request a partner price · {{number}}",

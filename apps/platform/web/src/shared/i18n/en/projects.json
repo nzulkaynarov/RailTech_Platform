@@ -165,7 +165,9 @@
         "confirm": "Waiting for the partner to confirm order {{number}}. Shipping and delivery can be marked after receiving and shipping.",
         "toReserve": "Reserve in the estimate",
         "toOrder": "Order from a partner",
-        "toOrderCard": "Open order {{number}}"
+        "toOrderCard": "Open order {{number}}",
+        "contract": "Shipping starts after the contract is signed.",
+        "toContract": "Open the contract"
       },
       "status": "Status",
       "expected": "Expected date",

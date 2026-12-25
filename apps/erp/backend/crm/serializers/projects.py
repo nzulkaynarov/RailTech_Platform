@@ -691,6 +691,9 @@ class ProjectCardSerializer(ProjectRowSerializer):
         "или закрыто",
     )
     delivery_can_act = serializers.BooleanField(help_text="Может ли этот сотрудник сделать шаг `delivery_wait`")
+    delivery_needs_contract = serializers.BooleanField(
+        help_text="Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`"
+    )
     delivery_mark = serializers.ChoiceField(
         choices=["in_transit", "delivered"],
         allow_null=True,

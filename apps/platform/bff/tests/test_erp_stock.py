@@ -2143,3 +2143,38 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     assert [p.model_dump(exclude_none=True) for p in hint.who] == [
         {"name": "Демо Складов", "position": "Кладовщик"}
     ]
+
+
+async def test_shipping_before_the_signed_contract_names_the_way_out(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """SHIP-NEXT-1: договор не подписан — кто подписывает и где проект, до нажатия и в отказе."""
+    await web.login(["SUPPLY"])
+    needed = {"who_can": [{"id": 7, "name": "Демо Директор", "position": None}], "project": NUMBER}
+    erp.get(f"{STOCK}/reservations/").mock(
+        return_value=httpx.Response(200, json={"results": [], "contract_needed": needed})
+    )
+    erp.post(f"{STOCK}/shipments/").mock(
+        return_value=httpx.Response(409, json={"detail": "FULFILLMENT_NOT_READY", **needed})
+    )
+
+    listed = await web.client.get("/api/v1/erp/stock/reservations", params={"request": NUMBER})
+    check(listed, "/erp/stock/reservations", "get")
+    assert listed.json()["contract_needed"] == {
+        "who_can": [{"name": "Демо Директор"}],
+        "project": NUMBER,
+    }
+
+    refused = await call(
+        web,
+        "POST",
+        "/erp/stock/shipments",
+        {"request": NUMBER, "lines": [{"reservation_id": "41", "quantity": 1}]},
+    )
+    body = refused.json()
+    assert (refused.status_code, body["message"]) == (
+        409,
+        "Отгрузка — после подписания договора.",
+    )
+    assert body["who_can"][0]["name"] == "Демо Директор"
+    assert body["next"]["target"] == f"/eds/projects/{ENCODED}"

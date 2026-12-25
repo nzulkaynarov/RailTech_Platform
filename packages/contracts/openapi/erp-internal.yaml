@@ -46367,6 +46367,9 @@ components:
         delivery_can_act:
           type: boolean
           description: Может ли этот сотрудник сделать шаг `delivery_wait`
+        delivery_needs_contract:
+          type: boolean
+          description: 'Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`'
         delivery_mark:
           nullable: true
           description: |-
@@ -46415,6 +46418,7 @@ components:
       - delivery_can_act
       - delivery_lines
       - delivery_mark
+      - delivery_needs_contract
       - delivery_order
       - delivery_wait
       - do_not_work
@@ -50077,6 +50081,20 @@ components:
       required:
       - cell
       - on_hand
+    StockContractNeeded:
+      type: object
+      properties:
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: Кто отмечает договор подписанным или вносит скан
+        project:
+          type: string
+          description: Номер проекта с договором
+      required:
+      - project
+      - who_can
     StockDealRef:
       type: object
       properties:
@@ -50376,6 +50394,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockReservation'
+        contract_needed:
+          allOf:
+          - $ref: '#/components/schemas/StockContractNeeded'
+          nullable: true
+          description: 'С `deal_id`: отгружать рано — договор не подписан; нет — можно'
         client_receives:
           allOf:
           - $ref: '#/components/schemas/ClientReceives'

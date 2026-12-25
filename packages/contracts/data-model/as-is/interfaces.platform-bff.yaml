@@ -2770,6 +2770,7 @@ schemas:
       "delivery_wait": {"description": "WAY-3: следующий шаг поставки: invoice — выставить счёт, reserve — зарезервировать товар со склада, order — заказать недостающее, send_order — отправить черновик заказа, confirm — дождаться подтверждения поставщика, receipt — принять товар, shipment — отгрузить, mark — отметить доставку; null — уже отмечено или проект закрыт", "enum": ["invoice", "reserve", "order", "send_order", "confirm", "receipt", "shipment", "mark", null], "nullable": true, "required": false, "type": "string"}
       "delivery_can_act": {"description": "WAY-3: может ли этот сотрудник сделать шаг `delivery_wait` (право самого шага)", "required": false, "type": "boolean"}
       "delivery_order": {"description": "WAY-3: номер заказа партнёру шага send_order, confirm или receipt", "nullable": true, "required": false, "type": "string"}
+      "delivery_needs_contract": {"description": "SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`", "required": false, "type": "boolean"}
       "delivery_mark": {"description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить", "enum": ["in_transit", "delivered", null], "nullable": true, "required": false, "type": "string"}
       "shipment_trackings": {"description": "SHIP-NEXT-1: трек-номера всех складских отгрузок проекта по порядку, без повторов", "items": {"type": "string"}, "required": false, "type": "array"}
       "missing_items": {"description": "SUPPLY-STUCK: позиции принятого КП без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»; пусто — всё закрыто", "items": {"ref": "ProjectMissingItem"}, "required": false, "type": "array"}
@@ -7482,6 +7483,13 @@ schemas:
     properties:
       "items": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
       "client_receives": {"description": "OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа", "nullable": true, "ref": "ClientReceives", "required": false}
+      "contract_needed": {"description": "SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа", "nullable": true, "ref": "StockContractNeeded", "required": false}
+  "StockContractNeeded":
+    used_by: {"request": [], "response": ["listStockReservations"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "who_can": {"description": "Кто отмечает договор подписанным или вносит скан", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "project": {"description": "Номер проекта с договором", "required": true, "type": "string"}
   "StockIncomingOrder":
     used_by: {"request": [], "response": ["adjustStock", "getStockProduct"]}
     meta: {"additionalProperties": false, "type": "object"}

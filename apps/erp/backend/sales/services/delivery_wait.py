@@ -30,7 +30,7 @@ def delivery_wait(deal) -> tuple[Optional[str], Optional[str]]:
         return None, None
     fulfillment = getattr(deal, "fulfillment", None)
     if fulfillment is None:
-        if not delivery_progress.awaiting_first_mark(deal):
+        if not delivery_progress.invoiced(deal):
             return INVOICE, None
     elif fulfillment.status_id and fulfillment.status.code in _DONE:
         return None, None

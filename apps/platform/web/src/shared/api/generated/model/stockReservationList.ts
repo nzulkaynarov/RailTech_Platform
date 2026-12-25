@@ -3,10 +3,13 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { ClientReceives } from "./clientReceives";
+import type { StockContractNeeded } from "./stockContractNeeded";
 import type { StockReservation } from "./stockReservation";
 
 export interface StockReservationList {
   items: StockReservation[];
   /** OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
   client_receives?: ClientReceives | null;
+  /** SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа */
+  contract_needed?: StockContractNeeded | null;
 }

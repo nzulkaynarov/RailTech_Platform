@@ -165,7 +165,9 @@
         "confirm": "{{number}} buyurtma boyiça hamkor tasdiğini kutyapmiz. Jönatiş va yetkazib beriş qabul va jönatişdan keyin belgilanadi.",
         "toReserve": "Hisob-kitobda zaxiralaş",
         "toOrder": "Hamkordan buyurtma qiliş",
-        "toOrderCard": "{{number}} buyurtmani oçiş"
+        "toOrderCard": "{{number}} buyurtmani oçiş",
+        "contract": "Jönatiş — şartnoma imzolangandan keyin.",
+        "toContract": "Şartnomani oçiş"
       },
       "status": "Holat",
       "expected": "Kutilayotgan sana",

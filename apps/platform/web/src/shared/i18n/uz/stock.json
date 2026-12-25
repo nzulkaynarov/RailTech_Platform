@@ -490,7 +490,9 @@
       "title": "Jönatmalar hali bölmagan",
       "text": "Jönatma şartnoma imzolangandan keyin loyiha zaxiralari böyiça rasmiylaştiriladi."
     },
-    "reason": "Kamida bitta pozitsiya uçun miqdorni kiriting."
+    "reason": "Kamida bitta pozitsiya uçun miqdorni kiriting.",
+    "contractNeeded": "Jönatiş — şartnoma imzolangandan keyin.",
+    "toContract": "{{number}} loyihasini oçiş"
   },
   "priceRequest": {
     "title": "Hamkordan narx söraş · {{number}}",

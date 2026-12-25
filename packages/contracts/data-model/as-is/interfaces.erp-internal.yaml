@@ -6114,6 +6114,7 @@ schemas:
       "missing_items": {"description": "SUPPLY-STUCK: позиции без склада, резерва и заказа партнёру — по ним проект не дойдёт до «Отгружено»", "items": {"ref": "MissingItem"}, "required": true, "type": "array"}
       "delivery_wait": {"description": "WAY-3: следующий шаг поставки: `invoice` — выставить счёт, `reserve` — зарезервировать товар со склада, `order` — заказать недостающее, `send_order` — отправить черновик заказа, `confirm` — дождаться подтверждения поставщика, `receipt` — принять товар, `shipment` — отгрузить, `mark` — отметить доставку; `null` — уже отмечено или закрыто", "nullable": true, "oneOf": [{"ref": "DeliveryWaitEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_can_act": {"description": "Может ли этот сотрудник сделать шаг `delivery_wait`", "required": true, "type": "boolean"}
+      "delivery_needs_contract": {"description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`", "required": true, "type": "boolean"}
       "delivery_mark": {"description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)", "nullable": true, "oneOf": [{"ref": "DeliveryMarkActionEnum"}, {"ref": "NullEnum"}], "required": true}
       "delivery_order": {"description": "Номер заказа партнёру шага `send_order`, `confirm` или `receipt`", "nullable": true, "required": true, "type": "string"}
       "delivery_lines": {"items": {"ref": "DeliveryLineCard"}, "required": true, "type": "array"}
@@ -7221,6 +7222,12 @@ schemas:
     properties:
       "cell": {"description": "Пусто — товар лежит без ячейки", "nullable": true, "required": true, "type": "string"}
       "on_hand": {"description": "Количество, до трёх знаков после запятой (ADR-0027 п. 9)", "required": true, "type": "number"}
+  "StockContractNeeded":
+    used_by: {"request": [], "response": ["stock_reservations_list"]}
+    meta: {"type": "object"}
+    properties:
+      "who_can": {"description": "Кто отмечает договор подписанным или вносит скан", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "project": {"description": "Номер проекта с договором", "required": true, "type": "string"}
   "StockDealRef":
     used_by: {"request": [], "response": ["stock_adjust", "stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list", "stock_product_detail", "stock_receipts_list", "stock_reservation_release", "stock_reservations_list", "stock_reserve", "stock_ship", "stock_shipments_list", "stock_trace_search"]}
     meta: {"type": "object"}
@@ -7322,6 +7329,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "results": {"items": {"ref": "StockReservation"}, "required": true, "type": "array"}
+      "contract_needed": {"allOf": [{"ref": "StockContractNeeded"}], "description": "С `deal_id`: отгружать рано — договор не подписан; нет — можно", "nullable": true, "required": false}
       "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "С `deal_id`: что получит клиент, когда отгрузкой уйдёт весь товар (OUT-C2); иначе — нет", "nullable": true, "required": false}
   "StockReservationStatusEnum":
     used_by: {"request": [], "response": ["stock_adjust", "stock_product_detail", "stock_reservation_release", "stock_reservations_list", "stock_reserve"]}

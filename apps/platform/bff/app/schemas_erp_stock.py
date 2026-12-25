@@ -14,7 +14,14 @@ import re
 from collections.abc import Collection, Mapping
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_serializer,
+    model_validator,
+)
 
 from app.feeds.models import PersonRef
 from app.feeds.numbers import deal_kind, deal_step
@@ -105,10 +112,23 @@ class StockReservation(BaseModel):
     units: list[StockTraceUnitRef]
 
 
+class StockContractNeeded(BaseModel):
+    """Отгружать рано: договор не подписан; кто подписывает и проект с договором."""
+
+    who_can: list[RefusalPerson]
+    project: str | None = None
+
+    @field_serializer("who_can")
+    def _present(self, people: list[RefusalPerson]) -> list[dict[str, Any]]:
+        return [person.model_dump(exclude_none=True) for person in people]
+
+
 class StockReservationList(BaseModel):
     items: list[StockReservation]
     #: По заявке: что получит клиент, когда отгрузкой уйдёт весь товар (решение ERP, OUT-C2).
     client_receives: ClientReceives | None = None
+    #: По заявке: отгружать рано — договор не подписан.
+    contract_needed: StockContractNeeded | None = None
 
 
 class StockIncomingOrder(BaseModel):

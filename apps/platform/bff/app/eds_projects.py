@@ -11,6 +11,7 @@ BFF не решает: проект, его шаг, статус для клие
 
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
+from urllib.parse import quote
 
 import httpx
 
@@ -133,7 +134,7 @@ _ERP_REASONS: dict[str, str] = {
     "DELIVERY_TRANSITION_NOT_ALLOWED": "Доставка сейчас в другом статусе. Обновите страницу.",
     "GOODS_NOT_SHIPPED": "Товар ещё не отгружен со склада: отметки доставки — после отгрузки.",
     "ACT_NOT_DELIVERED": "Акт выпускается после доставки: товар ещё не доставлен.",
-    "FULFILLMENT_NOT_READY": "Исполнения по проекту ещё нет: оно появляется после договора.",
+    "FULFILLMENT_NOT_READY": "Отгрузка и отметки поставки — после подписания договора.",
     "DELIVERY_ACTION_INVALID": "Выберите отметку: в пути или доставлено.",
     "DELIVERY_DATE_INVALID": "Укажите дату.",
     "DELIVERY_DATE_IN_FUTURE": "Дата не может быть в будущем.",
@@ -292,12 +293,18 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
+        early = reason == "FULFILLMENT_NOT_READY"
+        project = response.json().get("project") if early else None
         return PlatformError(
             "CONFLICT",
             message,
             status_code=409,
             source="erp",
             details=details,
+            who_can=backend_who_can("erp", response) if early else None,
+            next={"action": "open", "target": f"/eds/projects/{quote(project)}"}
+            if project
+            else None,
         )
     if reason == "SIGNING_REGISTRY_NOT_CONFIGURED":
         return backend_unavailable("erp", "signing_registry_not_configured")
@@ -852,6 +859,7 @@ def present(raw: RawCard) -> ProjectCard:
         delivery_wait=raw.delivery_wait,
         delivery_can_act=raw.delivery_can_act,
         delivery_order=raw.delivery_order,
+        delivery_needs_contract=raw.delivery_needs_contract,
         delivery_mark=raw.delivery_mark,
         shipment_trackings=raw.shipment_trackings,
         missing_items=raw.missing_items,

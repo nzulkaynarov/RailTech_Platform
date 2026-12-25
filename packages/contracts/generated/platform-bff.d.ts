@@ -1136,7 +1136,10 @@ export interface paths {
      *     Дела снабжения (СЦ-9; ERP `GET /stock/tasks/`, строки вычисляются в ERP и уже отфильтрованы по человеку):
      *     `order_shortage` — «Заказать недостающее по ПР-…» (по проекту не заказано всё нужное), строка открывает новый заказ
      *     `/erp/stock/new?mode=shortage&request=ПР`; `ship_project` — «Отгрузить товар по ПР-…» (товар в резерве проекта),
-     *     строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. Системному директору эти виды не приходят.
+     *     строка открывает отгрузки `/erp/stock?view=shipments&request=ПР`. SHIP-NEXT-1: после отгрузки тот же вид просит отметку
+     *     доставки — «Отметить «В пути» по ПР-…», затем «Отметить «Доставлено» по ПР-…» (отгрузившему и его заместителю, если он
+     *     неизвестен — всем держателям права), строка открывает окно отметки `/eds/projects/{ПР}?mark=in_transit|delivered`.
+     *     Системному директору эти виды не приходят.
      *
      *     Подпись (СЦ-9): `sign_document` — «Подписать исходящее: ответ на ВХ-…» / «Подписать исходящее: тема» (EDS
      *     `GET /letter-tasks`, `signatures`; строка открывает карточку письма `/eds/documents?scope=all&doc=…&panel=open`) и
@@ -15141,6 +15144,8 @@ export interface components {
       delivery_can_act?: boolean;
       /** @description WAY-3: номер заказа партнёру шага send_order, confirm или receipt */
       delivery_order?: string | null;
+      /** @description SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
+      delivery_needs_contract?: boolean;
       /**
        * @description SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
        * @enum {string|null}
@@ -21349,6 +21354,14 @@ export interface components {
       items: components["schemas"]["StockReservation"][];
       /** @description OUT-C2: по заявке — что получит клиент, когда отгрузкой уйдёт весь товар; `null` — ничего не уйдёт или заявка не названа */
       client_receives?: components["schemas"]["ClientReceives"] | null;
+      /** @description SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа */
+      contract_needed?: components["schemas"]["StockContractNeeded"] | null;
+    };
+    StockContractNeeded: {
+      /** @description Кто отмечает договор подписанным или вносит скан */
+      who_can: components["schemas"]["RefusalPerson"][];
+      /** @description Номер проекта с договором */
+      project: string;
     };
     StockIncomingOrder: {
       number: string;

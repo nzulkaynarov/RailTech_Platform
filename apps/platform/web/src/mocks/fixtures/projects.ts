@@ -1418,6 +1418,17 @@ function supplyStage(source: ProjectState): ProjectState {
       },
     };
   }
+  // SHIP-NEXT-1, снимки: товар в резерве, а договор ещё на подписании — отгружать рано
+  if (window.localStorage.getItem("rt-pf-mock-contract-needed")) {
+    p = {
+      ...p,
+      missing: [],
+      lines: [],
+      fulfillment: null,
+      delivery_step: { wait: "shipment", order: null },
+      contract: p.contract && { ...p.contract, status: "client_agreed", signed_at: null },
+    };
+  }
   // SHIP-NEXT-1, снимки: ушла только часть товара — двумя отгрузками
   if (window.localStorage.getItem("rt-pf-mock-goods-partial") && p.fulfillment) {
     p = {
@@ -1631,7 +1642,10 @@ export function toCard(
     fulfillment: fulfillmentOf(p, marker),
     can_mark_delivery: marker,
     delivery_wait: deliveryWaitOf(p, issuable),
-    delivery_can_act: deliveryCanAct(p, issuable, writer, marker),
+    delivery_needs_contract: Boolean(window.localStorage.getItem("rt-pf-mock-contract-needed")),
+    delivery_can_act:
+      !window.localStorage.getItem("rt-pf-mock-contract-needed") &&
+      deliveryCanAct(p, issuable, writer, marker),
     delivery_order: p.delivery_step?.order ?? null,
     delivery_mark: deliveryMarkOf(p),
     shipment_trackings: p.trackings ?? [],

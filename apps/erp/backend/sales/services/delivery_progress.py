@@ -124,20 +124,45 @@ def goods_not_shipped(fulfillment) -> bool:
 ISSUED_INVOICE_STATUSES = (InvoiceStatusCode.ISSUED, InvoiceStatusCode.PARTIAL, InvoiceStatusCode.PAID)
 
 
-def awaiting_first_mark(deal) -> bool:
-    """Исполнения у сделки ещё нет, но счёт уже выставлен: первая отметка или отгрузка заведёт его (PENDING)."""
-    if getattr(deal, "fulfillment", None) is not None:
-        return False
+def invoiced(deal) -> bool:
     return any(invoice.status_code in ISSUED_INVOICE_STATUSES for invoice in deal.invoices.all())
 
 
-def start_fulfillment(deal) -> None:
-    """Завести исполнение по выставленному счёту (DELIVERY-STEP): первая отметка доставки или отгрузка со склада."""
+def signed_contract(deal):
     from crm.constants import ContractStatusCode
+
+    return deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
+
+
+def needs_contract(deal) -> bool:
+    """Отгружать и отмечать поставку рано: исполнения нет и договор не подписан."""
+    return getattr(deal, "fulfillment", None) is None and signed_contract(deal) is None
+
+
+def contract_refusal(deal) -> dict:
+    """WAY-OUT: выход из отказа «после подписания договора» — кто подписывает и проект с договором (заявка, ещё не
+    ставшая проектом, ссылки не имеет); договор подписан — пусто."""
+    if not needs_contract(deal):
+        return {}
+    from crm.services.projects import PROJECT_STAGES, contract_signers
+
+    project = deal.number if deal.stage_id and deal.stage.code in PROJECT_STAGES else None
+    return {"who_can": contract_signers(), "project": project or None}
+
+
+def awaiting_first_mark(deal) -> bool:
+    """Исполнения у сделки ещё нет, но договор подписан и счёт выставлен: первая отметка или отгрузка заведёт его
+    (PENDING)."""
+    if getattr(deal, "fulfillment", None) is not None:
+        return False
+    return invoiced(deal) and signed_contract(deal) is not None
+
+
+def start_fulfillment(deal) -> None:
+    """Завести исполнение (DELIVERY-STEP): первая отметка доставки или отгрузка со склада, после `awaiting_first_mark`."""
     from crm.services.fulfillment import ensure_fulfillment
 
-    contract = deal.contracts.filter(status__code=ContractStatusCode.SIGNED).order_by("-created_at").first()
-    ensure_fulfillment(deal, contract=contract)
+    ensure_fulfillment(deal, contract=signed_contract(deal))
 
 
 def virtual_card(deal, user) -> Optional[dict]:

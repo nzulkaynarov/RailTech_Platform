@@ -82,6 +82,8 @@ export interface ProjectCard {
    * @nullable
    */
   delivery_order?: string | null;
+  /** SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed` */
+  delivery_needs_contract?: boolean;
   /**
    * SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = mark); `who_can.mark_delivery` при этом называет отгрузившего, если он вправе отметить
    * @nullable

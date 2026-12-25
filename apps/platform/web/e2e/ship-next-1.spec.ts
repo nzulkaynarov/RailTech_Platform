@@ -75,6 +75,33 @@ test.describe("SHIP-NEXT-1: что после отгрузки", () => {
       await shot(page, "manager");
     });
 
+    test(`договор не подписан: ждём подписи, склад не отгружает, ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-contract-needed", "on");
+      });
+      await open(page, "supply@demo.example", width);
+      await expect(execution(page).getByTestId("project-next-step")).toContainText(
+        "после подписания договора",
+      );
+      await check(page, `проект, договор не подписан ${String(width)}`);
+      await shot(page, "unsigned");
+
+      await spaGoto(page, `/erp/stock?view=shipments&request=${encodeURIComponent("ЗВ-2026-097")}`);
+      await expect(page.getByTestId("ship-contract-needed")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Отгрузить", exact: true })).toHaveCount(0);
+      await check(page, `склад, договор не подписан ${String(width)}`);
+      const dir = process.env["E2E_SCREENSHOT_DIR"];
+      if (dir) {
+        await waitForMotionEnd(page);
+        await page.screenshot({
+          path: `${dir}/unsigned-stock-${String(width)}.png`,
+          fullPage: true,
+        });
+      }
+    });
+
     test(`частичная отгрузка с двумя трек-номерами, ${String(width)} px`, async ({ page }) => {
       await open(page, "supply@demo.example", width, true);
       await expect(execution(page)).toContainText("отгружено");

@@ -42,8 +42,33 @@ export function NextStep({ card, objectId }: { card: ProjectCard; objectId: stri
       </div>
     );
   }
+  if (card.delivery_needs_contract) return <ContractStep card={card} />;
   if (wait === "mark") return <MarkStep card={card}>{marks}</MarkStep>;
   return <WaitStep card={card} wait={wait} />;
+}
+
+/** Отгружать и отмечать поставку рано: договор не подписан. Договор — строкой ниже, подписывает тот, у кого право. */
+function ContractStep({ card }: { card: ProjectCard }) {
+  const { t } = useTranslation("projects");
+  const id = useId();
+  const contract = card.contract;
+  const own =
+    (contract?.actions.includes("mark_signed") ?? false) ||
+    (contract?.original_actions?.includes("record_original") ?? false);
+  return (
+    <div className="pf-proj-next" data-testid="project-next-step">
+      <div data-testid="project-delivery-wait" className="pf-proj-next-main">
+        <DisabledReason id={id} who={own ? [] : people(card.who_can.mark_signed)}>
+          {t("card.execution.wait.contract")}
+        </DisabledReason>
+        {contract ? (
+          <LinkButton size="small" to={`?focus=contract:${contract.id}`}>
+            {t("card.execution.wait.toContract")}
+          </LinkButton>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 function MarkStep({ card, children }: { card: ProjectCard; children: React.ReactNode }) {

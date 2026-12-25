@@ -840,7 +840,9 @@ def _delivery_step(deal, user) -> dict:
     from sales.services import delivery_progress
 
     step, order_number = delivery_wait.delivery_wait(deal)
-    if step is None:
+    # отгрузка и отметки — только после подписанного договора: шаг остаётся ожиданием, действия нет
+    early = step in (delivery_wait.SHIPMENT, delivery_wait.MARK) and delivery_progress.needs_contract(deal)
+    if step is None or early:
         allowed = False
     elif step == delivery_wait.INVOICE:
         allowed = _may_create_invoice(deal, user)
@@ -853,6 +855,7 @@ def _delivery_step(deal, user) -> dict:
         "delivery_can_act": allowed,
         "delivery_order": order_number,
         "delivery_mark": delivery_wait.next_mark(deal),
+        "delivery_needs_contract": early,
     }
 
 
@@ -967,6 +970,11 @@ def _people(permission: str) -> list:
     assign = not ids
     users = zone_access.assigners() if assign else CustomUser.objects.filter(pk__in=ids)
     return sorted((_staff_person(u, **({"assign": True} if assign else {})) for u in users), key=lambda p: p["name"])
+
+
+def contract_signers() -> list:
+    """Кто отмечает договор подписанным или вносит скан — те же люди, что в `who_can.mark_signed` карточки."""
+    return _people(_WHO_CAN["mark_signed"])
 
 
 def _draft_step(contract) -> str:

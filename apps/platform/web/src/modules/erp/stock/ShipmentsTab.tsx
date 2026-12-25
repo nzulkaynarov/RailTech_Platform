@@ -66,6 +66,7 @@ function NewShipment({ manage }: { manage: boolean }) {
   });
   const labels = useStateLabels();
   const rows: StockReservation[] = reservations.data?.items ?? [];
+  const early = reservations.data?.contract_needed ?? null;
   const qtyOf = (r: StockReservation) => quantities[r.id] ?? r.remaining;
   const picked = rows.filter((r) => qtyOf(r) > 0);
   const chosenOf = (r: StockReservation) =>
@@ -164,7 +165,21 @@ function NewShipment({ manage }: { manage: boolean }) {
                     </label>
                   </div>
                   <ErrorNote message={error} />
-                  {manage ? (
+                  {early ? (
+                    <div className="pf-calc-stack" data-testid="ship-contract-needed">
+                      <DisabledReason id="pf-ship-contract" who={early.who_can}>
+                        {t("shipments.contractNeeded")}
+                      </DisabledReason>
+                      {early.project ? (
+                        <Link
+                          className="pf-focusable"
+                          to={`/eds/projects/${encodeURIComponent(early.project)}`}
+                        >
+                          {t("shipments.toContract", { number: early.project })}
+                        </Link>
+                      ) : null}
+                    </div>
+                  ) : manage ? (
                     <>
                       <ClientReceives whenShipped info={reservations.data?.client_receives} />
                       <DisabledReason id="pf-ship-why">

@@ -1541,6 +1541,7 @@ export * from "./stockAdjustIn";
 export * from "./stockBalanceList";
 export * from "./stockCell";
 export * from "./stockConflictResponse";
+export * from "./stockContractNeeded";
 export * from "./stockDoneReceipt";
 export * from "./stockDoneReceiptLinesItem";
 export * from "./stockIncomingOrder";

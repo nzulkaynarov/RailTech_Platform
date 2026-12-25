@@ -491,6 +491,7 @@ import type {
   StaffDirectory,
   StepUp,
   StockBalanceList,
+  StockContractNeeded,
   StockProduct,
   StockReceipts,
   StockRequestRef,
@@ -5524,6 +5525,7 @@ export const getGetEdsProjectResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -6584,6 +6586,7 @@ export const getCreateEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -7644,6 +7647,7 @@ export const getActEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -8743,6 +8747,7 @@ export const getScanEdsProjectContractResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -9822,6 +9827,7 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -10885,6 +10891,7 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -11948,6 +11955,7 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -13011,6 +13019,7 @@ export const getRequestEdsProjectSigningResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -14097,6 +14106,7 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -15160,6 +15170,7 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -16199,6 +16210,7 @@ export const getActEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -17289,6 +17301,7 @@ export const getScanEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -18349,6 +18362,7 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -19412,6 +19426,7 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -20472,6 +20487,7 @@ export const getAcceptEdsProjectActResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  delivery_needs_contract: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   delivery_mark: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["in_transit", "delivered"] as const),
     null,
@@ -52584,6 +52600,25 @@ export const getListStockReservationsResponseClientReceivesMock = (
   ...overrideResponse,
 });
 
+export const getListStockReservationsResponseStockContractNeededMock = (
+  overrideResponse: Partial<StockContractNeeded> = {},
+): StockContractNeeded => ({
+  ...{
+    who_can: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    project: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getListStockReservationsResponseMock = (
   overrideResponse: Partial<Extract<StockReservationList, object>> = {},
 ): StockReservationList => ({
@@ -52626,6 +52661,10 @@ export const getListStockReservationsResponseMock = (
   })),
   client_receives: faker.helpers.arrayElement([
     { ...getListStockReservationsResponseClientReceivesMock() },
+    null,
+  ]),
+  contract_needed: faker.helpers.arrayElement([
+    { ...getListStockReservationsResponseStockContractNeededMock() },
     null,
   ]),
   ...overrideResponse,

@@ -161,6 +161,7 @@ class StockReservationListView(RoleGatedViewMixin, APIView):
                 info = overview.ship_receives(deal_id)
                 # the description carries extra keys for the outbox; only the declared contract goes out
                 body["client_receives"] = ClientReceivesSerializer(info).data if info else None
+                body["contract_needed"] = overview.contract_needed(deal_id)
             return Response(body)
         except StockError as exc:
             return fail(exc)

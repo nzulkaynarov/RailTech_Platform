@@ -62,6 +62,18 @@ describe("Проект: следующий шаг после отгрузки", 
     expect(screen.getByRole("dialog")).toHaveTextContent("Закройте окно");
   });
 
+  it("договор не подписан — ждём подписи, отгрузку не предлагают", async () => {
+    window.localStorage.setItem("rt-pf-mock-contract-needed", "on");
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    const card = await execution();
+    const next = await within(card).findByTestId("project-next-step");
+    expect(next).toHaveTextContent("Отгрузка — после подписания договора");
+    expect(within(next).queryByRole("link", { name: /отгрузк/i })).not.toBeInTheDocument();
+    expect(within(next).queryByRole("button")).not.toBeInTheDocument();
+    window.localStorage.removeItem("rt-pf-mock-contract-needed");
+  });
+
   it("после доставки — одна кнопка «Клиент принял» и без «Если срок изменится»", async () => {
     patch((p) => ({
       fulfillment: p.fulfillment && {

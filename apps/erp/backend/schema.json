@@ -71237,6 +71237,10 @@
                         "type": "boolean",
                         "description": "Может ли этот сотрудник сделать шаг `delivery_wait`"
                     },
+                    "delivery_needs_contract": {
+                        "type": "boolean",
+                        "description": "Шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`"
+                    },
                     "delivery_mark": {
                         "nullable": true,
                         "description": "SHIP-NEXT-1: какую отметку ждёт уже отгруженный проект (`delivery_wait` = `mark`); `null` — не отгружен или уже доставлен. `who_can.mark_delivery` при этом называет того, кто отгрузил (если он вправе отметить)\n\n* `in_transit` - in_transit\n* `delivered` - delivered",
@@ -71299,6 +71303,7 @@
                     "delivery_can_act",
                     "delivery_lines",
                     "delivery_mark",
+                    "delivery_needs_contract",
                     "delivery_order",
                     "delivery_wait",
                     "do_not_work",
@@ -75992,6 +75997,26 @@
                     "on_hand"
                 ]
             },
+            "StockContractNeeded": {
+                "type": "object",
+                "properties": {
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "Кто отмечает договор подписанным или вносит скан"
+                    },
+                    "project": {
+                        "type": "string",
+                        "description": "Номер проекта с договором"
+                    }
+                },
+                "required": [
+                    "project",
+                    "who_can"
+                ]
+            },
             "StockDealRef": {
                 "type": "object",
                 "properties": {
@@ -76394,6 +76419,15 @@
                         "items": {
                             "$ref": "#/components/schemas/StockReservation"
                         }
+                    },
+                    "contract_needed": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StockContractNeeded"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "С `deal_id`: отгружать рано — договор не подписан; нет — можно"
                     },
                     "client_receives": {
                         "allOf": [

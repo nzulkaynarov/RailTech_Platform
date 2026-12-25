@@ -168,7 +168,7 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
         tags=["CRM"],
     )
     def post(self, request, deal_id):
-        from sales.services.delivery_progress import HTTP_STATUS, DeliveryMark, mark_delivery
+        from sales.services.delivery_progress import HTTP_STATUS, DeliveryMark, contract_refusal, mark_delivery
 
         if projects.project_for_user(request.user, deal_id) is None:
             raise NotFound("NOT_FOUND")
@@ -187,7 +187,10 @@ class ProjectDeliveryView(RoleGatedViewMixin, APIView):
         )
         _fulfillment, error = mark_delivery(deal_id, request.user, mark)
         if error:
-            return Response({"detail": error}, status=HTTP_STATUS.get(error, 400))
+            body = {"detail": error}
+            if error == "FULFILLMENT_NOT_READY":
+                body |= contract_refusal(projects.project_for_user(request.user, deal_id))
+            return Response(body, status=HTTP_STATUS.get(error, 400))
         deal = projects.project_for_user(request.user, deal_id)
         return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)
 

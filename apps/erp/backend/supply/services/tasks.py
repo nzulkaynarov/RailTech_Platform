@@ -267,14 +267,16 @@ def _shipment_rows(user, covered: dict[int, int]) -> list[dict]:
     from sales.models import Deal
     from sales.services.delivery_progress import ISSUED_INVOICE_STATUSES, goods_gone
 
-    from crm.models import Invoice
+    from crm.constants import ContractStatusCode
+    from crm.models import Contract, Invoice
     from crm.services.projects import PROJECT_STAGES
 
     invoiced = Invoice.objects.filter(deal_id=OuterRef("deal_id"), status__code__in=ISSUED_INVOICE_STATUSES)
+    signed = Contract.objects.filter(deal_id=OuterRef("deal_id"), status__code=ContractStatusCode.SIGNED)
     left = {
         row["deal_id"]: row["left"]
         for row in test_companies.hide(stock.active_reservations(), "deal__company")
-        .filter(Q(deal__fulfillment__isnull=False) | Exists(invoiced), deal__stage__code__in=PROJECT_STAGES)
+        .filter(Q(deal__fulfillment__isnull=False) | (Exists(invoiced) & Exists(signed)), deal__stage__code__in=PROJECT_STAGES)
         .order_by()
         .values("deal_id")
         .annotate(left=Sum(F("quantity") - F("shipped_quantity")))

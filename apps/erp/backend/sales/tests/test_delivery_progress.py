@@ -15,6 +15,7 @@ from sales.services import delivery_lines, delivery_progress
 
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
 from core.tests.openapi_fixtures import conforms
+from crm.constants import ContractStatusCode
 from crm.constants import FulfillmentStatusCode as F
 from crm.tests.projects_world import PDF, api, pw, scan  # noqa: F401
 
@@ -152,6 +153,7 @@ def test_issued_invoice_without_fulfillment_offers_marks_and_creates_it(pw, stor
 
     from crm.services import billing
 
+    w.add_contract(pw.deal, pw.quote, ContractStatusCode.SIGNED)
     w.add_invoice(pw.deal)
     assert not Fulfillment.objects.filter(deal=pw.deal).exists()
     card = api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()
@@ -170,6 +172,22 @@ def test_issued_invoice_without_fulfillment_offers_marks_and_creates_it(pw, stor
     assert billing.act_not_delivered(type(pw.deal).objects.get(pk=pw.deal.pk)) is False  # акт открыт
     log = ActivityLog.objects.get(event_code="project.delivery_delivered")
     assert log.event_params["channel"] == "phone" and "источник: телефон" in log.detail
+
+
+@pytest.mark.parametrize("contract_status", [None, ContractStatusCode.PENDING_MANAGER])
+def test_invoice_without_signed_contract_offers_no_marks(pw, storekeeper, contract_status):  # noqa: F811
+    from sales.models import Fulfillment
+
+    if contract_status:
+        w.add_contract(pw.deal, pw.quote, contract_status)
+    w.add_invoice(pw.deal)
+    card = api(storekeeper).get(f"/api/v1/crm/projects/{pw.deal.id}/").json()
+    assert card["fulfillment"] is None
+    response = post(storekeeper, pw.deal.id, action="delivered", on_date=_today().isoformat())
+    body = response.json()
+    assert (response.status_code, body["detail"]) == (409, "FULFILLMENT_NOT_READY")
+    assert "who_can" in body and "project" in body
+    assert not Fulfillment.objects.filter(deal=pw.deal).exists()
 
 
 def test_without_invoice_there_is_still_nothing_to_mark(pw, storekeeper):  # noqa: F811

@@ -27192,6 +27192,9 @@ components:
         delivery_order:
           type: [string, 'null']
           description: 'WAY-3: номер заказа партнёру шага send_order, confirm или receipt'
+        delivery_needs_contract:
+          type: boolean
+          description: 'SHIP-NEXT-1: шаг отгрузки или отметки ждёт подписанного договора: действия нет, кто подписывает — `who_can.mark_signed`'
         delivery_mark:
           type: [string, 'null']
           enum: [in_transit, delivered, null]
@@ -36004,6 +36007,22 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
+        contract_needed:
+          description: 'SHIP-NEXT-1: по заявке отгружать рано — договор не подписан; `null` — можно или заявка не названа'
+          oneOf:
+            - $ref: '#/components/schemas/StockContractNeeded'
+            - type: 'null'
+
+    StockContractNeeded:
+      type: object
+      additionalProperties: false
+      required: [who_can, project]
+      properties:
+        who_can:
+          type: array
+          items: {$ref: '#/components/schemas/RefusalPerson'}
+          description: 'Кто отмечает договор подписанным или вносит скан'
+        project: {type: [string, 'null'], description: 'Номер проекта с договором; заявка ещё не проект — `null`'}
 
     StockIncomingOrder:
       type: object

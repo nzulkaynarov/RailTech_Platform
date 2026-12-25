@@ -191,6 +191,15 @@ def ship_receives(deal_id: int) -> Optional[dict]:
     return auto_messages.describe_ship_from_stock(found.deal)
 
 
+def contract_needed(deal_id: int) -> Optional[dict]:
+    """Отгружать рано — договор не подписан: кто подписывает и проект с договором; иначе `None`."""
+    from sales.models import Deal
+    from sales.services import delivery_progress
+
+    deal = Deal.objects.filter(pk=deal_id).first()
+    return (delivery_progress.contract_refusal(deal) or None) if deal is not None else None
+
+
 def product_detail(user, product_id: int) -> dict:
     from supply.models import OrderStatus, SupplierOrderLine
 
