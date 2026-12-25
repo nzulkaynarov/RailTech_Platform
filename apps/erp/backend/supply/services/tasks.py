@@ -158,7 +158,6 @@ def _deals_with_execution_facts(queryset):
 def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     """`order_shortage`: one row per project that still has uncovered goods in its last approved quote."""
     from sales.models import Deal, Quote
-
     from sales.services.delivery_progress import goods_gone
 
     from crm.constants import QuoteStatusCode
