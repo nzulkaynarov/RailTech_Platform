@@ -54,7 +54,9 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
   const visa = row.action === "visa";
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
-  const facts = <SigningFacts id={row.id} amount={row.amount} currency={row.currency} />;
+  const facts = (
+    <SigningFacts key={row.id} id={row.id} amount={row.amount} currency={row.currency} />
+  );
 
   if (step === "reject") {
     return (
@@ -129,7 +131,7 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
     >
       <p className="pf-hint">{row.step}</p>
       {facts}
-      <SigningFile id={row.id} name={row.title} />
+      <SigningFile key={row.id} id={row.id} name={row.title} />
     </FormSheet>
   );
 }

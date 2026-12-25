@@ -2,7 +2,7 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/eds.yaml"
-operations: {"total": 116, "with_operation_id": 116}
+operations: {"total": 117, "with_operation_id": 117}
 extensions:
   "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
   "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
@@ -104,6 +104,7 @@ extensions:
   "/paths//api/v1/signing/people/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/resolve/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/setup-hint/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/waiting/get": {"x-rt-permissions": []}
   "/paths//api/v1/template-previews/post": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
   "/paths//api/v1/template-previews/{preview_id}/file/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
   "/paths//api/v1/template-previews/{preview_id}/get": {"x-rt-permissions": ["memos.create", "letters.register", "bus.manage"]}
@@ -133,7 +134,7 @@ schemas:
     properties:
       "items": {"items": {"ref": "NumberLabelItem"}, "required": true, "type": "array"}
   "Error":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSigningPeople", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "reassignApprovalStep", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "getSigningWaiting", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSigningPeople", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "reassignApprovalStep", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)", "required": true, "type": "string"}
@@ -973,6 +974,12 @@ schemas:
       "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
       "full_name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+  "SigningWaiting":
+    used_by: {"request": [], "response": ["getSigningWaiting"]}
+    meta: {"type": "object"}
+    properties:
+      "step": {"enum": ["visa", "sign", null], "nullable": true, "required": true, "type": "string"}
+      "people": {"items": {"properties": {"crm_user_id": {"required": true, "type": "integer"}, "full_name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
   "SigningPeople":
     used_by: {"request": [], "response": ["listSigningPeople"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1840,6 +1847,7 @@ schemas:
       "kind": {"ref": "ApprovalTemplate", "required": true}
       "signing_kind": {"enum": ["quote", "contract", "invoice", "act"], "required": false, "type": "string"}
       "signing_number": {"required": false, "type": "string"}
+      "signing_object_id": {"description": "CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи", "nullable": true, "required": false, "type": "integer"}
       "signing_version": {"nullable": true, "required": false, "type": "integer"}
       "signing_amount_tiyins": {"nullable": true, "required": false, "type": "integer"}
       "signing_currency": {"nullable": true, "required": false, "type": "string"}

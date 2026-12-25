@@ -215,12 +215,12 @@
     },
     "kind": {
       "quote": "KP № {{number}}",
-      "contract": "Shartnoma № {{number}}",
+      "contract": "Şartnoma № {{number}}",
       "invoice": "Hisob № {{number}}",
       "act": "Dalolatnoma № {{number}}"
     },
-    "factsFailed": "Hujjat ma’lumotlarini yuklab bo‘lmadi",
-    "fileFailed": "Hujjatni ochib bo‘lmadi",
-    "filePending": "Hujjat tayyorlanmoqda, bu bir necha soniya oladi"
+    "factsFailed": "Hujjat maʼlumotlarini yuklab bölmadi",
+    "fileFailed": "Hujjatni oçib bölmadi",
+    "filePending": "Hujjat tayyorlanmoqda, bu bir neça soniya oladi"
   }
 }

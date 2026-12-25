@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.28.0
+  version: 0.29.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -20,6 +20,10 @@ info:
     Коды ошибок `detail` — перечень `ErrorCode` (Q-17); незнакомый код Cabinet показывает по HTTP-статусу.
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
+
+    0.29.0 (CONTRACT-SIGN-1): договор, ждущий подписи клиента, — действие `contract_sign` на главной, поля договора
+    `awaits_client_signature` и `handover_contact`, уведомления `contract_sent`, `contract_your_signature`,
+    `contract_signed`.
 
     0.3.0 (FIX-25): сняты устаревшие `deal_id` (везде `deal.id`) и `GET /auth/magic/{token}`; у КП `subtotal` и `vat`;
     `FILE_TOO_LARGE` — 422 на `/uploads`; `DELIVERY_FAILED` — 503 на `/team/invite`; `lines` в `POST /requests` необязателен.

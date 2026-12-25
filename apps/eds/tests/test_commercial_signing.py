@@ -573,7 +573,8 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
             headers=staff["director"].headers,
         )
         assert resp.status_code == 200, resp.text
-        return resp.json()
+        body: dict[str, Any] = resp.json()
+        return body
 
     first = await waiting()
     assert first["step"] == "visa"
