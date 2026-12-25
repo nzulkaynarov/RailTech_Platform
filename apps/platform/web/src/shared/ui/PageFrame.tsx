@@ -44,3 +44,15 @@ PageFrame.Wide = function Wide({ children, id }: { children: ReactNode; id?: str
 export function FieldGrid({ children }: { children: ReactNode }) {
   return <div className="pf-field-grid">{children}</div>;
 }
+
+/**
+ * Поля формы колонками (стандарт интерфейса §4 и §8): на широком экране поля стоят рядом, и то, что под формой, не уезжает
+ * вниз. Длинное поле (`pf-w-long` внутри или `pf-fp-long` на самом блоке) занимает две колонки. Узко — одна колонка.
+ */
+export function FormColumns({ children }: { children: ReactNode }) {
+  return (
+    <div className="pf-fp-colsbox">
+      <div className="pf-fp-cols">{children}</div>
+    </div>
+  );
+}

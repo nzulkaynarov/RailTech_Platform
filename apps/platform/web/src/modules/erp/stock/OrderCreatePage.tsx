@@ -22,7 +22,7 @@ import { StepSections } from "../../../shared/ui/StepSections/StepSections";
 import { useLeftSteps } from "../../../shared/ui/StepSections/useLeftSteps";
 import { clean, orderPath, useErrorText, useRefreshStock } from "./api";
 import { MIN_QUANTITY, orderRequirements } from "./orderModel";
-import { PageFrame } from "../../../shared/ui/PageFrame";
+import { FormColumns, PageFrame } from "../../../shared/ui/PageFrame";
 
 interface LineValues {
   product_id?: string;
@@ -326,7 +326,7 @@ export function OrderCreatePage() {
                         showRequirements: left.has("lines"),
                         content: (
                           <>
-                            <div className="pf-calc-add-row">
+                            <FormColumns>
                               <Form.Item
                                 name="expected_date"
                                 label={t("create.expected")}
@@ -334,24 +334,25 @@ export function OrderCreatePage() {
                               >
                                 <DateField />
                               </Form.Item>
-                            </div>
-                            <Form.Item
-                              name="note"
-                              label={t("create.note")}
-                              extra={t("create.noteHint")}
-                            >
-                              <Input maxLength={5000} />
-                            </Form.Item>
-                            <Form.Item
-                              name="partner_note"
-                              label={t("create.partnerNote")}
-                              extra={t("create.partnerNoteHint")}
-                            >
-                              <Input.TextArea
-                                maxLength={5000}
-                                autoSize={{ minRows: 2, maxRows: 6 }}
-                              />
-                            </Form.Item>
+                              <Form.Item
+                                name="note"
+                                label={t("create.note")}
+                                extra={t("create.noteHint")}
+                              >
+                                <Input className="pf-w-long" maxLength={5000} />
+                              </Form.Item>
+                              <Form.Item
+                                className="pf-fp-long"
+                                name="partner_note"
+                                label={t("create.partnerNote")}
+                                extra={t("create.partnerNoteHint")}
+                              >
+                                <Input.TextArea
+                                  maxLength={5000}
+                                  autoSize={{ minRows: 2, maxRows: 6 }}
+                                />
+                              </Form.Item>
+                            </FormColumns>
                             <Form.List name="lines">
                               {(fields, { add, remove }) => (
                                 <div className="pf-calc-stack">

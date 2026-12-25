@@ -82,4 +82,8 @@
   --rt-density-table-cell-padding: 8px;
   --rt-density-spacing-unit: 4px;
   --rt-density-touch-target-min: 44px;
+  --rt-control-button-max: 320px;
+  --rt-control-short: 240px;
+  --rt-control-medium: 480px;
+  --rt-control-long: 640px;
 }

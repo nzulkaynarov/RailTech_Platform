@@ -229,7 +229,7 @@
 /* Диалоги: новая строка, ИИ-разбор, каталог */
 .pf-calc-add-row {
   display: grid;
-  grid-template-columns: 140px 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 12px;
 }
 .pf-calc-match,

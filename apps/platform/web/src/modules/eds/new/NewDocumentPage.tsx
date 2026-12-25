@@ -26,6 +26,7 @@ import { BodyEditor } from "../../../shared/ui/BodyEditor/BodyEditor";
 import { LetterAssist } from "./LetterAssist";
 import { type BodyLang, bodyLang, isBlank } from "../../../shared/ui/BodyEditor/bodyModel";
 import { DateField } from "../../../shared/ui/DateField";
+import { FormColumns } from "../../../shared/ui/PageFrame";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { ErrorNote } from "../../../shared/ui/FormParts";
@@ -578,7 +579,7 @@ function DocumentForm({
       showRequirements: left.has("about"),
       footer: draftButton,
       content: (
-        <div className="pf-fp-form">
+        <FormColumns>
           {letter ? (
             <p className="pf-hint" style={{ margin: 0 }}>
               {t("documents:form.type.letterHandover")}
@@ -625,6 +626,7 @@ function DocumentForm({
             error={errors.subject ? fieldText(t, "subject") : undefined}
           >
             <Input
+              className="pf-w-long"
               id={ids.subject}
               value={values.subject}
               maxLength={300}
@@ -673,56 +675,53 @@ function DocumentForm({
                   }}
                 />
               </Field>
-              <div className="pf-newdoc-row">
-                <Field
+              <Field
+                id="doc-recipient-person"
+                label={t("documents:form.person.label")}
+                hint={t("documents:form.person.hint")}
+              >
+                <PersonPicker
                   id="doc-recipient-person"
-                  label={t("documents:form.person.label")}
-                  hint={t("documents:form.person.hint")}
-                >
-                  <PersonPicker
-                    id="doc-recipient-person"
-                    companyId={values.recipientCompanyId}
-                    value={values.recipientContactId}
-                    describedBy="doc-recipient-person-hint"
-                    onChange={(person) => {
-                      const auto = autoRef.current;
-                      autoRef.current = { ...auto, person };
-                      setValues((prev) => ({ ...prev, ...applyPerson(prev, person, auto) }));
-                    }}
-                  />
-                </Field>
-                <Field
+                  companyId={values.recipientCompanyId}
+                  value={values.recipientContactId}
+                  describedBy="doc-recipient-person-hint"
+                  onChange={(person) => {
+                    const auto = autoRef.current;
+                    autoRef.current = { ...auto, person };
+                    setValues((prev) => ({ ...prev, ...applyPerson(prev, person, auto) }));
+                  }}
+                />
+              </Field>
+              <Field
+                id={ids.email}
+                label={t("documents:form.email.label")}
+                hint={t(
+                  mailConnected ? "documents:form.email.hint" : "documents:form.email.notConnected",
+                )}
+                error={errors.recipient_email ? fieldText(t, "recipient_email") : undefined}
+              >
+                <Input
                   id={ids.email}
-                  label={t("documents:form.email.label")}
-                  hint={t(
-                    mailConnected
-                      ? "documents:form.email.hint"
-                      : "documents:form.email.notConnected",
-                  )}
-                  error={errors.recipient_email ? fieldText(t, "recipient_email") : undefined}
-                >
-                  <Input
-                    id={ids.email}
-                    type="email"
-                    inputMode="email"
-                    value={values.recipientEmail}
-                    maxLength={254}
-                    autoComplete="off"
-                    status={errors.recipient_email ? "error" : undefined}
-                    aria-invalid={errors.recipient_email || undefined}
-                    aria-describedby={describedBy(ids.email, true, Boolean(errors.recipient_email))}
-                    onChange={(event) => {
-                      set("recipientEmail", event.target.value);
-                    }}
-                  />
-                </Field>
-              </div>
+                  type="email"
+                  inputMode="email"
+                  value={values.recipientEmail}
+                  maxLength={254}
+                  autoComplete="off"
+                  status={errors.recipient_email ? "error" : undefined}
+                  aria-invalid={errors.recipient_email || undefined}
+                  aria-describedby={describedBy(ids.email, true, Boolean(errors.recipient_email))}
+                  onChange={(event) => {
+                    set("recipientEmail", event.target.value);
+                  }}
+                />
+              </Field>
               <Field
                 id="doc-recipient-attention"
                 label={t("documents:form.attention.label")}
                 hint={t("documents:form.attention.hint")}
               >
                 <Input
+                  className="pf-w-long"
                   id="doc-recipient-attention"
                   value={values.recipientAttention}
                   maxLength={300}
@@ -771,51 +770,47 @@ function DocumentForm({
               <Field id="doc-to" label={t("documents:form.to.label")}>
                 <Input id="doc-to" value={t("documents:form.to.director")} readOnly />
               </Field>
-              <div className="pf-newdoc-row">
-                <Field
+              <Field
+                id={ids.amount}
+                label={<UnitLabel label={t("documents:form.amount.label")} />}
+                hint={t(
+                  values.kind === "memo" ? "documents:form.amount.hint" : "documents:form.due.hint",
+                )}
+                error={errors.amount ? fieldText(t, "amount") : undefined}
+              >
+                <Input
+                  suffix={unitOf(t("documents:form.amount.label"))}
                   id={ids.amount}
-                  label={<UnitLabel label={t("documents:form.amount.label")} />}
-                  hint={t(
-                    values.kind === "memo"
-                      ? "documents:form.amount.hint"
-                      : "documents:form.due.hint",
-                  )}
-                  error={errors.amount ? fieldText(t, "amount") : undefined}
-                >
-                  <Input
-                    suffix={unitOf(t("documents:form.amount.label"))}
-                    id={ids.amount}
-                    value={values.amount}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="1 500 000"
-                    status={errors.amount ? "error" : undefined}
-                    aria-invalid={errors.amount || undefined}
-                    aria-describedby={describedBy(ids.amount, true, Boolean(errors.amount))}
-                    onChange={(event) => {
-                      set("amount", event.target.value);
-                    }}
-                  />
-                </Field>
-                <Field
+                  value={values.amount}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="1 500 000"
+                  status={errors.amount ? "error" : undefined}
+                  aria-invalid={errors.amount || undefined}
+                  aria-describedby={describedBy(ids.amount, true, Boolean(errors.amount))}
+                  onChange={(event) => {
+                    set("amount", event.target.value);
+                  }}
+                />
+              </Field>
+              <Field
+                id={ids.due}
+                label={t("documents:form.due.label")}
+                hint={t("documents:form.due.hint")}
+                error={errors.due_date ? fieldText(t, "due_date") : undefined}
+              >
+                <DateField
                   id={ids.due}
-                  label={t("documents:form.due.label")}
-                  hint={t("documents:form.due.hint")}
-                  error={errors.due_date ? fieldText(t, "due_date") : undefined}
-                >
-                  <DateField
-                    id={ids.due}
-                    min={today}
-                    value={values.dueDate}
-                    status={errors.due_date ? "error" : undefined}
-                    aria-invalid={errors.due_date || undefined}
-                    aria-describedby={describedBy(ids.due, true, Boolean(errors.due_date))}
-                    onChange={(next) => {
-                      set("dueDate", next);
-                    }}
-                  />
-                </Field>
-              </div>
+                  min={today}
+                  value={values.dueDate}
+                  status={errors.due_date ? "error" : undefined}
+                  aria-invalid={errors.due_date || undefined}
+                  aria-describedby={describedBy(ids.due, true, Boolean(errors.due_date))}
+                  onChange={(next) => {
+                    set("dueDate", next);
+                  }}
+                />
+              </Field>
             </>
           )}
           {canLink ? (
@@ -836,7 +831,7 @@ function DocumentForm({
               />
             </Field>
           ) : null}
-        </div>
+        </FormColumns>
       ),
     },
     {
@@ -886,7 +881,7 @@ function DocumentForm({
       complete: left.has("route"),
       footer: draftButton,
       content: (
-        <div className="pf-fp-form">
+        <FormColumns>
           <div className="pf-newdoc-route">
             <span className="pf-fp-label">{t("documents:form.route.label")}</span>
             <span>{routeText}</span>
@@ -934,7 +929,7 @@ function DocumentForm({
             </>
           )}
           {letter ? (
-            <div className="pf-newdoc-row">
+            <>
               <Field
                 id="doc-signatory-name"
                 label={t("documents:form.signatory.name")}
@@ -981,9 +976,9 @@ function DocumentForm({
                   }}
                 />
               </Field>
-            </div>
+            </>
           ) : null}
-        </div>
+        </FormColumns>
       ),
     },
     {

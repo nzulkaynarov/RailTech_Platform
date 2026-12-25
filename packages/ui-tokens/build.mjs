@@ -39,6 +39,11 @@ for (const [name, value] of Object.entries(tokens.density)) {
   const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   vars.push([`--rt-density-${kebab}`, px(value)]);
 }
+for (const [name, value] of Object.entries(tokens.control)) {
+  if (name === "detached") continue; // a limit of the layout check, not a style
+  const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  vars.push([`--rt-control-${kebab}`, px(value)]);
+}
 const tokensCss = `${banner}\n:root {\n${vars.map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}\n`;
 
 // ─── dist/shadcn.css ───────────────────────────────────────────────────────────────────────

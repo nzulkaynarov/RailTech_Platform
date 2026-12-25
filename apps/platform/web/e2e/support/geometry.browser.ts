@@ -15,7 +15,9 @@ export type GeometryRule =
   | "card-edge"
   | "touch-height"
   | "field-center"
-  | "pop-over-field";
+  | "pop-over-field"
+  | "stretched-control"
+  | "detached-field";
 
 export interface Violation {
   rule: GeometryRule;
@@ -61,6 +63,27 @@ export interface Kit {
   /** the touch norm in px, the token `density.touchTargetMin` */
   touchTarget: number;
   inField?: readonly InField[];
+  /** widest allowed controls by the kind of content, for `stretched-control`; the rule is off without them */
+  stretched?: Stretched;
+}
+
+/** Limits in px (the `control` tokens) and the containers where a control rightly fills its place. */
+export interface Stretched {
+  buttonMax: number;
+  short: number;
+  medium: number;
+  long: number;
+  /** the widest gap between a field and its neighbour in a row (`detached-field`) */
+  detached: number;
+  /** separate blocks and toolbars: a gap across or inside them is not a torn-off field */
+  apart: readonly Exclusion[];
+  /** from this viewport width on: below it a full-width field and button are right */
+  from: number;
+  /** a side panel or a dialog up to this width: its controls fill it */
+  panel: number;
+  /** what counts as a side panel or a dialog */
+  panels: string;
+  exempt: readonly Exclusion[];
 }
 
 export function collectGeometry(kit: Kit): Geometry {
@@ -353,6 +376,214 @@ export function collectGeometry(kit: Kit): Geometry {
       if (el.matches(".ant-btn-block") || (el.matches(".ant-btn") && r.width >= inner - 2)) {
         report("button-widths", `full width ${describe(el)}`, r.width.toFixed(0));
       }
+    }
+  }
+
+  // 12. stretched-control: on a wide screen a control is as wide as its content needs, not as its block
+  const limits = kit.stretched;
+  if (limits && vw >= limits.from) {
+    const WRAPPERS =
+      ".ant-select, .ant-picker, .ant-input-number-group-wrapper, .ant-input-number-affix-wrapper, " +
+      ".ant-input-number, .ant-input-group-wrapper, .ant-input-affix-wrapper";
+    const exempt = limits.exempt.map((item) => item.selector).join(", ");
+    const panel = (el: Element): boolean => {
+      const box = el.closest(limits.panels);
+      return box !== null && box.getBoundingClientRect().width <= limits.panel + 1;
+    };
+    const isField = (el: Element): boolean =>
+      (el.matches(WRAPPERS) ||
+        el.matches(
+          "input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), textarea",
+        )) &&
+      // the outermost wrapper is the control
+      el.parentElement?.closest(WRAPPERS) === null;
+    /** The label of the field, not the value in it: the key must not change with the data. */
+    const caption = (el: Element): string => {
+      const input = el.matches("input, textarea")
+        ? (el as HTMLInputElement)
+        : el.querySelector<HTMLInputElement>("input:not([type='hidden'])");
+      const labelled =
+        textOf(input?.labels?.[0]) ||
+        textOf(el.closest(".ant-form-item")?.querySelector("label")) ||
+        clean(input?.getAttribute("aria-label") ?? "") ||
+        (input ? labelledBy(input) : "") ||
+        clean(input?.getAttribute("placeholder") ?? "") ||
+        textOf(el.querySelector(".ant-select-selection-placeholder"));
+      return labelled ? `field «${labelled}»` : `field in ${place(el)}`;
+    };
+    const limitOf = (el: Element): number => {
+      if (el.closest(".pf-w-long")) return limits.long;
+      if (el.closest(".pf-w-short")) return limits.short;
+      if (el.matches(".ant-picker-range")) return limits.medium;
+      const short =
+        el.matches(
+          ".ant-picker, .ant-input-number, .ant-input-number-affix-wrapper, .ant-input-number-group-wrapper",
+        ) ||
+        el.querySelector(
+          "input[type='tel'], input[inputmode='numeric'], input[inputmode='decimal']",
+        ) !== null;
+      return short ||
+        el.matches("input[type='tel'], input[inputmode='numeric'], input[inputmode='decimal']")
+        ? limits.short
+        : limits.medium;
+    };
+    /** The width the button's own words and icon need, with its paddings and borders. */
+    const natural = (el: Element): number => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const style = getComputedStyle(el);
+      return (
+        range.getBoundingClientRect().width +
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight) +
+        parseFloat(style.borderLeftWidth) +
+        parseFloat(style.borderRightWidth)
+      );
+    };
+    const asWords = (el: Element): boolean => el.getBoundingClientRect().width <= natural(el) + 8;
+    /** A column of equal buttons is as wide as the longest of them. */
+    const alignedWithWords = (el: Element): boolean => {
+      const own = el.getBoundingClientRect();
+      return buttons.some((other) => {
+        const box = other.getBoundingClientRect();
+        return (
+          other !== el &&
+          Math.abs(box.left - own.left) <= 1 &&
+          Math.abs(box.width - own.width) <= 1 &&
+          asWords(other)
+        );
+      });
+    };
+    /** The only action of a narrow form (sign-in) spans it on purpose. */
+    const onlyActionOfNarrowForm = (el: Element): boolean => {
+      const form = el.closest("form");
+      return (
+        form !== null &&
+        form.getBoundingClientRect().width <= 420 &&
+        buttons.filter((other) => form.contains(other) && !other.matches(".ant-btn-link"))
+          .length === 1
+      );
+    };
+    for (const el of shown) {
+      const button = el.matches(".ant-btn") && buttons.includes(el);
+      // a text, link or icon button has no frame: what stretches is the invisible area that takes the click
+      const bare = !button && el.matches("button.ant-btn, a.ant-btn");
+      const field = !button && !bare && !el.matches("textarea") && isField(el);
+      if (!button && !bare && !field) continue;
+      if ((exempt && el.closest(exempt)) || panel(el)) continue;
+      const { width } = el.getBoundingClientRect();
+      if (bare) {
+        const spare = width - natural(el);
+        if (spare > limits.detached && !onlyActionOfNarrowForm(el)) {
+          report(
+            "stretched-control",
+            describe(el),
+            `click area ${width.toFixed(0)} wide, content ${natural(el).toFixed(0)}`,
+          );
+        }
+        continue;
+      }
+      const limit = button ? limits.buttonMax : limitOf(el);
+      if (width <= limit + 1) continue;
+      if (button && (asWords(el) || alignedWithWords(el) || onlyActionOfNarrowForm(el))) continue;
+      report(
+        "stretched-control",
+        button ? describe(el) : caption(el),
+        `${width.toFixed(0)} wide, limit ${String(limit)}`,
+      );
+    }
+
+    // 13. detached-field: a field in a row stays next to what it belongs to
+    /** Right edge of what is really drawn inside: words, controls and pictures, not the empty box. */
+    const inkRight = (el: Element): number => {
+      const MARKS = `${WRAPPERS}, input, textarea, .ant-btn, img, svg, .ant-checkbox, .ant-radio, .ant-switch, .ant-tag`;
+      let right = el.matches(MARKS) ? el.getBoundingClientRect().right : -Infinity;
+      for (const mark of el.querySelectorAll(MARKS)) {
+        if (!visible(mark)) continue;
+        right = Math.max(right, mark.getBoundingClientRect().right);
+      }
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const holder = node.parentElement;
+        if (!holder || !node.textContent?.trim() || !visible(holder)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()].filter((rect) => rect.width > 1);
+        for (const rect of lines) right = Math.max(right, rect.right);
+        // wrapped words fill their box: the ragged end of a line is not a gap
+        if (new Set(lines.map((rect) => Math.round(rect.top))).size > 1) {
+          right = Math.max(right, holder.getBoundingClientRect().right);
+        }
+      }
+      return right;
+    };
+    const FILLED = `${WRAPPERS}, input:not([type='checkbox']):not([type='radio']), textarea`;
+    const HEADING = "h1, h2, h3, h4, h5, h6, [role='heading']";
+    const APART = limits.apart.map((item) => item.selector).join(", ");
+    /** The narrowest gap of one column of fields in one list: the widest row decides. */
+    const columns = new Map<string, { field: Element; gap: number }>();
+    const lists = new Map<Element, number>();
+    for (const field of shown) {
+      if (!isField(field) || (exempt && field.closest("td, th"))) continue;
+      const own = field.getBoundingClientRect();
+      const chain: Element[] = [];
+      for (let up: Element | null = field; up; up = up.parentElement) chain.push(up);
+      for (const node of chain) {
+        const parent = node.parentElement;
+        if (!parent) break;
+        if (parent === document.body || node.matches("main") || (APART && node.matches(APART)))
+          break;
+        const box = node.getBoundingClientRect();
+        let left: { right: number; width: number; field: boolean } | null = null;
+        for (let sibling = node.previousElementSibling; sibling;) {
+          const other = sibling.getBoundingClientRect();
+          if (
+            visible(sibling) &&
+            other.top < own.bottom - 1 &&
+            other.bottom > own.top + 1 &&
+            other.right <= own.left + 1
+          ) {
+            // a title on the left and its actions on the right is a header; a name in a list row is not
+            const titled = sibling.matches(HEADING) && !parent.closest("li");
+            const right = titled ? own.left : inkRight(sibling);
+            if (right > -Infinity && (!left || right > left.right)) {
+              left = {
+                right: APART && sibling.matches(APART) ? own.left : right,
+                width: other.width,
+                field: sibling.matches(FILLED) || sibling.querySelector(FILLED) !== null,
+              };
+            }
+          }
+          sibling = sibling.previousElementSibling;
+        }
+        if (!left) continue;
+        // columns of one width: a short value in a column is not torn off
+        const tracks = getComputedStyle(parent).gridTemplateColumns.split(" ").map(parseFloat);
+        // equal columns excuse a gap between two fields, not between a label and its field
+        const equal =
+          left.field &&
+          (Math.abs(left.width - box.width) <= 4 ||
+            (getComputedStyle(parent).display === "grid" &&
+              tracks.length > 1 &&
+              Math.max(...tracks) - Math.min(...tracks) <= 4));
+        if (!equal && !(APART && parent.matches(APART))) {
+          const list = parent.parentElement ?? parent;
+          if (!lists.has(list)) lists.set(list, lists.size);
+          const key = `${String(lists.get(list))}:${String(Math.round(own.left / 4))}`;
+          const gap = own.left - left.right;
+          const known = columns.get(key);
+          if (!known || gap < known.gap) columns.set(key, { field, gap });
+        }
+        break;
+      }
+    }
+    for (const { field, gap } of columns.values()) {
+      if (gap <= limits.detached) continue;
+      report(
+        "detached-field",
+        caption(field),
+        `${gap.toFixed(0)} from its neighbour, limit ${String(limits.detached)}`,
+      );
     }
   }
 

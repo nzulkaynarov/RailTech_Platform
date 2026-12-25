@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { companyYear, loginAndWait, settledScreenshot, spaGoto } from "./support/app";
 
-// UI-GEOM-1: the main screens of a deal at a laptop, a narrow window and a phone. `settledScreenshot` checks the
+// UI-GEOM-1: the main screens of a deal on a large display, at a laptop, a narrow window and a phone. `settledScreenshot` checks the
 // geometry of each (e2e/support/geometry.ts); violations already known are listed in e2e/geometry-baseline.
 
 const enc = encodeURIComponent;
@@ -33,6 +33,7 @@ const SCREENS: { name: string; path: string }[] = [
 ];
 
 const SIZES = [
+  { width: 1920, height: 1080 },
   { width: 1512, height: 982 },
   { width: 1280, height: 800 },
   { width: 390, height: 844 },

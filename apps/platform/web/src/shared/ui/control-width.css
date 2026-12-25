@@ -1,0 +1,55 @@
+/*
+ * Width of a control follows its content, not its block (ui-standard.md §4; rule `stretched-control` of the geometry
+ * check). Only inside the working area: side panels and dialogs are filled by their controls, table columns set their own
+ * width, and on a phone a full-width field and button are right.
+ * A long one-line field (subject, address, document name) takes `pf-w-long`, a short code `pf-w-short`.
+ * `:where` keeps every rule at one specificity, so the order below decides; `pf-w-long` outweighs it by its class.
+ */
+@media (min-width: 640px) {
+  :root
+    main
+    :where(
+      input.ant-input,
+      .ant-input-affix-wrapper:not(.ant-input-textarea-affix-wrapper),
+      .ant-input-group-wrapper,
+      .ant-select,
+      .ant-picker-range
+    ):not(:where(td *)) {
+    max-width: var(--rt-control-medium);
+  }
+  /* the registry search grows to an ordinary field, the rest of the bar is for filters and actions */
+  :root main .pf-filter-field--grow {
+    max-width: var(--rt-control-medium);
+  }
+  :root
+    main
+    :where(
+      .ant-picker:not(.ant-picker-range),
+      .ant-input-number,
+      .ant-input-number-affix-wrapper,
+      .ant-input-number-group-wrapper,
+      input.ant-input[type="tel"],
+      input.ant-input[inputmode="numeric"],
+      input.ant-input[inputmode="decimal"],
+      .ant-input-affix-wrapper:has(
+        input[type="tel"],
+        input[inputmode="numeric"],
+        input[inputmode="decimal"]
+      ),
+      .pf-w-short:is(input, .ant-input-affix-wrapper, .ant-select),
+      .pf-w-short :is(input.ant-input, .ant-input-affix-wrapper, .ant-select)
+    ):not(:where(td *)) {
+    max-width: var(--rt-control-short);
+  }
+  :root main :is(input, .ant-input-affix-wrapper, .ant-select).pf-w-long:not(:where(td *)),
+  :root main .pf-w-long :where(input.ant-input, .ant-input-affix-wrapper, .ant-select) {
+    max-width: var(--rt-control-long);
+  }
+  :root main :where(.ant-btn.ant-btn-block):not(:where(td *)) {
+    max-width: var(--rt-control-button-max);
+  }
+  /* a file name in a button wraps inside it */
+  :root main .pf-fp-wrap > .ant-btn {
+    max-width: var(--rt-control-button-max);
+  }
+}

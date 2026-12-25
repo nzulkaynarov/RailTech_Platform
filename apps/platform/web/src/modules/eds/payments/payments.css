@@ -1,20 +1,6 @@
 /* EDS · Счета и оплаты (D2-4): вкладки, поиск, формы бокового окна. Остальное — общие правила decision.css (таблицы,
    карточки, лист на телефоне). Значения — макет v3: рамка var(--rt-color-surface-split), радиус 8, без теней и градиентов; второстепенный текст
    var(--rt-color-text-secondary) (контраст ≥ 4.5:1 на белом). */
-.pf-pay-count {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--rt-color-surface-layout);
-  color: var(--rt-color-text-default);
-  font-size: 12px;
-  line-height: 22px;
-  text-align: center;
-}
-.pf-pay-count[data-alert="true"] {
-  background: var(--rt-color-error-bg);
-  color: var(--rt-color-error-text);
-}
 .pf-pay-form {
   display: flex;
   flex-direction: column;
@@ -24,12 +10,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.pf-pay-sub {
-  margin: 0;
-  font-size: 14px;
-  line-height: 22px;
-  font-weight: 600;
 }
 .pf-pay-proofs {
   margin: 0;
@@ -49,9 +29,6 @@
 }
 .pf-pay-overdue {
   color: var(--rt-color-error-text);
-}
-.pf-pay-muted {
-  color: var(--rt-color-text-secondary);
 }
 
 /* Таблицы счетов и служебок плотнее общих: с открытым боковым окном на 1440 px должны уместиться статус и действие */
