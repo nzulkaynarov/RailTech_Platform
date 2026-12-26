@@ -51,6 +51,15 @@ test.describe("вход", () => {
     });
   }
 
+  test("заблокированный вход говорит, через сколько повторить", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Электронная почта").fill("manager@demo.example");
+    await page.getByLabel("Пароль").fill("locked-password");
+    await page.getByRole("button", { name: "Войти" }).click();
+    await expect(page.getByRole("alert")).toContainText("повторите через 14 мин");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   test("проверка полей формы входа", async ({ page }) => {
     await page.goto("/login");
     await page.getByRole("button", { name: "Войти" }).click();

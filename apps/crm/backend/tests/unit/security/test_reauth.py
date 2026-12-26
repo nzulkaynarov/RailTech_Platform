@@ -26,7 +26,7 @@ def user(failed: int = 0, locked_until: datetime | None = None) -> Any:
     ("failed", "locked", "password", "error", "failed_after", "locks"),
     [
         (0, None, PASSWORD, None, 0, False),
-        (2, None, PASSWORD, None, 0, False),  # верный пароль сбрасывает счётчик
+        (2, None, PASSWORD, None, 2, False),  # a right password keeps the count
         (0, None, "nope", ValidationFailedError, 1, False),
         (1, None, "nope", ValidationFailedError, 2, False),
         (2, None, "nope", AccountLockedError, 0, True),  # порог — блокировка

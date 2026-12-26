@@ -4,6 +4,10 @@
 или «Токен бота». Здесь одно правило для входа и для re-auth: `failed_logins`/`locked_until`
 пользователя, тот же порог и длительность блокировки (`Settings.login_*`).
 
+A right proof given inside an open session never clears the count: it is cleared only where a
+session is issued, by an administrator, or by a password change or reset that really happened
+(SEC-CRM-2).
+
 Функции меняют счётчики объекта `User`; вызывающий коммитит транзакцию и только потом
 бросает возвращённую ошибку (иначе счётчик откатится вместе с ошибкой).
 """
@@ -49,14 +53,13 @@ def register_failure(user: User, now: datetime, policy: LockoutPolicy) -> bool:
 def check(
     user: User, password: str, now: datetime, policy: LockoutPolicy, *, field: str = "password"
 ) -> DomainError | None:
-    """Проверить пароль для re-auth. `None` — верно (счётчик сброшен), иначе ошибка к броску.
+    """Проверить пароль для re-auth. `None` — верно (счётчик не меняется), иначе ошибка к броску.
 
     Заблокированный аккаунт — 423 до проверки пароля (верный пароль не снимает блокировку).
     """
     if is_locked(user, now):
         return locked_error(user)
     if verify_password(user.password_hash, password):
-        user.failed_logins = 0
         return None
     if register_failure(user, now, policy):
         return locked_error(user)

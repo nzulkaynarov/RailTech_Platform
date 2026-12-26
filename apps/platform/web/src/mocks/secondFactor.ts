@@ -10,6 +10,7 @@ import { effectiveRoleIds } from "./fixtures/employees";
 import { ROLE_ID, computeAccess, readRoles, rolesOf } from "./fixtures/roles";
 import { type DemoUser, findUserById } from "./fixtures/users";
 import { readSession } from "./mockSession";
+import { DEMO_LOCKED_CODE, lockedAnswer } from "./locked";
 
 /**
  * Второй фактор на моках (ДВ-4): код из приложения — `123456`, резервные коды выдаются при включении. Состояние — в
@@ -191,6 +192,7 @@ export const secondFactorHandlers = [
     const session = readSession();
     if (!session) return new HttpResponse(null, { status: 401 });
     const body = (await request.json()) as SecondFactorCodeIn;
+    if (body.code.trim() === DEMO_LOCKED_CODE) return lockedAnswer();
     if (body.code.trim() !== MOCK_TOTP_CODE) return invalid("second_factor_code_invalid");
     write(session.userId, {
       enabled: true,
@@ -204,6 +206,7 @@ export const secondFactorHandlers = [
     const session = readSession();
     if (!session) return new HttpResponse(null, { status: 401 });
     const body = (await request.json()) as SecondFactorCodeIn;
+    if (body.code.trim() === DEMO_LOCKED_CODE) return lockedAnswer();
     const state = stateOf(session.userId);
     const code = body.code.trim().toUpperCase();
     const me = findUserById(session.userId);
@@ -228,6 +231,7 @@ export const secondFactorHandlers = [
     const session = readSession();
     if (!session) return new HttpResponse(null, { status: 401 });
     const body = (await request.json()) as SecondFactorCodeIn;
+    if (body.code.trim() === DEMO_LOCKED_CODE) return lockedAnswer();
     if (!stateOf(session.userId).enabled) {
       return HttpResponse.json(
         {

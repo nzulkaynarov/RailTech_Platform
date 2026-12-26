@@ -16,9 +16,8 @@ from app.config import Settings
 from app.domain.errors import (
     AccountLockedError,
     AuthError,
-    Reason,
+    DomainError,
     SecondFactorCodeError,
-    SecondFactorSetupError,
 )
 from app.models.auth import RefreshToken, User
 from app.repositories import users as repo
@@ -194,27 +193,23 @@ class AuthService:
         now = datetime.now(UTC)
         claims = self._enroll_claims(challenge)
         service = SecondFactorService(self._sessions, self._settings)
-        failure: Exception | None = None
+        failure: DomainError | None = None
         enrolled: Enrolled | None = None
         async with self._sessions() as session, session.begin():
             user = self._enrollable(
                 await repo.get(session, claims.user_id, for_update=True), claims
             )
-            if user.locked_until is not None and user.locked_until > now:
-                raise AccountLockedError("account locked", until=user.locked_until.isoformat())
             actor = Actor(user.id, ip=client.ip)
-            try:
-                codes = await service.enable_locked(session, actor, user, code, now)
-            except SecondFactorSetupError as exc:
-                if exc.details.get("reason") != Reason.SECOND_FACTOR_CODE_INVALID.value:
-                    raise
-                failure = self._register_failure(user, now)
-                if not isinstance(failure, AccountLockedError):
-                    failure = SecondFactorCodeError("invalid second factor code")
+            # The lock check and the count of a wrong code are inside `enable_locked`.
+            outcome = await service.enable_locked(session, actor, user, code, now)
+            if isinstance(outcome, AccountLockedError):
+                failure = outcome
+            elif isinstance(outcome, DomainError):
+                failure = SecondFactorCodeError("invalid second factor code")
             else:
                 user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
                 enrolled = Enrolled(
-                    await self._issue(session, user, new_family(), client, now), codes
+                    await self._issue(session, user, new_family(), client, now), outcome
                 )
                 await audit.record(session, actor, "auth.login", "user", user.id)
         if failure is not None:

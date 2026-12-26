@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 
 import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
+import { lockedRetryText } from "../../../shared/api/locked";
 
 const NS = "integrations:errors.";
 
@@ -54,6 +55,8 @@ function fieldText(t: TFunction, field: string): string {
  */
 export function integrationErrorText(t: TFunction, error: unknown): string {
   if (!(error instanceof ApiError)) return t(`${NS}DEFAULT`);
+  const locked = lockedRetryText(t, error);
+  if (locked !== null) return locked;
   const reason = errorReason(error);
   if (reason && error.code !== "WRONG_PASSWORD") {
     const text = reasonText(t, reason);

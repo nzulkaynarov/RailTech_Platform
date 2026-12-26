@@ -98,6 +98,7 @@ import {
   startSession,
   updateSession,
 } from "./mockSession";
+import { DEMO_LOCKED_CODE, DEMO_LOCKED_PASSWORD, lockedAnswer } from "./locked";
 
 function failure(
   status: number,
@@ -129,6 +130,7 @@ export const handlers = [
 
   http.post("*/auth/login", async ({ request }) => {
     const body = (await request.json()) as LoginIn;
+    if (body.password === DEMO_LOCKED_PASSWORD) return lockedAnswer();
     const user = findUser(body.email);
     // Сотруднику выдан временный пароль: войти можно только с ним (до смены пароля).
     const temporary = user ? temporaryPasswordOf(user.email) : undefined;
@@ -174,7 +176,9 @@ export const handlers = [
   }),
 
   http.post("*/auth/login/second-factor", async ({ request }) => {
-    const result = acceptSecondFactor((await request.json()) as SecondFactorLoginIn);
+    const body = (await request.json()) as SecondFactorLoginIn;
+    if (body.code === DEMO_LOCKED_CODE) return lockedAnswer();
+    const result = acceptSecondFactor(body);
     if ("error" in result) {
       return failure(
         401,
@@ -188,7 +192,9 @@ export const handlers = [
     return session ? HttpResponse.json(session) : failure(500, "INTERNAL_ERROR", "Нет сессии");
   }),
   http.post("*/auth/login/enroll", async ({ request }) => {
-    const result = acceptEnrollment((await request.json()) as EnrollIn);
+    const body = (await request.json()) as EnrollIn;
+    if (body.code === DEMO_LOCKED_CODE) return lockedAnswer();
+    const result = acceptEnrollment(body);
     if ("error" in result) {
       return failure(
         401,
@@ -214,6 +220,7 @@ export const handlers = [
     const session = readSession();
     if (!session) return sessionExpired();
     const body = (await request.json()) as ChangePasswordIn;
+    if (body.current_password === DEMO_LOCKED_PASSWORD) return lockedAnswer();
     if (body.current_password === DEMO_WRONG_CURRENT_PASSWORD) {
       return failure(422, "WRONG_PASSWORD", "Текущий пароль неверен", "crm");
     }

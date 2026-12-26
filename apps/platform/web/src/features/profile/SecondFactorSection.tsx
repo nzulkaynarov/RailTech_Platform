@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { Alert, App, Button, Form, Input, QRCode, Typography } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError } from "../../shared/api/errors";
+import { lockedRetryText } from "../../shared/api/locked";
 import {
   getGetSecondFactorQueryKey,
   useDisableSecondFactor,
@@ -18,8 +20,11 @@ import { ActionRow } from "../../shared/ui/FormParts";
 import { BackupCodes } from "./BackupCodes";
 import { Section } from "./Section";
 
-/** Текст отказа по `details.reason` (CRM) — иначе общий. */
-function reasonText(t: (key: string) => string, error: unknown): string {
+/** Текст отказа: блокировка, иначе по `details.reason` (CRM), иначе общий. */
+function reasonText(t: TFunction, error: unknown): string {
+  if (error instanceof ApiError && error.code === "ACCOUNT_LOCKED") {
+    return lockedRetryText(t, error) ?? t("profile:stepUp.locked");
+  }
   const reason =
     error instanceof ApiError && typeof error.details["reason"] === "string"
       ? error.details["reason"]

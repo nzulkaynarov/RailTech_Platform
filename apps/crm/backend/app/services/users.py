@@ -457,6 +457,7 @@ class UserService:
                 ) from exc
             user.password_hash = hash_password(new)
             user.must_change_password = False
+            user.failed_logins = 0
             changed = await close_sessions(session, user_id)
             await burn_link_tokens(session, user_id)
             await audit.record(session, actor, "user.change_password", "user", user_id)
