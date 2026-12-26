@@ -172,7 +172,8 @@
   "actions": {
     "auth": {
       "login": "Sign-in",
-      "login_failed": "Failed sign-in"
+      "login_failed": "Failed sign-in",
+      "factor_change_failed": "Wrong code while changing sign-in setup"
     },
     "sso": {
       "exchange": "Sign-in via SSO (from ERP)"
