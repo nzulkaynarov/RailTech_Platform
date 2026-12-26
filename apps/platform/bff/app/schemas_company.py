@@ -563,6 +563,7 @@ class QuoteDefaults(BaseModel):
     default_offer_validity_days: int | None
     payment_terms_days: int | None
     remind_overdue_invoices: bool
+    notify_contract_renewal: bool
     default_payment_terms: str
     default_warranty_months: int | None
     catalog_price_visibility: Literal["cabinet", "on_request"]
@@ -623,6 +624,7 @@ class QuoteDefaultsUpdate(Patch):
     default_offer_validity_days: int | None = Field(default=None, ge=0)
     payment_terms_days: int | None = Field(default=None, ge=0)
     remind_overdue_invoices: bool | None = None
+    notify_contract_renewal: bool | None = None
     default_payment_terms: str | None = None
     default_warranty_months: int | None = Field(default=None, ge=0)
     catalog_price_visibility: Literal["cabinet", "on_request"] | None = None
@@ -667,6 +669,7 @@ def to_quote_defaults(raw: Mapping[str, Any], visible_groups: Collection[str]) -
         "default_offer_validity_days": maybe_int(raw.get("default_offer_validity_days")),
         "payment_terms_days": maybe_int(raw.get("payment_terms_days")),
         "remind_overdue_invoices": raw.get("remind_overdue_invoices") is True,
+        "notify_contract_renewal": raw.get("notify_contract_renewal") is True,
         "default_payment_terms": text(raw.get("default_payment_terms")),
         "default_warranty_months": maybe_int(raw.get("default_warranty_months")),
         "catalog_price_visibility": visibility if visibility == "cabinet" else "on_request",

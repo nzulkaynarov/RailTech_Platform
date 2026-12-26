@@ -275,9 +275,11 @@
     "note": "Yangi TT şu qiymatlarni oladi; rasmiylaştirilgan TT özgarmaydi.",
     "remindOverdue": "Mijozlarga muddati ötgan hisob-fakturalar haqida eslatiş",
     "remindOverdueHint": "Kuniga bir marta, Toşkent vaqti bilan 10:00 da — tölov muddati uç kundan ortiq ötgan har bir hisob-faktura böyiça eslatma: mijozning bildirişnomalarida va xat bilan. Sukut böyiça öçirilgan.",
+    "notifyRenewal": "Şartnoma uzaytirilgani haqida mijozlarga xabar beriş",
+    "notifyRenewalHint": "Şartnoma muddati böyiça özi uzaytirilganda mijozga bildirişnoma va xat yuboriladi. Sukut böyiça öçirilgan.",
     "confirmDays": "Hamkor narxini tasdiqlaş, kun",
     "expiringDays": "Hamkor narxi tugaşidan oldin ogohlantiriş, kun",
-    "actReminderHours": "Dalolatnoma eslatmalari orasidagi tanaffus, soat",
+    "actReminderHours": "Dalolatnoma eslatma oraliği, soat",
     "groups": {
       "sales": {
         "title": "Yangi TT şartlari",
@@ -298,8 +300,8 @@
         "save": "Şartlarni saqlaş"
       },
       "reminders": {
-        "title": "Hisob va dalolatnoma eslatmalari",
-        "hint": "Muddati ötgan hisoblar va dalolatnomalar: qaçon va qançalik tez eslatiş.",
+        "title": "Mijozlarga muddat böyiça xabarlar",
+        "hint": "Muddati ötgan hisoblar, dalolatnomalar va şartnoma uzayişi: mijoz nima va qaçon oladi.",
         "note": "Keyingi eslatmadan boşlab amal qiladi.",
         "save": "Eslatmalarni saqlaş"
       },

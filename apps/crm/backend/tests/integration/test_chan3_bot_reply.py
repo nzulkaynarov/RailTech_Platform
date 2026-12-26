@@ -21,7 +21,6 @@ from app.domain.phone_asks import COUNTER_KEY
 from app.domain.start_link import LEAD_LINK_TTL, issue_lead_link
 from app.models.auth import AuditLog
 from app.models.clients import Client, ClientContact
-from app.models.email import EmailLog
 from app.models.leads import Lead, TelegramIdentity
 from app.models.leads import Message as StoredMessage
 from app.models.qualification import Escalation
@@ -419,32 +418,16 @@ async def set_counter(sessions: async_sessionmaker[AsyncSession], lead_id: int, 
         lead.qualification = {**(lead.qualification or {}), COUNTER_KEY: value}
 
 
-async def test_take_asks_automatically_only_while_the_limit_allows_and_the_button_always_does(
+async def test_the_button_asks_whatever_the_automatic_limit_of_the_bot(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
 ) -> None:
     await connect_smtp(sessions, client)
     spent, me = await web_lead(sessions, client, live_settings, "chan3-spent", reply_to="email")
-    fresh, me2 = await web_lead(
-        sessions, client, live_settings, "chan3-fresh", reply_to="email", email="b@rail.uz"
-    )
-    await set_counter(sessions, spent, 2)  # handoff + take already asked
-    await set_counter(sessions, fresh, 1)  # only the handoff asked
+    await set_counter(sessions, spent, 2)
 
-    assert client.post(f"/api/v1/leads/{spent}/actions/take", headers=me).status_code == 200
-    assert client.post(f"/api/v1/leads/{fresh}/actions/take", headers=me2).status_code == 200
-    await asyncio.sleep(0.5)
-
-    assert await mails(sessions) == [], "OUT-A1: «Взять» never asks by e-mail, whatever the limit"
-    async with sessions() as session:
-        counters = {
-            lead_id: (await session.get(Lead, lead_id)).qualification[COUNTER_KEY]  # type: ignore[union-attr]
-            for lead_id in (spent, fresh)
-        }
-    assert counters == {spent: 2, fresh: 1}
-    # the manager's button still asks by e-mail and is not limited by the automatic counter
     forced = client.post(f"/api/v1/leads/{spent}/actions/request_phone", headers=me)
+
     assert forced.json()["sent"] is True
     assert len(await mails(sessions)) == 1
-    _ = EmailLog

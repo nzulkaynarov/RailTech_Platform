@@ -159,9 +159,6 @@ class QueueItem(BaseModel):
     group: QueueGroup | None = None
     category: QueueCategory | None = None
     action_label: str | None = None
-    # RESP-1: что получит клиент после «Взять» строки (ответ CRM по правилу самого «Взять»)
-    take_notice: str | None = None
-    take_asks_phone: bool = False
     # ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять («Взять расчёт»)
     take_zones: list[Literal["goods", "services"]] = Field(default_factory=list)
 

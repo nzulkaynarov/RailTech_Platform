@@ -29,13 +29,6 @@ export interface QueueItem {
   category?: QueueCategory;
   /** ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
   action_label?: string;
-  /**
-   * RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего
-   * @nullable
-   */
-  take_notice?: string | null;
-  /** RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы) */
-  take_asks_phone?: boolean;
   /** ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
   take_zones?: QueueItemTakeZonesItem[];
 }

@@ -2164,8 +2164,6 @@ schemas:
       "group": {"ref": "QueueGroup", "required": false}
       "category": {"ref": "QueueCategory", "required": false}
       "action_label": {"description": "ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»", "required": false, "type": "string"}
-      "take_notice": {"description": "RESP-1: что получит клиент после «Взять» этой строки (ответ CRM по правилу самого «Взять»); нет — ничего", "nullable": true, "required": false, "type": "string"}
-      "take_asks_phone": {"default": false, "description": "RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM, то же правило, что у просьбы)", "required": false, "type": "boolean"}
       "take_zones": {"description": "ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт»", "items": {"enum": ["goods", "services"], "type": "string"}, "required": false, "type": "array"}
   "QueueGroup":
     used_by: {"request": [], "response": ["getQueue"]}
@@ -4053,6 +4051,7 @@ schemas:
       "default_offer_validity_days": {"description": "Срок действия КП, дней", "minimum": 0, "nullable": true, "required": true, "type": "integer"}
       "payment_terms_days": {"description": "Отсрочка платежа, дней", "minimum": 0, "nullable": true, "required": true, "type": "integer"}
       "remind_overdue_invoices": {"description": "Напоминать клиентам о просроченных счетах — раз в сутки в 10:00 по Ташкенту, одно напоминание на счёт контактам клиента (колокольчик кабинета и письмо); по умолчанию выключено (NOTIFY-2, DECISIONS 2026-11-04)", "required": true, "type": "boolean"}
+      "notify_contract_renewal": {"description": "Сообщать клиентам о продлении договора по сроку (колокольчик кабинета и письмо); по умолчанию выключено (OUT-TIMER-1, DECISIONS 2026-12-16)", "required": true, "type": "boolean"}
       "default_payment_terms": {"description": "Условия оплаты текстом", "required": true, "type": "string"}
       "default_warranty_months": {"description": "Гарантия, месяцев", "minimum": 0, "nullable": true, "required": true, "type": "integer"}
       "catalog_price_visibility": {"description": "Цена в каталоге: показывать в кабинете или «по запросу»", "enum": ["cabinet", "on_request"], "required": true, "type": "string"}
@@ -4095,6 +4094,7 @@ schemas:
       "default_offer_validity_days": {"description": "Срок действия КП, дней", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "payment_terms_days": {"description": "Отсрочка платежа, дней", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "remind_overdue_invoices": {"description": "Напоминать клиентам о просроченных счетах — раз в сутки в 10:00 по Ташкенту, одно напоминание на счёт контактам клиента (колокольчик кабинета и письмо); по умолчанию выключено (NOTIFY-2, DECISIONS 2026-11-04)", "required": false, "type": "boolean"}
+      "notify_contract_renewal": {"description": "Сообщать клиентам о продлении договора по сроку (колокольчик кабинета и письмо); по умолчанию выключено (OUT-TIMER-1, DECISIONS 2026-12-16)", "required": false, "type": "boolean"}
       "default_payment_terms": {"description": "Условия оплаты текстом", "required": false, "type": "string"}
       "default_warranty_months": {"description": "Гарантия, месяцев", "minimum": 0, "nullable": true, "required": false, "type": "integer"}
       "catalog_price_visibility": {"description": "Цена в каталоге: показывать в кабинете или «по запросу»", "enum": ["cabinet", "on_request"], "required": false, "type": "string"}
@@ -8123,8 +8123,6 @@ schemas:
       "unread": {"description": "Лид написал после последнего ответа менеджера", "required": true, "type": "boolean"}
       "handoff_open": {"description": "Открытая передача от бота ждёт «Забрать»", "required": true, "type": "boolean"}
       "take": {"default": false, "description": "RESP-1: «Взять» в строке — ответ CRM (одно правило), экран сам не решает", "required": false, "type": "boolean"}
-      "take_notice": {"description": "RESP-1: что получит клиент после «Взять» этой строки; нет — ничего", "nullable": true, "required": false, "type": "string"}
-      "take_asks_phone": {"default": false, "description": "RESP-1: «Взять» этой строки сам попросит у клиента номер (ответ CRM)", "required": false, "type": "boolean"}
       "hand_over": {"default": false, "description": "RESP-1: «Разобрать» первой линии в строке — ответ CRM (decide HAND_OVER)", "required": false, "type": "boolean"}
       "create_request": {"default": false, "description": "RESP-1: «Создать заявку» в строке — ответ CRM (decide CREATE_REQUEST)", "required": false, "type": "boolean"}
       "overdue": {"description": "Истёк срок ответа по передаче", "required": true, "type": "boolean"}
@@ -8300,9 +8298,7 @@ schemas:
       "hand_over": {"default": false, "description": "RESP-1: «Передать менеджеру» первой линией — лида не ведёт человек (decide HAND_OVER)", "required": false, "type": "boolean"}
       "led_by": {"description": "Кто ведёт лида, когда это другой человек; в истории будет «закрыл … (вёл …)»", "nullable": true, "ref": "PersonRef", "required": true}
       "who_can": {"default": [], "description": "RESP-1: кто может то, чего нельзя вам (владелец лида, держатели возможности) — имена для подсказки", "items": {"ref": "PersonRef"}, "required": false, "type": "array"}
-      "take_notice": {"default": null, "description": "OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Взять»; null — клиенту ничего не уйдёт", "nullable": true, "required": false, "type": "string"}
-      "take_asks_phone": {"default": false, "description": "OUT-A1: «Взять» само попросит номер у клиента (только через бота, не письмом)", "required": false, "type": "boolean"}
-      "return_notice": {"default": null, "description": "OUT-A1 «Клиент получит»: текст, который уйдёт клиенту после «Вернуть боту»", "nullable": true, "required": false, "type": "string"}
+      "request_phone_notice": {"default": null, "description": "OUT-TIMER-1 «Клиент получит»: что уйдёт клиенту по «Запросить номер» (текст бота или тема письма); null — ничего", "nullable": true, "required": false, "type": "string"}
   "LeadRequest":
     used_by: {"request": [], "response": ["getCrmLead"]}
     meta: {"additionalProperties": false, "type": "object"}

@@ -2,6 +2,7 @@
 `crm.leads: full`; a normal lead keeps the owner rule; service accounts are never offered."""
 
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -181,23 +182,9 @@ async def test_mail_lead_take_sends_no_separate_notice(
         lead.owner_mode, lead.assigned_user_id, lead.source = "paused", None, "email"
         await session.execute(
             update(Conversation).where(Conversation.lead_id == lead.id).values(is_open=False)
-        )  # mail only: no chat to say «менеджер подключился» in
+        )  # mail only, no open chat
     assert act(client, setup, "actions/take").status_code == 200
     assert sender.sent == []
-
-
-async def test_chat_lead_taken_from_the_bot_still_tells_the_client(
-    client: TestClient,
-    sessions: async_sessionmaker[AsyncSession],
-    setup: Setup,
-    sender: FakeSender,
-) -> None:
-    async with sessions() as session, session.begin():
-        lead = await session.get(Lead, setup.lead_id)
-        assert lead is not None
-        lead.owner_mode, lead.assigned_user_id = "paused", None
-    assert act(client, setup, "actions/take").status_code == 200
-    assert len(sender.sent) == 1
 
 
 async def test_taking_a_spam_lead_back_stays_silent(
@@ -399,64 +386,52 @@ async def test_every_button_flag_equals_the_outcome_of_its_action(
         assert ok == offered, (who, state, name, answer.status_code, answer.text)
 
 
-# --- the automatic phone request is shown wherever «Взять» is pressed -------------------------
+# --- taking a lead is an internal decision: the client gets nothing (OUT-TIMER-1) -------------
 
 
-@pytest.mark.parametrize("case", ["ok", "blocked_chat", "no_bot"])
-async def test_take_asks_the_phone_exactly_when_the_card_and_the_rows_say_so(
+@pytest.mark.parametrize("how", ["take", "first_reply"])
+async def test_taking_a_chat_lead_sends_the_client_nothing_by_itself(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     setup: Setup,
-    monkeypatch: pytest.MonkeyPatch,
-    case: str,
+    sender: FakeSender,
+    how: str,
 ) -> None:
-    """One rule from the server: card flag == row flag == the background request after «Взять»,
-    also when there is no «manager joined» line (a free lead of a service account)."""
+    """Neither «Взять» nor the first reply adds a message of its own: no «manager joined», no
+    request for a phone. The only outgoing Telegram message of the reply is the reply itself."""
     import asyncio
 
-    from app.models.leads import TelegramIdentity
-    from app.services.phone_request import PhoneRequestService
+    async with sessions() as session, session.begin():  # the bot leads the chat until now
+        lead = await session.get(Lead, setup.lead_id)
+        assert lead is not None
+        lead.owner_mode, lead.assigned_user_id = "bot", None
 
-    asked: list[int] = []
+    by_bot: list[str] = []
 
-    async def fake(self: PhoneRequestService, lead: Lead, identity: TelegramIdentity) -> bool:
-        if await self._bot_provider() is None:  # as the real one: no bot, nothing is sent
-            return False
-        asked.append(lead.id)
-        return True
+    class Bot:
+        async def send_message(self, chat_id: int, text: str, **_: Any) -> Any:
+            by_bot.append(text)
+            return SimpleNamespace(message_id=1)
 
-    monkeypatch.setattr(PhoneRequestService, "_via_telegram", fake)
-
-    async def bot() -> object | None:
-        return None if case == "no_bot" else object()
+    async def bot() -> object:
+        return Bot()
 
     container = cast(Any, client.app).state.container
     container.__dict__["telegram_bot"] = bot
     container.__dict__.pop("phone_request_service", None)
-    container.__dict__.pop("lead_service", None)
-    if case == "blocked_chat":
-        async with sessions() as session, session.begin():
-            await session.execute(
-                update(TelegramIdentity)
-                .where(TelegramIdentity.lead_id == setup.lead_id)
-                .values(is_blocked=True)
-            )
     headers = login(client, setup.manager.email, PASSWORD)
-    card = client.get(f"/api/v1/leads/{setup.lead_id}", headers=headers).json()["my_access"]
-    rows = client.get("/api/v1/leads?limit=100", headers=headers).json()["items"]
-    row = next(r for r in rows if r["id"] == setup.lead_id)
-    expected = case == "ok"
-    assert card["take"] is True
-    assert card["take_notice"] is None, "a free lead of a service account: no «manager joined» line"
-    assert card["take_asks_phone"] is expected
-    assert (row["can_take"], row["take_asks_phone"]) == (True, expected)
 
-    assert act(client, setup, "actions/take").status_code == 200
-    for _ in range(40):  # the request runs in the background of the route
-        if asked:
-            break
-        await asyncio.sleep(0.1)
-    assert bool(asked) is expected
+    if how == "take":
+        assert act(client, setup, "actions/take").status_code == 200
+    else:
+        answer = client.post(
+            f"/api/v1/leads/{setup.lead_id}/messages", json={"text": "Добрый день"}, headers=headers
+        )
+        assert answer.status_code == 200, answer.text
+    await asyncio.sleep(0.5)  # the old request ran in the background of the route
+
+    assert by_bot == []
+    assert [text for _, text in sender.sent] == ([] if how == "take" else ["Добрый день"])
 
 
 async def test_service_account_holds_no_rights_whatever_its_roles(
@@ -499,47 +474,3 @@ async def test_rows_and_card_offer_hand_over_and_create_request_of_the_same_rule
     row = next(r for r in rows if r["id"] == setup.lead_id)
     assert card["hand_over"] is False
     assert (row["can_hand_over"], row["can_create_request"]) == (False, False)
-
-
-@pytest.mark.parametrize("case", ["ok", "no_bot"])
-async def test_the_reply_that_takes_a_free_lead_asks_the_phone_like_take_does(
-    client: TestClient,
-    setup: Setup,
-    monkeypatch: pytest.MonkeyPatch,
-    case: str,
-) -> None:
-    """One rule «took the lead — the bot asks for the number»: the first reply to a free chat lead
-    starts the same automatic request (background, same predicate) as «Взять»; no bot — none."""
-    import asyncio
-
-    from app.models.leads import TelegramIdentity
-    from app.services.phone_request import PhoneRequestService
-
-    asked: list[int] = []
-
-    async def fake(self: PhoneRequestService, lead: Lead, identity: TelegramIdentity) -> bool:
-        if await self._bot_provider() is None:
-            return False
-        asked.append(lead.id)
-        return True
-
-    monkeypatch.setattr(PhoneRequestService, "_via_telegram", fake)
-
-    async def bot() -> object | None:
-        return None if case == "no_bot" else object()
-
-    container = cast(Any, client.app).state.container
-    container.__dict__["telegram_bot"] = bot
-    container.__dict__.pop("phone_request_service", None)
-    container.__dict__.pop("lead_service", None)
-    headers = login(client, setup.manager.email, PASSWORD)
-
-    sent = client.post(
-        f"/api/v1/leads/{setup.lead_id}/messages", json={"text": "Здравствуйте"}, headers=headers
-    )
-    assert sent.status_code == 200, sent.text
-    for _ in range(40):  # the request runs in the background of the route
-        if asked:
-            break
-        await asyncio.sleep(0.1)
-    assert bool(asked) is (case == "ok")

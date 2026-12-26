@@ -604,7 +604,7 @@
     "rate_limit_per_minute": "Messages per minute from a customer",
     "unresponsive_days": "Days of silence before \"Not responding\"",
     "ask_phone": "Ask for a phone number once (qualified or asks for a manager)",
-    "phone_auto_requests": "How many times per lead the bot asks for a phone number itself (at handoff and on “Take”)",
+    "phone_auto_requests": "How many times per lead the bot asks for a phone number itself in the chat with the client",
     "assist_enabled": "AI help for the manager when replying (\"Draft\", \"Improve\")",
     "assist_max_input_chars": "Maximum text characters for \"Improve\"",
     "terms": "Words",

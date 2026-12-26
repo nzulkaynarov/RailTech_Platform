@@ -73,7 +73,7 @@ async def test_take_reply_return_with_note(
         manager.id,
     )
     assert (escalation.status, escalation.taken_by_user_id) == ("taken", manager.id)
-    assert "dilshod" in sender.sent[-1][1]
+    assert sender.sent == []  # OUT-TIMER-1: the take is not reported to the client
     card = client.get(f"/api/v1/leads/{lead_id}", headers=them).json()
     assert card["assigned_user_name"] == "dilshod"  # «кто ведёт» виден и не-админу
 
@@ -93,6 +93,7 @@ async def test_take_reply_return_with_note(
         message = await session.get(Message, sent.json()["id"])
     assert message is not None
     assert (message.role, message.sent_by_user_id) == ("manager", manager.id)
+    sender.sent.clear()  # the reply itself
 
     back = client.post(
         f"/api/v1/leads/{lead_id}/actions/return_to_bot",
@@ -102,6 +103,7 @@ async def test_take_reply_return_with_note(
     assert back.status_code == 200
     lead, escalation = await load(sessions, lead_id)
     assert (lead.owner_mode, lead.stage) == ("bot", "engaged")
+    assert sender.sent == []  # nor is the return to the bot
     assert escalation.status == "returned"
     async with sessions() as session:
         note = (await session.scalars(select(LeadNote))).one()

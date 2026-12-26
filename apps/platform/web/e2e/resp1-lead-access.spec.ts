@@ -40,21 +40,20 @@ for (const [state, email, lead] of STATES) {
   });
 }
 
-// OUT-A1: «Взять» в списке и «Отправить» в карточке называют, что получит клиент (строка видна, не только подсказка)
-test("«Клиенту уйдёт» в строке списка и над «Отправить»", async ({ page }) => {
+// OUT-TIMER-1: «Взять» и ответ клиенту сами ничего не шлют; что уйдёт по «Запросить номер», видно до нажатия
+test("«Клиенту уйдёт» только у «Запросить номер»", async ({ page }) => {
   await loginAndWait(page, "manager@demo.example");
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await spaGoto(page, "/crm/leads?view=all");
-    await expect(page.getByText(/^Клиенту уйдёт: «/).first()).toBeVisible();
-    await expect(page.getByText(/номер телефона/).first()).toBeVisible();
-    await expectNoViolations(page, `resp1 list notice ${String(width)}`);
-    await settledScreenshot(page, "list-take-notice");
+    await expect(page.getByRole("button", { name: /^Взять/ }).first()).toBeVisible();
+    await expect(page.getByText(/Клиенту уйдёт/)).toHaveCount(0);
     await openLead(page, "L-2041");
-    await expect(page.getByTestId("client-gets-reply")).toBeVisible();
-    await expect(page.getByTestId("client-gets-reply")).toContainText("номер телефона");
-    await page.getByTestId("client-gets-reply").scrollIntoViewIfNeeded(); // кадр — строка рядом с «Отправить»
-    await expectNoViolations(page, `resp1 composer notice ${String(width)}`);
-    await settledScreenshot(page, "composer-take-notice");
+    const line = page.getByTestId("client-gets-phone");
+    await expect(line).toContainText("номером телефона");
+    await expect(page.getByTestId("client-gets-reply")).toHaveCount(0);
+    await line.scrollIntoViewIfNeeded();
+    await expectNoViolations(page, `resp1 phone request notice ${String(width)}`);
+    await settledScreenshot(page, "lead-phone-request");
   }
 });

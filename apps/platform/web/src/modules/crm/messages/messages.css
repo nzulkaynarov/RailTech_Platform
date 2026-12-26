@@ -415,7 +415,7 @@
 .pf-msg-composer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   border-top: 1px solid var(--rt-color-surface-split);
   padding-top: 12px;
 }

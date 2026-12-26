@@ -78,7 +78,7 @@ const GROUPS: Record<QuoteGroup, readonly (keyof QuoteDefaults)[]> = {
   // Свежесть цен поставщиков — закупка, а не условия КП (ЕВ-2а, отчёт §8.2 п. 13): своя карточка рядом с каталогом
   supplier: ["offer_confirm_days", "offer_expiring_days"],
   taxes: ["default_cost_currency", "default_vat_rate", "fx_rate_max_age_days"],
-  reminders: ["remind_overdue_invoices", "act_reminder_hours"],
+  reminders: ["remind_overdue_invoices", "notify_contract_renewal", "act_reminder_hours"],
 };
 
 /** Настройки договоров, спрятанные под «Дополнительно»: срок, продление и шаблоны остаются на виду. */
@@ -303,6 +303,17 @@ function QuoteForm({ defaults, group }: { defaults: QuoteDefaults; group: QuoteG
             name="remind_overdue_invoices"
             label={t("quote.remindOverdue")}
             extra={t("quote.remindOverdueHint")}
+            valuePropName="checked"
+            className="pf-co-wide"
+          >
+            <Switch />
+          </Form.Item>
+        ) : null}
+        {shows("notify_contract_renewal") ? (
+          <Form.Item
+            name="notify_contract_renewal"
+            label={t("quote.notifyRenewal")}
+            extra={t("quote.notifyRenewalHint")}
             valuePropName="checked"
             className="pf-co-wide"
           >

@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * CAB-LAYOUT-1 · the Cabinet's layout check: every screen on the portal mock (MSW), no stand. Geometry rules are the ones
- * of the Platform (`apps/platform/web/e2e/support/geometry.browser.ts`), plus axe. It runs in CI (job `cabinet-layout`):
+ * of the Platform (`apps/platform/web/e2e/support/geometry.browser.ts`), plus axe. The reference screens (UI-REF-1) are
+ * walked by the same config. It runs in CI (job `cabinet-layout`):
  *
  *   npm run test:e2e:layout
  */
@@ -10,7 +11,7 @@ const PORT = Number(process.env.E2E_LAYOUT_PORT ?? 5193);
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: /(layout|geometry-rules)\.spec\.ts$/,
+  testMatch: /(layout|geometry-rules|reference-screens)\.spec\.ts$/,
   fullyParallel: true,
   workers: 2,
   // one retry: under load the dev server compiles a lazy page longer than the test waits; a layout defect fails twice

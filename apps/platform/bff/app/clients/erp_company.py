@@ -159,7 +159,6 @@ _FIELD_OF: dict[str, str] = {
     "BAD_PRICE_VISIBILITY": "catalog_price_visibility",
     "BAD_PUBLISH_THRESHOLD": "catalog_publish_threshold",
     "BAD_FX_RATE_MAX_AGE_DAYS": "fx_rate_max_age_days",
-    "BAD_BOOLEAN": "remind_overdue_invoices",
     "BAD_CONTRACT_TEMPLATE": "default_client_contract_template",
     "FX_RATE_INVALID": "rate_to_uzs",
     "FX_RATE_DATE_INVALID": "rate_date",
@@ -386,6 +385,8 @@ def erp_error(response: httpx.Response) -> PlatformError:
         details["reason"] = erp_code.lower()
         if erp_code in _FIELD_OF:
             fields = [_FIELD_OF[erp_code]]
+        elif erp_code == "BAD_BOOLEAN" and code is not None and ":" in code:
+            fields = [code.split(":", 1)[1]]  # ERP names the flag that failed
     if fields:
         details["fields"] = fields
         if reasons := {k: v for k, v in _validation_reasons(body).items() if k in fields}:
