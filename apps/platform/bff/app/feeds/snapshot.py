@@ -388,14 +388,20 @@ async def load_snapshot(
 
     async def load_signing() -> None:
         if eds and (wants_signing(view) or snap.deputy):
-            payload, decided = await asyncio.gather(
-                feed.get("eds", APPROVALS_PATH, SIGNING_PARAMS, ttl=SNAPSHOT_TTL_SECONDS),
-                feed.get("eds", APPROVALS_PATH, DECIDED_PARAMS, ttl=SNAPSHOT_TTL_SECONDS),
+            payload = await feed.get(
+                "eds", APPROVALS_PATH, SIGNING_PARAMS, ttl=SNAPSHOT_TTL_SECONDS
             )
             if payload is not None:
                 snap.signing = rows(payload)
-            if decided is not None:
-                snap.signing_decided = rows(decided)
+
+    async def load_signing_decided() -> None:
+        # Only for those who get «awaits visas» rows at all
+        if eds and wants_work(view, "issue_contract"):
+            payload = await feed.get(
+                "eds", APPROVALS_PATH, DECIDED_PARAMS, ttl=SNAPSHOT_TTL_SECONDS
+            )
+            if payload is not None:
+                snap.signing_decided = rows(payload)
 
     async def load_deals() -> None:
         if deals:
@@ -524,6 +530,7 @@ async def load_snapshot(
         load_stock(),
         load_letter_tasks(),
         load_signing(),
+        load_signing_decided(),
         load_zones(),
         load_unowned(),
     )
