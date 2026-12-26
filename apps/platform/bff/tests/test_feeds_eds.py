@@ -372,7 +372,9 @@ async def test_manager_with_read_only_eds_sections_does_not_call_eds(
     assert fb.calls(fb.eds["letters"]) == 0
     # КП не читаются; служебки — только «мои» (шаг назначен лично, N1 STAND22-FIX) и «Подписать»
     # (СЦ-9): кому решать и подписывать, решает EDS, роль строку не режет
-    templates = [c.request.url.params.get_list("template") for c in fb.eds["approvals"].calls]
+    # SIGN-DEPUTY-1: and the signing routes he has decided, to close his «awaits visas» rows
+    asked = [c.request.url.params for c in fb.eds["approvals"].calls]
+    templates = [p.get_list("template") for p in asked if p.get("decided") != "true"]
     assert sorted(templates) == [["memo", "application", "report"], ["signing"]]
 
 

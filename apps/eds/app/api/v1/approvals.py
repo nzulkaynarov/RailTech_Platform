@@ -45,6 +45,7 @@ async def list_approvals(
     employee: Reader,
     session: Session,
     mine: bool = True,
+    decided: bool = False,
     status: Annotated[list[RouteStatus] | None, Query()] = None,
     template: Annotated[list[ApprovalTemplate] | None, Query()] = None,
     test: Annotated[Literal["only", "all"] | None, Query()] = None,
@@ -52,7 +53,15 @@ async def list_approvals(
     limit: Limit = 50,
 ) -> ApprovalPage:
     return await approvals_read.list_page(
-        session, employee, mine=mine, statuses=status, templates=template, cursor=cursor, limit=limit, test=test
+        session,
+        employee,
+        mine=mine,
+        decided=decided,
+        statuses=status,
+        templates=template,
+        cursor=cursor,
+        limit=limit,
+        test=test,
     )
 
 

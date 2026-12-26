@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.30.0
+  version: 0.31.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -20,6 +20,9 @@ info:
     Коды ошибок `detail` — перечень `ErrorCode` (Q-17); незнакомый код Cabinet показывает по HTTP-статусу.
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
+
+    0.31.0 (WAY-ACCEPT-2): у 409 `DELIVERY_LINE_NOT_ACCEPTABLE` — `delivery_decision`: что сейчас со строкой поставки и кто
+    и когда записал решение (`Error.delivery_decision`, схема `DeliveryDecision`). Только добавление.
 
     0.30.0 (SEC-CODE-1): границы неверных кодов, которые новый запрос не сбрасывает. `POST /auth/code` — 10 неверных кодов на
     адрес за день, дальше 429 `LOGIN_CODE_DAY_LIMIT` (вход по ссылке из письма работает); `POST /auth/magic-link` — не больше
@@ -4166,7 +4169,31 @@ components:
         who_can:
           $ref: '#/components/schemas/WhoCan'
           description: Только у 403 `FORBIDDEN` без права «действовать» (принять КП, подписать договор, приложить платёжку, принять акт или поставку, написать менеджеру) — кто в компании может (WAY-OUT)
+        delivery_decision:
+          $ref: '#/components/schemas/DeliveryDecision'
+          description: Только у 409 `DELIVERY_LINE_NOT_ACCEPTABLE` — почему по строке уже нельзя решить и кто решил (WAY-ACCEPT-2)
       additionalProperties: false
+
+    DeliveryDecision:
+      type: object
+      description: Что сейчас со строкой поставки, по которой отказано в приёмке или замечании
+      required: [state, side, by, at]
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum: [accepted, disputed, settled, not_delivered, not_shipped]
+          description: '`settled` — замечание уже закрыто нашим сотрудником'
+        side:
+          type: [string, 'null']
+          enum: [you, colleague, staff, null]
+          description: Кто записал решение — сам вызывающий, его коллега или наш сотрудник; `null` — решения нет или автор не известен
+        by:
+          type: [string, 'null']
+          description: Имя записавшего (без почты и телефона)
+        at:
+          type: [string, 'null']
+          format: date-time
 
     WhoCan:
       type: object

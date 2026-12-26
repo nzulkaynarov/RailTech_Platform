@@ -2,7 +2,7 @@
 
 No right is added: a holder of the zone's right takes a free zone himself (he may cost it anyway), a holder of
 `deal.assign` names a holder of the zone's right. A zone with an executor who can act is not re-named here (that is the
-hand-over). Who is told about it stays with `calc_tasks` and `deal_recipients.calc_task_audience`.
+hand-over). Who is told about it stays with `calc_tasks.reconcile_zone_signals`.
 """
 
 from __future__ import annotations
@@ -158,5 +158,5 @@ def name_executor(deal_id: int, zone: str, user, executor_id: Optional[int] = No
         EVENT,
         {"zone": zone, "to_user_id": target.pk, "to": name, "taken": target.pk == user.pk},
     )
-    calc_tasks.tell_named(deal, task, zone, target.pk, actor_id=user.pk)
+    calc_tasks.reconcile_zone_signals([(deal, task)], actor_id=user.pk, named={deal.pk: [(zone, target.pk)]})
     return calc._sheet(deal, task, user)

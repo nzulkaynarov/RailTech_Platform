@@ -24,6 +24,7 @@ export function ReasonDialog({
   confirmLabel,
   pending,
   error,
+  wayOut,
   onConfirm,
 }: {
   /** Объект, к которому относится причина (id) — смена объекта сбрасывает черновик. */
@@ -37,6 +38,7 @@ export function ReasonDialog({
   confirmLabel: string;
   pending: boolean;
   error?: unknown;
+  wayOut?: { label: string; onClick: () => void } | null;
   onConfirm: (reason: string) => void;
 }) {
   const { t } = useTranslation();
@@ -64,6 +66,7 @@ export function ReasonDialog({
       confirmVariant="destructive"
       pending={pending}
       error={error}
+      wayOut={wayOut}
       message={missing ? t('common.reasonRequired') : null}
       onSubmit={submit}
     >

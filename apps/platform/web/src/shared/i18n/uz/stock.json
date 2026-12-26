@@ -225,6 +225,12 @@
   },
   "order": {
     "readyToShip": {
+      "shipmentPart": "{{number}} loyihasi böyiça tovarning faqat bir qismi zaxirada: {{part}}.",
+      "invoicePart": "{{number}} loyihasi böyiça tovarning faqat bir qismi zaxirada: {{part}}. Jönatiş — hisob yozilgandan keyin.",
+      "contractPart": "{{number}} loyihasi böyiça tovarning faqat bir qismi zaxirada: {{part}}. Jönatiş — şartnoma imzolangandan keyin.",
+      "quotePart": "{{number}} arizasi böyiça tovarning faqat bir qismi zaxirada: {{part}}. Mijoz hali tijorat taklifini qabul qilmagan, loyiha yöq: jönatiş — taklif qabul qilinib, şartnoma imzolangandan keyin.",
+      "partQty": "{{total}} {{unit}}dan {{reserved}}",
+      "partLines": "{{total}} pozitsiyadan {{reserved}} tasi töliq",
       "title": {
         "shipment": "Jönatiş vaqti keldi",
         "invoice": "Mijozga hisob kerak",

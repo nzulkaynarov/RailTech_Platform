@@ -358,6 +358,18 @@ function homeOf(session: MockSession, db: Db): Schemas['Home'] {
   return { can_act: canAct, unread, actions, in_progress: inProgress.slice(0, 20), contact: clientManager(db) };
 }
 
+/** Снимки и dev: `sessionStorage['cabinet.mock.delivery-stale']` — пока окно было открыто, коллега уже принял позицию. */
+function staleDelivery() {
+  if (!readSessionFlag('cabinet.mock.delivery-stale')) return null;
+  return json(
+    {
+      detail: 'DELIVERY_LINE_NOT_ACCEPTABLE',
+      delivery_decision: { state: 'accepted', side: 'colleague', by: 'Демо Коллега', at: '2026-09-27T10:15:00+05:00' },
+    } satisfies Schemas['Error'],
+    409,
+  );
+}
+
 function readSessionFlag(key: string): string | null {
   try {
     return window.sessionStorage.getItem(key);
@@ -1448,6 +1460,8 @@ export const handlers = [
       ({ db, params }) => {
         const line = byId(db.deliveries, params.id);
         if (!line) return error(404, 'NOT_FOUND');
+        const stale = staleDelivery();
+        if (stale) return stale;
         if (line.status !== 'delivered') return error(409, 'DELIVERY_LINE_NOT_ACCEPTABLE');
         line.status = 'accepted';
         line.accepted_at = new Date().toISOString();
@@ -1463,6 +1477,8 @@ export const handlers = [
       async ({ db, params, request }) => {
         const line = byId(db.deliveries, params.id);
         if (!line) return error(404, 'NOT_FOUND');
+        const stale = staleDelivery();
+        if (stale) return stale;
         if (line.status !== 'delivered') return error(409, 'DELIVERY_LINE_NOT_ACCEPTABLE');
         const { reason } = await readJson<Schemas['Reason']>(request);
         if (!reason?.trim()) return error(422, 'REASON_REQUIRED');

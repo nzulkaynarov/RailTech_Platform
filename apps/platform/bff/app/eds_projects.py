@@ -10,7 +10,7 @@ BFF не решает: проект, его шаг, статус для клие
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import quote
 
 import httpx
@@ -35,6 +35,7 @@ from app.schemas_eds_projects import (
     DocumentClientLinks,
     InvoiceCreateIn,
     ProjectCard,
+    ProjectDeputyVisa,
     ProjectFulfillment,
     ProjectPage,
     ProjectPerson,
@@ -273,15 +274,16 @@ _NOT_YET_CODES = ("DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED")
 
 
 def _decided_by(response: httpx.Response) -> dict[str, str]:
-    """Имя того, кто уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
+    """Кто и когда уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
     try:
         body = response.json()
         name, side = str(body.get("by") or "").strip(), body.get("side")
+        at = str(body.get("at") or "")
     except (ValueError, AttributeError):
         return {}
-    if not name or "@" in name or side not in ("you", "staff", "client"):
+    if not name or "@" in name or side not in ("you", "staff", "client") or not at:
         return {}
-    return {"by": name, "side": side}
+    return {"by": name, "side": side, "at": at}
 
 
 def project_error(response: httpx.Response) -> PlatformError:
@@ -352,6 +354,13 @@ def project_error(response: httpx.Response) -> PlatformError:
     return backend_unavailable("erp", f"HTTP {status}")
 
 
+#: EDS visa rights -> the word of the card
+_VISA_OF: dict[str, Literal["finance", "legal"]] = {
+    "approvals.visa_finance": "finance",
+    "approvals.visa_legal": "legal",
+}
+
+
 def _names(people: list[Any]) -> list[dict[str, Any]]:
     """«Кто может» из карточки ERP: имя и должность, общий фильтр отказов (без почты)."""
     return who_can_of([p.model_dump() for p in people]) or []
@@ -371,10 +380,12 @@ class ErpProjects:
         а `approval_id` — вправе ли зритель решить его сейчас. EDS молчит — карточка как есть."""
         waiting = card.awaiting
         contract = card.contract
-        if waiting is None or contract is None:
+        if contract is None:
             return
         route_open = contract.signing_state in ("visas", "on_signature")
-        if not route_open and waiting.waits_for not in ("visas", "sign", "sign_ours"):
+        asked = waiting is not None and waiting.waits_for in ("visas", "sign", "sign_ours")
+        # SIGN-DEPUTY-1: a visa a deputy put stays on the card after the route is closed
+        if not (asked or route_open or contract.signing_state is not None):
             return
         try:
             response = await self._call(
@@ -386,15 +397,29 @@ class ErpProjects:
             if response.status_code != 200:
                 return
             body = response.json()
-            people = [
-                ProjectPerson(id=person["crm_user_id"], name=person["full_name"])
-                for person in body["people"]
-            ]
+
+            def person(raw: Any) -> ProjectPerson:
+                return ProjectPerson(id=raw["crm_user_id"], name=raw["full_name"])
+
+            if contract.signing_state is not None:
+                card.deputy_visas = [
+                    ProjectDeputyVisa(
+                        visa=_VISA_OF[raw["permission"]],
+                        by=person(raw["by"]),
+                        on_behalf_of=person(raw["on_behalf_of"]),
+                    )
+                    for raw in body.get("visas", [])
+                    if raw["permission"] in _VISA_OF
+                ]
+            if waiting is None or not (asked or route_open):
+                return
+            people = [person(raw) for raw in body["people"]]
             step = body["step"]
             if not people or step not in ("visa", "sign"):  # no open route: ERP's words stay
                 return
             waiting.signing_step = step
             waiting.signing_approval_id = body.get("approval_id")
+            waiting.deputies = [person(raw) for raw in body.get("deputies", [])]
             if step == "visa" and waiting.waits_for in ("sign", "sign_ours", "send_to_client"):
                 waiting.waits_for = "visas"
             elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):

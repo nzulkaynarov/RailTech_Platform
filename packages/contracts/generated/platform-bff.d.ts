@@ -14555,6 +14555,15 @@ export interface components {
       signing_step?: "visa" | "sign" | null;
       /** @description SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания, отклонение) и в `who` их нет; иначе пусто */
       signing_who?: components["schemas"]["ProjectPerson"][];
+      /** @description SIGN-DEPUTY-1: кто ставит ожидаемую визу за отсутствующего из людей маршрута; у подписи пусто */
+      deputies?: components["schemas"]["ProjectPerson"][];
+    };
+    /** @description SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего */
+    ProjectDeputyVisa: {
+      /** @enum {string} */
+      visa: "finance" | "legal";
+      by: components["schemas"]["ProjectPerson"];
+      on_behalf_of: components["schemas"]["ProjectPerson"];
     };
     ProjectWhoCan: {
       /** @description Кто отправляет договор на визы */
@@ -15191,6 +15200,8 @@ export interface components {
       responsible: components["schemas"]["ProjectPerson"] | null;
       /** @description КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
       awaiting: components["schemas"]["ProjectAwaiting"] | null;
+      /** @description SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>») */
+      deputy_visas?: components["schemas"]["ProjectDeputyVisa"][];
       who_can: components["schemas"]["ProjectWhoCan"];
       /** @description OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет */
       client_receives: components["schemas"]["ProjectClientReceives"];
@@ -21974,6 +21985,16 @@ export interface components {
       /** @description Читающий может отгрузить */
       can_ship: boolean;
       who: components["schemas"]["RefusalPerson"][];
+      /** @description Нет или null — в резерве весь товар */
+      part?: components["schemas"]["SupplierOrderReservedPart"] | null;
+    };
+    SupplierOrderReservedPart: {
+      /** @description Сколько в резерве */
+      reserved: string;
+      /** @description Сколько ещё не отгружено */
+      total: string;
+      /** @description Единица; пусто — единицы разные, числа считают позиции, удержанные целиком */
+      unit?: string;
     };
     SupplierOrderShipment: {
       id: string;

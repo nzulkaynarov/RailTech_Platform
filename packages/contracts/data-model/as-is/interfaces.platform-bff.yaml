@@ -2358,6 +2358,14 @@ schemas:
       "signing_approval_id": {"description": "SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его", "nullable": true, "required": false, "type": "string"}
       "signing_step": {"description": "SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет", "enum": ["visa", "sign", null], "nullable": true, "required": false, "type": "string"}
       "signing_who": {"description": "SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания, отклонение) и в `who` их нет; иначе пусто", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
+      "deputies": {"description": "SIGN-DEPUTY-1: кто ставит ожидаемую визу за отсутствующего из людей маршрута; у подписи пусто", "items": {"ref": "ProjectPerson"}, "required": false, "type": "array"}
+  "ProjectDeputyVisa":
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего", "type": "object"}
+    properties:
+      "visa": {"enum": ["finance", "legal"], "required": true, "type": "string"}
+      "by": {"ref": "ProjectPerson", "required": true}
+      "on_behalf_of": {"ref": "ProjectPerson", "required": true}
   "ProjectWhoCan":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -2756,6 +2764,7 @@ schemas:
       "manager": {"nullable": true, "ref": "ProjectPerson", "required": true}
       "responsible": {"nullable": true, "ref": "ProjectPerson", "required": true}
       "awaiting": {"description": "КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP", "nullable": true, "ref": "ProjectAwaiting", "required": true}
+      "deputy_visas": {"description": "SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>»)", "items": {"ref": "ProjectDeputyVisa"}, "required": false, "type": "array"}
       "who_can": {"ref": "ProjectWhoCan", "required": true}
       "client_receives": {"description": "OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет", "ref": "ProjectClientReceives", "required": true}
       "documents": {"ref": "ProjectDocuments", "required": true}
@@ -7862,6 +7871,14 @@ schemas:
       "wait": {"description": "shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет", "enum": ["contract", "invoice", "quote", "shipment"], "required": true, "type": "string"}
       "can_ship": {"description": "Читающий может отгрузить", "required": true, "type": "boolean"}
       "who": {"items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "part": {"description": "Нет или null — в резерве весь товар", "nullable": true, "ref": "SupplierOrderReservedPart", "required": false}
+  "SupplierOrderReservedPart":
+    used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reserved": {"description": "Сколько в резерве", "required": true, "type": "string"}
+      "total": {"description": "Сколько ещё не отгружено", "required": true, "type": "string"}
+      "unit": {"description": "Единица; пусто — единицы разные, числа считают позиции, удержанные целиком", "required": false, "type": "string"}
   "SupplierOrderShipment":
     used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
     meta: {"additionalProperties": false, "type": "object"}

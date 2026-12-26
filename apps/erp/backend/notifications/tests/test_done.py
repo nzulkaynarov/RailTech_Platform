@@ -329,7 +329,7 @@ def test_a_lost_deal_closes_the_rows_the_project_step_no_longer_closes(
     user = _seller(seller_company, "lost@seller.test")
     row = _row(user, deal, code, deal_id=deal.pk, number="INV-NONE")
     assert done.reconcile(user) == 0 and _unread(row)
-    assert done.open_work(row) is True
+    assert done.open_work(row, done.ClaimAnswer()) is True
     deal.stage = DealStage.objects.get(code="CLOSED_LOST")
     deal.save(update_fields=["stage"])
     assert done.reconcile(user) == 1 and not _unread(row)
@@ -337,5 +337,8 @@ def test_a_lost_deal_closes_the_rows_the_project_step_no_longer_closes(
 
 def test_a_row_without_a_rule_of_its_own_says_so(lookups, deal, seller_company):  # noqa: F811
     user = _seller(seller_company, "mail@seller.test")
-    assert done.open_work(_row(user, deal, "act.email_failed")) is None
-    assert done.open_work(_row(user, deal, "fulfillment.status_changed", status_code="DELIVERED")) is None
+    assert done.open_work(_row(user, deal, "act.email_failed"), done.ClaimAnswer()) is None
+    assert (
+        done.open_work(_row(user, deal, "fulfillment.status_changed", status_code="DELIVERED"), done.ClaimAnswer())
+        is None
+    )
