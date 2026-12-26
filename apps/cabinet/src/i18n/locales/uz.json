@@ -1529,7 +1529,7 @@
     "FORBIDDEN": "Bu amalga huquqingiz yöq.",
     "NOT_FOUND": "Topilmadi.",
     "VALIDATION_ERROR": "Töldirilgan maydonlarni tekşiring.",
-    "PAYLOAD_TOO_LARGE": "Fayl yoki sörov juda katta: kiçikroq fayl tanlang.",
+    "PAYLOAD_TOO_LARGE": "Fayl juda katta: kiçikroq fayl tanlang.",
     "INVALID_INIT_DATA": "Telegram kirişni tasdiqlamadi. Kabinetni botdan qayta oçing.",
     "CONTACT_NOT_FOUND": "Kontakt topilmadi. Menejerdan sizni kabinetga taklif qilişni sörang.",
     "MAGIC_LINK_EXPIRED": "Kiriş havolasi muddati tugagan yoki allaqaçon işlatilgan.",
