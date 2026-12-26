@@ -359,3 +359,8 @@
     0 0 0 2px var(--rt-color-surface-background),
     0 0 0 4px var(--rt-color-primary-default);
 }
+
+/* A side window laid over the page must not cover the right edge of the setup banner and its buttons. */
+.pf-setup-banner {
+  margin-inline-end: var(--pf-overlay-inset, 0px);
+}

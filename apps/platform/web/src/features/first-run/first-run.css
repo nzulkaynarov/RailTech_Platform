@@ -1,6 +1,4 @@
 .pf-setup-banner {
-  /* a side window laid over the page must not cover the banner's right edge and its buttons */
-  margin-inline-end: var(--pf-overlay-inset, 0px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

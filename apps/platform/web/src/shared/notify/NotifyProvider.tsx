@@ -157,7 +157,8 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
           closable: {
             "aria-label": closeLabel,
             // a named `<a>` without a link needs the role, or the name is prohibited (axe)
-            role: "button",
+            // spread: antd types only the `aria-*` keys, rc-notification passes `role` through as well
+            ...{ role: "button" },
             closeIcon: (
               <span className="ant-notification-notice-close-x">
                 <CloseIcon className="ant-notification-notice-close-icon" />
