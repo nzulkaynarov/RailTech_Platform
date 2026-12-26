@@ -155,7 +155,7 @@ def update_company_settings(
         if flag in data:
             value = data.get(flag)
             if not isinstance(value, bool):
-                return None, "BAD_BOOLEAN"
+                return None, f"BAD_BOOLEAN:{flag}"
             setattr(settings_row, flag, value)
             changed.append(flag)
 
@@ -168,7 +168,7 @@ def update_company_settings(
     ):
         if flag in data:
             if not isinstance(data.get(flag), bool):
-                return None, "BAD_BOOLEAN"
+                return None, f"BAD_BOOLEAN:{flag}"
             setattr(settings_row, flag, data[flag])
             changed.append(flag)
     for field, kind in (
@@ -214,7 +214,7 @@ def update_company_settings(
     for flag in ("contract_auto_renew", "contract_foreign_by_agreement"):
         if flag in data:
             if not isinstance(data.get(flag), bool):
-                return None, "BAD_BOOLEAN"
+                return None, f"BAD_BOOLEAN:{flag}"
             setattr(settings_row, flag, data[flag])
             changed.append(flag)
     if "contract_gating_kinds" in data:
@@ -267,7 +267,7 @@ def update_company_settings(
     for flag in ("catalog_require_mxik", "catalog_require_hs_imported"):
         if flag in data:
             if not isinstance(data.get(flag), bool):
-                return None, "BAD_BOOLEAN"
+                return None, f"BAD_BOOLEAN:{flag}"
             setattr(settings_row, flag, data[flag])
             changed.append(flag)
 

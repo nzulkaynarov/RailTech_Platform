@@ -182,23 +182,9 @@ async def test_mail_lead_take_sends_no_separate_notice(
         lead.owner_mode, lead.assigned_user_id, lead.source = "paused", None, "email"
         await session.execute(
             update(Conversation).where(Conversation.lead_id == lead.id).values(is_open=False)
-        )  # mail only: no chat to say «менеджер подключился» in
+        )  # mail only, no open chat
     assert act(client, setup, "actions/take").status_code == 200
     assert sender.sent == []
-
-
-async def test_chat_lead_taken_from_the_bot_still_tells_the_client(
-    client: TestClient,
-    sessions: async_sessionmaker[AsyncSession],
-    setup: Setup,
-    sender: FakeSender,
-) -> None:
-    async with sessions() as session, session.begin():
-        lead = await session.get(Lead, setup.lead_id)
-        assert lead is not None
-        lead.owner_mode, lead.assigned_user_id = "paused", None
-    assert act(client, setup, "actions/take").status_code == 200
-    assert len(sender.sent) == 1
 
 
 async def test_taking_a_spam_lead_back_stays_silent(

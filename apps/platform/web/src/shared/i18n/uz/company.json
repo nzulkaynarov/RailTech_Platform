@@ -279,7 +279,7 @@
     "notifyRenewalHint": "Şartnoma muddati böyiça özi uzaytirilganda mijozga bildirişnoma va xat yuboriladi. Sukut böyiça öçirilgan.",
     "confirmDays": "Hamkor narxini tasdiqlaş, kun",
     "expiringDays": "Hamkor narxi tugaşidan oldin ogohlantiriş, kun",
-    "actReminderHours": "Dalolatnoma eslatmalari orasidagi tanaffus, soat",
+    "actReminderHours": "Dalolatnoma eslatma oraliği, soat",
     "groups": {
       "sales": {
         "title": "Yangi TT şartlari",

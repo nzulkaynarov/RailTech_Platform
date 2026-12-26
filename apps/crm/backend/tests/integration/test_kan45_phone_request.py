@@ -93,6 +93,7 @@ def client(live_settings: Settings, bot: FakeBot) -> Iterator[TestClient]:
             provider,
             False,
         )
+        container.telegram_bot = provider  # the card asks the container what the button can send
         yield test_client
 
 

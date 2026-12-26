@@ -279,7 +279,7 @@
     "notifyRenewalHint": "When a contract renews by its term, the client gets a notification and an email. Off by default.",
     "confirmDays": "Partner price confirmation, days",
     "expiringDays": "Warn before a partner price expires, days",
-    "actReminderHours": "Pause between act reminders, hours",
+    "actReminderHours": "Act reminder interval, hours",
     "groups": {
       "sales": {
         "title": "New quote terms",

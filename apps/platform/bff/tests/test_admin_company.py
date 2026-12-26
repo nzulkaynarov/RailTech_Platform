@@ -989,6 +989,23 @@ async def test_numbering_errors_invalid_mask_and_taken_prefix(
     assert bad_prefix.status_code == 422
 
 
+async def test_a_refused_flag_is_named_by_the_field_that_failed(
+    web: Web, erp: respx.MockRouter
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.patch(f"{COMPANY}/settings/").mock(
+        return_value=httpx.Response(400, json={"detail": "BAD_BOOLEAN:notify_contract_renewal"})
+    )
+
+    refused = await web.send(
+        "PATCH", "/api/v1/admin/company/quote-defaults", json={"notify_contract_renewal": True}
+    )
+
+    assert refused.status_code == 422
+    assert refused.json()["details"]["reason"] == "bad_boolean"
+    assert refused.json()["details"]["fields"] == ["notify_contract_renewal"]
+
+
 async def test_numbering_preview_maps_kinds_both_ways(
     web: Web, erp: respx.MockRouter, check: ContractChecker
 ) -> None:
