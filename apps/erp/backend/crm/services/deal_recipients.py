@@ -9,6 +9,7 @@ never recipients; superusers are not added for being superusers, only when the d
 
 import logging
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Callable, Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -147,15 +148,39 @@ def deal_event_recipients(
     return recipients
 
 
-def may_close_claim_of(deal, user) -> bool:
-    """CLAIM-LATE-2: a work row goes only to a person who can do the action. Who has the claim of this deal as a task:
-    a recipient of the claim event (`delivery.line_disputed`) who may close it — the «Разобрать» row of «Задачи» and
-    the bell's «требует действия» both ask here. The lead without that right only hears about the claim."""
-    from sales.services.delivery_progress import may_mark
+class ClaimClosers:
+    """CLAIM-LATE-2: a work row goes only to a person who can do the action. Who has the claim of a deal as a task: a
+    recipient of the claim event (`delivery.line_disputed`) who may close it — the «Разобрать» row of «Задачи» and the
+    bell's «требует действия» both ask here. The lead without that right only hears about the claim.
 
-    return may_mark(user) and user.pk in deal_event_recipients(
-        deal, "fulfillment.manage", event="delivery.line_disputed"
-    )
+    CLAIM-LATE-3: one object per answer about one person, so what does not depend on the deal is read once."""
+
+    def __init__(self, user):
+        self.user = user
+
+    @cached_property
+    def _may_mark(self) -> bool:
+        from sales.services.delivery_progress import may_mark
+
+        return may_mark(self.user)
+
+    @cached_property
+    def _holders(self) -> set[int]:
+        return set(permission_holder_user_ids("fulfillment.manage"))
+
+    @cached_property
+    def _without_lead(self) -> set[int]:
+        return set(_unassigned_deal_user_ids(None))
+
+    def __call__(self, deal) -> bool:
+        if not self._may_mark:
+            return False
+        if self.user.pk in self._holders:
+            return True  # a holder of the right is a recipient of every claim
+        # an administrator outside the holders: only a deal that is theirs or one that may have no lead can reach them
+        if self.user.pk not in {deal.assigned_to_id, deal.manager_id} and self.user.pk not in self._without_lead:
+            return False
+        return self.user.pk in deal_event_recipients(deal, "fulfillment.manage", event="delivery.line_disputed")
 
 
 @dataclass(frozen=True)
