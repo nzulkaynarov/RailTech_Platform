@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 export const AUDIT_ACTIONS = [
   "auth.login",
   "auth.login_failed",
+  "auth.factor_change_failed",
   "sso.exchange",
   "lead.take",
   "lead.known_contact",

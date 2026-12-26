@@ -83,6 +83,7 @@ async def login(
             request.cookies.get(DEVICE_COOKIE),
         )
     except PlatformError as exc:
+        await limiter.answered(attempt, exc)
         counted = exc.body.code in FAILED_LOGIN_CODES
         log.warning(
             "login_failed" if counted else "login_not_completed",
@@ -133,6 +134,7 @@ async def login_second_factor(
         )
     except PlatformError as exc:
         log.warning("login_second_factor_failed", code=exc.body.code, status=exc.status_code)
+        await limiter.answered(attempt, exc)
         if exc.body.code not in FAILED_LOGIN_CODES:
             await limiter.refund(attempt)
         raise
@@ -202,6 +204,7 @@ async def login_enroll(
         )
     except PlatformError as exc:
         log.warning("login_enroll_failed", code=exc.body.code, status=exc.status_code)
+        await limiter.answered(attempt, exc)
         if exc.body.code not in FAILED_LOGIN_CODES:
             await limiter.refund(attempt)
         raise

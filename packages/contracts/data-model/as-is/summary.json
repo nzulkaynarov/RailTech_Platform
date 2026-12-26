@@ -4,7 +4,7 @@
     "crm": {
       "tables": 66,
       "views": 0,
-      "columns": 794,
+      "columns": 795,
       "foreign_keys": 92,
       "constraints": 86,
       "indexes": 88,
@@ -35,7 +35,7 @@
   "total": {
     "tables": 281,
     "views": 1,
-    "columns": 3590,
+    "columns": 3591,
     "foreign_keys": 554,
     "constraints": 305,
     "indexes": 175,
