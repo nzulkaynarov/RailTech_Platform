@@ -445,7 +445,7 @@
       "redefined_because": "DECISIONS 2026-12-26: коды, которые не доходят до человека, перечислены в refusal_exclusions.txt с причиной"
     },
     "refusal-copies": {
-      "value": 48,
+      "value": 47,
       "items": {
         "apps/platform/bff/app/api/admin_bot.py": 1,
         "apps/platform/bff/app/api/admin_bus.py": 1,
@@ -477,7 +477,6 @@
         "apps/platform/web/src/modules/eds/mail/MailView.tsx": 1,
         "apps/platform/web/src/modules/eds/payments/PaymentList.tsx": 1,
         "apps/platform/web/src/modules/eds/payments/PaymentView.tsx": 1,
-        "apps/platform/web/src/modules/eds/projects/DeliveryMarks.tsx": 1,
         "apps/platform/web/src/modules/eds/projects/ProjectList.tsx": 2,
         "apps/platform/web/src/modules/eds/register/RegisterLetterPage.tsx": 1,
         "apps/platform/web/src/shared/ui/ClientLinkBlock.tsx": 1,
