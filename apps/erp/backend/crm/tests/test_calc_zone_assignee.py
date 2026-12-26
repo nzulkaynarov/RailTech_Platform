@@ -99,7 +99,8 @@ def test_free_zone_holders_are_notified_and_inactive_ones_are_not(world):  # noq
     recipients = set(
         Notification.objects.filter(deal=deal, event_code="deal.calc_assigned").values_list("user__email", flat=True)
     )
-    assert recipients == {"manager@demo.test", "supply@demo.test", "engineer@demo.test"}
+    # CALC-SIGNAL-1: one holder per zone — only they are told; the lead costs nothing here
+    assert recipients == {"supply@demo.test", "engineer@demo.test"}
 
 
 def test_resolution_naming_a_person_without_the_right_leaves_the_zone_free(world):  # noqa: F811
@@ -248,7 +249,7 @@ def test_holder_bell_clears_when_the_zone_he_holds_is_signed(world):  # noqa: F8
     task = calc_tasks.latest_task(world["deal"].pk)
     from notifications.models import Notification
 
-    calc_tasks._notify_assignee(world["supply"].pk, world["deal"], task, resolution=False)
+    calc_tasks._notify(world["supply"].pk, world["deal"], task, title="t", message="m", code=calc_tasks.ASSIGNED)
     row = Notification.objects.filter(user=world["supply"], event_code="deal.calc_assigned").latest("id")
     assert done._calc_done(row) is False
     assert _api(world["supply"]).post(_url(world, f"lines/{goods_id}/visa/")).status_code == 200

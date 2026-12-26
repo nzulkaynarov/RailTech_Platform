@@ -68,6 +68,9 @@ def claim_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optiona
     deal.assigned_to = actor
     deal.assigned_at = timezone.now()
     deal.save(update_fields=["assigned_to", "assigned_at"])
+    from .calc_tasks import tell_new_lead
+
+    tell_new_lead(deal)
     _log(
         deal_id,
         actor,
@@ -104,6 +107,9 @@ def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optio
     deal.assigned_to = None
     deal.assigned_at = None
     deal.save(update_fields=["assigned_to", "assigned_at"])
+    from .calc_tasks import tell_new_lead
+
+    tell_new_lead(deal, actor_id=actor.pk)
     _log(
         deal_id,
         actor,
@@ -136,6 +142,9 @@ def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Opti
     deal.assigned_at = timezone.now()
     deal.save(update_fields=["assigned_to", "assigned_at"])
     _notify_assignee(deal, assignee)
+    from .calc_tasks import tell_new_lead
+
+    tell_new_lead(deal)
     _log(
         deal_id,
         actor,

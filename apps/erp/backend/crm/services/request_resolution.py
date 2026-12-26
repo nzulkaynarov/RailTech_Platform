@@ -43,7 +43,7 @@ def required() -> bool:
     return mode() != "never"
 
 
-def start_direct_calculation(deal, crm_user_id: int, *, file_pending: bool = False):
+def start_direct_calculation(deal, crm_user_id: int, *, file_pending: bool = False, actor_id: Optional[int] = None):
     """Расчёт без резолюции: задание, стадия «Расчёт»; зону виз получает тот, кто может в ней действовать, иначе она
     свободна (RESP-CALC). Повтор — то же задание."""
     from . import calc_tasks
@@ -53,6 +53,7 @@ def start_direct_calculation(deal, crm_user_id: int, *, file_pending: bool = Fal
         crm_user_id=crm_user_id,
         due=timezone.localdate() + timedelta(days=DIRECT_DUE_DAYS),
         file_pending=file_pending,
+        actor_id=actor_id,
     )
 
 
