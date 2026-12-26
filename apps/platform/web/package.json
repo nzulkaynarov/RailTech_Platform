@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "typecheck": "../../../scripts/heavy-lock.sh tsc -b",
     "test": "../../../scripts/heavy-lock.sh vitest run",
+    "reference-screens": "E2E_SCREENSHOT_DIR=../../../docs/screens/reference/platform ../../../scripts/heavy-lock.sh playwright test e2e/reference-screens.spec.ts --project=chromium --workers=1",
     "e2e": "../../../scripts/heavy-lock.sh playwright test",
     "ui:geometry": "GEOMETRY_UPDATE=1 ../../../scripts/heavy-lock.sh playwright test",
     "gen:api": "orval && prettier --write src/shared/api/generated --log-level warn",
