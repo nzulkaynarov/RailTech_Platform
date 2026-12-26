@@ -56,9 +56,21 @@ BOT_REASONS: Final[dict[str, str]] = {
     "agent_unavailable": "бот не смог ответить",
     "low_score": "в базе знаний нет уверенного ответа",
     "owner_mode": "диалог ведёт не бот",
-    "not_the_clients_request": "запрос принадлежит другому клиенту",
+    "not_the_clients_request": "заявка не найдена у этого клиента",
     "other": "другая причина",
 }
+# Причины хода, на который бот ответил: почему лид передан, говорят коды передачи, не они.
+ANSWERED_TURN: Final[frozenset[str]] = frozenset(
+    {
+        "ack",
+        "customer_service",
+        "document_lookup_erp",
+        "document_match",
+        "documents_ambiguous",
+        "kb",
+        "smalltalk",
+    }
+)
 TIMELINES: Final[dict[str, str]] = {
     "<1m": "до 1 мес.",
     "<3m": "до 3 мес.",

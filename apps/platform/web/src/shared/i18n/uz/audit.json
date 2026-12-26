@@ -202,7 +202,8 @@
       "updated": "Lidni özgartirdi",
       "hand_over": "Lidni izoh bilan menejerga topşirdi",
       "hand_over_partner": "Lidni hamkor sifatida topşirdi",
-      "hand_to_partner": "Lidni hamkorga topşirdi"
+      "hand_to_partner": "Lidni hamkorga topşirdi",
+      "start_deal_rejected": "Sörov havolasi rad etildi"
     },
     "deal": {
       "create": "Bitim yaratdi",

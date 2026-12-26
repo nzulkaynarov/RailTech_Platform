@@ -86,7 +86,7 @@
       "human_requested": "mijoz xodim bilan gaplaşmoqçi",
       "stop_word": "xabarda stop-söz bor",
       "document_match": "kerakli hujjat topildi",
-      "document_lookup_erp": "hujjat mijozning buyurtmalaridan qidirilmoqda",
+      "document_lookup_erp": "hujjat mijoz maʼlumotlari böyiça qidirilmoqda",
       "document_not_found": "kerakli hujjat yöq",
       "documents_ambiguous": "bir neçta hujjat mos keladi",
       "ack": "mijoz qisqa tasdiq bilan javob berdi",
@@ -97,7 +97,7 @@
       "agent_unavailable": "bot javob bera olmadi",
       "low_score": "bilimlar bazasida işonçli javob yöq",
       "owner_mode": "suhbatni bot yuritmayapti",
-      "not_the_clients_request": "sörov boşqa mijozga tegişli",
+      "not_the_clients_request": "sörov bu mijozda topilmadi",
       "other": "boşqa sabab"
     }
   }

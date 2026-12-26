@@ -4,8 +4,8 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, settledScreenshot, spaGoto, waitForMotionEnd } from "./support/app";
 
 // WAY-TEXTS-2 on MSW: the sandbox says why the bot decided so in words, and a refused action says its own reason.
-// axe 0 and screenshots at 1440 and 390 px.
-const WIDTHS = [1440, 390] as const;
+// axe 0 and screenshots at 1512, 1280 and 390 px.
+const WIDTHS = [1512, 1280, 390] as const;
 const PROJECT = `/eds/projects/${encodeURIComponent("ПР-2026-105")}`;
 
 async function expectNoViolations(page: Page, context: string): Promise<void> {
@@ -38,12 +38,13 @@ test.describe("Метки бота словами", () => {
       await settledScreenshot(page, `way-texts-2-sandbox-${String(width)}`);
     });
 
-    test(`отказ 403 на ${String(width)} называет причину из кода и тех, кто может`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      // MSW живёт в service worker — `page.route` его ответы не видит, поэтому подменяем fetch страницы
-      await page.addInitScript(`(() => {
+    for (const named of [true, false]) {
+      test(`отказ 403 на ${String(width)}: причина, затем кто может (${named ? "who_can" : "без who_can"})`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        // MSW живёт в service worker — `page.route` его ответы не видит, поэтому подменяем fetch страницы
+        await page.addInitScript(`(() => {
         const original = window.fetch.bind(window);
         window.fetch = (input, init) => {
           const url = input instanceof Request ? input.url : String(input);
@@ -52,24 +53,57 @@ test.describe("Метки бота словами", () => {
             ? Promise.resolve(new Response(
                 JSON.stringify({
                   code: "FORBIDDEN", message: "forbidden", source: "erp",
-                  details: { reason: "seller_company_required" }, who_can: [{ id: "3", name: "Анна Демова" }],
+                  details: { reason: "seller_company_required" },
+                  who_can: ${named ? '[{ id: "3", name: "Анна Демова" }]' : "undefined"},
                 }),
                 { status: 403, headers: { "content-type": "application/json" } },
               ))
             : original(input, init);
         };
       })()`);
-      await loginAndWait(page, "accountant@demo.example");
-      await spaGoto(page, PROJECT);
-      await page
-        .getByRole("region", { name: "Документы проекта" })
-        .getByRole("button", { name: "На подпись" })
-        .click();
-      const note = page.locator(".ant-message-notice");
-      await expect(note).toContainText("Действие доступно сотрудникам компании-продавца.");
-      await expect(note).toContainText("Анна Демова");
-      await expectNoViolations(page, `refusal ${String(width)}`);
-      await settledScreenshot(page, `way-texts-2-refusal-${String(width)}`);
+        await loginAndWait(page, "accountant@demo.example");
+        await spaGoto(page, PROJECT);
+        await page
+          .getByRole("region", { name: "Документы проекта" })
+          .getByRole("button", { name: "На подпись" })
+          .click();
+        const note = page.locator(".ant-message-notice");
+        await expect(note).toContainText("У вас нет доступа к этому действию.");
+        await expect(note).toContainText(named ? "Анна Демова" : "Возможность выдают:");
+        // where the right is given is said only when nobody is named
+        await expect(note).not.toContainText("Доступ выдают на странице");
+        await expectNoViolations(page, `refusal ${String(width)}`);
+        const kind = named ? "refusal" : "refusal-no-who-can";
+        await settledScreenshot(page, `way-texts-2-${kind}-${String(width)}`);
+      });
+    }
+
+    test(`подписчики на ${String(width)}: сбой словами, точный текст по кнопке`, async ({
+      page,
+    }) => {
+      // tall enough for the whole list of the first domain, cards on a phone included
+      await page.setViewportSize({ width, height: 1200 });
+      await loginAndWait(page, "admin@demo.example");
+      await spaGoto(page, "/admin/bus");
+      const toggle = page.getByRole("button", { name: "Технические подробности" }).first();
+      await toggle.scrollIntoViewIfNeeded();
+      // the button's text is whole, not cut by the column
+      expect(
+        await toggle.evaluate((el) => {
+          const cell = el.closest("td, li") ?? el;
+          return (
+            el.getBoundingClientRect().right <= cell.getBoundingClientRect().right &&
+            [el, ...el.querySelectorAll("*")].every(
+              (node) => node.scrollWidth <= node.clientWidth + 1,
+            )
+          );
+        }),
+      ).toBe(true);
+      await expect(page.getByText(/подряд · Сбой на стороне получателя/).first()).toBeVisible();
+      await settledScreenshot(page, `way-texts-2-subscribers-${String(width)}`);
+      await toggle.click();
+      await expect(page.locator(".pf-health-pre").first()).toContainText("HTTP");
+      await expectNoViolations(page, `subscribers ${String(width)}`);
     });
   }
 });

@@ -202,7 +202,8 @@
       "updated": "Updated a lead",
       "hand_over": "Handed a lead to a manager with a note",
       "hand_over_partner": "Handed the lead over as a partner",
-      "hand_to_partner": "Handed the lead to a partner"
+      "hand_to_partner": "Handed the lead to a partner",
+      "start_deal_rejected": "Request link rejected"
     },
     "deal": {
       "create": "Created a deal",

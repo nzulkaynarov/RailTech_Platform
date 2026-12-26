@@ -24,9 +24,8 @@ import {
   inboxWord,
   subscriberName,
   useRefreshBus,
-  handlerErrorText,
 } from "./format";
-import { TechnicalDetails } from "../integrations/HealthParts";
+import { HandlerError } from "./HandlerError";
 
 import "./bus.css";
 
@@ -121,21 +120,6 @@ export function DeliveryPanel({ delivery }: { delivery: BusDelivery }) {
       ) : (
         <p className="pf-bus-muted">{t("panel.notRetriable")}</p>
       )}
-    </div>
-  );
-}
-
-/** The failure in words; the raw handler text (for the administrator and support) is one click away. */
-function HandlerError({ raw, receiver, since }: { raw: string; receiver: string; since: string }) {
-  const { t } = useTranslation("bus");
-  const name = subscriberName(t, receiver);
-  return (
-    <div>
-      {handlerErrorText(t, raw)}
-      <TechnicalDetails
-        lines={[raw]}
-        context={{ services: name, state: handlerErrorText(t, raw), since }}
-      />
     </div>
   );
 }

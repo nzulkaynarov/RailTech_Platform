@@ -117,6 +117,20 @@ function codesOf(error: ApiError): string[] {
 }
 
 /**
+ * Причина и «кто может»: названные люди идут сразу за причиной; не назван никто — за ней идёт, где это выдают
+ * (`common:actionWhere.<код>`), чтобы имена не читались как «кто ведёт эту страницу».
+ */
+function withWho(t: TFunction, key: string, text: string, who: string | null): string {
+  if (who !== null) return `${text} ${who}`;
+  const where = key.startsWith(COMMON)
+    ? t(`common:actionWhere.${key.slice(COMMON.length)}`, { defaultValue: "" })
+    : "";
+  return where === "" ? text : `${text} ${where}`;
+}
+
+const COMMON = "common:actionError.";
+
+/**
  * Текст отказа по коду из общего словаря `common:actionError.<код>` с «кто может», если сервер назвал; `null` — текста нет.
  * Модули со своим разбором зовут его перед своим общим текстом, чтобы один код говорил одно и то же на всех экранах.
  */
@@ -125,9 +139,7 @@ export function codeText(t: TFunction, error: unknown): string | null {
   for (const code of codesOf(error)) {
     const key = `common:actionError.${code}`;
     if (t(key, { defaultValue: "" }) === "") continue;
-    const text = t(key, values(error.details));
-    const who = whoCanSentence(t, error);
-    return who === null ? text : `${text} ${who}`;
+    return withWho(t, key, t(key, values(error.details)), whoCanSentence(t, error));
   }
   return null;
 }
@@ -171,9 +183,7 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
             ? pick("unavailable")
             : null;
   const key = byReason ?? byStatus ?? pick("unknown") ?? "common:actionError.unknown";
-  const who = whoCanSentence(t, error);
-  const text = t(key, values(error.details));
-  return who === null ? text : `${text} ${who}`;
+  return withWho(t, key, t(key, values(error.details)), whoCanSentence(t, error));
 }
 
 /** Причина отказа словами для модуля `ns`: `const reason = useReasonOf("stock"); … reason(error)`. */
@@ -214,6 +224,8 @@ export function useDescribeAction(
       const head = inSentence && !own ? `${first}.` : first;
       const named = whoCanSentence(t, error);
       if (named !== null) return `${head} ${named}`;
+      // nobody is named: where the right is given, when the code says it
+      const unnamed = own ? withWho(t, own, head, null) : head;
       const resource = error.details["resource"];
       if (typeof resource === "string") {
         const need = error.details["need"] === "read" ? "read" : "full";
@@ -230,7 +242,8 @@ export function useDescribeAction(
         .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
         .then((mine) => holderNames(tc, mine.grantors ?? []))
         .catch(() => "");
-      return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
+      if (names === "") return unnamed;
+      return `${head} ${tc(own ? "denied.actionGrantors" : "denied.cantGrantors", { names })}`;
     },
     [t, tc, client, ns, conflict, grantors],
   );

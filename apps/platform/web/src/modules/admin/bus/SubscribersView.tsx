@@ -9,7 +9,8 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { ageText, domainName, handlerErrorText, subscriberName } from "./format";
+import { ageText, domainName, subscriberName } from "./format";
+import { HandlerError } from "./HandlerError";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
 
 export interface SubscribersViewProps {
@@ -38,16 +39,22 @@ function StateCell({ subscriber }: { subscriber: BusSubscriber }) {
 /** Последняя ошибка; ошибки подряд (до паузы предохранителя) — числом впереди. */
 function ErrorCell({ subscriber }: { subscriber: BusSubscriber }) {
   const { t } = useTranslation("bus");
+  const { date } = useFormat();
   if (!subscriber.last_error) {
     return <span className="pf-hint">{t("subscribers.noErrors")}</span>;
   }
   return (
-    <span className="pf-bus-error">
-      {subscriber.consecutive_failures > 0
-        ? `${t("subscribers.inARow", { n: subscriber.consecutive_failures })} · `
-        : ""}
-      {handlerErrorText(t, subscriber.last_error)}
-    </span>
+    <HandlerError
+      className="pf-bus-error"
+      prefix={
+        subscriber.consecutive_failures > 0
+          ? `${t("subscribers.inARow", { n: subscriber.consecutive_failures })} · `
+          : ""
+      }
+      raw={subscriber.last_error}
+      receiver={subscriber.name}
+      since={subscriber.last_failure_at ? date(subscriber.last_failure_at, "datetime") : ""}
+    />
   );
 }
 
@@ -203,7 +210,8 @@ function DomainCard({
           {
             id: "error",
             header: t("subscribers.columns.lastError"),
-            width: null,
+            // wide enough for the «Technical details» button: it is never cut
+            width: 260,
             cell: (s) => <ErrorCell subscriber={s} />,
           },
         ]}

@@ -217,10 +217,12 @@
     "DEFAULT": "The action failed. Please try again."
   },
   "handlerError": {
-    "server": "The receiver failed on its side",
+    "server": "The receiver failed",
     "denied": "The receiver refused the event: no access",
     "rejected": "The receiver did not accept the event",
     "unreachable": "The receiver is not responding",
-    "other": "The handler could not accept the event"
+    "other": "The handler could not accept the event",
+    "deferred": "Delivery is postponed: the receiver is off or not set up",
+    "unhandled": "The receiver does not use such events"
   }
 }

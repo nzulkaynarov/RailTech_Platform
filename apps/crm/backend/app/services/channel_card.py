@@ -77,7 +77,8 @@ def render(card: CardData) -> str:
     if card.need_summary:
         lines.append(tx.NEED.format(text=escape(card.need_summary)))
     lines.append(" · ".join(_details(card)))
-    lines.append(tx.WHY.format(text=escape(why(card.reason_codes, card.reason_text, card))))
+    if reason := why(card.reason_codes, card.reason_text, card):
+        lines.append(tx.WHY.format(text=escape(reason)))
     if card.recommendation:
         lines.append(tx.RECOMMENDATION.format(text=escape(card.recommendation)))
     if card.last_lead_message:
@@ -96,8 +97,11 @@ def why(codes: Sequence[str], text: str | None, card: CardData | None = None) ->
     if text:
         code = tx.bot_code(text)
         if code is not None:
-            # Причина, уже названная кодом передачи, второй раз не пишется.
-            text = "" if code in codes else tx.BOT_REASONS.get(code, tx.BOT_REASONS["other"])
+            # Причина, уже названная кодом передачи, второй раз не пишется; причина отвеченного
+            # хода — не причина передачи.
+            repeated = code in codes or (code == "low_score" and "kb_gap_streak" in codes)
+            skip = repeated or code in tx.ANSWERED_TURN
+            text = "" if skip else tx.BOT_REASONS.get(code, tx.BOT_REASONS["other"])
     if text:
         result = f"{result}; {text}" if result else text
     return result

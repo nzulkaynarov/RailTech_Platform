@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   "lead.return_to_bot",
   "lead.close_won",
   "lead.close_lost",
+  "lead.start_deal_rejected",
   "lead.make_customer",
   "lead.consent_recorded",
   "lead.new_deal",

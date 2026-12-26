@@ -27,7 +27,11 @@ def test_every_policy_reason_has_a_text() -> None:
 @pytest.mark.parametrize(
     ("codes", "note", "expected"),
     [
-        (["kb_gap_streak"], "dialog: best_score=0.3 < 0.6", "в базе знаний нет уверенного ответа"),
+        (
+            ["negative_sentiment"],
+            "dialog: best_score=0.3 < 0.6",
+            "в базе знаний нет уверенного ответа",
+        ),
         (["kb_gap_streak"], "dialog: brand_new_code", "другая причина"),
         ([], "Нужен расчёт к пятнице", "Нужен расчёт к пятнице"),
     ],
@@ -40,3 +44,14 @@ def test_note_in_words(codes: list[str], note: str, expected: str) -> None:
 
 def test_a_reason_already_named_is_not_repeated() -> None:
     assert why(["human_requested"], "dialog: human_requested") == "Просит человека"
+
+
+def test_the_reason_of_an_answered_turn_is_not_why_the_lead_is_here() -> None:
+    # «Перезвоните мне» reads as small talk to the policy; the card keeps only the trigger
+    assert why(["callback_requested"], "dialog: smalltalk") == "Просит звонок"
+    assert why(["callback_requested"], "dialog: kb") == "Просит звонок"
+
+
+def test_the_missed_answer_is_said_once() -> None:
+    line = why(["kb_gap_streak"], "dialog: best_score=0.3 < 0.6")
+    assert line == tx.reason("kb_gap_streak", 2)

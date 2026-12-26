@@ -19,7 +19,10 @@ def test_same_texts_as_the_spa_dictionary(index: int, language: str) -> None:
 @pytest.mark.parametrize(
     ("note", "expected"),
     [
-        ("dialog: document_match", "найден нужный документ"),
+        ("dialog: document_not_found", "нужного документа нет"),
+        ("dialog: smalltalk", None),
+        ("dialog: kb", None),
+        ("dialog: document_match", None),
         ("dialog: best_score=0.31 < 0.6", "в базе знаний нет уверенного ответа"),
         ("dialog: something_new", "другая причина"),
         ("Нужен расчёт к пятнице", "Нужен расчёт к пятнице"),

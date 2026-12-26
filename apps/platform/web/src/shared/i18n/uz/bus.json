@@ -217,10 +217,12 @@
     "DEFAULT": "Amalni bajarib bölmadi. Qaytadan urinib köring."
   },
   "handlerError": {
-    "server": "Qabul qiluvçi öz tomonida xato bilan javob berdi",
+    "server": "Qabul qiluvçida nosozlik",
     "denied": "Qabul qiluvçi hodisani kiritmadi: ruxsat yöq",
     "rejected": "Qabul qiluvçi hodisani qabul qilmadi",
     "unreachable": "Qabul qiluvçi javob bermayapti",
-    "other": "İşlovçi hodisani qabul qila olmadi"
+    "other": "Işlovçi hodisani qabul qila olmadi",
+    "deferred": "Yuboriş keyinga qoldirildi: qabul qiluvçi öçirilgan yoki sozlanmagan",
+    "unhandled": "Qabul qiluvçiga bunday hodisalar kerak emas"
   }
 }

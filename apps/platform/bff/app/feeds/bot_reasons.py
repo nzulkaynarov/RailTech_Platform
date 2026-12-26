@@ -25,8 +25,8 @@ BOT_REASONS: dict[str, tuple[str, str, str]] = {
     ),
     "document_lookup_erp": (
         "документ ищется по данным клиента",
-        "hujjat mijozning buyurtmalaridan qidirilmoqda",
-        "looking the document up in the client's orders",
+        "hujjat mijoz maʼlumotlari böyiça qidirilmoqda",
+        "looking the document up by the client's data",
     ),
     "document_not_found": (
         "нужного документа нет",
@@ -75,16 +75,34 @@ BOT_REASONS: dict[str, tuple[str, str, str]] = {
         "the bot does not lead this conversation",
     ),
     "not_the_clients_request": (
-        "запрос принадлежит другому клиенту",
-        "sörov boşqa mijozga tegişli",
-        "the request belongs to another client",
+        "заявка не найдена у этого клиента",
+        "sörov bu mijozda topilmadi",
+        "the request was not found for this client",
     ),
     "other": ("другая причина", "boşqa sabab", "another reason"),
 }
 
 
+# The policy's reason of a turn the bot answered. It is not why the lead was handed over (the
+# trigger codes of the escalation say that), so a queue row does not show it.
+ANSWERED_TURN = frozenset(
+    {
+        "ack",
+        "customer_service",
+        "document_lookup_erp",
+        "document_match",
+        "documents_ambiguous",
+        "kb",
+        "smalltalk",
+    }
+)
+
+
 def bot_reason(note: str | None) -> str | None:
-    """`dialog: kb` as words; an unknown code is a neutral phrase, any other note is unchanged."""
+    """Why a hand-over note says the lead is here: `dialog: <code>` as words, any other note as is.
+
+    `None` for an answered turn; an unknown code is a neutral phrase.
+    """
     if note is None or not note.startswith(_PREFIX):
         return note
     code = note.removeprefix(_PREFIX).strip()
@@ -92,4 +110,6 @@ def bot_reason(note: str | None) -> str | None:
         code = "low_score"
     elif code.startswith("owner_mode="):
         code = "owner_mode"
+    if code in ANSWERED_TURN:
+        return None
     return tr(*BOT_REASONS.get(code, BOT_REASONS["other"]))

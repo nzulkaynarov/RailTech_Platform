@@ -116,18 +116,30 @@ export function busErrorText(t: TFunction, error: unknown): string {
   return t("bus:errors.DEFAULT");
 }
 
-export type HandlerFailure = "server" | "denied" | "rejected" | "unreachable" | "other";
+export type HandlerFailure =
+  "server" | "denied" | "rejected" | "unreachable" | "deferred" | "unhandled" | "other";
 
-/** What kind of failure the raw `last_error` / `error` of the journal stands for (`HTTP 503: …`, an exception). */
+/** A failed attempt is named by its exception class (`rt_bus`: `"ConnectError: …"`), matched at the start only. */
+const UNREACHABLE =
+  /^(?:DeadlineExceeded|TimeoutError|TimeoutException|ConnectTimeout|ReadTimeout|WriteTimeout|PoolTimeout|ConnectError|ReadError|WriteError|CloseError|NetworkError|RemoteProtocolError|ProxyError|ConnectionError|ConnectionRefusedError|ConnectionResetError|InvalidURL|UnsupportedProtocol|OSError)\b/;
+
+/**
+ * What the raw `last_error` / `error` of the journal stands for. The strings are the ones `rt_bus` writes:
+ * an HTTP answer, an exception of the attempt or of the handler, a postponement or a skip with its reason.
+ */
 export function handlerFailure(raw: string): HandlerFailure {
-  const status = /^HTTP (\d{3})\b/.exec(raw)?.[1];
+  const last = raw.replace(/^retries exhausted after \d+ attempts?; last: /, "");
+  const status = /^HTTP (\d{3})\b/.exec(last)?.[1];
   if (status) {
     if (status === "401" || status === "403") return "denied";
     return status.startsWith("5") ? "server" : "rejected";
   }
-  return /timeout|timed out|connect|refused|unreachable|network/i.test(raw)
-    ? "unreachable"
-    : "other";
+  if (/^subscriber '[^']*' (?:is disabled|not in subscriptions)|^no secret /.test(last)) {
+    return "deferred";
+  }
+  if (/^(?:no handler for|unknown type) /.test(last)) return "unhandled";
+  if (/^(?:invalid data:|ValidationError\b)/.test(last)) return "rejected";
+  return UNREACHABLE.test(last) ? "unreachable" : "other";
 }
 
 export function handlerErrorText(t: TFunction, raw: string): string {

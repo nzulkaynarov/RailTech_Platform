@@ -86,7 +86,7 @@
       "human_requested": "the client asks for a person",
       "stop_word": "the message has a stop word",
       "document_match": "the requested document was found",
-      "document_lookup_erp": "looking the document up in the client's orders",
+      "document_lookup_erp": "looking the document up by the client's data",
       "document_not_found": "the requested document is missing",
       "documents_ambiguous": "several documents match",
       "ack": "the client sent a short confirmation",
@@ -97,7 +97,7 @@
       "agent_unavailable": "the bot could not reply",
       "low_score": "the knowledge base has no confident answer",
       "owner_mode": "the bot does not lead this conversation",
-      "not_the_clients_request": "the request belongs to another client",
+      "not_the_clients_request": "the request was not found for this client",
       "other": "another reason"
     }
   }

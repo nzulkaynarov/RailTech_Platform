@@ -14,7 +14,7 @@ type Entry =
   { id: number; role: "lead"; text: string } | { id: number; role: "bot"; turn: SandboxTurn };
 
 function Why({ turn }: { turn: SandboxTurn }) {
-  const { t } = useTranslation(["kb", "dictionary"]);
+  const { t } = useTranslation(["kb", "dictionary", "messages"]);
   const why = turn.why;
   const decision = botDecisionLabel(t, why.decision);
   return (
@@ -48,7 +48,11 @@ function Why({ turn }: { turn: SandboxTurn }) {
         {why.priority ? (
           <>
             <dt>{t("sandbox.why.priority")}</dt>
-            <dd>{why.priority}</dd>
+            <dd>
+              {t(`messages:priority.${why.priority}`, {
+                defaultValue: t("dictionary:bot.reason.other"),
+              })}
+            </dd>
           </>
         ) : null}
       </dl>
