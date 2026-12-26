@@ -360,7 +360,8 @@
   .ant-layout-content .ant-segmented .ant-segmented-group {
     flex-wrap: wrap;
   }
-  .ant-layout-content .ant-segmented .ant-segmented-item {
+  /* weak on purpose: a filter with its own row layout (`pf-seg-wrap`) keeps it */
+  :where(.ant-layout-content .ant-segmented) .ant-segmented-item {
     flex: 1 1 auto;
   }
 }
