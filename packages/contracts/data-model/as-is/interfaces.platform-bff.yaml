@@ -4446,6 +4446,7 @@ schemas:
       "is_active": {"description": "Активный шаблон заменяет файловый для всех получателей", "required": true, "type": "boolean"}
       "updated_at": {"format": "date-time", "required": true, "type": "string"}
       "updated_by": {"description": "Почта сотрудника, правившего последним", "required": false, "type": "string"}
+      "protected": {"description": "Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется", "required": false, "type": "boolean"}
   "EmailTemplateList":
     used_by: {"request": [], "response": ["listEmailTemplates"]}
     meta: {"additionalProperties": false, "type": "object"}

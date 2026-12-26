@@ -3723,6 +3723,7 @@ schemas:
       "updated_by": {"nullable": true, "readOnly": true, "required": true, "type": "integer"}
       "updated_by_email": {"readOnly": true, "required": false, "type": "string"}
       "updated_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
+      "protected": {"description": "A letter with a sign-in link or code: the stored text is not used and cannot be activated", "readOnly": true, "required": true, "type": "boolean"}
   "EmailTemplatePreviewRequest":
     used_by: {"request": ["admin_email_templates_preview_create", "settings_email_templates_preview_create"], "response": []}
     meta: {"description": "Optional override context for preview/test-send. Empty = use SAMPLE context.", "type": "object"}
