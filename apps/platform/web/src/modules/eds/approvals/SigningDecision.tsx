@@ -6,9 +6,9 @@ import {
   useDecideSigningApproval,
   useListSigningApprovals,
 } from "../../../shared/api/generated/platform-bff";
-import { ApiError } from "../../../shared/api/errors";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { isTerminal } from "../decision/errors";
 import { reasonText } from "../documents/errors";
 import { useRefreshSigning } from "../refreshKeys";
 import { SigningFacts, SigningFile } from "./SigningDocument";
@@ -47,12 +47,14 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
         void message.success(t("signing.done"));
       },
       onError: (failure) => {
-        void message.error(t("signing.failedReason", { reason: reasonText(t, failure) }));
-        // 409 — шаг уже не тот: окно закрываем и перечитываем то, откуда его открыли
-        if (failure instanceof ApiError && failure.status === 409) {
+        // Маршрут закрыт или шаг уже не ваш (коллега успел раньше): то же «Уже решено», что и при открытии
+        if (isTerminal(failure)) {
+          void message.info(t("common:actionError.already_decided"));
           close();
           void refresh();
+          return;
         }
+        void message.error(t("signing.failedReason", { reason: reasonText(t, failure) }));
       },
     },
   });

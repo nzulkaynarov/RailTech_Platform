@@ -336,7 +336,7 @@
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",
       "sign": "Sign",
-      "visa": "Give the visa",
+      "visa": "Endorse",
       "more": "and {{n}} more",
       "fewer": "collapse"
     }

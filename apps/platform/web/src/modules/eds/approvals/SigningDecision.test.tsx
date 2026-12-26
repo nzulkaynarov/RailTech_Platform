@@ -257,7 +257,7 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
       http.get(list, () => {
         return down
           ? HttpResponse.json(
-              { error: { code: "BACKEND_UNAVAILABLE", message: "x", details: {} } },
+              { code: "BACKEND_UNAVAILABLE", message: "x", details: {} },
               { status: 503 },
             )
           : HttpResponse.json({ items: [{ ...ROW, action: "sign", step: "Подписать" }] });
@@ -274,4 +274,33 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
     fireEvent.click(within(window).getByRole("button", { name: "Повторить" }));
     expect(await screen.findByRole("button", { name: "Подписать" })).toBeEnabled();
   });
+
+  it.each([
+    ["коллега уже дал визу (403 «не ваш шаг»)", 403, "FORBIDDEN", "not_your_step"],
+    ["маршрут уже закрыт (409)", 409, "CONFLICT", "route_closed"],
+  ])(
+    "решение отклонено: %s — «Уже решено», окно закрыто, карточка перечитана",
+    async (_name, status, code, reason) => {
+      listWith({ action: "visa", step: "Виза бухгалтера" });
+      documentIs("contract");
+      server.use(
+        http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+          HttpResponse.json({ code, message: "x", details: { reason } }, { status }),
+        ),
+      );
+      const onClose = vi.fn();
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      renderUi(
+        <QueryClientProvider client={client}>
+          <SigningDecision id={ID} onClose={onClose} />
+        </QueryClientProvider>,
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Завизировать" }));
+      expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+      expect(screen.queryByText(/Не сохранено/)).toBeNull();
+      expect(onClose).toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalled();
+    },
+  );
 });
