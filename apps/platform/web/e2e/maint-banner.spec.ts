@@ -20,7 +20,7 @@ test("за 20 минут: плашка с временем, скрывается
   const banner = page.getByRole("status").filter({ hasText: "Обновление Платформы в" });
   await expect(banner).toBeVisible();
   await expect(banner).toContainText(
-    /в \d{2}:\d{2} — работа прервётся на 2–3 минуты\. Сохраните изменения\./,
+    /в \d{2}:\d{2} — работа прервётся на 2–3\sминуты\. Сохраните изменения\./,
   );
   await settledScreenshot(page, "maint-banner-soon");
   await expectNoViolations(page, "плашка планового обновления");
