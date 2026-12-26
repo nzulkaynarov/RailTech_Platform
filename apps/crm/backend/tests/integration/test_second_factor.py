@@ -280,3 +280,23 @@ async def test_challenge_is_accepted_only_as_issued(
         json={"challenge": challenge, "code": next_code(secret)},
     )
     assert as_issued.status_code == 200, as_issued.text
+
+
+async def test_a_right_code_in_the_profile_clears_the_count(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    account, _ = await make_user(sessions, "tf10@railtech.uz", ["manager"])
+    headers = login(client, account.email, PASSWORD)
+    setup = client.post(
+        "/api/v1/me/second-factor/setup", json={"issuer": "RailTech"}, headers=headers
+    )
+    enable_url = "/api/v1/me/second-factor/enable"
+    for _ in range(5):
+        wrong = client.post(enable_url, json={"code": "000000"}, headers=headers)
+        assert wrong.status_code == 422
+    assert await code_failures(sessions, account.id) == 5
+
+    code = pyotp.TOTP(setup.json()["secret"]).now()
+    assert client.post(enable_url, json={"code": code}, headers=headers).status_code == 200
+
+    assert await code_failures(sessions, account.id) == 0
