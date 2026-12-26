@@ -757,3 +757,47 @@ async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
     fb.state["calc_tasks"] = {"results": [raw]}
     await web.login(["ENGINEER"])
     assert [i["title"] for i in await calc_items(web)] == []
+
+
+@pytest.mark.parametrize("own_route", [True, False])
+async def test_a_person_with_a_visa_row_gets_no_second_row_about_the_same_contract(
+    web: Web, fb: FeedBackends, own_route: bool
+) -> None:
+    """SIGN-NEXT-2: «Ждёт виз» beside «Завизировать» for the same contract is one matter twice."""
+    fb.state["projects"] = {
+        "CONTRACT": [
+            project(104, contract=contract("project", sent=False, blocker="visas_pending"))
+        ],
+        "PAYMENT": [],
+    }
+    route = {
+        "id": "80000000-0000-4000-8000-000000000081",
+        "template": "signing",
+        "title": "Договор ДОГ-2027/106",
+        "object": {
+            "kind": "signing",
+            "signing_kind": "contract",
+            "signing_number": "ДОГ-2027/106",
+        },
+        "status": "open",
+        "round": 1,
+        "current_step": {
+            "index": 1,
+            "label": "Виза бухгалтера",
+            "status": "current",
+            "assignee": {"crm_user_id": None, "permission": "approvals.visa_finance"},
+        },
+        "acting_for": None,
+        "created_at": "2027-01-14T04:00:00Z",
+    }
+    fb.state["signing"] = {"items": [route] if own_route else [], "next_cursor": None}
+    await web.login(["ACCOUNTANT"])
+
+    items = await queue_of(web)
+
+    about = [i["title"] for i in items if "ДОГ-2027/106" in i["title"]]
+    assert about == (
+        ["Завизировать договор ДОГ-2027/106"]
+        if own_route
+        else ["Ждёт виз договор ДОГ-2027/106 по ПР-2027-104"]
+    )

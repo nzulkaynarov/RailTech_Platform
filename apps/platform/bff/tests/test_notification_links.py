@@ -225,7 +225,7 @@ def test_needs_action_follows_the_decisions_tab() -> None:
 
 @pytest.mark.parametrize("read", [False, True])
 def test_a_read_decision_row_is_history_in_both_feeds(read: bool) -> None:
-    """SIGN-NEXT-2: once the step is decided its row is read (CRM `notice_resolved`, ERP `done`) — no action mark."""
+    """SIGN-NEXT-2: a decided step reads its row (CRM `notice_resolved`, ERP `done`): no action."""
     erp = map_erp(erp_row("quote.submitted_for_review", "x", number="Q-1") | {"is_read": read}, {})
     crm = map_crm(
         {

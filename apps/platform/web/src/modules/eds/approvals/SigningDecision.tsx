@@ -73,10 +73,10 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
   // Шаг уже решён: свежий ответ списка пришёл, а нашего маршрута в нём нет. По ответу из кэша этого не скажешь.
   const answered = list.isFetchedAfterMount && !list.isFetching && row === undefined;
   const gone = answered && !list.isError && (decide.isIdle || decide.isError);
-  const seen = useRef(false);
-  if (row !== undefined) seen.current = true;
+  const [seen, setSeen] = useState(false);
+  if (row !== undefined && !seen) setSeen(true);
   // Opened on a decided step: lead to the document instead of refusing (only for those who can read the project)
-  const lead = !seen.current && canSee(me, { resource: "eds.projects" });
+  const lead = !seen && canSee(me, { resource: "eds.projects" });
   const card = useGetSigningDocument(id, { query: { enabled: gone && lead, retry: false } });
   const project = lead ? card.data?.deal_number : null;
   const settled = gone && (!lead || !card.isPending);

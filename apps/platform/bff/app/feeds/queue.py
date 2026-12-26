@@ -22,7 +22,7 @@ from urllib.parse import quote
 
 from app.feeds.erp_work import calc_rows, invoice_rows, project_rows
 from app.feeds.feed import Feed
-from app.feeds.lang import tr
+from app.feeds.lang import SIGNING_NOUN, signing_title, tr
 from app.feeds.models import (
     DueLabel,
     MenuCounter,
@@ -750,12 +750,6 @@ def _signature_row(entry: dict[str, Any], view: View, now: datetime) -> Row | No
 
 # Права EDS шагов визы маршрута подписи (ADR-0025, как в `eds_approvals`): не подпись.
 VISA_PERMISSIONS = frozenset({"approvals.visa_finance", "approvals.visa_legal"})
-_SIGNING_NOUN = {
-    "quote": ("КП", "TT", "quote"),
-    "contract": ("договор", "şartnoma", "contract"),
-    "invoice": ("счёт", "hisob", "invoice"),
-    "act": ("акт", "akt", "act"),
-}
 _SIGNING_OBJECT: dict[str, ObjectKind] = {
     "quote": "quote",
     "contract": "contract",
@@ -798,7 +792,7 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
             not isinstance(route_id, str)
             or route_id in seen
             or not number
-            or kind not in _SIGNING_NOUN
+            or kind not in SIGNING_NOUN
         ):
             continue
         visa = permission in VISA_PERMISSIONS
@@ -846,14 +840,14 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
                 if created
                 else None,
             ),
-            title=f"{verb} {tr(*_SIGNING_NOUN[kind])} {number}",
-            subtitle=join(short(route.get("title"), 80), amount, ago(created, now)),
+            title=f"{verb} {tr(*SIGNING_NOUN[kind])} {number}",
+            subtitle=join(amount, ago(created, now)),
             # Срока у подписи и визы нет: «сегодня» не выдумываем, возраст — в «почему у вас»
             due_label="later",
             object=ObjectRef(
                 kind=_SIGNING_OBJECT[kind],
                 number=number,
-                title=short(route.get("title"), 80) or None,
+                title=signing_title(kind, number),
                 path=f"/dashboard/queue?signing={route_id}",
             ),
         )

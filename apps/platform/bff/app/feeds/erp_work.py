@@ -31,7 +31,7 @@ from app.feeds.numbers import (
     invoice_ref,
     project_doc_ref,
 )
-from app.feeds.snapshot import Snapshot
+from app.feeds.snapshot import Snapshot, wants_signing
 from app.feeds.text import ago, due_label, join, money, parse_deadline, parse_dt, short
 from app.feeds.work_roles import executor_access, executor_roles, wants_work
 from app.rbac import View, allows
@@ -445,6 +445,18 @@ def _rows(raw: list[dict[str, Any]]) -> list[RawRow]:
     return out
 
 
+def _contracts_on_my_step(snap: Snapshot, view: View) -> set[str]:
+    """Numbers of the contracts whose open signing route waits for this employee (`?mine`)."""
+    if not wants_signing(view):
+        return set()
+    objects = [route.get("object") for route in snap.signing or []]
+    return {
+        str(obj.get("signing_number"))
+        for obj in objects
+        if isinstance(obj, dict) and obj.get("signing_kind") == "contract"
+    }
+
+
 def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> list[Work]:
     """Договор (сформировать, отправить, выставить в ЭДО, скан, доработать) и акт к выпуску:
     строка открывает проект на вкладке «Договор» или «Акт»."""
@@ -457,6 +469,8 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
             seen.add(item.id)
             out.append((item, since))
 
+    # SIGN-NEXT-2: whoever has a visa or signature row for this contract gets no second row about it
+    mine = _contracts_on_my_step(snap, view)
     for row in _rows(snap.projects_contract):
         if row.step != "CONTRACT":
             continue
@@ -466,6 +480,8 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
         kind, action, why = step
         project = project_number(row)
         contract = row.documents.contract
+        if contract is not None and contract.status == "project" and contract.number in mine:
+            continue
         client = row.company_name or None
         ref = (
             project_doc_ref("contract", contract.number, project, client)

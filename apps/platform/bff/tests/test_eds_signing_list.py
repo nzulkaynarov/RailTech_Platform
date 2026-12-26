@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from app.eds_approvals import signing_page
+from app.feeds.lang import lang_var
 
 
 class FakeProxy:
@@ -79,3 +80,44 @@ async def test_visa_step_is_a_visa_row() -> None:
     )
     [row] = (await signing_page(proxy)).items  # type: ignore[arg-type]
     assert (row.action, row.step) == ("visa", "Виза бухгалтера")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("language", "title", "step"),
+    [
+        ("ru", "Договор Д-501", "Виза юриста"),
+        ("uz", "Şartnoma Д-501", "Yurist vizasi"),
+        ("en", "Contract Д-501", "Lawyer's endorsement"),
+    ],
+)
+async def test_window_title_and_step_speak_the_language_of_the_request(
+    language: str, title: str, step: str
+) -> None:
+    """SIGN-NEXT-2: EDS stores both in Russian; the window says them in the viewer's language."""
+    proxy = FakeProxy(
+        {
+            "items": [
+                {
+                    "id": "40000000-0000-4000-8000-000000000116",
+                    "title": "Договор Д-501",
+                    "created_at": "2026-11-14T08:00:00Z",
+                    "current_step": {
+                        "label": "Виза юриста",
+                        "assignee": {"permission": "approvals.visa_legal"},
+                    },
+                    "object": {
+                        "kind": "signing",
+                        "signing_kind": "contract",
+                        "signing_number": "Д-501",
+                    },
+                }
+            ]
+        }
+    )
+    token = lang_var.set(language)
+    try:
+        [row] = (await signing_page(proxy)).items  # type: ignore[arg-type]
+    finally:
+        lang_var.reset(token)
+    assert (row.title, row.step) == (title, step)
