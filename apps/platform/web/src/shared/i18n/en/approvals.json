@@ -207,6 +207,7 @@
     "done": "Decision saved",
     "failed": "Could not save the decision",
     "failedReason": "Not saved: {{reason}}",
+    "replacement_ended": "The substitution has ended — {{name}} puts the visa",
     "facts": {
       "client": "Client",
       "document": "Document",

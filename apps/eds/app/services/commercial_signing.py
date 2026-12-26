@@ -12,22 +12,24 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
 import structlog
 from rt_bus.sqlalchemy import AsyncBus
-from sqlalchemy import and_, any_, literal, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
 from app.bus.erp_snapshots import SigningRequestedEvent
 from app.config import get_settings
 from app.errors import conflict
-from app.models import ApprovalRoute, ApprovalStep, Employee
+from app.models import ApprovalRoute, ApprovalStep, Employee, JournalEntry
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.security.permissions import EdsPermission
 from app.services import access, approvals, documents, events, journal, signing_resolve, task_notices
+from app.services.people import load_directory
 from app.services.visa_names import FINANCE_VISA_NAME, LEGAL_VISA_NAME, step_name
 
 log = structlog.get_logger(__name__)
@@ -50,15 +52,7 @@ VISA_PERMISSIONS = frozenset(permission for _, permission, _ in (FINANCE_VISA, L
 async def _missing_visa_role(session: AsyncSession, kind: str) -> str | None:
     """Роль визы, у которой нет ни одного активного держателя права (правило владельца 13): маршрут не стартует."""
     for _, permission, role in DOCUMENT_VISAS.get(kind, ()):
-        holder = await session.scalar(
-            select(Employee.crm_user_id)
-            .where(
-                Employee.is_active.is_(True),
-                Employee.is_service.is_(False),
-                literal(permission) == any_(Employee.permissions_eds),
-            )
-            .limit(1)
-        )
+        holder = await session.scalar(select(Employee.crm_user_id).where(access.holds_step(permission)).limit(1))
         if holder is None:
             return role
     return None
@@ -68,15 +62,7 @@ async def _holders(session: AsyncSession) -> set[str]:
     """Права виз, у которых есть хотя бы один активный держатель."""
     held: set[str] = set()
     for permission in VISA_PERMISSIONS:
-        holder = await session.scalar(
-            select(Employee.crm_user_id)
-            .where(
-                Employee.is_active.is_(True),
-                Employee.is_service.is_(False),
-                literal(permission) == any_(Employee.permissions_eds),
-            )
-            .limit(1)
-        )
+        holder = await session.scalar(select(Employee.crm_user_id).where(access.holds_step(permission)).limit(1))
         if holder is not None:
             held.add(permission)
     return held
@@ -165,17 +151,58 @@ async def _routes_of(session: AsyncSession, snap: dict[str, Any]) -> list[Approv
     return list(rows.scalars())
 
 
-async def waiting_on(
-    session: AsyncSession, viewer: Employee, kind: str, erp_id: int
-) -> tuple[str | None, list[tuple[int, str]], uuid.UUID | None]:
-    """CONTRACT-SIGN-1: whose turn it is on the open signing route of an ERP document: the step (`visa` or `sign`), the
-    people who can take it, by name, and (SIGN-NEXT-1) the route the viewer may decide on right now, else `None`.
-    No open route: nobody is expected."""
+@dataclass(frozen=True)
+class Waiting:
+    """CONTRACT-SIGN-1: whose turn it is on the open signing route of an ERP document."""
+
+    step: str | None = None  # `visa` or `sign`
+    people: tuple[tuple[int, str], ...] = ()  # those who can take the step, by name
+    deputies: tuple[tuple[int, str], ...] = ()  # who puts this visa for an absent one of them
+    approval_id: uuid.UUID | None = None  # SIGN-NEXT-1: the route the viewer may decide on right now
+    visas: tuple[DeputyVisa, ...] = ()  # visas a deputy has put on the latest round
+
+
+@dataclass(frozen=True)
+class DeputyVisa:
+    permission: str
+    by: tuple[int, str]
+    on_behalf_of: tuple[int, str]
+
+
+async def _deputy_visas(session: AsyncSession, route: ApprovalRoute) -> tuple[DeputyVisa, ...]:
+    """Who put a visa for whom. Steps are decided strictly in order, one journal line each: the n-th decision line of
+    the route is the n-th decided step."""
+    decided = [s for s in await approvals.load_steps(session, route.id) if s.decided_by is not None]
+    lines = (
+        await session.scalars(
+            select(JournalEntry)
+            .where(JournalEntry.approval_id == route.id, JournalEntry.action == "approval.decided")
+            .order_by(JournalEntry.id)
+        )
+    ).all()
+    pairs = [
+        (step, line.on_behalf_of_crm_user_id)
+        for step, line in zip(decided, lines, strict=False)
+        if step.status == "approved" and step.assignee_permission in VISA_PERMISSIONS
+    ]
+    people = await load_directory(session, [uid for step, behalf in pairs for uid in (step.decided_by, behalf)])
+    return tuple(
+        DeputyVisa(
+            permission=step.assignee_permission or "",
+            by=(step.decided_by or 0, people.name(step.decided_by or 0)),
+            on_behalf_of=(behalf, people.name(behalf)),
+        )
+        for step, behalf in pairs
+        if behalf is not None
+    )
+
+
+async def waiting_on(session: AsyncSession, viewer: Employee, kind: str, erp_id: int) -> Waiting:
+    """No open route: nobody is expected; the visas a deputy put on the last round stay."""
     route = await session.scalar(
         select(ApprovalRoute)
         .where(
             ApprovalRoute.template == ApprovalTemplate.SIGNING.value,
-            ApprovalRoute.status == RouteStatus.OPEN.value,
             ApprovalRoute.signing_snapshot["kind"].astext == kind,
             ApprovalRoute.signing_snapshot["object_id"].astext == str(erp_id),
         )
@@ -183,27 +210,40 @@ async def waiting_on(
         .limit(1)
     )
     if route is None:
-        return None, [], None
+        return Waiting()
+    visas = await _deputy_visas(session, route)
     current = [step for step in await approvals.load_steps(session, route.id) if step.status == "current"]
-    if not current:
-        return None, [], None
+    if route.status != RouteStatus.OPEN.value or not current:
+        return Waiting(visas=visas)
     step = current[0]
     holder = (
         Employee.crm_user_id == step.assignee_crm_user_id
         if step.assignee_crm_user_id is not None
-        else and_(literal(step.assignee_permission) == any_(Employee.permissions_eds), Employee.is_active.is_(True))
+        else access.holds_step(step.assignee_permission or "")
     )
     rows = await session.execute(
         select(Employee.crm_user_id, Employee.full_name)
         .where(holder, Employee.is_service.is_(False))
         .order_by(Employee.full_name, Employee.crm_user_id)
     )
+    people = tuple((int(uid), name) for uid, name in rows.all())
     word = "visa" if step.assignee_permission in VISA_PERMISSIONS else "sign"
+    deputies: dict[int, str] = {}
+    if word == "visa":  # a signature is never handed to a deputy
+        for person in (await access.deputies_of(session, holder)).values():
+            if person.crm_user_id not in {uid for uid, _ in people}:
+                deputies[person.crm_user_id] = person.full_name
     # The same rule as `POST /approvals/{id}/decision` and the approval card (`approvals_read.present`).
     mine = await approvals.may_decide(session, viewer, route.id, step.index) and (
         step.assignee_crm_user_id == viewer.crm_user_id or await access.may_call_decision(session, viewer)
     )
-    return word, [(int(uid), name) for uid, name in rows.all()], route.id if mine else None
+    return Waiting(
+        step=word,
+        people=people,
+        deputies=tuple(sorted(deputies.items(), key=lambda d: (d[1], d[0]))),
+        approval_id=route.id if mine else None,
+        visas=visas,
+    )
 
 
 async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute, version: int | None) -> None:
@@ -414,7 +454,11 @@ async def decide(
     snap = route.signing_snapshot or {}
     now = clock.now()
     if current.assignee_permission in VISA_PERMISSIONS:
-        result = await approvals.complete_step(session, bus, employee, route, steps, current, body)
+        acting = await access.acting_on_behalf(
+            session, employee, permission=current.assignee_permission, template=route.template
+        )
+        on_behalf = acting.on_behalf_of.crm_user_id if acting.on_behalf_of else None
+        result = await approvals.complete_step(session, bus, employee, route, steps, current, body, on_behalf=on_behalf)
         await _publish_visas(
             session,
             bus,

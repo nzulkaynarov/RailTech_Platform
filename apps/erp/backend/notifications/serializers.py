@@ -17,7 +17,7 @@ class NotificationSerializer(serializers.ModelSerializer):
     is_test = serializers.SerializerMethodField(help_text="ТЕСТ-2: уведомление по сделке тестовой компании")
     open_work = serializers.SerializerMethodField(
         help_text="CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему "
-        "к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет"
+        "к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет или строка уже прочитана"
     )
     handled_by = serializers.SerializerMethodField(help_text="CLAIM-LATE-2: кто сделает, когда получатель не может")
 
@@ -47,12 +47,17 @@ class NotificationSerializer(serializers.ModelSerializer):
     def get_is_test(self, obj) -> bool:
         return bool(obj.deal_id and obj.deal.company_id and obj.deal.company.is_test)
 
+    def _claims(self) -> done.ClaimAnswer:
+        if "claims" not in self.context:
+            self.context["claims"] = done.ClaimAnswer()
+        return self.context["claims"]
+
     def get_open_work(self, obj) -> bool | None:
-        return done.open_work(obj)
+        return done.open_work(obj, self._claims())
 
     @extend_schema_field(NotificationHandlerSerializer(many=True))
     def get_handled_by(self, obj) -> list:
-        return done.handled_by(obj)
+        return done.handled_by(obj, self._claims())
 
 
 class EmailTemplateSerializer(serializers.ModelSerializer):

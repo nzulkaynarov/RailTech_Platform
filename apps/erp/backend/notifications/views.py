@@ -63,6 +63,7 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
             done.reconcile(user)  # КОЛОКОЛ-3: счёт выставлен, расчёт готов, заказ принят, претензия закрыта
         queryset = self._audience(user)
         # ТЕСТ-2: уведомления по сделкам тестовых компаний — только при «Показывать тестовые» (`?test=all` от BFF)
+        queryset = queryset.select_related("user", "deal__stage", "deal__company")
         return test_companies.hide(queryset, "deal__company")
 
     def _audience(self, user):

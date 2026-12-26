@@ -26302,7 +26302,26 @@ components:
           items:
             $ref: '#/components/schemas/ProjectPerson'
           type: array
+        deputies:
+          description: >-
+            SIGN-DEPUTY-1: кто ставит ожидаемую визу за отсутствующего из людей маршрута; у подписи пусто
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
       required: [waits_for, who]
+      additionalProperties: false
+    ProjectDeputyVisa:
+      type: object
+      description: 'SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего'
+      properties:
+        visa:
+          type: string
+          enum: [finance, legal]
+        by:
+          $ref: '#/components/schemas/ProjectPerson'
+        on_behalf_of:
+          $ref: '#/components/schemas/ProjectPerson'
+      required: [visa, by, on_behalf_of]
       additionalProperties: false
     ProjectWhoCan:
       type: object
@@ -27299,6 +27318,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectAwaiting'
             - type: 'null'
+        deputy_visas:
+          description: >-
+            SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>»)
+          items:
+            $ref: '#/components/schemas/ProjectDeputyVisa'
+          type: array
         who_can:
           $ref: '#/components/schemas/ProjectWhoCan'
         client_receives:
