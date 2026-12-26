@@ -185,6 +185,13 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 480px) {
+  /* a long label left the value a sliver: on a phone the label goes above its value */
+  .pf-kb-why-list {
+    grid-template-columns: 1fr;
+  }
+  .pf-kb-why-list dd {
+    margin-bottom: 6px;
+  }
   .pf-kb-msg {
     max-width: 100%;
   }

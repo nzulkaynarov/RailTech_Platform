@@ -37,14 +37,13 @@ test.describe("Метки бота словами", () => {
       await expectNoViolations(page, `sandbox ${String(width)}`);
       await settledScreenshot(page, `way-texts-2-sandbox-${String(width)}`);
     });
-  }
 
-  test(`отказ 403 на ${String(width)} называет причину из кода и тех, кто может`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    // MSW живёт в service worker — `page.route` его ответы не видит, поэтому подменяем fetch страницы
-    await page.addInitScript(`(() => {
+    test(`отказ 403 на ${String(width)} называет причину из кода и тех, кто может`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // MSW живёт в service worker — `page.route` его ответы не видит, поэтому подменяем fetch страницы
+      await page.addInitScript(`(() => {
         const original = window.fetch.bind(window);
         window.fetch = (input, init) => {
           const url = input instanceof Request ? input.url : String(input);
@@ -60,16 +59,17 @@ test.describe("Метки бота словами", () => {
             : original(input, init);
         };
       })()`);
-    await loginAndWait(page, "accountant@demo.example");
-    await spaGoto(page, PROJECT);
-    await page
-      .getByRole("region", { name: "Документы проекта" })
-      .getByRole("button", { name: "На подпись" })
-      .click();
-    const note = page.locator(".ant-message-notice");
-    await expect(note).toContainText("Действие доступно сотрудникам компании-продавца.");
-    await expect(note).toContainText("Анна Демова");
-    await expectNoViolations(page, `refusal ${String(width)}`);
-    await settledScreenshot(page, `way-texts-2-refusal-${String(width)}`);
-  });
+      await loginAndWait(page, "accountant@demo.example");
+      await spaGoto(page, PROJECT);
+      await page
+        .getByRole("region", { name: "Документы проекта" })
+        .getByRole("button", { name: "На подпись" })
+        .click();
+      const note = page.locator(".ant-message-notice");
+      await expect(note).toContainText("Действие доступно сотрудникам компании-продавца.");
+      await expect(note).toContainText("Анна Демова");
+      await expectNoViolations(page, `refusal ${String(width)}`);
+      await settledScreenshot(page, `way-texts-2-refusal-${String(width)}`);
+    });
+  }
 });
