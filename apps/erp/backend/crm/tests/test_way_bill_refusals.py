@@ -65,7 +65,7 @@ def test_outsider_gets_no_staff_names(pw, docs, window):
 def test_window_names_the_counterparty_whose_card_takes_a_recipient(pw, docs):
     body = api(pw.accountant).get(WINDOWS["act_send"].format(**docs)).json()
 
-    assert body["counterparty_id"] == pw.client.pk
+    assert body["company_id"] == pw.client.pk
 
 
 def _signed_by(user):

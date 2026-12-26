@@ -162,12 +162,12 @@ export function DocumentOutbox({
           {data.reaches_nobody ? (
             <>
               {t("outbox.noRecipients")}
-              {data.counterparty_id != null ? (
+              {data.company_id != null ? (
                 <>
                   {" "}
                   <Link
                     className="pf-focusable"
-                    to={partnerPath(data.counterparty_id)}
+                    to={partnerPath(data.company_id)}
                     onClick={onCancel}
                   >
                     {t("outbox.addPerson")}

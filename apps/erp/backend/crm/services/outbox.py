@@ -146,7 +146,7 @@ def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
     return {
         "kind": kind,
         # WAY-OUT: «получателей нет» ведёт в карточку контрагента, где добавляют человека
-        "counterparty_id": doc.deal.company_id,
+        "company_id": doc.deal.company_id,
         "number": spec_of(kind).number(doc) or "",
         "title": description["title"],
         "recipients": recipients,

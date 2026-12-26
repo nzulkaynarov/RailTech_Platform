@@ -14,7 +14,7 @@ const window = (): OutboxWindow => ({
   recipients: [],
   channels: [],
   reaches_nobody: true,
-  counterparty_id: 7,
+  company_id: 7,
   unreachable: [],
   from_name: "",
   reply_to: [],

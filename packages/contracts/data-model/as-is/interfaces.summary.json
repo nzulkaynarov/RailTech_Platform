@@ -161,16 +161,15 @@
       "pattern": "(.*_)?(comment|comments|note|notes|remark|remarks|memo)(_.*)?"
     },
     "company_ref": {
-      "distinct_names": 15,
+      "distinct_names": 14,
       "names": {
         "client": 22,
         "client_id": 31,
         "client_name": 23,
         "company": 46,
-        "company_id": 36,
+        "company_id": 39,
         "company_name": 42,
         "counterparty": 3,
-        "counterparty_id": 3,
         "organization": 2,
         "partner": 9,
         "partner_name": 1,

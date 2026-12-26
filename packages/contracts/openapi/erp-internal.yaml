@@ -27250,7 +27250,7 @@ components:
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
-        counterparty_id:
+        company_id:
           type: integer
           nullable: true
           description: 'Компания-контрагент документа: в её карточке добавляют получателя.'
@@ -27276,7 +27276,7 @@ components:
       required:
       - attachment_pdf
       - channels
-      - counterparty_id
+      - company_id
       - from_name
       - kind
       - language
@@ -41746,7 +41746,7 @@ components:
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
-        counterparty_id:
+        company_id:
           type: integer
           nullable: true
           description: 'Компания-контрагент документа: в её карточке добавляют получателя.'
@@ -41772,7 +41772,7 @@ components:
       required:
       - attachment_pdf
       - channels
-      - counterparty_id
+      - company_id
       - from_name
       - kind
       - language

@@ -27,7 +27,7 @@ class OutboxWindow(BaseModel):
     recipients: list[ClientReceivesPerson]
     channels: list[str]
     reaches_nobody: bool = False
-    counterparty_id: int | None = None  # ERP: компания, в чьей карточке добавляют получателя
+    company_id: int | None = None  # ERP: компания, в чьей карточке добавляют получателя
     unreachable: list[OutboxUnreachable] = Field(default_factory=list)
     last_sent_on: dt.date | None = None  # акт: когда отправляли в последний раз
     from_name: str = ""  # исполнитель сделки; пусто — подпишет компания

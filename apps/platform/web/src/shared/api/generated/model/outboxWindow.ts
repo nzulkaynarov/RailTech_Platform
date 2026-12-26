@@ -22,7 +22,7 @@ export interface OutboxWindow {
    * Компания-контрагент документа (ERP): в её карточке добавляют получателя
    * @nullable
    */
-  counterparty_id?: number | null;
+  company_id?: number | null;
   /** Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются */
   unreachable: OutboxWindowUnreachableItem[];
   /**

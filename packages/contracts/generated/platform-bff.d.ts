@@ -16441,7 +16441,7 @@ export interface components {
       /** @description Получателей нет: отправлять некому */
       reaches_nobody: boolean;
       /** @description Компания-контрагент документа (ERP): в её карточке добавляют получателя */
-      counterparty_id?: number | null;
+      company_id?: number | null;
       /** @description Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются */
       unreachable: {
         name: string;
