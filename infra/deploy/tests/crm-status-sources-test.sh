@@ -3,7 +3,8 @@
 #  1. все сервисы CRM (api, worker, bot, mcp-*, migrate) получают REDIS_BROKER_URL / REDIS_CACHE_URL ТОЛЬКО с паролем пользователя пробы crm-probe
 #     (REDIS_PROBE_PASSWORD; PING и INFO, без ключей) — полных паролей Redis у CRM нет — и WAL_S3_PREFIX; прод и стенд; без пароля
 #     пробы CRM работает, пользователь выключен; секрет создаёт деплой (make-env-prod.sh ensure-secrets), а не человек.
-#  2. Ключ CRM читает бакет `wal` (только чтение: список и объекты, без записи и удаления) — политика, собранная из init.sh.
+#  2. Ключ CRM читает только то, что ему нужно (политика, собранная из init.sh): в `wal` и `backups` — список объектов без чтения, из
+#     объектов `backups` — только перечень баз `<штамп>/SHA256SUMS`; записи и удаления там нет.
 #  3. deploy.sh запускает s3-init на каждом деплое до up: хранилище на проде уже инициализировано, политику не доставит один init.
 # Запуск: bash этот-файл
 set -euo pipefail
@@ -69,19 +70,27 @@ ens="$(grep -nE 'ensure-secrets' "$deploy" | grep -v '^[0-9]*:#' | head -1 | cut
 req="$(grep -nE '^require_env_file$' "$deploy" | head -1 | cut -d: -f1)"
 [[ -n "$ens" && "$ens" -lt "$req" ]] || fail "deploy.sh: ensure-secrets должен идти до require_env_file (иначе CHANGE_ME остановит деплой)"
 
-# 2. Политика CRM на бакет wal — только СПИСОК (имена и время сегментов), без чтения и записи объектов.
-grep -qE '^    crm\) echo "wal" ;;' "$init" || fail "init.sh: CRM должен видеть список бакета wal (ls_of)"
-grep -qE '^    crm\) echo "backups" ;;' "$init" || fail "init.sh: ro-бакет CRM: только backups"
-grep -qE '^    crm\) echo "offsite/status.json" ;;$' "$init" || fail "init.sh: в offsite CRM читает только status.json"
+# 2. Политика CRM на бакеты wal и backups — только СПИСОК (имена, время, размер); из объектов backups читается один перечень баз.
+grep -qE '^    crm\) echo "wal backups" ;;$' "$init" || fail "init.sh: CRM должен видеть только список бакетов wal и backups (ls_of)"
+# в ro_of у CRM нет ничего: чтение всех объектов бакета ей не нужно
+! sed -n '/^ro_of() {/,/^}/p' "$init" | grep -qE '^    crm\)' || fail "init.sh: у CRM не должно быть бакетов на чтение целиком (ro_of)"
+grep -qE '^    crm\) echo "offsite/status.json backups/\*/SHA256SUMS" ;;$' "$init" || fail "init.sh: отдельные объекты CRM (obj_of)"
 grep -qE '^    crm\) echo "kb-sources client-documents tg-attachments" ;;$' "$init" || fail "init.sh: rw-бакеты CRM изменились"
-fn="$(sed -n '/^policy_json() {/,/^}/p' "$init")"
-pol="$(bash -c "$fn; policy_json 'kb-sources client-documents tg-attachments' 'backups' 'wal' 'offsite/status.json'")"
-jq -e '[.Statement[] | select(.Action | index("s3:ListBucket")) | .Resource[]] | index("arn:aws:s3:::wal")' <<<"$pol" >/dev/null \
-  || fail "политика CRM: список бакета wal недоступен"
-[[ "$(jq -r '[.Statement[] | .Resource[] | select(test("wal"))] | length' <<<"$pol")" == 1 ]] \
-  || fail "политика CRM: на wal должно быть ровно одно ресурсное правило (только бакет, без /*)"
-[[ "$(jq -r '[.Statement[] | select(.Resource | tostring | test("wal")) | .Action[]] | sort | join(",")' <<<"$pol")" == s3:GetBucketLocation,s3:ListBucket ]] \
-  || fail "политика CRM: бакет wal открыт не только на список"
+# Политику собирают те же функции, что и s3-init: значения берутся из init.sh, а не повторяются здесь.
+fns=""; for f in rw_of ro_of ls_of obj_of wo_of policy_json; do fns+="$(sed -n "/^$f() {/,/^}/p" "$init")"$'\n'; done
+pol="$(bash -c "$fns"'policy_json "$(rw_of crm)" "$(ro_of crm)" "$(ls_of crm)" "$(obj_of crm)" "$(wo_of crm)"')"
+actions_on() { # <регулярка ресурса> — действия всех правил, где есть такой ресурс
+  jq -r --arg re "$1" '[.Statement[] | select(any(.Resource[]; test($re))) | .Action[]] | unique | join(",")' <<<"$pol"
+}
+for b in wal backups; do
+  [[ "$(actions_on "^arn:aws:s3:::$b\$")" == s3:GetBucketLocation,s3:ListBucket ]] || fail "политика CRM: бакет $b — не только список"
+done
+[[ "$(actions_on '^arn:aws:s3:::wal/')" == "" ]] || fail "политика CRM: объекты wal должны быть закрыты"
+[[ "$(jq -c '[.Statement[].Resource[] | select(startswith("arn:aws:s3:::backups/"))]' <<<"$pol")" == '["arn:aws:s3:::backups/*/SHA256SUMS"]' ]] \
+  || fail "политика CRM: из объектов backups читается только SHA256SUMS"
+[[ "$(actions_on '^arn:aws:s3:::backups/')" == *s3:GetObject* ]] || fail "политика CRM: SHA256SUMS не читается"
+# Что CRM читает в backups, то политика и покрывает: имя перечня в коде то же.
+grep -qE '^SUMS_NAME: Final = "SHA256SUMS"$' "$root/apps/crm/backend/app/domain/backup_objects.py" || fail "CRM читает из backups другой объект"
 
 # 3. s3-init на каждом деплое и до up.
 run_line="$(grep -nE '^compose "\$rel" run --rm s3-init$' "$deploy" | head -1 | cut -d: -f1)"

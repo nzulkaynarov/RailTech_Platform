@@ -65,11 +65,11 @@ grep -qE '^    offsite\) echo "offsite" ;;$' "$init" || fail "init.sh: offsite �
 grep -qE '^    offsite\) echo "wal offsite-config eds-private erp-private erp-public client-documents tg-attachments kb-sources" ;;$' "$init" \
   || fail "init.sh: offsite читает бакеты wal, offsite-config и файловые бакеты (только чтение; не erp-temp, langfuse, backups)"
 grep -qE '^    crm\) echo "offsite-config" ;;$' "$init" || fail "init.sh: CRM пишет в offsite-config (только запись)"
-grep -qE '^    crm\) echo "offsite/status.json" ;;$' "$init" || fail "init.sh: CRM читает в бакете offsite только status.json"
-grep -qE '^    crm\) echo "backups" ;;' "$init" || fail "init.sh: ro-бакет CRM — только backups (offsite целиком CRM не читает)"
+grep -qE '^    crm\) echo "offsite/status.json backups/\*/SHA256SUMS" ;;$' "$init" || fail "init.sh: CRM читает в бакете offsite только status.json"
+! sed -n '/^ro_of() {/,/^}/p' "$init" | grep -qE '^    crm\)' || fail "init.sh: CRM не читает ни один бакет целиком (offsite — только status.json)"
 fn="$(sed -n '/^policy_json() {/,/^}/p' "$init")"
-pol="$(bash -c "$fn; policy_json 'kb-sources' 'backups' 'wal' 'offsite/status.json'")"
-[[ "$(jq -r '[.Statement[] | select(.Resource | tostring | test("offsite")) | {a: (.Action | sort | join(",")), r: (.Resource | join(","))}] | map(.a + "@" + .r) | sort | join(" ")' <<<"$pol")" \
+pol="$(bash -c "$fn; policy_json 'kb-sources' '' 'wal backups' 'offsite/status.json backups/*/SHA256SUMS'")"
+[[ "$(jq -r '[.Statement[] | (.Action | sort | join(",")) as $a | .Resource[] | select(test("offsite")) | $a + "@" + .] | sort | join(" ")' <<<"$pol")" \
   == "s3:GetBucketLocation,s3:ListBucket@arn:aws:s3:::offsite s3:GetObject@arn:aws:s3:::offsite/status.json" ]] \
   || fail "политика CRM: в offsite — список и чтение только status.json"
 grep -qE '^SERVICES=".* offsite"$' "$init" || fail "init.sh: сервиса offsite нет в SERVICES"
@@ -93,6 +93,12 @@ up="$(grep -nE '^up_stack "\$rel"$' "$deploy" | head -1 | cut -d: -f1)"
 [[ -n "$sec" && -n "$up" && "$sec" -lt "$up" ]] || fail "deploy.sh: каталог секретов (chmod 700) должен создаваться до up"
 grep -qE '^retry "pull образов" .* offsite-backup' "$deploy" || fail "deploy.sh: образ offsite-backup не входит в pull с повторами"
 bash -n "$root/infra/deploy/offsite-check.sh" || fail "offsite-check.sh: синтаксис"
+
+# Заглушки кладут файлы в общий с контейнером каталог, созданный root контейнера: на Linux без root записать туда нельзя. В CI тест идёт от root.
+if [[ "$(uname -s)" == Linux && "$(id -u)" != 0 ]]; then
+  echo "offsite-sync-test: ПРОПУЩЕНА часть «Поведение» (нужен root; настройки и политики выше проверены); прогон целиком: sudo bash $0"
+  exit 0
+fi
 
 # --- 2. Поведение -----------------------------------------------------------------------------------------------------------
 w="$tmp/w"; mkdir -p "$w"
