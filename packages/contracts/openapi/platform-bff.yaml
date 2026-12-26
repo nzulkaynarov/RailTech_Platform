@@ -1,17 +1,19 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.160.0
+  version: 0.161.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.160.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
+    **0.161.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
     `can_send`, `who_can`, `PaymentBoard.can_confirm`); `QuoteDelivery.send_who_can` — кто отправляет КП. `details.side` отказа
     по решённой строке поставки получил значение `you` — записал сам читающий. `sent_to_client_on` счёта и акта в карточке
     проекта — день последнего письма.
+
+    **0.160.0 (ZONE-EXEC-1) — добавление: `GET /erp/calc/{number}/zones/{zone}/candidates` и `POST …/executor`** («Назначить исполнителя» и «Взять расчёт» свободной зоны), `CalcZoneState.awaits_executor/can_take/can_assign`, `QueueItem.take_zones`.
 
     **0.159.0 (SIGN-NEXT-1) — добавления:** `ProjectAwaiting.signing_approval_id`, `signing_step` и `signing_who` — маршрут
     подписи, по которому сотрудник вправе решить, чего он ждёт и чью подпись ждут.
@@ -15266,6 +15268,61 @@ paths:
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '503': {$ref: '#/components/responses/BackendUnavailable'}
 
+  /erp/calc/{number}/zones/{zone}/candidates:
+    get:
+      tags: [calc]
+      operationId: listCalcZoneCandidates
+      summary: 'Расчёт · Кого назначить исполнителем свободной зоны'
+      description: >-
+        ERP `GET /calc/{deal_id}/zones/{zone}/candidates/` (ZONE-EXEC-1): действующие держатели права зоны, известные CRM,
+        только имена. Только держателю `deal.assign`; раздел `erp.calc` — чтение.
+      parameters:
+        - $ref: '#/components/parameters/CalcNumberPath'
+        - {name: zone, in: path, required: true, schema: {type: string, enum: [goods, services]}}
+      responses:
+        '200':
+          description: Кого можно назначить
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcZoneCandidateList'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
+  /erp/calc/{number}/zones/{zone}/executor:
+    post:
+      tags: [calc]
+      operationId: setCalcZoneExecutor
+      summary: 'Расчёт · «Взять расчёт» и «Назначить исполнителя» свободной зоны'
+      description: >-
+        ERP `POST /calc/{deal_id}/zones/{zone}/executor/` (ZONE-EXEC-1). Без `executor` — взять самому: нужны право и раздел
+        зоны. С `executor` — назначить другого держателя права зоны: нужно `deal.assign`. Повтор того, что уже есть, — 200
+        без записей. 409 `details.reason`: `zone_taken` (`details.executor` — кто), `zone_already_signed`,
+        `zone_request_closed`, `zone_not_needed`; 422 `zone_candidate_not_eligible`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/CalcNumberPath'
+        - {name: zone, in: path, required: true, schema: {type: string, enum: [goods, services]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalcZoneExecutorIn'}
+      responses:
+        '200':
+          description: Расчёт после назначения
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CalcSheet'}
+        '401': {$ref: '#/components/responses/SessionExpired'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CalcConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '503': {$ref: '#/components/responses/BackendUnavailable'}
+
   /erp/calc-close-reasons:
     get:
       tags: [calc]
@@ -25849,6 +25906,10 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        take_zones:
+          type: array
+          items: {type: string, enum: [goods, services]}
+          description: 'ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт»'
 
     QueueGroup:
       type: string
@@ -35143,6 +35204,32 @@ components:
           description: 'WAY-1b: true — не держит право, а может его назначить (права не держит никто)'
           type: [boolean, 'null']
 
+    CalcZoneExecutorIn:
+      type: object
+      additionalProperties: false
+      properties:
+        executor:
+          type: [integer, 'null']
+          minimum: 1
+          description: Кого назначить; без поля — взять самому
+
+    CalcZoneCandidate:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+
+    CalcZoneCandidateList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CalcZoneCandidate'}
+
     CalcZoneState:
       type: object
       additionalProperties: false
@@ -35155,6 +35242,12 @@ components:
         who_can:
           type: array
           items: {$ref: '#/components/schemas/CalcPerson'}
+        awaits_executor:
+          type: boolean
+          default: false
+          description: 'ZONE-EXEC-1: зона нужна, исполнителя, который может действовать, нет, расчёт зоны не подтверждён'
+        can_take: {type: boolean, default: false, description: 'ZONE-EXEC-1: доступно «Взять расчёт»'}
+        can_assign: {type: boolean, default: false, description: 'ZONE-EXEC-1: доступно «Назначить исполнителя»'}
 
     CalcRequestItem:
       type: object

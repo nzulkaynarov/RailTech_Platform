@@ -445,7 +445,9 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-      - ../caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      # Caddyfile - из постоянного каталога, а не из каталога релиза (DEPLOY-DOOR-1): иначе путь менялся бы на каждой выкладке, compose
+      # пересоздавал бы Caddy и 80/443 не отвечали, пока он ждёт апстримы. Файл туда кладёт deploy.sh/rollback.sh (infra/deploy/lib.sh, caddy_apply).
+      - ${CADDY_CONFIG_DIR:-/opt/rt/ops/caddy}:/etc/caddy:ro
       # Файл-предупреждение о плановом обновлении (maintenance.json), пишет scripts/maintenance-notice.sh; Caddy только читает.
       - ${RT_MAINTENANCE_DIR:-/opt/rt/maintenance}:/srv/maintenance:ro
     ports: ["80:80", "443:443", "443:443/udp"]

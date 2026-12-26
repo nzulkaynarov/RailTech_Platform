@@ -58,6 +58,8 @@ def _calc_done(row: Notification) -> bool:
         missing = set(calc_tasks.open_executor_zones(deal, task, _param(row, "zones") or []))
         if not missing:
             return True
+    if missing is None and _zones_gone_to_others(row, task):
+        return True  # ZONE-EXEC-1: every zone of the row is in somebody else's hands now
     quote = calc_quote(deal)
     if quote is None:
         return False
@@ -76,6 +78,22 @@ def _calc_done(row: Notification) -> bool:
     return bool(items) and all(
         is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]
     )
+
+
+def _zones_gone_to_others(row: Notification, task) -> bool:
+    """«Задание на расчёт» asks for nothing once each of its zones has an executor who can act and it is not this
+    person: a colleague took the zone, was named to it, or a resolution replaced the list. A row of two zones stays
+    while one of them is still the person's or nobody's."""
+    from crm.services import calc_tasks
+
+    told = _param(row, "zones")
+    if not told:
+        return False
+    named: dict[str, set[int]] = {}
+    for _crm_id, zone, user_id in calc_tasks.visa_assignees(task, persist=False, acting_only=True):
+        if user_id:
+            named.setdefault(zone, set()).add(user_id)
+    return all(zone in named and row.user_id not in named[zone] for zone in told)
 
 
 # События журнала, которыми КП выходит из черновика (проверено по коду, все пути к директору):
