@@ -195,14 +195,16 @@ AnyEmployee = Annotated[Employee, Depends(require_permission())]
 
 @router.get("/waiting", response_model=SigningWaiting, operation_id="getSigningWaiting")
 async def get_waiting(
-    _: AnyEmployee,
+    viewer: AnyEmployee,
     session: Session,
     kind: KindCode,
     object_id: Annotated[int, Query(ge=1)],
 ) -> SigningWaiting:
-    step, people = await commercial_signing.waiting_on(session, kind, object_id)
+    step, people, approval_id = await commercial_signing.waiting_on(session, viewer, kind, object_id)
     return SigningWaiting(
-        step=step, people=[SigningWaitingPerson(crm_user_id=uid, full_name=name) for uid, name in people]
+        step=step,
+        people=[SigningWaitingPerson(crm_user_id=uid, full_name=name) for uid, name in people],
+        approval_id=approval_id,
     )
 
 

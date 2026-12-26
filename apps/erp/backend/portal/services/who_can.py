@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from parties.models import Company, Contact, active_contact_q
+from portal.services.client_manager import client_manager_card
 
 #: Сколько имён отдаёт сервер: длиннее список не помещается в одну короткую фразу (кабинет показывает три).
 MAX_NAMED = 5
@@ -27,16 +28,6 @@ def other_actor_can_sign_in(company: Company, *, excluding_pk: int) -> bool:
     return any(can_sign_in(person) for person in people)
 
 
-def _manager(company: Company) -> dict | None:
-    from portal.services.requests import _client_manager
-
-    user = _client_manager(company)
-    if user is None or not user.is_active:
-        return None
-    name = (user.get_full_name() or user.email or "").strip()
-    return {"name": name, "phone": (user.phone or "").strip() or None} if name else None
-
-
 def who_can_act(company: Company, *, exclude_contact_id: int | None = None) -> dict:
     """`{"holders": [{name}], "pending": [{name}], "manager": {name, phone}|None}`."""
     people = Contact.objects.filter(active_contact_q(), company=company, can_act=True).order_by(
@@ -51,4 +42,8 @@ def who_can_act(company: Company, *, exclude_contact_id: int | None = None) -> d
             continue
         (holders if person.last_login_at else pending).append({"name": person.name})
     holders, pending = holders[:MAX_NAMED], pending[:MAX_NAMED]
-    return {"holders": holders, "pending": pending, "manager": None if holders or pending else _manager(company)}
+    return {
+        "holders": holders,
+        "pending": pending,
+        "manager": None if holders or pending else client_manager_card(company),
+    }

@@ -13899,6 +13899,38 @@ paths:
           $ref: '#/components/responses/ForbiddenResponse'
         '404':
           $ref: '#/components/responses/NotFoundResponse'
+  /api/v1/crm/contracts/{id}/signing-pdf/:
+    get:
+      operationId: crm_contracts_signing_pdf_retrieve
+      description: Contracts -- generated from approved quotes, double-signed.
+      summary: PDF of the contract as it will be signed, for the visa and signature window (202 while it is built)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Контракт.
+        required: true
+      tags:
+      - CRM
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '202':
+          description: Generating
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
   /api/v1/crm/contracts/{id}/signing-status/:
     get:
       operationId: crm_contracts_signing_status_retrieve

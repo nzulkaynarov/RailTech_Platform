@@ -809,7 +809,9 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
             if isinstance(tiyins, int)
             else None
         )
-        verb = tr("Завизировать", "Vizalaş", "Visa") if visa else tr("Подписать", "Imzolaş", "Sign")
+        verb = (
+            tr("Завизировать", "Vizalaş", "Endorse") if visa else tr("Подписать", "Imzolaş", "Sign")
+        )
         item = QueueItem(
             id=f"sign_document:{route_id}",
             role_id=_role_id_for(view, "sign_document", owner),

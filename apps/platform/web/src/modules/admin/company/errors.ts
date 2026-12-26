@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 
 /** Причины (`details.reason`) контракта BFF 0.8.0, у которых есть свой текст (`company:errors.reason.*`). */
@@ -34,6 +35,8 @@ export function companyErrorText(t: TFunction, error: unknown): string {
   if (!(error instanceof ApiError)) return t(`${base}DEFAULT`);
   const reason = error.details["reason"];
   if (typeof reason === "string" && REASONS.has(reason)) return t(`${base}reason.${reason}`);
+  const known = codeText(t, error);
+  if (known) return known;
   if (error.code === "FORBIDDEN") {
     if (error.details["restricted"] === "cost_margin") return t(`${base}MARGIN_FORBIDDEN`);
     return t(error.source === "erp" ? `${base}ERP_FORBIDDEN` : `${base}FORBIDDEN`);

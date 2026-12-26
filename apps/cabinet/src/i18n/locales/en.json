@@ -758,6 +758,7 @@
       },
       "remarks": {
         "open": "I have remarks",
+        "badge": "We are reviewing your remarks",
         "openNamed": "I have remarks on contract {{number}}",
         "title": "I have remarks on contract {{number}}",
         "text": "Say what to change. You can attach your own edition: download ours as Word, edit it and upload.",
@@ -1616,7 +1617,11 @@
     "LAST_ACTOR_CANNOT_BE_REMOVED": "The right can't be taken from the only colleague who can sign in. Give it to another colleague first.",
     "COMMENT_REQUIRED": "Say what to change.",
     "MODULE_REQUIRED": "This section is not available to you.",
-    "NOT_IN_CONTRACT_SENT_STATUS": "The contract is not waiting for your decision now — refresh the page."
+    "NOT_IN_CONTRACT_SENT_STATUS": "The contract is not waiting for your decision now — refresh the page.",
+    "IDEMPOTENCY_KEY_IN_PROGRESS": "This action is already running. Wait and refresh the page.",
+    "RETURN_DOCUMENT_INVALID": "There is no such document in the package. Refresh the page.",
+    "RETURN_DOCUMENT_REQUIRED": "Choose the document your edition belongs to.",
+    "CONTRACT_FILE_INVALID": "The contract file does not fit: a PDF or a Word (DOCX) document up to 20 MB."
   },
   "noRight": {
     "holders": "Who can: {{names}}",

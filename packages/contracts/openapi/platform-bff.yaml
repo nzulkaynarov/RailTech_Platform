@@ -1,12 +1,15 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.158.0
+  version: 0.159.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.159.0 (SIGN-NEXT-1) — добавления:** `ProjectAwaiting.signing_approval_id`, `signing_step` и `signing_who` — маршрут
+    подписи, по которому сотрудник вправе решить, чего он ждёт и чью подпись ждут.
 
     **0.158.0 (WAY-ACCEPT-1) — добавления:** `ProjectJournalEntry.subject` (позиция поставки, по которой решение клиента) и
     значения `contract` (договор не подписан) и `quote` (КП не принято, проекта нет) у `SupplierOrderReadyToShip.wait`. Отказ по решённой или не доставленной строке
@@ -26205,7 +26208,26 @@ components:
           enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed]
           type: string
         who:
-          description: 'Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент'
+          description: >-
+            Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS
+            не ответил
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
+        signing_approval_id:
+          description: >-
+            SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи);
+            `null` — шаг не его
+          type: [string, 'null']
+        signing_step:
+          description: >-
+            SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет
+          type: [string, 'null']
+          enum: [visa, sign, null]
+        signing_who:
+          description: >-
+            SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания,
+            отклонение) и в `who` их нет; иначе пусто
           items:
             $ref: '#/components/schemas/ProjectPerson'
           type: array

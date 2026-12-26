@@ -14502,8 +14502,17 @@ export interface components {
         | "send_to_client"
         | "client"
         | "mark_signed";
-      /** @description Кто может сделать шаг (по праву роли); пусто у шагов без имён: визы, подпись уполномоченного, клиент */
+      /** @description Кто может сделать шаг (по праву роли); у виз и подписи — люди открытого маршрута EDS; пусто у клиента и когда EDS не ответил */
       who: components["schemas"]["ProjectPerson"][];
+      /** @description SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его */
+      signing_approval_id?: string | null;
+      /**
+       * @description SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет
+       * @enum {string|null}
+       */
+      signing_step?: "visa" | "sign" | null;
+      /** @description SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания, отклонение) и в `who` их нет; иначе пусто */
+      signing_who?: components["schemas"]["ProjectPerson"][];
     };
     ProjectWhoCan: {
       /** @description Кто отправляет договор на визы */

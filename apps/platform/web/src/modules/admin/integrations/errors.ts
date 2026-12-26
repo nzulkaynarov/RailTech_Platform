@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 
 const NS = "integrations:errors.";
@@ -58,6 +59,8 @@ export function integrationErrorText(t: TFunction, error: unknown): string {
     const text = reasonText(t, reason);
     if (text) return text;
   }
+  const known = codeText(t, error);
+  if (known) return known;
   if (error.code === "VALIDATION_FAILED") {
     // 422 с названным полем: говорим, какое поле и что в нём не так, а не только «Проверьте заполнение».
     for (const field of failedFields(error)) {

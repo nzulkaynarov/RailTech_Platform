@@ -1138,7 +1138,7 @@ export interface paths {
     /**
      * Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
      * @description Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
-     *     `step: null` и пустой список. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+     *     `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
      */
     get: operations["getSigningWaiting"];
     put?: never;
@@ -3394,6 +3394,11 @@ export interface components {
       position: string | null;
     };
     SigningWaiting: {
+      /**
+       * Format: uuid
+       * @description SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его
+       */
+      approval_id: string | null;
       /** @enum {string|null} */
       step: "visa" | "sign" | null;
       people: {

@@ -59,9 +59,73 @@ function values(details: Record<string, unknown>): {
   };
 }
 
+/** Общие тексты по статусу ответа: кодом отказа они не считаются. */
+const GENERIC_KEYS = new Set([
+  "failed",
+  "unknown",
+  "unavailable",
+  "payload",
+  "forbidden",
+  "conflict",
+  "forbiddenPart",
+]);
+
+/** Коды ответа BFF, выведенные из статуса: внутри них подкод уточняет причину. Остальные коды названы сами. */
+const STATUS_CODES = new Set([
+  "BACKEND_UNAVAILABLE",
+  "BAD_REQUEST",
+  "CONFLICT",
+  "FORBIDDEN",
+  "INTERNAL_ERROR",
+  "METHOD_NOT_ALLOWED",
+  "NOT_FOUND",
+  "PAYLOAD_TOO_LARGE",
+  "REQUEST_TIMEOUT",
+  "SESSION_EXPIRED",
+  "TOO_MANY_REQUESTS",
+  "UNSUPPORTED_MEDIA_TYPE",
+  "VALIDATION_ERROR",
+  "VALIDATION_FAILED",
+]);
+
+/** Отказ назван самим кодом ответа (`EMAIL_EXISTS`, `LAST_ADMIN`): он решает первым, подкод его не подменяет. */
+function isNamed(error: ApiError): boolean {
+  return !STATUS_CODES.has(error.code) && !error.code.startsWith("HTTP_");
+}
+
+/**
+ * Коды отказа от точного к общему: подкод `details.reason`, затем код бэкенда `details.backend_code` — 403, 404 и 409
+ * доезжают от ERP только им (WAY-OUT).
+ */
+function codesOf(error: ApiError): string[] {
+  const reason = error.details["reason"];
+  const backend = error.details["backend_code"];
+  const codes = [
+    typeof reason === "string" ? reason : "",
+    typeof backend === "string" ? (backend.split(":")[0] ?? "").toLowerCase() : "",
+  ];
+  return codes.filter((code) => code !== "" && !GENERIC_KEYS.has(code));
+}
+
+/**
+ * Текст отказа по коду из общего словаря `common:actionError.<код>` с «кто может», если сервер назвал; `null` — текста нет.
+ * Модули со своим разбором зовут его перед своим общим текстом, чтобы один код говорил одно и то же на всех экранах.
+ */
+export function codeText(t: TFunction, error: unknown): string | null {
+  if (!(error instanceof ApiError) || isNamed(error)) return null;
+  for (const code of codesOf(error)) {
+    const key = `common:actionError.${code}`;
+    if (t(key, { defaultValue: "" }) === "") continue;
+    const text = t(key, values(error.details));
+    const who = whoCanSentence(t, error);
+    return who === null ? text : `${text} ${who}`;
+  }
+  return null;
+}
+
 /**
  * Причина отказа действия словами — одно место для проектов и снабжения (СНАБ-1, ПОДПИСЬ-1). Порядок поиска текста:
- * подкод ERP/EDS (`details.reason`) в словаре модуля `ns` (`errors.<код>`), затем в общем (`common:actionError.<код>`);
+ * подкод ERP/EDS (`details.reason`, затем `details.backend_code`) в словаре модуля `ns` (`errors.<код>`), затем в общем (`common:actionError.<код>`);
  * иначе — по статусу ответа (403, 409, 413, недоступно), иначе «Не получилось». `conflict` — подкод модуля, который
  * говорит «уже в другом статусе» для общего 409.
  */
@@ -79,8 +143,14 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
       pick(error instanceof TypeError ? "unavailable" : "unknown") ?? "common:actionError.unknown",
     );
   }
-  const reason = error.details["reason"];
-  const byReason = typeof reason === "string" ? pick(reason) : null;
+  // названный код ответа решает первым; его подкод уточняет только словарём самого модуля, не общим
+  const named = isNamed(error);
+  const byReason =
+    (named ? pick(error.code) : null) ??
+    codesOf(error)
+      .map((code) => (named ? find(`${ns}:errors.${code}`) : pick(code)))
+      .find((key) => key !== null) ??
+    null;
   const byStatus =
     error.status === 413
       ? pick("payload")

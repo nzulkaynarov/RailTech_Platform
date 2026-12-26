@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ProjectAwaiting } from "../../../shared/api/generated/model";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -1723,5 +1724,124 @@ describe("Проект: окно «Отправка» и признак «кли
     await waitFor(() => {
       expect(asked).toEqual([String(contract.id + 900)]);
     });
+  });
+});
+
+describe("SIGN-NEXT-1: подписать из карточки", () => {
+  it("тому, чей шаг, карточка даёт «Подписать» с тем же окном, другим — только имя", async () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    const awaiting = {
+      waits_for: "sign_ours" as const,
+      who: [{ id: 3, name: "Демо Директоров" }],
+    };
+    writeProject({
+      ...project,
+      contract: {
+        ...project.contract,
+        mock_awaiting: { ...awaiting, signing_approval_id: "d1a00000-0000-4000-8000-000000000001" },
+      },
+    });
+    signIn("director@demo.example");
+    renderAt(PR(105));
+    expect(await screen.findByTestId("project-awaiting")).toHaveTextContent(
+      "Ждём подпись: Демо Директоров",
+    );
+    // одна главная кнопка на экран: действие договора рядом с чужой очередью не спорит с «Подписать»
+    expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Подписать" }));
+    // сначала окно показывает загрузку списка шагов, затем документ
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toHaveTextContent("Договор поставки");
+    });
+  });
+
+  it("чужой шаг — без кнопки", async () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    writeProject({
+      ...project,
+      contract: {
+        ...project.contract,
+        mock_awaiting: { waits_for: "sign", who: [{ id: 3, name: "Демо Директоров" }] },
+      },
+    });
+    signIn("accountant@demo.example");
+    renderAt(PR(105));
+    expect(await screen.findByTestId("project-awaiting")).toHaveTextContent(
+      "Ждём подпись: Демо Директоров",
+    );
+    expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+  });
+});
+
+describe("SIGN-NEXT-1: шаг решает сервер", () => {
+  function open105(mock_awaiting: ProjectAwaiting, email: string) {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    writeProject({ ...project, contract: { ...project.contract, mock_awaiting } });
+    signIn(email);
+    renderAt(PR(105));
+  }
+  const approval = "d1a00000-0000-4000-8000-000000000001";
+
+  it("пока собираются визы — «Завизировать», а не «Подписать»", async () => {
+    open105(
+      {
+        waits_for: "visas",
+        signing_step: "visa",
+        signing_approval_id: approval,
+        who: [{ id: 2, name: "Демо Бухгалтеров" }],
+      },
+      "accountant@demo.example",
+    );
+    expect(await screen.findByRole("button", { name: "Завизировать" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent("Ждём: визы по договору");
+  });
+
+  it("подписанту кнопка есть и тогда, когда строка говорит о клиенте", async () => {
+    open105(
+      { waits_for: "client", signing_step: "sign", signing_approval_id: approval, who: [] },
+      "director@demo.example",
+    );
+    expect(await screen.findByRole("button", { name: "Подписать" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
+  });
+
+  it("на шаге клиента у кнопки названо, чью подпись ждут, а строка о клиенте остаётся", async () => {
+    open105(
+      {
+        waits_for: "client",
+        signing_step: "sign",
+        signing_approval_id: approval,
+        who: [],
+        signing_who: [{ id: 1, name: "Демо Директоров" }],
+      },
+      "director@demo.example",
+    );
+    const signers = await screen.findByTestId("project-signers");
+    expect(signers).toHaveTextContent("Ждём подпись: Демо Директоров");
+    expect(signers.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Подписать" }),
+    );
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent("клиент");
+  });
+
+  it("чью подпись ждут, видит и тот, кому решать нечего", async () => {
+    open105(
+      {
+        waits_for: "client",
+        signing_step: "sign",
+        signing_approval_id: null,
+        who: [],
+        signing_who: [{ id: 1, name: "Демо Директоров" }],
+      },
+      "accountant@demo.example",
+    );
+    expect(await screen.findByTestId("project-signers")).toHaveTextContent(
+      "Ждём подпись: Демо Директоров",
+    );
+    expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
   });
 });

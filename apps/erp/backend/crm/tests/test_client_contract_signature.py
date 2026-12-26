@@ -8,15 +8,21 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from integration.models import CrmClientMapping, CrmUserMapping
 from parties.models import Contact
+from portal import projections
 from portal.models import NoticeChannel, PortalNotice
+from portal.serializers import ContractSerializer
 from portal.services import notices
 from portal.services.home import build_home
+from portal.tests.conftest import join_own_company
+from sales.models import ContractRemark
 
 from crm.constants import ContractStatusCode as S
 from crm.services import contract_flow
 from crm.services.contracts import sign_contract_by_client
 from crm.tests.projects_world import contract_in, pw, scan  # noqa: F401
+from crm.tests.test_permission_guards import _make_user
 
 pytestmark = pytest.mark.django_db
 
@@ -126,11 +132,19 @@ def test_signed_by_both_rings_the_bell_and_ends_the_actions(pw, contact):  # noq
     assert ("contract_sign", contract.pk) not in actions(pw, contact)
 
 
+def _owns_the_client(pw, user):  # noqa: F811
+    CrmUserMapping.objects.create(crm_user_id=user.pk + 9000, user=user)
+    CrmClientMapping.objects.update_or_create(
+        company=pw.client, defaults={"crm_client_id": 77, "owner_crm_user_id": user.pk + 9000}
+    )
+
+
 def test_contract_card_names_the_wait_and_the_person_to_hand_it_to(pw, contact):  # noqa: F811
     from portal.serializers import ContractSerializer
 
     pw.manager.first_name, pw.manager.last_name = "Lead", "Manager"
     pw.manager.save(update_fields=["first_name", "last_name"])
+    _owns_the_client(pw, pw.manager)
     contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
     data = ContractSerializer(contract).data
     assert (data["awaits_client_signature"], data["handover_contact"]) == (False, None)
@@ -149,3 +163,28 @@ def test_signing_card_names_the_client(pw, path):  # noqa: F811
     assert response.status_code == 200, response.content
     assert response.json()["client_name"] == pw.client.name
     assert api(pw.stranger).get(f"/api/v1/crm/{path}/{document.pk}/signing-card/").status_code == 404
+
+
+def test_contract_with_open_remarks_waits_for_us_in_the_row_and_on_the_home_page(pw, contact):  # noqa: F811
+    """SIGN-NEXT-1: one fact for the row, the section counter and «Что от вас нужно»."""
+    contract = contract_in(pw, S.PENDING_CLIENT)
+    assert projections.contract_awaits_client_acceptance(contract) is True
+    ContractRemark.objects.create(contract=contract, comment="Change the term")
+    assert projections.contract_awaits_client_acceptance(contract) is False
+    assert ContractSerializer(contract, context={"can_act": True}).data["awaits_client_acceptance"] is False
+    assert ("contract_accept", contract.pk) not in actions(pw, contact)
+    assert [(w["kind"], w["step"]) for w in home(pw, contact)["in_progress"] if w["kind"] == "contract"] == [
+        ("contract", "contract_remark")
+    ]
+
+
+def test_your_manager_is_one_person_on_the_home_page_and_in_the_contract_row(pw, contact):  # noqa: F811
+    """SIGN-NEXT-1: the client's responsible in CRM, not whoever leads the project."""
+    contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now(), manager_signed_at=timezone.now())
+    owner = _make_user("owner@seller.test")
+    owner.first_name, owner.last_name = "Olim", "Owner"
+    owner.save(update_fields=["first_name", "last_name"])
+    join_own_company(owner, pw.own)
+    _owns_the_client(pw, owner)
+    row = ContractSerializer(contract, context={"can_act": True}).data
+    assert home(pw, contact)["contact"]["name"] == row["handover_contact"]["name"] == "Olim Owner"

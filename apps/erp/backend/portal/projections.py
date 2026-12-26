@@ -313,6 +313,17 @@ def contract_status(contract) -> str:
     return "sent"
 
 
+def contract_awaits_client_acceptance(contract, *, remarks_open: Optional[bool] = None) -> bool:
+    """SIGN-NEXT-1: the client has to agree to the edition: it is with the client, not yet agreed, and no remarks of the
+    client wait for our answer (then it is our move). One fact for the home page, the section counter and the row.
+    `remarks_open` — preloaded by a list; otherwise read here."""
+    if contract_status(contract) not in ("sent", "signed_by_company") or contract.client_signed_at:
+        return False
+    if remarks_open is None:
+        remarks_open = contract.remarks.filter(resolution="").exists()
+    return not remarks_open
+
+
 def contract_awaits_client_signature(contract) -> bool:
     """CONTRACT-SIGN-1: the client agreed to the edition and we have signed: the contract waits for the client's
     signature (given outside the Cabinet). One fact for the home page, the bell and the contract card."""

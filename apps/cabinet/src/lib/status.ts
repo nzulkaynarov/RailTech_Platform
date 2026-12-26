@@ -107,6 +107,11 @@ export function contractAwaitsClient(status: Schemas['ContractStatus']): boolean
   return status === 'sent' || status === 'signed_by_company';
 }
 
+/** The client still has to agree to the edition: the server says so (no remarks of the client wait for our answer). */
+export function contractAwaitsAcceptance(contract: { awaits_client_acceptance?: boolean }): boolean {
+  return contract.awaits_client_acceptance === true;
+}
+
 /**
  * Что дальше по договору после согласия клиента: подписаны ли мы — по факту подписи, а не по статусу. `null` — сторона
  * клиента ещё не сделана или договор уже подписан/отменён (об этом говорит сам статус).

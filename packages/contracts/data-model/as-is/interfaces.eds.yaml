@@ -978,6 +978,7 @@ schemas:
     used_by: {"request": [], "response": ["getSigningWaiting"]}
     meta: {"type": "object"}
     properties:
+      "approval_id": {"description": "SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его", "format": "uuid", "nullable": true, "required": true, "type": "string"}
       "step": {"enum": ["visa", "sign", null], "nullable": true, "required": true, "type": "string"}
       "people": {"items": {"properties": {"crm_user_id": {"required": true, "type": "integer"}, "full_name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
   "SigningPeople":
