@@ -2045,6 +2045,25 @@ export interface components {
       detail: components["schemas"]["ErrorCode"] | string;
       /** @description Только у 403 `FORBIDDEN` без права «действовать» (принять КП, подписать договор, приложить платёжку, принять акт или поставку, написать менеджеру) — кто в компании может (WAY-OUT) */
       who_can?: components["schemas"]["WhoCan"];
+      /** @description Только у 409 `DELIVERY_LINE_NOT_ACCEPTABLE` — почему по строке уже нельзя решить и кто решил (WAY-ACCEPT-2) */
+      delivery_decision?: components["schemas"]["DeliveryDecision"];
+    };
+    /** @description Что сейчас со строкой поставки, по которой отказано в приёмке или замечании */
+    DeliveryDecision: {
+      /**
+       * @description `settled` — замечание уже закрыто нашим сотрудником
+       * @enum {string}
+       */
+      state: "accepted" | "disputed" | "settled" | "not_delivered" | "not_shipped";
+      /**
+       * @description Кто записал решение — сам вызывающий, его коллега или наш сотрудник; `null` — решения нет или автор не известен
+       * @enum {string|null}
+       */
+      side: "you" | "colleague" | "staff" | null;
+      /** @description Имя записавшего (без почты и телефона) */
+      by: string | null;
+      /** Format: date-time */
+      at: string | null;
     };
     /**
      * @description Кто в компании клиента может действовать, когда у сессии права нет (WAY-OUT, WAY-2). Только имена — почту и телефон
