@@ -2551,7 +2551,7 @@ async def test_signing_window_gets_the_client_and_the_pdf_of_the_document(
     card = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/signing-card/").respond(
         200, json={"number": "CT-41", "client_name": "Client LLC", "deal_number": None}
     )
-    pdf = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/download-pdf/").respond(
+    pdf = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/signing-pdf/").respond(
         200, content=b"%PDF-1.4", headers={"content-type": "application/pdf"}
     )
 

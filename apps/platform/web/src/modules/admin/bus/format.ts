@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type {
   BusDelivery,
@@ -107,6 +108,8 @@ const CODES = ["FORBIDDEN", "BACKEND_UNAVAILABLE", "VALIDATION_FAILED"] as const
 
 /** Ошибка действия журнала словами; источник (домен) — в тексте плашки над таблицей, здесь только суть. */
 export function busErrorText(t: TFunction, error: unknown): string {
+  const known = codeText(t, error);
+  if (known) return known;
   if (error instanceof ApiError && (CODES as readonly string[]).includes(error.code)) {
     return t(`bus:errors.${error.code}`);
   }

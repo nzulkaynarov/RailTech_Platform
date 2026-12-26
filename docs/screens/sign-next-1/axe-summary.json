@@ -1,0 +1,34 @@
+[
+  {
+    "screen": "cabinet-contracts",
+    "width": 1440,
+    "axe": true,
+    "rulesPassed": 42,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "cabinet-home",
+    "width": 1440,
+    "axe": true,
+    "rulesPassed": 38,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "cabinet-contracts",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 38,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "cabinet-home",
+    "width": 390,
+    "axe": true,
+    "rulesPassed": 38,
+    "overflowPx": 0,
+    "violations": []
+  }
+]

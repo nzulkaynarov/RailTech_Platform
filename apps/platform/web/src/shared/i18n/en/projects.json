@@ -334,6 +334,9 @@
         "mark_signed": "Waiting: the scan signed by the client"
       },
       "withWho": "{{what}} — {{names}}",
+      "signBy": "Waiting for the signature: {{names}}",
+      "sign": "Sign",
+      "visa": "Endorse",
       "more": "and {{n}} more",
       "fewer": "collapse"
     }

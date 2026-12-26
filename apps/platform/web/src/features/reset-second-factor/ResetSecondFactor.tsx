@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { grantDeniedText } from "../../entities/employee/errors";
+import { codeText } from "../../shared/api/actionError";
 import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { useResetEmployeeSecondFactor } from "../../shared/api/generated/platform-bff";
@@ -86,7 +87,9 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           showIcon
           role="alert"
           message={
-            grantDeniedText(t, reset.error) ?? t(`admin.org.resetFactor.errors.${reasonKey}`)
+            grantDeniedText(t, reset.error) ??
+            codeText(t, reset.error) ??
+            t(`admin.org.resetFactor.errors.${reasonKey}`)
           }
         />
       ) : null}

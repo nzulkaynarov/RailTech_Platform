@@ -58,6 +58,7 @@ import { ReasonDialog } from "@/components/ReasonDialog";
 import { ResponsiveList } from "@/components/ResponsiveList";
 import { QuoteStatusBadge, ToneBadge } from "@/components/StatusBadge";
 import { TimeLeft } from "@/components/TimeLeft";
+import { contractAwaitsAcceptance } from "@/lib/status";
 import { ManagerButton } from "@/components/TelegramLinkButton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -684,7 +685,7 @@ function AcceptedPanel({ dealId }: { dealId: number }) {
     (item) => item.deal.id === dealId && item.status !== "cancelled",
   );
   const text = contract
-    ? contract.status === "sent" || contract.status === "signed_by_company"
+    ? contractAwaitsAcceptance(contract)
       ? t("pages.quoteDetail.acceptedReadyToSign", { number: contract.number })
       : t("pages.quoteDetail.acceptedContract", { number: contract.number })
     : t("pages.quoteDetail.acceptedPending");

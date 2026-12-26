@@ -275,7 +275,8 @@ function ContractBody({
         ) : null}
         <ActionRow>
           <Button
-            type="primary"
+            // SIGN-NEXT-1: пока подпись за этим сотрудником, главная кнопка экрана — в строке «Ждём подпись»
+            type={card.awaiting?.signing_approval_id ? "default" : "primary"}
             htmlType="submit"
             loading={pending === primary && !rejecting && !withdrawing}
             disabled={busy}

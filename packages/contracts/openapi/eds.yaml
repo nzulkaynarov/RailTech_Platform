@@ -2060,7 +2060,7 @@ paths:
       summary: Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
       description: |
         Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
-        `step: null` и пустой список. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+        `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
       x-rt-permissions: []
       parameters:
         - name: kind
@@ -6064,8 +6064,12 @@ components:
         position: { type: [string, 'null'] }
     SigningWaiting:
       type: object
-      required: [step, people]
+      required: [step, people, approval_id]
       properties:
+        approval_id:
+          type: [string, 'null']
+          format: uuid
+          description: 'SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его'
         step:
           type: [string, 'null']
           enum: [visa, sign, null]

@@ -74,6 +74,8 @@ interface MutableContract {
   term_until?: string;
   /** «Ждём»: у шага много исполнителей (длинный список) — вместо демо-сотрудников с правом шага. */
   awaiting_who?: ProjectPerson[];
+  /** Только мок: «что ждёт сделка», как его назвал бы маршрут EDS этому сотруднику (SIGN-NEXT-1) */
+  mock_awaiting?: ProjectAwaiting;
   /** ДП-1: замечания контрагента на согласовании (разбор, ответы); права этого сотрудника — `remarkActions`. */
   remark?: Omit<ProjectContractRemark, "actions" | "awaiting" | "dispute">;
   /** ДП-1: кто ещё должен ответить (имена из мира мока) */
@@ -1162,6 +1164,7 @@ export function signedByUs(c: MutableContract): boolean {
 /** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
 export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
   if (!c) return null;
+  if (c.mock_awaiting) return c.mock_awaiting;
   const holders = c.awaiting_who ?? [ACCOUNTANT, DIRECTOR];
   if (c.status === "project" && c.sent_to_client) return { waits_for: "client", who: [] };
   if (c.status === "project") {

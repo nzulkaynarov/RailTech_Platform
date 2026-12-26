@@ -334,6 +334,9 @@
         "mark_signed": "Kutilmoqda: mijoz imzolagan skan"
       },
       "withWho": "{{what}} — {{names}}",
+      "signBy": "Imzo kutilmoqda: {{names}}",
+      "sign": "Imzolaş",
+      "visa": "Vizalaş",
       "more": "yana {{n}} ta",
       "fewer": "kamaytiriş"
     }

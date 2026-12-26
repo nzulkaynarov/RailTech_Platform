@@ -1,5 +1,5 @@
 import { Button, Card, Skeleton, Typography, Flex } from "antd";
-import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
@@ -36,6 +36,7 @@ import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AwaitingLine } from "./AwaitingLine";
 import { SigningButton, signingHintKey } from "./SigningButton";
+import { SigningDecision } from "../approvals/SigningDecision";
 import { fileUrl, projectRef } from "./api";
 import { FileLinks } from "./FileLinks";
 import { LineClientActions, LineRecord } from "./ClientRecord";
@@ -724,13 +725,44 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   };
   // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»
   const awaiting = card.awaiting;
+  // SIGN-NEXT-1: вправе ли этот сотрудник подписать или завизировать сейчас — решает сервер (маршрут EDS)
+  const myStep = awaiting?.signing_approval_id ?? null;
+  const [signingId, setSigningId] = useState<string | null>(null);
+  const closeSigning = useCallback(() => {
+    setSigningId(null);
+  }, []);
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет
   // (у закрытой кнопки причину и имена называет её собственная строка).
+  const myAction =
+    myStep === null ? undefined : (
+      <Button
+        type="primary"
+        onClick={() => {
+          setSigningId(myStep);
+        }}
+      >
+        {t(awaiting?.signing_step === "visa" ? "card.awaiting.visa" : "card.awaiting.sign")}
+      </Button>
+    );
+  // SIGN-NEXT-1: строка говорит о клиенте, а маршрут подписи ещё открыт — чью подпись ждут, видят все, рядом с кнопкой
+  const signers = awaiting?.signing_who?.map((person) => person.name) ?? [];
+  const signersLine =
+    signers.length === 0 ? null : (
+      <AwaitingLine
+        what={t("card.awaiting.step.visas")}
+        names={signers}
+        signing={awaiting?.signing_step === "sign"}
+        action={myAction}
+        testId="project-signers"
+      />
+    );
   const awaitingLine =
-    awaiting === null || !writer ? null : (
+    awaiting === null || (!writer && myStep === null) ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((person) => person.name)}
+        signing={awaiting.waits_for === "sign" || awaiting.waits_for === "sign_ours"}
+        action={signersLine === null ? myAction : undefined}
       />
     );
   const note: ReactNode =
@@ -769,11 +801,13 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
           <RequestSteps stage={card.step} number={card.request_number} />
         </section>
         {awaitingLine}
+        {signersLine}
         {note}
         <Documents card={card} objectId={objectId} />
         <Execution card={card} objectId={objectId} />
         <ProjectFactsTab card={card} />
         <ProjectHistoryTab card={card} />
+        <SigningDecision id={signingId} onClose={closeSigning} />
       </div>
     </PageFrame>
   );

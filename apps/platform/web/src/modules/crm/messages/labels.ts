@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import type { HandoffFacts, MessageContext } from "../../../shared/api/generated/model";
 
@@ -91,6 +92,8 @@ export function actionError(t: TFunction, error: unknown): string {
     const text = t(key, { defaultValue: "" });
     if (text) return text;
   }
+  const known = codeText(t, error);
+  if (known) return known;
   // Поле формы, на которое указал отказ (`details.fields`): «Выберите другой лид», «Укажите имя».
   const fields = error.details["fields"];
   const field = Array.isArray(fields) && typeof fields[0] === "string" ? fields[0] : null;

@@ -293,3 +293,5 @@ class SigningWaiting(BaseModel):
 
     step: Literal["visa", "sign"] | None
     people: list[SigningWaitingPerson]
+    #: SIGN-NEXT-1: the route the caller may decide on now; `None` when the step is not theirs.
+    approval_id: uuid.UUID | None

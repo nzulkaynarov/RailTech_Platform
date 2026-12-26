@@ -244,7 +244,11 @@ def _notify_contract_pending(contract) -> None:
     # OWN signature is what's outstanding — say «требуется ВАША подпись» per recipient instead of
     # the ambiguous «требуется подпись сторон» (which left neither side knowing who has to act).
     deal_name = contract.deal.title or deal_ref(contract.deal)
-    for recipient in {contract.deal.client, _contract_seller_recipient(contract)}:
+    # SIGN-NEXT-1: a side that has already signed is never asked to sign (the director signs before the contract is sent).
+    from .contract_flow import signed_by_us
+
+    seller = None if signed_by_us(contract) else _contract_seller_recipient(contract)
+    for recipient in {contract.deal.client, seller}:
         if recipient is None:
             continue
         notif = Notification.objects.create(
@@ -269,7 +273,30 @@ def _notify_contract_pending(contract) -> None:
     notice_sources.contract_sent(contract)
 
 
-def _render_contract_pdf(contract) -> None:
+#: How long the signing view of a contract is kept; the window asks again and it is built anew.
+SIGNING_PDF_TTL = 60 * 60
+
+
+def signing_pdf_key(contract) -> str:
+    """One view per edition: any change of the contract gives another key."""
+    from .signing_outbound import fingerprint
+
+    stamp = contract.updated_at.isoformat() if contract.updated_at else ""
+    return f"signing-pdf:contract:{contract.pk}:{fingerprint('contract', contract)}:{stamp}"
+
+
+def render_signing_pdf(contract) -> None:
+    """SIGN-NEXT-1: the document as it will be signed (number and date, no «ПРОЕКТ») for the visa and signature window.
+    The stored `pdf_file` stays the draft until the signature."""
+    from django.core.cache import cache
+
+    key = signing_pdf_key(contract)
+    _render_contract_pdf(contract, store=lambda _name, content: cache.set(key, content.read(), SIGNING_PDF_TTL))
+
+
+def _render_contract_pdf(contract, *, store=None) -> None:
+    """`store` set: the signing view, handed to the caller instead of the stored file (a numbered contract is no longer
+    a project there)."""
     from io import BytesIO
 
     from django.core.files.base import ContentFile
@@ -292,7 +319,17 @@ def _render_contract_pdf(contract) -> None:
     from .quotes import _quote_seller_company
 
     # SIGN-1: договор в DRAFT — проект («ПРОЕКТ», без номера и даты); с отправкой клиенту — документ как прежде.
-    is_draft = contract_is_draft(contract)
+    is_draft = contract_is_draft(contract) and not (store is not None and contract.number)
+    # The signing view reads as the document will be signed, so the page header says it is not signed yet.
+    signing = store is not None and not is_draft
+
+    def keep(filename: str, content: ContentFile) -> None:
+        if store is not None:
+            store(filename, content)
+            return
+        save_rendered_pdf(contract, filename, content)
+        remember_pdf_state("contract", contract.pk, is_draft)
+
     supplier = _quote_seller_company(contract.quote)
     brand = document_brand_context(supplier)
 
@@ -331,9 +368,9 @@ def _render_contract_pdf(contract) -> None:
             draft=is_draft,
             body_html=frozen_body or (contract_template.body_html if contract_template is not None else CONTRACT_BODY),
             template=contract.template,
+            signing=signing,
         )
-        save_rendered_pdf(contract, f"Contract_{contract.number}.pdf", ContentFile(pdf))
-        remember_pdf_state("contract", contract.pk, is_draft)
+        keep(f"Contract_{contract.number}.pdf", ContentFile(pdf))
         return
     if frozen_body or contract_template is not None:
         html_string = render_to_string(
@@ -353,13 +390,12 @@ def _render_contract_pdf(contract) -> None:
                     draft=is_draft,
                 ),
                 **brand_context_for_pdf(brand),
-                **draft_context(is_draft),
+                **draft_context(is_draft, signing=signing),
             },
         )
         buf = BytesIO()
         HTML(string=html_string).write_pdf(buf)
-        save_rendered_pdf(contract, f"Contract_{contract.number}.pdf", ContentFile(buf.getvalue()))
-        remember_pdf_state("contract", contract.pk, is_draft)
+        keep(f"Contract_{contract.number}.pdf", ContentFile(buf.getvalue()))
         return
 
     html_string = render_to_string(
@@ -376,16 +412,14 @@ def _render_contract_pdf(contract) -> None:
             # rows would misstate what the buyer contracted to pay. billable() = the single filter.
             "items": items,
             **brand_context_for_pdf(brand),
-            **draft_context(is_draft),
+            **draft_context(is_draft, signing=signing),
             # Формулировки договора: компании либо платформенные (spec-documents-editable).
             **document_wording_context(brand.get("seller_profile")),
         },
     )
     buf = BytesIO()
     HTML(string=html_string).write_pdf(buf)
-    filename = f"Contract_{contract.number}.pdf"
-    save_rendered_pdf(contract, filename, ContentFile(buf.getvalue()))
-    remember_pdf_state("contract", contract.pk, is_draft)
+    keep(f"Contract_{contract.number}.pdf", ContentFile(buf.getvalue()))
 
 
 def viewer_can_sign_client(user, contract) -> bool:

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -26,7 +27,7 @@ from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.security.permissions import EdsPermission
-from app.services import approvals, documents, events, journal, signing_resolve, task_notices
+from app.services import access, approvals, documents, events, journal, signing_resolve, task_notices
 
 log = structlog.get_logger(__name__)
 
@@ -163,9 +164,12 @@ async def _routes_of(session: AsyncSession, snap: dict[str, Any]) -> list[Approv
     return list(rows.scalars())
 
 
-async def waiting_on(session: AsyncSession, kind: str, erp_id: int) -> tuple[str | None, list[tuple[int, str]]]:
-    """CONTRACT-SIGN-1: whose turn it is on the open signing route of an ERP document: the step (`visa` or `sign`) and
-    the people who can take it, by name. No open route: nobody is expected."""
+async def waiting_on(
+    session: AsyncSession, viewer: Employee, kind: str, erp_id: int
+) -> tuple[str | None, list[tuple[int, str]], uuid.UUID | None]:
+    """CONTRACT-SIGN-1: whose turn it is on the open signing route of an ERP document: the step (`visa` or `sign`), the
+    people who can take it, by name, and (SIGN-NEXT-1) the route the viewer may decide on right now, else `None`.
+    No open route: nobody is expected."""
     route = await session.scalar(
         select(ApprovalRoute)
         .where(
@@ -178,10 +182,10 @@ async def waiting_on(session: AsyncSession, kind: str, erp_id: int) -> tuple[str
         .limit(1)
     )
     if route is None:
-        return None, []
+        return None, [], None
     current = [step for step in await approvals.load_steps(session, route.id) if step.status == "current"]
     if not current:
-        return None, []
+        return None, [], None
     step = current[0]
     holder = (
         Employee.crm_user_id == step.assignee_crm_user_id
@@ -194,7 +198,11 @@ async def waiting_on(session: AsyncSession, kind: str, erp_id: int) -> tuple[str
         .order_by(Employee.full_name, Employee.crm_user_id)
     )
     word = "visa" if step.assignee_permission in VISA_PERMISSIONS else "sign"
-    return word, [(int(uid), name) for uid, name in rows.all()]
+    # The same rule as `POST /approvals/{id}/decision` and the approval card (`approvals_read.present`).
+    mine = await approvals.may_decide(session, viewer, route.id, step.index) and (
+        step.assignee_crm_user_id == viewer.crm_user_id or await access.may_call_decision(session, viewer)
+    )
+    return word, [(int(uid), name) for uid, name in rows.all()], route.id if mine else None
 
 
 async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute, version: int | None) -> None:

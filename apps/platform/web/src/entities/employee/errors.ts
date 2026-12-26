@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../shared/api/actionError";
 import { ApiError } from "../../shared/api/errors";
 import i18n from "../../shared/i18n";
 import { RESOURCES, type ResourceKey } from "../../app/rbac.generated";
@@ -27,6 +28,8 @@ export function employeeErrorText(t: TFunction, error: unknown): string {
     const path = `${base}${reason}`;
     if (i18n.exists(path, { ns: "modules" })) return t(path);
   }
+  const known = codeText(t, error);
+  if (known) return known;
   if (
     [
       "LAST_ADMIN",

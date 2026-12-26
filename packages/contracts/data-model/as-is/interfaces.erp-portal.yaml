@@ -1058,8 +1058,9 @@ schemas:
       "term": {"description": "Срок подписанного договора (ДС-1); `null` — договор ещё не подписан или подписан до введения срока", "nullable": true, "ref": "ContractTerm", "required": false}
       "remark": {"description": "Замечания клиента к редакции (ДП-1): на согласовании у компании или наш ответ; `null` — замечаний нет (или они приняты и договор согласован)", "nullable": true, "ref": "ContractRemark", "required": false}
       "can_download_docx": {"description": "Редакцию можно скачать в DOCX для правок (`GET /contracts/{id}/docx`)", "required": false, "type": "boolean"}
-      "handover_contact": {"description": "CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ведущий сделки). `null` — ждать подписи клиента не от чего или ведущего нет", "nullable": true, "ref": "HomeContact", "required": false}
+      "handover_contact": {"description": "CONTRACT-SIGN-1: заполнено, когда редакция согласована, наша подпись стоит и договор ждёт подписи клиента: кому передать подписанный экземпляр (ваш менеджер, как на главной). `null` — ждать подписи клиента не от чего или ведущего нет", "nullable": true, "ref": "HomeContact", "required": false}
       "awaits_client_signature": {"description": "CONTRACT-SIGN-1: наша подпись стоит, договор ждёт подписи клиента (подписывают вне Кабинета)", "required": false, "type": "boolean"}
+      "awaits_client_acceptance": {"description": "SIGN-NEXT-1: клиенту надо согласовать редакцию: она у клиента и нет его замечаний без нашего ответа (тогда ход наш). Строка договора, счётчик раздела и «Что от вас нужно» считают по этому полю", "required": false, "type": "boolean"}
   "ContractRemarksIn":
     used_by: {"request": ["submitContractRemarks"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

@@ -78,15 +78,6 @@
   }
   @page:first { @top-right { content: none; } }
   {% if document_draft %}
-  @page {
-    @top-left {
-      content: "{% translate 'Проект — не является официальным документом' %}";
-      font-family: 'Helvetica', 'Arial', sans-serif;
-      font-size: var(--fs-xs);
-      font-weight: 700;
-      color: #b42318;
-    }
-  }
   /* Проект: печати нет («М.П.») — её ставит только выпуск. */
   .seal { display: none; }
   {% endif %}
@@ -218,7 +209,7 @@
 
   /* SIGN-1 (ADR-0024 п. 4): документ, не выпущенный и не подписанный уполномоченным (КП до заморозки,
      договор / счёт / акт в черновике), печатается «ПРОЕКТ» по диагонали на КАЖДОЙ странице (fixed
-     повторяется WeasyPrint); номер и дата не печатаются, надпись — в колонтитуле. Копия, выданная в обход
+     повторяется WeasyPrint); номер и дата не печатаются, строка статуса — на правом поле. Копия, выданная в обход
      регламента, видна как не официальный документ. Выпуск (замороженный КП, выпущенный счёт) — без знака.
      Единое поле контекста — `document_draft` (crm.services.documents.draft_context). */
   .draft-watermark {
@@ -229,10 +220,21 @@
   }
   .draft-watermark .draft-note { display: block; font-size: 22pt; letter-spacing: 1pt; margin-top: 6pt; }
   .doc-id .doc-no-draft { font-size: var(--fs-lg); font-weight: 700; color: #b42318; letter-spacing: 0.2pt; string-set: doc-ref content(); }
+  /* Строка статуса («проект», «на подписании») — одно место на всех листах: правое поле, снизу вверх, на КАЖДОЙ
+     странице. Колонтитулы и подвал шириной в полосу набора и туда не заходят; из потока вынута — разбивку не меняет.
+     Отсчёт fixed — от полосы набора 175×257 мм (поля @page 20/15/20/20): центр строки в 7 мм от края листа. */
+  .doc-status {
+    position: fixed; left: 108mm; top: 126.5mm; width: 150mm; height: 4mm; line-height: 4mm;
+    text-align: center; white-space: nowrap; transform: rotate(-90deg);
+    font-family: 'Helvetica', 'Arial', sans-serif; font-size: 7.5pt; font-weight: 700; color: #475569;
+  }
+  .doc-status-draft { color: #b42318; }
+  @media screen { .doc-status { display: none; } }
   {% block extra_head %}{% endblock %}
 </style>
 </head>
 <body>
+  {% if document_draft %}<div class="doc-status doc-status-draft">{% translate "Проект — не является официальным документом" %}</div>{% elif document_signing %}<div class="doc-status">{% translate "На подписании · не подписан" %}</div>{% endif %}
   {% block watermark %}{% if document_draft %}<div class="draft-watermark">{% translate "ПРОЕКТ" %}{% if document_draft_offer %}<span class="draft-note">{% translate "не является офертой" %}</span>{% endif %}</div>{% endif %}{% endblock %}
 
   <!-- ── Brand header ── -->
