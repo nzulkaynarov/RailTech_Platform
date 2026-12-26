@@ -938,7 +938,6 @@ export function supplyTaskQueueItems(
           object: {
             kind: "project",
             number: "ПР-2026-097",
-            title: null,
             path: `/eds/projects/${seg("ПР-2026-097")}`,
           },
         },
