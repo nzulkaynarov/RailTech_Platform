@@ -39,6 +39,10 @@ fi
 have_eds=0
 if grep -qx eds-api <<<"$services"; then pull_services+=(eds-api); have_eds=1; fi
 retry "pull образов" compose "$rel" pull "${pull_services[@]}" || log "pull не удался — используются локальные образы"
+caddy_validate "$rel" || die "Caddyfile релиза $rel не проходит caddy validate: откат остановлен, сервисы не тронуты"
+door_probe_start
+trap door_probe_stop EXIT
+save_outgoing_logs "$rel" "$cur"
 up_stack "$rel"
 
 state_set previous_tag "$cur"

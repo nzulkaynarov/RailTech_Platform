@@ -4,6 +4,8 @@
 #   /opt/rt/releases/<тег>/      infra/ и apps/crm/infra/casbin выбранной версии (кладёт deploy.yml)
 #   /opt/rt/state/               current_tag, previous_tag, predeploy/ (дампы перед миграциями)
 #   /opt/rt/maintenance/         maintenance.json - предупреждение о плановом обновлении (scripts/maintenance-notice.sh), Caddy читает
+#   /opt/rt/ops/                 файлы, смонтированные в долгие сервисы: offsite-sync.<sha>.sh (BEK-1), caddy/Caddyfile (DEPLOY-DOOR-1)
+#   /opt/rt/state/logs/          журналы уходящих версий (DEPLOY-DOOR-1)
 #   /opt/rt/secrets/             секреты владельца вне .env.prod (gdrive-sa.json — ключ внешней копии), chmod 700
 # shellcheck shell=bash
 
@@ -119,26 +121,184 @@ compose() {
   local OFFSITE_SCRIPT_PATH
   OFFSITE_SCRIPT_PATH="$(stable_ops_file "$rel/infra/offsite/offsite-sync.sh")"
   export OFFSITE_SCRIPT_PATH
+  # Caddyfile - из постоянного каталога (см. caddy_apply).
+  export CADDY_CONFIG_DIR
+  CADDY_CONFIG_DIR="$(caddy_dir)"
   docker compose -f "$rel/infra/compose/base.yml" -f "$rel/infra/compose/prod.yml" \
     --env-file "$RT_ENV_FILE" ${profiles[@]+"${profiles[@]}"} "$@"
 }
 
-# Поднимает стек релиза так, чтобы сбой Платформы (INF-P1-0) не ронял остальное. Caddy ждёт platform-* по service_started
-# (base.yml), но если контейнер Платформы не стартует вовсе (битая команда/образ — ошибка exec), `up -d` падает до
-# запуска Caddy и все четыре домена остаются без входа. Поэтому: сначала всё, кроме Платформы (--scale …=0 — Caddy
-# стартует, upstream Платформы пока не резолвится -> 502 только на её домене), затем Платформа отдельно, и её сбой —
-# предупреждение, а не отказ деплоя/отката; итог по Платформе даёт smoke (четвёртый домен). Релиз до Платформы
-# (откат на старый тег) — обычный `up -d`.
+# ---------- вход на 80/443: Caddy (DEPLOY-DOOR-1) ----------
+# Caddyfile монтируется не из каталога релиза, а из постоянного $RT_OPS_DIR/caddy (каталог, чтобы контейнер видел замену файла): путь не
+# меняется от выкладки к выкладке, и compose не пересоздаёт Caddy. Сменился только Caddyfile - проверка и graceful reload без перезапуска.
+# Сменились определение или образ - пересоздание последним шагом, когда апстримы уже healthy.
+RT_UPSTREAM_WAIT="${RT_UPSTREAM_WAIT:-360}"   # с запасом к healthcheck erp-backend (start_period 40 с + 20 × 15 с)
+
+caddy_dir() { echo "$RT_OPS_DIR/caddy"; }
+
+# Релиз с постоянным путём Caddyfile; релизы до DEPLOY-DOOR-1 (откат на них) монтируют файл из своего каталога.
+caddy_stable() { grep -q 'CADDY_CONFIG_DIR' "$1/infra/compose/prod.yml" 2>/dev/null; }
+
+# Проверка Caddyfile релиза образом и окружением этого релиза - до любых изменений на сервере. Каталог создаётся заранее: иначе
+# Docker создал бы его при монтировании от root, и скрипт не смог бы положить в него файл.
+caddy_validate() {
+  local rel="$1"
+  caddy_stable "$rel" || return 0
+  install -d -m 755 "$(caddy_dir)" || return 1
+  compose "$rel" run --rm --no-deps -v "$rel/infra/caddy/Caddyfile.prod:/tmp/Caddyfile.next:ro" caddy \
+    caddy validate --config /tmp/Caddyfile.next --adapter caddyfile
+}
+
+# Последний шаг подъёма стека: положить Caddyfile, дать compose пересоздать Caddy, только если сменилось его определение, иначе reload,
+# если файл отличается от последнего применённого (.applied: выкладка, убитая между записью файла и reload, доделается следующей).
+caddy_apply() {
+  local rel="$1" dir src sum before after
+  if ! caddy_stable "$rel"; then compose "$rel" up -d --no-deps caddy; return; fi
+  dir="$(caddy_dir)"; src="$rel/infra/caddy/Caddyfile.prod"
+  install -d -m 755 "$dir" || return 1
+  sum="$(sha256sum "$src" | cut -d' ' -f1)"
+  if [[ -f "$dir/Caddyfile" ]]; then cp -f "$dir/Caddyfile" "$dir/Caddyfile.prev" || return 1; fi
+  install -m 644 "$src" "$dir/.Caddyfile.new" && mv -f "$dir/.Caddyfile.new" "$dir/Caddyfile" || return 1
+  before="$(compose "$rel" ps -q caddy 2>/dev/null || true)"
+  compose "$rel" up -d --no-deps caddy || return 1
+  after="$(compose "$rel" ps -q caddy 2>/dev/null || true)"
+  if [[ -n "$before" && "$before" == "$after" && "$sum" != "$(cat "$dir/.applied" 2>/dev/null || true)" ]]; then
+    log "Caddyfile изменился: reload без перезапуска"
+    if ! compose "$rel" exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+      # Caddy остался на прежней конфигурации; возвращаем и файл, чтобы перезапуск контейнера не взял непринятый.
+      [[ ! -f "$dir/Caddyfile.prev" ]] || mv -f "$dir/Caddyfile.prev" "$dir/Caddyfile"
+      echo "caddy reload не принял новый Caddyfile: оставлен прежний" >&2
+      return 1
+    fi
+  fi
+  printf '%s\n' "$sum" > "$dir/.applied"
+}
+
+# Поднимает стек релиза так, чтобы сбой Платформы (INF-P1-0) не ронял остальное и чтобы вход не закрывался (DEPLOY-DOOR-1):
+# 1) всё, кроме Caddy и Платформы (прежний Caddy всё это время отвечает на 80/443); 2) Платформа отдельно, её сбой - предупреждение,
+# а не отказ деплоя/отката (итог по Платформе даёт smoke, четвёртый домен); 3) ждём апстримы Caddy (crm-api, erp-backend, cabinet-web);
+# не дождались - отказ, прежний Caddy не тронут; 4) Caddy - последним. Релиз до Платформы (откат на старый тег) - без шага 2.
 up_stack() {
-  local rel="$1" services
+  local rel="$1" services svc others=() platform=0
   services="$(compose "$rel" config --services)"
-  if grep -qx platform-bff <<<"$services"; then
-    compose "$rel" up -d --remove-orphans --scale platform-bff=0 --scale platform-web=0
+  for svc in $services; do
+    case "$svc" in
+      caddy) ;;
+      platform-bff | platform-web) platform=1 ;;
+      *) others+=("$svc") ;;
+    esac
+  done
+  compose "$rel" up -d --remove-orphans "${others[@]}"
+  if [[ $platform == 1 ]]; then
     compose "$rel" up -d --no-deps platform-bff platform-web \
       || log "внимание: Платформа не поднялась (docker compose logs platform-bff); CRM, ERP и Cabinet подняты, её домен отдаёт 502"
-  else
-    compose "$rel" up -d --remove-orphans
   fi
+  for svc in crm-api erp-backend cabinet-web; do
+    wait_healthy "$rel" "$svc" "$RT_UPSTREAM_WAIT" \
+      || die "$svc не стал healthy за $RT_UPSTREAM_WAIT с: Caddy не тронут ('docker compose logs $svc')"
+  done
+  caddy_apply "$rel" || die "Caddy не применил конфигурацию релиза: 'docker compose logs caddy'"
+}
+
+# ---------- сколько вход не отвечал (DEPLOY-DOOR-1) ----------
+# Раз в секунду спрашиваем 80 и 443 на 127.0.0.1; любой HTTP-ответ - «открыто» (путь /__door отвечает сам Caddy, бэкенды не трогаются).
+# Время без ответа пишется в state/door_closed_s: его берёт auto-deploy.sh в строку журнала. Замер ничего не роняет и не откатывает.
+RT_DOOR_WARN_S="${RT_DOOR_WARN_S:-15}"   # штатно 0; пересоздание Caddy - это до 10 с остановки (долгие соединения) и старт
+RT_DOOR_INTERVAL="${RT_DOOR_INTERVAL:-1}"
+
+door_open() { # <домен CRM>
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1/__door" || return 1
+  [[ -z "$1" ]] || curl -s -k -o /dev/null --max-time 2 --resolve "$1:443:127.0.0.1" "https://$1/__door"
+}
+
+door_probe_loop() { # <pid выкладки> <домен CRM>
+  local parent="$1" domain="$2" closed=0 since="" now total
+  set +e
+  while kill -0 "$parent" 2>/dev/null; do
+    now="$(date +%s%3N)"
+    if door_open "$domain"; then
+      [[ -z "$since" ]] || closed=$((closed + now - since))
+      since=""; total=$closed
+    else
+      [[ -n "$since" ]] || since="$now"
+      total=$((closed + $(date +%s%3N) - since))
+    fi
+    echo "$(((total + 999) / 1000))" > "$RT_STATE/.door_closed_s.new" && mv -f "$RT_STATE/.door_closed_s.new" "$RT_STATE/door_closed_s"
+    sleep "$RT_DOOR_INTERVAL"
+  done
+}
+
+door_probe_start() {
+  DOOR_PID=""
+  mkdir -p "$RT_STATE" && rm -f "$RT_STATE/door_closed_s" || return 0
+  # вывод - в никуда, замок выкладки (fd 9 тика) не наследуется
+  door_probe_loop "$$" "$(env_get CRM_DOMAIN || true)" >/dev/null 2>&1 9>&- &
+  DOOR_PID=$!
+}
+
+door_probe_stop() {
+  local s
+  [[ -n "${DOOR_PID:-}" ]] || return 0
+  sleep "$RT_DOOR_INTERVAL"   # последний замер после smoke
+  kill "$DOOR_PID" 2>/dev/null || true
+  wait "$DOOR_PID" 2>/dev/null || true
+  DOOR_PID=""
+  s="$(cat "$RT_STATE/door_closed_s" 2>/dev/null || true)"
+  [[ -n "$s" ]] || return 0
+  log "вход на 80/443 не отвечал: $s с"
+  [[ "$s" -le "$RT_DOOR_WARN_S" ]] || log "ВНИМАНИЕ: вход на 80/443 не отвечал $s с (порог $RT_DOOR_WARN_S с) - смотрите журнал выкладки и 'docker compose logs caddy'"
+  return 0
+}
+
+# ---------- журналы уходящей версии (DEPLOY-DOOR-1) ----------
+# Журнал json-file умирает вместе с контейнером: перед пересозданием пишем его в state/logs/<время>-<тег>/<сервис>.log.gz.
+# Caddy - всё (он мал и без токенов: фильтр Caddyfile), остальные - ошибки и предупреждения со следом стека. Только `docker logs`:
+# окружение контейнеров не читается. Langfuse и ClickHouse не сохраняются (в их журналы могут попадать тексты запросов к моделям).
+# Токены, пароли, e-mail и телефоны маскируются; имена людей в тексте ошибок остаться могут - права как у state/.
+RT_LOG_KEEP="${RT_LOG_KEEP:-10}"        # сохранений
+RT_LOG_MAX_MB="${RT_LOG_MAX_MB:-200}"   # и не больше стольких МБ на все
+RT_LOG_SKIP="langfuse-web langfuse-worker clickhouse"
+
+mask_log() {
+  sed -E \
+    -e 's#bot[0-9]{6,}:[A-Za-z0-9_-]{20,}#bot***#g' \
+    -e 's#(Bearer|Basic|Token) +[A-Za-z0-9._~+/=-]{8,}#\1 ***#g' \
+    -e 's#sk-[A-Za-z0-9_-]{8,}#sk-***#g' \
+    -e 's#(://)[^/@ "]*:[^/@ "]+@#\1***@#g' \
+    -e "s#((password|passwd|secret|token|api_?key|access_?key|signature)[\"']?[=:] *[\"']?)[^ &\"',}]+#\1***#gI" \
+    -e 's#[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}#***@***#g' \
+    -e 's#(\+|%2B)[0-9]{9,15}#+***#g'
+}
+
+# save_outgoing_logs <каталог-релиза> <уходящий тег>: сбой сохранения не останавливает выкладку.
+save_outgoing_logs() {
+  local rel="$1" tag="${2:-none}" root dir list svc id
+  root="$RT_STATE/logs"
+  dir="$root/$(date -u +%Y%m%dT%H%M%SZ)-${tag:0:12}"
+  list="$(compose "$rel" ps -a --format '{{.Service}} {{.ID}}' 2>/dev/null)" || { log "внимание: журналы уходящей версии не сохранены (compose ps)"; return 0; }
+  [[ -n "$list" ]] || return 0
+  install -d -m 750 "$root" "$dir" 2>/dev/null || { log "внимание: журналы уходящей версии не сохранены (нет каталога $dir)"; return 0; }
+  while read -r svc id; do
+    [[ "$svc" =~ ^[A-Za-z0-9_-]+$ && -n "$id" && " $RT_LOG_SKIP " != *" $svc "* ]] || continue
+    {
+      if [[ "$svc" == caddy ]]; then
+        timeout 60 docker logs --timestamps "$id" 2>&1
+      else
+        timeout 60 docker logs --timestamps "$id" 2>&1 | grep -a -iE -A20 'error|warn|exception|traceback|critical|fatal|panic'
+      fi
+    } | tail -c 5242880 | mask_log | gzip > "$dir/$svc.log.gz" || true
+  done <<<"$list"
+  log "журналы уходящей версии: $dir"
+  prune_saved_logs "$root"
+  return 0
+}
+
+prune_saved_logs() { # <каталог>: имена начинаются с времени, поэтому сортировка по имени - по возрасту; последнее сохранение остаётся всегда
+  local root="$1" dirs=() i=0
+  mapfile -t dirs < <(find "$root" -mindepth 1 -maxdepth 1 -type d | sort)
+  while (( ${#dirs[@]} - i > 1 )) && { (( ${#dirs[@]} - i > RT_LOG_KEEP )) || (( $(du -sk "$root" | cut -f1) > RT_LOG_MAX_MB * 1024 )); }; do
+    rm -rf "${dirs[$i]:?}"; i=$((i + 1))
+  done
 }
 
 # Ждёт, пока сервис compose станет healthy (до <секунд>); для сервисов без домена, которые smoke не видит (EDS: маршрута наружу нет).
