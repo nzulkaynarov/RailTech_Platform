@@ -3,24 +3,28 @@
 import asyncio
 import copy
 import uuid
+from datetime import timedelta
 from typing import Any
 
 import httpx
 import pytest
 from sqlalchemy import select
 
+from app import clock as clock_module
 from app.container import Container
 from app.models import Document, DocumentRender, JournalEntry
 from app.services import documents, files
 from tests.conftest import FakeClock
-from tests.domain import Person, outbox
+from tests.domain import Person, deliver_erp, outbox
+from tests.helpers import example
+from tests.signing import build_previews, post_sign
 from tests.test_api_auth import assert_error
 from tests.test_documents import create, submit
 from tests.test_files import PDF, upload
 from tests.test_imports import register as register_import
 from tests.test_letterhead_letters import PAIR, deliver_letterhead, letter_json
 from tests.test_reply_path import tasks_of
-from tests.test_sc9_signing import card, grant, hand_over
+from tests.test_sc9_signing import URL_AUTHORITIES, card, grant, hand_over
 
 pytestmark = pytest.mark.pg
 
@@ -52,9 +56,7 @@ def letter_with(**changes: Any) -> dict[str, Any]:
 
 
 async def sign_seen(client: httpx.AsyncClient, who: Person, document_id: str, mark: str) -> httpx.Response:
-    return await client.post(
-        f"/api/v1/documents/{document_id}/sign", json={"content_mark": mark, "send": False}, headers=who.headers
-    )
+    return await post_sign(client, who, document_id, content_mark=mark, send=False)
 
 
 def other_body() -> dict[str, Any]:
@@ -121,9 +123,12 @@ async def test_an_unchanged_save_keeps_the_mark(client: httpx.AsyncClient, staff
 async def test_sign_without_a_mark_is_refused(client: httpx.AsyncClient, staff: dict[str, Person]) -> None:
     doc = await handed_letter(client, staff)
     url = f"/api/v1/documents/{doc['id']}/sign"
-    for body in (None, {"send": False}, {"content_mark": "", "send": False}):
+    for body in (None, {"send": False}):  # an older screen: the same way out, read it again
         refused = await client.post(url, json=body, headers=staff["director"].headers)
-        assert_error(refused, 422, "VALIDATION_FAILED")
+        assert_error(refused, 409, "CONFLICT")
+        assert refused.json()["details"]["reason"] == "content_changed"
+    refused = await client.post(url, json={"content_mark": "", "send": False}, headers=staff["director"].headers)
+    assert_error(refused, 422, "VALIDATION_FAILED")
     assert (await card(client, staff["director"], doc["id"]))["status"] == "draft"
 
 
@@ -193,30 +198,153 @@ async def test_waits_for_whoever_holds_the_document(
     assert answer.json()["details"]["reason"] == ("content_changed" if contender == "signature" else "invalid_state")
 
 
+async def render_of(container: Container, document_id: str) -> DocumentRender:
+    async with container.session_factory() as session:
+        row = await session.get(Document, uuid.UUID(document_id))
+        assert row is not None and row.pdf_hash is not None
+        render = await session.get(DocumentRender, row.pdf_hash)
+        assert render is not None
+        return render
+
+
+def printed(payload: dict[str, Any]) -> dict[str, Any]:
+    """The whole render input without what only a signature puts on the sheet: number, date, stamp and code."""
+    stamps = {"number", "date", "signed_text", "verification_code", "verification_url", "basis_text", "info"}
+    meta = {key: value for key, value in payload["meta"].items() if key not in stamps}
+    meta["info"] = [r for r in payload["meta"]["info"] if r["role"] not in ("number", "date", "verify")]
+    body = copy.deepcopy(payload["body"])
+    for party in body["doc"]["content"][-1]["attrs"]["parties"]:
+        party.pop("basis", None)
+    return {**{k: v for k, v in payload.items() if k != "draft"}, "meta": meta, "body": body}
+
+
 async def test_the_preview_and_the_signed_pdf_carry_the_same_content(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:
-    doc = await handed_letter(client, staff)
-    asked = await client.post(f"/api/v1/documents/{doc['id']}/pdf", headers=staff["manager"].headers)
-    assert asked.status_code == 202, asked.text
-    assert (await edit(client, staff["manager"], doc["id"], **letter_with(body=other_body()))).status_code == 200
+    await grant(client, staff, "director")
+    chosen = letter_with(signer_crm_user_id=staff["director"].id)
+    created = await client.post("/api/v1/documents", json={**letter_json(), **chosen}, headers=staff["manager"].headers)
+    assert created.status_code == 201, created.text
+    doc = created.json()
+    await hand_over(client, staff["manager"], doc["id"])
+    await build_previews(client)
 
-    async def rendered() -> dict[str, Any]:
-        async with container.session_factory() as session:
-            row = await session.get(Document, uuid.UUID(doc["id"]))
-            assert row is not None and row.pdf_hash is not None
-            render = await session.get(DocumentRender, row.pdf_hash)
-            assert render is not None
-            return render.payload
-
-    preview = await rendered()
-    assert "Другой текст письма." in str(preview["body"])
+    preview = (await render_of(container, doc["id"])).payload
     seen = (await card(client, staff["director"], doc["id"]))["content_mark"]
     assert (await sign_seen(client, staff["director"], doc["id"], seen)).status_code == 200
-    final = await rendered()
-    # The last block is the signature, which the system places.
-    assert final["body"]["doc"]["content"][:-1] == preview["body"]["doc"]["content"][:-1]
-    assert final["meta"]["addressee"] == preview["meta"]["addressee"]
+    final = (await render_of(container, doc["id"])).payload
+    assert printed(final) == printed(preview)
+
+
+async def pdf_of(client: httpx.AsyncClient, who: Person, document_id: str) -> dict[str, Any]:
+    found = await client.get(f"/api/v1/documents/{document_id}/pdf", headers=who.headers)
+    assert found.status_code == 200, found.text
+    body: dict[str, Any] = found.json()
+    return body
+
+
+async def test_a_signature_waits_for_the_preview_of_the_current_content(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    doc = await handed_letter(client, staff)
+    await build_previews(client)
+    read = await pdf_of(client, staff["director"], doc["id"])
+    assert read["status"] == "ready"
+    assert read["content_mark"] == (await card(client, staff["director"], doc["id"]))["content_mark"]
+
+    changed = await edit(client, staff["manager"], doc["id"], **letter_with(body=other_body()))
+    assert changed.status_code == 200, changed.text
+    fresh = (await card(client, staff["director"], doc["id"]))["content_mark"]
+    url = f"/api/v1/documents/{doc['id']}/sign"
+    refused = await client.post(url, json={"content_mark": fresh, "send": False}, headers=staff["director"].headers)
+    assert_error(refused, 409, "CONFLICT")
+    assert refused.json()["details"]["reason"] == "preview_not_ready"
+    assert (await card(client, staff["director"], doc["id"]))["number"] is None
+
+    await build_previews(client)
+    signed = await client.post(url, json={"content_mark": fresh, "send": False}, headers=staff["director"].headers)
+    assert signed.status_code == 200, signed.text
+
+
+async def test_a_letter_without_a_preview_gets_one_asked_by_the_refusal(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    doc = await handed_letter(client, staff)
+    async with container.session_factory() as session, session.begin():
+        row = await session.get(Document, uuid.UUID(doc["id"]))
+        assert row is not None
+        row.pdf_hash = None
+    mark = (await card(client, staff["director"], doc["id"]))["content_mark"]
+    url = f"/api/v1/documents/{doc['id']}/sign"
+    refused = await client.post(url, json={"content_mark": mark, "send": False}, headers=staff["director"].headers)
+    assert refused.json()["details"]["reason"] == "preview_not_ready"
+    assert (await render_of(container, doc["id"])).status == "pending"
+
+
+async def test_a_letter_never_handed_over_is_signed_after_its_preview_is_built(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    await grant(client, staff, "director")
+    created = await client.post("/api/v1/documents", json=letter_json(), headers=staff["director"].headers)
+    assert created.status_code == 201, created.text
+    doc = created.json()
+    refused = await client.post(
+        f"/api/v1/documents/{doc['id']}/sign",
+        json={"content_mark": doc["content_mark"], "send": False},
+        headers=staff["director"].headers,
+    )
+    assert refused.json()["details"]["reason"] == "preview_not_ready"
+    assert (await render_of(container, doc["id"])).status == "pending"
+    assert (await sign_seen(client, staff["director"], doc["id"], doc["content_mark"])).status_code == 200
+
+
+async def test_a_new_letterhead_needs_a_new_reading(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    doc = await handed_letter(client, staff)
+    await build_previews(client)
+    seen = (await card(client, staff["director"], doc["id"]))["content_mark"]
+    before = (await render_of(container, doc["id"])).hash
+
+    envelope = copy.deepcopy(example("erp/letterhead.updated.v1"))
+    envelope["id"], envelope["time"] = str(uuid.uuid4()), "2027-12-01T00:00:00Z"
+    envelope["data"]["letterhead"]["company_name"] = "ООО «Новое название»"
+    assert await deliver_erp(client, container, envelope) == "processed"
+
+    rebuilt = await render_of(container, doc["id"])
+    assert (rebuilt.hash != before, rebuilt.status) == (True, "pending")
+    refused = await sign_seen(client, staff["director"], doc["id"], seen)
+    assert refused.status_code == 409 and refused.json()["details"]["reason"] == "content_changed"
+
+
+async def test_a_new_signer_is_shown_as_an_edit(
+    client: httpx.AsyncClient, staff: dict[str, Person], clock: FakeClock
+) -> None:
+    doc = await handed_letter(client, staff)
+    await grant(client, staff, "registrar")
+    clock.advance(minutes=5)
+    chosen = await client.post(
+        f"/api/v1/documents/{doc['id']}/signer",
+        json={"signer_crm_user_id": staff["registrar"].id},
+        headers=staff["manager"].headers,
+    )
+    assert chosen.status_code == 200, chosen.text
+    assert chosen.json()["content_changed_at"] is not None
+
+
+async def test_the_start_of_an_authority_in_force_does_not_move(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    await grant(client, staff, "director")
+    headers = staff["admin"].headers
+    [authority] = (await client.get(URL_AUTHORITIES, headers=headers)).json()["items"]
+    url = f"{URL_AUTHORITIES}/{authority['id']}"
+    later = (clock_module.company_date(clock_module.now()) + timedelta(days=1)).isoformat()
+    refused = await client.patch(url, json={"valid_from": later}, headers=headers)
+    assert_error(refused, 409, "CONFLICT")
+    assert refused.json()["details"]["reason"] == "authority_in_force"
+    kept = await client.patch(url, json={"valid_from": authority["valid_from"], "note": "уточнение"}, headers=headers)
+    assert kept.status_code == 200, kept.text
 
 
 async def test_internal_documents_are_frozen_while_a_decision_is_awaited(

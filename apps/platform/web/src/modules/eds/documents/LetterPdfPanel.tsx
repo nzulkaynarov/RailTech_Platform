@@ -37,6 +37,11 @@ export interface LetterPdfPanelProps {
    * PDF. `key` меняется с каждой правкой; `prepare` молча возвращает `null`, если форма ещё не заполнена.
    */
   auto?: { key: string; prepare: () => Promise<string | null> };
+  /**
+   * Подписывают только показанное: страницы нужны — строятся сами, а `onShown` получает отметку содержимого того PDF,
+   * что сейчас на экране (`null` — на экране ничего или прежняя редакция).
+   */
+  signing?: { onShown: (mark: string | null) => void };
 }
 
 /** Пауза в наборе перед автоматическим построением страниц, мс */
@@ -55,6 +60,7 @@ export function LetterPdfPanel({
   subject,
   headingLevel = 2,
   auto,
+  signing,
 }: LetterPdfPanelProps) {
   const Heading = headingLevel === 2 ? "h2" : "h4";
   const { t } = useTranslation("documents");
@@ -75,7 +81,11 @@ export function LetterPdfPanel({
   const bytes = useRenderedPdf({
     id: current,
     ready: pdf?.status === "ready",
-    queryKey: getDownloadEdsDocumentPdfQueryKey(current ?? ""),
+    // Версия в ключе: файл прежней редакции не выдаётся за новую.
+    queryKey: [
+      ...getDownloadEdsDocumentPdfQueryKey(current ?? ""),
+      `${pdf?.requested_at ?? ""}:${String(pdf?.final ?? false)}`,
+    ],
     url: getDownloadEdsDocumentPdfUrl(current ?? ""),
     // Новый PDF (правки, регистрация) загружается заново, когда готов; пока он строится, на экране прежние страницы.
     refreshKey: `${pdf?.requested_at ?? ""}:${String(pdf?.final ?? false)}`,
@@ -133,6 +143,30 @@ export function LetterPdfPanel({
     // build — свежая функция на каждой отрисовке; запуск — только по смене текста
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoKey]);
+
+  const onShown = signing?.onShown;
+  const shownMark =
+    pdf?.status === "ready" && bytes.isCurrent && !bytes.isFetching
+      ? (pdf.content_mark ?? null)
+      : null;
+  useEffect(() => {
+    onShown?.(shownMark);
+    return () => {
+      onShown?.(null);
+    };
+  }, [onShown, shownMark]);
+
+  // Ждущий подписи не остаётся без редакции: не строилась или построена по прежнему содержимому — строится сама.
+  const outdated = Boolean(signing) && (!pdf || (pdf.status === "ready" && !pdf.content_mark));
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const version = pdf?.requested_at ?? "none";
+    if (!outdated || askedFor.current === version) return;
+    askedFor.current = version;
+    void build();
+    // build — свежая функция на каждой отрисовке; запуск — только по смене редакции
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outdated, pdf?.requested_at]);
 
   const stateLine = (() => {
     if (!pdf) return requesting ? <p role="status">{t("preview.pending")}</p> : null;

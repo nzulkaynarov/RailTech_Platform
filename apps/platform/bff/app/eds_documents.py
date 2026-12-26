@@ -269,7 +269,7 @@ class _RawDocument(BaseModel):
     dispatch_method: str | None = None
     signing: _RawSigning | None = None
     awaiting_signature: bool = False
-    content_mark: str
+    content_mark: str | None = None
     content_changed_at: datetime | None = None
 
 

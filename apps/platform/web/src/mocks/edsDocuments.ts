@@ -344,7 +344,7 @@ function letterFields(doc: MockDocument, me: string): Partial<EdsDocument> {
           signatory_name: letter.signatory_name,
           signatory_position: letter.signatory_position,
           signer_crm_user_id: letter.signer_crm_user_id ?? null,
-          pdf: letter.pdf,
+          pdf: pdfView(doc),
           mailings: letter.mailings,
           undelivered: undeliveredOf(doc),
           mail_waived_at: letter.mailWaivedAt ?? null,
@@ -372,6 +372,14 @@ function letterFields(doc: MockDocument, me: string): Partial<EdsDocument> {
       : null,
     can_manage_handover: draft && doc.ownerId === me && Boolean(letter?.registration_requested),
   };
+}
+
+/** Как EDS: PDF несёт отметку содержимого, которое он показывает (`null` — ещё строится или уже не тот). */
+function pdfView(doc: MockDocument) {
+  const pdf = doc.letter?.pdf;
+  if (!pdf) return null;
+  const mark = pdf.status === "ready" ? contentMark(doc) : null;
+  return { ...pdf, content_mark: pdf.content_mark === undefined ? mark : pdf.content_mark };
 }
 
 /** Как EDS: отметка всего, что видит подписант; в демо — 64 шестнадцатеричных знака от тех же полей. */
@@ -852,7 +860,7 @@ export const edsDocumentsHandlers = [
       requestPdf(doc.letter, doc.status === "sent");
     }
     writeEds(state);
-    return HttpResponse.json(doc.letter.pdf, { status: 202 });
+    return HttpResponse.json(pdfView(doc), { status: 202 });
   }),
 
   http.get("*/eds/documents/:id/pdf", ({ params }) => {
@@ -864,7 +872,7 @@ export const edsDocumentsHandlers = [
       return fail(404, "NOT_FOUND", "PDF не запрашивался.", { reason: "pdf_not_requested" });
     }
     if (advance(doc)) writeEds(state);
-    return HttpResponse.json(doc.letter.pdf);
+    return HttpResponse.json(pdfView(doc));
   }),
 
   http.get("*/eds/documents/:id/pdf/file", async ({ params }) => {
@@ -1021,7 +1029,7 @@ export const edsDocumentsHandlers = [
       send?: boolean;
     };
     if (body.content_mark !== contentMark(doc)) {
-      return fail(409, "CONFLICT", "Письмо изменил автор.", { reason: "content_changed" });
+      return fail(409, "CONFLICT", "Письмо изменилось.", { reason: "content_changed" });
     }
     const dispatchMethod = body.dispatch_method ?? "paper";
     const send = Boolean(body.send);

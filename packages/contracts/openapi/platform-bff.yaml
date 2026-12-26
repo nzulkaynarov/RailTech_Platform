@@ -4998,7 +4998,7 @@ paths:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/EdsDocumentId'
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -27627,10 +27627,10 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, content_mark, kind, number, status, version, subject, text, author, addressee, amount, due_date, files, deal, recipient,
+        [id, kind, number, status, version, subject, text, author, addressee, amount, due_date, files, deal, recipient,
          route, decisions, can_edit, created_at, updated_at]
       properties:
-        content_mark: {type: string, description: 'Отметка содержимого для подписи (EDS `content_mark`)'}
+        content_mark: {type: [string, 'null'], description: 'Отметка содержимого для подписи (EDS `content_mark`)'}
         content_changed_at: {type: [string, 'null'], format: date-time, description: 'Когда автор изменил письмо на подписи'}
         id: {type: string, format: uuid}
         kind: {$ref: '#/components/schemas/EdsDocumentKind'}
@@ -27757,9 +27757,8 @@ components:
       type: object
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
-      required: [content_mark]
       properties:
-        content_mark: {type: string, pattern: '^[0-9a-f]{64}$', description: 'Отметка `EdsDocument.content_mark` того, что видел подписант; изменилась — 409 `content_changed`'}
+        content_mark: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: 'Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed`'}
         authority_id:
           type: [string, 'null']
           format: uuid
@@ -27883,6 +27882,7 @@ components:
         pages: {type: [integer, 'null'], minimum: 1}
         requested_at: {type: string, format: date-time}
         ready_at: {type: [string, 'null'], format: date-time}
+        content_mark: {type: [string, 'null'], description: 'Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого'}
     EdsDocumentMailing:
       type: object
       additionalProperties: false

@@ -12,17 +12,31 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.errors import EdsError
 from app.models import Document, JournalEntry
 from app.schemas.common import FileRef
-from app.services import files, journal, signing_state
+from app.services import files, journal, renders, signing_state
 
 #: Journal facts that change the content of a letter awaiting signature.
 CONTENT_CHANGED = "document.content_changed"
 _CHANGE_ACTIONS = (CONTENT_CHANGED, "file.version_added")
 
 
-def digest(document: Document, attachments: Sequence[FileRef]) -> str:
+async def preview_hash(session: AsyncSession, document: Document) -> str | None:
+    """The digest of everything the preview PDF of this letter prints now (letterhead, signature block, executor);
+    `None` when there is no such preview."""
+    if document.kind != "letter_out" or document.body is None or renders.is_final(document):
+        return None
+    try:
+        payload, _ = await renders.build_payload(session, document)
+    except EdsError:
+        return None
+    return renders.digest(payload)
+
+
+def digest(document: Document, attachments: Sequence[FileRef], preview: str | None) -> str:
     content = {
+        "preview": preview,
         "kind": document.kind,
         "subject": document.subject,
         "text": document.text,
@@ -50,7 +64,15 @@ def digest(document: Document, attachments: Sequence[FileRef]) -> str:
 
 
 async def current(session: AsyncSession, document: Document) -> str:
-    return digest(document, await files.refs_for(session, document_id=document.id))
+    attachments = await files.refs_for(session, document_id=document.id)
+    return digest(document, attachments, await preview_hash(session, document))
+
+
+async def of_render(session: AsyncSession, document: Document, render_hash: str) -> str | None:
+    """The mark the PDF `render_hash` describes: the current one if it is the PDF of the current content."""
+    if render_hash != await preview_hash(session, document):
+        return None
+    return await current(session, document)
 
 
 async def note_change(session: AsyncSession, document: Document, before: str, *, by: int) -> None:

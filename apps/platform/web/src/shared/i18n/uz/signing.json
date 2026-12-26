@@ -109,7 +109,7 @@
     "vakolat": "Işonçnomaga havola",
     "vakolatHint": "Majburiy emas: işonçnomalar reyestridagi yozuv",
     "offSystem": "tizimdan taşqarida",
-    "fileLocked": "Amaldagi vakolat fayli özgarmaydi: almaştiriş uçun yangi vakolat bering"
+    "fileLocked": "Kuçga kirgan vakolat fayli özgarmaydi: almaştiriş uçun yangi vakolat bering"
   },
   "errors": {
     "DEFAULT": "Saqlab bölmadi. Qayta urinib köring.",

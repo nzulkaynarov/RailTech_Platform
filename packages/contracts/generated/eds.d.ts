@@ -1522,8 +1522,10 @@ export interface paths {
      *     и `send = true` запускается отправка адресату.
      *     Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
      *     в реестре; иначе 403 `no_permission` или `no_authority`.
-     *     Подпись относится к тому содержимому, которое видел подписант: `content_mark` карточки обязателен; если
-     *     содержимое с тех пор изменилось — 409 `CONFLICT` (`details.reason = content_changed`), ничего не подписано.
+     *     Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
+     *     содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
+     *     Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
+     *     очередь). В обоих случаях ничего не подписано.
      */
     post: operations["signDocument"];
     delete?: never;
@@ -4202,6 +4204,8 @@ export interface components {
       requested_at: string;
       /** Format: date-time */
       ready_at: string | null;
+      /** @description `Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого */
+      content_mark?: string | null;
     };
     /** @description Строка журнала отправки письма адресату (почтовый сервис CRM) */
     DocumentMailing: {
@@ -4312,8 +4316,8 @@ export interface components {
     DispatchMethod: "email" | "paper" | "courier" | "edo" | "other";
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     DocumentSignIn: {
-      /** @description `Document.content_mark` карточки, которую видел подписант */
-      content_mark: string;
+      /** @description `Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`) */
+      content_mark?: string | null;
       /**
        * @description Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система
        *     автоматически подбирает действующее полномочие текущего пользователя по виду документа и сумме.
@@ -7004,7 +7008,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         "application/json": components["schemas"]["DocumentSignIn"];
       };

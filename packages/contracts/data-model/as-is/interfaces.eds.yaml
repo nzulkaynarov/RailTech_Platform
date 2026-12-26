@@ -1634,6 +1634,7 @@ schemas:
       "pages": {"minimum": 1, "nullable": true, "required": true, "type": "integer"}
       "requested_at": {"format": "date-time", "required": true, "type": "string"}
       "ready_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "content_mark": {"description": "`Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого", "nullable": true, "required": false, "type": "string"}
   "DocumentMailing":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "description": "Строка журнала отправки письма адресату (почтовый сервис CRM)", "type": "object"}
@@ -1701,7 +1702,7 @@ schemas:
     used_by: {"request": ["signDocument"], "response": []}
     meta: {"additionalProperties": false, "description": "Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)", "type": "object"}
     properties:
-      "content_mark": {"description": "`Document.content_mark` карточки, которую видел подписант", "pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}
+      "content_mark": {"description": "`Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`)", "nullable": true, "pattern": "^[0-9a-f]{64}$", "required": false, "type": "string"}
       "authority_id": {"description": "Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система", "nullable": true, "ref": "Uuid", "required": false}
       "dispatch_method": {"default": "email", "ref": "DispatchMethod", "required": false}
       "send": {"default": true, "description": "Только при `dispatch_method = email`: отправить письмо адресату по электронной почте сразу", "required": false, "type": "boolean"}

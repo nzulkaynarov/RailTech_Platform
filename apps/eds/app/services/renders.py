@@ -355,12 +355,36 @@ async def request(session: AsyncSession, document: Document) -> DocumentRender:
 async def refresh(session: AsyncSession, document: Document) -> None:
     """The card shows the PDF of the current text: a preview built earlier is built again after an edit; one that cannot
     be built is not shown."""
-    if document.kind != "letter_out" or document.pdf_hash is None or is_final(document):
+    if document.kind != "letter_out" or is_final(document):
         return
+    if document.pdf_hash is None and document.registration_requested_at is None:
+        return  # never asked for and nobody is waiting to sign it
     try:
         await request(session, document)
     except EdsError:
         document.pdf_hash = None
+
+
+async def refresh_previews(session: AsyncSession) -> None:
+    """A new letterhead: the previews of letters not yet signed are built again."""
+    found = await session.execute(
+        select(Document).where(
+            Document.kind == "letter_out",
+            Document.status.in_(("draft", "returned")),
+            or_(Document.pdf_hash.is_not(None), Document.registration_requested_at.is_not(None)),
+        )
+    )
+    for document in found.scalars():
+        await refresh(session, document)
+
+
+async def require_shown(session: AsyncSession, document: Document) -> None:
+    """One signs only what one has been shown: the preview of the current content has to be built."""
+    payload, _ = await build_payload(session, document)
+    render_hash = digest(payload)
+    row = await session.get(DocumentRender, render_hash) if document.pdf_hash == render_hash else None
+    if row is None or row.status != "ready":
+        raise conflict("preview_not_ready", "Письмо ещё обновляется. Откройте его снова через минуту.")
 
 
 async def ensure_final(session: AsyncSession, document: Document) -> DocumentRender | None:
@@ -432,8 +456,9 @@ def is_unmarked_draft(row: DocumentRender) -> bool:
     return not row.final and not row.payload.get("draft")
 
 
-def present(row: DocumentRender) -> DocumentPdf:
+def present(row: DocumentRender, content_mark: str | None = None) -> DocumentPdf:
     return DocumentPdf(
+        content_mark=content_mark,
         status=row.status,
         final=row.final,
         error=row.error,

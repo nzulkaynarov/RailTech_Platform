@@ -50,6 +50,7 @@ from app.services import (
     journal,
     letter_body,
     letter_mail,
+    letterhead,
     numbering,
     renders,
     reply,
@@ -533,7 +534,7 @@ async def sign(
     *,
     employee: Employee,
     document_id: uuid.UUID,
-    content_seen: str,
+    content_seen: str | None,
     authority_id: uuid.UUID | None = None,
     dispatch_method: str = "email",
     send: bool = True,
@@ -551,10 +552,11 @@ async def sign(
     if not check.allowed or check.candidate is None:
         raise check.error()
     # Under the row lock taken above: every path that changes the content takes it too.
+    await letterhead.hold(session)
     if content_seen != await content_mark.current(session, document):
         raise conflict(
             "content_changed",
-            "Автор изменил письмо, пока оно было открыто у вас. Перечитайте и подпишите ещё раз.",
+            "Письмо изменилось, пока было открыто у вас. Перечитайте и подпишите ещё раз.",
         )
 
     candidate = check.candidate
@@ -578,6 +580,9 @@ async def sign(
     method = dispatch_method if dispatch_method in ("email", "paper", "courier", "edo", "other") else "email"
     if method == "email" and send and not (document.recipient_email and document.body is not None):
         raise invalid_fields("Укажите почту адресата и текст письма на бланке.", recipient_email="required")
+
+    if document.body is not None:
+        await renders.require_shown(session, document)
 
     if not document.number:
         document.number = await numbering.allocate(session, numbering.NumberKind.OUTGOING, now)
@@ -716,6 +721,7 @@ async def request_registration(
             today=clock.company_date(now),
             actor_id=employee.crm_user_id,
         )
+        await renders.refresh(session, document)
     return document
 
 
@@ -800,8 +806,10 @@ async def change_signer(
         raise not_found("Документ не найден.")
     _own_awaiting_letter(employee, document)
     before = await _signer_id(session, document)
+    mark_before = await content_mark.current(session, document)
     await _apply_chosen_signer(session, document, signer_id)
     document.updated_at = clock.now()
+    await content_mark.note_change(session, document, mark_before, by=employee.crm_user_id)
     await renders.refresh(session, document)
     after = await _signer_id(session, document)
     if after != before:

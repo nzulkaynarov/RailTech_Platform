@@ -195,6 +195,7 @@ class EdsDocumentPdf(BaseModel):
     pages: int | None
     requested_at: datetime
     ready_at: datetime | None
+    content_mark: str | None = None
 
 
 class EdsDocumentMailing(BaseModel):
@@ -250,7 +251,7 @@ class EdsReplyTo(BaseModel):
 
 class EdsDocument(BaseModel):
     id: str
-    content_mark: str
+    content_mark: str | None = None
     content_changed_at: datetime | None = None
     kind: DocumentKind
     number: str | None
@@ -299,7 +300,7 @@ class EdsDocument(BaseModel):
 class EdsDocumentSignIn(BaseModel):
     """Подписание документа уполномоченным лицом (SIGN-3, ADR-0024)."""
 
-    content_mark: str = Field(pattern=r"^[0-9a-f]{64}$")
+    content_mark: str | None = Field(None, pattern=r"^[0-9a-f]{64}$")
     authority_id: str | None = None
     dispatch_method: Literal["email", "paper", "courier", "edo", "other"] = "email"
     send: bool = True

@@ -9,10 +9,11 @@ import type { EdsDocumentSignInDispatchMethod } from "./edsDocumentSignInDispatc
  */
 export interface EdsDocumentSignIn {
   /**
-   * Отметка `EdsDocument.content_mark` того, что видел подписант; изменилась — 409 `content_changed`
+   * Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed`
+   * @nullable
    * @pattern ^[0-9a-f]{64}$
    */
-  content_mark: string;
+  content_mark?: string | null;
   /** @nullable */
   authority_id?: string | null;
   dispatch_method?: EdsDocumentSignInDispatchMethod;

@@ -268,12 +268,31 @@ async def test_read_of_a_foreign_document_and_route_reaches_the_screen_as_eds_an
     assert route.status_code == 404
 
 
-async def test_a_signature_without_the_mark_of_what_was_read_is_refused(
+async def test_a_screen_without_the_mark_is_answered_by_eds_not_by_a_form_error(
     web: Web, eds: EdsFake
 ) -> None:
     await web.login(["DIRECTOR"])
+    eds.error(
+        "POST",
+        f"documents/{DOC_ID}/sign",
+        409,
+        "CONFLICT",
+        "Письмо изменилось, пока было открыто у вас.",
+        {"reason": "content_changed"},
+    )
     refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"send": False})
-    assert refused.status_code == 422
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "content_changed"
+
+
+async def test_a_card_from_eds_without_the_mark_still_opens(web: Web, eds: EdsFake) -> None:
+    await web.login(["DIRECTOR"])
+    older = document()
+    del older["content_mark"]
+    eds.answer("GET", f"documents/{DOC_ID}", body=older)
+    card = await web.client.get(f"{BASE}/documents/{DOC_ID}")
+    assert card.status_code == 200, card.text
+    assert card.json()["content_mark"] is None
 
 
 async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds: EdsFake) -> None:
@@ -283,7 +302,7 @@ async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds:
         f"documents/{DOC_ID}/sign",
         409,
         "CONFLICT",
-        "Автор изменил письмо, пока оно было открыто у вас.",
+        "Письмо изменилось, пока было открыто у вас.",
         {"reason": "content_changed"},
     )
     refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})

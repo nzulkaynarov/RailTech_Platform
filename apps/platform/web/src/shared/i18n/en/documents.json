@@ -243,6 +243,7 @@
       "changeSignerPlaceholder": "Choose a signer",
       "signerChanged": "Signer changed",
       "changedByAuthor": "Changed by the author {{date}}",
+      "signWaits": "The letter is being updated — sign when the new version opens",
       "reread": "Read the letter again"
     },
     "replyTo": "In reply to",

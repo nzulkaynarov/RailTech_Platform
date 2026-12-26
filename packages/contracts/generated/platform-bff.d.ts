@@ -15455,7 +15455,7 @@ export interface components {
     };
     EdsDocument: {
       /** @description Отметка содержимого для подписи (EDS `content_mark`) */
-      content_mark: string;
+      content_mark?: string | null;
       /**
        * Format: date-time
        * @description Когда автор изменил письмо на подписи
@@ -15572,8 +15572,8 @@ export interface components {
     };
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     EdsDocumentSignIn: {
-      /** @description Отметка `EdsDocument.content_mark` того, что видел подписант; изменилась — 409 `content_changed` */
-      content_mark: string;
+      /** @description Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed` */
+      content_mark?: string | null;
       /** Format: uuid */
       authority_id?: string | null;
       /**
@@ -15694,6 +15694,8 @@ export interface components {
       requested_at: string;
       /** Format: date-time */
       ready_at: string | null;
+      /** @description Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого */
+      content_mark?: string | null;
     };
     /** @description Строка журнала отправки письма адресату */
     EdsDocumentMailing: {
@@ -29730,7 +29732,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody: {
+    requestBody?: {
       content: {
         "application/json": components["schemas"]["EdsDocumentSignIn"];
       };

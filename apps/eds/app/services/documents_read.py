@@ -99,7 +99,9 @@ async def payment_of(session: AsyncSession, document: Document) -> PaymentOut | 
     )
 
 
-async def letter_of(session: AsyncSession, document: Document) -> OutgoingLetter | None:
+async def letter_of(
+    session: AsyncSession, document: Document, mark: str | None, preview: str | None
+) -> OutgoingLetter | None:
     """Письмо на бланке (P4): тело и реквизиты, последний PDF, журнал отправки, передача на регистрацию."""
     if document.kind != DocumentKind.LETTER_OUT.value:
         return None
@@ -120,7 +122,9 @@ async def letter_of(session: AsyncSession, document: Document) -> OutgoingLetter
         signatory_name=document.signatory_name,
         signatory_position=document.signatory_position,
         signer_crm_user_id=document.chosen_signer_crm_user_id,
-        pdf=renders.present(render) if render and not renders.is_unmarked_draft(render) else None,
+        pdf=renders.present(render, mark if render.hash == preview else None)
+        if render and not renders.is_unmarked_draft(render)
+        else None,
         mailings=[
             DocumentMailing(
                 id=m.id,
@@ -201,8 +205,10 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         else None
     )
     attachments = await files.refs_for(session, document_id=document.id)
+    preview = await content_mark.preview_hash(session, document)
+    mark = content_mark.digest(document, attachments, preview)
     return DocumentOut(
-        content_mark=content_mark.digest(document, attachments),
+        content_mark=mark,
         content_changed_at=await content_mark.changed_at(session, document),
         id=document.id,
         kind=DocumentKind(document.kind),
@@ -226,7 +232,7 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         recipient=recipient,
         in_reply_to=document.in_reply_to,
         reply_to=await reply.reply_to_ref(session, document.in_reply_to),
-        letter=await letter_of(session, document),
+        letter=await letter_of(session, document, mark if preview else None, preview),
         approval_id=route_id if route_open else None,
         payment=await payment_of(session, document),
         decisions=decisions,

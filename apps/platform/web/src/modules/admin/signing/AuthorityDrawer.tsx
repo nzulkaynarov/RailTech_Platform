@@ -142,7 +142,8 @@ export function AuthorityDrawer({
   const authority: SigningAuthorityDetail | null = detail.data ?? null;
   const readOnly = authority?.status === "revoked";
   // The scan of an authority in force stays as it was accepted; a replacement is a new authority.
-  const fileLocked = Boolean(authority?.file) && (authority?.valid_from ?? today) <= today;
+  const inForce = Boolean(authority) && (authority?.valid_from ?? today) <= today;
+  const fileLocked = inForce && Boolean(authority?.file);
   const basis =
     (Form.useWatch("basis", form) as FormValues["basis"] | undefined) ?? "power_of_attorney";
   const basisDate = (Form.useWatch("basisDate", form) as string | undefined) ?? "";
@@ -399,7 +400,7 @@ export function AuthorityDrawer({
               ) : null}
               <div className="pf-sign-pair">
                 <Form.Item name="validFrom" label={t("form.validFrom")} rules={required}>
-                  <DateField />
+                  <DateField disabled={inForce} />
                 </Form.Item>
                 <Form.Item
                   name="validTo"

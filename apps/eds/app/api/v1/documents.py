@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_bus, get_container, get_session, get_storage, require_permission
 from app.container import Container
-from app.errors import not_found
+from app.errors import EdsError, not_found
 from app.models import DocumentRender, Employee
 from app.schemas.documents import (
     Document,
@@ -30,7 +30,16 @@ from app.schemas.documents import (
 from app.schemas.pagination import Cursor, Limit, Sort
 from app.schemas.registry import RegistryStage
 from app.security.permissions import EdsPermission as P
-from app.services import documents, documents_read, idempotency, letter_mail, letterhead, payments, renders
+from app.services import (
+    content_mark,
+    documents,
+    documents_read,
+    idempotency,
+    letter_mail,
+    letterhead,
+    payments,
+    renders,
+)
 from app.services.storage import ObjectStorage
 
 router = APIRouter(prefix="/api/v1", tags=["documents"])
@@ -136,21 +145,30 @@ async def sign_document(
     bus: Bus,
     storage: Storage,
     box: Box,
-    body: DocumentSignIn,
+    body: Annotated[DocumentSignIn | None, Body()] = None,
 ) -> Document:
-    async with session.begin():
-        document = await documents.sign(
-            session,
-            bus,
-            employee=employee,
-            document_id=document_id,
-            content_seen=body.content_mark,
-            authority_id=body.authority_id,
-            dispatch_method=body.dispatch_method,
-            send=body.send,
-            storage=storage,
-        )
-        result = await documents_read.present(session, document, employee)
+    params = body or DocumentSignIn()
+    try:
+        async with session.begin():
+            document = await documents.sign(
+                session,
+                bus,
+                employee=employee,
+                document_id=document_id,
+                content_seen=params.content_mark,
+                authority_id=params.authority_id,
+                dispatch_method=params.dispatch_method,
+                send=params.send,
+                storage=storage,
+            )
+            result = await documents_read.present(session, document, employee)
+    except EdsError as refusal:
+        if (refusal.body.details or {}).get("reason") == "preview_not_ready":
+            # the refusal promises that the letter is being built: ask for it in a transaction of its own
+            async with session.begin():
+                await renders.request(session, await documents.get_for_update(session, document_id))
+            await box.defer_render(renders.take_pending(session))
+        raise
     await box.defer_render(renders.take_pending(session))
     return result
 
@@ -175,14 +193,17 @@ async def _render_of(session: AsyncSession, employee: Employee, document_id: uui
 async def request_document_pdf(document_id: uuid.UUID, employee: Author, session: Session, box: Box) -> DocumentPdf:
     async with session.begin():
         document = await documents.get_for_pdf(session, employee=employee, document_id=document_id)
-        result = renders.present(await renders.request(session, document))
+        row = await renders.request(session, document)
+        result = renders.present(row, await content_mark.of_render(session, document, row.hash))
     await box.defer_render(renders.take_pending(session))
     return result
 
 
 @router.get("/documents/{document_id}/pdf", response_model=DocumentPdf, operation_id="getDocumentPdf")
 async def get_document_pdf(document_id: uuid.UUID, employee: Reader, session: Session) -> DocumentPdf:
-    return renders.present(await _render_of(session, employee, document_id))
+    row = await _render_of(session, employee, document_id)
+    document = await documents_read.get_visible(session, employee, document_id)
+    return renders.present(row, await content_mark.of_render(session, document, row.hash))
 
 
 @router.get(

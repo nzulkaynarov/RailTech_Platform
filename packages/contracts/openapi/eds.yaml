@@ -2631,13 +2631,15 @@ paths:
         и `send = true` запускается отправка адресату.
         Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
         в реестре; иначе 403 `no_permission` или `no_authority`.
-        Подпись относится к тому содержимому, которое видел подписант: `content_mark` карточки обязателен; если
-        содержимое с тех пор изменилось — 409 `CONFLICT` (`details.reason = content_changed`), ничего не подписано.
+        Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
+        содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
+        Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
+        очередь). В обоих случаях ничего не подписано.
       x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/DocumentId'
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -7412,6 +7414,9 @@ components:
         ready_at:
           type: [string, 'null']
           format: date-time
+        content_mark:
+          type: [string, 'null']
+          description: '`Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого'
     DocumentMailing:
       type: object
       additionalProperties: false
@@ -7614,12 +7619,11 @@ components:
       type: object
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
-      required: [content_mark]
       properties:
         content_mark:
-          type: string
+          type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
-          description: '`Document.content_mark` карточки, которую видел подписант'
+          description: '`Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`)'
         authority_id:
           oneOf:
             - $ref: '#/components/schemas/Uuid'
