@@ -17,7 +17,8 @@ export type GeometryRule =
   | "field-center"
   | "pop-over-field"
   | "stretched-control"
-  | "detached-field";
+  | "detached-field"
+  | "cut-control";
 
 export interface Violation {
   rule: GeometryRule;
@@ -941,6 +942,37 @@ export function collectGeometry(kit: Kit): Geometry {
       // the element that stands there, to find it on the screen
       `title ${(start - edge).toFixed(0)}, body ${(body - edge).toFixed(0)} at ${describe(first.el)}`,
     );
+  }
+
+  // 14. cut-control: nothing a person presses stands behind the edge of its box or of the screen. A box that scrolls
+  // sideways hides it too: nobody looks for the last segment of a filter there. Where sideways movement is the design
+  // itself (a table, the tab bar with its «more» button, a calendar, a carousel) the control is left to that component.
+  const PRESSED =
+    "button, a[href], input, select, textarea, [role='button'], [role='tab'], [role='checkbox'], [role='radio'], " +
+    "[role='switch'], .ant-segmented-item, .ant-select";
+  const SIDEWAYS =
+    "table, .ant-table, [role='table'], [role='grid'], .ant-tabs-nav, .fc, .ant-carousel";
+  for (const el of shown) {
+    if (!el.matches(PRESSED) || el.parentElement?.closest(PRESSED) || el.closest(SIDEWAYS))
+      continue;
+    const r = el.getBoundingClientRect();
+    let by: string | null = null;
+    for (
+      let node = el.parentElement;
+      node && node !== document.body && node !== document.documentElement;
+      node = node.parentElement
+    ) {
+      if (getComputedStyle(node).overflowX === "visible") continue;
+      const box = node.getBoundingClientRect();
+      // a box collapsed to nothing hides its content on purpose (closed panel)
+      if (box.width <= 4) break;
+      if (r.right - box.right > 2 || box.left - r.left > 2) {
+        by = describe(node);
+        break;
+      }
+    }
+    if (by === null && (r.right - vw > 2 || r.left < -2)) by = "the edge of the screen";
+    if (by !== null) report("cut-control", describe(el), `cut at the side by ${by}`);
   }
 
   let path = window.location.pathname;

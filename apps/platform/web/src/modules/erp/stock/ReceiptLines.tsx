@@ -117,7 +117,7 @@ export function ReceiptTable({
       header: t("order.receipts.columns.who"),
       width: 212,
       group: true,
-      wrap: true,
+      person: true,
       priority: 2,
       fold: true,
       cell: ({ receipt }) =>
