@@ -158,3 +158,54 @@ async def test_bound_answers_the_lock_at_enrollment(web: Web) -> None:
 
     assert beyond.status_code == 423, beyond.text
     assert LOCK_SECONDS - 10 < _wait(beyond) <= LOCK_SECONDS
+
+
+async def test_the_password_step_tells_a_lock_of_the_code_step_at_once(web: Web) -> None:
+    """One person behind one address: the address is over its minute bound, and the password step
+    still says the lock learned on the code step, with the same minutes."""
+    _crm(web)
+    here = "198.51.100.1"
+    assert (await web.login(["MANAGER"], email=EMAIL, ip=here)).status_code == 202
+    for _ in range(PER_MINUTE):
+        code = await web.client.post(
+            SECOND,
+            json={"challenge": "ch-1", "code": "000000"},
+            headers={"X-Forwarded-For": here},
+        )
+    assert code.status_code == 423
+
+    password = await web.login(email=EMAIL, ip=here)
+
+    assert password.status_code == 423, password.text
+    assert password.json()["code"] == "ACCOUNT_LOCKED"
+    assert _wait(password) == _wait(code)
+
+
+async def test_the_code_step_tells_a_lock_of_the_password_step(web: Web) -> None:
+    crm = _crm(web)
+    assert (await web.login(["MANAGER"], email=EMAIL, ip="198.51.100.1")).status_code == 202
+    crm.locked, crm.locked_at = True, web.clock.t
+    assert (await web.login(email=EMAIL, ip="198.51.100.2")).status_code == 423
+    crm.locked = False
+    busy = "198.51.100.3"
+    for _ in range(PER_MINUTE):
+        await web.login(email="second@example.org", password="not-it", ip=busy)
+
+    code = await web.client.post(
+        SECOND, json={"challenge": "ch-1", "code": "000000"}, headers={"X-Forwarded-For": busy}
+    )
+
+    assert code.status_code == 423, code.text
+    assert LOCK_SECONDS - 10 < _wait(code) <= LOCK_SECONDS
+
+
+async def test_the_bound_without_a_lock_asks_to_wait_a_minute(web: Web) -> None:
+    _crm(web)
+    busy = "198.51.100.3"
+    for _ in range(PER_MINUTE):
+        await web.login(email=EMAIL, password="not-it", ip=busy)
+
+    beyond = await web.login(email=EMAIL, ip=busy)
+
+    assert beyond.status_code == 429, beyond.text
+    assert "через минуту" in beyond.json()["message"]
