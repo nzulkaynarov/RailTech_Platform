@@ -72,7 +72,7 @@ def test_paper_original_signed_by_a_person_without_account_closes_the_deal(pw, r
 def test_signer_with_account_becomes_the_manager_signer(pw, registry):  # noqa: F811
     from integration.models import CrmUserMapping
 
-    CrmUserMapping.objects.create(crm_user_id=pw.director.id, user=pw.director)
+    CrmUserMapping.objects.update_or_create(user=pw.director, defaults={"crm_user_id": pw.director.id})
     contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
     response = _record(pw.accountant, contract, signer={"signer_crm_user_id": pw.director.id})
     assert response.status_code == 200, response.content

@@ -875,3 +875,18 @@ async def test_assigned_or_signed_zone_offers_no_take(web: Web, fb: FeedBackends
     await web.login(["DIRECTOR"])
     [item] = await calc_items(web)
     assert item["take_zones"] == []
+
+
+async def test_the_free_zone_reason_says_where_to_take_when_the_row_has_no_button(
+    web: Web, fb: FeedBackends
+) -> None:
+    """ZONE-EXEC-2: «решающий» берёт зону в расчёте, а не из «Задач» — строка не обещает кнопку."""
+    row = with_zones(("services", "free"))
+    row["my_zones"] = [{**zone, "can_take": True} for zone in row["my_zones"]]
+    fb.state["calc_tasks"] = {"results": [row]}
+    await web.login(["DIRECTOR"])
+
+    [item] = await calc_items(web)
+
+    assert item["take_zones"] == []
+    assert item["reason"] == "зона свободна — взять расчёт можно в самом расчёте"

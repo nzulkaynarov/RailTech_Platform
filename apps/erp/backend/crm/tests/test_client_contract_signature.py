@@ -133,7 +133,7 @@ def test_signed_by_both_rings_the_bell_and_ends_the_actions(pw, contact):  # noq
 
 
 def _owns_the_client(pw, user):  # noqa: F811
-    CrmUserMapping.objects.create(crm_user_id=user.pk + 9000, user=user)
+    CrmUserMapping.objects.update_or_create(user=user, defaults={"crm_user_id": user.pk + 9000})
     CrmClientMapping.objects.update_or_create(
         company=pw.client, defaults={"crm_client_id": 77, "owner_crm_user_id": user.pk + 9000}
     )

@@ -2215,3 +2215,4 @@ async def test_zone_refusals_keep_their_reason_and_name_the_executor(
     if "executor" in body:
         assert answer.json()["details"]["executor"] == "Демо Коллегов"
         assert "Демо Коллегов" in answer.json()["message"]
+    assert "Обновите" not in answer.json()["message"]  # the screen re-reads the calculation itself

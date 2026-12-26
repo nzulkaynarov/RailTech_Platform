@@ -101,11 +101,13 @@ test.describe("D2-8: «Задачи» менеджера-универсала и
       ]) {
         await expect(queueRow(page, title)).toHaveCount(0);
       }
-      // RESP-CALC-HOME: расчёт директору приходит, только если ERP назвал ему зону — здесь свободную («право у вас»)
+      // RESP-CALC-HOME: расчёт директору приходит, только если ERP назвал ему зону — здесь свободную (кнопки в строке решающего нет)
       const calc = queueRow(page, /Начать расчёт/);
       await expect(calc).toHaveCount(1);
       await expect(calc).toContainText("ЗВ-2026-193");
-      await expect(calc.getByText("зона свободна — право у вас")).toBeVisible();
+      await expect(
+        calc.getByText("зона свободна — взять расчёт можно в самом расчёте"),
+      ).toBeVisible();
       await shot(page, "queue-director");
       await expectNoViolations(page, `очередь директора ${String(width)}`);
     });

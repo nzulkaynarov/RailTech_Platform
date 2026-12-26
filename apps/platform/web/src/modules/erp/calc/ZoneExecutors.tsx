@@ -253,15 +253,23 @@ export function AssignExecutorForm({
             loading={candidates.isLoading}
             placeholder={t("zoneExecutor.placeholder")}
             emptyText={t("zoneExecutor.empty")}
+            disabled={candidates.isError}
           />
         </Form.Item>
-        <ErrorNote message={candidates.error ? errorText(candidates.error) : null} />
-        <ActionRow>
-          <Button type="primary" htmlType="submit" loading={assign.isPending}>
-            {t("zoneExecutor.submit")}
-          </Button>
-          <Button onClick={onClose}>{t("add.cancel")}</Button>
-        </ActionRow>
+        <Flex vertical gap="small">
+          <ErrorNote message={candidates.error ? errorText(candidates.error) : null} />
+          <ActionRow>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={assign.isPending}
+              disabled={candidates.isError}
+            >
+              {t("zoneExecutor.submit")}
+            </Button>
+            <Button onClick={onClose}>{t("add.cancel")}</Button>
+          </ActionRow>
+        </Flex>
       </Form>
     </section>
   );

@@ -53,7 +53,7 @@ def _calc_done(row: Notification) -> bool:
     """Задание на расчёт выполнено по факту, а не по стадии сделки: расчёт сдан директору (КП вышло из черновика) или
     визы зон исполнителя на месте. Сделка, что при назначении стояла не в «Расчёте», стадией не закрывается."""
     from crm.constants import DealStageCode, QuoteStatusCode
-    from crm.services import calc_tasks, zone_access
+    from crm.services import calc_tasks, calc_waiting, zone_access
     from crm.services.calculation import calc_of, calc_quote, is_signed, zone_of
 
     deal = row.deal
@@ -78,6 +78,8 @@ def _calc_done(row: Notification) -> bool:
     quote = calc_quote(deal)
     if quote is None:
         return False
+    # A reminder asks for the visas missing when it was sent; a task also for those a new resolution asks to redo
+    since = None if row.event_code == calc_waiting.REMINDED else row.created_at
     if quote.status_id and quote.status.code != QuoteStatusCode.DRAFT and _left_draft_after(quote, row):
         return True  # «Расчёт готов»: КП у директора, отправлено клиенту или дальше — после этого задания
     if missing is not None:
@@ -88,10 +90,13 @@ def _calc_done(row: Notification) -> bool:
         )
         held = set(zone_access.free_zones_held(task, row.user_id))  # RESP-CALC: держатель свободной зоны
         told = _param(row, "zones")
-        zones |= held if told is None else held & set(told)  # a row waits only for the zones it was about
+        zones |= held
+        if told is not None:
+            zones &= set(told)  # a row waits only for the zones it was about
     items = [item for item in quote.items.billable().select_related("product", "calc") if zone_of(item) in zones]
     return bool(items) and all(
-        is_signed(item) and calc_of(item).visa_at >= row.created_at for item in items  # type: ignore[union-attr]
+        is_signed(item) and (since is None or calc_of(item).visa_at >= since)  # type: ignore[union-attr]
+        for item in items
     )
 
 
@@ -207,6 +212,7 @@ _GONE: dict[str, Callable[[Notification], bool]] = {
     "invoice.draft_created": _invoice_issued,
     "deal.calc_assigned": _calc_done,
     "deal.calc_executor_missing": _calc_done,
+    "calc.waiting_reminded": _calc_done,
     "supplier_order.partner_shipped": _order_received,
     "delivery.line_disputed": _dispute_settled,
     "fulfillment.status_changed": _shipment_no_longer_disputed,

@@ -410,10 +410,10 @@
     "margin_out_of_range": "Marja 0–95 % çegarasidan taşqarida.",
     "price_mode_unknown": "Narx usuli tanilmadi.",
     "one_price_input": "Bitta narsani kiriting: narx yoki marja.",
-    "zone_taken": "Bu zona hisob-kitobini {{name}} olib bormoqda. Ekranni yangilang.",
-    "zone_already_signed": "Bu zona böyiça hisob-kitob tasdiqlangan: ijroçi kerak emas. Ekranni yangilang.",
-    "zone_request_closed": "Ariza yopilgan yoki hisob-kitobdan ötib ketgan: ijroçi kerak emas. Ekranni yangilang.",
-    "zone_not_needed": "Hisob-kitobda bu zona qatorlari yöq: ijroçi kerak emas. Ekranni yangilang.",
+    "zone_taken": "Bu zona hisob-kitobini {{name}} olib bormoqda.",
+    "zone_already_signed": "Bu zona böyiça hisob-kitob tasdiqlangan: ijroçi kerak emas.",
+    "zone_request_closed": "Ariza yopilgan yoki hisob-kitobdan ötib ketgan: ijroçi kerak emas.",
+    "zone_not_needed": "Hisob-kitobda bu zona qatorlari yöq: ijroçi kerak emas.",
     "zone_candidate_not_eligible": "Bu xodimni tayinlab bölmaydi: unda zona hisob-kitobiga huquq yöq. Boşqasini tanlang."
   },
   "load": {

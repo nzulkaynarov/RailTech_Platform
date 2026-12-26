@@ -410,10 +410,10 @@
     "margin_out_of_range": "Margin is outside 0–95 %.",
     "price_mode_unknown": "Unknown pricing mode.",
     "one_price_input": "Give one thing: a price or a margin.",
-    "zone_taken": "{{name}} already handles the costing of this zone. Refresh the screen.",
-    "zone_already_signed": "The costing of this zone is already signed off: no assignee is needed. Refresh the screen.",
-    "zone_request_closed": "The request is closed or has moved past costing: no assignee is needed. Refresh the screen.",
-    "zone_not_needed": "The costing has no lines of this zone: no assignee is needed. Refresh the screen.",
+    "zone_taken": "{{name}} already handles the costing of this zone.",
+    "zone_already_signed": "The costing of this zone is already signed off: no assignee is needed.",
+    "zone_request_closed": "The request is closed or has moved past costing: no assignee is needed.",
+    "zone_not_needed": "The costing has no lines of this zone: no assignee is needed.",
     "zone_candidate_not_eligible": "This employee cannot be assigned: they have no right to cost this zone. Choose someone else."
   },
   "load": {
