@@ -239,6 +239,8 @@ class LeadCard(TestTagged):
     client: ClientShort | None
     # Контакт клиента, в котором CRM узнала самого лида; None — лид для компании новый человек
     client_contact: int | None = None
+    # Лид называет себя контактом этой компании (набранные данные), это не подтверждено
+    unconfirmed_company: str | None = None
     confirmation: LeadNotice | None
     first_response: LeadFirstResponse
     invitation: ClientInvitation | None

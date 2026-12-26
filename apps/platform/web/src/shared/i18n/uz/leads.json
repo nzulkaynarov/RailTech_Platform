@@ -129,6 +129,7 @@
       "system": "Tizim"
     },
     "client": "Kompaniya",
+    "unconfirmed": "Özini {{company}} kompaniyasining kontakti deb tanitmoqda — tasdiqlanmagan",
     "confirmation": "Mijozga ariza tasdiği",
     "firstResponse": "Saytdagi sörovga birinçi javob",
     "firstResponseDue": "{{date}} gaça",

@@ -185,14 +185,12 @@ class LeadIntakeService:
     async def submit_web(
         self, body: WebLeadIn, ip: str | None, now: datetime | None = None
     ) -> WebLeadAccepted:
-        """Whole 202 answer. The signed bot link goes only to the submitter of a NEW lead who asked
-        for Telegram: a repeat request (the card belongs to someone whose phone/e-mail matched), a
-        known client contact and a dropped request get none — otherwise anyone who knows a phone
-        number could bind their own Telegram to another person's card."""
-        lead_id, is_new = await self._create_web(body, ip, now)
+        """Whole 202 answer. Who gets the signed bot link is `ClientNoticeService`'s rule; here
+        it is only asked for, when the person chose Telegram."""
+        lead_id, request_id = await self._create_web(body, ip, now)
         accepted = await self.accepted(lead_id)
-        if lead_id is not None and is_new and body.reply_to == "telegram" and self._notices:
-            accepted.telegram_url = await self._notices.bot_link(lead_id, now)
+        if lead_id is not None and body.reply_to == "telegram" and self._notices:
+            accepted.telegram_url = await self._notices.submitter_link(lead_id, request_id, now)
         return accepted
 
     async def create_web(
@@ -203,14 +201,14 @@ class LeadIntakeService:
 
     async def _create_web(
         self, body: WebLeadIn, ip: str | None, now: datetime | None
-    ) -> tuple[int | None, bool]:
-        """(id лида или None, лид создан этим запросом)."""
+    ) -> tuple[int | None, int | None]:
+        """(id лида или None; сообщение повторного запроса, None — лид создан этим запросом)."""
         moment = now or datetime.now(UTC)
         full_cfg = await self._settings.get()
         cfg = full_cfg.web_form
         if is_honeypot_filled(body.website):
             logger.info("web_lead_honeypot", ip=ip)
-            return None, False
+            return None, None
         if not body.consent:
             # До антиспама: забытая галочка не расходует окно запросов по IP.
             raise ValidationFailedError(
@@ -252,7 +250,7 @@ class LeadIntakeService:
                 if kind == "client_contact":
                     # The anonymous answer must not reveal the client's lead: neutral receipt.
                     await self._follow_up(follow_up)
-                    return None, False
+                    return None, None
             else:
                 lead = await _new_web_lead(session, body, phone, email, text, ip, moment, full_cfg)
                 await _link_previous(session, lead, phone, email, moment)
@@ -263,8 +261,7 @@ class LeadIntakeService:
                     lead.id, notice, lead.first_response_due_at, repeat=False
                 )
         await self._follow_up(follow_up)
-        # A lead flagged as a possible duplicate of a client matched that client's contact: no link.
-        return follow_up.lead_id, not follow_up.repeat and not clients
+        return follow_up.lead_id, follow_up.request_id
 
     async def _plan(self, session: AsyncSession, lead: Lead, request_id: int | None) -> int | None:
         """Подтверждение клиенту: id строки на отправку; None — слать нечем или уже подтверждено."""

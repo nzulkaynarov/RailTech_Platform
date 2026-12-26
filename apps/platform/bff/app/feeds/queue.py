@@ -200,8 +200,15 @@ def _lead_row(
             f"New lead from the clerk {number}",
         )
         waiting = parse_dt((lead.get("escalation") or {}).get("created_at")) or waiting
+    claimed = lead.get("unconfirmed_company") if lead.get("client_id") is None else None
     if handed_by is not None:
         reason = tr(f"вам {handed_by}", f"sizga {handed_by}", f"to you: {handed_by}")
+    elif claimed:
+        reason = tr(
+            f"называет себя контактом компании {claimed} — не подтверждено",
+            f"özini {claimed} kompaniyasining kontakti deb tanitmoqda — tasdiqlanmagan",
+            f"says they are a contact of {claimed} — not confirmed",
+        )
     elif kind == "answer_lead" and company is not None:
         reason = tr("ваш контрагент", "sizning kontragentingiz", "your counterparty") + (
             f" · {short(why, 60)}"

@@ -47,7 +47,11 @@ async def run(args: argparse.Namespace) -> int:
                         continue
                     outcome = await known_contact.apply(session, lead, Actor.system())
                     outcomes[outcome.value] += 1
-                    if outcome in (known_contact.Outcome.ASSIGNED, known_contact.Outcome.MARKED):
+                    if outcome in (
+                        known_contact.Outcome.ASSIGNED,
+                        known_contact.Outcome.MARKED,
+                        known_contact.Outcome.CLAIMED,
+                    ):
                         touched.append(lead_id)
                     if args.apply:
                         await tx.commit()

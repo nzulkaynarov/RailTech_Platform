@@ -72,6 +72,11 @@ export interface LeadCard {
    * @nullable
    */
   client_contact?: number | null;
+  /**
+   * Компания, контактом которой лид себя называет (набранные данные), это не подтверждено
+   * @nullable
+   */
+  unconfirmed_company?: string | null;
   confirmation: LeadNotice | null;
   /** Срок первого ответа на запрос с сайта (D1-9) */
   first_response: LeadCardFirstResponse;

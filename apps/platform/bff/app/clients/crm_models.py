@@ -1623,6 +1623,9 @@ class LeadDetail(BaseModel):
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
     tg_username: Annotated[str | None, Field(title="Tg Username")]
+    unconfirmed_company: Annotated[str | None, Field(title="Unconfirmed Company")] = (
+        None
+    )
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
 
@@ -1712,6 +1715,9 @@ class LeadOut(BaseModel):
     score: Annotated[int, Field(title="Score")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    unconfirmed_company: Annotated[str | None, Field(title="Unconfirmed Company")] = (
+        None
+    )
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
 

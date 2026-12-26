@@ -129,6 +129,7 @@
       "system": "System"
     },
     "client": "Company",
+    "unconfirmed": "Says they are a contact of {{company}} — not confirmed",
     "confirmation": "Request confirmation to the client",
     "firstResponse": "First reply to a website request",
     "firstResponseDue": "by {{date}}",

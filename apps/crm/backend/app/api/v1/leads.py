@@ -19,7 +19,7 @@ from app.api.dialog_access import dialog
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
 from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
-from app.domain.company_conversation import is_company_conversation
+from app.domain.company_conversation import claimed_company, is_company_conversation
 from app.domain.errors import NotFoundError
 from app.domain.reply_channel import ReplyVia
 from app.domain.stages import lead_number
@@ -226,6 +226,7 @@ def lead_out(
         reply_blocked=via.blocked if via is not None else None,
         can_return_to_bot=bot_channel,
         company_name=company_of(lead),
+        unconfirmed_company=claimed_company(lead.client_id, lead.qualification),
         has_phone=bool(lead.phone_e164) or tg.phone,
         has_email=bool(lead.email),
         has_telegram=tg.telegram,

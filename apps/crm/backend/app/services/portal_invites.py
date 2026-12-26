@@ -93,19 +93,20 @@ async def telegram_of_contact(
     session: AsyncSession, client: Client, contact: ClientContact
 ) -> int | None:
     """Telegram, куда можно написать контакту: его привязка или проверенная привязка клиента (как у
-    кода акцепта), а у
-    основного контакта ещё и аккаунт лида клиента — так передача берёт `telegram_user_id`
-    (`erp_handoff._telegram_of`).
-    Приглашение — кнопка входа, ничего секретного в нём нет, поэтому непроверенный аккаунт лида
-    подходит."""
+    кода акцепта), а у основного контакта ещё и аккаунт лида клиента с номером, который дал сам
+    Telegram и который равен номеру контакта, — так же берёт `telegram_user_id` передача
+    (`erp_handoff._telegram_of`). Непроверенный аккаунт лида не подходит."""
     found = await contact_telegram(session, client, contact)
     if found is not None or not contact.is_primary or contact.telegram_identity_id is not None:
         return found
+    if not contact.phone_e164:
+        return None
     return await session.scalar(
         select(TelegramIdentity.tg_user_id)
         .join(Lead, Lead.id == TelegramIdentity.lead_id)
         .where(
             Lead.client_id == client.id,
+            TelegramIdentity.phone_e164 == contact.phone_e164,
             TelegramIdentity.is_blocked.is_(False),
             TelegramIdentity.notifications_off_at.is_(None),  # отключил в кабинете (NOTIFY-1)
         )

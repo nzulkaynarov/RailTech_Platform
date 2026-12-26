@@ -60333,6 +60333,10 @@ export const getGetCrmLeadResponseMock = (
   ),
   client: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseClientShortMock() }, null]),
   client_contact: faker.helpers.arrayElement([faker.number.int(), null]),
+  unconfirmed_company: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   confirmation: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadNoticeMock() }, null]),
   first_response: {
     due_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),

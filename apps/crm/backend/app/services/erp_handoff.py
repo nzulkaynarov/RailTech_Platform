@@ -289,6 +289,7 @@ async def _contacts_payload(
     # Telegram, отключённый контактом в кабинете (NOTIFY-1), — не запасной путь основного контакта.
     available = [i for i in identities if i.notifications_off_at is None]
     primary_identity = available[0] if available else None
+    checked = next((i for i in available if i.client_id == client.id), None)
     if not rows:
         primary = contact_person.new_contact(
             client_id=client.id,
@@ -297,7 +298,7 @@ async def _contacts_payload(
             if primary_identity and primary_identity.phone_e164
             else lead.phone_e164,
             email=lead.email,
-            telegram_identity_id=primary_identity.id if primary_identity else None,
+            telegram_identity_id=checked.id if checked else None,
             is_primary=True,
         )
         session.add(primary)
@@ -307,7 +308,7 @@ async def _contacts_payload(
     language = lead.language if lead.language in _LANGUAGES else "ru"
     out = []
     for row in rows:
-        tg_user_id = _telegram_of(row, identities, primary_identity)
+        tg_user_id = _telegram_of(row, identities, available)
         preferred = row.preferred_channel or _preferred_channel(bool(tg_user_id), bool(row.email))
         out.append(
             HandoffContactPayload(
@@ -338,12 +339,21 @@ def _preferred_channel(has_telegram: bool, has_email: bool) -> str:
 
 
 def _telegram_of(
-    contact: ClientContact, identities: list[TelegramIdentity], primary: TelegramIdentity | None
+    contact: ClientContact, identities: list[TelegramIdentity], available: list[TelegramIdentity]
 ) -> int | None:
+    """The contact's own binding; for the primary one also the lead's Telegram, but only when it is
+    checked for this company: bound to it, or gave Telegram's own number equal to the contact's."""
     for identity in identities:
         if identity.id == contact.telegram_identity_id:
             return identity.tg_user_id
-    return primary.tg_user_id if primary and contact.is_primary else None
+    if not contact.is_primary:
+        return None
+    for identity in available:
+        if identity.client_id == contact.client_id or (
+            contact.phone_e164 and identity.phone_e164 == contact.phone_e164
+        ):
+            return identity.tg_user_id
+    return None
 
 
 async def _free_open_deal(session: AsyncSession, lead: Lead) -> Deal:

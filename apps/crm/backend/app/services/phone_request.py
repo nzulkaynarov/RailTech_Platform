@@ -169,7 +169,11 @@ class PhoneRequestService:
     async def bot_link(self, who: Principal, lead_id: int) -> str:
         """Подписанная ссылка на бота для лида (КАН-5); 409 `no_bot_channel` — бот не настроен."""
         async with self._sessions() as session:
-            await _lead(session, lead_id)
+            lead = await _lead(session, lead_id)
+        if lead.client_id is not None:  # `start_links` would answer «stale»: no dead link
+            raise ConflictError(
+                "a company's request is not joined by a link", reason=Reason.NO_BOT_CHANNEL
+            )
         url = await self._notices.bot_link(lead_id)
         if url is None:
             raise ConflictError("the bot has no username yet", reason=Reason.NO_BOT_CHANNEL)
@@ -213,7 +217,7 @@ class PhoneRequestService:
 
     async def _via_email(self, lead: Lead) -> None:
         cfg = await self._settings.get()
-        link = await self._notices.bot_link(lead.id) if lead.reply_to == "telegram" else None
+        link = await self._notices.submitter_link(lead.id) if lead.reply_to == "telegram" else None
         mail = client_texts.phone_request_mail(
             lead.language, lead.display_name, cfg.operator.name, link
         )

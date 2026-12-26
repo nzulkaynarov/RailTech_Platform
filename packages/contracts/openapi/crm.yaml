@@ -6836,6 +6836,11 @@ components:
           - type: string
           - type: 'null'
           title: Tg Username
+        unconfirmed_company:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unconfirmed Company
         unread:
           default: false
           title: Unread
@@ -7140,6 +7145,11 @@ components:
         stage:
           title: Stage
           type: string
+        unconfirmed_company:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unconfirmed Company
         unread:
           default: false
           title: Unread
@@ -13076,7 +13086,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.38.0
+  version: 0.39.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:

@@ -102,6 +102,8 @@ class LeadOut(BaseModel):
     # и есть ли у лида телефон, почта, Telegram. Значений контактов в списке нет — их открывает
     # «Показать контакты» с записью в журнал.
     company_name: str | None = None
+    # SEC-CRM-4: лид называет себя контактом этой компании, это не подтверждено (компании нет).
+    unconfirmed_company: str | None = None
     has_phone: bool = False
     has_email: bool = False
     has_telegram: bool = False
