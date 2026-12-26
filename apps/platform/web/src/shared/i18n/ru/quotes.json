@@ -176,6 +176,7 @@
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
       "send": "Отправить",
       "resend": "Отправить повторно",
+      "again": "Отправить ещё раз",
       "sendLabel": "{{action}}: {{channel}}",
       "done": "КП отправлено: {{channel}}",
       "doneEmail": "Письмо с КП передано почтовому сервису — итог появится в отчёте.",

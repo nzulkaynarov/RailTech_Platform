@@ -26,6 +26,7 @@ from app.import_types import (
     registrable_types,
 )
 from app.rbac import allows
+from app.refusal import RefusalPerson, who_can_of
 from app.schemas_eds_imports import (
     WAITING,
     ImportCounts,
@@ -242,19 +243,27 @@ async def import_counts(authed: Reader) -> ImportCounts:
 REVIEW_STATES = ("awaiting_review", "done")
 
 
-async def _can_review(authed: Authed, import_id: uuid.UUID) -> bool | None:
+async def _can_review(
+    authed: Authed, import_id: uuid.UUID
+) -> tuple[bool | None, list[RefusalPerson] | None]:
     """Откроет ли ERP окно проверки этому сотруднику: правило ERP (`_gate`) спрашиваем, не
-    копируем (N2). Нет ответа ERP — `None`, клиент судит по правам раздела."""
+    копируем (N2). Нет ответа ERP — `None`, клиент судит по правам раздела. Отказ ERP называет
+    тех, кто может разобрать (WAY-OUT-3)."""
     try:
         response = await authed.call("erp", "GET", f"/api/v1/ai/imports/{import_id}/access/")
     except (PlatformError, httpx.HTTPError):
-        return None
+        return None, None
     if response.status_code in (401, 403, 404):
-        return False
+        return False, None
     if response.status_code != 200:
-        return None
-    flag = response.json().get("can_review")
-    return flag if isinstance(flag, bool) else None
+        return None, None
+    body = response.json()
+    flag = body.get("can_review")
+    if not isinstance(flag, bool):
+        return None, None
+    rows = body.get("who_can")
+    found = who_can_of([r for r in rows if isinstance(r, dict)]) if isinstance(rows, list) else []
+    return flag, [RefusalPerson.model_validate(p) for p in found or []] or None
 
 
 async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
@@ -269,7 +278,7 @@ async def _one(authed: Authed, import_id: uuid.UUID) -> ImportDetail:
     except (KeyError, TypeError) as exc:
         raise backend_unavailable("eds", "bad_import") from exc
     if detail.state in REVIEW_STATES:
-        detail.can_review = await _can_review(authed, import_id)
+        detail.can_review, detail.review_who_can = await _can_review(authed, import_id)
     detail.request_number = await _readable_request_number(authed, detail.source_ref)
     return detail
 

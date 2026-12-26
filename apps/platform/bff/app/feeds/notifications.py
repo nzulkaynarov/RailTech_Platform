@@ -169,6 +169,16 @@ def _legacy_deal_id(row: dict[str, Any]) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def _at_client_link(row: dict[str, Any], obj: ObjectRef | None) -> ObjectRef | None:
+    """WAY-OUT-3: «link closed» opens the card at the link block, where «send again» stands."""
+    if obj is None or not str(row.get("event_code") or "").endswith(".link_closed"):
+        return obj
+    path = obj.path.split("?", 1)[0]
+    if not path.startswith(("/eds/drafts/", "/eds/projects/", "/erp/stock/")):
+        return obj
+    return obj.model_copy(update={"path": f"{path}?focus=client-link"})
+
+
 def _object(
     row: dict[str, Any], deals: dict[int, dict[str, Any]], can_drafts: bool = True
 ) -> ObjectRef | None:
@@ -287,7 +297,7 @@ def map_erp(
     created = parse_dt(row.get("created_at"))
     if not isinstance(row.get("id"), int) or created is None:
         return None
-    obj = _object(row, deals, can_drafts)
+    obj = _at_client_link(row, _object(row, deals, can_drafts))
     closed = _closed(row, deals)
     read = bool(row.get("is_read")) or closed
     return Notification(

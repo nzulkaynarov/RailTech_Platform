@@ -479,7 +479,18 @@ function Content({ order }: { order: SupplierOrderDetail }) {
         >
           <Lines order={order} />
         </Card>
-        {order.status !== "draft" ? <OrderPartnerLinks number={order.number} /> : null}
+        {order.status !== "draft" ? (
+          <OrderPartnerLinks
+            number={order.number}
+            onResend={
+              a.resend
+                ? () => {
+                    setDialog("send");
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         <Card
           size="small"
           title={<h2 className="pf-calc-title">{t("order.receiptsTitle")}</h2>}

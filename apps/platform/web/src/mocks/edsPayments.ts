@@ -35,7 +35,7 @@ import {
   tabOf,
   writeInvoices,
 } from "./fixtures/payments";
-import { readProjects, writeProject } from "./fixtures/projects";
+import { readProjects, writeProject, mintDocLink } from "./fixtures/projects";
 import { buildMe, readSession } from "./mockSession";
 import { orderBy } from "./orderBy";
 
@@ -588,6 +588,7 @@ export const edsPaymentsHandlers = [
         return sendRefusal("send_window_stale", "SEND_WINDOW_STALE");
       }
       sentInvoices.push(own.invoice.id);
+      mintDocLink("invoice", own.invoice.id);
       const sent = { ...own.invoice, sent_to_client: true, sent_to_client_on: companyToday() };
       writeProject({
         ...own.project,

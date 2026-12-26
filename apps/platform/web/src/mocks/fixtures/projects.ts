@@ -1004,6 +1004,20 @@ export function revokeDocLinks(kind: MockDocLinkKind, id: number): MockDocLink[]
   docLinks.set(docLinkKey(kind, id), next);
   return next;
 }
+/** Отправка после отзыва: тому же получателю — новая ссылка, прежняя остаётся отозванной (WAY-OUT-3). */
+export function mintDocLink(kind: MockDocLinkKind, id: number): void {
+  const links = readDocLinks(kind, id);
+  const [last] = links;
+  if (!last || links.some((l) => l.state === "active")) return;
+  const fresh: MockDocLink = {
+    ...last,
+    sent_at: new Date().toISOString(),
+    first_opened_at: null,
+    last_opened_at: null,
+    state: "active",
+  };
+  docLinks.set(docLinkKey(kind, id), [fresh, ...links]);
+}
 /** Документ в карточке проекта — иначе 404, как у BFF. */
 export function ownsDocument(p: ProjectState, kind: MockDocLinkKind, id: number): boolean {
   if (kind === "contract") return p.contract?.id === id;

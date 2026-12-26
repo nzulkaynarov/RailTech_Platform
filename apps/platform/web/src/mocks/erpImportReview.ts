@@ -14,6 +14,7 @@ import {
   cancelReviewedImport,
   reopenImportForReview,
   setDictionaryUploadHook,
+  clerkReviewer,
 } from "./edsImports";
 import { readCompanyMock } from "./fixtures/company";
 import { readSession } from "./mockSession";
@@ -961,6 +962,12 @@ function applyJob(draft: Draft): JobDone {
 
 export const erpImportReviewHandlers = [
   http.get("*/erp/imports/:id/review", ({ params, request }) => {
+    if (clerkReviewer()) {
+      return HttpResponse.json(
+        { code: "FORBIDDEN", message: "x", source: "erp", details: {} },
+        { status: 403 },
+      );
+    }
     const draft = open(String(params["id"]));
     if (draft instanceof Response) return draft;
     const query = new URL(request.url).searchParams;

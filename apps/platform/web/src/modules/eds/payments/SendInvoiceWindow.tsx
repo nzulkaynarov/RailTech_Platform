@@ -17,6 +17,7 @@ import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { DocumentOutbox } from "../../../shared/ui/DocumentOutbox";
 import { fileUrl } from "../projects/api";
 import { FileLinks } from "../projects/FileLinks";
+import { refreshClientLinks } from "../projects/useProjectMutations";
 import { errorReason, useRefreshPayments } from "./api";
 import { type InvoiceNow, useInvoiceFact } from "./SentState";
 
@@ -56,6 +57,7 @@ export function SendInvoiceWindow({
     onSuccess: (next) => {
       client.setQueryData(getGetPaymentQueryKey(invoiceId), next);
       void refresh();
+      if (projectRef) refreshClientLinks(client, projectRef);
       notify.success(t("send.done", { number: next.number }));
       onClose();
     },

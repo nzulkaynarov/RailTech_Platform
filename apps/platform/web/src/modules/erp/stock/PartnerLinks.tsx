@@ -29,10 +29,12 @@ function PartnerLinkView({
   kind,
   source,
   onRevoke,
+  onResend,
 }: {
   kind: Kind;
   source: Source;
   onRevoke: () => Promise<unknown>;
+  onResend?: (() => void) | undefined;
 }) {
   const { data } = source;
   if (source.isError) {
@@ -63,13 +65,21 @@ function PartnerLinkView({
       rows={rows}
       canRevoke={data.can_revoke}
       onRevoke={onRevoke}
+      {...(onResend ? { onResend } : {})}
       onRefused={() => void source.refetch()}
     />
   );
 }
 
 /** Ссылки партнёра на заказ поставщику «ЗП-…». */
-export function OrderPartnerLinks({ number }: { number: string }) {
+export function OrderPartnerLinks({
+  number,
+  onResend,
+}: {
+  number: string;
+  /** Opens the order's «Отправить поставщику» window. */
+  onResend?: (() => void) | undefined;
+}) {
   const client = useQueryClient();
   const query = useGetSupplierOrderPartnerLinks(number);
   const revoke = useRevokeSupplierOrderPartnerLinks();
@@ -77,6 +87,7 @@ export function OrderPartnerLinks({ number }: { number: string }) {
     <PartnerLinkView
       kind="supplier_order"
       source={query}
+      onResend={onResend}
       onRevoke={() =>
         revoke.mutateAsync({ orderNumber: number }).then((next) => {
           client.setQueryData(getGetSupplierOrderPartnerLinksQueryKey(number), next);

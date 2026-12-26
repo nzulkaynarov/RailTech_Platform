@@ -120,6 +120,7 @@
     "downloadFailed": "Файл не скачался.",
     "createdMore": "и ещё {{count}}",
     "continue": "Продолжить",
+    "reviewers": "Разобрать могут: {{names}}.",
     "reviewBy": "Проверяет {{name}}.",
     "openCalc": "Открыть расчёт",
     "openReview": "Открыть проверку",

@@ -606,3 +606,26 @@ def test_prices_without_a_currency_are_refused_and_write_nothing(world):
     req.refresh_from_db()
     line.refresh_from_db()
     assert req.answered_at is None and line.answer_price is None
+
+
+def test_a_sent_order_with_a_revoked_link_can_be_sent_again(world):
+    """WAY-OUT-3: the revoked link leaves «Отправить ещё раз»; the new letter carries a new link."""
+    contact = _partner(world)
+    order = _sent_order(world, to=contact.email)
+    _deliver_all("partner_order_sent")  # the letter with the link leaves after the commit
+    supply = api(world["supply"])
+    detail = f"{STOCK}orders/{order.pk}/"
+    assert supply.get(detail).json()["actions"]["resend"] is False
+    old = DocumentLink.objects.get(supplier_order=order)
+    assert supply.post(f"{detail}revoke-partner-links/").status_code == 200
+    assert supply.get(detail).json()["actions"]["resend"] is True
+    mails = len(mail.outbox)
+
+    response = supply.post(f"{detail}send/", {"to_email": contact.email}, format="json")
+
+    assert response.status_code == 200, response.content
+    assert response.json()["status"] == "sent" and response.json()["actions"]["resend"] is False
+    old.refresh_from_db()
+    fresh = DocumentLink.objects.exclude(pk=old.pk).get(supplier_order=order)
+    assert doc_links.link_gone_reason(old) == "revoked" and doc_links.link_gone_reason(fresh) is None
+    assert len(mail.outbox) == mails + 1 and hash_token(_link_of(mail.outbox[-1])) == fresh.token_hash

@@ -39,6 +39,22 @@ describe("Ссылка клиента на КП", () => {
     expect(within(card).queryByRole("button", { name: "Отозвать ссылку" })).toBeNull();
   });
 
+  it("после отзыва в блоке стоит «Отправить ещё раз» и открывает окно «Отправка»", async () => {
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    const card = await linkCard();
+    expect(within(card).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Отозвать ссылку" }));
+    await confirmDialog();
+    fireEvent.click(await within(card).findByRole("button", { name: "Отправить ещё раз" }));
+
+    // jsdom gives both dialogs the same label id, so the window is found by its title
+    expect(
+      await screen.findByText(/Отправить КП-2026\/113 \(версия 1\) клиенту/),
+    ).toBeInTheDocument();
+  });
+
   it("отказ в подтверждении ничего не отзывает", async () => {
     signIn("manager@demo.example");
     renderAt(APPROVED);
@@ -66,7 +82,7 @@ describe("Ссылка клиента на КП", () => {
     const card = await linkCard();
 
     expect(within(card).getByText(/Ссылка отозвана/)).toBeVisible();
-    expect(within(card).queryByRole("button")).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Отозвать ссылку" })).toBeNull();
   });
 
   it("живая ссылка без срока не говорит «Ссылки нет»", async () => {

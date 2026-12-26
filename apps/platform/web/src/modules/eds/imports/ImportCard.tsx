@@ -7,6 +7,7 @@ import { useUnreadReason } from "./useUnreadReason";
 
 import { useViewport } from "../../../app/shell/useViewport";
 
+import { doersSentence } from "../../../features/capabilities/holders";
 import { RefButton } from "../../../features/capabilities/RefLink";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { actionReason } from "../../../shared/api/actionError";
@@ -49,6 +50,7 @@ const NEXT_STEP: Record<string, string> = {
  */
 export function ImportCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("imports");
+  const { t: tc } = useTranslation("capabilities");
   const reasonText = useUnreadReason();
   const { rowTime } = useFormat();
   const { mobile } = useViewport();
@@ -314,6 +316,11 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
             {t("panel.openReview")}
           </Button>
         </div>
+      ) : item.review_who_can?.length ? (
+        // WAY-OUT-3: the author too — whoever may not review is told who does
+        <p className="pf-import-hint" data-testid="import-review-by">
+          {doersSentence(tc, item.review_who_can, "imports:panel.reviewers")}
+        </p>
       ) : item.state === "awaiting_review" && !item.mine && item.author ? (
         // Автор открывает проверку своего импорта всегда (ERP пускает автора) и видит его сам; роль не называем: чужой импорт видят не все
         <p className="pf-import-hint" data-testid="import-review-by">

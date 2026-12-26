@@ -243,3 +243,36 @@ def test_a_read_decision_row_is_history_in_both_feeds(read: bool) -> None:
     assert erp is not None
     assert crm is not None
     assert (erp.needs_action, crm.needs_action) == (not read, not read)
+
+
+@pytest.mark.parametrize(
+    ("event", "link", "number", "path"),
+    [
+        (
+            "quote.link_closed",
+            "/erp/requests?request=1",
+            "KP-2027-7",
+            "/eds/drafts/KP-2027-7?focus=client-link",
+        ),
+        (
+            "invoice.link_closed",
+            "/eds/projects/PR-1",
+            "INV-1",
+            "/eds/projects/PR-1?focus=client-link",
+        ),
+        (
+            "supplier_order.link_closed",
+            "/erp/stock/PO-1",
+            "PO-1",
+            "/erp/stock/PO-1?focus=client-link",
+        ),
+    ],
+)
+def test_a_closed_link_notice_opens_the_card_at_the_link_block(
+    event: str, link: str, number: str, path: str
+) -> None:
+    """WAY-OUT-3: «send the document again» lands where the button stands."""
+    note = map_erp(erp_row(event, "Ссылка отозвана", link=link, number=number), {})
+    assert note is not None
+    assert note.object is not None
+    assert note.object.path == path

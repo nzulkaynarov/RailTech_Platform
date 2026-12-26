@@ -176,6 +176,7 @@
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
       "send": "Send",
       "resend": "Send again",
+      "again": "Send again",
       "sendLabel": "{{action}}: {{channel}}",
       "done": "Quote sent: {{channel}}",
       "doneEmail": "The quote email is handed to the mail service — the result will appear in the report.",

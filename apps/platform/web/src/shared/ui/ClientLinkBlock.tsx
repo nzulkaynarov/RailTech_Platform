@@ -1,6 +1,7 @@
 import { App, Button, Card, Typography } from "antd";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 
 import { useActionError } from "../api/actionError";
 import { ApiError } from "../api/errors";
@@ -20,7 +21,12 @@ interface Props {
   onRevoke: () => Promise<unknown>;
   /** Сервер отказал в отзыве (права сняли, ссылка уже другая): обновить данные экрана, чтобы кнопка не вводила в заблуждение */
   onRefused?: () => void;
+  /** WAY-OUT-3: «Отправить ещё раз» — открывает окно «Отправка» документа; нет — отправить сейчас нельзя или некому. */
+  onResend?: () => void;
 }
+
+/** «Открыть» из уведомления «ссылка отозвана» (`?focus=client-link`): блок сразу виден. */
+export const CLIENT_LINK_FOCUS = "client-link";
 
 /**
  * Ссылка клиента на документ в Кабинете (ДК-1, ДК-3б): действует ли, кому ушла (адрес замаскирован), открывал ли клиент.
@@ -35,6 +41,7 @@ export function ClientLinkBlock({
   canRevoke,
   onRevoke,
   onRefused,
+  onResend,
 }: Props) {
   const { t } = useTranslation("ui");
   // ДК-5: у запроса цены и заказа поставщику получатель — партнёр, а не клиент: свои слова в заголовке и строках
@@ -73,11 +80,31 @@ export function ClientLinkBlock({
     });
   };
 
+  // A recipient whose link is revoked or expired and who has no working one
+  const dead = (value: ClientLinkState | undefined) => value === "revoked" || value === "expired";
+  const lost =
+    dead(state) ||
+    rows.some(
+      (row) =>
+        dead(row.state) &&
+        !rows.some((other) => other.hint === row.hint && other.state === "active"),
+    );
+  const resend = lost ? onResend : undefined;
+  const focused = useSearchParams()[0].get("focus") === CLIENT_LINK_FOCUS;
+  const block = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // jsdom has no scrollIntoView
+    if (focused && typeof block.current?.scrollIntoView === "function")
+      block.current.scrollIntoView({ block: "center" });
+  }, [focused]);
+
   // «Ссылки нет» — только у state=none; живая ссылка без срока — просто «действует».
   const line =
     state === "revoked"
-      ? t("clientLink.state.revoked", {
-          context: partner ? "partner" : kind === "quote" ? "quote" : "",
+      ? // «a new send gives a new link» is said only where the send stands below
+        t(onResend ? "clientLink.state.revoked" : "clientLink.state.revokedPlain", {
+          context: partner ? "partner" : "",
+          ...(onResend && kind === "quote" ? { context: "quote" } : {}),
         })
       : state !== "active"
         ? t(`clientLink.state.${state}`)
@@ -88,6 +115,7 @@ export function ClientLinkBlock({
   const failed = rows.some((row) => row.failure);
   return (
     <Card
+      ref={block}
       size="small"
       title={<h2 className="pf-dec-title">{t("clientLink.title", { context: who })}</h2>}
     >
@@ -124,11 +152,18 @@ export function ClientLinkBlock({
           ) : null}
         </div>
       ))}
-      {canRevoke ? (
+      {resend || canRevoke ? (
         <div className="pf-dec-row">
-          <Button danger loading={busy} onClick={confirmRevoke}>
-            {t("clientLink.revoke")}
-          </Button>
+          {resend ? (
+            <Button type="primary" onClick={resend}>
+              {t("clientLink.resend")}
+            </Button>
+          ) : null}
+          {canRevoke ? (
+            <Button danger loading={busy} onClick={confirmRevoke}>
+              {t("clientLink.revoke")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </Card>

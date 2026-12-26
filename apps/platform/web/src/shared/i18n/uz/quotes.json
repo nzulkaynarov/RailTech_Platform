@@ -176,6 +176,7 @@
       "lineReason": "{{channel}} — {{label}}: {{reason}}",
       "send": "Yuboriş",
       "resend": "Qayta yuboriş",
+      "again": "Yana yuboriş",
       "sendLabel": "{{action}}: {{channel}}",
       "done": "TT yuborildi: {{channel}}",
       "doneEmail": "TT bilan xat poçta xizmatiga topşirildi — natija hisobotda paydo böladi.",

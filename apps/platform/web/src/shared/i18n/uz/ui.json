@@ -253,7 +253,9 @@
       "expired": "Havola muddati tugadi.",
       "superseded": "TTning yangiroq versiyasi bor: mijoz bu havola orqali faqat şuni köradi.",
       "none": "Havola yöq.",
-      "revoked_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi. Qayta yuborsangiz, yangi havola beriladi."
+      "revoked_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi. Qayta yuborsangiz, yangi havola beriladi.",
+      "revokedPlain": "Havola bekor qilindi: mijoz u orqali heç narsani oça olmaydi.",
+      "revokedPlain_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi."
     },
     "to": "Qabul qiluvçi — {{to}}.",
     "sent": "Havola berildi: {{date}}.",
@@ -281,6 +283,7 @@
       "rejected": "qabul qiluvçining poçtasi xatni rad etdi"
     },
     "revoke": "Havolani bekor qiliş",
+    "resend": "Yana yuboriş",
     "confirmText": "Mijoz u orqali endi heç narsani köra olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",
     "confirmText_quote": "Mijoz u orqali endi heç narsani köra olmaydi. TTni qayta yuborsangiz, yangi havola beriladi.",
     "done": "Havola bekor qilindi.",

@@ -587,3 +587,20 @@ async def test_dictionary_editor_registers_a_dictionary_import_by_section(
     assert (await go("dictionary")).status_code == 201
     out = eds.made("POST", "imports")[0].read()
     assert b"section:dictionary" in out
+
+
+async def test_a_refused_review_names_who_can(web: Web, eds: EdsFake, access: Any) -> None:
+    """WAY-OUT-3: ERP does not open the window — the card says who reviews this import."""
+    who = [{"name": "Вера Счетова", "position": None}]
+    access.mock(return_value=httpx.Response(200, json={"can_review": False, "who_can": who}))
+    eds.answer(
+        "GET",
+        f"imports/{IMPORT_ID}",
+        httpx.Response(200, json={**EDS_IMPORT, "state": "awaiting_review"}),
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    card = (await web.client.get(f"{BASE}/{IMPORT_ID}")).json()
+
+    assert card["can_review"] is False
+    assert [person["name"] for person in card["review_who_can"]] == ["Вера Счетова"]

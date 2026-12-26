@@ -32682,6 +32682,10 @@ components:
             can_review:
               type: [boolean, 'null']
               description: 'Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела'
+            review_who_can:
+              type: [array, 'null']
+              items: {$ref: '#/components/schemas/RefusalPerson'}
+              description: 'Кто может разобрать этот импорт, когда ERP не открывает окно проверки спросившему; `null` — может сам, ERP не назвала или состояние без окна проверки'
             duplicate_of:
               oneOf: [{$ref: '#/components/schemas/ImportDuplicate'}, {type: 'null'}]
               description: Только в ответе регистрации

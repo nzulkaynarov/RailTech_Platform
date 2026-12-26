@@ -540,6 +540,8 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByRole("button", { name: "Партнёр подтвердил" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
     const send = await screen.findByRole("dialog");
+    // WAY-OUT-3: the window offers the address the order went to
+    expect(within(send).getByDisplayValue("sales@steel.example")).toBeInTheDocument();
     fireEvent.click(within(send).getByRole("button", { name: "Отправить письмо" }));
     expect(
       await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
