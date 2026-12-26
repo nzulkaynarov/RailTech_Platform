@@ -183,7 +183,6 @@ class SecondFactorService:
         user.totp_secret, user.totp_pending_secret = user.totp_pending_secret, None
         user.totp_enabled_at, user.totp_last_step = now, step
         user.totp_backup_codes = hashes
-        user.failed_codes = 0
         await audit.record(session, actor, "auth.second_factor_enabled", "user", user.id)
         return codes
 
