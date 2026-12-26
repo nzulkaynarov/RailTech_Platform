@@ -394,8 +394,9 @@
   gap: 16px;
 }
 
-/* OBL-1b: ссылка-кнопка в окне без левого отступа */
-.pf-signer-link.ant-btn {
+/* OBL-1b: ссылка-кнопка в окне без левого отступа; «Показать ещё N» не отступает при переносе строки */
+.pf-signer-link.ant-btn,
+.pf-inline-more.ant-btn {
   padding-inline: 0;
 }
 

@@ -201,6 +201,8 @@ from crm.views.calc import (
     CalcTaskListView,
     CalcTermsView,
     CalcWithdrawView,
+    CalcZoneCandidatesView,
+    CalcZoneExecutorView,
     RequestIntakeView,
 )
 from master_data.dictionary_views import (
@@ -446,6 +448,16 @@ urlpatterns = (
         path("api/v1/calc/<int:deal_id>/withdraw/", CalcWithdrawView.as_view(), name="calc-withdraw"),
         path("api/v1/calc/<int:deal_id>/revise/", CalcReviseView.as_view(), name="calc-revise"),
         path("api/v1/calc/<int:deal_id>/remind/", CalcRemindView.as_view(), name="calc-remind"),
+        path(
+            "api/v1/calc/<int:deal_id>/zones/<str:zone>/candidates/",
+            CalcZoneCandidatesView.as_view(),
+            name="calc-zone-candidates",
+        ),
+        path(
+            "api/v1/calc/<int:deal_id>/zones/<str:zone>/executor/",
+            CalcZoneExecutorView.as_view(),
+            name="calc-zone-executor",
+        ),
         path("api/v1/calc/<int:deal_id>/request/", CalcRequestCardView.as_view(), name="calc-request-card"),
         path("api/v1/calc/<int:deal_id>/close/", CalcCloseView.as_view(), name="calc-close"),
         path("api/v1/calc/<int:deal_id>/contact/", CalcContactView.as_view(), name="calc-contact"),

@@ -192,18 +192,41 @@ def _object(
     return deal_ref(deal)
 
 
-#: The ERP text of these events is the news itself, so it is shown next to the deal too.
+#: The ERP text of this event is the news itself: «нужен исполнитель» starts with the request and
+#: fits the limit (ZONE-EXEC-1). The deal line is added only to a text without the request number.
 _MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing"})
 
 
-def _subtitle(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> str | None:
+def _many_handed_over(row: dict[str, Any], language: str) -> bool:
+    """A hand-over of several requests: the ERP text says how many and from whom. It is Russian, so
+    uz and en keep the deal line; one request is named by its number and client in any language."""
+    params = row.get("event_params")
+    count = params.get("count") if isinstance(params, dict) else None
+    return (
+        row.get("event_code") == "calc.request_handed_over"
+        and language == "ru"
+        and isinstance(count, int)
+        and count > 1
+    )
+
+
+def _subtitle(
+    row: dict[str, Any], deals: dict[int, dict[str, Any]], language: str = "ru"
+) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
-    said = row.get("event_code") in _MESSAGE_EVENTS
+    said = row.get("event_code") in _MESSAGE_EVENTS or _many_handed_over(row, language)
+    if said:
+        text = short(row.get("message"), 160)
+        if text:
+            # A row written before the text carried the number keeps the deal line in front of it
+            if deal is None or row.get("event_code") != "deal.calc_executor_missing":
+                return text
+            number = deal_number(deal)
+            return text if number in text else join(number, text)
     if deal is not None:
         company = deal.get("company_name")
-        head = join(deal_number(deal), str(company) if company else None)
-        return join(head, short(row.get("message"), 160) if said else None) or None
-    message = short(row.get("message"), 160 if said else 110)
+        return join(deal_number(deal), str(company) if company else None) or None
+    message = short(row.get("message"), 110)
     return message if message and message != row.get("title") else None
 
 
@@ -237,7 +260,7 @@ def map_erp(
         title=localized_title(str(row.get("event_code") or ""), row.get("event_params"), language)
         or short(row.get("title"), 160)
         or "Уведомление",
-        subtitle=_subtitle(row, deals),
+        subtitle=_subtitle(row, deals, language),
         object=obj,
         created_at=created,
         read=read,
