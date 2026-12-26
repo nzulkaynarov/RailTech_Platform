@@ -34,7 +34,7 @@ pg_dump есть только в образе `backup`, поэтому api са�
   статус «Сбой» (после 15 минут подряд — «Сломано»), инцидент и одно оповещение на причину, не чаще раза в сутки
   (`docs/runbooks/crm/integration-health.md`).
 - **Ошибки бакета** (в экране — текст и «что сделать»): бакета нет — создать в RustFS (`S3_BUCKETS` у `s3-init`) и
-  проверить `BACKUP_RUSTFS_*` на VPS 2; ключ не принят — `S3_ACCESS_KEY`/`S3_SECRET_KEY` у `crm-api`/`crm-worker`; в ансамбле (compose `infra/compose`) это ключ сервиса CRM `S3_CRM_ACCESS_KEY`/`S3_CRM_SECRET_KEY` из `.env.prod` (S0-9): он читает `backups` и пишет только в бакеты CRM, `s3-init` обновляет его при деплое;
+  проверить `BACKUP_RUSTFS_*` на VPS 2; ключ не принят — `S3_ACCESS_KEY`/`S3_SECRET_KEY` у `crm-api`/`crm-worker`; в ансамбле (compose `infra/compose`) это ключ сервиса CRM `S3_CRM_ACCESS_KEY`/`S3_CRM_SECRET_KEY` из `.env.prod` (S0-9): он видит список `backups`, читает оттуда только `<штамп>/SHA256SUMS` и пишет только в бакеты CRM, `s3-init` обновляет его при деплое;
   RustFS недоступен — статус «нет данных» (инцидент не меняется), смотреть «Хранилище файлов» и сеть VPS 1.
 - **Что CRM не видит:** живость контейнера `backup` на VPS 2 (heartbeat — только у тома): о сбое узнаем по возрасту
   копии, то есть не раньше чем через 26 ч. Логи — `docker logs rt-db-backup-1` на VPS 2.
