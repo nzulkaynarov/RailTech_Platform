@@ -114,6 +114,9 @@ def portal_exception_handler(exc, context):
     who_can = getattr(exc, "who_can", None)
     if who_can is not None and detail == "FORBIDDEN":
         response.data["who_can"] = who_can  # WAY-2: кто в компании может это действие (только имена)
+    decision = getattr(exc, "delivery_decision", None)
+    if decision is not None:
+        response.data["delivery_decision"] = decision  # WAY-ACCEPT-2: причина отказа по строке и кто решил
     retry_after = getattr(exc, "retry_after", None)
     if retry_after:
         response["Retry-After"] = str(int(retry_after))

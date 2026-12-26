@@ -21974,6 +21974,16 @@ export interface components {
       /** @description Читающий может отгрузить */
       can_ship: boolean;
       who: components["schemas"]["RefusalPerson"][];
+      /** @description Нет или null — в резерве весь товар */
+      part?: components["schemas"]["SupplierOrderReservedPart"] | null;
+    };
+    SupplierOrderReservedPart: {
+      /** @description Сколько в резерве */
+      reserved: string;
+      /** @description Сколько ещё не отгружено */
+      total: string;
+      /** @description Единица; пусто — единицы разные, числа считают позиции, удержанные целиком */
+      unit?: string;
     };
     SupplierOrderShipment: {
       id: string;

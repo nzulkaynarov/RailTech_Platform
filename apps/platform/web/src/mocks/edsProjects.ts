@@ -1500,6 +1500,7 @@ export const edsProjectsHandlers = [
         reason: "delivery_line_already_accepted",
         by: "Азамат Тестов",
         side: "client",
+        at: now(),
       });
     }
     const decided = chosen.filter((l) => l.status === wanted);

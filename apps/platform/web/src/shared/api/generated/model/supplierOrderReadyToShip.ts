@@ -4,6 +4,7 @@
  */
 import type { RefusalPerson } from "./refusalPerson";
 import type { SupplierOrderReadyToShipWait } from "./supplierOrderReadyToShipWait";
+import type { SupplierOrderReservedPart } from "./supplierOrderReservedPart";
 
 export interface SupplierOrderReadyToShip {
   /** Номер проекта; при wait = quote — номер заявки */
@@ -15,4 +16,6 @@ export interface SupplierOrderReadyToShip {
   /** Читающий может отгрузить */
   can_ship: boolean;
   who: RefusalPerson[];
+  /** Нет или null — в резерве весь товар */
+  part?: SupplierOrderReservedPart | null;
 }

@@ -77,11 +77,21 @@ def test_accept_publishes_the_event_in_the_decision_transaction_and_it_matches_t
     }
 
 
-def test_repeat_accept_is_409_and_sends_no_second_event(contract_world, portal_client, listed, mapped):
+def test_repeat_accept_is_409_and_sends_no_second_event(contract_world, portal_client, listed, mapped, client_contact):
     line = delivered_lines(contract_world)[0]
     assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
     again = post(portal_client, f"/deliveries/{line.pk}/accept")
-    assert again.status_code == 409 and again.json() == {"detail": "DELIVERY_LINE_NOT_ACCEPTABLE"}
+    line.refresh_from_db()
+    assert again.status_code == 409 and again.json() == {
+        "detail": "DELIVERY_LINE_NOT_ACCEPTABLE",
+        "delivery_decision": {
+            "state": "accepted",
+            "side": "you",
+            "by": client_contact.name,
+            "at": again.json()["delivery_decision"]["at"],
+        },
+    }
+    assert again.json()["delivery_decision"]["at"]
     assert len(line_events()) == 1
 
 
