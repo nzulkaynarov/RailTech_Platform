@@ -10,6 +10,7 @@ import {
   getGetMyCapabilitiesQueryOptions,
 } from "./generated/platform-bff";
 import { ApiError, type RefusalPerson } from "./errors";
+import { formatDate } from "../lib/dates";
 
 /** Как модуль говорит об отказах: подкод общего 409 и называть ли тех, кто выдаёт возможность, при 403. */
 export interface ActionErrorOptions {
@@ -40,7 +41,8 @@ export function whoCanOf(
 
 /**
  * Что подставить в текст причины из `details` ответа: числа (свободно, предел), имя того, кто уже ведёт (`executor`), и кто
- * уже сделал это (`by`; `side` — сторона, выбирает вариант фразы `<код>_staff` / `<код>_client`).
+ * уже сделал это (`by`; `side` — сторона, выбирает вариант фразы `<код>_you` / `<код>_staff` / `<код>_client`) и когда
+ * (`at` — датой и временем компании).
  */
 function values(details: Record<string, unknown>): {
   free: number;
@@ -48,17 +50,21 @@ function values(details: Record<string, unknown>): {
   name: string;
   by?: string;
   context?: string;
+  at?: string;
 } {
   const free = details["free"];
   const max = details["max"];
   const name = details["executor"];
   const by = details["by"];
   const side = details["side"];
+  const at = details["at"];
   return {
     free: typeof free === "number" ? free : 0,
     max: typeof max === "number" ? max : 0,
     name: typeof name === "string" ? name : "",
-    ...(typeof by === "string" && typeof side === "string" ? { by, context: side } : {}),
+    ...(typeof by === "string" && typeof side === "string" && typeof at === "string"
+      ? { by, context: side, at: formatDate(at, { style: "datetime" }) }
+      : {}),
   };
 }
 

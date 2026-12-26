@@ -101,7 +101,16 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
       message={t(`order.readyToShip.title.${item.wait}`)}
       description={
         <Flex vertical gap="small" align="flex-start">
-          <span>{t(`order.readyToShip.${item.wait}`, { number: item.number })}</span>
+          <span>
+            {item.part
+              ? t(`order.readyToShip.${item.wait}Part`, {
+                  number: item.number,
+                  part: t(`order.readyToShip.${item.part.unit ? "partQty" : "partLines"}`, {
+                    ...item.part,
+                  }),
+                })
+              : t(`order.readyToShip.${item.wait}`, { number: item.number })}
+          </span>
           {item.wait === "quote" ? (
             <RefButton path={item.path}>
               {t("order.readyToShip.request", { number: item.number })}
