@@ -123,3 +123,25 @@ def test_another_company_gets_404_for_the_letter_and_its_file(portal_client, cli
     assert portal_client.get(f"{API}/letters/{pk}").status_code == 404
     assert portal_client.get(f"{API}/letters/{pk}/file").status_code == 404
     assert portal_client.get(f"{API}/letters").json() == []
+
+
+def test_reply_number_is_shown_only_to_the_company_of_the_incoming_letter(portal_client, client_company, other_company):
+    """An answer addressed to another company does not carry the incoming number of the first company there."""
+    letter_id, doc_id = str(uuid.uuid4()), str(uuid.uuid4())
+    reply_to = {"eds_letter_id": letter_id, "number": "IN-104/26"}
+    letters.apply_letter_registered(incoming(company=other_company, letter_id=letter_id))
+    letters.apply_document_registered(_to(client_company, doc_id=doc_id, reply_to=reply_to))
+    row = PortalLetter.objects.get(eds_id=doc_id)
+    assert portal_client.get(f"{API}/letters/{row.pk}").json()["reply_number"] is None
+    assert [r["reply_number"] for r in portal_client.get(f"{API}/letters").json()] == [None]
+
+
+def test_reply_number_is_shown_when_the_incoming_letter_is_the_company_own(portal_client, client_company):
+    letter_id, doc_id = str(uuid.uuid4()), str(uuid.uuid4())
+    reply_to = {"eds_letter_id": letter_id, "number": "IN-104/26"}
+    # the answer may arrive before the incoming letter is in the Cabinet: the number appears once it is
+    letters.apply_document_registered(_to(client_company, doc_id=doc_id, reply_to=reply_to))
+    row = PortalLetter.objects.get(eds_id=doc_id)
+    assert portal_client.get(f"{API}/letters/{row.pk}").json()["reply_number"] is None
+    letters.apply_letter_registered(incoming(company=client_company, letter_id=letter_id))
+    assert portal_client.get(f"{API}/letters/{row.pk}").json()["reply_number"] == "IN-104/26"

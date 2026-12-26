@@ -2833,7 +2833,8 @@ paths:
       description: |
         Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
         `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
-        (`direction = out`, адресат). Неизвестный id или другой вид документа — 404.
+        (`direction = out`, адресат). Неизвестный id или другой вид документа — 404 с
+        `details.reason = unknown_record`: по причине ERP отличает «записи нет» от EDS без этого пути.
       security:
         - erpService: []
       parameters:

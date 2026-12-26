@@ -22,7 +22,7 @@ from typing import Any, Optional
 import httpx
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 from parties.models import Company
 from portal.models import LetterDirection, LetterState, PortalLetter
@@ -167,6 +167,21 @@ class LetterFileUnavailable(Exception):
     """EDS не отдал файл (нет токена, сеть, 5xx): кабинет получает 503 и повторяет позже."""
 
 
+class LetterPartyRouteMissing(Exception):
+    """У EDS нет пути стороны письма (старая версия или не тот адрес): перепроверять не по чему."""
+
+
+def _cabinet_letters(company: Company) -> QuerySet[PortalLetter]:
+    """Строки кабинета компании. `reply_in_cabinet`: входящее, на которое отвечает письмо, — в кабинете той же компании;
+    только тогда кабинет называет его номер."""
+    answered = PortalLetter.objects.filter(
+        eds_id=OuterRef("in_reply_to_eds_id"), company_id=OuterRef("company_id"), direction=LetterDirection.IN
+    )
+    return (
+        PortalLetter.objects.filter(company=company).select_related("deal").annotate(reply_in_cabinet=Exists(answered))
+    )
+
+
 def company_letters(
     company: Company,
     *,
@@ -177,7 +192,7 @@ def company_letters(
     date_to: Optional[date] = None,
 ) -> QuerySet[PortalLetter]:
     """Письма компании сессии, новые сверху; фильтры — по контракту `GET /letters`."""
-    letters = PortalLetter.objects.filter(company=company).select_related("deal")
+    letters = _cabinet_letters(company)
     if direction:
         letters = letters.filter(direction=direction)
     if deal_id is not None:
@@ -193,11 +208,12 @@ def company_letters(
 
 def find_company_letter(company: Company, pk: int) -> Optional[PortalLetter]:
     """Письмо только своей компании: чужое — как несуществующее (404 без утечки)."""
-    return PortalLetter.objects.filter(company=company, pk=pk).select_related("deal").first()
+    return _cabinet_letters(company).filter(pk=pk).first()
 
 
 def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional[str]]]:
-    """Сторона письма по данным EDS: (компания ERP, ИНН). `None` — EDS такого письма не знает (404)."""
+    """Сторона письма по данным EDS: (компания ERP, ИНН). `None` — EDS такой записи не знает (404 с причиной
+    `unknown_record`); любой другой 404 — пути у EDS нет."""
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
         raise LetterFileUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
@@ -206,12 +222,19 @@ def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional
         response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=EDS_TIMEOUT_SECONDS)
     except httpx.HTTPError as exc:
         raise LetterFileUnavailable(str(exc)) from exc
-    if response.status_code == 404:
-        return None
-    if response.status_code != 200:
-        raise LetterFileUnavailable(f"HTTP {response.status_code}")
-    body = response.json()
-    return body["erp_company_id"], body["inn"]
+    try:
+        if response.status_code == 404:
+            if (response.json().get("details") or {}).get("reason") == "unknown_record":
+                return None
+            raise LetterPartyRouteMissing
+        if response.status_code != 200:
+            raise LetterFileUnavailable(f"HTTP {response.status_code}")
+        body = response.json()
+        return body["erp_company_id"], body["inn"]
+    except (ValueError, KeyError, AttributeError) as exc:
+        if response.status_code == 404:
+            raise LetterPartyRouteMissing from exc
+        raise LetterFileUnavailable("unreadable answer") from exc
 
 
 def letter_pdf(letter: PortalLetter) -> Optional[bytes]:

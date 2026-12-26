@@ -66,4 +66,6 @@ async def test_party_is_for_the_erp_service_and_for_letters_only(
     wrong = {"Authorization": f"Bearer {ACCESS_SECRET}"}
     assert_error(await client.get(path(memo["id"]), headers=wrong), 401, "UNAUTHORIZED", reason="invalid")
     assert_error(await client.get(path(memo["id"]), headers=SERVICE), 404, "NOT_FOUND")
-    assert_error(await client.get(path("00000000-0000-0000-0000-000000000000"), headers=SERVICE), 404, "NOT_FOUND")
+    for unknown in (memo["id"], "00000000-0000-0000-0000-000000000000"):
+        # ERP tells an unknown record from an EDS without this route by the reason
+        assert_error(await client.get(path(unknown), headers=SERVICE), 404, "NOT_FOUND", reason="unknown_record")
