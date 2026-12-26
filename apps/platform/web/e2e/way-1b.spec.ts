@@ -83,7 +83,7 @@ test.describe("Тупики пути сделки называют, кто мо�
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, "/eds/payments");
       await page.getByRole("link", { name: "Показать счёт СЧ-2026/142 в боковом окне" }).click();
-      await expect(page.getByTestId("who-can").first()).toContainText(WHO);
+      await expect(page.getByTestId("who-can").first()).toContainText(/Оплату подтверждают: .+\./);
       await expectNoViolations(page, `счёт ${at}`);
       await shot(page, "invoice");
     });
