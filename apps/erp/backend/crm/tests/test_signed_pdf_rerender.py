@@ -32,4 +32,5 @@ def test_act_template_prints_pep_stamps_for_both_sides(act_world):  # noqa: F811
         {"act": act, "seller": None, "seller_profile": None, "company": act.deal.company, "contact": None},
     )
     assert html.count("Простая электронная подпись") == 2, html
-    assert act.issuer_signer.email in html and act.acceptor_signer.email in html
+    # WAY-BILL-1: a printed signature never carries the login or e-mail
+    assert act.issuer_signer.email not in html and act.acceptor_signer.email not in html

@@ -3,9 +3,12 @@ import { Spin } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { statusReason, useReasonOf } from "../api/actionError";
 import { isDocumentChanged } from "../api/documentChanged";
+import { ApiError } from "../api/errors";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
 import { useFormat } from "../lib/useFormat";
+import { AddPersonLink } from "./AddPersonLink";
 import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
@@ -61,6 +64,7 @@ export function DocumentOutbox({
 }) {
   const { t } = useTranslation("ui");
   const { date } = useFormat();
+  const reason = useReasonOf("ui");
   const query = useQuery({
     queryKey,
     queryFn: load,
@@ -97,11 +101,17 @@ export function DocumentOutbox({
       />
     );
   }
+  // Нет права отправлять — не «не удалось, повторите», а причина, кто может и что сделать (WAY-OUT).
+  const loadFailure = (failure: unknown) => {
+    if (statusReason(failure) !== "forbidden") return t("outbox.loadFailed");
+    const holders = failure instanceof ApiError && failure.whoCan?.some((p) => !p.assign);
+    return holders ? `${reason(failure)} ${t("outbox.askHolder")}` : reason(failure);
+  };
   if (!data) {
     return (
       <Dialog title={title(undefined)} onCancel={onCancel}>
         {query.isError ? (
-          <ErrorNote message={t("outbox.loadFailed")} />
+          <ErrorNote message={loadFailure(query.error)} />
         ) : (
           <span role="status">
             <Spin size="small" /> {t("outbox.loading")}
@@ -149,7 +159,20 @@ export function DocumentOutbox({
       recipient={
         <>
           {data.reaches_nobody ? (
-            t("outbox.noRecipients")
+            <>
+              {t("outbox.noRecipients")}
+              {data.company_id != null ? (
+                <>
+                  {" "}
+                  <AddPersonLink
+                    companyId={data.company_id}
+                    label={t("outbox.addPerson")}
+                    onClick={onCancel}
+                    after={t("outbox.returnAfterAdding")}
+                  />
+                </>
+              ) : null}
+            </>
           ) : (
             <OutboxPeople people={data.recipients} />
           )}

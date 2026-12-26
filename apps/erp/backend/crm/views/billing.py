@@ -23,6 +23,7 @@ from core.permissions import (
     IsCompanyMemberOrPlatformAdmin,
     IsPlatformAdmin,
     RoleGatedViewMixin,
+    require_action_right,
 )
 from crm import services as crm_services
 from crm.constants import DEFAULT_INVOICE_DUE_DAYS, ActStatusCode, ContractStatusCode, InvoiceStatusCode
@@ -811,6 +812,7 @@ class InvoiceViewSet(
         from crm.services.invoice_lifecycle import _assert_seller_may_act_on_invoice
 
         target = self.get_object()
+        require_action_right(request.user, "finance.invoice")
         if err := _assert_seller_may_act_on_invoice(target, request.user):
             return Response({"detail": err}, status=403)
         if target.status_code == InvoiceStatusCode.CANCELLED:  # отменили, пока карточка была открыта
@@ -1020,6 +1022,7 @@ class InvoiceViewSet(
         from crm.services.invoice_lifecycle import _assert_seller_may_act_on_invoice
 
         target = self.get_object()
+        require_action_right(request.user, "fulfillment.act")
         if not may_issue_acts(request.user):
             return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
         if err := _assert_seller_may_act_on_invoice(target, request.user):
@@ -1161,6 +1164,7 @@ class ActViewSet(
         from crm.services.act_flow import may_issue_acts
 
         target = self.get_object()
+        require_action_right(request.user, "fulfillment.act")
         if not may_issue_acts(request.user):
             return Response({"detail": "MEMBER_REQUIRED_FOR_ACTION"}, status=403)
         window, err = act_sending.window_for(target)
