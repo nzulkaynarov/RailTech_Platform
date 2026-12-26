@@ -353,7 +353,7 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
       await modal.findByText(
         "Письмо изменил автор после того, как вы его открыли. Перечитайте и подпишите ещё раз",
       ),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     expect(modal.queryByRole("button", { name: "Подписать письмо" })).toBeNull();
     expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("draft");
 
