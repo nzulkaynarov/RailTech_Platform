@@ -45,7 +45,6 @@ DIRECT_SENDS = {
     ("accounts/services/auth.py", "send_transactional_email.delay", "reset_password"): "internal: сотруднику",
     ("accounts/services/members.py", "send_templated_email", "account_created_by_operator"): "internal: сотруднику",
     ("accounts/services/members.py", "send_templated_email", "invite_member"): "internal: сотруднику",
-    ("accounts/wizard.py", "send_templated_email", "setup_password"): "internal: сотруднику",
     ("crm/services/deal_emails.py", "send_transactional_email.delay", "<template>"): "internal: коллегам по сделке",
     ("crm/services/document_letters.py", "send_link_telegram", "<link>"): "letter.invoice",
     ("crm/services/document_letters.py", "send_templated_email", "document_link_sent"): "letter.invoice",

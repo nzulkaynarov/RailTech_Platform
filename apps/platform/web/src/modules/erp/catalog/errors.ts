@@ -131,6 +131,8 @@ export function catalogErrorText(t: TFunction, error: unknown): string {
   const known = codeText(t, error);
   if (known) return known;
   if (error.code === "PAYLOAD_TOO_LARGE") return t(`${base}reason.file_too_large`);
+  // 413 прокси приходит без тела (SEC-AUTH-1) — общий текст, без числа
+  if (error.status === 413) return t("common:actionError.payload");
   if (error.code === "FORBIDDEN") {
     const backend = error.details["backend_code"];
     if (backend === "SUPPLIER_PRICES_REQUIRED") return t(`${base}SUPPLIER_PRICES_REQUIRED`);

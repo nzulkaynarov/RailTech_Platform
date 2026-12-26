@@ -84,6 +84,8 @@ function failure(
     if (error.code === "PAYLOAD_TOO_LARGE" || error.code === "UNSUPPORTED_MEDIA_TYPE") {
       return { text: t(`errors.${error.code}`), fields: {} };
     }
+    // 413 прокси приходит без тела (SEC-AUTH-1) — общий текст, без числа
+    if (error.status === 413) return { text: t("common:actionError.payload"), fields: {} };
     const raw = error.details["fields"];
     if (error.status === 422 && Array.isArray(raw)) {
       const fields: Partial<Record<keyof FormValues, string>> = {};

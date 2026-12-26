@@ -1534,6 +1534,7 @@
     "FORBIDDEN": "You do not have the right to do this.",
     "NOT_FOUND": "Not found.",
     "VALIDATION_ERROR": "Check the fields you filled in.",
+    "PAYLOAD_TOO_LARGE": "The file or request is too large: choose a smaller file.",
     "INVALID_INIT_DATA": "Telegram did not confirm the sign-in. Open your account from the bot again.",
     "CONTACT_NOT_FOUND": "Contact not found. Ask your manager to invite you to your account.",
     "MAGIC_LINK_EXPIRED": "The sign-in link has expired or was already used.",

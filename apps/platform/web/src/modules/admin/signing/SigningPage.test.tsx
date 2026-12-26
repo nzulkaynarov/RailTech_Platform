@@ -142,6 +142,38 @@ describe("Настройки · Права подписи (SIGN-2, ADR-0024)", (
     expect(stored?.journal.map((entry) => entry.action)).toEqual(["issued"]);
   });
 
+  it("скан больше предела прокси (413 без тела) — причиной словами", async () => {
+    server.use(
+      http.post(
+        "*/eds/signing/authorities/:id/basis-file",
+        () => new HttpResponse(null, { status: 413 }),
+      ),
+    );
+    signInAs("admin@demo.example");
+    renderApp("/admin/signing");
+    await heading();
+    fireEvent.click(await screen.findByRole("button", { name: "Выдать полномочие" }));
+    const drawer = await screen.findByRole("dialog", { name: "Выдать полномочие подписи" });
+    await chooseOption(
+      within(drawer).getByRole("combobox", { name: "Сотрудник" }),
+      "Демо Снабженцев",
+    );
+    await chooseOption(within(drawer).getByRole("combobox", { name: "Что подписывает" }), "Счёт");
+    fireEvent.click(within(drawer).getByRole("radio", { name: "Приказ" }));
+    fireEvent.change(within(drawer).getByRole("textbox", { name: "Номер" }), {
+      target: { value: "21-к" },
+    });
+    fillDate(within(drawer).getByLabelText("Дата выдачи"), "2026-10-01");
+    const input = drawer.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(["scan"], "order.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Сохранить" }));
+    expect(
+      await screen.findByText(/Файл или запрос слишком большой: выберите файл поменьше\./),
+    ).toBeVisible();
+  });
+
   it.each([
     ["self", "Выдать полномочие себе может только владелец платформы."],
     ["grant", "Нельзя выдать больше, чем имеете сами: лимит, срок."],
