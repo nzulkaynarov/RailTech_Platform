@@ -77,9 +77,7 @@ def test_accept_publishes_the_event_in_the_decision_transaction_and_it_matches_t
     }
 
 
-def test_repeat_accept_is_409_and_sends_no_second_event(
-    contract_world, portal_client, listed, mapped, client_contact
-):
+def test_repeat_accept_is_409_and_sends_no_second_event(contract_world, portal_client, listed, mapped, client_contact):
     line = delivered_lines(contract_world)[0]
     assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
     again = post(portal_client, f"/deliveries/{line.pk}/accept")
