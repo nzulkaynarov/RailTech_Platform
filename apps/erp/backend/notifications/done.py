@@ -181,7 +181,18 @@ def _request_taken(row: Notification) -> bool:
     if lead and row.user_id not in lead:
         return True
     waiting = (DealStageCode.DRAFT, DealStageCode.KYC_PENDING, DealStageCode.RFQ_OPEN)
-    return deal.stage_id is not None and deal.stage.code not in waiting
+    return deal.stage_id is not None and deal.stage.code not in waiting and not _costing_not_started(deal)
+
+
+def _costing_not_started(deal) -> bool:
+    """RESP-3: with the resolution off a request is born in «Расчёт» — the stage says nothing yet. It still waits for
+    its lead until somebody starts the costing."""
+    from crm.constants import DealStageCode
+    from crm.services.calculation import calc_quote
+
+    if deal.stage.code != DealStageCode.CALCULATING:
+        return False
+    return deal.calc_tasks.filter(eds_letter_id__isnull=True).exists() and calc_quote(deal) is None
 
 
 def _contract_signature_given(row: Notification) -> bool:

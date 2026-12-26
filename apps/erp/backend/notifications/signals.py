@@ -14,7 +14,14 @@ from .text_format import deal_ref, request_ref
 logger = logging.getLogger(__name__)
 
 
-def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
+#: RESP-3: the signal of the client's manager. Its own code: it is news for somebody who does not lead the request, so
+#: it is not closed by the «new request» rule (`done.py`) and stays until read.
+CLIENT_REQUEST = "deal.client_request"
+
+
+def notify_new_rfq_by_email(
+    deal, user_ids, *, assigned: bool = False, screens: dict[int, str] | None = None, extra: dict | None = None
+) -> None:
     """W1 (spec-inbound-rfq): the instant-assign-notification email — the addressee must learn
     about a new заявка even OFFLINE (the in-app bell reaches only who is logged in; the B2B
     median first response of 42h is lost exactly here). One task PER RECIPIENT — addresses
@@ -37,15 +44,18 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
         "deal_title": deal.title or "",
         "deal_url": platform_url(deal_path(deal)),
         "assigned": assigned,
+        **(extra or {}),
     }
+    screens = screens or {}
 
     def _enqueue():
         from .tasks import send_transactional_email
 
         for email, user_id in emails:
             try:
+                own = {**context, "deal_url": platform_url(screens[user_id])} if user_id in screens else context
                 send_transactional_email.delay(
-                    "new_rfq_seller", context, to=[email], channel="transactional", user_id=user_id
+                    "new_rfq_seller", own, to=[email], channel="transactional", user_id=user_id
                 )
             except Exception:  # noqa: BLE001 — a dead broker must not fail the заявка submit
                 logger.exception("new_rfq_seller email enqueue failed for deal %s", deal.pk)
@@ -53,31 +63,80 @@ def notify_new_rfq_by_email(deal, user_ids, *, assigned: bool = False) -> None:
     transaction.on_commit(_enqueue)
 
 
-def notify_new_request(deal, *, actor_id: int | None = None) -> None:
+def notify_client_manager(deal, *, actor_id: int | None = None, by_assistant: bool = False) -> int | None:
+    """«Новая заявка по вашему клиенту» (RESP-3): one bell row and mail to the client's manager who neither leads the
+    request nor entered it. One open row per request: nothing is added while the previous one is unread.
+
+    Returns the person it belongs to, so that the same request does not reach them twice.
+    """
+    from crm.services.deal_recipients import other_client_manager_id, screens_instead_of_costing
+
+    manager_id = other_client_manager_id(deal, actor_id)
+    if manager_id is None:
+        return None
+    if Notification.objects.filter(user_id=manager_id, deal=deal, event_code=CLIENT_REQUEST, is_read=False).exists():
+        return manager_id
+    from accounts.models import CustomUser
+
+    actor = CustomUser.objects.filter(pk=actor_id).first() if actor_id else None
+    entered_by = (actor.get_full_name() or "").strip() or actor.email if actor else ""
+    company_name = deal.company.name
+    said = f"Заявка {request_ref(deal)} от «{company_name}»"
+    if entered_by:
+        said += f". Внёс: {entered_by}"
+    elif by_assistant:
+        said += ". Внёс помощник"
+    screens = screens_instead_of_costing(deal, [manager_id], client_manager=True)
+    notif = Notification.objects.create(
+        user_id=manager_id,
+        type=NotificationType.objects.filter(code="INFO").first(),
+        title="Новая заявка по вашему клиенту",
+        message=said,
+        link=screens.get(manager_id, f"/crm/deals/{deal.pk}"),
+        deal=deal,
+        event_code=CLIENT_REQUEST,
+        event_params={"deal_id": deal.pk, "company": company_name, "entered_by": entered_by},
+    )
+    transaction.on_commit(partial(push_notification_ws, notif))
+    notify_new_rfq_by_email(
+        deal,
+        [manager_id],
+        screens=screens,
+        extra={"client_manager": True, "entered_by": entered_by, "by_assistant": by_assistant},
+    )
+    return manager_id
+
+
+def notify_new_request(deal, *, actor_id: int | None = None, by_assistant: bool = False) -> None:
     """The one staff signal «new request» (STAFF-SIGNAL-2): bell and mail, raised where a request is born.
 
     Called by the two functions that create one — `create_request_deal` and `register_new_deal` — and by nothing else: a
     stage change is not a birth. To the lead of the deal, or while nobody leads it to those who appoint one
     (`deal_recipients`, STAFF-SIGNAL-1); `actor_id` — the employee who entered it, never told about their own action.
     A deal without a company is a calculator draft, and a historical import was handled outside the Platform: neither is
-    a request somebody has to take up.
+    a request somebody has to take up. The client's manager who does not lead it gets their own signal instead
+    (`notify_client_manager`, RESP-3); who leads the request is not changed here.
     """
-    from crm.services.deal_recipients import deal_event_recipients
+    from crm.services.deal_recipients import deal_event_recipients, screens_instead_of_costing
 
     if deal.company_id is None or (deal.origin_ref or {}).get("historical"):
         return
-    seller_user_ids = deal_event_recipients(deal, event="rfq.new", actor_id=actor_id)
+    manager_id = notify_client_manager(deal, actor_id=actor_id, by_assistant=by_assistant)
+    seller_user_ids = [
+        uid for uid in deal_event_recipients(deal, event="rfq.new", actor_id=actor_id) if uid != manager_id
+    ]
     if not seller_user_ids:
         return
     info_type = NotificationType.objects.filter(code="INFO").first()
     company_name = deal.company.name
+    screens = screens_instead_of_costing(deal, seller_user_ids)
     notifications = [
         Notification(
             user_id=uid,
             type=info_type,
             title="Новая заявка",
             message=f"Заявка {request_ref(deal)} от «{company_name}» ожидает КП",
-            link=f"/crm/deals/{deal.pk}",
+            link=screens.get(uid, f"/crm/deals/{deal.pk}"),
             deal=deal,
             event_code="rfq.new",
             event_params={"deal_id": deal.pk, "company": company_name},
@@ -87,7 +146,7 @@ def notify_new_request(deal, *, actor_id: int | None = None) -> None:
     for notif in Notification.objects.bulk_create(notifications):
         transaction.on_commit(partial(push_notification_ws, notif))  # a rolled back request is never announced
     # W1: the same event by EMAIL — the only channel that reaches an offline seller.
-    notify_new_rfq_by_email(deal, seller_user_ids)
+    notify_new_rfq_by_email(deal, seller_user_ids, screens=screens)
 
 
 @receiver(pre_save, sender=Deal)

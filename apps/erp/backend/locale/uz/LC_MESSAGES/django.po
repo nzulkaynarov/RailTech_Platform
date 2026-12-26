@@ -809,3 +809,74 @@ msgstr "%(number)s şartnomasi ikkala tomondan imzolandi."
 #: crm/templates/crm/_document_base.html:80
 msgid "На подписании · не подписан"
 msgstr "Imzolaşda · imzolanmagan"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Новая заявка по вашему клиенту"
+msgstr "Mijozingiz böyiça yangi ariza"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Клиент:"
+msgstr "Mijoz:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявка:"
+msgstr "Ariza:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс:"
+msgstr "Arizani kiritgan:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс помощник."
+msgstr "Arizani yordamçi kiritdi."
+
+#: templates/emails/new_rfq_seller.html
+msgid "Новая заявка"
+msgstr "Yangi ariza"
+
+#: templates/emails/new_rfq_seller.html
+msgid "— ожидает КП"
+msgstr "— tijorat taklifi kutilmoqda"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Вам поступила новая заявка"
+msgstr "Sizga yangi ariza keldi"
+
+#: templates/emails/new_rfq_seller.html
+#, python-format
+msgid "Компания <strong>%(buyer_name)s</strong> направила"
+msgstr "<strong>%(buyer_name)s</strong> kompaniyasi yubordi:"
+
+#: templates/emails/new_rfq_seller.html
+#, python-format
+msgid "Компания «%(buyer_name)s» направила"
+msgstr "«%(buyer_name)s» kompaniyasi yubordi:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Поступила"
+msgstr "Keldi:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "заявку"
+msgstr "ariza"
+
+#: templates/emails/new_rfq_seller.html
+#, python-format
+msgid "«%(deal_title)s»"
+msgstr "«%(deal_title)s»"
+
+#: templates/emails/new_rfq_seller.html
+msgid "— она ожидает вашего коммерческого предложения."
+msgstr "— u sizning tijorat taklifingizni kutmoqda."
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявка назначена лично вам."
+msgstr "Ariza şaxsan sizga biriktirildi."
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть заявку"
+msgstr "Arizani oçiş"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть заявку:"
+msgstr "Arizani oçiş:"

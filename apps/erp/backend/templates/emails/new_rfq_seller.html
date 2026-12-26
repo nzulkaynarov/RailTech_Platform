@@ -1,16 +1,23 @@
 {% extends "emails/base.html" %}
 {% load i18n %}
-{% block subject %}{% translate "Новая заявка" %} {{ request_number }}{% if buyer_name %} {% blocktranslate %}от {{ buyer_name }}{% endblocktranslate %}{% endif %} {% translate "— ожидает КП" %}{% endblock %}
+{% block subject %}{% if client_manager %}{% translate "Новая заявка по вашему клиенту" %} {{ request_number }}{% else %}{% translate "Новая заявка" %} {{ request_number }}{% if buyer_name %} {% blocktranslate %}от {{ buyer_name }}{% endblocktranslate %}{% endif %} {% translate "— ожидает КП" %}{% endif %}{% endblock %}
 {% block header_hint %}{% translate "Новая заявка" %} {% endblock %}
 {% block header_number %}{{ request_number }}{% endblock %}
 {% block content %}
   <h1 style="margin:0 0 16px 0; font-size:22px; line-height:1.3; color:#111827;">
-    {% translate "Вам поступила новая заявка" %}
+    {% if client_manager %}{% translate "Новая заявка по вашему клиенту" %}{% else %}{% translate "Вам поступила новая заявка" %}{% endif %}
   </h1>
+  {% if client_manager %}
+  <p style="margin:0 0 16px 0;">
+    {% translate "Клиент:" %} <strong>{{ buyer_name }}</strong>. {% translate "Заявка:" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %}.
+  </p>
+  {% if entered_by %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс:" %} {{ entered_by }}</p>{% elif by_assistant %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс помощник." %}</p>{% endif %}
+  {% else %}
   <p style="margin:0 0 16px 0;">
     {% if buyer_name %}{% blocktranslate %}Компания <strong>{{ buyer_name }}</strong> направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %}
     {% translate "заявку" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}
   </p>
+  {% endif %}
   {% if assigned %}
   <p style="margin:0 0 16px 0;">{% translate "Заявка назначена лично вам." %}</p>
   {% endif %}

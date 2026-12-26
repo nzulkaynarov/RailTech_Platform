@@ -50,6 +50,43 @@ def responsible_seller_ids(deal) -> List[int]:
     return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
+def other_client_manager_id(deal, actor_id: Optional[int]) -> Optional[int]:
+    """RESP-3: the client's manager who does not lead this request and did not cause it — else nobody.
+
+    A manager who cannot act (service or disabled record) counts as none: the client is free (the «free object» rule),
+    and the request's own signal already covers whoever leads it or appoints a lead.
+    """
+    from portal.services.client_manager import client_responsible  # local: portal pulls integration
+
+    from .assignment import leader_can_act
+
+    if deal.company_id is None:
+        return None
+    manager = client_responsible(deal.company)
+    if not leader_can_act(manager) or manager.pk == actor_id or manager.pk in responsible_seller_ids(deal):
+        return None
+    return manager.pk
+
+
+def screens_instead_of_costing(deal, user_ids: Iterable[int], *, client_manager: bool = False) -> dict[int, str]:
+    """RESP-3: a signal carries a link its recipient can open. Person -> the screen that replaces the request's
+    costing screen, only for those who have no costing (`quote.build`): an appointer goes to «Входящие» (the Platform
+    grants `deal.assign` only next to it), a client's manager to the client card. Everybody else keeps the usual one."""
+    from integration.models import CrmClientMapping
+
+    blind = set(user_ids) - set(permission_holder_user_ids("quote.build"))
+    if not blind:
+        return {}
+    screens = {uid: "/eds/inbox" for uid in blind & set(permission_holder_user_ids("deal.assign"))}
+    if client_manager:
+        crm_id = CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True)
+        client = crm_id.first()
+        if client is not None:
+            for uid in blind - set(screens):
+                screens[uid] = f"/crm/clients?client={client}&panel=open&tab=card"
+    return screens
+
+
 def calc_lead_ids(deal, *, gone: Optional[int] = None) -> List[int]:
     """The lead a costing signal can reach: as `responsible_seller_ids`, but only a Platform employee — an account that
     cannot sign in to the Platform would be the only one told (ZONE-EXEC-2). Other bells are not changed."""
