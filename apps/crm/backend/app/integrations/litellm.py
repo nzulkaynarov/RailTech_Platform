@@ -17,7 +17,6 @@ from rt_ai.client import GatewayConfig
 
 from app.config import Settings
 from app.domain.embedding_profile import ACTIVE_PROFILE, EmbeddingProfile, l2_normalize
-from app.integrations import langfuse as lf
 from app.integrations.ai_scope import build_passport
 from app.integrations.llm_usage import (
     FEATURE_BY_PURPOSE,
@@ -136,11 +135,8 @@ class LlmGateway:
 
 
 def _metadata(purpose: Purpose, alias: str, step: str) -> dict[str, Any]:
-    """Метки расхода и шаг; трейс, открытый самим CRM, шлюз дополняет, а не переписывает."""
-    metadata: dict[str, Any] = {**gateway_body(purpose, alias)["metadata"], "step": step}
-    if lf.current_trace_id() is not None:
-        metadata["caller_trace"] = True
-    return metadata
+    """Метки расхода и шаг; сессию, пользователя и трейс журнала шлюз берёт из паспорта."""
+    return {**gateway_body(purpose, alias)["metadata"], "step": step}
 
 
 def make_client(settings: Settings, timeout_s: float | None = None) -> LlmGateway:

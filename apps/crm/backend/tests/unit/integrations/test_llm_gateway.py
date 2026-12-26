@@ -10,8 +10,7 @@ import pytest
 from rt_ai.passport import Author, PromptRef, RecordRef
 
 from app.agents.llm import ChatModel, LlmUnavailableError
-from app.integrations import langfuse
-from app.integrations.ai_scope import ai_scope, employee
+from app.integrations.ai_scope import ai_scope, current_trace_id, employee
 from app.integrations.litellm import (
     Embedder,
     GatewayConnectionError,
@@ -110,12 +109,15 @@ async def test_lead_message_is_the_record_and_its_author() -> None:
     assert "caller_trace" not in proxy.bodies[0]["metadata"]
 
 
-async def test_call_joins_the_trace_opened_by_crm(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(langfuse, "current_trace_id", lambda: "f" * 32)
+async def test_the_scope_names_the_trace_the_gateway_journals() -> None:
+    """Идентификатор, который CRM хранит у письма и хода, — тот же, что ушёл в паспорте."""
     proxy = Proxy()
-    await ChatModel(proxy.client(), "dialog-model").complete([])
-    assert passport(proxy.bodies[0])["trace_id"] == "f" * 32
-    assert proxy.bodies[0]["metadata"]["caller_trace"] is True
+    assert current_trace_id() is None
+    with ai_scope():
+        trace_id = current_trace_id()
+        await ChatModel(proxy.client(), "dialog-model").complete([])
+    assert trace_id == passport(proxy.bodies[0])["trace_id"]
+    assert current_trace_id() is None
 
 
 async def test_nested_scope_keeps_what_the_outer_one_named() -> None:
