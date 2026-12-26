@@ -982,13 +982,28 @@ schemas:
       "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
       "full_name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+  "SigningDeputyVisa":
+    used_by: {"request": [], "response": ["getSigningWaiting"]}
+    meta: {"description": "SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя", "type": "object"}
+    properties:
+      "permission": {"description": "Право визы (`approvals.visa_finance`, `approvals.visa_legal`)", "required": true, "type": "string"}
+      "by": {"ref": "SigningWaitingPerson", "required": true}
+      "on_behalf_of": {"ref": "SigningWaitingPerson", "required": true}
+  "SigningWaitingPerson":
+    used_by: {"request": [], "response": ["getSigningWaiting"]}
+    meta: {"type": "object"}
+    properties:
+      "crm_user_id": {"required": true, "type": "integer"}
+      "full_name": {"required": true, "type": "string"}
   "SigningWaiting":
     used_by: {"request": [], "response": ["getSigningWaiting"]}
     meta: {"type": "object"}
     properties:
+      "deputies": {"items": {"ref": "SigningWaitingPerson"}, "required": true, "type": "array"}
+      "visas": {"items": {"ref": "SigningDeputyVisa"}, "required": true, "type": "array"}
       "approval_id": {"description": "SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его", "format": "uuid", "nullable": true, "required": true, "type": "string"}
       "step": {"enum": ["visa", "sign", null], "nullable": true, "required": true, "type": "string"}
-      "people": {"items": {"properties": {"crm_user_id": {"required": true, "type": "integer"}, "full_name": {"required": true, "type": "string"}}, "type": "object"}, "required": true, "type": "array"}
+      "people": {"items": {"ref": "SigningWaitingPerson"}, "required": true, "type": "array"}
   "SigningPeople":
     used_by: {"request": [], "response": ["listSigningPeople"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1927,6 +1942,7 @@ schemas:
       "round": {"minimum": 1, "required": true, "type": "integer"}
       "current_step": {"description": "`null` — маршрут закрыт", "nullable": true, "ref": "ApprovalStep", "required": true}
       "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
+      "handed_to_deputy": {"description": "SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому", "required": false, "type": "boolean"}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
   "ApprovalPage":

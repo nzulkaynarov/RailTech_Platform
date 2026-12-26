@@ -94,6 +94,29 @@ describe("Решение по подписи и визе из строки оч�
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("замещение кончилось под открытым окном: окно называет, кто ставит визу, и закрывается", async () => {
+    listWith({ action: "visa", step: "Виза бухгалтера" });
+    server.use(
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+        HttpResponse.json(
+          {
+            code: "FORBIDDEN",
+            message: "Нет доступа.",
+            source: "eds",
+            details: { reason: "replacement_ended", holder: "Демо Бухгалтеров" },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
+    const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
+    fireEvent.click(within(window).getByRole("button", { name: "Завизировать" }));
+    await screen.findByText("Замещение закончилось — визу ставит Демо Бухгалтеров");
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("подпись: «Подписать» и «Отказать»; сумма — с разрядами и словом валюты", async () => {
     listWith({
       kind: "act",
