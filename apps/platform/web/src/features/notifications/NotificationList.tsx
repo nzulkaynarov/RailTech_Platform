@@ -73,11 +73,12 @@ export function NotificationList({ items, onOpen, label }: NotificationListProps
           {hint ? (
             <span className="pf-hint" style={{ display: "block" }}>
               {hint}
-            </span>
-          ) : null}
-          {waitsFor ? (
-            <span className="pf-hint" style={{ display: "block" }}>
-              {waitsFor}
+              {waitsFor ? (
+                <>
+                  <br />
+                  {waitsFor}
+                </>
+              ) : null}
             </span>
           ) : null}
         </span>
