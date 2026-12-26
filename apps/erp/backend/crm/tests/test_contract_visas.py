@@ -365,7 +365,7 @@ def test_rejected_by_the_client_after_the_signature_can_go_through_the_route_aga
 
     from crm.services.signing_outbound import request_commercial_signing
 
-    CrmUserMapping.objects.create(crm_user_id=7001, user=pw.accountant)
+    CrmUserMapping.objects.filter(user=pw.accountant).update(crm_user_id=7001)
     request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)  # больше не ALREADY_SIGNED
 
     CommercialSigningRequest.objects.filter(status="pending").update(visas=VISAS_APPROVED)

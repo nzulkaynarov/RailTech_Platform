@@ -68,15 +68,34 @@ def _unlimited_ids() -> set[int]:
     return {uid for uid, perms in held.items() if everything <= perms}
 
 
+def provisioned_ids(user_ids: Iterable[int]) -> set[int]:
+    """Those of `user_ids` who are Platform employees: CRM provisioned them (`CrmUserMapping`). An ERP account without
+    it (made by hand, left from a test) cannot sign in to the Platform, so it is never named as a person who can and
+    never told (ZONE-EXEC-2). Rights (`holder_ids`) are a different question and do not depend on it."""
+    from integration.models import CrmUserMapping
+
+    ids = list(user_ids)
+    if not ids:
+        return set()
+    return set(CrmUserMapping.objects.filter(user_id__in=ids).values_list("user_id", flat=True))
+
+
+def taker_ids(perm: str) -> set[int]:
+    """«Who counts as a person who can», one rule for names, candidates and signals: holds the right by role, active,
+    not a service account, a Platform employee."""
+    return provisioned_ids(holder_ids(perm))
+
+
 def holders_of(perm: str) -> list[CustomUser]:
-    ids = holder_ids(perm)
+    """The people who can, by name (`taker_ids`)."""
+    ids = taker_ids(perm)
     if not ids:
         return []
     return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))
 
 
 def zone_holders(zone: str) -> list[CustomUser]:
-    """Кто может работать в зоне: по имени."""
+    """Кто может взять зону или быть на неё назначен: по имени (`taker_ids`)."""
     return holders_of(_permission(zone))
 
 
@@ -218,7 +237,7 @@ def assigners() -> list[CustomUser]:
     """Кто может назначить право, когда его не держит никто: держатели «Управлять командой и ролями» (`team.manage`) своей
     компании; суперпользователи и служебные записи не называются (WAY-1b, решение архитектора: отказ без выхода — тупик).
     """
-    ids = holder_ids("team.manage")
+    ids = taker_ids("team.manage")
     if not ids:
         return []
     return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))
@@ -244,6 +263,7 @@ def grantors_of(*perms: str) -> list[CustomUser]:
         ids |= (managers & holder_ids(perm)) if perm in Permission.values else (managers & _unlimited_ids())
     if not perms:
         ids = managers & _unlimited_ids()
+    ids = provisioned_ids(ids)
     if not ids:
         return []
     return list(CustomUser.objects.filter(pk__in=ids).order_by("first_name", "last_name", "email"))

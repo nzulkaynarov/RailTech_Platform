@@ -86,8 +86,16 @@ function heldZones(view: readonly MockRole[]): ("goods" | "services")[] {
   ];
 }
 
-function calcReason(row: MockCalcRow): string {
+/** Кнопку «Взять расчёт» в строке «решающий» не получает (матрица ролей исполнения, как BFF). */
+function takeZones(row: MockCalcRow, decider: boolean): ("goods" | "services")[] {
+  return decider ? [] : row.myZones.flatMap((z) => (z.can_take ? [z.zone] : []));
+}
+
+function calcReason(row: MockCalcRow, decider: boolean): string {
   if (row.myZones.some((z) => z.kind === "assigned")) return "расчёт поручен вам";
+  if (row.myZones.some((z) => z.can_take) && !takeZones(row, decider).length) {
+    return "зона свободна — взять расчёт можно в самом расчёте";
+  }
   return "зона свободна — право у вас";
 }
 
@@ -129,8 +137,8 @@ function calcItems(view: readonly MockRole[]): QueueItem[] {
         id: `calc:${row.number}`,
         role_id: role.id,
         kind: "calc_task",
-        reason: calcReason(row),
-        take_zones: row.myZones.flatMap((z) => (z.can_take ? [z.zone] : [])),
+        reason: calcReason(row, decider),
+        take_zones: takeZones(row, decider),
         title: `${action} ${row.number}`,
         subtitle: join(
           row.state === "rejected"

@@ -13,7 +13,7 @@ from drf_spectacular.generators import EndpointEnumerator
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.test import APIClient
 
-from accounts.constants import ALL_PERMISSIONS
+from accounts.constants import ALL_PERMISSIONS, ROLE_TEMPLATES
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from core.permissions import READ_AREA_BY_APP, READ_OPEN, IsCompanyMemberOrPlatformAdmin, read_allowed, read_rule_for
 
@@ -135,3 +135,15 @@ def test_item_thumbnail_is_open_to_any_staff_member(world):
     """Миниатюра позиции — картинка строки на экранах КП, проектов и платежей: читается без права каталога."""
     user = world["member"]("thumb@own.example", ["deal.read"])
     assert not _denied(_call(user, "/api/v1/catalog/items/{id}/thumbnail/"))
+
+
+#: Roles whose template holds `deal.assign`: only they read the candidates of a costing zone.
+CANDIDATE_READERS = {"HEAD"}
+
+
+@pytest.mark.parametrize("code", [*ROLE_TEMPLATES, None], ids=lambda code: code or "no rights")
+def test_zone_candidates_are_read_by_role(world, code):
+    """`read_area = READ_OPEN`: the matrix above does not walk this route, so every role is pinned here (ZONE-EXEC-2)."""
+    user = world["member"]("role@own.example", ROLE_TEMPLATES.get(code, []))
+    response = _call(user, "/api/v1/calc/{id}/zones/services/candidates/")
+    assert _denied(response) is (code not in CANDIDATE_READERS), response.data

@@ -47,30 +47,32 @@ def _last_reminder(deal: Deal, step: str) -> Optional[datetime]:
 
 def _holders(task: CalcTask, zones: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
     """Кто ведёт зоны без виз и зоны, у которых вести некому. Назначенный, который действовать не может, в расчёт не идёт
-    (`visa_assignees`): свободную зону ведут держатели её права (RESP-CALC)."""
-    people: list[dict[str, Any]] = []
-    seen: set[int] = set()
-    named = calc_tasks.visa_assignees(task, persist=False, acting_only=True)
-    for crm_id, zone, user_id in named:
-        if zone in zones and user_id and user_id not in seen:
-            seen.add(user_id)
-            user = task.assignees.filter(crm_user_id=crm_id).select_related("user").first()
-            name = calc.person_name(user.user) if user and user.user_id else None
-            people.append({"user_id": user_id, "crm_user_id": crm_id, "zone": zone, "name": name})
-    covered = {p["zone"] for p in people}
+    (`visa_assignees`): свободную зону ведут те, кто может её взять (`zone_holders`). Покрытие зон считается парой
+    «человек, зона»: один человек на двух зонах ведёт обе, свободной ни одна не становится (ZONE-EXEC-2). Повторы людей
+    снимает тот, кто им пишет (`remind`)."""
     from integration.models import CrmUserMapping
 
-    for zone in sorted(zones - covered):
-        for holder in zone_access.zone_holders(zone):
-            if holder.pk in seen:
-                continue
-            seen.add(holder.pk)
-            crm_id = CrmUserMapping.objects.filter(user=holder).values_list("crm_user_id", flat=True).first()
-            if crm_id is None:
-                continue  # не из CRM: в ответе `crm_user_id` обязателен, такого держателя экран называет в `task.zones`
-            people.append({"user_id": holder.pk, "crm_user_id": crm_id, "zone": zone, "name": calc.person_name(holder)})
-    covered = {p["zone"] for p in people}
-    return people, sorted(zones - covered)
+    people: dict[tuple[int, str], dict[str, Any]] = {}
+    named = calc_tasks.visa_assignees(task, persist=False, acting_only=True)
+    for crm_id, zone, user_id in named:
+        if zone in zones and user_id and (user_id, zone) not in people:
+            row = task.assignees.filter(crm_user_id=crm_id).select_related("user").first()
+            name = calc.person_name(row.user) if row and row.user_id else None
+            people[user_id, zone] = {"user_id": user_id, "crm_user_id": crm_id, "zone": zone, "name": name}
+    free = zones - {zone for _user_id, zone in people}
+    for zone in sorted(free):
+        holders = zone_access.zone_holders(zone)
+        crm_ids = dict(CrmUserMapping.objects.filter(user__in=holders).values_list("user_id", "crm_user_id"))
+        for holder in holders:
+            name = calc.person_name(holder)
+            people[holder.pk, zone] = {
+                "user_id": holder.pk,
+                "crm_user_id": crm_ids[holder.pk],
+                "zone": zone,
+                "name": name,
+            }
+    missing = zones - {zone for _user_id, zone in people}
+    return list(people.values()), sorted(missing)
 
 
 def _others(deal: Deal, task: CalcTask, zones: set[str]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -151,8 +153,12 @@ def remind(deal_id: int, user) -> dict[str, Any]:
             retry_after_seconds=max(1, int((until - timezone.now()).total_seconds())),
         )
     assert task is not None
-    zones = {h["zone"] for h in block["holders"]}
-    recipients = [p for p in _others(deal, task, zones)[0] if p["user_id"] != user.pk]
+    waited: dict[int, dict[str, Any]] = {}  # one reminder per person, whatever number of zones they lead
+    for p in _others(deal, task, {h["zone"] for h in block["holders"]})[0]:
+        if p["user_id"] != user.pk:
+            waited.setdefault(p["user_id"], {**p, "zones": []})["zones"].append(p["zone"])
+    recipients = list(waited.values())
+    sent: list[int] = []
     ntype = NotificationType.objects.filter(code="INFO").first()
     for person in recipients:
         notification = Notification.objects.create(
@@ -163,9 +169,11 @@ def remind(deal_id: int, user) -> dict[str, Any]:
             link=f"#deal/{deal.id}",
             deal=deal,
             event_code=REMINDED,
-            event_params={"deal_id": deal.id, "step": block["step"]},
+            event_params={"deal_id": deal.id, "step": block["step"], "zones": sorted(person["zones"])},
         )
         push_notification_ws(notification)
+        sent.append(notification.pk)
+    calc_tasks.stamp_calc_open(sent, deal)  # the row leaves the bell by the same facts as the task's one
     now = timezone.now()
     calc._log(
         deal,

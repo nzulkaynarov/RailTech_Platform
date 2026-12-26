@@ -60,10 +60,8 @@ def awaiting_zones(deal: Deal, task: CalcTask, quote: Optional[Quote]) -> set[st
 
 
 def candidates(zone: str) -> list:
-    """Who can be named now: holders of the zone's right by role who are known to CRM, by name."""
-    holders = zone_access.zone_holders(zone)
-    known = _mapped({user.pk for user in holders})
-    return [user for user in holders if user.pk in known]
+    """Who can be named now (`zone_access.taker_ids`), by name."""
+    return zone_access.zone_holders(zone)
 
 
 def zone_states(deal: Deal, task: CalcTask, quote: Optional[Quote], user) -> list[dict[str, Any]]:

@@ -96,6 +96,8 @@ export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
 export const BARE_CALC = "rt-pf-mock-calc-bare";
 /** Ни у одной заявки нет исполнителя услуг: свободная зона в расчёте со строками (ZONE-EXEC-1) */
 export const FREE_SERVICES = "rt-pf-mock-free-services";
+/** Право назначать отозвали, пока расчёт открыт: список исполнителей отвечает отказом (ZONE-EXEC-2) */
+export const CANDIDATES_REFUSED = "rt-pf-mock-candidates-refused";
 
 export function resetCalcMock(): void {
   memory = null;
@@ -1464,7 +1466,8 @@ export const erpCalcHandlers = [
   http.get("*/api/v1/erp/calc/:number/zones/:zone/candidates", ({ params }) => {
     const held = guard("erp.calc", "read");
     if ("error" in held) return held.error;
-    if (!ASSIGNERS.includes(held.user.email)) return forbidden("erp.calc", "full");
+    const revoked = window.localStorage.getItem(CANDIDATES_REFUSED) === "1";
+    if (revoked || !ASSIGNERS.includes(held.user.email)) return forbidden("erp.calc", "full");
     const zone = params["zone"] as "goods" | "services";
     return HttpResponse.json({
       items: ZONE_HOLDERS[zone].map((person, index) => ({ id: index + 1, name: person.name })),
@@ -1483,7 +1486,7 @@ export const erpCalcHandlers = [
     if (!name) return notFound();
     const current = calc.assignees.find((a) => a.zone === zone)?.name ?? null;
     if (current !== null && current !== name) {
-      return conflict("zone_taken", "Исполнитель уже назначен. Обновите экран.", {
+      return conflict("zone_taken", "Исполнитель уже назначен.", {
         executor: current,
       });
     }

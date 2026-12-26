@@ -54,8 +54,9 @@ def _my_groups(task: dict[str, Any]) -> set[str]:
     return {group for zone, groups in _ZONES.items() if zone in names for group in groups}
 
 
-def _zone_reason(task: dict[str, Any]) -> str:
-    """«Почему это у вас»: зона поручена или свободна, а право у сотрудника."""
+def _zone_reason(task: dict[str, Any], take_zones: list[Literal["goods", "services"]]) -> str:
+    """«Почему это у вас»: зона поручена или свободна, а право у сотрудника. Свободную зону, которую
+    взять можно, а кнопки в строке нет («решающий»), берут в самом расчёте — строка говорит где."""
     zones = task.get("my_zones")
     kinds = (
         {z.get("kind") for z in zones if isinstance(z, dict)} if isinstance(zones, list) else set()
@@ -65,6 +66,13 @@ def _zone_reason(task: dict[str, Any]) -> str:
             "расчёт поручен вам", "hisob-kitob sizga topşirilgan", "the costing is assigned to you"
         )
     if "free" in kinds:
+        takeable = any(isinstance(z, dict) and z.get("can_take") is True for z in zones or [])
+        if takeable and not take_zones:
+            return tr(
+                "зона свободна — взять расчёт можно в самом расчёте",
+                "zona boş — hisob-kitobni uning özida olş mumkin",
+                "the zone is free — take it in the costing itself",
+            )
         return tr(
             "зона свободна — право у вас",
             "zona boş — huquq sizda",
@@ -175,6 +183,7 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
         due_at = parse_deadline(task.get("due"))
         letter = task.get("letter_number")
         reason = short(task.get("reject_reason"), 140) if rejected else None
+        take_zones = [] if rejected else _take_zones(task, view)
         item = QueueItem(
             id=f"calc:{deal['id']}",
             role_id=role_id,
@@ -197,8 +206,8 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
             due_label=due_label(due_at, now),
             due_at=due_at,
             object=calc_ref(number, title, is_test=bool(deal.get("is_test"))),
-            reason=None if rejected else _zone_reason(task),
-            take_zones=[] if rejected else _take_zones(task, view),
+            reason=None if rejected else _zone_reason(task, take_zones),
+            take_zones=take_zones,
         )
         out.append((item, None))
     return out

@@ -23,7 +23,7 @@ CRM_DIRECTOR, CRM_ACCOUNTANT, CRM_SENDER = 9101, 9102, 9103
 def mapped(pw):  # noqa: F811
     """Сотрудники с учётной записью в CRM: отправитель и два возможных подписанта."""
     for crm_id, user in ((CRM_DIRECTOR, pw.director), (CRM_ACCOUNTANT, pw.accountant), (CRM_SENDER, pw.admin)):
-        CrmUserMapping.objects.create(crm_user_id=crm_id, user=user)
+        CrmUserMapping.objects.update_or_create(user=user, defaults={"crm_user_id": crm_id})
     return pw
 
 

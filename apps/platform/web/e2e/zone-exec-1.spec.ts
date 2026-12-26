@@ -74,6 +74,35 @@ for (const width of WIDTHS) {
     await expect(assign).toHaveCount(0);
   });
 
+  test(`отказ по праву: «Назначить» неактивна и сказано почему, ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-candidates-refused", "1");`);
+    await openSheet(page, width, "supply@demo.example");
+    await page.getByRole("button", { name: "Назначить исполнителя: Услуги" }).click();
+    const form = page.getByRole("region", { name: "Исполнитель расчёта: Услуги" });
+    await expect(form.getByRole("alert")).toBeVisible();
+    await expect(form.getByRole("button", { name: "Назначить", exact: true })).toBeDisabled();
+    await shot(page, "sheet-assign-refused", width);
+    await expectNoViolations(page, "расчёт: отказ назначать");
+  });
+
+  test(`директор в «Задачах»: кнопки нет, строка говорит, где взять, ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await loginAndWait(page, "director@demo.example");
+    const row = page
+      .getByRole("region", { name: "Что ждёт вас" })
+      .getByRole("listitem")
+      .filter({ hasText: "ЗВ-2026-193" });
+    await expect(row).toContainText("взять расчёт можно в самом расчёте");
+    await expect(row.getByRole("button", { name: /Взять расчёт/ })).toHaveCount(0);
+    await row.scrollIntoViewIfNeeded();
+    await shot(page, "queue-director", width);
+    await expectNoViolations(page, "задачи директора: свободная зона");
+  });
+
   test(`оба права и без прав, ${String(width)} px`, async ({ page }) => {
     await openSheet(page, width, "all@demo.example");
     await expect(page.getByRole("button", { name: "Взять расчёт: Услуги" })).toBeVisible();

@@ -78,9 +78,9 @@ def _is_open(deal) -> bool:
 
 def _eligible(user) -> bool:
     """Кому можно передать заявку: действующий сотрудник своей компании (не администратор платформы и не служебная учётная
-    запись: у них право «есть всегда») с правом отправлять КП. Одно правило с исполнителем зоны расчёта (`zone_access`).
+    запись: у них право «есть всегда») с правом отправлять КП, сотрудник Платформы. Одно правило с исполнителем зоны расчёта (`zone_access`).
     """
-    return bool(user.is_active) and user.pk in zone_access.holder_ids(SEND_PERMISSION)
+    return bool(user.is_active) and user.pk in zone_access.taker_ids(SEND_PERMISSION)
 
 
 def executor_options(deal_id: int, user) -> list[dict[str, Any]]:

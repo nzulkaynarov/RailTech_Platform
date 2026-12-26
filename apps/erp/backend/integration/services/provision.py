@@ -262,6 +262,11 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
         user.position = (data["position"] or "").strip()[:120]
         update_fields.append("position")
 
+    # A change of rights can release a costing zone this person holds: seen before the change, told after it
+    from crm.services import calc_tasks
+
+    held = {} if created else calc_tasks.zones_held_by(user.pk)
+
     # update_fields: полная запись затёрла бы `token_version`, выросший при параллельном отзыве доступа.
     user.save(update_fields=update_fields)
 
@@ -292,6 +297,8 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
             is_active=is_active,
             sync_can_sell=sells_changed,
         )
+    if held:
+        calc_tasks.tell_released(held)
 
     return {
         "erp_user_id": user.pk,

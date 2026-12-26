@@ -67,6 +67,15 @@ describe("Расчёт · свободная зона (ZONE-EXEC-1)", () => {
     expect(within(card).getByRole("button", { name: "Напомнить" })).toBeVisible();
   });
 
+  it("список исполнителей отказан — «Назначить» неактивна, причина названа", async () => {
+    window.localStorage.setItem("rt-pf-mock-candidates-refused", "1");
+    await open("supply@demo.example");
+    fireEvent.click(within(await block()).getByRole("button", { name: ASSIGN }));
+    const form = await screen.findByRole("region", { name: "Исполнитель расчёта: Услуги" });
+    expect(await within(form).findByRole("alert")).toBeVisible();
+    expect(within(form).getByRole("button", { name: "Назначить" })).toBeDisabled();
+  });
+
   it("окно устарело: коллега успел раньше — отказ называет его, экран перечитан", async () => {
     await open("engineer@demo.example");
     const card = await block();
@@ -77,9 +86,7 @@ describe("Расчёт · свободная зона (ZONE-EXEC-1)", () => {
       ],
     });
     fireEvent.click(within(card).getByRole("button", { name: TAKE }));
-    expect(
-      await screen.findByText("Расчёт этой зоны уже ведёт Демо Коллегов. Обновите экран."),
-    ).toBeVisible();
+    expect(await screen.findByText("Расчёт этой зоны уже ведёт Демо Коллегов.")).toBeVisible();
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: TAKE })).toBeNull();
     });
