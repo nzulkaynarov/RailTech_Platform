@@ -10,8 +10,13 @@ import type {
 
 /** Фраза журнала: перевод по коду события ERP, иначе запасной русский текст ERP. */
 export function journalText(t: TFunction<"projects">, entry: ProjectJournalEntry): string {
-  const key = `journal.${entry.code}`;
-  return entry.code && t(key, { defaultValue: "" }) !== "" ? t(key) : entry.text;
+  // решение по строке без записавшего сотрудника — сделано самим клиентом в Кабинете
+  const cabinet = entry.code.startsWith("delivery.") && !entry.on_behalf ? "_cabinet" : "";
+  const found = [`journal.${entry.code}${cabinet}`, `journal.${entry.code}`].find(
+    (key) => entry.code && t(key, { defaultValue: "" }) !== "",
+  );
+  const text = found ? t(found) : entry.text;
+  return entry.subject ? `${text}: ${entry.subject}` : text;
 }
 
 /**

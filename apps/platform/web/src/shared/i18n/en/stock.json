@@ -227,13 +227,16 @@
     "readyToShip": {
       "title": {
         "shipment": "Time to ship",
-        "invoice": "The client needs an invoice"
+        "invoice": "The client needs an invoice",
+        "contract": "Shipping comes after the contract is signed"
       },
       "shipment": "The goods for project {{number}} are received and reserved.",
       "invoice": "The goods for project {{number}} are reserved. Shipping comes after the invoice.",
       "link": "Ship {{number}}",
       "invoicedBy": "Invoices are issued by: {{names}}.",
-      "project": "Open project {{number}}"
+      "project": "Open project {{number}}",
+      "contract": "The goods for project {{number}} are received and reserved. Shipping comes after the contract is signed.",
+      "signedBy": "The contract is marked as signed by: {{names}}."
     },
     "noSupplier": "Supplier not chosen",
     "title": "Partner order {{number}}",

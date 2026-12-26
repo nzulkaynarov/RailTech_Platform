@@ -14647,6 +14647,8 @@ export interface components {
       number: string | null;
       /** @description Причина или заметка к действию; пусто, если её не было */
       reason: string;
+      /** @description Позиция поставки, по которой решение клиента (приёмка, претензия, итог); нет или `null` — запись о другом */
+      subject?: string | null;
       /** @description Действие контрагента записал сотрудник (КП принято или отклонено по подтверждению клиента, редакция договора согласована); нет или `null` — нет */
       on_behalf?: components["schemas"]["OnBehalfNote"] | null;
     };
@@ -21866,10 +21868,10 @@ export interface components {
       /** @description Адрес «Склад» → «Отгрузки» с найденными резервами проекта */
       path: string;
       /**
-       * @description shipment — пора отгружать; invoice — сначала выставить счёт
+       * @description shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт
        * @enum {string}
        */
-      wait: "invoice" | "shipment";
+      wait: "contract" | "invoice" | "shipment";
       /** @description Читающий может отгрузить */
       can_ship: boolean;
       who: components["schemas"]["RefusalPerson"][];

@@ -373,7 +373,14 @@
       "delivery_delivered": "Mijozga yetkazildi"
     },
     "by": "{{date}} · {{name}}",
-    "reason": "Izoh: {{reason}}"
+    "reason": "Izoh: {{reason}}",
+    "delivery": {
+      "line_accepted": "Pozitsiyani mijoz qabul qildi",
+      "line_accepted_cabinet": "Mijoz pozitsiyani Kabinetda qabul qildi",
+      "line_disputed": "Mijoz eʼtirozi",
+      "line_disputed_cabinet": "Mijoz Kabinetda eʼtiroz bildirdi",
+      "line_settled": "Mijoz eʼtirozi yopildi"
+    }
   },
   "panel": {
     "sheetClose": "Yopiş"
@@ -854,7 +861,17 @@
     "signing_registry_not_configured": "Vakolatlar reyestri ulanmagan. Qayta uriniş yordam bermaydi — tizimni sozlaş kerak.",
     "document_changed": "Şartnoma özgargan yoki bekor qilingan. Sahifani yangilang.",
     "contract_not_signed": "Jönatiş va belgilar kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
-    "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob çiqariş kerak."
+    "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob çiqariş kerak.",
+    "delivery_line_already_accepted": "Qabul qiliş allaqaçon yozib qöyilgan.",
+    "delivery_line_already_accepted_staff": "Qabul qilişni xodim allaqaçon yozib qöygan: {{by}}.",
+    "delivery_line_already_accepted_client": "Mijoz buni Kabinetda allaqaçon qabul qilgan: {{by}}.",
+    "delivery_line_already_disputed": "Bu pozitsiya boyiça eʼtiroz allaqaçon yozilgan.",
+    "delivery_line_already_disputed_staff": "Bu pozitsiya boyiça eʼtirozni xodim allaqaçon yozib qöygan: {{by}}.",
+    "delivery_line_already_disputed_client": "Mijoz Kabinetda allaqaçon eʼtiroz bildirgan: {{by}}.",
+    "delivery_line_not_delivered": "Tovar hali yetkazilmagan: qabul qiliş va eʼtiroz — «Yetkazildi» belgisidan keyin.",
+    "delivery_line_not_shipped": "Tovar hali töliq jönatilmagan: qabul qiliş va eʼtiroz — jönatiş va «Yetkazildi» belgisidan keyin.",
+    "delivery_line_not_disputed": "Bu pozitsiya boyiça oçiq eʼtiroz yöq.",
+    "delivery_line_not_disputed_staff": "Eʼtirozni xodim allaqaçon yopgan: {{by}}."
   },
   "state": {
     "retry": "Qayta uriniş",

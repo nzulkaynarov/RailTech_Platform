@@ -54,6 +54,8 @@ SCAN_LIMIT = 1000
 STEPS = ("CONTRACT", "PAYMENT", "DONE")
 #: События журнала, которые показываются в истории документов проекта.
 JOURNAL_PREFIXES = ("contract.", "act.", "invoice.", "project.", "quote.")
+#: Решения клиента по строкам поставки и итог претензии (WAY-ACCEPT-1): в истории проекта, рядом с отметками доставки.
+DELIVERY_DECISIONS = ("delivery.line_accepted", "delivery.line_disputed", "delivery.line_settled")
 
 
 def is_staff_reader(user) -> bool:
@@ -490,7 +492,7 @@ def _journal(deal, user=None, limit: int = 60) -> list:
     """История документов проекта: кто, когда, что сделал и по какой причине (новые первыми).
 
     Шаги одобрения КП видят только читатели КП и автор КП (`_sees_quote_approvals`)."""
-    query = Q()
+    query = Q(event_code__in=DELIVERY_DECISIONS)
     for prefix in JOURNAL_PREFIXES:
         query |= Q(event_code__startswith=prefix)
     logs = (
@@ -545,6 +547,8 @@ def _journal_row(log, legacy_names: Optional[dict] = None) -> dict:
         "number": params.get("number"),
         "reason": log.reason or params.get("reason") or params.get("note") or "",
         "on_behalf": _on_behalf(params),
+        # какая строка поставки (решения клиента): у записей о документах — пусто
+        "subject": params.get("title") if log.event_code in DELIVERY_DECISIONS else None,
     }
 
 
@@ -1064,6 +1068,11 @@ def _awaiting_card(contract) -> Optional[dict]:
         return None
     permission = _STEP_PERMISSION.get(step)
     return {"waits_for": step, "who": _people(permission) if permission else []}
+
+
+def delivery_markers(deal) -> list:
+    """Кто отмечает поставку проекта сейчас — тот же список, что `who_can.mark_delivery` карточки."""
+    return _who_can_card(deal)["mark_delivery"]
 
 
 def _who_can_card(deal) -> dict:

@@ -10,7 +10,7 @@ export interface SupplierOrderReadyToShip {
   number: string;
   /** Адрес «Склад» → «Отгрузки» с найденными резервами проекта */
   path: string;
-  /** shipment — пора отгружать; invoice — сначала выставить счёт */
+  /** shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт */
   wait: SupplierOrderReadyToShipWait;
   /** Читающий может отгрузить */
   can_ship: boolean;

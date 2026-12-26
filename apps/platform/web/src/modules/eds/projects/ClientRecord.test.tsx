@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { chooseOption } from "../../../test/fields";
-import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
+import { panelEl, renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
 setupProjectTests();
 
@@ -82,6 +82,52 @@ describe("Проект: поставка и акт за клиента", () => {
     await waitFor(() => {
       expect(within(card).queryByRole("button", { name: "Клиент принял" })).toBeNull();
     });
+  });
+
+  it.each(["Клиент принял", "Претензия клиента: Светофор постоянного света"])(
+    "«%s»: пока окно было открыто, строку решил клиент — отказ называет это и кто, повтор закрыт",
+    async (button) => {
+      signIn("supply@demo.example");
+      renderAt(PR97);
+      await delivered();
+      const card = await execution();
+      fireEvent.click(within(card).getByRole("button", { name: button }));
+      const form = await screen.findByRole("form", {
+        name: button === "Клиент принял" ? "Клиент принял поставку" : "Претензия клиента",
+      });
+      await source(form);
+      const note = within(form).queryByLabelText("Что не так");
+      if (note) fireEvent.change(note, { target: { value: "Скол" } });
+      window.localStorage.setItem("rt-pf-mock-accept-stale", "on");
+      fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+
+      expect(
+        await within(form).findByText("Клиент уже принял это в Кабинете: Азамат Тестов."),
+      ).toBeInTheDocument();
+      expect(form).toHaveTextContent("Закройте окно: карточка покажет текущее состояние.");
+      expect(form).not.toHaveTextContent("Обновите страницу");
+      expect(screen.getByRole("button", { name: /Сохранить$/, hidden: true })).toBeDisabled();
+      window.localStorage.removeItem("rt-pf-mock-accept-stale");
+    },
+  );
+
+  it("история проекта называет решение по каждой позиции и чьими словами оно записано", async () => {
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    await delivered();
+    const card = await execution();
+    fireEvent.click(within(card).getByRole("button", { name: "Клиент принял" }));
+    const accept = await screen.findByRole("form", { name: "Клиент принял поставку" });
+    await source(accept);
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    const side = await panelEl();
+    fireEvent.click(await within(side).findByRole("tab", { name: "История" }));
+    const history = await within(side).findByRole("list", { name: "История проекта" });
+    await waitFor(() => {
+      expect(history).toHaveTextContent("Позиция принята клиентом: Светофор постоянного света");
+    });
+    expect(history).toHaveTextContent("Каримов А.");
   });
 
   it("менеджер без права склада не видит действий за клиента", async () => {

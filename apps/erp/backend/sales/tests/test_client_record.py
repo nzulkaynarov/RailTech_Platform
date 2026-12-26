@@ -6,7 +6,10 @@
 повтор клиентом в кабинете — идемпотентен; права; источник обязателен; голый вызов сотрудника по-прежнему отказ.
 """
 
+import threading
+
 import pytest
+from django.db import connection
 from integration.tests import bus_support
 from integration.tests import world as w
 from parties.models import Contact
@@ -98,7 +101,8 @@ def test_the_client_acting_later_in_the_cabinet_is_idempotent(storekeeper, deliv
         accepted, error = delivery_lines.accept_delivery_line(line.pk, contact)
         assert error is None and accepted.status == DeliveryLineStatus.ACCEPTED
     assert len(bus_support.published("delivery.line_accepted")) == events_before
-    assert post(storekeeper, delivered.deal_id, action="accept", **SOURCE).status_code == 200  # повтор сотрудника тоже
+    again = post(storekeeper, delivered.deal_id, action="accept", **SOURCE)  # окно сотрудника устарело — отказ
+    assert again.status_code == 409 and again.json()["detail"] == "DELIVERY_LINE_ALREADY_ACCEPTED"
 
 
 def test_claim_then_settlement_keeps_both_in_history(storekeeper, delivered):
@@ -298,3 +302,114 @@ def test_bell_texts_say_the_staff_recorded_it_and_the_settled_claim_leaves_the_b
     accepted = Notification.objects.filter(deal=delivered.deal, event_code="fulfillment.status_changed")
     titles = {n.title for n in accepted}
     assert titles == {"Поставка принята: отмечено сотрудником"}, titles
+
+
+# ── WAY-ACCEPT-1: отказ называет причину, история — решение клиента ───────────────────────────────
+
+
+@pytest.mark.parametrize("action", ["accept", "claim"])
+def test_second_window_is_told_what_happened_and_who_did_it(storekeeper, delivered, action):
+    body = {"action": action, "line_nos": "1", "note": "Скол", **SOURCE}
+    assert post(storekeeper, delivered.deal_id, **body).status_code == 200
+    events_before = ActivityLog.objects.filter(deal=delivered.deal, event_code__startswith="delivery.line_").count()
+
+    again = post(storekeeper, delivered.deal_id, **body)
+
+    code = "DELIVERY_LINE_ALREADY_ACCEPTED" if action == "accept" else "DELIVERY_LINE_ALREADY_DISPUTED"
+    assert again.status_code == 409
+    assert again.json() == {"detail": code, "by": "store@own.test", "side": "staff"}
+    assert (
+        ActivityLog.objects.filter(deal=delivered.deal, event_code__startswith="delivery.line_").count()
+        == events_before
+    )
+
+
+def test_second_window_after_the_client_decided_in_the_cabinet(storekeeper, delivered, pw):  # noqa: F811
+    contact = Contact.objects.create(company=pw.client, name="Клиент Тестовый", email="b@client.test", can_act=True)
+    for line in lines(delivered):
+        assert delivery_lines.accept_delivery_line(line.pk, contact)[1] is None
+
+    again = post(storekeeper, delivered.deal_id, action="accept", **SOURCE)
+
+    assert again.json() == {"detail": "DELIVERY_LINE_ALREADY_ACCEPTED", "by": "Клиент Тестовый", "side": "client"}
+
+
+def test_settling_a_settled_claim_names_who_settled_it(storekeeper, delivered):
+    post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Брак", **SOURCE)
+    settle = {"action": "settle", "line_nos": "1", "outcome": "replaced", "note": "Заменили"}
+    assert post(storekeeper, delivered.deal_id, **settle).status_code == 200
+
+    again = post(storekeeper, delivered.deal_id, **settle)
+
+    assert again.json() == {"detail": "DELIVERY_LINE_NOT_DISPUTED", "by": "store@own.test", "side": "staff"}
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [(F.PENDING, "DELIVERY_LINE_NOT_SHIPPED"), (F.IN_TRANSIT, "DELIVERY_LINE_NOT_DELIVERED")],
+)
+@pytest.mark.parametrize("action", ["accept", "claim"])
+def test_a_line_not_yet_with_the_client_names_the_reason_and_who_moves_it(storekeeper, delivered, action, status, code):
+    delivered.status = delivered.status.__class__.objects.get(code=status)
+    delivered.save(update_fields=["status"])
+
+    response = post(storekeeper, delivered.deal_id, action=action, line_nos="1", note="x", **SOURCE)
+
+    assert response.status_code == 409, response.content
+    assert response.json()["detail"] == code
+    assert [person["name"] for person in response.json()["who_can"]] == ["store@own.test"]
+
+
+def test_the_history_shows_the_clients_decisions_with_lines_and_side(storekeeper, delivered, pw):  # noqa: F811
+    post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Скол", **SOURCE)
+    contact = Contact.objects.create(company=pw.client, name="Клиент Тестовый", email="b@client.test", can_act=True)
+    second = lines(delivered)[1]
+    assert delivery_lines.accept_delivery_line(second.pk, contact)[1] is None
+
+    card = post(storekeeper, delivered.deal_id, action="settle", line_nos="1", outcome="returned", note="Вернули")
+
+    rows = {row["code"]: row for row in card.json()["journal"] if row["code"].startswith("delivery.line_")}
+    first = lines(delivered)[0]
+    assert rows["delivery.line_disputed"]["actor_name"] == "store@own.test"
+    assert rows["delivery.line_disputed"]["on_behalf"]["channel"] == "phone"
+    assert rows["delivery.line_disputed"]["subject"] == first.title
+    assert rows["delivery.line_disputed"]["reason"] == "Скол"
+    assert rows["delivery.line_accepted"]["actor_name"] == "Клиент Тестовый"
+    assert rows["delivery.line_accepted"]["on_behalf"] is None
+    assert rows["delivery.line_accepted"]["subject"] == second.title
+    assert rows["delivery.line_settled"]["reason"] == "Вернули"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_concurrent_acceptances_give_one_record_and_one_refusal(storekeeper, delivered, monkeypatch):
+    """Мутационная проверка: уберите `select_for_update` в `client_record._lines` — оба окна получат успех."""
+    original = delivery_lines.accept_delivery_line
+    reached, release = threading.Event(), threading.Event()
+
+    def slow(*args, **kwargs):
+        if threading.current_thread().name == "first":
+            reached.set()
+            release.wait(10)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(delivery_lines, "accept_delivery_line", slow)
+    results: dict[str, tuple] = {}
+
+    def run():
+        try:
+            record = ClientRecord(action="accept", **dict(SOURCE))
+            results[threading.current_thread().name] = record_client_delivery(delivered.deal_id, storekeeper, record)
+        finally:
+            connection.close()
+
+    first, second = threading.Thread(target=run, name="first"), threading.Thread(target=run, name="second")
+    first.start()
+    assert reached.wait(10)
+    second.start()
+    second.join(2)  # без блокировки второе окно успеет записать решение; с ней — ждёт первое
+    release.set()
+    first.join(20)
+    second.join(20)
+
+    assert results == {"first": (True, None), "second": (False, "DELIVERY_LINE_ALREADY_ACCEPTED")}
+    assert ActivityLog.objects.filter(deal=delivered.deal, event_code="delivery.line_accepted").count() == 2

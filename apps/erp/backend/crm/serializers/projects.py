@@ -187,6 +187,9 @@ class ProjectJournalEntrySerializer(serializers.Serializer):
     document = serializers.ChoiceField(choices=JOURNAL_DOCUMENTS, allow_null=True)
     number = serializers.CharField(allow_null=True)
     reason = serializers.CharField(allow_blank=True, help_text="Причина или заметка к действию")
+    subject = serializers.CharField(
+        allow_null=True, required=False, help_text="Позиция поставки, по которой решение клиента; у остальных — пусто"
+    )
     on_behalf = OnBehalfNoteSerializer(
         allow_null=True,
         required=False,

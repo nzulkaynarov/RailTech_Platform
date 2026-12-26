@@ -13,7 +13,6 @@ import {
   useAcceptEdsProjectAct,
   useRecordEdsProjectDeliveryClient,
 } from "../../../shared/api/generated/platform-bff";
-import { ApiError } from "../../../shared/api/errors";
 import { companyToday } from "../../../shared/lib/dates";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DateField } from "../../../shared/ui/DateField";
@@ -23,7 +22,8 @@ import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfFields, OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { projectRef } from "./api";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
-import { useApplyCard, useRefreshCard } from "./useProjectMutations";
+import { useStaleRefusal } from "./errors";
+import { useApplyCard } from "./useProjectMutations";
 
 /** Подтверждение клиента и скан акта: изображение, PDF или документ до 20 МБ (проверяет ERP). */
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -143,10 +143,6 @@ export function LineRecord({ line }: { line: ProjectDeliveryLine }) {
   );
 }
 
-function failureOf(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
-}
-
 function ClientDeliveryDialog({
   objectId,
   mode,
@@ -177,10 +173,8 @@ function ClientDeliveryDialog({
   const [outcome, setOutcome] = useState<ProjectDeliveryClientInOutcome | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  // SHIP-NEXT-1: отказ 409 — состояние уже другое, повторное «Сохранить» даст тот же отказ
-  const [refused, setRefused] = useState(false);
-  const refresh = useRefreshCard(objectId);
+  const refusal = useStaleRefusal(objectId, t("card.client.failed"));
+  const { refused } = refusal;
   const record = useRecordEdsProjectDeliveryClient({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -188,12 +182,7 @@ function ClientDeliveryDialog({
         notify.success(t(`card.client.done.${mode.kind}`));
         onClose();
       },
-      onError: (error) => {
-        const taken = error instanceof ApiError && error.status === 409;
-        setRefused(taken);
-        if (taken) refresh();
-        setFailure(failureOf(error, t("card.client.failed")));
-      },
+      onError: refusal.onError,
     },
   });
   const badDate = !occurredOn || occurredOn > today;
@@ -203,7 +192,7 @@ function ClientDeliveryDialog({
     if (refused) return;
     setTouched(true);
     if (settle ? !outcome || noNote : !channel || !person.trim() || badDate || noNote) return;
-    setFailure(null);
+    refusal.clear();
     const lineNos = mode.line === null ? {} : { line_nos: String(mode.line) };
     record.mutate({
       ref: projectRef(objectId),
@@ -327,7 +316,7 @@ function ClientDeliveryDialog({
             />
           </FormField>
         )}
-        <ErrorNote message={failure} />
+        <ErrorNote message={refusal.failure} />
         {refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>
@@ -381,8 +370,7 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
   const [note, setNote] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const refresh = useRefreshCard(objectId);
+  const refusal = useStaleRefusal(objectId, t("card.client.failed"));
   const accept = useAcceptEdsProjectAct({
     mutation: {
       onSuccess: (card: ProjectCard) => {
@@ -390,19 +378,17 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
         notify.success(t("card.client.done.act"));
         onClose();
       },
-      onError: (error) => {
-        if (error instanceof ApiError && error.status === 409) refresh();
-        setFailure(failureOf(error, t("card.client.failed")));
-      },
+      onError: refusal.onError,
     },
   });
   const badDate = !occurredOn || occurredOn > today;
   const file = files[0];
   const noBasis = !file && !note.trim();
   const submit = () => {
+    if (refusal.refused) return;
     setTouched(true);
     if (!channel || !person.trim() || badDate || noBasis) return;
-    setFailure(null);
+    refusal.clear();
     const data: ProjectActAcceptedIn = {
       channel,
       counterparty_person: person.trim(),
@@ -422,7 +408,13 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
         <Button key="cancel" onClick={onClose}>
           {t("card.client.cancel")}
         </Button>,
-        <Button key="submit" type="primary" loading={accept.isPending} onClick={submit}>
+        <Button
+          key="submit"
+          type="primary"
+          disabled={refusal.refused}
+          loading={accept.isPending}
+          onClick={submit}
+        >
           {t("card.client.submit")}
         </Button>,
       ]}
@@ -485,7 +477,8 @@ function ActAcceptedDialog({ objectId, onClose }: { objectId: string; onClose: (
             aria-describedby={`${ids.file}-hint`}
           />
         </FormField>
-        <ErrorNote message={failure} />
+        <ErrorNote message={refusal.failure} />
+        {refusal.refused ? <p className="pf-hint">{t("card.delivery.closeAndReload")}</p> : null}
       </form>
     </Dialog>
   );

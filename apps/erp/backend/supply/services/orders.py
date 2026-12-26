@@ -1228,36 +1228,53 @@ def _price_from_calc(line) -> bool:
     return calc is not None and line.unit_price is not None and calc[1] == line.unit_price
 
 
+def _shipping_hints(deals: list, user) -> dict[str, list[dict]]:
+    """Ключи карточки заказа: `ready_to_ship` — отгружать или выставить счёт; `awaiting_contract` — ждёт подписи."""
+    hints = _ready_to_ship(deals, user)
+    unsigned = [hint for hint in hints if hint["wait"] == "contract"]
+    return {
+        "ready_to_ship": [hint for hint in hints if hint["wait"] != "contract"],
+        "awaiting_contract": [{key: hint[key] for key in ("number", "can_ship", "who")} for hint in unsigned],
+    }
+
+
 def _ready_to_ship(deals: list, user) -> list[dict]:
-    """WAY-3: проекты принятого заказа, товар которых пора отгружать (или сперва выставить счёт), и кто отгружает."""
+    """WAY-3: проекты принятого заказа, товар которых лежит в резерве: пора отгружать или чего отгрузка ждёт (договор,
+    затем счёт — `shipping_blocker`, то же правило, что в отказе), и кто делает этот шаг."""
     from inventory.access import can_manage_fulfillment
     from sales.services import delivery_progress, delivery_wait
     from supply.services.tasks import project_people
 
     from accounts.services.staff_position import position_of
-    from crm.services.projects import invoice_issuers
+    from crm.services.projects import contract_signers, invoice_issuers
 
     held = {row.deal_id for row in stock.active_reservations().filter(deal__in=deals) if row.remaining > 0}
     waits = {}
     for deal in deals:
         if deal.pk in held:
             word, _number = delivery_wait.delivery_wait(deal)
-            # без подписанного договора отгружать рано: «пора отгружать» такому проекту не говорим
-            early = delivery_progress.needs_contract(deal)
-            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE) and not early:
-                waits[deal.pk] = (deal.number, word)
+            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
+                waits[deal.pk] = (deal.number, delivery_progress.shipping_blocker(deal) or delivery_wait.SHIPMENT)
     people = project_people(list(waits), can_manage_fulfillment, "fulfillment.manage")
     can_ship = can_manage_fulfillment(user)
-    # пока счёт не выставлен, выход — у тех, кто его выставляет
-    issuers = invoice_issuers() if delivery_wait.INVOICE in {word for _number, word in waits.values()} else []
+    # пока договор не подписан или счёт не выставлен, выход — у тех, кто это делает
+    blocked_by = {word for _number, word in waits.values()}
+    outside = {
+        word: people_of()
+        for word, people_of in (
+            (delivery_progress.NO_CONTRACT, contract_signers),
+            (delivery_progress.NO_INVOICE, invoice_issuers),
+        )
+        if word in blocked_by
+    }
     return [
         {
             "number": number,
             "wait": word,
             "can_ship": can_ship,
             "who": (
-                [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in issuers]
-                if word == delivery_wait.INVOICE
+                [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in outside[word]]
+                if word in outside
                 else [
                     {"name": person_name(account), "position": position_of(account) or None}
                     for account in people[deal_id]
@@ -1367,9 +1384,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                 for notice in order.shipment_notices.select_related("recorded_by__crm_user_mapping")
             ],
             "received_at": order.received_at.isoformat() if order.received_at else None,
-            "ready_to_ship": (
-                _ready_to_ship(list(deals.values()), user) if any(line.received_quantity for line in lines) else []
-            ),
+            **_shipping_hints(list(deals.values()) if any(line.received_quantity for line in lines) else [], user),
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
             "cancel_reason": order.cancel_reason or None,
             "lines": [

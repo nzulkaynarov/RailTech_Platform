@@ -373,7 +373,14 @@
       "delivery_delivered": "Доставлено клиенту"
     },
     "by": "{{date}} · {{name}}",
-    "reason": "Комментарий: {{reason}}"
+    "reason": "Комментарий: {{reason}}",
+    "delivery": {
+      "line_accepted": "Позиция принята клиентом",
+      "line_accepted_cabinet": "Клиент принял позицию в Кабинете",
+      "line_disputed": "Претензия клиента",
+      "line_disputed_cabinet": "Клиент написал претензию в Кабинете",
+      "line_settled": "Претензия клиента закрыта"
+    }
   },
   "panel": {
     "sheetClose": "Закрыть"
@@ -854,7 +861,17 @@
     "signing_registry_not_configured": "Реестр полномочий не подключён. Повтор не поможет — нужна настройка системы.",
     "document_changed": "Договор изменился или отменён. Обновите страницу.",
     "contract_not_signed": "Отгрузка и отметки ждут: нужно отметить договор подписанным.",
-    "invoice_not_issued": "Отгрузка и отметки ждут счёта: нужно выставить счёт."
+    "invoice_not_issued": "Отгрузка и отметки ждут счёта: нужно выставить счёт.",
+    "delivery_line_already_accepted": "Приёмка уже записана.",
+    "delivery_line_already_accepted_staff": "Приёмку уже записал сотрудник: {{by}}.",
+    "delivery_line_already_accepted_client": "Клиент уже принял это в Кабинете: {{by}}.",
+    "delivery_line_already_disputed": "Претензия по этой позиции уже записана.",
+    "delivery_line_already_disputed_staff": "Претензию по этой позиции уже записал сотрудник: {{by}}.",
+    "delivery_line_already_disputed_client": "Клиент уже написал претензию в Кабинете: {{by}}.",
+    "delivery_line_not_delivered": "Товар ещё не у клиента: приёмка и претензия — после отметки о поставке.",
+    "delivery_line_not_shipped": "Товар ещё не отгружен полностью: приёмка и претензия — после отгрузки и отметки о поставке.",
+    "delivery_line_not_disputed": "Открытой претензии по этой позиции нет.",
+    "delivery_line_not_disputed_staff": "Претензию уже закрыл сотрудник: {{by}}."
   },
   "state": {
     "retry": "Повторить",

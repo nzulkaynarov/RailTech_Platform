@@ -215,6 +215,21 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     return rows
 
 
+def _trackings(deals: list) -> dict[int, list[str]]:
+    """Накладные перевозчика проектов: всех складских отгрузок и исполнения, без повторов."""
+    from inventory.models import Shipment
+
+    found: dict[int, dict[str, None]] = {deal.pk: {} for deal in deals}
+    rows = Shipment.objects.filter(deal_id__in=list(found)).order_by("shipped_at", "id")
+    for deal_id, tracking in rows.values_list("deal_id", "tracking"):
+        if tracking:
+            found[deal_id][tracking] = None
+    for deal in deals:
+        if deal.fulfillment.tracking_number:
+            found[deal.pk][deal.fulfillment.tracking_number] = None
+    return {pk: list(values) for pk, values in found.items()}
+
+
 def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
     """SHIP-NEXT-1: the goods have left and the next delivery mark is owed — `ship_project` with `status` = the mark
     (`in_transit`, then `delivered`). For whoever shipped (and their deputy); when that person is unknown or may not
@@ -235,6 +250,7 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
     marks = {deal: delivery_wait.next_mark(deal) for deal in _deals_with_execution_facts(queryset)}
     deals = [deal for deal, mark in marks.items() if mark]
     shippers = delivery_progress.shippers(deal.pk for deal in deals)
+    trackings = _trackings(deals)
     audience = _Audience(user, can_manage_fulfillment, {pk: {account} for pk, account in shippers.items()}, covered)
     rows = []
     for deal in deals:
@@ -242,6 +258,8 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
         if not mine:
             continue
         fulfillment = deal.fulfillment
+        # Дело одно на проект, а отгрузок может быть несколько: одна накладная из четырёх вводит в заблуждение
+        waybills = trackings.get(deal.pk, [])
         rows.append(
             {
                 "kind": "ship_project",
@@ -252,7 +270,8 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
                 "status": marks[deal],
                 "since": _iso(fulfillment.shipped_at or fulfillment.created_at),
                 "date": _iso(fulfillment.shipped_at and timezone.localtime(fulfillment.shipped_at).date()),
-                "note": fulfillment.tracking_number or None,
+                "note": waybills[0] if len(waybills) == 1 else None,
+                **({"waybill_count": len(waybills)} if len(waybills) > 1 else {}),
                 **({"shipped_by_viewer": True} if shippers.get(deal.pk) == user else {}),
                 **_acting(acting_for),
             }

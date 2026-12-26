@@ -160,6 +160,7 @@ def test_received_order_does_not_call_an_unsigned_project_to_ship(world):
     order = _received_order(world, deal, rail)
 
     assert order["ready_to_ship"] == []
+    assert [hint["number"] for hint in order["awaiting_contract"]] == [deal.number], "why it waits"
 
 
 def test_draft_order_of_a_shipped_project_is_not_a_task(world):

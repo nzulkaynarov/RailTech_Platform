@@ -5,8 +5,9 @@
 (`on_behalf.OnBehalf`: канал, лицо клиента, дата, файл по желанию). Следом идут те же итоги: исполнение `ACCEPTED`,
 сделка `CLOSED_WON`, события шины. Право — `fulfillment.manage` (как отметки доставки). Один вызов — одна транзакция.
 
-Коды (`{"detail": CODE}`): 403 `ROLE_NOT_PERMITTED`; 404 `NOT_FOUND`; 409 `FULFILLMENT_NOT_READY`, `DELIVERY_LINE_NOT_ACCEPTABLE`,
-`DELIVERY_LINE_NOT_DISPUTED`; 400 `RECORD_ACTION_INVALID`, `LINE_NOT_FOUND`, `REASON_REQUIRED`, `NOTE_REQUIRED`,
+Коды (`{"detail": CODE}`): 403 `ROLE_NOT_PERMITTED`; 404 `NOT_FOUND`; 409 `FULFILLMENT_NOT_READY`,
+`DELIVERY_LINE_ALREADY_ACCEPTED`, `DELIVERY_LINE_ALREADY_DISPUTED`, `DELIVERY_LINE_NOT_DELIVERED`,
+`DELIVERY_LINE_NOT_SHIPPED`, `DELIVERY_LINE_NOT_DISPUTED` (причина и выход — `refusal_details`); 400 `RECORD_ACTION_INVALID`, `LINE_NOT_FOUND`, `REASON_REQUIRED`, `NOTE_REQUIRED`,
 `RESOLUTION_INVALID`, `CHANNEL_INVALID`, `COUNTERPARTY_PERSON_REQUIRED`, `OCCURRED_ON_INVALID`, `OCCURRED_ON_IN_FUTURE`,
 `EVIDENCE_INVALID`.
 """
@@ -27,7 +28,10 @@ HTTP_STATUS = {
     "ROLE_NOT_PERMITTED": 403,
     "NOT_FOUND": 404,
     "FULFILLMENT_NOT_READY": 409,
-    "DELIVERY_LINE_NOT_ACCEPTABLE": 409,
+    "DELIVERY_LINE_ALREADY_ACCEPTED": 409,
+    "DELIVERY_LINE_ALREADY_DISPUTED": 409,
+    "DELIVERY_LINE_NOT_DELIVERED": 409,
+    "DELIVERY_LINE_NOT_SHIPPED": 409,
     "DELIVERY_LINE_NOT_DISPUTED": 409,
 }
 
@@ -98,7 +102,8 @@ def _lines(deal_id: int, line_nos: tuple) -> list:
     if fulfillment is None:
         raise _Refused("FULFILLMENT_NOT_READY")
     sync_delivery_lines([fulfillment])
-    lines = list(DeliveryLine.objects.filter(deal_id=deal_id).order_by("line_no"))
+    # Строки под блокировкой: второе окно ждёт первое и читает уже его решение, а не повторяет запись молча.
+    lines = list(DeliveryLine.objects.select_for_update().filter(deal_id=deal_id).order_by("line_no"))
     if line_nos:
         wanted = set(line_nos)
         if not wanted <= {line.line_no for line in lines}:
@@ -128,14 +133,12 @@ def _record(deal_id: int, actor, data: ClientRecord) -> None:
         if error:
             raise _Refused(error)
         return
-    # Приёмка: названные строки или вся поставка (все доставленные); принятые раньше — повтор без действий.
+    # Приёмка: названные строки или все доставленные. Названная строка, не ждущая приёмки, и поставка без единой
+    # такой строки — отказ с причиной: окно устарело или товар ещё не у клиента.
     todo = [line for line in lines if line.status == DeliveryLineStatus.DELIVERED]
-    if data.line_nos and any(
-        line.status not in (DeliveryLineStatus.DELIVERED, DeliveryLineStatus.ACCEPTED) for line in lines
-    ):
-        raise _Refused("DELIVERY_LINE_NOT_ACCEPTABLE")
-    if not todo and not any(line.status == DeliveryLineStatus.ACCEPTED for line in lines):
-        raise _Refused("DELIVERY_LINE_NOT_ACCEPTABLE")
+    waiting = [line.status for line in lines if line.status != DeliveryLineStatus.DELIVERED]
+    if (data.line_nos and waiting) or not todo:
+        raise _Refused(svc.line_state_refusal(waiting))
     for line in todo:
         _, error = svc.accept_delivery_line(line.pk, None, on_behalf=on_behalf)
         if error:
@@ -162,6 +165,55 @@ def record_client_delivery(deal_id: int, actor, data: ClientRecord) -> Tuple[boo
     except _Refused as refused:
         return False, refused.code
     return True, None
+
+
+#: Отказ «уже решено» → в каком состоянии искать строку и какая запись журнала говорит, кто это сделал.
+_DECIDED = {
+    "DELIVERY_LINE_ALREADY_ACCEPTED": ("accepted", ("delivery.line_accepted", "delivery.line_settled")),
+    "DELIVERY_LINE_ALREADY_DISPUTED": ("disputed", ("delivery.line_disputed",)),
+    "DELIVERY_LINE_NOT_DISPUTED": ("accepted", ("delivery.line_settled",)),
+}
+
+
+def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple) -> dict:
+    """Кто уже решил строку: `{by, side}` по последней записи журнала (`side` — `staff` или `client`); не нашли — пусто."""
+    from sales.models import ActivityLog, DeliveryLine
+
+    lines = DeliveryLine.objects.filter(deal_id=deal_id, status=status)
+    if line_nos:
+        lines = lines.filter(line_no__in=line_nos)
+    log = (
+        ActivityLog.objects.filter(
+            deal_id=deal_id,
+            event_code__in=codes,
+            event_params__line_id__in=list(lines.values_list("pk", flat=True)),
+        )
+        .select_related("user", "contact")
+        .order_by("-timestamp", "-id")
+        .first()
+    )
+    if log is None:
+        return {}
+    if log.user_id:
+        return {"by": (log.user.get_full_name() or "").strip() or log.user.email, "side": "staff"}
+    name = (log.contact.name or "").strip() if log.contact_id else ""
+    return {"by": name, "side": "client"} if name else {}
+
+
+def refusal_details(deal_id: int, code: str, line_nos: tuple = ()) -> dict:
+    """WAY-OUT: что добавить к отказу по строке — кто уже решил (`by`, `side`) или кто делает следующий шаг (`who_can`:
+    отгружает и отмечает «Доставлено»)."""
+    from sales.models import Deal
+    from sales.services.delivery_lines import NOT_DELIVERED, NOT_SHIPPED
+
+    from crm.services.projects import delivery_markers
+
+    if code in (NOT_DELIVERED, NOT_SHIPPED):
+        return {"who_can": delivery_markers(Deal.objects.get(pk=deal_id))}
+    if code in _DECIDED:
+        status, codes = _DECIDED[code]
+        return _decider(deal_id, status, codes, line_nos)
+    return {}
 
 
 def line_actions(line, user) -> list:
@@ -198,4 +250,4 @@ def line_record(line) -> Optional[dict]:
     }
 
 
-__all__ = ["ClientRecord", "HTTP_STATUS", "line_actions", "line_record", "record_client_delivery"]
+__all__ = ["ClientRecord", "HTTP_STATUS", "line_actions", "line_record", "record_client_delivery", "refusal_details"]

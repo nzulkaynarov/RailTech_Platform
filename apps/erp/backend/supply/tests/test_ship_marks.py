@@ -150,3 +150,14 @@ def test_partial_shipments_are_visible_in_the_card(world):
     assert (Decimal(line["quantity"]), Decimal(line["shipped_quantity"])) == (10, 7)
     assert card["delivery_wait"] == "shipment"
     assert _marks(world["shipper"]) == [], "no mark is owed until everything has left"
+
+
+def test_one_task_per_project_counts_the_waybills_instead_of_showing_one_of_them(world):
+    deal, reservation = _reserved(world)
+    for quantity, tracking in ((3, "TRK-1"), (3, "TRK-2"), (2, "TRK-3"), (2, "TRK-4")):
+        _ship(world["shipper"], Reservation.objects.get(pk=reservation.pk), quantity, tracking)
+
+    (row,) = [row for row in _rows(world["shipper"], "ship_project")]
+
+    assert (row["number"], row["status"]) == (deal.number, "in_transit")
+    assert (row["note"], row["waybill_count"]) == (None, 4)

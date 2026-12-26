@@ -113,6 +113,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from sales.models import DeliveryLine
 from sales.services.delivery_lines import (
+    STATE_REFUSALS,
     accept_delivery_line,
     dispute_delivery_line,
     shipments_by_item,
@@ -1206,7 +1207,7 @@ def _delivery_response(request, pk) -> Response:
 
 
 def _raise_delivery_error(error: str) -> None:
-    if error == "DELIVERY_LINE_NOT_ACCEPTABLE":
+    if error in STATE_REFUSALS:  # клиенту Кабинета — один код: причина там в его словах
         raise PortalConflict("DELIVERY_LINE_NOT_ACCEPTABLE")
     if error == "REASON_REQUIRED":
         raise PortalValidationError("REASON_REQUIRED")

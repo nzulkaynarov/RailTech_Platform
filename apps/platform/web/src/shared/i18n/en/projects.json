@@ -373,7 +373,14 @@
       "delivery_delivered": "Delivered to the client"
     },
     "by": "{{date}} · {{name}}",
-    "reason": "Comment: {{reason}}"
+    "reason": "Comment: {{reason}}",
+    "delivery": {
+      "line_accepted": "Item accepted by the client",
+      "line_accepted_cabinet": "The client accepted the item online",
+      "line_disputed": "Client claim",
+      "line_disputed_cabinet": "The client raised a claim online",
+      "line_settled": "Client claim closed"
+    }
   },
   "panel": {
     "sheetClose": "Close"
@@ -854,7 +861,17 @@
     "signing_registry_not_configured": "The authority registry is not connected. Retrying will not help — the system needs setting up.",
     "document_changed": "The contract was changed or cancelled. Reload the page.",
     "contract_not_signed": "Shipping and delivery marks are waiting: the contract must be marked as signed.",
-    "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued."
+    "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued.",
+    "delivery_line_already_accepted": "The acceptance is already recorded.",
+    "delivery_line_already_accepted_staff": "A colleague has already recorded the acceptance: {{by}}.",
+    "delivery_line_already_accepted_client": "The client has already accepted this in their account: {{by}}.",
+    "delivery_line_already_disputed": "A claim on this item is already recorded.",
+    "delivery_line_already_disputed_staff": "A colleague has already recorded a claim on this item: {{by}}.",
+    "delivery_line_already_disputed_client": "The client has already raised a claim in their account: {{by}}.",
+    "delivery_line_not_delivered": "The goods are not delivered yet: acceptance and claims come after the “Delivered” mark.",
+    "delivery_line_not_shipped": "The goods are not fully shipped yet: acceptance and claims come after shipping and the “Delivered” mark.",
+    "delivery_line_not_disputed": "There is no open claim on this item.",
+    "delivery_line_not_disputed_staff": "A colleague has already closed the claim: {{by}}."
   },
   "state": {
     "retry": "Retry",

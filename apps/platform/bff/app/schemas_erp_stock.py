@@ -345,7 +345,7 @@ class SupplierOrderReadyToShip(BaseModel):
 
     number: str
     path: str
-    wait: Literal["invoice", "shipment"]
+    wait: Literal["contract", "invoice", "shipment"]
     can_ship: bool
     who: list[RefusalPerson] = []
 
@@ -1063,11 +1063,11 @@ def _price_request_state(raw: Any) -> SupplierOrderPriceRequestState | None:
 
 def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
     number = segment(row["number"])
-    # без счёта отгружать нельзя: выход — карточка проекта, где его выставляют
+    # без договора или счёта отгружать нельзя: выход — карточка проекта, где это делают
     path = (
-        f"/eds/projects/{number}"
-        if row["wait"] == "invoice"
-        else f"/erp/stock?view=shipments&request={number}"
+        f"/erp/stock?view=shipments&request={number}"
+        if row["wait"] == "shipment"
+        else f"/eds/projects/{number}"
     )
     return SupplierOrderReadyToShip(
         number=row["number"],
@@ -1076,6 +1076,12 @@ def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
         can_ship=bool(row.get("can_ship")),
         who=who_can_of(row.get("who")) or [],
     )
+
+
+def _shipping_hints(raw: Mapping[str, Any]) -> list[SupplierOrderReadyToShip]:
+    """Ждущие подписи приходят из ERP отдельным списком: на экране список один, договор первым."""
+    unsigned = [{**row, "wait": "contract"} for row in raw.get("awaiting_contract") or []]
+    return [_ready_to_ship(row) for row in [*unsigned, *(raw.get("ready_to_ship") or [])]]
 
 
 def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
@@ -1115,7 +1121,7 @@ def to_order(raw: Mapping[str, Any], prices: bool) -> SupplierOrderDetail:
         received_at=raw.get("received_at"),
         cancelled_at=raw.get("cancelled_at"),
         cancel_reason=raw.get("cancel_reason"),
-        ready_to_ship=[_ready_to_ship(row) for row in raw.get("ready_to_ship") or []],
+        ready_to_ship=_shipping_hints(raw),
         lines=[
             SupplierOrderLine(
                 id=str(line["id"]),
