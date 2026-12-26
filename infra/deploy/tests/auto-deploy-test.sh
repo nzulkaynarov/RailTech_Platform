@@ -20,7 +20,7 @@ new_case() { # <имя>: чистое состояние; current_tag = A
   export RT_ROOT="$T" RT_STATE="$T/state" RT_RELEASES="$T/releases" RT_MAINTENANCE_DIR="$T/maint"
   echo "$A" > "$T/state/current_tag"
   CASE="$1"
-  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT FX_PARENTS FX_COMMITS_FAIL_PAGE; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
+  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT FX_PARENTS FX_COMMITS_FAIL_PAGE FX_DOOR; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
   : > "$T/calls"
 }
 # Список коммитов как у GitHub: все достижимые из main, новые сверху, у каждого parents; страницы per_page/page. По умолчанию история линейная
@@ -84,13 +84,14 @@ tick() { # <epoch>: один запуск auto-deploy.sh с подменённы
     banner_wait() { echo "wait-until +$(( $1 - AD_NOW ))" >> "$T/calls"; AD_NOW="$1"; export AD_NOW; cp "$RT_MAINTENANCE_DIR/maintenance.json" "$T/banner_during_wait" 2>/dev/null; [[ -z "${FX_PAUSE_IN_WAIT:-}" ]] || touch "$RT_STATE/auto-deploy.paused"; [[ -z "${FX_TERM_IN_WAIT:-}" ]] || kill -TERM "$BASHPID"; }
     run_deploy() {
       echo "deploy $1" >> "$T/calls"
+      [[ -z "${FX_DOOR:-}" ]] || echo "$FX_DOOR" > "$RT_STATE/door_closed_s"
       case "$FX_DEPLOY" in
         ok) echo "$A" > "$RT_STATE/previous_tag"; echo "$1" > "$RT_STATE/current_tag"; return 0 ;;
         smoke-fail) echo "$A" > "$RT_STATE/previous_tag"; echo "$1" > "$RT_STATE/current_tag"; return 1 ;;
         pre-fail) return 1 ;;
       esac
     }
-    run_rollback() { echo "rollback" >> "$T/calls"; cp "$RT_STATE/previous_tag" "$RT_STATE/current_tag"; [[ "${FX_ROLLBACK_FAIL:-}" != 1 ]]; }
+    run_rollback() { echo "rollback" >> "$T/calls"; [[ -z "${FX_DOOR:-}" ]] || echo "$FX_DOOR" > "$RT_STATE/door_closed_s"; cp "$RT_STATE/previous_tag" "$RT_STATE/current_tag"; [[ "${FX_ROLLBACK_FAIL:-}" != 1 ]]; }
     main
   )
 }
@@ -119,6 +120,7 @@ new_case night-new; tick "$NIGHT"
 check "новый зелёный ночью, миграций нет" deploy-now-no-migrations ok; expect_calls "образы, релиз, deploy" "ghcr $B;fetch $B;deploy $B"
 assert "current_tag обновлён" test "$(cat "$T/state/current_tag")" = "$B"
 assert "баннер снят" test ! -e "$T/maint/maintenance.json"
+assert "замера не было - null" grep -q '"door_closed_s":null}' "$T/state/auto-deploy.log"
 assert "status.json есть" test -s "$T/state/auto-deploy.status.json"
 assert "в журнале sha и duration" bash -c "grep -q '\"sha\":\"$B\"' '$T/state/auto-deploy.log' && grep -q duration_s '$T/state/auto-deploy.log'"
 assert "красный C не выбран" bash -c "! grep -q $C '$T/calls'"
@@ -344,6 +346,11 @@ assert "sha в failed_tags" grep -qxF "$B" "$T/state/failed_tags"
 assert "current_tag - прежний" test "$(cat "$T/state/current_tag")" = "$A"
 tick $((NIGHT + 600)); check "откаченный sha больше не берётся" skip-failed idle
 
+new_case door-journal; FX_DOOR=3; tick "$NIGHT"
+assert "замер deploy.sh в строке журнала" test "$(field door_closed_s)" = 3
+new_case door-journal-rollback; FX_DOOR=4; FX_DEPLOY=smoke-fail; tick "$NIGHT"
+assert "выкладка и откат складываются" test "$(field door_closed_s)" = 8
+
 new_case pre-switch-fail; FX_DEPLOY=pre-fail
 tick "$NIGHT";          check "сбой до переключения, 1" deploy-now-no-migrations failed-before-switch
 tick $((NIGHT + 600)); check "сбой до переключения, 2" deploy-now-no-migrations failed-before-switch
@@ -382,7 +389,7 @@ python3 -I - "$T/state/auto-deploy.log" <<'PY' || { echo "FAIL [journal] стр�
 import json, sys
 for line in open(sys.argv[1]):
     d = json.loads(line)
-    assert set(d) == {"ts", "sha", "decision", "result", "duration_s", "fetch"}, d
+    assert set(d) == {"ts", "sha", "decision", "result", "duration_s", "fetch", "door_closed_s"}, d
 PY
 head -c 600000 /dev/zero | tr '\0' 'x' > "$T/state/auto-deploy.log"; FX_COMMITS="$A"; tick "$NIGHT"
 assert "журнал ротирован" test -f "$T/state/auto-deploy.log.1"
