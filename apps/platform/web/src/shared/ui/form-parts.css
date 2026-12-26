@@ -82,7 +82,7 @@
 }
 /*
  * Подвал любого окна (стандарт интерфейса §4): 8 px между кнопками и при переносе, одна высота; на телефоне кнопки
- * столбиком и одной ширины, главная сверху. Без этого длинная главная кнопка уходила под «Отмена» без зазора (UI-LAYOUT-1).
+ * столбиком и одной ширины; порядок кнопок задаёт разметка (`footerOrder`), не CSS. Без этого длинная главная кнопка уходила под «Отмена» без зазора (UI-LAYOUT-1).
  */
 .ant-modal-confirm .ant-modal-confirm-btns,
 .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
@@ -169,10 +169,10 @@
     margin-inline-start: 0;
     padding-inline-start: var(--ant-margin-lg);
   }
-  /* FormSheet footers, the same column: DOM order is «Отмена», …, primary, so reversed puts the primary on top */
+  /* FormSheet footers, the same column; the primary button is first in the markup itself (`footerOrder`) */
   .pf-fdrawer-foot,
   .pf-fsheet-foot {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
   .pf-fdrawer-foot > .ant-btn,
@@ -182,9 +182,15 @@
     padding-block: var(--ant-padding-xxs);
     white-space: normal;
   }
+  /* a window that keeps its buttons in its own wrapper; two classes, to win over the module's own rule */
+  .ant-modal-root .pf-foot-column,
+  .ant-drawer .pf-foot-column {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .ant-modal-confirm .ant-modal-confirm-btns,
   .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
   .ant-modal-confirm .ant-modal-confirm-btns > .ant-btn,

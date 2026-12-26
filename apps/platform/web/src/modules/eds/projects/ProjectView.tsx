@@ -782,7 +782,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         <Execution card={card} objectId={objectId} />
         <ProjectFactsTab card={card} />
         <ProjectHistoryTab card={card} />
-        <SigningDecision id={signingId} onClose={closeSigning} />
+        <SigningDecision id={signingId} onClose={closeSigning} onCard />
       </div>
     </PageFrame>
   );

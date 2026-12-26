@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useCallback, useState } from "react";
 import { useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
@@ -411,5 +411,76 @@ describe("SIGN-NEXT-2: a decided row leads to the document", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.getAllByText("Уже решено.")).toHaveLength(1);
     expect(closed).toBe(1);
+  });
+});
+
+describe("SIGN-NEXT-2: the window held by the project card never stays armed", () => {
+  const list = "*/api/v1/eds/signing-approvals";
+
+  // The same state the project card keeps
+  function Card() {
+    const [signingId, setSigningId] = useState<string | null>(null);
+    const close = useCallback(() => {
+      setSigningId(null);
+    }, []);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setSigningId(ID);
+          }}
+        >
+          open
+        </button>
+        <output data-testid="held">{signingId ?? "none"}</output>
+        <SigningDecision id={signingId} onClose={close} onCard />
+      </>
+    );
+  }
+
+  it("a colleague decided first: one message, the window is closed, the next press asks again", async () => {
+    let asked = 0;
+    let waiting = false;
+    server.use(
+      http.get("*/api/v1/eds/signing-approvals/:id/document", () =>
+        HttpResponse.json({
+          kind: "contract",
+          number: "X-1",
+          client_name: "A",
+          deal_number: "ПР-2026/031",
+        }),
+      ),
+      http.get(list, () => {
+        asked += 1;
+        return HttpResponse.json({
+          items: waiting ? [{ ...ROW, action: "visa", step: "s" }] : [],
+        });
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderUi(
+      <QueryClientProvider client={client}>
+        <Card />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    expect(screen.getAllByText("Уже решено.")).toHaveLength(1);
+    expect(screen.getByTestId("held")).toHaveTextContent("none");
+    expect(screen.getByTestId("where")).toHaveTextContent("/dashboard/queue");
+
+    const first = asked;
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    await vi.waitFor(() => {
+      expect(asked).toBeGreaterThan(first);
+      expect(screen.getByTestId("held")).toHaveTextContent("none");
+    });
+
+    // the route becomes mine again and the list is read again: nothing opens by itself
+    waiting = true;
+    await client.invalidateQueries();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -21,6 +21,15 @@ async function waitingFor(page: Page, visas: string, awaiting: Record<string, un
   await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
 }
 
+/** Tab walks the footer the way the eye does: `buttons` are listed in the visual order. */
+async function expectFocusOrder(page: Page, buttons: Locator[]) {
+  await buttons[0]?.focus();
+  for (const button of buttons.slice(1)) {
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+  }
+}
+
 /** On a phone the footer is a column: the buttons top to bottom as listed, all of one width. */
 async function expectColumn(buttons: Locator[]) {
   const boxes = [];
@@ -58,6 +67,7 @@ test.describe("SIGN-NEXT-2", () => {
       if (width === 390) await expectColumn([yes, no, cancel]);
       await expectNoViolations(page, `visa window ${String(width)}`);
       await settledScreenshot(page, "window-visa");
+      await expectFocusOrder(page, width === 390 ? [yes, no, cancel] : [cancel, no, yes]);
 
       await no.click();
       const remark = page.getByRole("dialog", { name: "Замечание" });
@@ -143,6 +153,24 @@ test.describe("SIGN-NEXT-2", () => {
     await expect(cancel).toBeVisible();
     await expectColumn([form.getByRole("button", { name: "Внести", exact: true }), cancel]);
     await settledScreenshot(page, "dialog-original");
+  });
+
+  test("a confirmation on a phone: the action first, in the markup too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAndWait(page, "admin@demo.example");
+    await spaGoto(page, "/admin/company");
+    const links = page.getByRole("region", { name: "Адреса для ссылок команды" });
+    await links.getByLabel("Адрес для ссылок в канале команды").fill("https://demo.example");
+    // A real link: a synthetic popstate does not reach the unsaved guard
+    await page
+      .getByRole("navigation", { name: "Модули" })
+      .getByRole("link", { name: "Контакты" })
+      .click();
+    const ask = page.getByRole("dialog", { name: "Выйти без сохранения?" });
+    const leave = ask.getByRole("button", { name: "Выйти без сохранения" });
+    const stay = ask.getByRole("button", { name: "Остаться" });
+    await expectColumn([leave, stay]);
+    await expectFocusOrder(page, [leave, stay]);
   });
 
   test("another form panel on a phone: the same footer", async ({ page }) => {

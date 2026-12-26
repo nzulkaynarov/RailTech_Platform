@@ -26,11 +26,17 @@ import { SigningFacts, SigningFile } from "./SigningDocument";
  * «Вернуть с замечанием» — с причиной, её увидит автор. Шаг решён, пока окно открыто, — «Уже решено» один раз; адрес
  * открыт по уже решённому шагу (старая строка колокольчика) — вместо отказа открывается карточка проекта документа.
  */
-export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
-  return id === null ? null : <Decision key={id} id={id} onClose={onClose} />;
+export function SigningDecision({ id, ...rest }: Props & { id: string | null }) {
+  return id === null ? null : <Decision key={id} id={id} {...rest} />;
 }
 
-function Decision({ id, onClose }: { id: string; onClose: () => void }) {
+type Props = {
+  onClose: () => void;
+  /** Held by the project card of this very document: there is nowhere to lead, only close and say it */
+  onCard?: boolean;
+};
+
+function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   const { t } = useTranslation("approvals");
   const { message } = App.useApp();
   const navigate = useNavigate();
@@ -76,7 +82,7 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
   const [seen, setSeen] = useState(false);
   if (row !== undefined && !seen) setSeen(true);
   // Opened on a decided step: lead to the document instead of refusing (only for those who can read the project)
-  const lead = !seen && canSee(me, { resource: "eds.projects" });
+  const lead = !onCard && !seen && canSee(me, { resource: "eds.projects" });
   const card = useGetSigningDocument(id, { query: { enabled: gone && lead, retry: false } });
   const project = lead ? card.data?.deal_number : null;
   const settled = gone && (!lead || !card.isPending);
@@ -85,12 +91,10 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
     if (!settled || handled.current) return;
     handled.current = true;
     void refresh();
-    if (project) {
-      void navigate(`/eds/projects/${encodeURIComponent(project)}`, { replace: true });
-      return;
-    }
-    alreadyDecided();
+    // The window never stays armed: close first, a later navigation wins over the one of `onClose`
     onClose();
+    if (project) void navigate(`/eds/projects/${encodeURIComponent(project)}`, { replace: true });
+    else alreadyDecided();
   }, [settled, project, navigate, alreadyDecided, refresh, onClose]);
   if (row === undefined) {
     // Список ещё читается или не прочитался: окно уже открыто и говорит, что происходит

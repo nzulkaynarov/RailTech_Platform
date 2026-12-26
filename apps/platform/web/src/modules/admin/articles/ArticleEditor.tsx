@@ -18,6 +18,7 @@ import { articleErrorText } from "./errors";
 
 import "../../../features/help/help.css";
 import "./articles.css";
+import { confirmFooter } from "../../../shared/ui/footerOrder";
 
 export const TITLE_MAX = 200;
 export const BODY_MAX = 20000;
@@ -120,6 +121,7 @@ export function ArticleEditor({ article: initial, readOnly, onClose }: Props) {
       return;
     }
     modal.confirm({
+      footer: confirmFooter,
       title: t("editor.discardTitle"),
       content: t("editor.discardText"),
       okText: t("editor.discardOk"),
