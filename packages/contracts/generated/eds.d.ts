@@ -4,4724 +4,6828 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Живость сервиса и базы */
-        get: operations["health"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/sso/exchange": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Обмен токена сотрудника CRM на токен доступа EDS
-         * @description Проверки по порядку (`docs/architecture/sso-token.md`, «Проверка приёмником»): 1) подпись HS256 секретом
-         *     `PLATFORM_SSO_SECRET` (оба активных значения); 2) `iss = crm` и `aud = eds`; 3) `exp` не прошёл (допуск часов 5 с) и
-         *     `exp − iat ≤ 60` (с допуском — не больше 65 с); 4) `jti` не встречался — EDS хранит использованные `jti` 10 минут в
-         *     своей базе; 5) сотрудник найден **только по `sub`** в проекции сотрудников EDS (`identity.user.*`) — нет: 403
-         *     `USER_NOT_PROVISIONED`, `is_active = false`: 403 `USER_INACTIVE`. Отказы 1–4 — 401 `INVALID_SSO_TOKEN`
-         *     (`details.reason`: `signature`, `issuer` — `iss ≠ crm`, `audience`, `expired`, `lifetime`, `replayed`, `malformed`).
-         *     Обмен сотрудников не создаёт и прав не меняет (права — только из проекции). Выдаётся токен доступа EDS (HS256,
-         *     `EDS_ACCESS_SECRET`, `iss = eds`, `aud = eds-api` — не `eds`, чтобы токен CRM и токен доступа не путались, `sub =
-         *     crm_user_id`, срок 900 с); в журнал EDS — `sso.exchange`
-         *     (`iss`, `sub`, `jti`).
-         */
-        post: operations["ssoExchange"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Сотрудник и его права EDS по проекции */
-        get: operations["getMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letter-kinds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Справочник «Вид документа» входящего письма (P8)
-         * @description Виды документа для карточки делопроизводства (SPEC-v3 §3.2a п. 1): код, названия на трёх языках и признак `urgent` —
-         *     регистрация этим видом сразу ставит «срочно» (требование или уведомление ГНК). Типы — данные (DECISIONS 2026-10-28):
-         *     экран берёт список отсюда; новый вид не меняет контракт. С EDS-REG — только действующие значения справочника
-         *     `letter-kinds` (`GET /dictionaries/letter-kinds`) и срок по умолчанию `due_days`; ведёт их администратор.
-         */
-        get: operations["listLetterKinds"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dictionaries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Каталог справочников EDS
-         * @description Виды справочников EDS: код вида, название, `closed` (значения — закрытый список поведения кода: добавить и удалить
-         *     нельзя, только переименовать и переставить) и описание дополнительных полей значения (`attrs`).
-         */
-        get: operations["listDictionaries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dictionaries/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Значения справочника
-         * @description Значения в порядке показа. По умолчанию — только действующие (для форм); `include_hidden=true` — все, со
-         *     скрытыми и признаком `used` (экран администратора, названия у старых писем). Неизвестный вид — 404.
-         */
-        get: operations["listDictionaryItems"];
-        put?: never;
-        /**
-         * Добавить значение
-         * @description Код создаёт EDS из названия (латиница, `^[a-z][a-z_]{0,31}$`), значение встаёт в конец списка. Название (ru) уже
-         *     есть в справочнике — 409 `name_taken`; справочник закрытый — 409 `dictionary_closed`; неверное поле `attrs` — 422.
-         */
-        post: operations["createDictionaryItem"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dictionaries/{kind}/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Порядок значений
-         * @description Полный список кодов справочника (со скрытыми) в новом порядке; лишний или пропущенный код — 422.
-         */
-        put: operations["reorderDictionaryItems"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dictionaries/{kind}/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Загрузка файла справочника одной транзакцией
-         * @description План 2.9: строки файла, уже прочитанные и проверенные BFF, — `create` (новое значение) или `patch` по `code`. Применяются теми же правилами, что по одной, но в одной транзакции: ошибка хотя бы в одной строке — не пишется ничего, `applied = false`, у строк с ошибкой `field` и `reason` (`name_taken`, `dictionary_closed`, …). В журнале одна запись `dictionary.imported` с итогами.
-         */
-        post: operations["importDictionaryItems"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dictionaries/{kind}/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Удалить неиспользованное значение
-         * @description Значение уже есть у писем — 409 `value_in_use` (скройте его); закрытый справочник — 409 `dictionary_closed`.
-         */
-        delete: operations["deleteDictionaryItem"];
-        options?: never;
-        head?: never;
-        /**
-         * Переименовать, скрыть или вернуть значение
-         * @description Код не меняется: письма хранят код. Скрытое значение не предлагается в формах, но остаётся у старых писем. В
-         *     закрытом справочнике меняются только названия (`active` — 409 `dictionary_closed`).
-         */
-        patch: operations["updateDictionaryItem"];
-        trace?: never;
-    };
-    "/api/v1/letter-duplicates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Проверка дубля перед регистрацией (корреспондент + исх. №)
-         * @description P8 (SPEC-v3 §3.2a п. 1): письма с тем же исходящим номером отправителя и тем же корреспондентом — по названию (без
-         *     учёта регистра и лишних пробелов) или по клиенту CRM. Не больше пяти, новые первыми. Это предупреждение: регистрация
-         *     дубля не запрещена. Без названия и без клиента — пустой список.
-         */
-        get: operations["findLetterDuplicates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/duplicates-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Проверка дублей до регистрации (точное совпадение и похожие)
-         * @description EDS-DUP. Форма регистрации зовёт её в фоне по мере заполнения. `exact` — то же письмо: корреспондент (ИНН у обоих —
-         *     по ИНН, иначе по нормализованному названию: регистр, кавычки, ООО/OOO/LLC/MChJ и т. п., лишние пробелы, или тот же
-         *     клиент CRM) + исходящий номер отправителя (без регистра и пробелов; «б/н», «-», «нет», «без номера» и номер без
-         *     букв и цифр — пустой, такой письмо не совпадает) + дата исходящего; такая регистрация без `force` получит 409
-         *     `duplicate_letter`. `similar` — похожие, регистрации не мешают: `same_subject` — тот же корреспондент и
-         *     та же тема, дата получения в пределах ±3 дней; `same_ref` — тот же корреспондент и исходящий номер с другой или
-         *     пустой датой; `same_file` — вложение с тем же SHA-256 (`file_ids` — свои непривязанные файлы формы). Письма со
-         *     статусом `duplicate` не возвращаются. Не больше пяти, точные первыми.
-         */
-        post: operations["checkLetterDuplicates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Входящие письма */
-        get: operations["listLetters"];
-        put?: never;
-        /**
-         * Зарегистрировать входящее письмо (номер ВХ-NNN/ГГ)
-         * @description Ручная регистрация. Письмо по заявке из CRM EDS регистрирует сам по событию `uz.railtech.erp.request.created.v1`
-         *     (ссылки `ErpLinks` заполнены). Номер присваивается в транзакции создания; статус сразу `awaiting_resolution`;
-         *     публикуется `letter.registered`.
-         *
-         *     Карточка делопроизводства (P8, SPEC-v3 §3.2a п. 1): `kind` — действующий код справочника `letter-kinds` (иначе
-         *     422, в `details.fields` — поле `kind` с `unknown_kind`), `receipt_method` — действующий код `receipt-methods`
-         *     (иначе `receipt_method` с `unknown_method`); вид с `urgent` ставит `urgent = true` сам; `related_number` —
-         *     номер предыдущего ВХ или нашего ИСХ (нет такого — 422, поле `related_number` с `not_found`); `summary` не задано —
-         *     берётся тема. Вид с `due_required` без срока из документа (`document_due`) — 422, поле `document_due` с `required`.
-         *
-         *     Письмо общего ящика CRM (`source.crm_inbound_mail_id`, W18A-P2-3): одно письмо — один ВХ. Повторная регистрация
-         *     того же письма (другой `Idempotency-Key`, повтор после обрыва, двойное нажатие) возвращает уже созданный ВХ —
-         *     `200` вместо `201`, без нового номера и без второго `letter.registered`. Две одновременные регистрации дают один
-         *     ВХ (частичный уникальный индекс по источнику).
-         *
-         *     Дубль (EDS-DUP): то же письмо (см. `POST /letters/duplicates-check`, `exact`) уже зарегистрировано — 409 `CONFLICT`,
-         *     `details.reason = duplicate_letter`, `details.duplicate` — найденный ВХ (`LetterDuplicate`); ВХ не создаётся.
-         *     Зарегистрировать всё равно (повторное письмо с тем же номером) — `force = true` и `force_reason` (без причины — 422,
-         *     поле `force_reason` с `required`); причина и номер найденного ВХ — в журнал (`letter.duplicate_forced`). Две
-         *     одновременные регистрации одного письма без `force` дают один ВХ (частичный уникальный индекс по ключу точного
-         *     совпадения): вторая получает 409 `duplicate_letter`.
-         */
-        post: operations["registerLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Карточка входящего письма
-         * @description Держатель `letters.read` видит любое письмо. Без него (P8b, SPEC-v3 §3.2a «Права») — только письмо, где сотрудник
-         *     исполнитель поручения, в списке «ознакомить» или автор резолюции; иначе 403 `FORBIDDEN`
-         *     (`details.permission = [letters.read]`). Файлы такого письма и отчётов поручений он скачивает так же.
-         */
-        get: operations["getLetter"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/resolution": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Утвердить резолюцию → задание в ERP
-         * @description Только письмо в статусе `awaiting_resolution` (иначе 409 `CONFLICT`, `details.reason = invalid_state`). Статус →
-         *     `resolved`; публикуется `letter.resolved` (исполнители, срок, мин. маржа, ссылки на заявку и сделку ERP) — ERP создаёт
-         *     задание расчёта (EDS-01). Исполнители — активные сотрудники проекции (иначе 422, `details.fields.assignees =
-         *     not_active_employee`), у каждого — раздел каталога его зоны на уровне `full`: товары — `erp.calc.goods`, услуги —
-         *     `erp.calc.services`, условия оплаты — `eds.payments` (проекция берёт разделы из `identity.user.*`,
-         *     `user.permissions.sections`; иначе 422, `details.fields.assignees = assignee_zone_mismatch`; D1-8, B-007). Срок
-         *     `due` — не раньше сегодняшней даты по `Asia/Tashkent` (иначе 422, `details.fields.due`; решение архитектора
-         *     2026-10-26, C1-G-1). Письмо пути делопроизводства (`Letter.track = office`) — 409, `details.reason = track_mismatch`:
-         *     его резолюция — `POST …/office-resolution` (P8b).
-         */
-        post: operations["resolveLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Вернуть письмо менеджеру с комментарием
-         * @description Только из `awaiting_resolution`; статус → `returned` — письмо у регистратора (`letters.register`), который правит его
-         *     и подаёт снова (`POST …/submit`); публикуется `letter.returned`.
-         */
-        post: operations["returnLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Отклонить письмо с причиной
-         * @description Только из `awaiting_resolution`; статус → `rejected`; публикуется `letter.rejected` — ERP переводит сделку в `LOST`
-         *     с причиной. Письмо пути делопроизводства (`track = office`, P8b) отклоняется без события: отказ по такому письму
-         *     сделку не закрывает.
-         */
-        post: operations["rejectLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Подать возвращённое письмо на резолюцию повторно
-         * @description Только из `returned`; необязательные правки применяются, статус → `awaiting_resolution`, номер прежний; в журнал —
-         *     `letter.resubmitted` (события шины нет). Другой статус — 409 `CONFLICT` (`details.reason = invalid_state`).
-         */
-        post: operations["resubmitLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/similar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * «Похоже на» — похожие письма для уже зарегистрированного входящего
-         * @description ПОХ-1. Те же правила, что у `POST /letters/duplicates-check`, но пробой служит само письмо: корреспондент, исходящий
-         *     номер и его дата, тема и дата получения. Ответ — `LetterDuplicateCheck`: `match` — `exact`, `same_ref`, `same_subject`
-         *     (`same_file` — тот же SHA-256 среди файлов самого письма). Само письмо и письма со статусом `duplicate` не возвращаются; не больше пяти,
-         *     точные первыми. Ничего не меняет. Закрыть найденное как дубль — `POST /letters/{id}/duplicate`.
-         */
-        get: operations["listSimilarLetters"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * «Это дубль ВХ-…» — закрыть повторно зарегистрированное письмо
-         * @description EDS-DUP (ГОСТ Р 7.0.97: документ регистрируется один раз). Письмо получает статус-итог `duplicate` и ссылку
-         *     `duplicate_of` на оригинал; номер не освобождается (журнал непрерывный). Поручения в работе отменяются (`cancelled`,
-         *     запросы переноса — `rejected`), ожидающие «ознакомить» снимаются, «на контроле» снимается; в «Ждёт резолюции», «На
-         *     контроле» и задачах письмо больше не участвует. Журнал — `letter.marked_duplicate` (оригинал и комментарий),
-         *     `letter.work_cancelled` (сколько поручений и ознакомлений снято), у оригинала — `letter.duplicate_linked`. Событий
-         *     шины нет.
-         *
-         *     Оригинал — номер ВХ (`original_number`; без регистра и пробелов, латинские «BX» — как «ВХ»): нет такого — 422
-         *     `original_number` с `not_found`; то же письмо — `same_letter`; оригинал сам дубль — `original_is_duplicate`; у
-         *     письма уже есть свои дубли — `letter_has_duplicates` (цепочек нет). Ключ точного совпадения дубля переходит к
-         *     оригиналу, только если это ключ оригинала по его же полям. Письмо уже дубль — 409 `invalid_state`. По письму уже
-         *     есть резолюция (статус не `awaiting_resolution` и не `returned`) — без `confirm = true` 409 `resolution_exists`
-         *     (`details.status`, `details.instructions` — поручений в работе). Письмо по заявке клиента (путь `calc`) после
-         *     резолюции — 409 `calc_in_progress`: расчёт уже идёт, закрывают его в проекте.
-         */
-        post: operations["markLetterDuplicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/resolution-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Проект резолюции делопроизводителя (P8b)
-         * @description Делопроизводитель (или директор) заполняет проект резолюции пути делопроизводства (SPEC-v3 §3.2a п. 1–2): тип,
-         *     ответственный, срок, текст, соисполнители, «ознакомить». Проект заменяется целиком; `null`-тело не принимается —
-         *     пустой проект задаётся `{"kind": null}`. Директор утверждает его одним действием (`POST …/office-resolution` с теми
-         *     же полями) или правит. Только письмо пути `office` (`Letter.track`; иначе 409, `details.reason = track_mismatch`) в
-         *     статусе `awaiting_resolution` (иначе 409 `invalid_state`). Сотрудники — активные в проекции (иначе 422,
-         *     `details.fields.<поле> = not_active_employee`); срок в прошлом — 422 `details.fields.due = due_in_past`. Журнал —
-         *     `letter.draft_saved`; событий шины нет.
-         */
-        put: operations["saveResolutionDraft"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/office-resolution": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Резолюция пути делопроизводства — К исполнению · Подготовить ответ · Для сведения (P8b)
-         * @description SPEC-v3 §3.2a п. 2. Только письмо пути `office` (иначе 409, `details.reason = track_mismatch`) в статусе
-         *     `awaiting_resolution` (иначе 409 `invalid_state`). `execute` и `reply`: обязательны ответственный и срок (не раньше
-         *     сегодняшней даты по `Asia/Tashkent`; иначе 422 `details.fields.due = due_in_past`), создаются поручения
-         *     ответственному и соисполнителям (статус `in_work`, общий срок), письмо → `in_execution`, `on_control = true`.
-         *     `info`: ответственного и срока нет (переданные — 422 `details.fields.<поле> = not_allowed_for_info`), поручений нет,
-         *     письмо → `noted`. «Ознакомить» — строки ознакомления у любого типа. Ответственный, соисполнители, «ознакомить» —
-         *     любые активные сотрудники проекции без проверки зоны (иначе 422 `not_active_employee`); один человек дважды —
-         *     422 `duplicate`. Проект резолюции очищается. Журнал `letter.resolved`. `letter.resolved` **не** публикуется (он
-         *     для расчёта ERP по зонам); исполнители и «ознакомить» получают `notice.requested` (колокольчик и Telegram).
-         */
-        post: operations["resolveOfficeLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/acquaint": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * «Ознакомлен» (P8b)
-         * @description Сотрудник из списка «ознакомить» отмечает, что ознакомился: строка получает дату. Повтор — без изменений (200).
-         *     Сотрудника нет в списке — 404 `NOT_FOUND`. Журнал `letter.acknowledged`.
-         */
-        post: operations["acknowledgeLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/co-executors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Привлечь соисполнителя
-         * @description План 1.9: ответственный исполнитель сам привлекает соисполнителя — кто, что сделать, срок. Уровень один:
-         *     соисполнитель дальше не передаёт. Срок в прошлом — 422 `details.fields.due = due_in_past`; позже срока
-         *     ответственного — `after_responsible_due`; сам себя — `crm_user_id = self`; сотрудник уже работает с письмом —
-         *     `already_assigned`; не найден или отключён — `not_active_employee`. Не ответственный — 403 `not_responsible`; письмо не
-         *     `in_execution` — 409 `invalid_state`. Соисполнителю — `notice.requested` (вид `instruction_assigned`); его «Исполнено»
-         *     уходит ответственному (`letter_executed`, заголовок «Соисполнитель отчитался: …»). Журнал `instruction.co_executor_added`.
-         */
-        post: operations["addCoExecutor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Закрыть письмо без ответа
-         * @description Ответственный исполнитель закрывает письмо с причиной из справочника `close-reasons` (решение владельца 2026-11-11).
-         *     Причина неизвестна или скрыта — 422 `details.fields.reason = unknown`; у причины `comment_required` без пояснения —
-         *     422 `details.fields.comment = required`. Не ответственный — 403 `details.reason = not_responsible`; письмо не
-         *     `in_execution` или поручение не `in_work` — 409 `invalid_state`. Поручение ответственного — `executed` с отчётом
-         *     «Закрыто без ответа: …», поручения соисполнителей — `cancelled`, письмо — `closed`, контроль снят;
-         *     `notice.requested` (вид `letter_executed`, заголовок «Закрыто без ответа: …») автору резолюции. Журнал `letter.closed`.
-         */
-        post: operations["closeLetterWithoutReply"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letters/{letter_id}/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Вернуть закрытое без ответа письмо в работу
-         * @description Только автор резолюции (иначе 403 `details.reason = not_resolution_author`), только письмо `closed` (иначе 409
-         *     `invalid_state`). Поручения, закрытые вместе с письмом, снова `in_work`; письмо `in_execution`, на контроле;
-         *     исполнителям — `notice.requested`. Журнал `letter.reopened`.
-         */
-        post: operations["reopenLetter"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Вернуть письмо автору резолюции
-         * @description Ответственный исполнитель возвращает письмо с причиной: «не моё» или нужна другая резолюция. Не ответственный — 403
-         *     `details.reason = not_responsible`; часть поручений уже исполнена — 409 `details.reason = instruction_executed`.
-         *     Поручения письма удаляются (история — в журнале `letter.returned_to_author`), резолюция снимается, письмо снова
-         *     `awaiting_resolution`; `notice.requested` (вид `instruction_assigned`, заголовок «Вернули письмо: …») автору резолюции.
-         */
-        post: operations["returnInstructionToAuthor"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/reassign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Перепоручить поручение отключённого исполнителя (RESP-3b)
-         * @description Поручение «в работе», чей исполнитель отключён (или служебная запись, или его нет в проекции), переходит действующему
-         *     сотруднику. Вправе автор резолюции и держатель `letters.resolve`; иначе 403 `details.reason = not_orphan_manager`.
-         *     Исполнитель действует — 409 `executor_active`; поручение уже закрыто — 409 `invalid_state`; принявший не найден или
-         *     отключён — 422 `crm_user_id = not_active_employee`; у него уже есть поручение по письму — 422 `already_assigned`.
-         *     Принявшему уходит `notice.requested` (вид `instruction_assigned`), в журнал — `instruction.reassigned`.
-         */
-        post: operations["reassignInstruction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Закрыть поручение отключённого исполнителя (RESP-3b)
-         * @description Поручение отключённого снимается (`cancelled`) с причиной; остальных поручений в работе нет — письмо «Исполнено».
-         *     Вправе те же, кто перепоручает; отказы — как у `reassignInstruction`. В журнал — `instruction.closed_orphan`.
-         */
-        post: operations["closeInstruction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orphans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Работа EDS «без ответственного» (RESP-3b)
-         * @description Поручения «в работе» отключённых исполнителей (и служебных записей) — те, что вправе перепоручить и закрыть
-         *     вызывающий: автор резолюции или держатель `letters.resolve`. Не больше 200 строк, ближайший срок первым. Пустой
-         *     список — «без ответственного» нет.
-         */
-        get: operations["listOrphans"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/{approval_id}/reassign-step": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Передать шаг согласования отключённого (RESP-3b)
-         * @description Личный шаг согласования (служебка, заявление, отчёт), назначенный отключённому. Передаёт автор документа или
-         *     держатель `approvals.decide`; принявший — действующий сотрудник с `memos.approve`, не автор документа (иначе 422
-         *     `crm_user_id = cannot_approve`). Подпись (маршрут `signing`) не передаётся никогда.
-         */
-        post: operations["reassignApprovalStep"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Поручение исполнено (P8b)
-         * @description Исполнитель поручения отмечает «Исполнено» (SPEC-v3 §3.2a п. 3): нужен отчёт (`report`, `file_ids`) или ссылка на
-         *     отправленный ИСХ (`outgoing_number`), иначе 422 `details.fields.report = report_required`; ИСХ не найден или не
-         *     отправлен — 422 `details.fields.outgoing_number = not_found`. ИСХ принимается, если он «в ответ на» это письмо или ни на
-         *     что не отвечает (тогда EDS записывает связь `in_reply_to`, EDS-REPLY-1); ИСХ в ответ на другое входящее — 409
-         *     `details.reason = outgoing_linked_elsewhere`. Только сам исполнитель (иначе 403,
-         *     `details.reason = not_executor`), только поручение `in_work` (иначе 409 `invalid_state`). Когда исполнены все
-         *     поручения письма — письмо `executed`, `on_control = false`, `notice.requested` автору резолюции и регистратору.
-         *     Журнал `instruction.executed` (и `letter.executed`).
-         */
-        post: operations["completeInstruction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/extension": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Запросить перенос срока поручения (P8b)
-         * @description Исполнитель просит новый срок с причиной (SPEC-v3 §3.2a п. 3–4). Срок срочного письма не продлевается (Росархив
-         *     5.14): запросить можно, автор резолюции может только отклонить; уже есть запрос без решения — 409
-         *     `extension_pending`; новый срок не позже
-         *     текущего — 422 `details.fields.new_due = not_later`. Только исполнитель поручения `in_work` (403 `not_executor`, 409
-         *     `invalid_state`). Статус поручения не меняется; автору резолюции — строка «Перенос срока» и `notice.requested`.
-         *     Журнал `instruction.extension_requested`.
-         */
-        post: operations["requestInstructionExtension"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/instructions/{instruction_id}/extension/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Одобрить или отклонить перенос срока (P8b)
-         * @description Решает автор резолюции (иначе 403, `details.reason = not_resolution_author`). Нет запроса без решения — 409
-         *     `no_pending_extension`. `approve` — срок поручения меняется (напоминания считаются заново), `reject` — срок прежний.
-         *     Срочное письмо — `approve` отклоняется: 409, `details.reason = urgent_not_extendable` (срочные не продлеваются).
-         *     Исполнителю — `notice.requested`; история переносов — в поручении. Журнал `instruction.extension_approved` или
-         *     `instruction.extension_rejected`.
-         */
-        post: operations["decideInstructionExtension"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Шаблоны писем и служебок (TPL-4, план 3.6)
-         * @description Варианты по языкам (`ru`, `uz`, `en` — полное тело rt-docs со своим `lang`), один шаблон по умолчанию на вид.
-         *     Встроенные (`origin = builtin`) добавляет код при первом чтении; `changed` — вариант разошёлся с исходником.
-         */
-        get: operations["listLetterTemplates"];
-        put?: never;
-        /**
-         * Новый шаблон
-         * @description Делопроизводитель и администратор. Язык тела совпадает с ключом варианта (иначе 422 `variants: <lang>_lang`), нужен хотя
-         *     бы один вариант (`variants: required`); тело — по схеме бланка (`body`). `is_default` снимает метку с прежнего.
-         */
-        post: operations["createLetterTemplate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/template-previews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Предпросмотр варианта на бланке
-         * @description Тело на бланке без документа — проект с подписантом бланка, та же очередь и кэш по хешу ввода, что у писем; повтор с
-         *     тем же телом — тот же `hash`. Нет бланка — 409 `letterhead_missing`.
-         */
-        post: operations["previewLetterTemplate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/template-previews/{preview_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Состояние предпросмотра
-         * @description Только рендеры предпросмотра — черновик письма по хешу не выдаётся (404).
-         */
-        get: operations["getLetterTemplatePreview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/template-previews/{preview_id}/file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * PDF предпросмотра
-         * @description Готов — PDF; ещё строится или не удался — 409.
-         */
-        get: operations["downloadLetterTemplatePreview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates/{template_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Шаблон */
-        get: operations["getLetterTemplate"];
-        /**
-         * Изменить шаблон
-         * @description Вид не меняется (`kind: immutable`). Снять «по умолчанию» можно только выбором другого (409 `default_required`).
-         */
-        put: operations["updateLetterTemplate"];
-        post?: never;
-        /**
-         * Удалить свой шаблон
-         * @description Встроенный не удаляется (409 `builtin`), шаблон по умолчанию — тоже (409 `default_required`).
-         */
-        delete: operations["deleteLetterTemplate"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/templates/{template_id}/reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Вернуть встроенный шаблон по умолчанию
-         * @description Варианты и название — снова из исходника; свой шаблон — 409 `not_builtin`.
-         */
-        post: operations["resetLetterTemplate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/resolution-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Шаблоны резолюций — общие и свои (EDS-REG, R2)
-         * @description Шаблоны резолюций пути делопроизводства (исследование 2026-11-02 «Маршруты» §4.2, R2; эталоны — шаблоны резолюций
-         *     Directum RX и 1С:Документооборот): общие (`company`, ведёт администратор) и личные (`personal`, свои у каждого).
-         *     Шаблон только заполняет форму резолюции — применение не меняет письмо. `editable` — может ли вызывающий менять шаблон.
-         */
-        get: operations["listResolutionTemplates"];
-        put?: never;
-        /**
-         * Сохранить шаблон резолюции
-         * @description Личный — директору и делопроизводителю (`letters.resolve`, `letters.register`), общий — администратору (`bus.manage`;
-         *     иначе 403 `FORBIDDEN`, `details.reason = company_template_admin_only`). Название уже есть среди своих личных (или
-         *     общих) — 409 `name_taken`. Люди — активные сотрудники (иначе 422, поле с `not_active_employee`); у «Для сведения»
-         *     ответственного и срока нет (`responsible.type = none`, `due_days = null`).
-         */
-        post: operations["createResolutionTemplate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/resolution-templates/{template_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Изменить шаблон резолюции
-         * @description Тело целиком, `scope` не меняется (иначе 422). Личный шаблон меняет только владелец (чужой — 404), общий —
-         *     администратор.
-         */
-        put: operations["updateResolutionTemplate"];
-        post?: never;
-        /**
-         * Удалить шаблон резолюции
-         * @description Личный — владелец, общий — администратор. Резолюции, заполненные из шаблона, не меняются.
-         */
-        delete: operations["deleteResolutionTemplate"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/mine": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Мои полномочия подписи (ДОСТ-1)
-         * @description Полномочия подписи самого сотрудника (все состояния, как `status=all` реестра). Только свои записи: право `signing.manage`
-         *     не нужно — сотрудник видит про себя то, что администратор реестра видит о нём («Мои возможности» Платформы).
-         */
-        get: operations["listMySigningAuthorities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/authorities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Реестр полномочий подписи (SIGN-2)
-         * @description Полномочия подписи (ADR-0024 п. 1): кто, какие виды документов, до какой суммы, на каком основании и до какого срока.
-         *     `status`: `active` — действующие (`active` и `expiring` в ответе), `expiring` — действуют, но окончатся в ближайшие
-         *     30 дней, `inactive` — отозванные, истёкшие и ещё не начавшиеся, `all` (по умолчанию) — все. Состояние считается
-         *     на сегодняшний день компании (`Asia/Tashkent`).
-         */
-        get: operations["listSigningAuthorities"];
-        put?: never;
-        /**
-         * Выдать полномочие подписи
-         * @description Инварианты основания (ГК РУз ст. 134, 138, 139): доверенность — номер, дата и срок обязательны, срок не позже даты
-         *     выдачи плюс 3 года, действует не ранее выдачи; приказ — номер и дата; устав — без номера. Лимит — сумма и валюта
-         *     вместе (пусто — без лимита). Пересечения полномочий допустимы. Держатель — активный сотрудник; виды — действующие
-         *     значения справочника `signing-kinds`; ссылка Vakolat.uz — `https://…vakolat.uz/…`. Нарушение — 422 с полем в
-         *     `details.fields`. Выдача пишется в журнал полномочия.
-         */
-        post: operations["createSigningAuthority"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/authorities/{authority_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Полномочие с журналом */
-        get: operations["getSigningAuthority"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Изменить полномочие
-         * @description Переданные поля меняются, непереданные остаются; `null` очищает необязательное поле. Держателя не меняют —
-         *     другому человеку выдают новое полномочие. Результат проверяется теми же инвариантами, что и выдача. Отозванное
-         *     менять нельзя — 409 `revoked`. Перенос срока снова разрешает напоминание об окончании. Каждое изменение — строка
-         *     журнала с «было / стало».
-         */
-        patch: operations["updateSigningAuthority"];
-        trace?: never;
-    };
-    "/api/v1/signing/authorities/{authority_id}/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Отозвать полномочие
-         * @description Причина обязательна. Отозванное полномочие остаётся в реестре и журнале (кто, когда, почему); подбор подписанта его
-         *     больше не учитывает. Повторный отзыв — 409 `revoked`.
-         */
-        post: operations["revokeSigningAuthority"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/authorities/{authority_id}/basis-file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Скачать файл основания (поток) */
-        get: operations["downloadSigningBasisFile"];
-        put?: never;
-        /**
-         * Приложить файл основания (скан доверенности, приказа)
-         * @description `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
-         *     хранилище EDS; повторная загрузка добавляет версию, прежние остаются. Скачивает только держатель `signing.manage`.
-         */
-        post: operations["uploadSigningBasisFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Кто вправе подписать вид X на сумму Y на дату D
-         * @description Подбор подписанта по реестру (ADR-0024 п. 2–3); модель не участвует. Подходит полномочие: не отозвано, действует на
-         *     дату, вид в списке, сумма не больше лимита в той же валюте (другая валюта не пересчитывается — `currency_mismatch`;
-         *     документ без суммы лимит не проверяет), владелец активен. **Замещение переводит задачу, но не права**: если держатель
-         *     на дату отсутствует (период замещения из CRM), задачу получает заместитель, но подписать он вправе только при своём
-         *     действующем полномочии (иначе `deputy_without_authority`). Ответ — кандидаты по порядку (устав, приказ, доверенность),
-         *     отклонённые с причиной и пошаговое объяснение по-русски. `amount` и `currency` — вместе. Шаг «Подписать» маршрута
-         *     вызывает тот же сервис внутри EDS (`signing_resolve.resolve`, `check_signer`).
-         */
-        get: operations["resolveSigners"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/waiting": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
-         * @description Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
-         *     `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
-         */
-        get: operations["getSigningWaiting"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/people": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Люди своей компании для выбора держателя полномочия без учётной записи (OBL-1)
-         * @description Из справочника людей (PTY-16, проекция `people`): действующая связь с организацией бланка компании. Бланка нет —
-         *     список пуст.
-         */
-        get: operations["listSigningPeople"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/signing/setup-hint": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Подсказка первого запуска — кто подписывает по уставу
-         * @description Есть ли в реестре хоть одно полномочие, кто назван подписантом в бланке компании и, если он ровно один среди
-         *     активных сотрудников по ФИО, — кто это (`director`). Код человека не угадывает: нет совпадения — `director = null`,
-         *     выбирает администратор.
-         */
-        get: operations["getSigningSetupHint"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letter-intake": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * «Заполнить из файла» — ИИ-помощник регистрации входящего (EDS-REG)
-         * @description Только по кнопке делопроизводителя (решение юриста 2026-11-02): файл письма уже загружен (`POST /files`), EDS читает
-         *     его и предлагает поля карточки — человек правит и регистрирует обычным `POST /letters`. Ничего не сохраняется в письмо.
-         *
-         *     * PDF с текстовым слоем — текст извлекает EDS, маскирует персональные данные кодом по политике защиты данных для ИИ
-         *       (`pii_policy` в `GET /docflow-settings`, решение владельца 2026-11-03): «Деловая» (по умолчанию) — паспорт,
-         *       ПИНФЛ, номера карт, даты рождения; «Строгая» — ещё e-mail, телефоны, ИНН, счета и прочие длинные номера. В модель
-         *       уходит только маскированный текст; скрытый номер (например, «исх. №») код возвращает сам, локально.
-         *     * Скан или фото без текста — модель с поддержкой изображений, при «Деловой» политике и включённой настройке
-         *       `recognize_scans` (по умолчанию включена); при «Строгой» политике или выключенной настройке — 409
-         *       `scan_recognition_disabled` с понятным текстом.
-         *     * Пределы — до чтения файла: PDF до 10 МБ и 30 страниц, изображение до 5 МБ; иначе 409 `file_too_large`.
-         *     * Модель — алиас LiteLLM `intake-model` (ключ EDS), промпт — файл с версией, ответ — JSON по схеме; вид документа
-         *       код принимает только из действующих значений справочника `letter-kinds`, ИНН корреспондента ищет код в тексте
-         *       (не модель).
-         *     * Журнал (`ai_suggestions`): кто, когда, функция, алиас, версия промпта, итог и потом решение человека — без текстов.
-         *
-         *     409: `scan_recognition_disabled`, `file_too_large` (больше предела), `ai_unavailable` (шлюз не настроен или не
-         *     ответил), `ai_budget_exceeded`, `nothing_recognized`. 422: файл не PDF и не изображение (`file_id` с `unsupported_file`).
-         */
-        post: operations["suggestLetterFromFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letter-assist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Помощник письма — подготовить текст или перевести
-         * @description План 1.4. `draft` — текст письма по поручению (`brief`, необязательно `recipient`, `subject`, текущее тело `body`) на
-         *     языке `lang`; `translate` — перевод тела `body` на язык `lang` и обратный перевод на русский (`back_translation`), чтобы
-         *     сотрудник проверил смысл. Модель пишет Markdown, тело собирает мост `rt_docs.markdown_to_body` (план 1.3); в документ
-         *     ничего не сохраняется — тело вставляет человек. Шлюз — алиас `draft-model` ключом EDS, вызов — строка `ai_suggestions`.
-         *     Пустое поручение — 422 `details.fields.brief = required`; перевод без текста — `body = required`; помощник не настроен
-         *     или не ответил — 409 `ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Любой активный сотрудник
-         *     (общий помощник — всем сотрудникам, DECISIONS 2026-11-12): им же отвечают на входящее письмо и лиду.
-         */
-        post: operations["assistLetterText"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai-suggestions/{suggestion_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Решение человека по предложению ИИ (журнал)
-         * @description `accepted` — зарегистрировал как предложено, `edited` — поправил, `manual` — заполнил вручную (отказался). Только тот,
-         *     кто вызвал помощника; повтор с тем же решением — тот же ответ, другое решение заменяет прежнее.
-         */
-        post: operations["decideAiSuggestion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/docflow-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Настройки документооборота
-         * @description `recognize_scans` — распознавать сканы и фото моделью (по умолчанию включено, действует при политике «Деловая»); `pii_policy` — политика защиты данных для ИИ из CRM (проекция события `crm.ai_policy.changed`, только чтение; пока событие не приходило — `strict`); `ai_available` — ключ шлюза задан.
-         */
-        get: operations["getDocflowSettings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Изменить настройки документооборота
-         * @description Администратор (`bus.manage`); изменение — строка журнала `docflow_settings.updated`.
-         */
-        patch: operations["updateDocflowSettings"];
-        trace?: never;
-    };
-    "/api/v1/letter-tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Мои поручения, переносы на решение и ознакомления (P8b)
-         * @description Строки «Моих задач» сотрудника по входящим (SPEC-v3 §3.2a п. 3–5): поручения в работе, где он исполнитель (со
-         *     сроком и признаком просрочки); запросы переноса без решения, где он автор резолюции; ознакомления без отметки.
-         *     Не больше 100 строк каждого вида, раньше — ближайший срок. Вычисленному подписанту — ещё `signatures`: переданные
-         *     черновики ИСХ. `registrations` с 2026-11-21 всегда пуст (письмо без подписи не регистрируется).
-         */
-        get: operations["listMyLetterTasks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/waiting": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * «Вы ждёте других» — что я передал и жду от другого (ГЛ-1)
-         * @description Строки выводятся из фактов, статуса нет: мои исходящие письма на подписи (`awaiting_signature`, подписант — по реестру
-         *     полномочий), мои служебки, заявления и отчёты на открытом маршруте (ждёт текущий шаг), выданные мной поручения в работе.
-         *     Не больше 50 строк каждого вида; `more` — один из списков обрезан. Старше — выше.
-         */
-        get: operations["listWaitingOnOthers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/waiting/{kind}/{object_id}/remind": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Напомнить адресату (ГЛ-1)
-         * @description Повторяет существующее уведомление текущему адресату: подписанту — `letter_sign_requested`, шагу маршрута —
-         *     `approval.requested`, исполнителю — `instruction_reminder`. Объект должен быть «моим» (автор документа или резолюции)
-         *     и ещё ждать, иначе 404. Не чаще раза в час по объекту: иначе 429 `RATE_LIMITED` (`details.retry_after_seconds`).
-         *     Некому напоминать (подписанта нет или это сам автор) — 409 `no_one_to_remind`.
-         */
-        post: operations["remindWaitingOnOthers"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/employees": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Активные сотрудники — адресат, исполнитель, «ознакомить» (P8b)
-         * @description Активные сотрудники проекции (без «надгробий»), по имени. Для выбора адресата при регистрации и людей резолюции
-         *     пути делопроизводства: исполнитель — любой активный сотрудник, без проверки зоны (SPEC-v3 §3.2a п. 2). Администратору
-         *     (`bus.manage`) — для общих шаблонов резолюций (EDS-REG); держателю `signing.manage` — выбрать сотрудника для
-         *     полномочия подписи (SIGN-2).
-         */
-        get: operations["listActiveEmployees"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/employees/signers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Кого выбрать подписантом исходящего письма (ЕД-6)
-         * @description Активные держатели действующего полномочия на исходящие письма (реестр «Права подписи»; отсутствующие — тоже, задача
-         *     перейдёт заместителю), кому доступен переданный черновик, по имени. Должность — из справочника сотрудников.
-         */
-        get: operations["listLetterSigners"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Документы (служебные записки, заявления, отчёты, исходящие письма)
-         * @description Без `registry.read` — только документы, где сотрудник автор или участник маршрута; с `registry.read` — все.
-         *     В любом случае чужой черновик (`draft`) виден только автору (кроме письма, переданного на регистрацию, — его видит держатель
-         *     `letters.register`), а чужое исходящее письмо (`letter_out`) — только с `letters.read`.
-         */
-        get: operations["listDocuments"];
-        put?: never;
-        /**
-         * Создать документ (черновик)
-         * @description `memo`, `application`, `report` — право `memos.create`; номер (`СЗ-`, `ЗЯ-`, `ОТ-ГГГГ/NNN`) присваивается при создании,
-         *     публикуется `document.registered`; маршрут открывает `POST …/submit`. `letter_out` — черновик создаёт любой с
-         *     `memos.create` или `letters.register` (P4, B-P8B-4: исполнитель готовит ответ), регистрирует только `letters.register`; номер
-         *     `ИСХ-NNN/ГГ` присваивается при регистрации (`submit`), до неё `number = null`. Нет права на тип — 403 `FORBIDDEN`.
-         *     Документ из сообщения чата — `source_message_id` (ссылка, текст и вложения передаёт клиент).
-         */
-        post: operations["createDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Карточка документа
-         * @description Автор, участник маршрута или сотрудник с `registry.read`; иначе 404 `NOT_FOUND` (существование не раскрывается).
-         *     Чужой черновик — всегда 404; исходящее письмо — 404 без `letters.read`. Решения, согласующие и `approval_id` —
-         *     только автору, участнику маршрута и держателю `bus.manage`; остальным читателям пусто.
-         */
-        get: operations["getDocument"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Править черновик или возвращённый документ (без отправки)
-         * @description Только автор; `memo`, `application`, `report` — из `draft` и `returned`, `letter_out` — из `draft` (поле `letter` — письмо на бланке, P4); другой статус —
-         *     409 `CONFLICT` (`details.reason = invalid_state`), не автор — 403 (`details.reason = not_author`; чужой черновик не виден вовсе — 404). Меняются только
-         *     переданные поля (`amount: null` и `due_date: null` очищают значение); `file_ids` привязывает файлы (уже привязанные
-         *     к этому документу пропускаются, снять вложение нельзя); `erp_deal_id` — связь с проектом (заявкой) ERP. Версия
-         *     не растёт (растёт при повторной отправке после возврата), номер и маршрут не меняются; в журнал — `document.updated`.
-         */
-        patch: operations["updateDocument"];
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Отправить на согласование (или отправить исходящее письмо)
-         * @description Только автор. `memo`, `application`, `report` из `draft` или `returned`: необязательные правки тела применяются,
-         *     после возврата `version` растёт на 1; открывается маршрут (новый круг) — статус `on_approval`, `approval.requested`.
-         *     Шаблоны (runbook §2.5): `memo` — директор (любой с `memos.approve`), затем, если указана сумма, бухгалтер (любой с
-         *     `payments.confirm` — решение архитектора); `application`, `report` — директор. Статусы по решениям — `DocumentStatus`.
-         *     `letter_out` (решение владельца 2026-11-21 (3)): исходящее письмо не регистрируется и не отправляется этим вызовом —
-         *     номер, статус `sent`, `document.registered` и отправка адресату выдаются только при подписи (`POST …/sign`), бумажное
-         *     письмо тоже. Для `letter_out` в статусе `draft` ответ всегда 409 `CONFLICT` (`details.reason = signature_required`,
-         *     `details.status = draft`); без права `letters.register` — 403 (`details.permission`). Другой статус — 409 `CONFLICT`
-         *     (`details.reason = invalid_state`).
-         */
-        post: operations["submitDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/sign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Подписать исходящее письмо или документ уполномоченным лицом (SIGN-3, ADR-0024)
-         * @description Подписание официального документа уполномоченным лицом из реестра полномочий (`signing_authorities`).
-         *     Подписант проверяется через `signing_resolve` (вид документа, сумма, валюта, дата, срок полномочия, замещение).
-         *     По правилу «автор ≠ подписант» автор черновика не вправе подписать исходящее письмо сам, если в организации
-         *     есть другие уполномоченные лица. При подписании документу присваивается регистрационный номер `ИСХ-NNN/ГГ`
-         *     (для исходящих писем), генерируется криптографический код проверки подлинности (`verification_code`),
-         *     статус переходит в `sent`, рендерится итоговый PDF/A без плашки «ПРОЕКТ», закрываются связанные поручения
-         *     по входящему письму, публикуется событие `uz.railtech.eds.document.signed.v1`, и при `dispatch_method = email`
-         *     и `send = true` запускается отправка адресату.
-         *     Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
-         *     в реестре; иначе 403 `no_permission` или `no_authority`.
-         */
-        post: operations["signDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/payment": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * «Оплачено» — оплата согласованной служебной записки (D2-4)
-         * @description Бухгалтер фиксирует оплату записки с суммой, которую согласовал директор (SPEC-v3 §3.2 п. 5): `paid_on` — дата платежа
-         *     (не позже сегодняшней по `Asia/Tashkent`), `amount` — сумма (валюта записки, не больше согласованной суммы),
-         *     `receipt_file_id` — платёжка, загруженная `POST /files` (привязывается к документу), `note` — необязательно.
-         *     Записка обязана быть в статусе `to_accountant`, а шаг «Бухгалтер» — ждать этого сотрудника (автор записки её не платит,
-         *     если есть другой держатель права): иначе 409 `CONFLICT` (`details.reason = invalid_state`, `route_closed`) или 403
-         *     `FORBIDDEN` (`not_your_step`). Шаг закрывается решением `approve` (`approval.decided`), документ получает `paid`,
-         *     архивируется (`document.archived`), журнал — `document.paid` (дата, сумма, файл платёжки). Повтор с теми же датой и суммой
-         *     возвращает прежний документ (идемпотентно); другие данные по оплаченной записке — 409 (`already_paid`). Сумма, валюта и дата
-         *     вне правил — 422 `VALIDATION_FAILED` (`amount`: `must_be_positive`, `currency_mismatch`, `exceeds_approved`; `paid_on`: `in_future`).
-         */
-        post: operations["payDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Состояние PDF письма (опрос)
-         * @description Последний запрошенный PDF документа: `pending` — готовится, `ready` — готов (`GET …/pdf/file`), `failed` — ошибка с
-         *     причиной словами (`error`). PDF не запрашивался — 404 (`details.reason = pdf_not_requested`).
-         */
-        get: operations["getDocumentPdf"];
-        put?: never;
-        /**
-         * Построить PDF письма на бланке (фоновый рендер, P4)
-         * @description Только `letter_out` с телом (`letter.body`); иначе 409 `CONFLICT` (`details.reason = no_body`). Видит и строит автор, а
-         *     держатель `letters.register` — черновик, переданный на регистрацию, и зарегистрированное письмо. PDF строит фоновый
-         *     воркер EDS (`rt-docs`, WeasyPrint; B-094 — параллельность 1, отдельный процесс с тайм-аутом), **в запросе рендера нет**:
-         *     ответ сразу — `DocumentPdf` со статусом `pending` (или `ready`, если такой PDF уже есть). Кэш — по SHA-256 тела, бланка,
-         *     реквизитов письма и подписанта: тот же ввод второй раз не рендерится; неудачный рендер повторяется только этим вызовом.
-         *     Черновик — без номера и даты регистрации (`final = false`), зарегистрированное письмо — с `ИСХ-NNN/ГГ` и датой
-         *     (`final = true`, тот же файл уходит адресату). Бланк компании ещё не получен из ERP — 409 (`details.reason =
-         *     letterhead_missing`, «Бланк компании не задан — Настройки · Компания и бланки»).
-         */
-        post: operations["requestDocumentPdf"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/pdf/file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Скачать PDF письма (поток)
-         * @description Готовый PDF последнего запроса — тот же файл, что в предпросмотре и во вложении письма адресату. Не готов — 409
-         *     (`details.reason = pdf_not_ready`), не запрашивался — 404.
-         */
-        get: operations["downloadDocumentPdf"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/letters/{document_id}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * PDF отправленного исходящего письма — для кабинета контрагента через ERP (ADR-0026)
-         * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух
-         *     действующих токенов для ротации). Отдаёт только итоговый PDF исходящего письма (`letter_out`) с номером ИСХ;
-         *     черновик, проект, другой вид документа или неготовый PDF — 404. Токен не задан или неверный — 401.
-         */
-        get: operations["downloadSentLetterPdfForErp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/letters/{record_id}/party": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Отправитель или адресат письма — ERP перепроверяет, в чьём кабинете стоит строка (ADR-0026)
-         * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
-         *     `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
-         *     (`direction = out`, адресат). Неизвестный id или другой вид документа — 404 с
-         *     `details.reason = unknown_record`: по причине ERP отличает «записи нет» от EDS без этого пути.
-         */
-        get: operations["getLetterPartyForErp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/files/{file_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Файл письма по заявке — для ERP, когда резолюция не нужна (РЕЗ-1)
-         * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Отдаёт последнюю
-         *     версию файла: либо ещё ни к чему не привязанного и загруженного сотрудником `created_by` (менеджером заявки), либо
-         *     файла входящего письма, которое `created_by` ведёт (читает письма по правилам EDS или участвует в его поручениях);
-         *     файл документа, поручения и чужого письма не отдаётся. Иначе 404 без подробностей; токен не задан или неверный — 401. ERP кладёт файл в
-         *     исходники заявки, чтобы расчёт видел письмо клиента, когда EDS письма по заявке не заводит.
-         */
-        get: operations["downloadRequestFileForErp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/signing/paper-signers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Из кого выбирать подписанта бумажного оригинала договора (OBL-1)
-         * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Уполномоченные
-         *     на вид и сумму в день D: с учётной записью (по своему полномочию) и без неё (`signs_off_system = true`); выбор
-         *     делает человек, порядок ничего не решает.
-         */
-        get: operations["listPaperSignersForErp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/signing/paper-signers/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Вправе ли выбранный подписать оригинал (OBL-1)
-         * @description Сервисный путь ERP. `allowed = false` — с причиной (`reason`, `message` словами): вне реестра (`no_authority`),
-         *     отозвано, истекло, сумма выше лимита, другая валюта. Ответ `200` в обоих случаях; недоступность EDS ERP показывает
-         *     отдельной ошибкой, не «подписант не найден».
-         */
-        post: operations["checkPaperSignerForErp"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/imports/{import_id}/file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Исходный файл зарегистрированного импорта — для ERP (ИМП-1б, ADR-0034 §4 п. 2)
-         * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`, чтобы прочитать
-         *     файл, о котором сообщило событие `eds.import.registered`. Объём токена расширен ровно на это: файл, которым владеет
-         *     запись реестра импортов (`files.import_id`), последняя версия, только чтение. Файл письма, документа и поручения этим
-         *     путём не отдаётся (для файла письма по заявке остаётся `/api/v1/service/files/{file_id}`). Нет такого импорта или
-         *     у него нет файла — 404 без подробностей; токен не задан или неверный — 401.
-         */
-        get: operations["downloadImportFileForErp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/registration-request": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Передать письмо на подпись (B-P8B-4)
-         * @description Автор черновика `letter_out` без права `letters.register` (исполнитель поручения «Подготовить ответ») передаёт письмо
-         *     на подпись: `letter.registration_requested` = кто и когда, журнал `document.registration_requested`; статус остаётся
-         *     `draft`, а `awaiting_signature = true` (слово «На подписи», СЦ-8). Черновик
-         *     становится виден держателям `letters.register` (реестр «Все документы», карточка), подписант подписывает его через
-         *     `POST …/sign`. Автор может продолжать править черновик. Повтор — без изменений. Не черновик — 409 (`invalid_state`),
-         *     не автор — 403 (`not_author`), у письма нет тела — 409 (`no_body`). Делопроизводитель узнаёт сразу (EDS-REPLY-1):
-         *     `notice.requested` держателям `letters.register` (если письмо «в ответ на ВХ») и задача в `GET /letter-tasks`
-         *     (`signatures`, вычисленному подписанту); задача уходит при подписи. Регистрации без подписи нет (`submit` — 409
-         *     `signature_required`).
-         */
-        post: operations["requestDocumentRegistration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/remind": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Напомнить подписанту о письме на подписи (ГЛ-0)
-         * @description Автор письма на подписи (`awaiting_signature = true`) повторно отправляет текущему подписанту уведомление
-         *     «Подпишите исходящее» (`document.notice_requested`, `kind = letter_sign_requested`; подписант — вычисленный или выбранный
-         *     автором, `DocumentSigning.signer`). Не чаще раза в час: факт — строка журнала `document.sign_reminded`; раньше — 409
-         *     (`details.reason = remind_too_soon`, `details.retry_at`). Подписывает сам автор (подписант — он) — уведомления нет, карточка
-         *     говорит «Подписываете вы». Не автор — 403 (`not_author`), письмо не на подписи — 409 (`not_handed_over`).
-         */
-        post: operations["remindDocumentSigner"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Отозвать письмо с подписи (ГЛ-0)
-         * @description Автор снимает передачу на подпись: `letter.registration_requested` и `awaiting_signature` сбрасываются, письмо снова
-         *     обычный черновик автора, строка журнала `document.registration_withdrawn`. Задача «Подписать» у подписанта пропадает сама
-         *     (`GET /letter-tasks` выводит её из факта передачи). Не автор — 403 (`not_author`), письмо не на подписи — 409
-         *     (`not_handed_over`).
-         */
-        post: operations["withdrawDocumentFromSigning"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/signer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Сменить подписанта письма на подписи (ГЛ-0)
-         * @description Автор письма на подписи выбирает другого подписанта (`signer_crm_user_id`; `null` — снова подбирает реестр полномочий).
-         *     Выбор проверяется как при правке черновика: у выбранного должно быть действующее полномочие и доступ к черновику
-         *     (422 `no_signing_right`); автор выбирает себя, если компания это разрешает (`DocflowSettings.author_may_sign_own_letter`),
-         *     иначе 422 `author_cannot_sign`. Вычисленный подписант изменился — новому уходит «Подпишите исходящее», строка журнала
-         *     `document.signer_changed`. Не автор — 403 (`not_author`), письмо не на подписи — 409 (`not_handed_over`).
-         */
-        post: operations["changeDocumentSigner"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/mail-waive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * «Вручено иначе» — снять отправку письма почтой
-         * @description Зарегистрированное письмо передано адресату не почтой (нарочным, через портал): отметка `letter.mail_waived_at`, строка
-         *     журнала `document.mail_waived`. Письмо с почтой адресата, которое не ушло, считается недоставленным
-         *     (`letter.undelivered`, `RegistryItem.undelivered`) и остаётся в «Исходящих» (`stage=open`), пока попытка отправки
-         *     не завершится `sent` или отправку не снимут этим вызовом. Повторный вызов ничего не меняет. Право `letters.register`.
-         */
-        post: operations["waiveDocumentMail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/documents/{document_id}/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Отправить зарегистрированное письмо адресату почтой (повтор)
-         * @description Зарегистрированное (`sent`) письмо на бланке ещё раз уходит на `letter.recipient_email` через почтовый сервис CRM
-         *     (событие `mail.requested`, вложение — итоговый PDF по подписанной ссылке): например, после настройки почты. Новая строка
-         *     журнала отправки `letter.mailings` (`awaiting_pdf` → `requested` → `sent`/`failed` по итогу CRM `crm.mail.sent|failed`).
-         *     Право `letters.register`. Нет адреса — 422 (`recipient_email`), не зарегистрировано — 409 (`invalid_state`), отправка
-         *     уже идёт — 409 (`mail_in_progress`). Если письмо не ушло (`crm.mail.failed`, «почта не настроена»), автору и держателям
-         *     `letters.register` приходит `notice.requested` (EDS-REPLY-1); этим же вызовом отправляют ещё раз.
-         */
-        post: operations["sendDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/letterhead": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Бланк компании (проекция ERP) для формы письма
-         * @description Проекция бланка из события `erp.letterhead.updated` (ERP — владелец реквизитов; админ правит их в Платформе:
-         *     Настройки · Компания и бланки). `configured = false` — событие ещё не приходило (сохраните «Компания и бланки»);
-         *     подписант по умолчанию — `signatory_name` и `signatory_position`.
-         */
-        get: operations["getLetterhead"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Маршруты согласования («На согласовании», «Черновик КП»)
-         * @description `mine=1` (по умолчанию) — маршруты, текущий шаг которых ждёт этого сотрудника (назначен по `crm_user_id` или он
-         *     держит право шага). `mine=0` — маршруты, где сотрудник участник или автор документа, и все — держателю `bus.manage`; маршрут КП (без документа)
-         *     — ещё и с `registry.read`. Читатель документа (`registry.read`, `letters.read`) маршрут документа не видит: шаги,
-         *     исполнители и визы — участнику, автору и администратору.
-         */
-        get: operations["listApprovals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/{approval_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Карточка маршрута (шаги, чек-лист КП, снимок КП)
-         * @description Участник маршрута (в том числе держатель права шага), автор документа или держатель `bus.manage`; маршрут КП (без
-         *     документа) — ещё и с `registry.read`; маршрут подписи документа ERP (`signing`) — участник и тот, кто отправил на
-         *     подпись; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
-         *     Снимок КП (`quote`) с себестоимостью и маржой — только тем, кто решает шаг маршрута КП (`approvals.decide`).
-         */
-        get: operations["getApproval"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/{approval_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Решение на текущем шаге (approve, return, reject)
-         * @description Решает только тот, кого ждёт текущий шаг (назначен по `crm_user_id` или держит право шага); иначе 403
-         *     `FORBIDDEN` (`details.reason = not_your_step`). `comment` обязателен для `return` и `reject` (422). КП: `approve`
-         *     недоступно, пока не выполнены блокирующие строки чек-листа — визы и маржа (проверка на сервере; маржа сверяется с
-         *     порогом резолюции EDS) — 409 `CONFLICT`, `details.reason = checklist_not_green`, `details.failed` — коды красных
-         *     блокирующих строк. Строка «срок» (`due`, `blocking = false`) — предупреждение: КП, готовое позже срока резолюции,
-         *     директор одобряет, осознанно приняв опоздание; маршрут получает `approved_late = true`, журнал — строку
-         *     `approval.approved_late`, событие `approval.decided` — `approved_late: true` (решение архитектора 2026-10-26, C1-G-1).
-         *     При одобрении КП присваивается `ИСХ-NNN/ГГ`, выбранные `channels` уходят в событие. Маршрут закрыт — 409
-         *     (`details.reason = route_closed`). Каждое решение — строка журнала и `approval.decided`.
-         *     Шаг «Бухгалтер» служебной записки с суммой: `approve` недоступно — 409 `CONFLICT`, `details.reason = payment_required`
-         *     (оплату фиксирует `payDocument`: дата, сумма, платёжка); `return` и `reject` работают.
-         */
-        post: operations["decideApproval"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/numbering-labels": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Обозначения номеров документооборота (задача «Н»)
-         * @description Обозначения видов номера EDS — входящее, исходящее, служебная записка, заявление, отчёт — и образец первого
-         *     номера года. Только чтение копии: настройку пишет ERP («Настройки · Нумерация»), EDS получает её событием
-         *     `erp.numbering.updated` и выдаёт номера по копии и при недоступной ERP (SET-01). По умолчанию латиницей (`IN-001/26`, `OUT-001/26`,
-         *     `MEMO-2026/001`, `APP-2026/001`, `REP-2026/001`). Номер меняет только разовая перенумерация (`renumber-latin`); прежний номер — в `previous_number`.
-         */
-        get: operations["getNumberLabels"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Реестр «Все документы» (SPEC-v3 §7.3)
-         * @description Единый реестр с вкладками по типу и фильтрами статус · период · ответственный · клиент. КП — маршруты одобрения
-         *     (номер КП ERP); договоры, счета и акты проектов (0.7.0, D2-5) — проекция событий ERP: `title` — название сделки,
-         *     `client` и `responsible` — из письма по той же заявке (нет письма — `null`), `links.deal_number` — номер сделки в ERP.
-         *
-         *     `registry.read` открывает сам реестр, но он **не шире прав на вид документа**: входящие и исходящие письма
-         *     (`letter_in`, `letter_out`) попадают в выдачу только у сотрудника с `letters.read`; черновики (`status = draft`) —
-         *     только у автора; служебные записки, заявления и отчёты — по видимости документа, КП — по видимости маршрута.
-         *     Отбор идёт до курсора и ограничения страницы: скрытые строки не занимают место на странице. Вкладка, на которую
-         *     у сотрудника нет прав, — `200` с пустой страницей, не `403`.
-         */
-        get: operations["listRegistry"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registry/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Экспорт реестра с теми же фильтрами
-         * @description Не больше 10 000 строк (иначе 422 `VALIDATION_FAILED`, `details.reason = export_too_large`); в журнал — `registry.export`.
-         *     Видимость строк — как у `GET /registry`: письма только с `letters.read`, чужие черновики не выгружаются.
-         */
-        get: operations["exportRegistry"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Загрузить файл или новую версию файла
-         * @description `multipart/form-data`: `file` и необязательный `version_of` (id файла — новая версия той же цепочки; прежние версии
-         *     остаются). Не больше 25 МБ (413), типы — PDF, изображения, документы Office (415). Файл привязывается к документу
-         *     полем `file_ids` при создании или отправке; непривязанный видит только загрузивший.
-         */
-        post: operations["uploadFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/call-notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Записка о звонке (основание заявки по звонку)
-         * @description Одностраничный PDF «Кто звонил / Что просил» на бланке компании (макет `internal`, итоговый, без «ПРОЕКТ»): рендер идёт в
-         *     воркере (очередь `renders`), поэтому ответ 202; готовый PDF становится файлом вызывающего сотрудника — тем, что он
-         *     прикрепляет к письму по заявке (`letter_file_id`). Идемпотентно по `(request_key, сотрудник)`: повтор с тем же ключом
-         *     отдаёт тот же файл (первое содержимое остаётся), новый ключ — новая записка. Лид — готовая строка вида `L-0001`,
-         *     без лида записка «составлена по звонку». Язык записки — `lang`. Нет бланка — 409 `letterhead_missing` (форма просит
-         *     приложить файл). Прогресс — `getCallNote`; неудавшийся рендер повторяется тем же запросом.
-         */
-        post: operations["createCallNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/call-notes/{note_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Состояние записки о звонке
-         * @description Готова (`ready`) — `file` — `FileRef` непривязанного файла автора; строится (`pending`) или не удалась (`failed`, текст
-         *     в `error`). Чужая и неизвестная записка — 404.
-         */
-        get: operations["getCallNote"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/{file_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Скачать файл (поток)
-         * @description Последняя версия, или `version`. Видит тот, кому виден документ, к которому файл привязан (чужой черновик и исходящее письмо без `letters.read` не видны), или загрузивший; иначе 404.
-         */
-        get: operations["downloadFile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/files/{file_id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Версии файла */
-        get: operations["listFileVersions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Архив импортов
-         * @description Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
-         *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои, и без возможности «Импорт» (0.30.0: автор видит своё).
-         */
-        get: operations["listImports"];
-        put?: never;
-        /**
-         * Зарегистрировать импорт из файла или вставленного текста
-         * @description `multipart/form-data`: ровно одно из `file` и `text`. Сохраняет источник первой версией файла импорта (не больше 25 МБ,
-         *     типы — как у `uploadFile`; вставленный текст — `text/plain`), выдаёт номер вида `import` и публикует
-         *     `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
-         *     (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
-         *     `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
-         *     Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
-         *     `legacy:price`, `legacy:request` или `legacy:request:<номер расчёта>` (латиница, цифры, `-`, `/`, `_`, `.`, 1–40 знаков, без `..` и точки в начале;
-         *     номер по смыслу не разбирается), без `type_hint`): так автор без возможности «Импорт» получает номер своего
-         *     импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
-         */
-        post: operations["registerImport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/imports/counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Числа видов архива импортов
-         * @description «Все», «Ждут проверки» (`awaiting_review` и `awaiting_decision`), «Мои», «От партнёров» (`source_kind = cabinet`),
-         *     «Не прочитаны» (`unreadable`) — по тем же правилам видимости, что и `listImports`.
-         */
-        get: operations["getImportCounts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/imports/{import_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Импорт с частями и ссылками на созданное */
-        get: operations["getImport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Отменить свой импорт или поправить подсказку типа
-         * @description Только автор импорта: чужой импорт — 403 `not_author` (404, если он не виден). Закрытый (`done`, `cancelled`) импорт не
-         *     меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
-         *     тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
-         *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
-         *     Без `imports.manage` автор отменяет только свой импорт прежнего входа (`source_ref` — `legacy:…`, в теле только
-         *     `state`); остальное — 403 `imports_manage_required` (0.30.0).
-         */
-        patch: operations["updateImport"];
-        trace?: never;
-    };
-    "/api/v1/imports/{import_id}/reread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Выбрать тип файла или прочитать импорт заново
-         * @description Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2, ADR-0034 §1): автор одним нажатием выбирает
-         *     тип (`type_code`) или просит прочитать файл заново (без `type_code` — с прежней подсказкой). Импорт возвращается в
-         *     «Разбирается» (причина чтения сбрасывается), выбранный тип показывается, но подтверждается только применением, публикуется
-         *     `uz.railtech.eds.import.reread_requested.v1`; ERP читает файл заново и сообщает `erp.import.parsed`. Только автор
-         *     импорта с `imports.manage` (чужой — 403 `not_author`, не виден — 404). Только импорт реестра в состоянии «Ждёт
-         *     проверки» или «Не прочитан»: прежний вход (`legacy:…`) и любое другое состояние — 409 `invalid_state`; уже созданное по
-         *     импорту (есть ссылки) — 409 `import_in_use`; подтверждённый тип другим не заменяется — 409 `type_confirmed`.
-         *     Читающийся импорт перечитывается, только если выбран другой тип или чтение длится дольше десяти минут (зависло); повтор того же выбора — 200 без нового события. «Ждёт проверки» с прочитанными строками тем же типом не перечитывается (повторный платный вызов модели с тем же итогом) — 409 `already_read`; другой тип выбрать можно.
-         */
-        post: operations["rereadImport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/imports/{import_id}/source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Исходный файл импорта (поток)
-         * @description 0.30.0. Видит автор импорта и читающие весь архив (`letters.read`, `registry.read`) — правило одно с карточкой и
-         *     списком; общий `downloadFile` автору без прав EDS закрыт. Нет файла или импорт не виден — 404.
-         */
-        get: operations["downloadImportSource"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Сводка шины EDS — outbox, DLQ, inbox и подписчики */
-        get: operations["busOverview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Доставки событий EDS подписчикам (DLQ — `status=dead`), новые сверху */
-        get: operations["busDeliveries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/deliveries/{delivery_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Повторить» доставку `dead` или ожидающую — сейчас, попытки с нуля; подписчик на паузе получает пробу */
-        post: operations["busRetryDelivery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/deliveries/retry-dead": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Повторить все dead подписчика» — после исправления причины */
-        post: operations["busRetryDead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Принятые события, новые сверху; `errors=true` — обработка упала или ждёт автоповтора */
-        get: operations["busInbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bus/inbox/{event_id}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** «Повторить обработку» записи `failed` или `skipped` */
-        post: operations["busRetryInbox"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Живость сервиса и базы */
+    get: operations["health"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/sso/exchange": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Обмен токена сотрудника CRM на токен доступа EDS
+     * @description Проверки по порядку (`docs/architecture/sso-token.md`, «Проверка приёмником»): 1) подпись HS256 секретом
+     *     `PLATFORM_SSO_SECRET` (оба активных значения); 2) `iss = crm` и `aud = eds`; 3) `exp` не прошёл (допуск часов 5 с) и
+     *     `exp − iat ≤ 60` (с допуском — не больше 65 с); 4) `jti` не встречался — EDS хранит использованные `jti` 10 минут в
+     *     своей базе; 5) сотрудник найден **только по `sub`** в проекции сотрудников EDS (`identity.user.*`) — нет: 403
+     *     `USER_NOT_PROVISIONED`, `is_active = false`: 403 `USER_INACTIVE`. Отказы 1–4 — 401 `INVALID_SSO_TOKEN`
+     *     (`details.reason`: `signature`, `issuer` — `iss ≠ crm`, `audience`, `expired`, `lifetime`, `replayed`, `malformed`).
+     *     Обмен сотрудников не создаёт и прав не меняет (права — только из проекции). Выдаётся токен доступа EDS (HS256,
+     *     `EDS_ACCESS_SECRET`, `iss = eds`, `aud = eds-api` — не `eds`, чтобы токен CRM и токен доступа не путались, `sub =
+     *     crm_user_id`, срок 900 с); в журнал EDS — `sso.exchange`
+     *     (`iss`, `sub`, `jti`).
+     */
+    post: operations["ssoExchange"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Сотрудник и его права EDS по проекции */
+    get: operations["getMe"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letter-kinds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Справочник «Вид документа» входящего письма (P8)
+     * @description Виды документа для карточки делопроизводства (SPEC-v3 §3.2a п. 1): код, названия на трёх языках и признак `urgent` —
+     *     регистрация этим видом сразу ставит «срочно» (требование или уведомление ГНК). Типы — данные (DECISIONS 2026-10-28):
+     *     экран берёт список отсюда; новый вид не меняет контракт. С EDS-REG — только действующие значения справочника
+     *     `letter-kinds` (`GET /dictionaries/letter-kinds`) и срок по умолчанию `due_days`; ведёт их администратор.
+     */
+    get: operations["listLetterKinds"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/dictionaries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Каталог справочников EDS
+     * @description Виды справочников EDS: код вида, название, `closed` (значения — закрытый список поведения кода: добавить и удалить
+     *     нельзя, только переименовать и переставить) и описание дополнительных полей значения (`attrs`).
+     */
+    get: operations["listDictionaries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/dictionaries/{kind}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Значения справочника
+     * @description Значения в порядке показа. По умолчанию — только действующие (для форм); `include_hidden=true` — все, со
+     *     скрытыми и признаком `used` (экран администратора, названия у старых писем). Неизвестный вид — 404.
+     */
+    get: operations["listDictionaryItems"];
+    put?: never;
+    /**
+     * Добавить значение
+     * @description Код создаёт EDS из названия (латиница, `^[a-z][a-z_]{0,31}$`), значение встаёт в конец списка. Название (ru) уже
+     *     есть в справочнике — 409 `name_taken`; справочник закрытый — 409 `dictionary_closed`; неверное поле `attrs` — 422.
+     */
+    post: operations["createDictionaryItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/dictionaries/{kind}/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Порядок значений
+     * @description Полный список кодов справочника (со скрытыми) в новом порядке; лишний или пропущенный код — 422.
+     */
+    put: operations["reorderDictionaryItems"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/dictionaries/{kind}/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Загрузка файла справочника одной транзакцией
+     * @description План 2.9: строки файла, уже прочитанные и проверенные BFF, — `create` (новое значение) или `patch` по `code`. Применяются теми же правилами, что по одной, но в одной транзакции: ошибка хотя бы в одной строке — не пишется ничего, `applied = false`, у строк с ошибкой `field` и `reason` (`name_taken`, `dictionary_closed`, …). В журнале одна запись `dictionary.imported` с итогами.
+     */
+    post: operations["importDictionaryItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/dictionaries/{kind}/{code}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Удалить неиспользованное значение
+     * @description Значение уже есть у писем — 409 `value_in_use` (скройте его); закрытый справочник — 409 `dictionary_closed`.
+     */
+    delete: operations["deleteDictionaryItem"];
+    options?: never;
+    head?: never;
+    /**
+     * Переименовать, скрыть или вернуть значение
+     * @description Код не меняется: письма хранят код. Скрытое значение не предлагается в формах, но остаётся у старых писем. В
+     *     закрытом справочнике меняются только названия (`active` — 409 `dictionary_closed`).
+     */
+    patch: operations["updateDictionaryItem"];
+    trace?: never;
+  };
+  "/api/v1/letter-duplicates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Проверка дубля перед регистрацией (корреспондент + исх. №)
+     * @description P8 (SPEC-v3 §3.2a п. 1): письма с тем же исходящим номером отправителя и тем же корреспондентом — по названию (без
+     *     учёта регистра и лишних пробелов) или по клиенту CRM. Не больше пяти, новые первыми. Это предупреждение: регистрация
+     *     дубля не запрещена. Без названия и без клиента — пустой список.
+     */
+    get: operations["findLetterDuplicates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/duplicates-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Проверка дублей до регистрации (точное совпадение и похожие)
+     * @description EDS-DUP. Форма регистрации зовёт её в фоне по мере заполнения. `exact` — то же письмо: корреспондент (ИНН у обоих —
+     *     по ИНН, иначе по нормализованному названию: регистр, кавычки, ООО/OOO/LLC/MChJ и т. п., лишние пробелы, или тот же
+     *     клиент CRM) + исходящий номер отправителя (без регистра и пробелов; «б/н», «-», «нет», «без номера» и номер без
+     *     букв и цифр — пустой, такой письмо не совпадает) + дата исходящего; такая регистрация без `force` получит 409
+     *     `duplicate_letter`. `similar` — похожие, регистрации не мешают: `same_subject` — тот же корреспондент и
+     *     та же тема, дата получения в пределах ±3 дней; `same_ref` — тот же корреспондент и исходящий номер с другой или
+     *     пустой датой; `same_file` — вложение с тем же SHA-256 (`file_ids` — свои непривязанные файлы формы). Письма со
+     *     статусом `duplicate` не возвращаются. Не больше пяти, точные первыми.
+     */
+    post: operations["checkLetterDuplicates"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Входящие письма */
+    get: operations["listLetters"];
+    put?: never;
+    /**
+     * Зарегистрировать входящее письмо (номер ВХ-NNN/ГГ)
+     * @description Ручная регистрация. Письмо по заявке из CRM EDS регистрирует сам по событию `uz.railtech.erp.request.created.v1`
+     *     (ссылки `ErpLinks` заполнены). Номер присваивается в транзакции создания; статус сразу `awaiting_resolution`;
+     *     публикуется `letter.registered`.
+     *
+     *     Карточка делопроизводства (P8, SPEC-v3 §3.2a п. 1): `kind` — действующий код справочника `letter-kinds` (иначе
+     *     422, в `details.fields` — поле `kind` с `unknown_kind`), `receipt_method` — действующий код `receipt-methods`
+     *     (иначе `receipt_method` с `unknown_method`); вид с `urgent` ставит `urgent = true` сам; `related_number` —
+     *     номер предыдущего ВХ или нашего ИСХ (нет такого — 422, поле `related_number` с `not_found`); `summary` не задано —
+     *     берётся тема. Вид с `due_required` без срока из документа (`document_due`) — 422, поле `document_due` с `required`.
+     *
+     *     Письмо общего ящика CRM (`source.crm_inbound_mail_id`, W18A-P2-3): одно письмо — один ВХ. Повторная регистрация
+     *     того же письма (другой `Idempotency-Key`, повтор после обрыва, двойное нажатие) возвращает уже созданный ВХ —
+     *     `200` вместо `201`, без нового номера и без второго `letter.registered`. Две одновременные регистрации дают один
+     *     ВХ (частичный уникальный индекс по источнику).
+     *
+     *     Дубль (EDS-DUP): то же письмо (см. `POST /letters/duplicates-check`, `exact`) уже зарегистрировано — 409 `CONFLICT`,
+     *     `details.reason = duplicate_letter`, `details.duplicate` — найденный ВХ (`LetterDuplicate`); ВХ не создаётся.
+     *     Зарегистрировать всё равно (повторное письмо с тем же номером) — `force = true` и `force_reason` (без причины — 422,
+     *     поле `force_reason` с `required`); причина и номер найденного ВХ — в журнал (`letter.duplicate_forced`). Две
+     *     одновременные регистрации одного письма без `force` дают один ВХ (частичный уникальный индекс по ключу точного
+     *     совпадения): вторая получает 409 `duplicate_letter`.
+     */
+    post: operations["registerLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Карточка входящего письма
+     * @description Держатель `letters.read` видит любое письмо. Без него (P8b, SPEC-v3 §3.2a «Права») — только письмо, где сотрудник
+     *     исполнитель поручения, в списке «ознакомить» или автор резолюции; иначе 403 `FORBIDDEN`
+     *     (`details.permission = [letters.read]`). Файлы такого письма и отчётов поручений он скачивает так же.
+     */
+    get: operations["getLetter"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/resolution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Утвердить резолюцию → задание в ERP
+     * @description Только письмо в статусе `awaiting_resolution` (иначе 409 `CONFLICT`, `details.reason = invalid_state`). Статус →
+     *     `resolved`; публикуется `letter.resolved` (исполнители, срок, мин. маржа, ссылки на заявку и сделку ERP) — ERP создаёт
+     *     задание расчёта (EDS-01). Исполнители — активные сотрудники проекции (иначе 422, `details.fields.assignees =
+     *     not_active_employee`), у каждого — раздел каталога его зоны на уровне `full`: товары — `erp.calc.goods`, услуги —
+     *     `erp.calc.services`, условия оплаты — `eds.payments` (проекция берёт разделы из `identity.user.*`,
+     *     `user.permissions.sections`; иначе 422, `details.fields.assignees = assignee_zone_mismatch`; D1-8, B-007). Срок
+     *     `due` — не раньше сегодняшней даты по `Asia/Tashkent` (иначе 422, `details.fields.due`; решение архитектора
+     *     2026-10-26, C1-G-1). Письмо пути делопроизводства (`Letter.track = office`) — 409, `details.reason = track_mismatch`:
+     *     его резолюция — `POST …/office-resolution` (P8b).
+     */
+    post: operations["resolveLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вернуть письмо менеджеру с комментарием
+     * @description Только из `awaiting_resolution`; статус → `returned` — письмо у регистратора (`letters.register`), который правит его
+     *     и подаёт снова (`POST …/submit`); публикуется `letter.returned`.
+     */
+    post: operations["returnLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отклонить письмо с причиной
+     * @description Только из `awaiting_resolution`; статус → `rejected`; публикуется `letter.rejected` — ERP переводит сделку в `LOST`
+     *     с причиной. Письмо пути делопроизводства (`track = office`, P8b) отклоняется без события: отказ по такому письму
+     *     сделку не закрывает.
+     */
+    post: operations["rejectLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Подать возвращённое письмо на резолюцию повторно
+     * @description Только из `returned`; необязательные правки применяются, статус → `awaiting_resolution`, номер прежний; в журнал —
+     *     `letter.resubmitted` (события шины нет). Другой статус — 409 `CONFLICT` (`details.reason = invalid_state`).
+     */
+    post: operations["resubmitLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/similar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * «Похоже на» — похожие письма для уже зарегистрированного входящего
+     * @description ПОХ-1. Те же правила, что у `POST /letters/duplicates-check`, но пробой служит само письмо: корреспондент, исходящий
+     *     номер и его дата, тема и дата получения. Ответ — `LetterDuplicateCheck`: `match` — `exact`, `same_ref`, `same_subject`
+     *     (`same_file` — тот же SHA-256 среди файлов самого письма). Само письмо и письма со статусом `duplicate` не возвращаются; не больше пяти,
+     *     точные первыми. Ничего не меняет. Закрыть найденное как дубль — `POST /letters/{id}/duplicate`.
+     */
+    get: operations["listSimilarLetters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/duplicate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Это дубль ВХ-…» — закрыть повторно зарегистрированное письмо
+     * @description EDS-DUP (ГОСТ Р 7.0.97: документ регистрируется один раз). Письмо получает статус-итог `duplicate` и ссылку
+     *     `duplicate_of` на оригинал; номер не освобождается (журнал непрерывный). Поручения в работе отменяются (`cancelled`,
+     *     запросы переноса — `rejected`), ожидающие «ознакомить» снимаются, «на контроле» снимается; в «Ждёт резолюции», «На
+     *     контроле» и задачах письмо больше не участвует. Журнал — `letter.marked_duplicate` (оригинал и комментарий),
+     *     `letter.work_cancelled` (сколько поручений и ознакомлений снято), у оригинала — `letter.duplicate_linked`. Событий
+     *     шины нет.
+     *
+     *     Оригинал — номер ВХ (`original_number`; без регистра и пробелов, латинские «BX» — как «ВХ»): нет такого — 422
+     *     `original_number` с `not_found`; то же письмо — `same_letter`; оригинал сам дубль — `original_is_duplicate`; у
+     *     письма уже есть свои дубли — `letter_has_duplicates` (цепочек нет). Ключ точного совпадения дубля переходит к
+     *     оригиналу, только если это ключ оригинала по его же полям. Письмо уже дубль — 409 `invalid_state`. По письму уже
+     *     есть резолюция (статус не `awaiting_resolution` и не `returned`) — без `confirm = true` 409 `resolution_exists`
+     *     (`details.status`, `details.instructions` — поручений в работе). Письмо по заявке клиента (путь `calc`) после
+     *     резолюции — 409 `calc_in_progress`: расчёт уже идёт, закрывают его в проекте.
+     */
+    post: operations["markLetterDuplicate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/resolution-draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Проект резолюции делопроизводителя (P8b)
+     * @description Делопроизводитель (или директор) заполняет проект резолюции пути делопроизводства (SPEC-v3 §3.2a п. 1–2): тип,
+     *     ответственный, срок, текст, соисполнители, «ознакомить». Проект заменяется целиком; `null`-тело не принимается —
+     *     пустой проект задаётся `{"kind": null}`. Директор утверждает его одним действием (`POST …/office-resolution` с теми
+     *     же полями) или правит. Только письмо пути `office` (`Letter.track`; иначе 409, `details.reason = track_mismatch`) в
+     *     статусе `awaiting_resolution` (иначе 409 `invalid_state`). Сотрудники — активные в проекции (иначе 422,
+     *     `details.fields.<поле> = not_active_employee`); срок в прошлом — 422 `details.fields.due = due_in_past`. Журнал —
+     *     `letter.draft_saved`; событий шины нет.
+     */
+    put: operations["saveResolutionDraft"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/office-resolution": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Резолюция пути делопроизводства — К исполнению · Подготовить ответ · Для сведения (P8b)
+     * @description SPEC-v3 §3.2a п. 2. Только письмо пути `office` (иначе 409, `details.reason = track_mismatch`) в статусе
+     *     `awaiting_resolution` (иначе 409 `invalid_state`). `execute` и `reply`: обязательны ответственный и срок (не раньше
+     *     сегодняшней даты по `Asia/Tashkent`; иначе 422 `details.fields.due = due_in_past`), создаются поручения
+     *     ответственному и соисполнителям (статус `in_work`, общий срок), письмо → `in_execution`, `on_control = true`.
+     *     `info`: ответственного и срока нет (переданные — 422 `details.fields.<поле> = not_allowed_for_info`), поручений нет,
+     *     письмо → `noted`. «Ознакомить» — строки ознакомления у любого типа. Ответственный, соисполнители, «ознакомить» —
+     *     любые активные сотрудники проекции без проверки зоны (иначе 422 `not_active_employee`); один человек дважды —
+     *     422 `duplicate`. Проект резолюции очищается. Журнал `letter.resolved`. `letter.resolved` **не** публикуется (он
+     *     для расчёта ERP по зонам); исполнители и «ознакомить» получают `notice.requested` (колокольчик и Telegram).
+     */
+    post: operations["resolveOfficeLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/acquaint": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Ознакомлен» (P8b)
+     * @description Сотрудник из списка «ознакомить» отмечает, что ознакомился: строка получает дату. Повтор — без изменений (200).
+     *     Сотрудника нет в списке — 404 `NOT_FOUND`. Журнал `letter.acknowledged`.
+     */
+    post: operations["acknowledgeLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/co-executors": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Привлечь соисполнителя
+     * @description План 1.9: ответственный исполнитель сам привлекает соисполнителя — кто, что сделать, срок. Уровень один:
+     *     соисполнитель дальше не передаёт. Срок в прошлом — 422 `details.fields.due = due_in_past`; позже срока
+     *     ответственного — `after_responsible_due`; сам себя — `crm_user_id = self`; сотрудник уже работает с письмом —
+     *     `already_assigned`; не найден или отключён — `not_active_employee`. Не ответственный — 403 `not_responsible`; письмо не
+     *     `in_execution` — 409 `invalid_state`. Соисполнителю — `notice.requested` (вид `instruction_assigned`); его «Исполнено»
+     *     уходит ответственному (`letter_executed`, заголовок «Соисполнитель отчитался: …»). Журнал `instruction.co_executor_added`.
+     */
+    post: operations["addCoExecutor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Закрыть письмо без ответа
+     * @description Ответственный исполнитель закрывает письмо с причиной из справочника `close-reasons` (решение владельца 2026-11-11).
+     *     Причина неизвестна или скрыта — 422 `details.fields.reason = unknown`; у причины `comment_required` без пояснения —
+     *     422 `details.fields.comment = required`. Не ответственный — 403 `details.reason = not_responsible`; письмо не
+     *     `in_execution` или поручение не `in_work` — 409 `invalid_state`. Поручение ответственного — `executed` с отчётом
+     *     «Закрыто без ответа: …», поручения соисполнителей — `cancelled`, письмо — `closed`, контроль снят;
+     *     `notice.requested` (вид `letter_executed`, заголовок «Закрыто без ответа: …») автору резолюции. Журнал `letter.closed`.
+     */
+    post: operations["closeLetterWithoutReply"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letters/{letter_id}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вернуть закрытое без ответа письмо в работу
+     * @description Только автор резолюции (иначе 403 `details.reason = not_resolution_author`), только письмо `closed` (иначе 409
+     *     `invalid_state`). Поручения, закрытые вместе с письмом, снова `in_work`; письмо `in_execution`, на контроле;
+     *     исполнителям — `notice.requested`. Журнал `letter.reopened`.
+     */
+    post: operations["reopenLetter"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вернуть письмо автору резолюции
+     * @description Ответственный исполнитель возвращает письмо с причиной: «не моё» или нужна другая резолюция. Не ответственный — 403
+     *     `details.reason = not_responsible`; часть поручений уже исполнена — 409 `details.reason = instruction_executed`.
+     *     Поручения письма удаляются (история — в журнале `letter.returned_to_author`), резолюция снимается, письмо снова
+     *     `awaiting_resolution`; `notice.requested` (вид `instruction_assigned`, заголовок «Вернули письмо: …») автору резолюции.
+     */
+    post: operations["returnInstructionToAuthor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/reassign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Перепоручить поручение отключённого исполнителя (RESP-3b)
+     * @description Поручение «в работе», чей исполнитель отключён (или служебная запись, или его нет в проекции), переходит действующему
+     *     сотруднику. Вправе автор резолюции и держатель `letters.resolve`; иначе 403 `details.reason = not_orphan_manager`.
+     *     Исполнитель действует — 409 `executor_active`; поручение уже закрыто — 409 `invalid_state`; принявший не найден или
+     *     отключён — 422 `crm_user_id = not_active_employee`; у него уже есть поручение по письму — 422 `already_assigned`.
+     *     Принявшему уходит `notice.requested` (вид `instruction_assigned`), в журнал — `instruction.reassigned`.
+     */
+    post: operations["reassignInstruction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Закрыть поручение отключённого исполнителя (RESP-3b)
+     * @description Поручение отключённого снимается (`cancelled`) с причиной; остальных поручений в работе нет — письмо «Исполнено».
+     *     Вправе те же, кто перепоручает; отказы — как у `reassignInstruction`. В журнал — `instruction.closed_orphan`.
+     */
+    post: operations["closeInstruction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/orphans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Работа EDS «без ответственного» (RESP-3b)
+     * @description Поручения «в работе» отключённых исполнителей (и служебных записей) — те, что вправе перепоручить и закрыть
+     *     вызывающий: автор резолюции или держатель `letters.resolve`. Не больше 200 строк, ближайший срок первым. Пустой
+     *     список — «без ответственного» нет.
+     */
+    get: operations["listOrphans"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/approvals/{approval_id}/reassign-step": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Передать шаг согласования отключённого (RESP-3b)
+     * @description Личный шаг согласования (служебка, заявление, отчёт), назначенный отключённому. Передаёт автор документа или
+     *     держатель `approvals.decide`; принявший — действующий сотрудник с `memos.approve`, не автор документа (иначе 422
+     *     `crm_user_id = cannot_approve`). Подпись (маршрут `signing`) не передаётся никогда.
+     */
+    post: operations["reassignApprovalStep"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Поручение исполнено (P8b)
+     * @description Исполнитель поручения отмечает «Исполнено» (SPEC-v3 §3.2a п. 3): нужен отчёт (`report`, `file_ids`) или ссылка на
+     *     отправленный ИСХ (`outgoing_number`), иначе 422 `details.fields.report = report_required`; ИСХ не найден или не
+     *     отправлен — 422 `details.fields.outgoing_number = not_found`. ИСХ принимается, если он «в ответ на» это письмо или ни на
+     *     что не отвечает (тогда EDS записывает связь `in_reply_to`, EDS-REPLY-1); ИСХ в ответ на другое входящее — 409
+     *     `details.reason = outgoing_linked_elsewhere`. Только сам исполнитель (иначе 403,
+     *     `details.reason = not_executor`), только поручение `in_work` (иначе 409 `invalid_state`). Когда исполнены все
+     *     поручения письма — письмо `executed`, `on_control = false`, `notice.requested` автору резолюции и регистратору.
+     *     Журнал `instruction.executed` (и `letter.executed`).
+     */
+    post: operations["completeInstruction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/extension": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Запросить перенос срока поручения (P8b)
+     * @description Исполнитель просит новый срок с причиной (SPEC-v3 §3.2a п. 3–4). Срок срочного письма не продлевается (Росархив
+     *     5.14): запросить можно, автор резолюции может только отклонить; уже есть запрос без решения — 409
+     *     `extension_pending`; новый срок не позже
+     *     текущего — 422 `details.fields.new_due = not_later`. Только исполнитель поручения `in_work` (403 `not_executor`, 409
+     *     `invalid_state`). Статус поручения не меняется; автору резолюции — строка «Перенос срока» и `notice.requested`.
+     *     Журнал `instruction.extension_requested`.
+     */
+    post: operations["requestInstructionExtension"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/instructions/{instruction_id}/extension/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Одобрить или отклонить перенос срока (P8b)
+     * @description Решает автор резолюции (иначе 403, `details.reason = not_resolution_author`). Нет запроса без решения — 409
+     *     `no_pending_extension`. `approve` — срок поручения меняется (напоминания считаются заново), `reject` — срок прежний.
+     *     Срочное письмо — `approve` отклоняется: 409, `details.reason = urgent_not_extendable` (срочные не продлеваются).
+     *     Исполнителю — `notice.requested`; история переносов — в поручении. Журнал `instruction.extension_approved` или
+     *     `instruction.extension_rejected`.
+     */
+    post: operations["decideInstructionExtension"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Шаблоны писем и служебок (TPL-4, план 3.6)
+     * @description Варианты по языкам (`ru`, `uz`, `en` — полное тело rt-docs со своим `lang`), один шаблон по умолчанию на вид.
+     *     Встроенные (`origin = builtin`) добавляет код при первом чтении; `changed` — вариант разошёлся с исходником.
+     */
+    get: operations["listLetterTemplates"];
+    put?: never;
+    /**
+     * Новый шаблон
+     * @description Делопроизводитель и администратор. Язык тела совпадает с ключом варианта (иначе 422 `variants: <lang>_lang`), нужен хотя
+     *     бы один вариант (`variants: required`); тело — по схеме бланка (`body`). `is_default` снимает метку с прежнего.
+     */
+    post: operations["createLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/template-previews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Предпросмотр варианта на бланке
+     * @description Тело на бланке без документа — проект с подписантом бланка, та же очередь и кэш по хешу ввода, что у писем; повтор с
+     *     тем же телом — тот же `hash`. Нет бланка — 409 `letterhead_missing`.
+     */
+    post: operations["previewLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/template-previews/{preview_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Состояние предпросмотра
+     * @description Только рендеры предпросмотра — черновик письма по хешу не выдаётся (404).
+     */
+    get: operations["getLetterTemplatePreview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/template-previews/{preview_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * PDF предпросмотра
+     * @description Готов — PDF; ещё строится или не удался — 409.
+     */
+    get: operations["downloadLetterTemplatePreview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/templates/{template_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Шаблон */
+    get: operations["getLetterTemplate"];
+    /**
+     * Изменить шаблон
+     * @description Вид не меняется (`kind: immutable`). Снять «по умолчанию» можно только выбором другого (409 `default_required`).
+     */
+    put: operations["updateLetterTemplate"];
+    post?: never;
+    /**
+     * Удалить свой шаблон
+     * @description Встроенный не удаляется (409 `builtin`), шаблон по умолчанию — тоже (409 `default_required`).
+     */
+    delete: operations["deleteLetterTemplate"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/templates/{template_id}/reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вернуть встроенный шаблон по умолчанию
+     * @description Варианты и название — снова из исходника; свой шаблон — 409 `not_builtin`.
+     */
+    post: operations["resetLetterTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/resolution-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Шаблоны резолюций — общие и свои (EDS-REG, R2)
+     * @description Шаблоны резолюций пути делопроизводства (исследование 2026-11-02 «Маршруты» §4.2, R2; эталоны — шаблоны резолюций
+     *     Directum RX и 1С:Документооборот): общие (`company`, ведёт администратор) и личные (`personal`, свои у каждого).
+     *     Шаблон только заполняет форму резолюции — применение не меняет письмо. `editable` — может ли вызывающий менять шаблон.
+     */
+    get: operations["listResolutionTemplates"];
+    put?: never;
+    /**
+     * Сохранить шаблон резолюции
+     * @description Личный — директору и делопроизводителю (`letters.resolve`, `letters.register`), общий — администратору (`bus.manage`;
+     *     иначе 403 `FORBIDDEN`, `details.reason = company_template_admin_only`). Название уже есть среди своих личных (или
+     *     общих) — 409 `name_taken`. Люди — активные сотрудники (иначе 422, поле с `not_active_employee`); у «Для сведения»
+     *     ответственного и срока нет (`responsible.type = none`, `due_days = null`).
+     */
+    post: operations["createResolutionTemplate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/resolution-templates/{template_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Изменить шаблон резолюции
+     * @description Тело целиком, `scope` не меняется (иначе 422). Личный шаблон меняет только владелец (чужой — 404), общий —
+     *     администратор.
+     */
+    put: operations["updateResolutionTemplate"];
+    post?: never;
+    /**
+     * Удалить шаблон резолюции
+     * @description Личный — владелец, общий — администратор. Резолюции, заполненные из шаблона, не меняются.
+     */
+    delete: operations["deleteResolutionTemplate"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/mine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Мои полномочия подписи (ДОСТ-1)
+     * @description Полномочия подписи самого сотрудника (все состояния, как `status=all` реестра). Только свои записи: право `signing.manage`
+     *     не нужно — сотрудник видит про себя то, что администратор реестра видит о нём («Мои возможности» Платформы).
+     */
+    get: operations["listMySigningAuthorities"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/authorities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Реестр полномочий подписи (SIGN-2)
+     * @description Полномочия подписи (ADR-0024 п. 1): кто, какие виды документов, до какой суммы, на каком основании и до какого срока.
+     *     `status`: `active` — действующие (`active` и `expiring` в ответе), `expiring` — действуют, но окончатся в ближайшие
+     *     30 дней, `inactive` — отозванные, истёкшие и ещё не начавшиеся, `all` (по умолчанию) — все. Состояние считается
+     *     на сегодняшний день компании (`Asia/Tashkent`).
+     */
+    get: operations["listSigningAuthorities"];
+    put?: never;
+    /**
+     * Выдать полномочие подписи
+     * @description Инварианты основания (ГК РУз ст. 134, 138, 139): доверенность — номер, дата и срок обязательны, срок не позже даты
+     *     выдачи плюс 3 года, действует не ранее выдачи; приказ — номер и дата; устав — без номера. Лимит — сумма и валюта
+     *     вместе (пусто — без лимита). Пересечения полномочий допустимы. Держатель — активный сотрудник; виды — действующие
+     *     значения справочника `signing-kinds`; ссылка Vakolat.uz — `https://…vakolat.uz/…`. Нарушение — 422 с полем в
+     *     `details.fields`. Выдача пишется в журнал полномочия.
+     */
+    post: operations["createSigningAuthority"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/authorities/{authority_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Полномочие с журналом */
+    get: operations["getSigningAuthority"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Изменить полномочие
+     * @description Переданные поля меняются, непереданные остаются; `null` очищает необязательное поле. Держателя не меняют —
+     *     другому человеку выдают новое полномочие. Результат проверяется теми же инвариантами, что и выдача. Отозванное
+     *     менять нельзя — 409 `revoked`. Перенос срока снова разрешает напоминание об окончании. Каждое изменение — строка
+     *     журнала с «было / стало».
+     */
+    patch: operations["updateSigningAuthority"];
+    trace?: never;
+  };
+  "/api/v1/signing/authorities/{authority_id}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отозвать полномочие
+     * @description Причина обязательна. Отозванное полномочие остаётся в реестре и журнале (кто, когда, почему); подбор подписанта его
+     *     больше не учитывает. Повторный отзыв — 409 `revoked`.
+     */
+    post: operations["revokeSigningAuthority"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/authorities/{authority_id}/basis-file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Скачать файл основания (поток) */
+    get: operations["downloadSigningBasisFile"];
+    put?: never;
+    /**
+     * Приложить файл основания (скан доверенности, приказа)
+     * @description `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
+     *     хранилище EDS; повторная загрузка добавляет версию, прежние остаются. Скачивает только держатель `signing.manage`.
+     */
+    post: operations["uploadSigningBasisFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Кто вправе подписать вид X на сумму Y на дату D
+     * @description Подбор подписанта по реестру (ADR-0024 п. 2–3); модель не участвует. Подходит полномочие: не отозвано, действует на
+     *     дату, вид в списке, сумма не больше лимита в той же валюте (другая валюта не пересчитывается — `currency_mismatch`;
+     *     документ без суммы лимит не проверяет), владелец активен. **Замещение переводит задачу, но не права**: если держатель
+     *     на дату отсутствует (период замещения из CRM), задачу получает заместитель, но подписать он вправе только при своём
+     *     действующем полномочии (иначе `deputy_without_authority`). Ответ — кандидаты по порядку (устав, приказ, доверенность),
+     *     отклонённые с причиной и пошаговое объяснение по-русски. `amount` и `currency` — вместе. Шаг «Подписать» маршрута
+     *     вызывает тот же сервис внутри EDS (`signing_resolve.resolve`, `check_signer`).
+     */
+    get: operations["resolveSigners"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
+     * @description Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
+     *     `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+     */
+    get: operations["getSigningWaiting"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Люди своей компании для выбора держателя полномочия без учётной записи (OBL-1)
+     * @description Из справочника людей (PTY-16, проекция `people`): действующая связь с организацией бланка компании. Бланка нет —
+     *     список пуст.
+     */
+    get: operations["listSigningPeople"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/signing/setup-hint": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Подсказка первого запуска — кто подписывает по уставу
+     * @description Есть ли в реестре хоть одно полномочие, кто назван подписантом в бланке компании и, если он ровно один среди
+     *     активных сотрудников по ФИО, — кто это (`director`). Код человека не угадывает: нет совпадения — `director = null`,
+     *     выбирает администратор.
+     */
+    get: operations["getSigningSetupHint"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letter-intake": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Заполнить из файла» — ИИ-помощник регистрации входящего (EDS-REG)
+     * @description Только по кнопке делопроизводителя (решение юриста 2026-11-02): файл письма уже загружен (`POST /files`), EDS читает
+     *     его и предлагает поля карточки — человек правит и регистрирует обычным `POST /letters`. Ничего не сохраняется в письмо.
+     *
+     *     * PDF с текстовым слоем — текст извлекает EDS, маскирует персональные данные кодом по политике защиты данных для ИИ
+     *       (`pii_policy` в `GET /docflow-settings`, решение владельца 2026-11-03): «Деловая» (по умолчанию) — паспорт,
+     *       ПИНФЛ, номера карт, даты рождения; «Строгая» — ещё e-mail, телефоны, ИНН, счета и прочие длинные номера. В модель
+     *       уходит только маскированный текст; скрытый номер (например, «исх. №») код возвращает сам, локально.
+     *     * Скан или фото без текста — модель с поддержкой изображений, при «Деловой» политике и включённой настройке
+     *       `recognize_scans` (по умолчанию включена); при «Строгой» политике или выключенной настройке — 409
+     *       `scan_recognition_disabled` с понятным текстом.
+     *     * Пределы — до чтения файла: PDF до 10 МБ и 30 страниц, изображение до 5 МБ; иначе 409 `file_too_large`.
+     *     * Модель — алиас LiteLLM `intake-model` (ключ EDS), промпт — файл с версией, ответ — JSON по схеме; вид документа
+     *       код принимает только из действующих значений справочника `letter-kinds`, ИНН корреспондента ищет код в тексте
+     *       (не модель).
+     *     * Журнал (`ai_suggestions`): кто, когда, функция, алиас, версия промпта, итог и потом решение человека — без текстов.
+     *
+     *     409: `scan_recognition_disabled`, `file_too_large` (больше предела), `ai_unavailable` (шлюз не настроен или не
+     *     ответил), `ai_budget_exceeded`, `nothing_recognized`. 422: файл не PDF и не изображение (`file_id` с `unsupported_file`).
+     */
+    post: operations["suggestLetterFromFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letter-assist": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Помощник письма — подготовить текст или перевести
+     * @description План 1.4. `draft` — текст письма по поручению (`brief`, необязательно `recipient`, `subject`, текущее тело `body`) на
+     *     языке `lang`; `translate` — перевод тела `body` на язык `lang` и обратный перевод на русский (`back_translation`), чтобы
+     *     сотрудник проверил смысл. Модель пишет Markdown, тело собирает мост `rt_docs.markdown_to_body` (план 1.3); в документ
+     *     ничего не сохраняется — тело вставляет человек. Шлюз — алиас `draft-model` ключом EDS, вызов — строка `ai_suggestions`.
+     *     Пустое поручение — 422 `details.fields.brief = required`; перевод без текста — `body = required`; помощник не настроен
+     *     или не ответил — 409 `ai_unavailable`; дневной лимит — 409 `ai_budget_exceeded`. Любой активный сотрудник
+     *     (общий помощник — всем сотрудникам, DECISIONS 2026-11-12): им же отвечают на входящее письмо и лиду.
+     */
+    post: operations["assistLetterText"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai-suggestions/{suggestion_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Решение человека по предложению ИИ (журнал)
+     * @description `accepted` — зарегистрировал как предложено, `edited` — поправил, `manual` — заполнил вручную (отказался). Только тот,
+     *     кто вызвал помощника; повтор с тем же решением — тот же ответ, другое решение заменяет прежнее.
+     */
+    post: operations["decideAiSuggestion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/docflow-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Настройки документооборота
+     * @description `recognize_scans` — распознавать сканы и фото моделью (по умолчанию включено, действует при политике «Деловая»); `pii_policy` — политика защиты данных для ИИ из CRM (проекция события `crm.ai_policy.changed`, только чтение; пока событие не приходило — `strict`); `ai_available` — ключ шлюза задан.
+     */
+    get: operations["getDocflowSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Изменить настройки документооборота
+     * @description Администратор (`bus.manage`); изменение — строка журнала `docflow_settings.updated`.
+     */
+    patch: operations["updateDocflowSettings"];
+    trace?: never;
+  };
+  "/api/v1/letter-tasks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Мои поручения, переносы на решение и ознакомления (P8b)
+     * @description Строки «Моих задач» сотрудника по входящим (SPEC-v3 §3.2a п. 3–5): поручения в работе, где он исполнитель (со
+     *     сроком и признаком просрочки); запросы переноса без решения, где он автор резолюции; ознакомления без отметки.
+     *     Не больше 100 строк каждого вида, раньше — ближайший срок. Вычисленному подписанту — ещё `signatures`: переданные
+     *     черновики ИСХ. `registrations` с 2026-11-21 всегда пуст (письмо без подписи не регистрируется).
+     */
+    get: operations["listMyLetterTasks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/waiting": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * «Вы ждёте других» — что я передал и жду от другого (ГЛ-1)
+     * @description Строки выводятся из фактов, статуса нет: мои исходящие письма на подписи (`awaiting_signature`, подписант — по реестру
+     *     полномочий), мои служебки, заявления и отчёты на открытом маршруте (ждёт текущий шаг), выданные мной поручения в работе.
+     *     Не больше 50 строк каждого вида; `more` — один из списков обрезан. Старше — выше.
+     */
+    get: operations["listWaitingOnOthers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/waiting/{kind}/{object_id}/remind": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Напомнить адресату (ГЛ-1)
+     * @description Повторяет существующее уведомление текущему адресату: подписанту — `letter_sign_requested`, шагу маршрута —
+     *     `approval.requested`, исполнителю — `instruction_reminder`. Объект должен быть «моим» (автор документа или резолюции)
+     *     и ещё ждать, иначе 404. Не чаще раза в час по объекту: иначе 429 `RATE_LIMITED` (`details.retry_after_seconds`).
+     *     Некому напоминать (подписанта нет или это сам автор) — 409 `no_one_to_remind`.
+     */
+    post: operations["remindWaitingOnOthers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/employees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Активные сотрудники — адресат, исполнитель, «ознакомить» (P8b)
+     * @description Активные сотрудники проекции (без «надгробий»), по имени. Для выбора адресата при регистрации и людей резолюции
+     *     пути делопроизводства: исполнитель — любой активный сотрудник, без проверки зоны (SPEC-v3 §3.2a п. 2). Администратору
+     *     (`bus.manage`) — для общих шаблонов резолюций (EDS-REG); держателю `signing.manage` — выбрать сотрудника для
+     *     полномочия подписи (SIGN-2).
+     */
+    get: operations["listActiveEmployees"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/employees/signers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Кого выбрать подписантом исходящего письма (ЕД-6)
+     * @description Активные держатели действующего полномочия на исходящие письма (реестр «Права подписи»; отсутствующие — тоже, задача
+     *     перейдёт заместителю), кому доступен переданный черновик, по имени. Должность — из справочника сотрудников.
+     */
+    get: operations["listLetterSigners"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Документы (служебные записки, заявления, отчёты, исходящие письма)
+     * @description Без `registry.read` — только документы, где сотрудник автор или участник маршрута; с `registry.read` — все.
+     *     В любом случае чужой черновик (`draft`) виден только автору (кроме письма, переданного на регистрацию, — его видит держатель
+     *     `letters.register`), а чужое исходящее письмо (`letter_out`) — только с `letters.read`.
+     */
+    get: operations["listDocuments"];
+    put?: never;
+    /**
+     * Создать документ (черновик)
+     * @description `memo`, `application`, `report` — право `memos.create`; номер (`СЗ-`, `ЗЯ-`, `ОТ-ГГГГ/NNN`) присваивается при создании,
+     *     публикуется `document.registered`; маршрут открывает `POST …/submit`. `letter_out` — черновик создаёт любой с
+     *     `memos.create` или `letters.register` (P4, B-P8B-4: исполнитель готовит ответ), регистрирует только `letters.register`; номер
+     *     `ИСХ-NNN/ГГ` присваивается при регистрации (`submit`), до неё `number = null`. Нет права на тип — 403 `FORBIDDEN`.
+     *     Документ из сообщения чата — `source_message_id` (ссылка, текст и вложения передаёт клиент).
+     */
+    post: operations["createDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Карточка документа
+     * @description Автор, участник маршрута или сотрудник с `registry.read`; иначе 404 `NOT_FOUND` (существование не раскрывается).
+     *     Чужой черновик — всегда 404; исходящее письмо — 404 без `letters.read`. Решения, согласующие и `approval_id` —
+     *     только автору, участнику маршрута и держателю `bus.manage`; остальным читателям пусто.
+     */
+    get: operations["getDocument"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Править черновик или возвращённый документ (без отправки)
+     * @description Только автор; `memo`, `application`, `report` — из `draft` и `returned`, `letter_out` — из `draft` (поле `letter` — письмо на бланке, P4); другой статус —
+     *     409 `CONFLICT` (`details.reason = invalid_state`), не автор — 403 (`details.reason = not_author`; чужой черновик не виден вовсе — 404). Меняются только
+     *     переданные поля (`amount: null` и `due_date: null` очищают значение); `file_ids` привязывает файлы (уже привязанные
+     *     к этому документу пропускаются, снять вложение нельзя); `erp_deal_id` — связь с проектом (заявкой) ERP. Версия
+     *     не растёт (растёт при повторной отправке после возврата), номер и маршрут не меняются; в журнал — `document.updated`.
+     */
+    patch: operations["updateDocument"];
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отправить на согласование (или отправить исходящее письмо)
+     * @description Только автор. `memo`, `application`, `report` из `draft` или `returned`: необязательные правки тела применяются,
+     *     после возврата `version` растёт на 1; открывается маршрут (новый круг) — статус `on_approval`, `approval.requested`.
+     *     Шаблоны (runbook §2.5): `memo` — директор (любой с `memos.approve`), затем, если указана сумма, бухгалтер (любой с
+     *     `payments.confirm` — решение архитектора); `application`, `report` — директор. Статусы по решениям — `DocumentStatus`.
+     *     `letter_out` (решение владельца 2026-11-21 (3)): исходящее письмо не регистрируется и не отправляется этим вызовом —
+     *     номер, статус `sent`, `document.registered` и отправка адресату выдаются только при подписи (`POST …/sign`), бумажное
+     *     письмо тоже. Для `letter_out` в статусе `draft` ответ всегда 409 `CONFLICT` (`details.reason = signature_required`,
+     *     `details.status = draft`); без права `letters.register` — 403 (`details.permission`). Другой статус — 409 `CONFLICT`
+     *     (`details.reason = invalid_state`).
+     */
+    post: operations["submitDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/sign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Подписать исходящее письмо или документ уполномоченным лицом (SIGN-3, ADR-0024)
+     * @description Подписание официального документа уполномоченным лицом из реестра полномочий (`signing_authorities`).
+     *     Подписант проверяется через `signing_resolve` (вид документа, сумма, валюта, дата, срок полномочия, замещение).
+     *     По правилу «автор ≠ подписант» автор черновика не вправе подписать исходящее письмо сам, если в организации
+     *     есть другие уполномоченные лица. При подписании документу присваивается регистрационный номер `ИСХ-NNN/ГГ`
+     *     (для исходящих писем), генерируется криптографический код проверки подлинности (`verification_code`),
+     *     статус переходит в `sent`, рендерится итоговый PDF/A без плашки «ПРОЕКТ», закрываются связанные поручения
+     *     по входящему письму, публикуется событие `uz.railtech.eds.document.signed.v1`, и при `dispatch_method = email`
+     *     и `send = true` запускается отправка адресату.
+     *     Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
+     *     в реестре; иначе 403 `no_permission` или `no_authority`.
+     */
+    post: operations["signDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/payment": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Оплачено» — оплата согласованной служебной записки (D2-4)
+     * @description Бухгалтер фиксирует оплату записки с суммой, которую согласовал директор (SPEC-v3 §3.2 п. 5): `paid_on` — дата платежа
+     *     (не позже сегодняшней по `Asia/Tashkent`), `amount` — сумма (валюта записки, не больше согласованной суммы),
+     *     `receipt_file_id` — платёжка, загруженная `POST /files` (привязывается к документу), `note` — необязательно.
+     *     Записка обязана быть в статусе `to_accountant`, а шаг «Бухгалтер» — ждать этого сотрудника (автор записки её не платит,
+     *     если есть другой держатель права): иначе 409 `CONFLICT` (`details.reason = invalid_state`, `route_closed`) или 403
+     *     `FORBIDDEN` (`not_your_step`). Шаг закрывается решением `approve` (`approval.decided`), документ получает `paid`,
+     *     архивируется (`document.archived`), журнал — `document.paid` (дата, сумма, файл платёжки). Повтор с теми же датой и суммой
+     *     возвращает прежний документ (идемпотентно); другие данные по оплаченной записке — 409 (`already_paid`). Сумма, валюта и дата
+     *     вне правил — 422 `VALIDATION_FAILED` (`amount`: `must_be_positive`, `currency_mismatch`, `exceeds_approved`; `paid_on`: `in_future`).
+     */
+    post: operations["payDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Состояние PDF письма (опрос)
+     * @description Последний запрошенный PDF документа: `pending` — готовится, `ready` — готов (`GET …/pdf/file`), `failed` — ошибка с
+     *     причиной словами (`error`). PDF не запрашивался — 404 (`details.reason = pdf_not_requested`).
+     */
+    get: operations["getDocumentPdf"];
+    put?: never;
+    /**
+     * Построить PDF письма на бланке (фоновый рендер, P4)
+     * @description Только `letter_out` с телом (`letter.body`); иначе 409 `CONFLICT` (`details.reason = no_body`). Видит и строит автор, а
+     *     держатель `letters.register` — черновик, переданный на регистрацию, и зарегистрированное письмо. PDF строит фоновый
+     *     воркер EDS (`rt-docs`, WeasyPrint; B-094 — параллельность 1, отдельный процесс с тайм-аутом), **в запросе рендера нет**:
+     *     ответ сразу — `DocumentPdf` со статусом `pending` (или `ready`, если такой PDF уже есть). Кэш — по SHA-256 тела, бланка,
+     *     реквизитов письма и подписанта: тот же ввод второй раз не рендерится; неудачный рендер повторяется только этим вызовом.
+     *     Черновик — без номера и даты регистрации (`final = false`), зарегистрированное письмо — с `ИСХ-NNN/ГГ` и датой
+     *     (`final = true`, тот же файл уходит адресату). Бланк компании ещё не получен из ERP — 409 (`details.reason =
+     *     letterhead_missing`, «Бланк компании не задан — Настройки · Компания и бланки»).
+     */
+    post: operations["requestDocumentPdf"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/pdf/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Скачать PDF письма (поток)
+     * @description Готовый PDF последнего запроса — тот же файл, что в предпросмотре и во вложении письма адресату. Не готов — 409
+     *     (`details.reason = pdf_not_ready`), не запрашивался — 404.
+     */
+    get: operations["downloadDocumentPdf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/letters/{document_id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * PDF отправленного исходящего письма — для кабинета контрагента через ERP (ADR-0026)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух
+     *     действующих токенов для ротации). Отдаёт только итоговый PDF исходящего письма (`letter_out`) с номером ИСХ;
+     *     черновик, проект, другой вид документа или неготовый PDF — 404. Токен не задан или неверный — 401.
+     */
+    get: operations["downloadSentLetterPdfForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/letters/{record_id}/party": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Отправитель или адресат письма — ERP перепроверяет, в чьём кабинете стоит строка (ADR-0026)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
+     *     `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
+     *     (`direction = out`, адресат). Неизвестный id или другой вид документа — 404 с
+     *     `details.reason = unknown_record`: по причине ERP отличает «записи нет» от EDS без этого пути.
+     */
+    get: operations["getLetterPartyForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/files/{file_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Файл письма по заявке — для ERP, когда резолюция не нужна (РЕЗ-1)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Отдаёт последнюю
+     *     версию файла: либо ещё ни к чему не привязанного и загруженного сотрудником `created_by` (менеджером заявки), либо
+     *     файла входящего письма, которое `created_by` ведёт (читает письма по правилам EDS или участвует в его поручениях);
+     *     файл документа, поручения и чужого письма не отдаётся. Иначе 404 без подробностей; токен не задан или неверный — 401. ERP кладёт файл в
+     *     исходники заявки, чтобы расчёт видел письмо клиента, когда EDS письма по заявке не заводит.
+     */
+    get: operations["downloadRequestFileForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/signing/paper-signers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Из кого выбирать подписанта бумажного оригинала договора (OBL-1)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`. Уполномоченные
+     *     на вид и сумму в день D: с учётной записью (по своему полномочию) и без неё (`signs_off_system = true`); выбор
+     *     делает человек, порядок ничего не решает.
+     */
+    get: operations["listPaperSignersForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/signing/paper-signers/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Вправе ли выбранный подписать оригинал (OBL-1)
+     * @description Сервисный путь ERP. `allowed = false` — с причиной (`reason`, `message` словами): вне реестра (`no_authority`),
+     *     отозвано, истекло, сумма выше лимита, другая валюта. Ответ `200` в обоих случаях; недоступность EDS ERP показывает
+     *     отдельной ошибкой, не «подписант не найден».
+     */
+    post: operations["checkPaperSignerForErp"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/service/imports/{import_id}/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Исходный файл зарегистрированного импорта — для ERP (ИМП-1б, ADR-0034 §4 п. 2)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`, чтобы прочитать
+     *     файл, о котором сообщило событие `eds.import.registered`. Объём токена расширен ровно на это: файл, которым владеет
+     *     запись реестра импортов (`files.import_id`), последняя версия, только чтение. Файл письма, документа и поручения этим
+     *     путём не отдаётся (для файла письма по заявке остаётся `/api/v1/service/files/{file_id}`). Нет такого импорта или
+     *     у него нет файла — 404 без подробностей; токен не задан или неверный — 401.
+     */
+    get: operations["downloadImportFileForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/registration-request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Передать письмо на подпись (B-P8B-4)
+     * @description Автор черновика `letter_out` без права `letters.register` (исполнитель поручения «Подготовить ответ») передаёт письмо
+     *     на подпись: `letter.registration_requested` = кто и когда, журнал `document.registration_requested`; статус остаётся
+     *     `draft`, а `awaiting_signature = true` (слово «На подписи», СЦ-8). Черновик
+     *     становится виден держателям `letters.register` (реестр «Все документы», карточка), подписант подписывает его через
+     *     `POST …/sign`. Автор может продолжать править черновик. Повтор — без изменений. Не черновик — 409 (`invalid_state`),
+     *     не автор — 403 (`not_author`), у письма нет тела — 409 (`no_body`). Делопроизводитель узнаёт сразу (EDS-REPLY-1):
+     *     `notice.requested` держателям `letters.register` (если письмо «в ответ на ВХ») и задача в `GET /letter-tasks`
+     *     (`signatures`, вычисленному подписанту); задача уходит при подписи. Регистрации без подписи нет (`submit` — 409
+     *     `signature_required`).
+     */
+    post: operations["requestDocumentRegistration"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/remind": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Напомнить подписанту о письме на подписи (ГЛ-0)
+     * @description Автор письма на подписи (`awaiting_signature = true`) повторно отправляет текущему подписанту уведомление
+     *     «Подпишите исходящее» (`document.notice_requested`, `kind = letter_sign_requested`; подписант — вычисленный или выбранный
+     *     автором, `DocumentSigning.signer`). Не чаще раза в час: факт — строка журнала `document.sign_reminded`; раньше — 409
+     *     (`details.reason = remind_too_soon`, `details.retry_at`). Подписывает сам автор (подписант — он) — уведомления нет, карточка
+     *     говорит «Подписываете вы». Не автор — 403 (`not_author`), письмо не на подписи — 409 (`not_handed_over`).
+     */
+    post: operations["remindDocumentSigner"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отозвать письмо с подписи (ГЛ-0)
+     * @description Автор снимает передачу на подпись: `letter.registration_requested` и `awaiting_signature` сбрасываются, письмо снова
+     *     обычный черновик автора, строка журнала `document.registration_withdrawn`. Задача «Подписать» у подписанта пропадает сама
+     *     (`GET /letter-tasks` выводит её из факта передачи). Не автор — 403 (`not_author`), письмо не на подписи — 409
+     *     (`not_handed_over`).
+     */
+    post: operations["withdrawDocumentFromSigning"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/signer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Сменить подписанта письма на подписи (ГЛ-0)
+     * @description Автор письма на подписи выбирает другого подписанта (`signer_crm_user_id`; `null` — снова подбирает реестр полномочий).
+     *     Выбор проверяется как при правке черновика: у выбранного должно быть действующее полномочие и доступ к черновику
+     *     (422 `no_signing_right`); автор выбирает себя, если компания это разрешает (`DocflowSettings.author_may_sign_own_letter`),
+     *     иначе 422 `author_cannot_sign`. Вычисленный подписант изменился — новому уходит «Подпишите исходящее», строка журнала
+     *     `document.signer_changed`. Не автор — 403 (`not_author`), письмо не на подписи — 409 (`not_handed_over`).
+     */
+    post: operations["changeDocumentSigner"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/mail-waive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * «Вручено иначе» — снять отправку письма почтой
+     * @description Зарегистрированное письмо передано адресату не почтой (нарочным, через портал): отметка `letter.mail_waived_at`, строка
+     *     журнала `document.mail_waived`. Письмо с почтой адресата, которое не ушло, считается недоставленным
+     *     (`letter.undelivered`, `RegistryItem.undelivered`) и остаётся в «Исходящих» (`stage=open`), пока попытка отправки
+     *     не завершится `sent` или отправку не снимут этим вызовом. Повторный вызов ничего не меняет. Право `letters.register`.
+     */
+    post: operations["waiveDocumentMail"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/documents/{document_id}/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Отправить зарегистрированное письмо адресату почтой (повтор)
+     * @description Зарегистрированное (`sent`) письмо на бланке ещё раз уходит на `letter.recipient_email` через почтовый сервис CRM
+     *     (событие `mail.requested`, вложение — итоговый PDF по подписанной ссылке): например, после настройки почты. Новая строка
+     *     журнала отправки `letter.mailings` (`awaiting_pdf` → `requested` → `sent`/`failed` по итогу CRM `crm.mail.sent|failed`).
+     *     Право `letters.register`. Нет адреса — 422 (`recipient_email`), не зарегистрировано — 409 (`invalid_state`), отправка
+     *     уже идёт — 409 (`mail_in_progress`). Если письмо не ушло (`crm.mail.failed`, «почта не настроена»), автору и держателям
+     *     `letters.register` приходит `notice.requested` (EDS-REPLY-1); этим же вызовом отправляют ещё раз.
+     */
+    post: operations["sendDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/letterhead": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Бланк компании (проекция ERP) для формы письма
+     * @description Проекция бланка из события `erp.letterhead.updated` (ERP — владелец реквизитов; админ правит их в Платформе:
+     *     Настройки · Компания и бланки). `configured = false` — событие ещё не приходило (сохраните «Компания и бланки»);
+     *     подписант по умолчанию — `signatory_name` и `signatory_position`.
+     */
+    get: operations["getLetterhead"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Маршруты согласования («На согласовании», «Черновик КП»)
+     * @description `mine=1` (по умолчанию) — маршруты, текущий шаг которых ждёт этого сотрудника (назначен по `crm_user_id` или он
+     *     держит право шага). `mine=0` — маршруты, где сотрудник участник или автор документа, и все — держателю `bus.manage`; маршрут КП (без документа)
+     *     — ещё и с `registry.read`. Читатель документа (`registry.read`, `letters.read`) маршрут документа не видит: шаги,
+     *     исполнители и визы — участнику, автору и администратору.
+     */
+    get: operations["listApprovals"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/approvals/{approval_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Карточка маршрута (шаги, чек-лист КП, снимок КП)
+     * @description Участник маршрута (в том числе держатель права шага), автор документа или держатель `bus.manage`; маршрут КП (без
+     *     документа) — ещё и с `registry.read`; маршрут подписи документа ERP (`signing`) — участник и тот, кто отправил на
+     *     подпись; иначе 404. Читатель документа маршрут документа не видит (ACCESS-0).
+     *     Снимок КП (`quote`) с себестоимостью и маржой — только тем, кто решает шаг маршрута КП (`approvals.decide`).
+     */
+    get: operations["getApproval"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/approvals/{approval_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Решение на текущем шаге (approve, return, reject)
+     * @description Решает только тот, кого ждёт текущий шаг (назначен по `crm_user_id` или держит право шага); иначе 403
+     *     `FORBIDDEN` (`details.reason = not_your_step`). `comment` обязателен для `return` и `reject` (422). КП: `approve`
+     *     недоступно, пока не выполнены блокирующие строки чек-листа — визы и маржа (проверка на сервере; маржа сверяется с
+     *     порогом резолюции EDS) — 409 `CONFLICT`, `details.reason = checklist_not_green`, `details.failed` — коды красных
+     *     блокирующих строк. Строка «срок» (`due`, `blocking = false`) — предупреждение: КП, готовое позже срока резолюции,
+     *     директор одобряет, осознанно приняв опоздание; маршрут получает `approved_late = true`, журнал — строку
+     *     `approval.approved_late`, событие `approval.decided` — `approved_late: true` (решение архитектора 2026-10-26, C1-G-1).
+     *     При одобрении КП присваивается `ИСХ-NNN/ГГ`, выбранные `channels` уходят в событие. Маршрут закрыт — 409
+     *     (`details.reason = route_closed`). Каждое решение — строка журнала и `approval.decided`.
+     *     Шаг «Бухгалтер» служебной записки с суммой: `approve` недоступно — 409 `CONFLICT`, `details.reason = payment_required`
+     *     (оплату фиксирует `payDocument`: дата, сумма, платёжка); `return` и `reject` работают.
+     */
+    post: operations["decideApproval"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/numbering-labels": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Обозначения номеров документооборота (задача «Н»)
+     * @description Обозначения видов номера EDS — входящее, исходящее, служебная записка, заявление, отчёт — и образец первого
+     *     номера года. Только чтение копии: настройку пишет ERP («Настройки · Нумерация»), EDS получает её событием
+     *     `erp.numbering.updated` и выдаёт номера по копии и при недоступной ERP (SET-01). По умолчанию латиницей (`IN-001/26`, `OUT-001/26`,
+     *     `MEMO-2026/001`, `APP-2026/001`, `REP-2026/001`). Номер меняет только разовая перенумерация (`renumber-latin`); прежний номер — в `previous_number`.
+     */
+    get: operations["getNumberLabels"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/registry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Реестр «Все документы» (SPEC-v3 §7.3)
+     * @description Единый реестр с вкладками по типу и фильтрами статус · период · ответственный · клиент. КП — маршруты одобрения
+     *     (номер КП ERP); договоры, счета и акты проектов (0.7.0, D2-5) — проекция событий ERP: `title` — название сделки,
+     *     `client` и `responsible` — из письма по той же заявке (нет письма — `null`), `links.deal_number` — номер сделки в ERP.
+     *
+     *     `registry.read` открывает сам реестр, но он **не шире прав на вид документа**: входящие и исходящие письма
+     *     (`letter_in`, `letter_out`) попадают в выдачу только у сотрудника с `letters.read`; черновики (`status = draft`) —
+     *     только у автора; служебные записки, заявления и отчёты — по видимости документа, КП — по видимости маршрута.
+     *     Отбор идёт до курсора и ограничения страницы: скрытые строки не занимают место на странице. Вкладка, на которую
+     *     у сотрудника нет прав, — `200` с пустой страницей, не `403`.
+     */
+    get: operations["listRegistry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/registry/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Экспорт реестра с теми же фильтрами
+     * @description Не больше 10 000 строк (иначе 422 `VALIDATION_FAILED`, `details.reason = export_too_large`); в журнал — `registry.export`.
+     *     Видимость строк — как у `GET /registry`: письма только с `letters.read`, чужие черновики не выгружаются.
+     */
+    get: operations["exportRegistry"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Загрузить файл или новую версию файла
+     * @description `multipart/form-data`: `file` и необязательный `version_of` (id файла — новая версия той же цепочки; прежние версии
+     *     остаются). Не больше 25 МБ (413), типы — PDF, изображения, документы Office (415). Файл привязывается к документу
+     *     полем `file_ids` при создании или отправке; непривязанный видит только загрузивший.
+     */
+    post: operations["uploadFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/call-notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Записка о звонке (основание заявки по звонку)
+     * @description Одностраничный PDF «Кто звонил / Что просил» на бланке компании (макет `internal`, итоговый, без «ПРОЕКТ»): рендер идёт в
+     *     воркере (очередь `renders`), поэтому ответ 202; готовый PDF становится файлом вызывающего сотрудника — тем, что он
+     *     прикрепляет к письму по заявке (`letter_file_id`). Идемпотентно по `(request_key, сотрудник)`: повтор с тем же ключом
+     *     отдаёт тот же файл (первое содержимое остаётся), новый ключ — новая записка. Лид — готовая строка вида `L-0001`,
+     *     без лида записка «составлена по звонку». Язык записки — `lang`. Нет бланка — 409 `letterhead_missing` (форма просит
+     *     приложить файл). Прогресс — `getCallNote`; неудавшийся рендер повторяется тем же запросом.
+     */
+    post: operations["createCallNote"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/call-notes/{note_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Состояние записки о звонке
+     * @description Готова (`ready`) — `file` — `FileRef` непривязанного файла автора; строится (`pending`) или не удалась (`failed`, текст
+     *     в `error`). Чужая и неизвестная записка — 404.
+     */
+    get: operations["getCallNote"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/files/{file_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Скачать файл (поток)
+     * @description Последняя версия, или `version`. Видит тот, кому виден документ, к которому файл привязан (чужой черновик и исходящее письмо без `letters.read` не видны), или загрузивший; иначе 404.
+     */
+    get: operations["downloadFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/files/{file_id}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Версии файла */
+    get: operations["listFileVersions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Архив импортов
+     * @description Номер, файл, тип, откуда, кто и когда, состояние. Порядок — от новых к старым. Читающие реестр или письма
+     *     (`letters.read`, `registry.read`) видят все импорты, остальные — только свои, и без возможности «Импорт» (0.30.0: автор видит своё).
+     */
+    get: operations["listImports"];
+    put?: never;
+    /**
+     * Зарегистрировать импорт из файла или вставленного текста
+     * @description `multipart/form-data`: ровно одно из `file` и `text`. Сохраняет источник первой версией файла импорта (не больше 25 МБ,
+     *     типы — как у `uploadFile`; вставленный текст — `text/plain`), выдаёт номер вида `import` и публикует
+     *     `uz.railtech.eds.import.registered.v1` в той же транзакции. `import_id` необязателен: его выдаёт тот, кто создаёт импорт
+     *     (EDS — по умолчанию); повтор с тем же `import_id` возвращает прежнюю запись (200) без нового номера и события.
+     *     `duplicate_of` — прежний импорт с тем же файлом (`sha256`) от того же источника: подсказка, новый импорт не блокируется.
+     *     Любой сотрудник регистрирует только импорт прежнего входа Платформы (`source_kind = platform`, `source_ref` —
+     *     `legacy:price`, `legacy:request` или `legacy:request:<номер расчёта>` (латиница, цифры, `-`, `/`, `_`, `.`, 1–40 знаков, без `..` и точки в начале;
+     *     номер по смыслу не разбирается), без `type_hint`): так автор без возможности «Импорт» получает номер своего
+     *     импорта (0.30.0); остальное — только с `imports.manage`, иначе 403 `imports_manage_required`.
+     */
+    post: operations["registerImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Числа видов архива импортов
+     * @description «Все», «Ждут проверки» (`awaiting_review` и `awaiting_decision`), «Мои», «От партнёров» (`source_kind = cabinet`),
+     *     «Не прочитаны» (`unreadable`) — по тем же правилам видимости, что и `listImports`.
+     */
+    get: operations["getImportCounts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Импорт с частями и ссылками на созданное */
+    get: operations["getImport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Отменить свой импорт или поправить подсказку типа
+     * @description Только автор импорта: чужой импорт — 403 `not_author` (404, если он не виден). Закрытый (`done`, `cancelled`) импорт не
+     *     меняется — 409 `invalid_state`; отмена, когда по импорту уже создано (есть ссылки), — 409 `import_in_use`; подтверждённый
+     *     тип не правится — 409 `type_confirmed`. Явный `null` — 422. Остальные состояния, подтверждённый тип и ссылки на созданное
+     *     ставит EDS по событиям `erp.import.parsed` и `erp.import.applied` (ADR-0034 §4), публичного пути записи у них нет.
+     *     Без `imports.manage` автор отменяет только свой импорт прежнего входа (`source_ref` — `legacy:…`, в теле только
+     *     `state`); остальное — 403 `imports_manage_required` (0.30.0).
+     */
+    patch: operations["updateImport"];
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}/reread": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Выбрать тип файла или прочитать импорт заново
+     * @description Выход из тупика «тип не определён», «не прочитан», «строк не найдено» (ИМП-2, ADR-0034 §1): автор одним нажатием выбирает
+     *     тип (`type_code`) или просит прочитать файл заново (без `type_code` — с прежней подсказкой). Импорт возвращается в
+     *     «Разбирается» (причина чтения сбрасывается), выбранный тип показывается, но подтверждается только применением, публикуется
+     *     `uz.railtech.eds.import.reread_requested.v1`; ERP читает файл заново и сообщает `erp.import.parsed`. Только автор
+     *     импорта с `imports.manage` (чужой — 403 `not_author`, не виден — 404). Только импорт реестра в состоянии «Ждёт
+     *     проверки» или «Не прочитан»: прежний вход (`legacy:…`) и любое другое состояние — 409 `invalid_state`; уже созданное по
+     *     импорту (есть ссылки) — 409 `import_in_use`; подтверждённый тип другим не заменяется — 409 `type_confirmed`.
+     *     Читающийся импорт перечитывается, только если выбран другой тип или чтение длится дольше десяти минут (зависло); повтор того же выбора — 200 без нового события. «Ждёт проверки» с прочитанными строками тем же типом не перечитывается (повторный платный вызов модели с тем же итогом) — 409 `already_read`; другой тип выбрать можно.
+     */
+    post: operations["rereadImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/imports/{import_id}/source": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Исходный файл импорта (поток)
+     * @description 0.30.0. Видит автор импорта и читающие весь архив (`letters.read`, `registry.read`) — правило одно с карточкой и
+     *     списком; общий `downloadFile` автору без прав EDS закрыт. Нет файла или импорт не виден — 404.
+     */
+    get: operations["downloadImportSource"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Сводка шины EDS — outbox, DLQ, inbox и подписчики */
+    get: operations["busOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Доставки событий EDS подписчикам (DLQ — `status=dead`), новые сверху */
+    get: operations["busDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/deliveries/{delivery_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** «Повторить» доставку `dead` или ожидающую — сейчас, попытки с нуля; подписчик на паузе получает пробу */
+    post: operations["busRetryDelivery"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/deliveries/retry-dead": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** «Повторить все dead подписчика» — после исправления причины */
+    post: operations["busRetryDead"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/inbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Принятые события, новые сверху; `errors=true` — обработка упала или ждёт автоповтора */
+    get: operations["busInbox"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/bus/inbox/{event_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** «Повторить обработку» записи `failed` или `skipped` */
+    post: operations["busRetryInbox"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /**
-         * @description Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт, импорт (IMP-ГГГГ-NNNN)
-         * @enum {string}
-         */
-        NumberKind: "letter_in" | "outgoing" | "memo" | "application" | "report" | "import";
-        NumberLabelItem: {
-            kind: components["schemas"]["NumberKind"];
-            label: string;
-            /**
-             * @description Шаблон номера: `{label}` — обозначение, `{year}` — год, `{yy}` — две цифры года, `{seq:N}` — счётчик года с нулями
-             *     до N знаков (один раз). Умолчание вида воспроизводит прежний формат (`{label}-{year}-{seq:4}` у импорта).
-             */
-            template: string;
-            /** @description Первый номер года с этим обозначением */
-            example: string;
-        };
-        NumberLabels: {
-            items: components["schemas"]["NumberLabelItem"][];
-        };
-        Error: {
-            /**
-             * @description Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)
-             * @example FORBIDDEN
-             */
-            code: string;
-            /** @description Текст для сотрудника на его языке */
-            message: string;
-            /** @enum {string} */
-            source: "eds";
-            /** @description `reason`, `permission`, `fields` — для разбора, не для показа */
-            details?: {
-                [key: string]: unknown;
-            };
-        };
-        /** @description Название на трёх языках; пустые `uz` и `en` экран заменяет `ru` */
-        LocalizedName: {
-            ru: string;
-            uz: string;
-            en: string;
-        };
-        LocalizedNameIn: {
-            ru: string;
-            uz?: string;
-            en?: string;
-        };
-        DictionaryCode: string;
-        /** @description Дополнительное поле значения справочника (поведение — код, значение — данные) */
-        DictionaryAttr: {
-            /** @example due_days */
-            key: string;
-            /** @enum {string} */
-            type: "boolean" | "integer";
-            name: components["schemas"]["LocalizedName"];
-            minimum?: number | null;
-            maximum?: number | null;
-        };
-        Dictionary: {
-            /** @example letter-kinds */
-            kind: string;
-            name: components["schemas"]["LocalizedName"];
-            /** @description Закрытый список поведения кода — только переименовать и переставить */
-            closed: boolean;
-            attrs: components["schemas"]["DictionaryAttr"][];
-        };
-        DictionaryList: {
-            items: components["schemas"]["Dictionary"][];
-        };
-        /** @description Значения полей `attrs` вида (`urgent`, `due_days`, `due_required` у видов документа); `null` — не задано */
-        DictionaryAttrValues: {
-            [key: string]: boolean | number | null;
-        };
-        DictionaryItem: {
-            code: components["schemas"]["DictionaryCode"];
-            name: components["schemas"]["LocalizedName"];
-            attrs: components["schemas"]["DictionaryAttrValues"];
-            /** @description `false` — скрыто: в формах не предлагается, у старых писем остаётся */
-            active: boolean;
-            /** @description Порядок показа */
-            position: number;
-            /** @description Значение уже есть у писем (удалить нельзя, только скрыть); `null` — не считалось (без `include_hidden`) */
-            used?: boolean | null;
-        };
-        DictionaryItemList: {
-            items: components["schemas"]["DictionaryItem"][];
-        };
-        DictionaryItemIn: {
-            name: components["schemas"]["LocalizedNameIn"];
-            attrs?: components["schemas"]["DictionaryAttrValues"];
-        };
-        DictionaryItemPatch: {
-            name?: components["schemas"]["LocalizedNameIn"];
-            attrs?: components["schemas"]["DictionaryAttrValues"];
-            active?: boolean;
-        };
-        DictionaryOrderIn: {
-            codes: components["schemas"]["DictionaryCode"][];
-        };
-        /** @description Ровно одно из `create` и `patch`; у `patch` обязателен `code` */
-        DictionaryImportRow: {
-            /** @description Строка файла */
-            line: number;
-            code?: components["schemas"]["DictionaryCode"] | null;
-            create?: components["schemas"]["DictionaryItemIn"];
-            patch?: components["schemas"]["DictionaryItemPatch"];
-        };
-        DictionaryImportIn: {
-            rows: components["schemas"]["DictionaryImportRow"][];
-        };
-        DictionaryImportRowResult: {
-            line: number;
-            /** @description Код строки (у новой — выданный доменом) */
-            code: string | null;
-            field?: string | null;
-            /** @description Причина ошибки строки; нет — строка применилась бы */
-            reason?: string | null;
-        };
-        DictionaryImportOut: {
-            applied: boolean;
-            rows: components["schemas"]["DictionaryImportRowResult"][];
-        };
-        /**
-         * @description Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»
-         *     маршрута служебной записки с суммой (решение архитектора). `bus.manage` (0.3.0, W13-A2) — «Журнал интеграций» шины:
-         *     раздел `admin` каталога, уровень `full`. `files.upload` (D1-2b) — загрузить свой файл и читать свои файлы
-         *     (письмо директору к «Создать заявку»): раздел `crm.clients`, уровень `full`. `signing.manage` (0.11.0, SIGN-2) — вести
-         *     реестр полномочий подписи: раздел `eds.signing.manage`, уровень `full`. `approvals.visa_finance` и `approvals.visa_legal` (0.18.0, ADR-0025) — визы бухгалтера и юриста
-         *     маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. `imports.manage` (0.30.0, ИМП-1, ADR-0033) — возможность «Импорт»: зарегистрировать файл или текст, вести и отменить свой импорт; раздел `eds.import`, уровень `full`. В событиях шины (`identity`, `eds`) код — строка по шаблону
-         *     `^[a-z_]+\.[a-z_]+$`, не перечень: новый код не ломает события v1.
-         * @enum {string}
-         */
-        EdsPermission: "letters.read" | "letters.register" | "letters.resolve" | "memos.create" | "memos.approve" | "approvals.decide" | "registry.read" | "registry.export" | "payments.confirm" | "bus.manage" | "files.upload" | "signing.manage" | "approvals.visa_finance" | "approvals.visa_legal" | "imports.manage";
-        /** Format: uuid */
-        Uuid: string;
-        /** @description Имя подписчика шины (`crm`, `erp`, `platform-bff`) */
-        BusSubscriberName: string;
-        /** @enum {string} */
-        BusDeliveryStatus: "pending" | "in_flight" | "delivered" | "dead";
-        /** @enum {string} */
-        BusInboxStatus: "received" | "processed" | "failed" | "skipped";
-        /**
-         * @description Подписчик издателя. `configured = false` — его больше нет в файле подписок, но остались доставки или состояние.
-         *     `paused_until` — действующая пауза предохранителя (в будущем), иначе `null`. `endpoint` — адрес приёмника: только
-         *     схема, хост, порт и путь. `oldest_undelivered_age_seconds` — возраст самого старого недоставленного (без `dead`).
-         */
-        BusSubscriber: {
-            name: string;
-            configured: boolean;
-            enabled: boolean;
-            drop: boolean;
-            endpoint: string | null;
-            pending: number;
-            in_flight: number;
-            dead: number;
-            oldest_undelivered_age_seconds: number | null;
-            consecutive_failures: number;
-            /** Format: date-time */
-            paused_until: string | null;
-            /** Format: date-time */
-            last_failure_at: string | null;
-            /** Format: date-time */
-            last_success_at: string | null;
-            last_error: string | null;
-        };
-        BusOverview: {
-            service: string;
-            outbox_pending: number;
-            oldest_undelivered_age_seconds: number | null;
-            dlq_size: number;
-            inbox_received: number;
-            inbox_retrying: number;
-            inbox_failed: number;
-            subscribers: components["schemas"]["BusSubscriber"][];
-        };
-        /** @description Метаданные доставки; тела события нет. */
-        BusDelivery: {
-            id: number;
-            event_id: components["schemas"]["Uuid"];
-            event_type: string;
-            subscriber: string;
-            status: components["schemas"]["BusDeliveryStatus"];
-            attempts: number;
-            /** Format: date-time */
-            next_attempt_at: string | null;
-            /** Format: date-time */
-            last_attempt_at: string | null;
-            last_status_code: number | null;
-            last_error: string | null;
-            /** Format: date-time */
-            delivered_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            subject: string | null;
-            correlation_id: string | null;
-            /** Format: date-time */
-            event_created_at: string | null;
-        };
-        BusDeliveryPage: {
-            items: components["schemas"]["BusDelivery"][];
-            has_more: boolean;
-        };
-        /** @description Принятое событие (метаданные; тела нет). */
-        BusInboxEntry: {
-            event_id: components["schemas"]["Uuid"];
-            type: string;
-            publisher: string;
-            subject: string | null;
-            correlation_id: string | null;
-            status: components["schemas"]["BusInboxStatus"];
-            attempts: number;
-            error: string | null;
-            /** Format: date-time */
-            received_at: string;
-            /** Format: date-time */
-            processed_at: string | null;
-        };
-        BusInboxPage: {
-            items: components["schemas"]["BusInboxEntry"][];
-            has_more: boolean;
-        };
-        BusRetryDeadIn: {
-            subscriber: components["schemas"]["BusSubscriberName"];
-        };
-        BusRetryResult: {
-            retried: number;
-        };
-        /** @description Деньги строкой с двумя знаками */
-        Amount: string;
-        Currency: string;
-        Money: {
-            amount: components["schemas"]["Amount"];
-            currency: components["schemas"]["Currency"];
-        };
-        /** @description Процент 0–100 строкой, до двух знаков (`15`, `12.5`) */
-        MarginPct: string;
-        /**
-         * @description Номер входящего `<обозначение>-NNN/ГГ`: обозначение задаёт владелец (задача «Н»; по умолчанию `IN`, выданные раньше — `ВХ`)
-         * @example IN-104/26
-         * @example ВХ-104/26
-         */
-        LetterNumber: string;
-        /**
-         * @description Исходящий номер `<обозначение>-NNN/ГГ` (по умолчанию `OUT`, выданные раньше — `ИСХ`)
-         * @example OUT-082/26
-         * @example ИСХ-082/26
-         */
-        OutgoingNumber: string;
-        /**
-         * @description Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)
-         * @example MEMO-2026/031
-         * @example СЗ-2026/031
-         */
-        DocumentNumber: string;
-        PersonRef: {
-            crm_user_id: number;
-            full_name: string;
-        };
-        Me: {
-            crm_user_id: number;
-            full_name: string;
-            /** Format: email */
-            email: string;
-            /** @description Права по проекции на момент запроса */
-            permissions: components["schemas"]["EdsPermission"][];
-        };
-        SsoExchangeIn: {
-            /** @description Токен сотрудника CRM с `aud = eds` */
-            token: string;
-        };
-        AccessToken: {
-            access_token: string;
-            /** @constant */
-            token_type: "bearer";
-            /**
-             * @description Секунды; refresh нет
-             * @constant
-             */
-            expires_in: 900;
-        };
-        Health: {
-            /** @enum {string} */
-            status: "ok" | "unavailable";
-            /** @description Версия сборки сервиса */
-            version?: string;
-            /** @description Зависимости (`database`, …) */
-            checks: {
-                [key: string]: "ok" | "unavailable";
-            };
-        };
-        /** @description Ссылки на заявку и сделку ERP и клиента CRM; `null` — ещё не связано */
-        ErpLinks: {
-            erp_request_id: number | null;
-            erp_deal_id: number | null;
-            /** @description Бизнес-номер заявки или проекта ERP (`ЗВ-ГГГГ-NNN`, `ПР-ГГГГ-NNN`) */
-            deal_number: string | null;
-            crm_client_id?: number | null;
-            erp_company_id?: number | null;
-        };
-        ErpLinksIn: {
-            erp_request_id?: number | null;
-            erp_deal_id?: number | null;
-            deal_number?: string | null;
-            crm_client_id?: number | null;
-            erp_company_id?: number | null;
-        };
-        /** @description Строка журнала «кто, что, когда, файл» */
-        JournalEntry: {
-            /** Format: date-time */
-            at: string;
-            /**
-             * @description `letter.registered`, `letter.resolved`, `document.submitted`, `approval.decided`, `file.attached`, …
-             * @example approval.decided
-             */
-            action: string;
-            /** @description `null` — система */
-            by: components["schemas"]["PersonRef"] | null;
-            /** @description СЦ-9: «за <имя>» — действие заместителя за замещаемого (`by` — заместитель); `null` — за себя */
-            on_behalf_of?: components["schemas"]["PersonRef"] | null;
-            comment?: string | null;
-            file_id?: components["schemas"]["Uuid"] | null;
-            version?: number | null;
-        };
-        FileRef: {
-            id: components["schemas"]["Uuid"];
-            name: string;
-            content_type: string;
-            size: number;
-            version: number;
-            sha256: string;
-            /** Format: date-time */
-            uploaded_at: string;
-            uploaded_by: components["schemas"]["PersonRef"];
-        };
-        FileVersions: {
-            items: components["schemas"]["FileRef"][];
-        };
-        FileUploadIn: {
-            file: string;
-            version_of?: components["schemas"]["Uuid"];
-        };
-        /**
-         * @description «Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),
-         *     «Отменён». Названия на экране — у Платформы.
-         * @enum {string}
-         */
-        ImportState: "parsing" | "awaiting_review" | "awaiting_decision" | "done" | "unreadable" | "cancelled";
-        /** @enum {string} */
-        ImportSourceKind: "platform" | "cabinet" | "mail";
-        /** @description Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP */
-        ImportTypeCode: string;
-        ImportRegisterIn: {
-            file?: string;
-            /** @description Вставленный текст вместо файла */
-            text?: string;
-            import_id?: components["schemas"]["Uuid"];
-            type_hint?: components["schemas"]["ImportTypeCode"];
-            source_kind?: components["schemas"]["ImportSourceKind"];
-            /**
-             * @description Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price`, `legacy:request` и `legacy:request:<номер расчёта>`
-             *     (вид `platform`) — прежние входы Платформы «Загрузить прайс» и «Разобрать заявку» (ИМП-1г-2): файл и номер в реестре есть,
-             *     а читает его прежний путь — ERP по этому ключу черновик не заводит
-             */
-            source_ref?: string;
-        };
-        ImportAuthor: {
-            /** @enum {string} */
-            kind: "employee" | "cabinet";
-            ref: number;
-            person: components["schemas"]["PersonRef"] | null;
-        };
-        ImportDuplicate: {
-            import_id: components["schemas"]["Uuid"];
-            number: string;
-        };
-        ImportPart: {
-            /** @description Номер импорта с окончанием `/1`, `/2`… */
-            number: string;
-            position: number;
-            file: components["schemas"]["FileRef"];
-        };
-        ImportLink: {
-            /** @enum {string} */
-            domain: "erp" | "crm" | "eds";
-            record_type: string;
-            record_id: string;
-            count: number;
-            /** @description Название записи для показа (ИМП-1б-2); `null` — прежние ссылки и строка «ещё N» */
-            label?: string | null;
-            /** @description Где запись открывается (ИМП-1б-2) — карточка каталога для цены, номер заявки для строки */
-            parent_ref?: string | null;
-        };
-        /** @description Явный `null` в поле — 422, пропущенное поле не меняется. */
-        ImportUpdate: {
-            /**
-             * @description Отменить свой импорт
-             * @enum {string}
-             */
-            state?: "cancelled";
-            type_code?: components["schemas"]["ImportTypeCode"];
-        };
-        /** @description Явный `null` в `type_code` — 422; без поля — читать заново с прежней подсказкой. */
-        ImportReread: {
-            type_code?: components["schemas"]["ImportTypeCode"];
-        };
-        ImportListItem: {
-            import_id: components["schemas"]["Uuid"];
-            number: string;
-            /** @description Исходный файл (версия 1) */
-            file: components["schemas"]["FileRef"] | null;
-            type_code: string | null;
-            /** @description Тип подтверждён человеком (иначе — подсказка или предложение) */
-            type_confirmed: boolean;
-            state: components["schemas"]["ImportState"];
-            unread_reason: string | null;
-            source_kind: components["schemas"]["ImportSourceKind"];
-            source_ref: string | null;
-            author: components["schemas"]["ImportAuthor"];
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description Что создано по импорту (колонка «Создано» архива) */
-            links: components["schemas"]["ImportLink"][];
-        };
-        Import: components["schemas"]["ImportListItem"] & {
-            parts: components["schemas"]["ImportPart"][];
-            /** @description Только в ответе регистрации */
-            duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
-        };
-        ImportCounts: {
-            all: number;
-            waiting: number;
-            mine: number;
-            partners: number;
-            unread: number;
-        };
-        ImportPage: {
-            items: components["schemas"]["ImportListItem"][];
-            next_cursor: string | null;
-        };
-        /**
-         * @description SPEC-v3 §2.4 («Зарегистрировано → Ждёт резолюции» — одним шагом): `awaiting_resolution` — зарегистрировано и ждёт
-         *     резолюции директора; `resolved` — резолюция «расчёт» наложена (путь `calc`); `returned` — возвращено, письмо у
-         *     регистратора; `rejected` — отклонено. Путь делопроизводства (P8b, SPEC-v3 §3.2a): `in_execution` — «На исполнении»
-         *     (поручения в работе, на контроле), `executed` — «Исполнено» (все поручения исполнены, контроль снят), `noted` —
-         *     «Принято к сведению». `duplicate` — «Дубль ВХ-…» (EDS-DUP): письмо зарегистрировано повторно, закрыто, ссылка на
-         *     оригинал — `Letter.duplicate_of`. `closed` — «Закрыто без ответа» (причина `Letter.close_reason`, решение владельца
-         *     2026-11-11). Переходы — таблица в описании API.
-         * @enum {string}
-         */
-        LetterStatus: "awaiting_resolution" | "resolved" | "returned" | "rejected" | "in_execution" | "executed" | "noted" | "duplicate" | "closed";
-        /**
-         * @description Зона исполнителя резолюции: `goods` — товары, склад, цены поставщиков (снабженец); `services` — услуги, ТЗ, бригада (гл. инженер); `payment_terms` — условия оплаты (бухгалтер)
-         * @enum {string}
-         */
-        Zone: "goods" | "services" | "payment_terms";
-        Assignee: {
-            crm_user_id: number;
-            zone: components["schemas"]["Zone"];
-            readonly full_name?: string;
-        };
-        ResolutionIn: {
-            text: string;
-            assignees: components["schemas"]["Assignee"][];
-            /**
-             * Format: date
-             * @description Срок расчёта — не раньше сегодняшней даты по `Asia/Tashkent` (иначе 422, `details.fields.due`)
-             */
-            due: string;
-            /** @description «Маржа не ниже, %»; нет или `null` — без ограничения */
-            min_margin_pct?: components["schemas"]["MarginPct"] | null;
-        };
-        Resolution: {
-            text: string;
-            assignees: components["schemas"]["Assignee"][];
-            /** Format: date */
-            due: string;
-            min_margin_pct: components["schemas"]["MarginPct"] | null;
-            decided_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            decided_at: string;
-        };
-        LetterReturnIn: {
-            comment: string;
-        };
-        LetterRejectIn: {
-            reason: string;
-        };
-        /** @description Необязательные правки возвращённого письма перед повторной подачей */
-        LetterSubmitIn: {
-            subject?: string;
-            summary?: string;
-            links?: components["schemas"]["ErpLinksIn"];
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description Ответ на комментарий возврата (в журнал) */
-            comment?: string | null;
-        };
-        /** @description Организация — отправитель письма, адресат исходящего письма, клиент в реестре */
-        LetterSender: {
-            /** @description `null` — письмо зарегистрировано по заявке ERP без названия компании, клиент — по `links.crm_client_id` */
-            name: string | null;
-            inn?: string | null;
-        };
-        LetterParty: {
-            /** @enum {string} */
-            direction: "in" | "out";
-            /** @description Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`) */
-            erp_company_id: number | null;
-            /** @description ИНН этой стороны из письма */
-            inn: string | null;
-        };
-        /**
-         * @description Адресат исходящего письма (ADR-0028 п. 5, СУЩ-2.6): ссылка на компанию ERP и человека; название и ИНН — снимок
-         *     карточки ERP на момент сохранения, его ставит BFF. `company_id = null` — письмо до СУЩ-2.6, адресат текстом
-         *     («сопоставить»)
-         */
-        LetterRecipient: {
-            name: string | null;
-            inn?: string | null;
-            /** @description Компания ERP (`parties/organizations/{id}`) */
-            company_id?: number | null;
-            /** @description Человек этой компании — «Кому» */
-            contact_id?: number | null;
-        };
-        /**
-         * @description Отправитель входящего письма (с 0.2.0): `LetterSender` и контактное лицо. Письмо по заявке ERP берёт название, ИНН и
-         *     контакт из `erp.request.created` (`payload.company_name`, `company_inn`, `contact_name`; C1-G-7)
-         */
-        IncomingLetterSender: {
-            /** @description `null` — письмо по заявке ERP без названия компании, клиент — по `links.crm_client_id` */
-            name: string | null;
-            inn?: string | null;
-            /** @description Контактное лицо отправителя */
-            contact?: string | null;
-            /** @description Человек компании ERP (СУЩ-2.6); компания — `links.erp_company_id` */
-            contact_id?: number | null;
-        };
-        /** @description Исходящий номер и дата письма у отправителя */
-        SenderRef: {
-            number?: string | null;
-            /** Format: date */
-            date?: string | null;
-        };
-        /**
-         * @description Способ получения (P8) — код справочника `receipt-methods` (EDS-REG: ведёт администратор). Стартовые коды: `post`,
-         *     `paper`, `taxpayer_cabinet`, `courier`, `email`; регистрация со скрытым или неизвестным кодом — 422, поле
-         *     `receipt_method` с `unknown_method`.
-         */
-        ReceiptMethod: string;
-        /** @description Код вида документа из `GET /letter-kinds` */
-        LetterKindCode: string;
-        LetterKindItem: {
-            code: components["schemas"]["LetterKindCode"];
-            name: {
-                ru: string;
-                uz: string;
-                en: string;
-            };
-            /** @description Регистрация этим видом сразу ставит «срочно» */
-            urgent: boolean;
-            /** @description Срок исполнения по умолчанию, дней (EDS-REG); `null` — общее правило (срочно 3, обычный 10) */
-            due_days?: number | null;
-            /**
-             * @description Письмо этого вида не регистрируется без срока по документу (`document_due`) — 422 `VALIDATION_FAILED`, `details.fields = [document_due]` (СЦ-11); флаг ведёт администратор в справочнике
-             * @default false
-             */
-            due_required: boolean;
-        };
-        LetterKindList: {
-            items: components["schemas"]["LetterKindItem"][];
-        };
-        LetterDuplicate: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["LetterNumber"];
-            subject: string;
-            /** Format: date */
-            received_at: string;
-            status: components["schemas"]["LetterStatus"];
-            /**
-             * Format: date-time
-             * @description Когда зарегистрирован (EDS-DUP)
-             */
-            registered_at?: string;
-            /**
-             * @description Чем совпал (EDS-DUP, `POST /letters/duplicates-check`); у `GET /letter-duplicates` нет
-             * @enum {string}
-             */
-            match?: "exact" | "same_subject" | "same_ref" | "same_file";
-        };
-        /** @description Поля формы регистрации для проверки дублей (EDS-DUP); пустые поля в проверке не участвуют */
-        LetterDuplicateCheckIn: {
-            sender?: components["schemas"]["IncomingLetterSender"];
-            crm_client_id?: number | null;
-            sender_ref?: components["schemas"]["SenderRef"];
-            subject?: string | null;
-            /** Format: date */
-            received_at?: string | null;
-            file_ids?: components["schemas"]["Uuid"][];
-        };
-        LetterDuplicateCheck: {
-            /** @description Совпадения, точные (`match = exact`) первыми */
-            items: components["schemas"]["LetterDuplicate"][];
-        };
-        LetterMarkDuplicateIn: {
-            /** @description Номер оригинала, `ВХ-NNN/ГГ` */
-            original_number: string;
-            comment?: string | null;
-            /**
-             * @description По письму уже есть резолюция — подтверждение, что её поручения отменяются
-             * @default false
-             */
-            confirm: boolean;
-        };
-        /** @description Оригинал письма-дубля (EDS-DUP) */
-        LetterDuplicateRef: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["LetterNumber"];
-        };
-        LetterDuplicateList: {
-            items: components["schemas"]["LetterDuplicate"][];
-        };
-        /** @description Связанный документ карточки — предыдущий ВХ (`letter_in`) или наш ИСХ (`letter_out`) */
-        LetterRelatedRef: {
-            /** @enum {string} */
-            kind: "letter_in" | "letter_out";
-            id: components["schemas"]["Uuid"];
-            number: string;
-        };
-        LetterCreate: {
-            subject: string;
-            /** @description Суть документа (краткое содержание); не задана — тема */
-            summary?: string;
-            sender: components["schemas"]["IncomingLetterSender"];
-            sender_ref?: components["schemas"]["SenderRef"];
-            /** Format: date */
-            received_at: string;
-            kind?: components["schemas"]["LetterKindCode"] | null;
-            receipt_method?: components["schemas"]["ReceiptMethod"] | null;
-            /** @description Кто подписал у отправителя */
-            signed_by?: string | null;
-            /**
-             * Format: date
-             * @description Срок по документу (срок ответа или исполнения, указанный отправителем)
-             */
-            document_due?: string | null;
-            /** @description Номер предыдущего ВХ или нашего ИСХ, на который ссылается письмо */
-            related_number?: string | null;
-            /** @description На чьё имя (активный сотрудник); нет — директор */
-            addressee_crm_user_id?: number | null;
-            /** @description Проект резолюции делопроизводителя (P8b) — те же правила, что у `PUT …/resolution-draft` */
-            resolution_draft?: components["schemas"]["ResolutionDraftIn"] | null;
-            /** @description Ответственный менеджер */
-            manager_crm_user_id?: number | null;
-            /** @default false */
-            urgent: boolean;
-            links?: components["schemas"]["ErpLinksIn"];
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description Откуда письмо (W18A-P2): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — уходит в `letter.registered.source`, CRM снимает письмо с очереди и пишет номер ВХ */
-            source?: components["schemas"]["LetterSourceIn"] | null;
-            /**
-             * @description Зарегистрировать, хотя то же письмо уже есть (EDS-DUP); нужна `force_reason`
-             * @default false
-             */
-            force: boolean;
-            /** @description Почему это другое письмо (повторное письмо с тем же номером и т. п.) — в журнал ВХ */
-            force_reason?: string | null;
-        };
-        LetterSourceIn: {
-            /** @description id письма в CRM (`inbound_mail.id`) */
-            crm_inbound_mail_id: number;
-            /** @description Текст письма; BFF берёт его из CRM при регистрации. Хранится в карточке ВХ (`Letter.body_text`), в событие шины не уходит */
-            text?: string | null;
-        };
-        LetterListItem: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["LetterNumber"];
-            subject: string;
-            sender: components["schemas"]["IncomingLetterSender"];
-            /** Format: date */
-            received_at: string;
-            status: components["schemas"]["LetterStatus"];
-            links: components["schemas"]["ErpLinks"];
-            urgent: boolean;
-            /**
-             * Format: date
-             * @description Срок по резолюции — расчёта (путь `calc`) или ответственного (путь `office`)
-             */
-            due?: string | null;
-            /** @description Код вида документа (P8); у писем по заявкам — `null` */
-            kind?: string | null;
-            track?: components["schemas"]["LetterTrack"];
-            /** @description На контроле — поручения в работе (P8b) */
-            on_control?: boolean;
-            /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
-            is_test?: boolean;
-            /** @description Есть просроченное поручение (P8b) */
-            overdue?: boolean;
-            /** @description Ответственный исполнитель поручения (P8b); у пути `calc` — `null` */
-            executor?: components["schemas"]["PersonRef"] | null;
-        };
-        LetterPage: {
-            items: components["schemas"]["LetterListItem"][];
-            next_cursor: string | null;
-        };
-        Letter: {
-            id: components["schemas"]["Uuid"];
-            /** @description Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number` */
-            previous_number: string | null;
-            number: components["schemas"]["LetterNumber"];
-            status: components["schemas"]["LetterStatus"];
-            subject: string;
-            summary: string;
-            /** @description Текст письма общего ящика, если ВХ зарегистрирован из почты; иначе `null` */
-            body_text?: string | null;
-            sender: components["schemas"]["IncomingLetterSender"];
-            sender_ref?: components["schemas"]["SenderRef"];
-            /** Format: date */
-            received_at: string;
-            /** Format: date-time */
-            registered_at: string;
-            /** @description `null` — зарегистрировано системой по заявке ERP */
-            registered_by: components["schemas"]["PersonRef"] | null;
-            addressee: components["schemas"]["PersonRef"];
-            manager: components["schemas"]["PersonRef"] | null;
-            urgent: boolean;
-            links: components["schemas"]["ErpLinks"];
-            files: components["schemas"]["FileRef"][];
-            resolution: components["schemas"]["Resolution"] | null;
-            return_comment: string | null;
-            reject_reason: string | null;
-            journal: components["schemas"]["JournalEntry"][];
-            /** @description Код вида документа (P8); у писем по заявкам — `null` */
-            kind?: string | null;
-            receipt_method?: components["schemas"]["ReceiptMethod"] | null;
-            signed_by?: string | null;
-            /** Format: date */
-            document_due?: string | null;
-            related?: components["schemas"]["LetterRelatedRef"] | null;
-            track?: components["schemas"]["LetterTrack"];
-            /** @description На контроле (P8b) — есть поручения в работе */
-            on_control?: boolean;
-            /**
-             * Format: date
-             * @description Подсказка срока резолюции пути `office` (P8b, бенчмарк СЭД §6.4): срок по документу минус рабочий день; без
-             *     него — дата регистрации плюс 3 дня («срочно») или 10 дней; выходной (сб, вс) переносится на понедельник; не
-             *     раньше сегодня. У пути `calc` — `null`.
-             */
-            suggested_due?: string | null;
-            resolution_draft?: components["schemas"]["ResolutionDraft"] | null;
-            /** @description Резолюция пути делопроизводства; у пути `calc` — `resolution` */
-            office_resolution?: components["schemas"]["OfficeResolution"] | null;
-            /** @description Поручения (ответственный первым) */
-            instructions?: components["schemas"]["Instruction"][];
-            acquaintances?: components["schemas"]["Acquaintance"][];
-            /**
-             * Format: date-time
-             * @description Когда исполнены все поручения
-             */
-            executed_at?: string | null;
-            /** @description Код справочника `close-reasons`, если письмо закрыто без ответа */
-            close_reason?: string | null;
-            /** @description Пояснение ответственного к закрытию без ответа */
-            close_comment?: string | null;
-            /** @description Оригинал, если письмо закрыто как дубль (`status = duplicate`, EDS-DUP) */
-            duplicate_of?: components["schemas"]["LetterDuplicateRef"] | null;
-            /**
-             * @description Ответы на это входящее (EDS-REPLY-1), новейший первым: черновик, «на подписи», ИСХ и итог его отправки.
-             *     Поля может не быть у старого ответа — это «ответов нет».
-             */
-            replies?: components["schemas"]["LetterReply"][];
-        };
-        /**
-         * @description Путь резолюции (P8b, SPEC-v3 §3.2a). `calc` — письмо по заявке клиента: есть `links.erp_request_id`, или вид
-         *     документа не задан и есть `links.erp_deal_id` (письма «Создать заявку» и до P8); резолюция «расчёт по зонам»
-         *     (`POST …/resolution`). `office` — остальное, в том числе письмо с видом документа, связанное с заявкой как контекст;
-         *     резолюция трёх типов (`POST …/office-resolution`). Путь вычисляет EDS, экран его не выбирает.
-         * @enum {string}
-         */
-        LetterTrack: "calc" | "office";
-        /**
-         * @description Тип резолюции пути делопроизводства — `execute` «К исполнению», `reply` «Подготовить ответ», `info` «Для сведения». Это
-         *     поведение системы (закрытый список кода); названия на экране — справочник `resolution-kinds` (закрытый: только
-         *     переименовать и переставить, EDS-REG).
-         * @enum {string}
-         */
-        ResolutionKind: "execute" | "reply" | "info";
-        LetterIntakeIn: {
-            file_id: components["schemas"]["Uuid"];
-            /**
-             * Format: date
-             * @description Дата поступления письма: от неё считается срок «в течение N дней»; нет — от дня регистрации. Позже сегодняшнего дня (дня компании) или старше года — 422 `received_at` (`in_future`, `too_old`)
-             */
-            received_at?: string;
-            /**
-             * @description Только правила кода, без модели (пересчёт срока от новой даты поступления): платного вызова нет; срока в тексте нет — 409 `nothing_recognized`
-             * @default false
-             */
-            rules_only: boolean;
-        };
-        /** @description Предложенные поля карточки; `null` — не найдено. ИНН — найден кодом в тексте файла, не моделью */
-        LetterIntakeFields: {
-            sender_name: string | null;
-            sender_inn: string | null;
-            sender_ref_number: string | null;
-            /** Format: date */
-            sender_ref_date: string | null;
-            subject: string | null;
-            summary: string | null;
-            kind: components["schemas"]["LetterKindCode"] | null;
-            /** Format: date */
-            document_due: string | null;
-        };
-        LetterAssistIn: {
-            /** @enum {string} */
-            action: "draft" | "translate";
-            /**
-             * @description Язык текста (draft) или перевода (translate)
-             * @enum {string}
-             */
-            lang: "ru" | "uz" | "en";
-            /** @description О чём письмо (draft) */
-            brief?: string | null;
-            recipient?: string | null;
-            subject?: string | null;
-            /** @description Текущее тело письма (обязательно для translate) */
-            body?: components["schemas"]["DocumentBody"] | null;
-            /** @description Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется */
-            incoming_text?: string | null;
-        };
-        LetterAssistSuggestion: {
-            /** Format: uuid */
-            suggestion_id: string;
-            body: components["schemas"]["DocumentBody"];
-            /** @description Обратный перевод на русский в Markdown (translate) */
-            back_translation: string | null;
-            alias: string;
-            prompt_version: string;
-        };
-        LetterIntakeSuggestion: {
-            suggestion_id: components["schemas"]["Uuid"];
-            /**
-             * @description `text` — текстовый слой PDF (маскированный), `image` — скан или фото (модель с изображением)
-             * @enum {string}
-             */
-            source: "text" | "image";
-            fields: components["schemas"]["LetterIntakeFields"];
-            /**
-             * @description `rules` — модель не использовалась: срок по тексту письма («в течение N дней») посчитал код (СЦ-11)
-             * @example intake-model
-             */
-            alias: string;
-            prompt_version: string;
-            /** @description Поля, которые посчитал код, а не модель (срок по обороту «в течение N дней», ИНН); экран метит их «Из текста письма». Для `alias: rules` — все предложенные поля */
-            by_code?: ("sender_inn" | "document_due")[];
-        };
-        AiDecisionIn: {
-            /** @enum {string} */
-            decision: "accepted" | "edited" | "manual";
-        };
-        DocflowSettings: {
-            recognize_scans: boolean;
-            /**
-             * @description Политика защиты данных для ИИ: `business` — «Деловая», `strict` — «Строгая»; задаёт CRM
-             * @enum {string}
-             */
-            pii_policy: "business" | "strict";
-            /** @description Ключ шлюза моделей задан (помощник может работать) */
-            ai_available: boolean;
-            /**
-             * @description ГЛ-0, ADR-0024 п. 3: автор письма с правом подписи может подписать его сам (по умолчанию `true`). `false` —
-             *     строгое правило «автор ≠ подписант» над тем же кругом кандидатов, что выбирает подписанта; если автор в круге
-             *     единственный, подписывает он.
-             */
-            author_may_sign_own_letter: boolean;
-        };
-        DocflowSettingsPatch: {
-            recognize_scans?: boolean;
-            /** @description Переданное поле меняется; остальные остаются прежними */
-            author_may_sign_own_letter?: boolean;
-        };
-        SignerChangeIn: {
-            /** @description Сотрудник с правом подписи; `null` или поле не передано — подписанта снова подбирает реестр полномочий */
-            signer_crm_user_id?: number | null;
-        };
-        /**
-         * @description `personal` — свой шаблон сотрудника, `company` — общий, ведёт администратор
-         * @enum {string}
-         */
-        ResolutionTemplateScope: "personal" | "company";
-        /**
-         * @description Кто ответственный при применении: `person` — этот сотрудник, `addressee` — адресат письма (директор по умолчанию или
-         *     кому письмо адресовал делопроизводитель), `none` — выбрать при резолюции
-         * @enum {string}
-         */
-        ResolutionTemplateResponsibleType: "person" | "addressee" | "none";
-        ResolutionTemplateIn: {
-            name: string;
-            scope: components["schemas"]["ResolutionTemplateScope"];
-            kind: components["schemas"]["ResolutionKind"];
-            text: string;
-            responsible_type?: components["schemas"]["ResolutionTemplateResponsibleType"];
-            /** @description Только при `responsible_type = person` */
-            responsible_crm_user_id?: number | null;
-            co_executor_ids?: number[];
-            acquaint_ids?: number[];
-            /** @description Срок — через столько дней (рабочий день); `null` — подсказка срока письма */
-            due_days?: number | null;
-        };
-        ResolutionTemplate: {
-            id: components["schemas"]["Uuid"];
-            name: string;
-            scope: components["schemas"]["ResolutionTemplateScope"];
-            kind: components["schemas"]["ResolutionKind"];
-            text: string;
-            responsible_type: components["schemas"]["ResolutionTemplateResponsibleType"];
-            responsible: components["schemas"]["PersonRef"] | null;
-            co_executors: components["schemas"]["PersonRef"][];
-            acquaint: components["schemas"]["PersonRef"][];
-            due_days: number | null;
-            /** @description Владелец личного шаблона; у общего — `null` */
-            owner: components["schemas"]["PersonRef"] | null;
-            /** @description Вызывающий может изменить и удалить шаблон */
-            editable: boolean;
-        };
-        ResolutionTemplateList: {
-            items: components["schemas"]["ResolutionTemplate"][];
-        };
-        /**
-         * @description Устав (без номера), приказ (номер и дата), доверенность (номер, дата, срок — не больше 3 лет, ГК РУз ст. 139)
-         * @enum {string}
-         */
-        SigningBasis: "charter" | "order" | "power_of_attorney";
-        /** @description Код значения справочника `signing-kinds` (открытый каталог видов; стартовые — letter_out, quote, contract, invoice, act, memo) */
-        SigningKindCode: string;
-        /** @enum {string} */
-        SigningAuthorityStatus: "active" | "expiring" | "scheduled" | "expired" | "revoked";
-        /**
-         * @description Держатель — РОВНО один из двух (иначе 422): сотрудник с учётной записью (`crm_user_id`) или человек без неё
-         *     (`erp_person_id`, сущность «человек» PTY-16, проекция `people`; такого человека нет в проекции — 422
-         *     `unknown_person`). Человек без учётной записи подписывает вне системы (бумагой), кликом подписать не может (OBL-1).
-         */
-        SigningAuthorityIn: {
-            crm_user_id?: number | null;
-            erp_person_id?: number | null;
-            kinds: components["schemas"]["SigningKindCode"][];
-            limit_amount?: components["schemas"]["Amount"] | null;
-            limit_currency?: components["schemas"]["Currency"] | null;
-            basis: components["schemas"]["SigningBasis"];
-            basis_number?: string | null;
-            /** Format: date */
-            basis_date?: string | null;
-            /** Format: date */
-            valid_from: string;
-            /** Format: date */
-            valid_to?: string | null;
-            vakolat_url?: string | null;
-            note?: string | null;
-        };
-        /** @description Все поля необязательны; обязательные (`kinds`, `basis`, `valid_from`) очистить нельзя */
-        SigningAuthorityPatch: {
-            kinds?: components["schemas"]["SigningKindCode"][];
-            limit_amount?: components["schemas"]["Amount"] | null;
-            limit_currency?: components["schemas"]["Currency"] | null;
-            basis?: components["schemas"]["SigningBasis"];
-            basis_number?: string | null;
-            /** Format: date */
-            basis_date?: string | null;
-            /** Format: date */
-            valid_from?: string;
-            /** Format: date */
-            valid_to?: string | null;
-            vakolat_url?: string | null;
-            note?: string | null;
-        };
-        SigningRevokeIn: {
-            reason: string;
-        };
-        SigningBasisFileIn: {
-            file: string;
-        };
-        SigningRevoked: {
-            /** Format: date-time */
-            at: string;
-            by: components["schemas"]["PersonRef"];
-            reason: string;
-        };
-        /** @description Человек без учётной записи (PTY-16): имя и должность из проекции `people`, не набранные */
-        SigningOffSystemHolder: {
-            erp_person_id: number;
-            full_name: string;
-            position: string | null;
-        };
-        SigningWaiting: {
-            /**
-             * Format: uuid
-             * @description SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его
-             */
-            approval_id: string | null;
-            /** @enum {string|null} */
-            step: "visa" | "sign" | null;
-            people: {
-                crm_user_id: number;
-                full_name: string;
-            }[];
-        };
-        SigningPeople: {
-            items: components["schemas"]["SigningOffSystemHolder"][];
-        };
-        SigningAuthority: {
-            id: components["schemas"]["Uuid"];
-            /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
-            holder: components["schemas"]["PersonRef"] | null;
-            off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
-            holder_position: string | null;
-            holder_active: boolean;
-            kinds: components["schemas"]["SigningKindCode"][];
-            limit_amount: components["schemas"]["Amount"] | null;
-            limit_currency: components["schemas"]["Currency"] | null;
-            basis: components["schemas"]["SigningBasis"];
-            basis_number: string | null;
-            /** Format: date */
-            basis_date: string | null;
-            /** Format: date */
-            valid_from: string;
-            /** Format: date */
-            valid_to: string | null;
-            vakolat_url: string | null;
-            note: string | null;
-            file: components["schemas"]["FileRef"] | null;
-            status: components["schemas"]["SigningAuthorityStatus"];
-            /** @description Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло */
-            expires_in_days: number | null;
-            revoked: components["schemas"]["SigningRevoked"] | null;
-            created_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        SigningAuthorityEvent: {
-            /** Format: date-time */
-            at: string;
-            /** @enum {string} */
-            action: "issued" | "updated" | "revoked" | "file_replaced" | "expiry_reminded";
-            by: components["schemas"]["PersonRef"] | null;
-            comment: string | null;
-            /** @description Что изменилось (`changed`: поле → [было, стало]), снимок выданного (`after`), имя файла; секретов нет */
-            details: {
-                [key: string]: unknown;
-            };
-        };
-        SigningAuthorityDetail: {
-            id: components["schemas"]["Uuid"];
-            /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
-            holder: components["schemas"]["PersonRef"] | null;
-            off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
-            holder_position: string | null;
-            holder_active: boolean;
-            kinds: components["schemas"]["SigningKindCode"][];
-            limit_amount: components["schemas"]["Amount"] | null;
-            limit_currency: components["schemas"]["Currency"] | null;
-            basis: components["schemas"]["SigningBasis"];
-            basis_number: string | null;
-            /** Format: date */
-            basis_date: string | null;
-            /** Format: date */
-            valid_from: string;
-            /** Format: date */
-            valid_to: string | null;
-            vakolat_url: string | null;
-            note: string | null;
-            file: components["schemas"]["FileRef"] | null;
-            status: components["schemas"]["SigningAuthorityStatus"];
-            /** @description Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло */
-            expires_in_days: number | null;
-            revoked: components["schemas"]["SigningRevoked"] | null;
-            created_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            journal: components["schemas"]["SigningAuthorityEvent"][];
-        };
-        SigningAuthorityList: {
-            items: components["schemas"]["SigningAuthority"][];
-        };
-        SigningSetupHint: {
-            has_authorities: boolean;
-            signatory_name: string | null;
-            signatory_position: string | null;
-            director: components["schemas"]["PersonRef"] | null;
-        };
-        SigningResolvedAuthority: {
-            id: components["schemas"]["Uuid"];
-            basis: components["schemas"]["SigningBasis"];
-            basis_number: string | null;
-            /** Format: date */
-            basis_date: string | null;
-            /** Format: date */
-            valid_to: string | null;
-            limit_amount: components["schemas"]["Amount"] | null;
-            limit_currency: components["schemas"]["Currency"] | null;
-        };
-        /** @description Кто вправе подписать; полномочие всегда своё, замещение прав не даёт */
-        SignerCandidate: {
-            signer: components["schemas"]["PersonRef"];
-            position: string | null;
-            /** @description Отсутствующие держатели, чья задача подписи пришла этому человеку по замещению; пусто — подписывает как держатель */
-            acting_for: components["schemas"]["PersonRef"][];
-            authority: components["schemas"]["SigningResolvedAuthority"];
-            /** @description Все подходящие полномочия; первое — основное (устав, затем приказ, затем доверенность) */
-            authorities: components["schemas"]["SigningResolvedAuthority"][];
-            /** @description Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1) */
-            basis_text: string | null;
-        };
-        /** @enum {string} */
-        SigningRejectReason: "revoked" | "not_started" | "expired" | "limit_exceeded" | "currency_mismatch" | "holder_inactive" | "holder_unlinked" | "absent" | "deputy_without_authority" | "deputy_loop";
-        SigningRejected: {
-            signer: components["schemas"]["PersonRef"];
-            authority_id: components["schemas"]["Uuid"] | null;
-            reason: components["schemas"]["SigningRejectReason"];
-            message: string;
-        };
-        SigningResolveStep: {
-            /** @description Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `candidate_off_system`, `off_system_rejected`, `no_authority` (никому не выдано) или `no_signer` */
-            code: string;
-            crm_user_id: number | null;
-            erp_person_id?: number | null;
-            text: string;
-        };
-        SigningOffSystemSigner: {
-            erp_person_id: number;
-            full_name: string;
-            position: string | null;
-            /**
-             * @description Нет учётной записи — подписывает вне системы
-             * @constant
-             */
-            signs_off_system: true;
-            authority: components["schemas"]["SigningResolvedAuthority"];
-            authorities: components["schemas"]["SigningResolvedAuthority"][];
-            basis_text: string | null;
-        };
-        SigningOffSystemRejected: {
-            erp_person_id: number;
-            full_name: string;
-            authority_id: components["schemas"]["Uuid"];
-            reason: components["schemas"]["SigningRejectReason"];
-            message: string;
-        };
-        /** @description Ровно один из двух (иначе 422) */
-        SigningPaperSignerRef: {
-            crm_user_id?: number | null;
-            erp_person_id?: number | null;
-        };
-        /** @description Кто подписал оригинал от нас — имя, должность и основание как в реестре и справочнике людей */
-        SigningPaperSigner: {
-            crm_user_id: number | null;
-            erp_person_id: number | null;
-            full_name: string;
-            position: string | null;
-            signs_off_system: boolean;
-            authority: components["schemas"]["SigningResolvedAuthority"];
-            basis_text: string | null;
-        };
-        SigningPaperSignerOptions: {
-            kind: string;
-            /** Format: date */
-            on_date: string;
-            signers: components["schemas"]["SigningPaperSigner"][];
-        };
-        SigningPaperSignerCheckIn: {
-            kind: components["schemas"]["SigningKindCode"];
-            amount?: components["schemas"]["Amount"] | null;
-            currency?: components["schemas"]["Currency"] | null;
-            /** Format: date */
-            on_date?: string | null;
-            signer: components["schemas"]["SigningPaperSignerRef"];
-        };
-        SigningPaperSignerCheck: {
-            allowed: boolean;
-            signer: components["schemas"]["SigningPaperSigner"] | null;
-            reason: components["schemas"]["SigningRejectReason"] | "no_authority" | null;
-            message: string;
-        };
-        SigningResolution: {
-            kind: components["schemas"]["SigningKindCode"];
-            amount: components["schemas"]["Amount"] | null;
-            currency: components["schemas"]["Currency"] | null;
-            /** Format: date */
-            on_date: string;
-            resolved: boolean;
-            candidates: components["schemas"]["SignerCandidate"][];
-            rejected: components["schemas"]["SigningRejected"][];
-            /** @description Уполномоченные без учётной записи (OBL-1): подписывают вне системы, кликом — не могут; не входят в `candidates` и не влияют на `resolved` */
-            off_system?: components["schemas"]["SigningOffSystemSigner"][];
-            off_system_rejected?: components["schemas"]["SigningOffSystemRejected"][];
-            /** @description Пошаговое объяснение по-русски — для экрана и будущего помощника */
-            explanation: components["schemas"]["SigningResolveStep"][];
-        };
-        /** @description Проект резолюции делопроизводителя; все поля необязательны, `kind = null` — проекта нет */
-        ResolutionDraftIn: {
-            kind?: components["schemas"]["ResolutionKind"] | null;
-            responsible_crm_user_id?: number | null;
-            /** Format: date */
-            due?: string | null;
-            text?: string | null;
-            co_executor_ids?: number[];
-            acquaint_ids?: number[];
-        };
-        ResolutionDraft: {
-            kind: components["schemas"]["ResolutionKind"] | null;
-            responsible: components["schemas"]["PersonRef"] | null;
-            /** Format: date */
-            due: string | null;
-            text: string | null;
-            co_executors: components["schemas"]["PersonRef"][];
-            acquaint: components["schemas"]["PersonRef"][];
-            drafted_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            drafted_at: string;
-        };
-        OfficeResolutionIn: {
-            kind: components["schemas"]["ResolutionKind"];
-            /** @description Обязателен для `execute` и `reply` */
-            responsible_crm_user_id?: number | null;
-            /**
-             * Format: date
-             * @description Обязателен для `execute` и `reply`; подсказка — `Letter.suggested_due`
-             */
-            due?: string | null;
-            text: string;
-            co_executor_ids?: number[];
-            acquaint_ids?: number[];
-        };
-        OfficeResolution: {
-            kind: components["schemas"]["ResolutionKind"];
-            text: string;
-            /**
-             * Format: date
-             * @description Срок ответственного (после одобренного переноса — новый)
-             */
-            due: string | null;
-            responsible: components["schemas"]["PersonRef"] | null;
-            co_executors: components["schemas"]["PersonRef"][];
-            acquaint: components["schemas"]["PersonRef"][];
-            decided_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            decided_at: string;
-        };
-        /**
-         * @description Поручение — «В работе» → «Исполнено»; просрочка — признак `overdue`, не статус. `cancelled` — «Отменено»: письмо закрыто как дубль (EDS-DUP)
-         * @enum {string}
-         */
-        InstructionStatus: "in_work" | "executed" | "cancelled";
-        /** @enum {string} */
-        InstructionRole: "responsible" | "co_executor";
-        /** @enum {string} */
-        WaitingKind: "letter_signature" | "approval" | "instruction";
-        WaitingItem: {
-            kind: components["schemas"]["WaitingKind"];
-            object_id: components["schemas"]["Uuid"];
-            number: string | null;
-            title: string;
-            /** @description Кто должен ответить; `null` — шаг «любой с правом» или подписанта нет (тогда `waiting_label`) */
-            waiting_on: components["schemas"]["PersonRef"] | null;
-            waiting_label: string | null;
-            /** Format: date-time */
-            since: string;
-            /** Format: date */
-            due: string | null;
-            /**
-             * Format: date-time
-             * @description `null` — напомнить можно сейчас; иначе момент, с которого можно (после прошлого напоминания)
-             */
-            remind_available_at: string | null;
-            remindable: boolean;
-        };
-        WaitingList: {
-            items: components["schemas"]["WaitingItem"][];
-            /** @description Один из списков обрезан по пределу */
-            more: boolean;
-        };
-        RemindOut: {
-            /** Format: date-time */
-            reminded_at: string;
-        };
-        /** @description Входящее письмо, на которое отвечает ИСХ (EDS-REPLY-1) */
-        ReplyToLetter: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["LetterNumber"];
-            subject: string;
-        };
-        /**
-         * @description Где ответ на входящее: `draft` — черновик автора, `registration_requested` — передан на подпись (`Document.awaiting_signature`),
-         *     `registered` — ИСХ зарегистрирован (`Document.status = sent`)
-         * @enum {string}
-         */
-        LetterReplyState: "draft" | "registration_requested" | "registered";
-        /**
-         * @description Отправка ИСХ адресату почтой по последней попытке: `none` — не отправлялось (черновик или регистрация без отправки,
-         *     например бумагой или курьером), `sending` — идёт, `sent` — отправлено, `failed` — не ушло (причина — `mail_reason`)
-         * @enum {string}
-         */
-        LetterReplyMail: "none" | "sending" | "sent" | "failed";
-        /**
-         * @description Ответ на входящее письмо (EDS-REPLY-1): исходящее письмо с `in_reply_to` на это ВХ. В список попадают только ответы,
-         *     видимые смотрящему (чужой черновик не виден — правило видимости документов).
-         */
-        LetterReply: {
-            document_id: components["schemas"]["Uuid"];
-            /** @description ИСХ-NNN/ГГ после регистрации, у черновика null */
-            number: components["schemas"]["OutgoingNumber"] | null;
-            subject: string;
-            state: components["schemas"]["LetterReplyState"];
-            author: components["schemas"]["PersonRef"];
-            mail: components["schemas"]["LetterReplyMail"];
-            /** @description Причина словами, если `mail = failed` */
-            mail_reason: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        /**
-         * @description Во что передано письмо — заявка клиента (CRM), подключение партнёра (ERP) или служебная записка (EDS)
-         * @enum {string}
-         */
-        HandoverKind: "client_request" | "partner_application" | "memo";
-        HandedTo: {
-            kind: components["schemas"]["HandoverKind"];
-            /** @description Идентификатор объекта в своей системе (id заявки CRM, id документа EDS) */
-            ref: string;
-            /** @description Номер объекта для людей; у служебной записки EDS берёт его из базы */
-            number: string;
-        };
-        OutgoingRef: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["OutgoingNumber"];
-        };
-        /** @enum {string} */
-        ExtensionStatus: "pending" | "approved" | "rejected";
-        InstructionExtension: {
-            id: components["schemas"]["Uuid"];
-            /** Format: date */
-            old_due: string;
-            /** Format: date */
-            new_due: string;
-            reason: string;
-            status: components["schemas"]["ExtensionStatus"];
-            requested_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            requested_at: string;
-            decided_by: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            decided_at: string | null;
-            comment: string | null;
-        };
-        Instruction: {
-            id: components["schemas"]["Uuid"];
-            kind: components["schemas"]["ResolutionKind"];
-            role: components["schemas"]["InstructionRole"];
-            person: components["schemas"]["PersonRef"];
-            /** Format: date */
-            due: string;
-            text: string;
-            status: components["schemas"]["InstructionStatus"];
-            /** @description Срок прошёл (по `Asia/Tashkent`), поручение не исполнено */
-            overdue: boolean;
-            /** @description Отчёт исполнителя */
-            report: string | null;
-            /** @description Файлы отчёта */
-            files: components["schemas"]["FileRef"][];
-            /** @description Ответ — наш ИСХ */
-            outgoing: components["schemas"]["OutgoingRef"] | null;
-            /** @description «Передать в работу» (план 1.9) — объект, в который передано письмо */
-            handed_to: components["schemas"]["HandedTo"] | null;
-            /** Format: date-time */
-            executed_at: string | null;
-            /** @description История переносов, старые первыми */
-            extensions: components["schemas"]["InstructionExtension"][];
-        };
-        Acquaintance: {
-            person: components["schemas"]["PersonRef"];
-            /**
-             * Format: date-time
-             * @description «Ознакомлен»; `null` — ждёт
-             */
-            acknowledged_at: string | null;
-        };
-        CoExecutorIn: {
-            crm_user_id: number;
-            /** @description Что сделать */
-            text: string;
-            /**
-             * Format: date
-             * @description Не раньше сегодня и не позже срока ответственного
-             */
-            due: string;
-        };
-        LetterCloseIn: {
-            /** @description Код действующего значения справочника `close-reasons` */
-            reason: string;
-            /** @description Пояснение; обязательно, если у причины `comment_required` */
-            comment?: string | null;
-        };
-        InstructionReturnIn: {
-            reason: string;
-        };
-        InstructionReassignIn: {
-            crm_user_id: number;
-            comment?: string | null;
-        };
-        InstructionCloseIn: {
-            reason: string;
-        };
-        OrphanItem: {
-            /** @enum {string} */
-            kind: "instruction";
-            /**
-             * Format: uuid
-             * @description Идентификатор поручения (`/instructions/{id}/reassign`, `/close`).
-             */
-            id: string;
-            /** Format: uuid */
-            letter_id: string;
-            letter_number: string;
-            subject: string;
-            /** Format: date */
-            due: string;
-            text: string;
-            /** @enum {string} */
-            role: "responsible" | "co_executor";
-            /** @description Прежний исполнитель — отключён или служебная запись. */
-            person: components["schemas"]["PersonRef"];
-        };
-        OrphanStepItem: {
-            /**
-             * @default approval
-             * @enum {string}
-             */
-            kind: "approval";
-            /**
-             * Format: uuid
-             * @description Маршрут согласования
-             */
-            id: string;
-            title: string;
-            /** @description Название шага */
-            label: string;
-            person: components["schemas"]["PersonRef"];
-        };
-        StepReassignIn: {
-            crm_user_id: number;
-        };
-        OrphanList: {
-            items: components["schemas"]["OrphanItem"][];
-            steps?: components["schemas"]["OrphanStepItem"][];
-        };
-        InstructionCompleteIn: {
-            report?: string | null;
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description Номер нашего отправленного ИСХ — ответ на письмо */
-            outgoing_number?: string | null;
-            /** @description «Передать в работу» (план 1.9): только ответственный (иначе 403 `not_responsible`); служебная записка — своя, внутренняя, с номером (иначе 422 `handed_to: not_found`); заявку клиента (CRM) и подключение партнёра (ERP) проверяет BFF */
-            handed_to?: components["schemas"]["HandedTo"] | null;
-        };
-        ExtensionRequestIn: {
-            /** Format: date */
-            new_due: string;
-            reason: string;
-        };
-        ExtensionDecisionIn: {
-            /** @enum {string} */
-            decision: "approve" | "reject";
-            comment?: string | null;
-        };
-        LetterTaskLetter: {
-            id: components["schemas"]["Uuid"];
-            number: components["schemas"]["LetterNumber"];
-            subject: string;
-            sender_name: string | null;
-            urgent: boolean;
-        };
-        InstructionTask: {
-            id: components["schemas"]["Uuid"];
-            letter: components["schemas"]["LetterTaskLetter"];
-            kind: components["schemas"]["ResolutionKind"];
-            role: components["schemas"]["InstructionRole"];
-            /** Format: date */
-            due: string;
-            overdue: boolean;
-            extension_pending: boolean;
-            /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
-            acting_for?: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        ExtensionTask: {
-            id: components["schemas"]["Uuid"];
-            instruction_id: components["schemas"]["Uuid"];
-            letter: components["schemas"]["LetterTaskLetter"];
-            executor: components["schemas"]["PersonRef"];
-            /** Format: date */
-            old_due: string;
-            /** Format: date */
-            new_due: string;
-            reason: string;
-            /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
-            acting_for?: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            requested_at: string;
-        };
-        AcquaintanceTask: {
-            letter: components["schemas"]["LetterTaskLetter"];
-            /** Format: date-time */
-            created_at: string;
-        };
-        /** @description Черновик ИСХ, переданный на регистрацию (EDS-REPLY-1), — задача делопроизводителю «Зарегистрировать ИСХ» */
-        RegistrationTask: {
-            document_id: components["schemas"]["Uuid"];
-            subject: string;
-            in_reply_to: components["schemas"]["ReplyToLetter"] | null;
-            requested_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            requested_at: string;
-        };
-        /**
-         * @description Переданный черновик ИСХ — задача вычисленному подписанту «Подписать» (СЦ-9). Подписант — первый по реестру
-         *     полномочий, кто не автор (иначе первый); при замещении строка у заместителя, `acting_for` — за кого.
-         */
-        SignatureTask: {
-            document_id: components["schemas"]["Uuid"];
-            subject: string;
-            in_reply_to: components["schemas"]["ReplyToLetter"] | null;
-            requested_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            requested_at: string;
-            acting_for: components["schemas"]["PersonRef"] | null;
-        };
-        LetterTasks: {
-            /**
-             * @description Только вычисленному подписанту (СЦ-9): переданные черновики ИСХ, ждущие подписи. Единственный список задач по
-             *     письму на бланке: `registrations` с 2026-11-21 пуст. Поля может не быть у старого ответа.
-             */
-            signatures?: components["schemas"]["SignatureTask"][];
-            /**
-             * @description Устарело: с 2026-11-21 всегда пуст — исходящее письмо не регистрируется без подписи, задача «Подписать» —
-             *     в `signatures`. Поле оставлено для совместимости. Поля может не быть у старого ответа.
-             */
-            registrations?: components["schemas"]["RegistrationTask"][];
-            instructions: components["schemas"]["InstructionTask"][];
-            extensions: components["schemas"]["ExtensionTask"][];
-            acquaintances: components["schemas"]["AcquaintanceTask"][];
-        };
-        EmployeeChoice: {
-            crm_user_id: number;
-            full_name: string;
-            position: string | null;
-        };
-        EmployeeList: {
-            items: components["schemas"]["EmployeeChoice"][];
-        };
-        /**
-         * @description Служебная записка (СЗ), заявление (ЗЯ), отчёт (ОТ), исходящее письмо (ИСХ)
-         * @enum {string}
-         */
-        DocumentKind: "memo" | "application" | "report" | "letter_out";
-        /**
-         * @description SPEC-v3 §2.4 «Служебная записка». Статус по решениям маршрута (шаг 1 — директор, `memos.approve`; шаг 2 — бухгалтер,
-         *     `payments.confirm`, только при сумме):
-         *
-         *     | Из | Действие | В | Маршрут | Архив |
-         *     |---|---|---|---|---|
-         *     | — | `POST /documents` | `draft` | — | — |
-         *     | `draft`, `returned` | `POST …/submit` (после возврата — `version + 1`, новый круг) | `on_approval` | `approval.requested` | — |
-         *     | `on_approval` | директор `approve`, суммы нет (и заявление, отчёт) | `approved` | закрыт: `approved` | `document.archived` |
-         *     | `on_approval` | директор `approve`, сумма есть | `to_accountant` (передана бухгалтеру) | открыт, шаг 2 | — |
-         *     | `to_accountant` | бухгалтер `approve` (оплачено) | `paid` | закрыт: `approved` | `document.archived` |
-         *     | `on_approval`, `to_accountant` | `return` (комментарий обязателен) | `returned` (автор правит) | закрыт: `returned` | — |
-         *     | `on_approval`, `to_accountant` | `reject` (комментарий обязателен) | `rejected` | закрыт: `rejected` | `document.archived` |
-         *     | `draft` (`letter_out`) | `POST …/sign` — подпись, `ИСХ-NNN/ГГ` (`POST …/submit` без подписи — 409 `signature_required`) | `sent` | — | `document.archived` |
-         *
-         *     Статус письма после `POST …/registration-request` остаётся `draft`: «На подписи» — признак `awaiting_signature`
-         *     (передано на подпись и не подписано), а не значение перечисления.
-         *
-         *     Архив — признак `archived_at`, итоговый статус сохраняется.
-         * @enum {string}
-         */
-        DocumentStatus: "draft" | "on_approval" | "returned" | "rejected" | "approved" | "to_accountant" | "paid" | "sent";
-        /** @enum {string} */
-        LetterTemplateKind: "letter" | "memo";
-        /** @description Варианты по языкам — тело rt-docs, `lang` тела совпадает с ключом */
-        LetterTemplateVariants: {
-            ru?: components["schemas"]["DocumentBody"] | null;
-            uz?: components["schemas"]["DocumentBody"] | null;
-            en?: components["schemas"]["DocumentBody"] | null;
-        };
-        LetterTemplateIn: {
-            kind: components["schemas"]["LetterTemplateKind"];
-            name: string;
-            variants: components["schemas"]["LetterTemplateVariants"];
-            /** @default false */
-            is_default: boolean;
-            /** @default true */
-            active: boolean;
-        };
-        LetterTemplate: {
-            id: components["schemas"]["Uuid"];
-            kind: components["schemas"]["LetterTemplateKind"];
-            name: string;
-            variants: components["schemas"]["LetterTemplateVariants"];
-            languages: ("ru" | "uz" | "en")[];
-            is_default: boolean;
-            active: boolean;
-            /** @enum {string} */
-            origin: "builtin" | "custom";
-            /** @description Встроенный и разошёлся с исходником */
-            changed: boolean;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        LetterTemplateList: {
-            items: components["schemas"]["LetterTemplate"][];
-        };
-        TemplatePreviewIn: {
-            body: components["schemas"]["DocumentBody"];
-            /**
-             * @description Вид шаблона; служебная записка — компактный лист без окна и подвала компании
-             * @default letter
-             * @enum {string}
-             */
-            kind: "letter" | "memo";
-        };
-        CallNoteIn: {
-            /** @description Ключ формы заявки; с сотрудником даёт идентификатор файла записки */
-            request_key: string;
-            /** @description Номер лида как есть (например `L-0001`); нет — записка составлена по звонку без лида */
-            lead?: string | null;
-            caller_name: string;
-            company?: string | null;
-            phone?: string | null;
-            email?: string | null;
-            /** Format: date-time */
-            called_at: string;
-            /** @description Кто принял звонок; пусто — вызывающий сотрудник */
-            taken_by?: string | null;
-            /** @description Что просил клиент */
-            need?: string | null;
-            /** @enum {string} */
-            lang: "ru" | "uz" | "en";
-            /** @description Канал лида (`phone`, `web`, `cabinet`, `telegram`, …); пусто или `phone` — «Записка о звонке», иначе «Записка о запросе» с тем же телом */
-            channel?: string | null;
-            /** @description Исходное сообщение клиента (лид с сайта, из Кабинета, Telegram) */
-            message?: string | null;
-            /** @description Имена вложений исходного сообщения; в записку попадают списком */
-            attachments?: string[];
-        };
-        CallNote: {
-            id: components["schemas"]["Uuid"];
-            /** @enum {string} */
-            status: "pending" | "ready" | "failed";
-            error: string | null;
-            file: components["schemas"]["FileRef"] | null;
-        };
-        TemplatePreview: {
-            hash: string;
-            /** @enum {string} */
-            status: "pending" | "ready" | "failed";
-            error: string | null;
-            pages: number | null;
-        };
-        /**
-         * @description Тело документа на бланке — контракт `packages/contracts/documents/body.schema.json` (D-DOC1, ADR-0020): узлы ProseMirror
-         *     (`paragraph`, `heading`, списки, `table`, …), без цветов, шрифтов и HTML. EDS нормализует и проверяет тело `rt_docs`
-         *     (схема, глубина ≤ 20, ≤ 1 МБ); отказ — 422 `VALIDATION_FAILED`, `details.fields = [body]`.
-         */
-        DocumentBody: {
-            /** @constant */
-            version: 1;
-            /** @enum {string} */
-            lang: "ru" | "uz" | "en";
-            /** @description `orientation`, `density`, `tuning` — см. схему тела */
-            page?: Record<string, never>;
-            /** @description Корень `{type: doc, content: [...]}` */
-            doc: Record<string, never>;
-        };
-        /** @description Письмо на бланке (P4) — только `letter_out` */
-        OutgoingLetterIn: {
-            body: components["schemas"]["DocumentBody"];
-            /** @description «Кому» — должность и ФИО получателя («Начальнику ГНИ Мирабадского района Каримову А. А.») */
-            recipient_attention?: string | null;
-            /**
-             * Format: email
-             * @description Почта адресата — «Отправить адресату»
-             */
-            recipient_email?: string | null;
-            /** @description Подписант; `null` — подписант бланка (директор) */
-            signatory_name?: string | null;
-            /** @description Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется) */
-            signatory_position?: string | null;
-            /** @description ЕД-6: выбранный подписант — держатель действующего полномочия на письма (`GET /employees/signers`). Имя и должность по умолчанию берутся из справочника; задача «Подписать» уходит ему (при отсутствии — заместителю). 422 `signer_crm_user_id`: `no_signing_right`, `author_cannot_sign` */
-            signer_crm_user_id?: number | null;
-        };
-        /** @description Письмо на бланке (P4) — тело и реквизиты, последний PDF, журнал отправки, передача на регистрацию */
-        OutgoingLetter: {
-            /** @description `null` — письмо без бланка (до P4, только текст) */
-            body: components["schemas"]["DocumentBody"] | null;
-            recipient_attention: string | null;
-            recipient_email: string | null;
-            signatory_name: string | null;
-            signatory_position: string | null;
-            /** @description ЕД-6 — выбранный подписант; `null` у писем, созданных без выбора (подписанта подбирает реестр полномочий) */
-            signer_crm_user_id?: number | null;
-            /** @description Последний запрошенный PDF; `null` — не запрашивался */
-            pdf: components["schemas"]["DocumentPdf"] | null;
-            /** @description Журнал отправки адресату, новые ниже */
-            mailings: components["schemas"]["DocumentMailing"][];
-            /** @description Автор без `letters.register` передал черновик делопроизводителю (B-P8B-4) */
-            registration_requested: components["schemas"]["RegistrationRequest"] | null;
-            /** @description Письмо с почтой адресата зарегистрировано, но не ушло, и отправку не сняли (СЦ-1) — остаётся в «Исходящих» */
-            undelivered: boolean;
-            /**
-             * Format: date-time
-             * @description «Вручено иначе» — когда сотрудник снял отправку почтой (`POST …/mail-waive`)
-             */
-            mail_waived_at: string | null;
-        };
-        /** @description PDF письма на бланке из фонового воркера (B-094) */
-        DocumentPdf: {
-            /**
-             * @description `pending` — готовится, `ready` — готов, `failed` — ошибка (`error`)
-             * @enum {string}
-             */
-            status: "pending" | "ready" | "failed";
-            /** @description `true` — с номером ИСХ и датой регистрации (уходит адресату); `false` — предпросмотр черновика */
-            final: boolean;
-            /** @description Причина словами («Письмо слишком большое для PDF — сократите текст») */
-            error: string | null;
-            pages: number | null;
-            /** Format: date-time */
-            requested_at: string;
-            /** Format: date-time */
-            ready_at: string | null;
-        };
-        /** @description Строка журнала отправки письма адресату (почтовый сервис CRM) */
-        DocumentMailing: {
-            id: components["schemas"]["Uuid"];
-            to: string[];
-            /**
-             * @description `awaiting_pdf` — ждёт итогового PDF; `requested` — передано почтовому сервису; `sent`/`failed` — итог CRM
-             * @enum {string}
-             */
-            status: "awaiting_pdf" | "requested" | "sent" | "failed";
-            /** @description Причина неудачи словами («Почта не настроена — Настройки · Подключения · Почта») */
-            reason: string | null;
-            requested_by: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            requested_at: string;
-            /** Format: date-time */
-            finished_at: string | null;
-        };
-        RegistrationRequest: {
-            by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            at: string;
-        };
-        /** @description Бланк компании — проекция события ERP `letterhead.updated` (P4) */
-        Letterhead: {
-            /** @description Почта документооборота подключена (есть секрет пары `eds → crm`); `false` — письмо зарегистрируется, но адресату не уйдёт (СЦ-1) */
-            mail_connected: boolean;
-            /** @description `false` — бланк из ERP ещё не получен: PDF письма не строится (409 `letterhead_missing`), пока админ не сохранит «Компания и бланки» */
-            configured: boolean;
-            company_name: string | null;
-            /** @description Строки под названием — адрес, ИНН, банк */
-            requisites: string[];
-            signatory_name: string | null;
-            signatory_position: string | null;
-            has_logo: boolean;
-            /** Format: date-time */
-            updated_at: string | null;
-        };
-        DocumentCreate: {
-            kind: components["schemas"]["DocumentKind"];
-            subject: string;
-            text: string;
-            /** @description Кому; нет — директор (первый шаг маршрута — любой с `memos.approve`) */
-            addressee_crm_user_id?: number | null;
-            /** @description Сумма — маршрут служебной записки после директора идёт бухгалтеру */
-            amount?: components["schemas"]["Money"] | null;
-            /**
-             * Format: date
-             * @description «Нужно до»
-             */
-            due_date?: string | null;
-            /**
-             * @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)
-             * @default false
-             */
-            invoice_later: boolean;
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description Сообщение чата, из которого создан документ (непрозрачная ссылка) */
-            source_message_id?: string | null;
-            /** @description Связь с проектом (заявкой) ERP */
-            erp_deal_id?: number | null;
-            /** @description Только `letter_out` — адресат исходящего письма */
-            recipient?: components["schemas"]["LetterRecipient"] | null;
-            /** @description Только `letter_out` — входящее письмо, на которое отвечаем */
-            in_reply_to?: components["schemas"]["Uuid"] | null;
-            /**
-             * @description Только `letter_out` (P4) — письмо на бланке: тело блоками, «кому», почта адресата, подписант. Создать черновик письма
-             *     может любой с `memos.create` (исполнитель поручения «Подготовить ответ», B-P8B-4); регистрирует — `letters.register`.
-             *     Если тело дано, `text` — производный от тела (поиск).
-             */
-            letter?: components["schemas"]["OutgoingLetterIn"] | null;
-        };
-        /** @description Необязательные правки перед отправкой (после возврата — новая версия) */
-        DocumentSubmitIn: {
-            subject?: string;
-            text?: string;
-            amount?: components["schemas"]["Money"] | null;
-            /** Format: date */
-            due_date?: string | null;
-            /** @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9) */
-            invoice_later?: boolean | null;
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description `crm_user_id` согласующих перед шагами шаблона, по порядку (пункт 1.6 плана); не передано — прежние. Не активный сотрудник — 422 `not_active_employee`, автор в списке — 422 `author_not_allowed`. Письму не нужно */
-            approvers?: number[];
-            /** @description `crm_user_id` получателей копии — видят документ, не решают; не передано — прежние */
-            watchers?: number[];
-            /**
-             * @description Только `letter_out` (P4): после регистрации отправить письмо на `letter.recipient_email` почтовым сервисом CRM — с
-             *     итоговым PDF (номер и дата регистрации) вложением; нет адреса — 422 (`recipient_email`).
-             * @default false
-             */
-            send: boolean;
-            /**
-             * @description Способ отправки документа адресату (EDS-REPLY-2, ADR-0024)
-             * @default email
-             */
-            dispatch_method: components["schemas"]["DispatchMethod"] | null;
-        };
-        /**
-         * @description Способ отправки исходящего документа адресату (EDS-REPLY-2, ADR-0024):
-         *     `email` — электронная почта через CRM;
-         *     `paper` — выдача на бумаге на руки;
-         *     `courier` — отправка курьерской службой;
-         *     `edo` — отправка через электронный документооборот (E-IMZO / Didox);
-         *     `other` — иной способ.
-         * @enum {string}
-         */
-        DispatchMethod: "email" | "paper" | "courier" | "edo" | "other";
-        /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
-        DocumentSignIn: {
-            /**
-             * @description Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система
-             *     автоматически подбирает действующее полномочие текущего пользователя по виду документа и сумме.
-             */
-            authority_id?: components["schemas"]["Uuid"] | null;
-            /** @default email */
-            dispatch_method: components["schemas"]["DispatchMethod"];
-            /**
-             * @description Только при `dispatch_method = email`: отправить письмо адресату по электронной почте сразу
-             *     после подготовки итогового подписанного PDF.
-             * @default true
-             */
-            send: boolean;
-        };
-        /** @description «Оплачено» — дата и сумма платежа, платёжка бухгалтера */
-        DocumentPaymentIn: {
-            /** Format: date */
-            paid_on: string;
-            amount: components["schemas"]["Money"];
-            receipt_file_id?: components["schemas"]["Uuid"] | null;
-            note?: string | null;
-        };
-        /** @description Факт оплаты служебной записки */
-        DocumentPayment: {
-            /** Format: date */
-            paid_on: string;
-            amount: components["schemas"]["Money"];
-            receipt_file_id: components["schemas"]["Uuid"] | null;
-            note: string | null;
-            paid_by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        /** @description Правка черновика без отправки (0.4.0, D1-5) — поля `DocumentSubmitIn` и связь с проектом */
-        DocumentUpdate: {
-            subject?: string;
-            text?: string;
-            amount?: components["schemas"]["Money"] | null;
-            /** Format: date */
-            due_date?: string | null;
-            /** @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9) */
-            invoice_later?: boolean | null;
-            file_ids?: components["schemas"]["Uuid"][];
-            /** @description Связь с проектом (заявкой) ERP; `null` снимает связь */
-            erp_deal_id?: number | null;
-            /** @description Только `letter_out` — адресат исходящего письма (другой тип — 422 `recipient`) */
-            recipient?: components["schemas"]["LetterRecipient"] | null;
-            /** @description Только `letter_out` (P4) — письмо на бланке целиком (другой тип — 422 `letter`) */
-            letter?: components["schemas"]["OutgoingLetterIn"] | null;
-        };
-        DocumentDecision: {
-            /** @description Круг маршрута (растёт после возврата) */
-            round: number;
-            step: number;
-            decision: components["schemas"]["Decision"];
-            comment: string | null;
-            by: components["schemas"]["PersonRef"];
-            /** Format: date-time */
-            at: string;
-        };
-        DocumentListItem: {
-            /** @description Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); в списке — `stage=open` */
-            undelivered: boolean;
-            /**
-             * @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть отметка передачи
-             *     (`letter.registration_requested`). Слово «На подписи»; без передачи — «Черновик»; после подписи — `sent`.
-             *     У остальных видов — `false`.
-             */
-            awaiting_signature: boolean;
-            id: components["schemas"]["Uuid"];
-            kind: components["schemas"]["DocumentKind"];
-            /** @description `null` — исходящее письмо до отправки */
-            number: components["schemas"]["DocumentNumber"] | null;
-            status: components["schemas"]["DocumentStatus"];
-            subject: string;
-            author: components["schemas"]["PersonRef"];
-            amount?: components["schemas"]["Money"] | null;
-            /** Format: date */
-            due_date?: string | null;
-            /** @description Сколько файлов приложено к документу (у записки к оплате — счёт поставщика и платёжка) */
-            files_count: number;
-            /**
-             * Format: date
-             * @description Дата оплаты записки; `null` — не оплачена
-             */
-            paid_on: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        DocumentPage: {
-            items: components["schemas"]["DocumentListItem"][];
-            next_cursor: string | null;
-        };
-        Document: {
-            id: components["schemas"]["Uuid"];
-            kind: components["schemas"]["DocumentKind"];
-            /** @description Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number` */
-            previous_number: string | null;
-            number: components["schemas"]["DocumentNumber"] | null;
-            status: components["schemas"]["DocumentStatus"];
-            version: number;
-            subject: string;
-            text: string;
-            author: components["schemas"]["PersonRef"];
-            /** @description `null` — директор (любой с `memos.approve`) */
-            addressee: components["schemas"]["PersonRef"] | null;
-            /** @description Согласующие, которых автор добавил перед шагами шаблона, по порядку (пункт 1.6 плана) */
-            approvers?: components["schemas"]["PersonRef"][];
-            /** @description Получатели копии — видят документ, не решают (пункт 1.6 плана) */
-            watchers?: components["schemas"]["PersonRef"][];
-            amount: components["schemas"]["Money"] | null;
-            /** Format: date */
-            due_date: string | null;
-            /**
-             * @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)
-             * @default false
-             */
-            invoice_later: boolean;
-            files: components["schemas"]["FileRef"][];
-            source_message_id: string | null;
-            erp_deal_id: number | null;
-            deal_number: string | null;
-            recipient?: components["schemas"]["LetterRecipient"] | null;
-            in_reply_to?: components["schemas"]["Uuid"] | null;
-            /**
-             * @description Только `letter_out` «в ответ на ВХ» (EDS-REPLY-1): номер и тема входящего, на которое отвечаем (для ссылки «В ответ
-             *     на ВХ-…» в карточке ИСХ); `null` — письмо ни на что не отвечает. Поля может не быть у старого ответа.
-             */
-            reply_to?: components["schemas"]["ReplyToLetter"] | null;
-            /** @description Только `letter_out` — письмо на бланке (P4); у остальных типов `null` */
-            letter: components["schemas"]["OutgoingLetter"] | null;
-            /** @description Маршрут текущего круга; `null` — не отправлялся */
-            approval_id: components["schemas"]["Uuid"] | null;
-            /** @description Факт оплаты служебной записки; `null` — не оплачена */
-            payment: components["schemas"]["DocumentPayment"] | null;
-            decisions: components["schemas"]["DocumentDecision"][];
-            journal: components["schemas"]["JournalEntry"][];
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /**
-             * Format: date-time
-             * @description Маршрут завершён окончательно — документ в архиве (`document.archived`)
-             */
-            archived_at: string | null;
-            /**
-             * Format: date-time
-             * @description Дата и время подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
-             */
-            signed_at?: string | null;
-            /** @description Фактический подписант документа */
-            signed_by?: components["schemas"]["PersonRef"] | null;
-            /** @description Полномочие из реестра `signing_authorities`, по которому подписан документ */
-            signing_authority_id?: components["schemas"]["Uuid"] | null;
-            /**
-             * @description Основание подписи (устав, приказ, доверенность)
-             * @enum {string|null}
-             */
-            signatory_basis?: "charter" | "order" | "power_of_attorney" | null;
-            /** @description Текст отметки основания для печатной формы */
-            signatory_basis_text?: string | null;
-            /** @description За кого действовал подписант в случае замещения */
-            acting_for?: components["schemas"]["PersonRef"] | null;
-            /** @description Код проверки подлинности (ADR-0024 п. 5) */
-            verification_code?: string | null;
-            /** @description Ссылка публичной проверки подлинности (/v/<код>) */
-            verification_url?: string | null;
-            /** @description Способ отправки документа адресату */
-            dispatch_method?: components["schemas"]["DispatchMethod"] | null;
-            /**
-             * @description Только у открытого черновика исходящего письма и только в ответах, где известен спросивший (СЦ-9):
-             *     может ли он подписать сейчас (та же проверка, что у `POST /documents/{id}/sign`).
-             */
-            signing?: components["schemas"]["DocumentSigning"] | null;
-            /**
-             * @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.
-             *     Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
-             */
-            awaiting_signature?: boolean;
-        };
-        DocumentSigning: {
-            can_sign: boolean;
-            /**
-             * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
-             *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
-             *     `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
-             */
-            reason: string | null;
-            /** @description Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому */
-            signer: components["schemas"]["PersonRef"] | null;
-            /** @description Должность подписанта по реестру полномочий (ГЛ-0); `null` — не задана или подписанта нет */
-            signer_position?: string | null;
-        };
-        /** @enum {string} */
-        ApprovalTemplate: "memo" | "application" | "report" | "quote" | "signing";
-        /** @enum {string} */
-        RouteStatus: "open" | "approved" | "returned" | "rejected";
-        /** @enum {string} */
-        Decision: "approve" | "return" | "reject";
-        /** @enum {string} */
-        SendChannel: "telegram" | "cabinet" | "email";
-        /** @description Конкретный сотрудник или любой с правом EDS — ровно одно не `null` */
-        StepAssignee: {
-            crm_user_id: number | null;
-            permission: components["schemas"]["EdsPermission"] | null;
-        };
-        ApprovalStep: {
-            index: number;
-            /** @description «Директор», «Бухгалтер» */
-            label: string;
-            assignee: components["schemas"]["StepAssignee"];
-            /** @enum {string} */
-            status: "pending" | "current" | "approved" | "returned" | "rejected" | "skipped";
-            decided_by: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            decided_at: string | null;
-            comment: string | null;
-        };
-        /** @description Документ EDS (`document_id`, `number`) или КП ERP (`erp_quote_id`, `quote_number`, `quote_version`, `erp_deal_id`) */
-        ApprovalObject: {
-            kind: components["schemas"]["ApprovalTemplate"];
-            /** @enum {string} */
-            signing_kind?: "quote" | "contract" | "invoice" | "act";
-            signing_number?: string;
-            /** @description CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи */
-            signing_object_id?: number | null;
-            signing_version?: number | null;
-            signing_amount_tiyins?: number | null;
-            signing_currency?: string | null;
-            document_id?: components["schemas"]["Uuid"];
-            number?: components["schemas"]["DocumentNumber"];
-            erp_quote_id?: number;
-            quote_number?: string;
-            /** @description Версия КП ERP (`Quote.version`, сквозная в заявке); повторная отправка после возврата — версия +1 */
-            quote_version?: number;
-            erp_deal_id?: number | null;
-            deal_number?: string | null;
-            /**
-             * @description Только у КП, которое заменила более новая версия (D26G-2): номер новейшей версии того же КП или той же заявки.
-             *     Нет поля — версия актуальна. Платформа показывает такую версию в истории как «Заменена».
-             */
-            superseded_by_version?: number;
-        };
-        /**
-         * @description Строка чек-листа одобрения КП (SPEC-v3 §7.3) — с датой и автором. `margin` сверяет маржу КП с порогом **резолюции EDS**
-         *     (владелец поля — EDS); `min_margin_pct` из события ERP — только снимок для показа. Блокирующие строки (`blocking = true`:
-         *     визы и маржа) — красная запрещает `approve`; строка `due` — предупреждение (`blocking = false`): красная показывает
-         *     опоздание, одобрение остаётся доступным (решение архитектора 2026-10-26, C1-G-1).
-         */
-        ChecklistItem: {
-            /**
-             * @description виза снабженца, виза гл. инженера, маржа ≥ порога резолюции, срок расчёта выдержан
-             * @enum {string}
-             */
-            code: "visa_goods" | "visa_services" | "margin" | "due";
-            label: string;
-            ok: boolean;
-            /** @description `true` — красная строка блокирует одобрение; `false` — предупреждение (`due`). С 0.2.0 */
-            blocking: boolean;
-            /** @description Кто поставил визу */
-            by: components["schemas"]["QuoteVisaAuthor"] | null;
-            /** Format: date-time */
-            at: string | null;
-            /** @description Значение для показа (`17.6 % ≥ 15 %`) */
-            value: string | null;
-        };
-        /**
-         * @description Зона визы расчёта (как `CalcZone` события ERP)
-         * @enum {string}
-         */
-        CalcZone: "goods" | "services";
-        QuoteVisaAuthor: {
-            /** @description `null` — сотрудник ERP без связи с CRM */
-            crm_user_id: number | null;
-            full_name: string;
-        };
-        QuoteVisa: {
-            zone: components["schemas"]["CalcZone"];
-            by: components["schemas"]["QuoteVisaAuthor"];
-            /** Format: date-time */
-            at: string;
-        };
-        /**
-         * @description Снимок КП из `uz.railtech.erp.quote.ready_for_approval.v1` (поля — как `QuoteReadyForApproval` события) — только для
-         *     показа; `min_margin_pct` — порог, который видела ERP; чек-лист сверяет с порогом резолюции EDS.
-         */
-        QuoteSnapshot: {
-            erp_quote_id: number;
-            number: string;
-            version: number;
-            client_name?: string | null;
-            total: components["schemas"]["Amount"];
-            currency: components["schemas"]["Currency"];
-            cost?: components["schemas"]["Amount"] | null;
-            margin_amount?: components["schemas"]["Amount"] | null;
-            /** @description Маржа КП, % строкой; может быть отрицательной */
-            margin_pct: string;
-            /**
-             * @description База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у снимков, выпущенных до РАСЧ-3 (3): там это маржа и себестоимость только по строкам КП
-             * @enum {string|null}
-             */
-            margin_basis?: "deal" | null;
-            min_margin_pct: components["schemas"]["MarginPct"] | null;
-            required_zones: components["schemas"]["CalcZone"][];
-            visas: components["schemas"]["QuoteVisa"][];
-            /** Format: date */
-            due?: string | null;
-            /** Format: date-time */
-            ready_at: string;
-            /** Format: date */
-            valid_until?: string | null;
-        };
-        ApprovalListItem: {
-            id: components["schemas"]["Uuid"];
-            template: components["schemas"]["ApprovalTemplate"];
-            title: string;
-            object: components["schemas"]["ApprovalObject"];
-            status: components["schemas"]["RouteStatus"];
-            round: number;
-            /** @description `null` — маршрут закрыт */
-            current_step: components["schemas"]["ApprovalStep"] | null;
-            /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
-            acting_for?: components["schemas"]["PersonRef"] | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
-            is_test?: boolean;
-        };
-        ApprovalPage: {
-            items: components["schemas"]["ApprovalListItem"][];
-            next_cursor: string | null;
-        };
-        Approval: {
-            id: components["schemas"]["Uuid"];
-            template: components["schemas"]["ApprovalTemplate"];
-            title: string;
-            object: components["schemas"]["ApprovalObject"];
-            status: components["schemas"]["RouteStatus"];
-            round: number;
-            steps: components["schemas"]["ApprovalStep"][];
-            /** @description Только КП; у документов — пусто */
-            checklist: components["schemas"]["ChecklistItem"][];
-            /** @description Снимок КП — только тому, кто решает шаг КП; иначе `null` */
-            quote: components["schemas"]["QuoteSnapshot"] | null;
-            /** @description Текущий шаг ждёт этого сотрудника */
-            can_decide: boolean;
-            /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
-            acting_for?: components["schemas"]["PersonRef"] | null;
-            /** @description Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП) */
-            allowed_decisions: components["schemas"]["Decision"][];
-            /** @description ИСХ-номер одобренного КП */
-            outgoing_number: components["schemas"]["OutgoingNumber"] | null;
-            /**
-             * @description КП одобрено с опозданием: готово позже срока резолюции, директор одобрил, приняв опоздание (C1-G-1, с 0.2.0).
-             *     У остальных маршрутов — `false`
-             */
-            approved_late: boolean;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            closed_at: string | null;
-        };
-        DecisionIn: {
-            decision: components["schemas"]["Decision"];
-            /** @description Обязателен для `return` и `reject` */
-            comment?: string | null;
-            /** @description Только `approve` КП — каналы отправки клиенту (Telegram-бот, Кабинет, почта) */
-            channels?: components["schemas"]["SendChannel"][];
-        };
-        /**
-         * @description Вкладки «Все документы»: письма (входящие, исходящие), КП (маршруты одобрения), служебные, заявления, отчёты; с 0.7.0 — договоры, счета и акты проектов (проекция событий ERP)
-         * @enum {string}
-         */
-        RegistryKind: "letter_in" | "letter_out" | "quote" | "memo" | "application" | "report" | "contract" | "invoice" | "act";
-        RegistryItem: {
-            /** @description Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); такая строка — `stage=open` */
-            undelivered: boolean;
-            /** @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` с отметкой передачи; у остальных видов — `false` */
-            awaiting_signature: boolean;
-            /** @description ГЛ-0: у кого письмо на подписи (вычисленный или выбранный подписант, как `DocumentSigning.signer`); у остальных строк — `null` */
-            signer?: components["schemas"]["PersonRef"] | null;
-            kind: components["schemas"]["RegistryKind"];
-            /** @description Письмо (`letter_in`), документ (`letter_out`, `memo`, `application`, `report`), маршрут (`quote`) или проекция документа проекта (`contract`, `invoice`, `act`) */
-            id: components["schemas"]["Uuid"];
-            /** @description Номер реестра EDS или номер КП, договора, счёта, акта ERP; `null` — исходящее до отправки */
-            number: string | null;
-            /** @description Номер до перенумерации (СЦ-5); `number` в фильтре и поиске совпадает и с ним */
-            previous_number?: string | null;
-            title: string;
-            /** @description Значение `LetterStatus`, `DocumentStatus` или `RouteStatus` по типу; у `contract`, `invoice`, `act` — слово SPEC-v3 §2.4 (см. 0.5.0) */
-            status: string;
-            /** Format: date-time */
-            registered_at: string;
-            responsible: components["schemas"]["PersonRef"] | null;
-            client: components["schemas"]["LetterSender"] | null;
-            links: components["schemas"]["ErpLinks"];
-            /** @description Сумма строки (0.15.0); у письма и документа без суммы — `null` */
-            amount: components["schemas"]["Money"] | null;
-            /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
-            is_test?: boolean;
-        };
-        RegistryPage: {
-            items: components["schemas"]["RegistryItem"][];
-            next_cursor: string | null;
-        };
+  schemas: {
+    /**
+     * @description Вид номера EDS — входящее, исходящее (письмо и КП), служебная записка, заявление, отчёт, импорт (IMP-ГГГГ-NNNN)
+     * @enum {string}
+     */
+    NumberKind: "letter_in" | "outgoing" | "memo" | "application" | "report" | "import";
+    NumberLabelItem: {
+      kind: components["schemas"]["NumberKind"];
+      label: string;
+      /**
+       * @description Шаблон номера: `{label}` — обозначение, `{year}` — год, `{yy}` — две цифры года, `{seq:N}` — счётчик года с нулями
+       *     до N знаков (один раз). Умолчание вида воспроизводит прежний формат (`{label}-{year}-{seq:4}` у импорта).
+       */
+      template: string;
+      /** @description Первый номер года с этим обозначением */
+      example: string;
+    };
+    NumberLabels: {
+      items: components["schemas"]["NumberLabelItem"][];
+    };
+    Error: {
+      /**
+       * @description Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)
+       * @example FORBIDDEN
+       */
+      code: string;
+      /** @description Текст для сотрудника на его языке */
+      message: string;
+      /** @enum {string} */
+      source: "eds";
+      /** @description `reason`, `permission`, `fields` — для разбора, не для показа */
+      details?: {
+        [key: string]: unknown;
+      };
+    };
+    /** @description Название на трёх языках; пустые `uz` и `en` экран заменяет `ru` */
+    LocalizedName: {
+      ru: string;
+      uz: string;
+      en: string;
+    };
+    LocalizedNameIn: {
+      ru: string;
+      uz?: string;
+      en?: string;
+    };
+    DictionaryCode: string;
+    /** @description Дополнительное поле значения справочника (поведение — код, значение — данные) */
+    DictionaryAttr: {
+      /** @example due_days */
+      key: string;
+      /** @enum {string} */
+      type: "boolean" | "integer";
+      name: components["schemas"]["LocalizedName"];
+      minimum?: number | null;
+      maximum?: number | null;
+    };
+    Dictionary: {
+      /** @example letter-kinds */
+      kind: string;
+      name: components["schemas"]["LocalizedName"];
+      /** @description Закрытый список поведения кода — только переименовать и переставить */
+      closed: boolean;
+      attrs: components["schemas"]["DictionaryAttr"][];
+    };
+    DictionaryList: {
+      items: components["schemas"]["Dictionary"][];
+    };
+    /** @description Значения полей `attrs` вида (`urgent`, `due_days`, `due_required` у видов документа); `null` — не задано */
+    DictionaryAttrValues: {
+      [key: string]: boolean | number | null;
+    };
+    DictionaryItem: {
+      code: components["schemas"]["DictionaryCode"];
+      name: components["schemas"]["LocalizedName"];
+      attrs: components["schemas"]["DictionaryAttrValues"];
+      /** @description `false` — скрыто: в формах не предлагается, у старых писем остаётся */
+      active: boolean;
+      /** @description Порядок показа */
+      position: number;
+      /** @description Значение уже есть у писем (удалить нельзя, только скрыть); `null` — не считалось (без `include_hidden`) */
+      used?: boolean | null;
+    };
+    DictionaryItemList: {
+      items: components["schemas"]["DictionaryItem"][];
+    };
+    DictionaryItemIn: {
+      name: components["schemas"]["LocalizedNameIn"];
+      attrs?: components["schemas"]["DictionaryAttrValues"];
+    };
+    DictionaryItemPatch: {
+      name?: components["schemas"]["LocalizedNameIn"];
+      attrs?: components["schemas"]["DictionaryAttrValues"];
+      active?: boolean;
+    };
+    DictionaryOrderIn: {
+      codes: components["schemas"]["DictionaryCode"][];
+    };
+    /** @description Ровно одно из `create` и `patch`; у `patch` обязателен `code` */
+    DictionaryImportRow: {
+      /** @description Строка файла */
+      line: number;
+      code?: components["schemas"]["DictionaryCode"] | null;
+      create?: components["schemas"]["DictionaryItemIn"];
+      patch?: components["schemas"]["DictionaryItemPatch"];
+    };
+    DictionaryImportIn: {
+      rows: components["schemas"]["DictionaryImportRow"][];
+    };
+    DictionaryImportRowResult: {
+      line: number;
+      /** @description Код строки (у новой — выданный доменом) */
+      code: string | null;
+      field?: string | null;
+      /** @description Причина ошибки строки; нет — строка применилась бы */
+      reason?: string | null;
+    };
+    DictionaryImportOut: {
+      applied: boolean;
+      rows: components["schemas"]["DictionaryImportRowResult"][];
+    };
+    /**
+     * @description Код права EDS v1 (runbook волны 12 §2.2; `platform-rbac.yaml`, `backend.eds`). `payments.confirm` — шаг «бухгалтер»
+     *     маршрута служебной записки с суммой (решение архитектора). `bus.manage` (0.3.0, W13-A2) — «Журнал интеграций» шины:
+     *     раздел `admin` каталога, уровень `full`. `files.upload` (D1-2b) — загрузить свой файл и читать свои файлы
+     *     (письмо директору к «Создать заявку»): раздел `crm.clients`, уровень `full`. `signing.manage` (0.11.0, SIGN-2) — вести
+     *     реестр полномочий подписи: раздел `eds.signing.manage`, уровень `full`. `approvals.visa_finance` и `approvals.visa_legal` (0.18.0, ADR-0025) — визы бухгалтера и юриста
+     *     маршрута подписи договора, счёта и акта: разделы `eds.visa.finance` и `eds.visa.legal`. `imports.manage` (0.30.0, ИМП-1, ADR-0033) — возможность «Импорт»: зарегистрировать файл или текст, вести и отменить свой импорт; раздел `eds.import`, уровень `full`. В событиях шины (`identity`, `eds`) код — строка по шаблону
+     *     `^[a-z_]+\.[a-z_]+$`, не перечень: новый код не ломает события v1.
+     * @enum {string}
+     */
+    EdsPermission:
+      | "letters.read"
+      | "letters.register"
+      | "letters.resolve"
+      | "memos.create"
+      | "memos.approve"
+      | "approvals.decide"
+      | "registry.read"
+      | "registry.export"
+      | "payments.confirm"
+      | "bus.manage"
+      | "files.upload"
+      | "signing.manage"
+      | "approvals.visa_finance"
+      | "approvals.visa_legal"
+      | "imports.manage";
+    /** Format: uuid */
+    Uuid: string;
+    /** @description Имя подписчика шины (`crm`, `erp`, `platform-bff`) */
+    BusSubscriberName: string;
+    /** @enum {string} */
+    BusDeliveryStatus: "pending" | "in_flight" | "delivered" | "dead";
+    /** @enum {string} */
+    BusInboxStatus: "received" | "processed" | "failed" | "skipped";
+    /**
+     * @description Подписчик издателя. `configured = false` — его больше нет в файле подписок, но остались доставки или состояние.
+     *     `paused_until` — действующая пауза предохранителя (в будущем), иначе `null`. `endpoint` — адрес приёмника: только
+     *     схема, хост, порт и путь. `oldest_undelivered_age_seconds` — возраст самого старого недоставленного (без `dead`).
+     */
+    BusSubscriber: {
+      name: string;
+      configured: boolean;
+      enabled: boolean;
+      drop: boolean;
+      endpoint: string | null;
+      pending: number;
+      in_flight: number;
+      dead: number;
+      oldest_undelivered_age_seconds: number | null;
+      consecutive_failures: number;
+      /** Format: date-time */
+      paused_until: string | null;
+      /** Format: date-time */
+      last_failure_at: string | null;
+      /** Format: date-time */
+      last_success_at: string | null;
+      last_error: string | null;
+    };
+    BusOverview: {
+      service: string;
+      outbox_pending: number;
+      oldest_undelivered_age_seconds: number | null;
+      dlq_size: number;
+      inbox_received: number;
+      inbox_retrying: number;
+      inbox_failed: number;
+      subscribers: components["schemas"]["BusSubscriber"][];
+    };
+    /** @description Метаданные доставки; тела события нет. */
+    BusDelivery: {
+      id: number;
+      event_id: components["schemas"]["Uuid"];
+      event_type: string;
+      subscriber: string;
+      status: components["schemas"]["BusDeliveryStatus"];
+      attempts: number;
+      /** Format: date-time */
+      next_attempt_at: string | null;
+      /** Format: date-time */
+      last_attempt_at: string | null;
+      last_status_code: number | null;
+      last_error: string | null;
+      /** Format: date-time */
+      delivered_at: string | null;
+      /** Format: date-time */
+      created_at: string;
+      subject: string | null;
+      correlation_id: string | null;
+      /** Format: date-time */
+      event_created_at: string | null;
+    };
+    BusDeliveryPage: {
+      items: components["schemas"]["BusDelivery"][];
+      has_more: boolean;
+    };
+    /** @description Принятое событие (метаданные; тела нет). */
+    BusInboxEntry: {
+      event_id: components["schemas"]["Uuid"];
+      type: string;
+      publisher: string;
+      subject: string | null;
+      correlation_id: string | null;
+      status: components["schemas"]["BusInboxStatus"];
+      attempts: number;
+      error: string | null;
+      /** Format: date-time */
+      received_at: string;
+      /** Format: date-time */
+      processed_at: string | null;
+    };
+    BusInboxPage: {
+      items: components["schemas"]["BusInboxEntry"][];
+      has_more: boolean;
+    };
+    BusRetryDeadIn: {
+      subscriber: components["schemas"]["BusSubscriberName"];
+    };
+    BusRetryResult: {
+      retried: number;
+    };
+    /** @description Деньги строкой с двумя знаками */
+    Amount: string;
+    Currency: string;
+    Money: {
+      amount: components["schemas"]["Amount"];
+      currency: components["schemas"]["Currency"];
+    };
+    /** @description Процент 0–100 строкой, до двух знаков (`15`, `12.5`) */
+    MarginPct: string;
+    /**
+     * @description Номер входящего `<обозначение>-NNN/ГГ`: обозначение задаёт владелец (задача «Н»; по умолчанию `IN`, выданные раньше — `ВХ`)
+     * @example IN-104/26
+     * @example ВХ-104/26
+     */
+    LetterNumber: string;
+    /**
+     * @description Исходящий номер `<обозначение>-NNN/ГГ` (по умолчанию `OUT`, выданные раньше — `ИСХ`)
+     * @example OUT-082/26
+     * @example ИСХ-082/26
+     */
+    OutgoingNumber: string;
+    /**
+     * @description Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)
+     * @example MEMO-2026/031
+     * @example СЗ-2026/031
+     */
+    DocumentNumber: string;
+    PersonRef: {
+      crm_user_id: number;
+      full_name: string;
+    };
+    Me: {
+      crm_user_id: number;
+      full_name: string;
+      /** Format: email */
+      email: string;
+      /** @description Права по проекции на момент запроса */
+      permissions: components["schemas"]["EdsPermission"][];
+    };
+    SsoExchangeIn: {
+      /** @description Токен сотрудника CRM с `aud = eds` */
+      token: string;
+    };
+    AccessToken: {
+      access_token: string;
+      /** @constant */
+      token_type: "bearer";
+      /**
+       * @description Секунды; refresh нет
+       * @constant
+       */
+      expires_in: 900;
+    };
+    Health: {
+      /** @enum {string} */
+      status: "ok" | "unavailable";
+      /** @description Версия сборки сервиса */
+      version?: string;
+      /** @description Зависимости (`database`, …) */
+      checks: {
+        [key: string]: "ok" | "unavailable";
+      };
+    };
+    /** @description Ссылки на заявку и сделку ERP и клиента CRM; `null` — ещё не связано */
+    ErpLinks: {
+      erp_request_id: number | null;
+      erp_deal_id: number | null;
+      /** @description Бизнес-номер заявки или проекта ERP (`ЗВ-ГГГГ-NNN`, `ПР-ГГГГ-NNN`) */
+      deal_number: string | null;
+      crm_client_id?: number | null;
+      erp_company_id?: number | null;
+    };
+    ErpLinksIn: {
+      erp_request_id?: number | null;
+      erp_deal_id?: number | null;
+      deal_number?: string | null;
+      crm_client_id?: number | null;
+      erp_company_id?: number | null;
+    };
+    /** @description Строка журнала «кто, что, когда, файл» */
+    JournalEntry: {
+      /** Format: date-time */
+      at: string;
+      /**
+       * @description `letter.registered`, `letter.resolved`, `document.submitted`, `approval.decided`, `file.attached`, …
+       * @example approval.decided
+       */
+      action: string;
+      /** @description `null` — система */
+      by: components["schemas"]["PersonRef"] | null;
+      /** @description СЦ-9: «за <имя>» — действие заместителя за замещаемого (`by` — заместитель); `null` — за себя */
+      on_behalf_of?: components["schemas"]["PersonRef"] | null;
+      comment?: string | null;
+      file_id?: components["schemas"]["Uuid"] | null;
+      version?: number | null;
+    };
+    FileRef: {
+      id: components["schemas"]["Uuid"];
+      name: string;
+      content_type: string;
+      size: number;
+      version: number;
+      sha256: string;
+      /** Format: date-time */
+      uploaded_at: string;
+      uploaded_by: components["schemas"]["PersonRef"];
+    };
+    FileVersions: {
+      items: components["schemas"]["FileRef"][];
+    };
+    FileUploadIn: {
+      file: string;
+      version_of?: components["schemas"]["Uuid"];
+    };
+    /**
+     * @description «Разбирается», «Ждёт проверки», «Ждёт вашего решения» (из Кабинета), «Завершён», «Не прочитан» (с причиной),
+     *     «Отменён». Названия на экране — у Платформы.
+     * @enum {string}
+     */
+    ImportState:
+      | "parsing"
+      | "awaiting_review"
+      | "awaiting_decision"
+      | "done"
+      | "unreadable"
+      | "cancelled";
+    /** @enum {string} */
+    ImportSourceKind: "platform" | "cabinet" | "mail";
+    /** @description Код типа документа — проекция справочника ERP; названия на трёх языках Платформа читает у ERP */
+    ImportTypeCode: string;
+    ImportRegisterIn: {
+      file?: string;
+      /** @description Вставленный текст вместо файла */
+      text?: string;
+      import_id?: components["schemas"]["Uuid"];
+      type_hint?: components["schemas"]["ImportTypeCode"];
+      source_kind?: components["schemas"]["ImportSourceKind"];
+      /**
+       * @description Ключ источника внутри вида (например, идентификатор письма); по нему ищется повтор файла. `legacy:price`, `legacy:request` и `legacy:request:<номер расчёта>`
+       *     (вид `platform`) — прежние входы Платформы «Загрузить прайс» и «Разобрать заявку» (ИМП-1г-2): файл и номер в реестре есть,
+       *     а читает его прежний путь — ERP по этому ключу черновик не заводит
+       */
+      source_ref?: string;
+    };
+    ImportAuthor: {
+      /** @enum {string} */
+      kind: "employee" | "cabinet";
+      ref: number;
+      person: components["schemas"]["PersonRef"] | null;
+    };
+    ImportDuplicate: {
+      import_id: components["schemas"]["Uuid"];
+      number: string;
+    };
+    ImportPart: {
+      /** @description Номер импорта с окончанием `/1`, `/2`… */
+      number: string;
+      position: number;
+      file: components["schemas"]["FileRef"];
+    };
+    ImportLink: {
+      /** @enum {string} */
+      domain: "erp" | "crm" | "eds";
+      record_type: string;
+      record_id: string;
+      count: number;
+      /** @description Название записи для показа (ИМП-1б-2); `null` — прежние ссылки и строка «ещё N» */
+      label?: string | null;
+      /** @description Где запись открывается (ИМП-1б-2) — карточка каталога для цены, номер заявки для строки */
+      parent_ref?: string | null;
+    };
+    /** @description Явный `null` в поле — 422, пропущенное поле не меняется. */
+    ImportUpdate: {
+      /**
+       * @description Отменить свой импорт
+       * @enum {string}
+       */
+      state?: "cancelled";
+      type_code?: components["schemas"]["ImportTypeCode"];
+    };
+    /** @description Явный `null` в `type_code` — 422; без поля — читать заново с прежней подсказкой. */
+    ImportReread: {
+      type_code?: components["schemas"]["ImportTypeCode"];
+    };
+    ImportListItem: {
+      import_id: components["schemas"]["Uuid"];
+      number: string;
+      /** @description Исходный файл (версия 1) */
+      file: components["schemas"]["FileRef"] | null;
+      type_code: string | null;
+      /** @description Тип подтверждён человеком (иначе — подсказка или предложение) */
+      type_confirmed: boolean;
+      state: components["schemas"]["ImportState"];
+      unread_reason: string | null;
+      source_kind: components["schemas"]["ImportSourceKind"];
+      source_ref: string | null;
+      author: components["schemas"]["ImportAuthor"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @description Что создано по импорту (колонка «Создано» архива) */
+      links: components["schemas"]["ImportLink"][];
+    };
+    Import: components["schemas"]["ImportListItem"] & {
+      parts: components["schemas"]["ImportPart"][];
+      /** @description Только в ответе регистрации */
+      duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
+    };
+    ImportCounts: {
+      all: number;
+      waiting: number;
+      mine: number;
+      partners: number;
+      unread: number;
+    };
+    ImportPage: {
+      items: components["schemas"]["ImportListItem"][];
+      next_cursor: string | null;
+    };
+    /**
+     * @description SPEC-v3 §2.4 («Зарегистрировано → Ждёт резолюции» — одним шагом): `awaiting_resolution` — зарегистрировано и ждёт
+     *     резолюции директора; `resolved` — резолюция «расчёт» наложена (путь `calc`); `returned` — возвращено, письмо у
+     *     регистратора; `rejected` — отклонено. Путь делопроизводства (P8b, SPEC-v3 §3.2a): `in_execution` — «На исполнении»
+     *     (поручения в работе, на контроле), `executed` — «Исполнено» (все поручения исполнены, контроль снят), `noted` —
+     *     «Принято к сведению». `duplicate` — «Дубль ВХ-…» (EDS-DUP): письмо зарегистрировано повторно, закрыто, ссылка на
+     *     оригинал — `Letter.duplicate_of`. `closed` — «Закрыто без ответа» (причина `Letter.close_reason`, решение владельца
+     *     2026-11-11). Переходы — таблица в описании API.
+     * @enum {string}
+     */
+    LetterStatus:
+      | "awaiting_resolution"
+      | "resolved"
+      | "returned"
+      | "rejected"
+      | "in_execution"
+      | "executed"
+      | "noted"
+      | "duplicate"
+      | "closed";
+    /**
+     * @description Зона исполнителя резолюции: `goods` — товары, склад, цены поставщиков (снабженец); `services` — услуги, ТЗ, бригада (гл. инженер); `payment_terms` — условия оплаты (бухгалтер)
+     * @enum {string}
+     */
+    Zone: "goods" | "services" | "payment_terms";
+    Assignee: {
+      crm_user_id: number;
+      zone: components["schemas"]["Zone"];
+      readonly full_name?: string;
+    };
+    ResolutionIn: {
+      text: string;
+      assignees: components["schemas"]["Assignee"][];
+      /**
+       * Format: date
+       * @description Срок расчёта — не раньше сегодняшней даты по `Asia/Tashkent` (иначе 422, `details.fields.due`)
+       */
+      due: string;
+      /** @description «Маржа не ниже, %»; нет или `null` — без ограничения */
+      min_margin_pct?: components["schemas"]["MarginPct"] | null;
+    };
+    Resolution: {
+      text: string;
+      assignees: components["schemas"]["Assignee"][];
+      /** Format: date */
+      due: string;
+      min_margin_pct: components["schemas"]["MarginPct"] | null;
+      decided_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      decided_at: string;
+    };
+    LetterReturnIn: {
+      comment: string;
+    };
+    LetterRejectIn: {
+      reason: string;
+    };
+    /** @description Необязательные правки возвращённого письма перед повторной подачей */
+    LetterSubmitIn: {
+      subject?: string;
+      summary?: string;
+      links?: components["schemas"]["ErpLinksIn"];
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description Ответ на комментарий возврата (в журнал) */
+      comment?: string | null;
+    };
+    /** @description Организация — отправитель письма, адресат исходящего письма, клиент в реестре */
+    LetterSender: {
+      /** @description `null` — письмо зарегистрировано по заявке ERP без названия компании, клиент — по `links.crm_client_id` */
+      name: string | null;
+      inn?: string | null;
+    };
+    LetterParty: {
+      /** @enum {string} */
+      direction: "in" | "out";
+      /** @description Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`) */
+      erp_company_id: number | null;
+      /** @description ИНН этой стороны из письма */
+      inn: string | null;
+    };
+    /**
+     * @description Адресат исходящего письма (ADR-0028 п. 5, СУЩ-2.6): ссылка на компанию ERP и человека; название и ИНН — снимок
+     *     карточки ERP на момент сохранения, его ставит BFF. `company_id = null` — письмо до СУЩ-2.6, адресат текстом
+     *     («сопоставить»)
+     */
+    LetterRecipient: {
+      name: string | null;
+      inn?: string | null;
+      /** @description Компания ERP (`parties/organizations/{id}`) */
+      company_id?: number | null;
+      /** @description Человек этой компании — «Кому» */
+      contact_id?: number | null;
+    };
+    /**
+     * @description Отправитель входящего письма (с 0.2.0): `LetterSender` и контактное лицо. Письмо по заявке ERP берёт название, ИНН и
+     *     контакт из `erp.request.created` (`payload.company_name`, `company_inn`, `contact_name`; C1-G-7)
+     */
+    IncomingLetterSender: {
+      /** @description `null` — письмо по заявке ERP без названия компании, клиент — по `links.crm_client_id` */
+      name: string | null;
+      inn?: string | null;
+      /** @description Контактное лицо отправителя */
+      contact?: string | null;
+      /** @description Человек компании ERP (СУЩ-2.6); компания — `links.erp_company_id` */
+      contact_id?: number | null;
+    };
+    /** @description Исходящий номер и дата письма у отправителя */
+    SenderRef: {
+      number?: string | null;
+      /** Format: date */
+      date?: string | null;
+    };
+    /**
+     * @description Способ получения (P8) — код справочника `receipt-methods` (EDS-REG: ведёт администратор). Стартовые коды: `post`,
+     *     `paper`, `taxpayer_cabinet`, `courier`, `email`; регистрация со скрытым или неизвестным кодом — 422, поле
+     *     `receipt_method` с `unknown_method`.
+     */
+    ReceiptMethod: string;
+    /** @description Код вида документа из `GET /letter-kinds` */
+    LetterKindCode: string;
+    LetterKindItem: {
+      code: components["schemas"]["LetterKindCode"];
+      name: {
+        ru: string;
+        uz: string;
+        en: string;
+      };
+      /** @description Регистрация этим видом сразу ставит «срочно» */
+      urgent: boolean;
+      /** @description Срок исполнения по умолчанию, дней (EDS-REG); `null` — общее правило (срочно 3, обычный 10) */
+      due_days?: number | null;
+      /**
+       * @description Письмо этого вида не регистрируется без срока по документу (`document_due`) — 422 `VALIDATION_FAILED`, `details.fields = [document_due]` (СЦ-11); флаг ведёт администратор в справочнике
+       * @default false
+       */
+      due_required: boolean;
+    };
+    LetterKindList: {
+      items: components["schemas"]["LetterKindItem"][];
+    };
+    LetterDuplicate: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["LetterNumber"];
+      subject: string;
+      /** Format: date */
+      received_at: string;
+      status: components["schemas"]["LetterStatus"];
+      /**
+       * Format: date-time
+       * @description Когда зарегистрирован (EDS-DUP)
+       */
+      registered_at?: string;
+      /**
+       * @description Чем совпал (EDS-DUP, `POST /letters/duplicates-check`); у `GET /letter-duplicates` нет
+       * @enum {string}
+       */
+      match?: "exact" | "same_subject" | "same_ref" | "same_file";
+    };
+    /** @description Поля формы регистрации для проверки дублей (EDS-DUP); пустые поля в проверке не участвуют */
+    LetterDuplicateCheckIn: {
+      sender?: components["schemas"]["IncomingLetterSender"];
+      crm_client_id?: number | null;
+      sender_ref?: components["schemas"]["SenderRef"];
+      subject?: string | null;
+      /** Format: date */
+      received_at?: string | null;
+      file_ids?: components["schemas"]["Uuid"][];
+    };
+    LetterDuplicateCheck: {
+      /** @description Совпадения, точные (`match = exact`) первыми */
+      items: components["schemas"]["LetterDuplicate"][];
+    };
+    LetterMarkDuplicateIn: {
+      /** @description Номер оригинала, `ВХ-NNN/ГГ` */
+      original_number: string;
+      comment?: string | null;
+      /**
+       * @description По письму уже есть резолюция — подтверждение, что её поручения отменяются
+       * @default false
+       */
+      confirm: boolean;
+    };
+    /** @description Оригинал письма-дубля (EDS-DUP) */
+    LetterDuplicateRef: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["LetterNumber"];
+    };
+    LetterDuplicateList: {
+      items: components["schemas"]["LetterDuplicate"][];
+    };
+    /** @description Связанный документ карточки — предыдущий ВХ (`letter_in`) или наш ИСХ (`letter_out`) */
+    LetterRelatedRef: {
+      /** @enum {string} */
+      kind: "letter_in" | "letter_out";
+      id: components["schemas"]["Uuid"];
+      number: string;
+    };
+    LetterCreate: {
+      subject: string;
+      /** @description Суть документа (краткое содержание); не задана — тема */
+      summary?: string;
+      sender: components["schemas"]["IncomingLetterSender"];
+      sender_ref?: components["schemas"]["SenderRef"];
+      /** Format: date */
+      received_at: string;
+      kind?: components["schemas"]["LetterKindCode"] | null;
+      receipt_method?: components["schemas"]["ReceiptMethod"] | null;
+      /** @description Кто подписал у отправителя */
+      signed_by?: string | null;
+      /**
+       * Format: date
+       * @description Срок по документу (срок ответа или исполнения, указанный отправителем)
+       */
+      document_due?: string | null;
+      /** @description Номер предыдущего ВХ или нашего ИСХ, на который ссылается письмо */
+      related_number?: string | null;
+      /** @description На чьё имя (активный сотрудник); нет — директор */
+      addressee_crm_user_id?: number | null;
+      /** @description Проект резолюции делопроизводителя (P8b) — те же правила, что у `PUT …/resolution-draft` */
+      resolution_draft?: components["schemas"]["ResolutionDraftIn"] | null;
+      /** @description Ответственный менеджер */
+      manager_crm_user_id?: number | null;
+      /** @default false */
+      urgent: boolean;
+      links?: components["schemas"]["ErpLinksIn"];
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description Откуда письмо (W18A-P2): письмо общего ящика CRM, зарегистрированное из очереди «Входящая почта», — уходит в `letter.registered.source`, CRM снимает письмо с очереди и пишет номер ВХ */
+      source?: components["schemas"]["LetterSourceIn"] | null;
+      /**
+       * @description Зарегистрировать, хотя то же письмо уже есть (EDS-DUP); нужна `force_reason`
+       * @default false
+       */
+      force: boolean;
+      /** @description Почему это другое письмо (повторное письмо с тем же номером и т. п.) — в журнал ВХ */
+      force_reason?: string | null;
+    };
+    LetterSourceIn: {
+      /** @description id письма в CRM (`inbound_mail.id`) */
+      crm_inbound_mail_id: number;
+      /** @description Текст письма; BFF берёт его из CRM при регистрации. Хранится в карточке ВХ (`Letter.body_text`), в событие шины не уходит */
+      text?: string | null;
+    };
+    LetterListItem: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["LetterNumber"];
+      subject: string;
+      sender: components["schemas"]["IncomingLetterSender"];
+      /** Format: date */
+      received_at: string;
+      status: components["schemas"]["LetterStatus"];
+      links: components["schemas"]["ErpLinks"];
+      urgent: boolean;
+      /**
+       * Format: date
+       * @description Срок по резолюции — расчёта (путь `calc`) или ответственного (путь `office`)
+       */
+      due?: string | null;
+      /** @description Код вида документа (P8); у писем по заявкам — `null` */
+      kind?: string | null;
+      track?: components["schemas"]["LetterTrack"];
+      /** @description На контроле — поручения в работе (P8b) */
+      on_control?: boolean;
+      /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
+      is_test?: boolean;
+      /** @description Есть просроченное поручение (P8b) */
+      overdue?: boolean;
+      /** @description Ответственный исполнитель поручения (P8b); у пути `calc` — `null` */
+      executor?: components["schemas"]["PersonRef"] | null;
+    };
+    LetterPage: {
+      items: components["schemas"]["LetterListItem"][];
+      next_cursor: string | null;
+    };
+    Letter: {
+      id: components["schemas"]["Uuid"];
+      /** @description Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number` */
+      previous_number: string | null;
+      number: components["schemas"]["LetterNumber"];
+      status: components["schemas"]["LetterStatus"];
+      subject: string;
+      summary: string;
+      /** @description Текст письма общего ящика, если ВХ зарегистрирован из почты; иначе `null` */
+      body_text?: string | null;
+      sender: components["schemas"]["IncomingLetterSender"];
+      sender_ref?: components["schemas"]["SenderRef"];
+      /** Format: date */
+      received_at: string;
+      /** Format: date-time */
+      registered_at: string;
+      /** @description `null` — зарегистрировано системой по заявке ERP */
+      registered_by: components["schemas"]["PersonRef"] | null;
+      addressee: components["schemas"]["PersonRef"];
+      manager: components["schemas"]["PersonRef"] | null;
+      urgent: boolean;
+      links: components["schemas"]["ErpLinks"];
+      files: components["schemas"]["FileRef"][];
+      resolution: components["schemas"]["Resolution"] | null;
+      return_comment: string | null;
+      reject_reason: string | null;
+      journal: components["schemas"]["JournalEntry"][];
+      /** @description Код вида документа (P8); у писем по заявкам — `null` */
+      kind?: string | null;
+      receipt_method?: components["schemas"]["ReceiptMethod"] | null;
+      signed_by?: string | null;
+      /** Format: date */
+      document_due?: string | null;
+      related?: components["schemas"]["LetterRelatedRef"] | null;
+      track?: components["schemas"]["LetterTrack"];
+      /** @description На контроле (P8b) — есть поручения в работе */
+      on_control?: boolean;
+      /**
+       * Format: date
+       * @description Подсказка срока резолюции пути `office` (P8b, бенчмарк СЭД §6.4): срок по документу минус рабочий день; без
+       *     него — дата регистрации плюс 3 дня («срочно») или 10 дней; выходной (сб, вс) переносится на понедельник; не
+       *     раньше сегодня. У пути `calc` — `null`.
+       */
+      suggested_due?: string | null;
+      resolution_draft?: components["schemas"]["ResolutionDraft"] | null;
+      /** @description Резолюция пути делопроизводства; у пути `calc` — `resolution` */
+      office_resolution?: components["schemas"]["OfficeResolution"] | null;
+      /** @description Поручения (ответственный первым) */
+      instructions?: components["schemas"]["Instruction"][];
+      acquaintances?: components["schemas"]["Acquaintance"][];
+      /**
+       * Format: date-time
+       * @description Когда исполнены все поручения
+       */
+      executed_at?: string | null;
+      /** @description Код справочника `close-reasons`, если письмо закрыто без ответа */
+      close_reason?: string | null;
+      /** @description Пояснение ответственного к закрытию без ответа */
+      close_comment?: string | null;
+      /** @description Оригинал, если письмо закрыто как дубль (`status = duplicate`, EDS-DUP) */
+      duplicate_of?: components["schemas"]["LetterDuplicateRef"] | null;
+      /**
+       * @description Ответы на это входящее (EDS-REPLY-1), новейший первым: черновик, «на подписи», ИСХ и итог его отправки.
+       *     Поля может не быть у старого ответа — это «ответов нет».
+       */
+      replies?: components["schemas"]["LetterReply"][];
+    };
+    /**
+     * @description Путь резолюции (P8b, SPEC-v3 §3.2a). `calc` — письмо по заявке клиента: есть `links.erp_request_id`, или вид
+     *     документа не задан и есть `links.erp_deal_id` (письма «Создать заявку» и до P8); резолюция «расчёт по зонам»
+     *     (`POST …/resolution`). `office` — остальное, в том числе письмо с видом документа, связанное с заявкой как контекст;
+     *     резолюция трёх типов (`POST …/office-resolution`). Путь вычисляет EDS, экран его не выбирает.
+     * @enum {string}
+     */
+    LetterTrack: "calc" | "office";
+    /**
+     * @description Тип резолюции пути делопроизводства — `execute` «К исполнению», `reply` «Подготовить ответ», `info` «Для сведения». Это
+     *     поведение системы (закрытый список кода); названия на экране — справочник `resolution-kinds` (закрытый: только
+     *     переименовать и переставить, EDS-REG).
+     * @enum {string}
+     */
+    ResolutionKind: "execute" | "reply" | "info";
+    LetterIntakeIn: {
+      file_id: components["schemas"]["Uuid"];
+      /**
+       * Format: date
+       * @description Дата поступления письма: от неё считается срок «в течение N дней»; нет — от дня регистрации. Позже сегодняшнего дня (дня компании) или старше года — 422 `received_at` (`in_future`, `too_old`)
+       */
+      received_at?: string;
+      /**
+       * @description Только правила кода, без модели (пересчёт срока от новой даты поступления): платного вызова нет; срока в тексте нет — 409 `nothing_recognized`
+       * @default false
+       */
+      rules_only: boolean;
+    };
+    /** @description Предложенные поля карточки; `null` — не найдено. ИНН — найден кодом в тексте файла, не моделью */
+    LetterIntakeFields: {
+      sender_name: string | null;
+      sender_inn: string | null;
+      sender_ref_number: string | null;
+      /** Format: date */
+      sender_ref_date: string | null;
+      subject: string | null;
+      summary: string | null;
+      kind: components["schemas"]["LetterKindCode"] | null;
+      /** Format: date */
+      document_due: string | null;
+    };
+    LetterAssistIn: {
+      /** @enum {string} */
+      action: "draft" | "translate";
+      /**
+       * @description Язык текста (draft) или перевода (translate)
+       * @enum {string}
+       */
+      lang: "ru" | "uz" | "en";
+      /** @description О чём письмо (draft) */
+      brief?: string | null;
+      recipient?: string | null;
+      subject?: string | null;
+      /** @description Текущее тело письма (обязательно для translate) */
+      body?: components["schemas"]["DocumentBody"] | null;
+      /** @description Текст письма, на которое отвечают (draft; для лида — последнее письмо клиента). Контекст для модели, маскируется как тело; не сохраняется */
+      incoming_text?: string | null;
+    };
+    LetterAssistSuggestion: {
+      /** Format: uuid */
+      suggestion_id: string;
+      body: components["schemas"]["DocumentBody"];
+      /** @description Обратный перевод на русский в Markdown (translate) */
+      back_translation: string | null;
+      alias: string;
+      prompt_version: string;
+    };
+    LetterIntakeSuggestion: {
+      suggestion_id: components["schemas"]["Uuid"];
+      /**
+       * @description `text` — текстовый слой PDF (маскированный), `image` — скан или фото (модель с изображением)
+       * @enum {string}
+       */
+      source: "text" | "image";
+      fields: components["schemas"]["LetterIntakeFields"];
+      /**
+       * @description `rules` — модель не использовалась: срок по тексту письма («в течение N дней») посчитал код (СЦ-11)
+       * @example intake-model
+       */
+      alias: string;
+      prompt_version: string;
+      /** @description Поля, которые посчитал код, а не модель (срок по обороту «в течение N дней», ИНН); экран метит их «Из текста письма». Для `alias: rules` — все предложенные поля */
+      by_code?: ("sender_inn" | "document_due")[];
+    };
+    AiDecisionIn: {
+      /** @enum {string} */
+      decision: "accepted" | "edited" | "manual";
+    };
+    DocflowSettings: {
+      recognize_scans: boolean;
+      /**
+       * @description Политика защиты данных для ИИ: `business` — «Деловая», `strict` — «Строгая»; задаёт CRM
+       * @enum {string}
+       */
+      pii_policy: "business" | "strict";
+      /** @description Ключ шлюза моделей задан (помощник может работать) */
+      ai_available: boolean;
+      /**
+       * @description ГЛ-0, ADR-0024 п. 3: автор письма с правом подписи может подписать его сам (по умолчанию `true`). `false` —
+       *     строгое правило «автор ≠ подписант» над тем же кругом кандидатов, что выбирает подписанта; если автор в круге
+       *     единственный, подписывает он.
+       */
+      author_may_sign_own_letter: boolean;
+    };
+    DocflowSettingsPatch: {
+      recognize_scans?: boolean;
+      /** @description Переданное поле меняется; остальные остаются прежними */
+      author_may_sign_own_letter?: boolean;
+    };
+    SignerChangeIn: {
+      /** @description Сотрудник с правом подписи; `null` или поле не передано — подписанта снова подбирает реестр полномочий */
+      signer_crm_user_id?: number | null;
+    };
+    /**
+     * @description `personal` — свой шаблон сотрудника, `company` — общий, ведёт администратор
+     * @enum {string}
+     */
+    ResolutionTemplateScope: "personal" | "company";
+    /**
+     * @description Кто ответственный при применении: `person` — этот сотрудник, `addressee` — адресат письма (директор по умолчанию или
+     *     кому письмо адресовал делопроизводитель), `none` — выбрать при резолюции
+     * @enum {string}
+     */
+    ResolutionTemplateResponsibleType: "person" | "addressee" | "none";
+    ResolutionTemplateIn: {
+      name: string;
+      scope: components["schemas"]["ResolutionTemplateScope"];
+      kind: components["schemas"]["ResolutionKind"];
+      text: string;
+      responsible_type?: components["schemas"]["ResolutionTemplateResponsibleType"];
+      /** @description Только при `responsible_type = person` */
+      responsible_crm_user_id?: number | null;
+      co_executor_ids?: number[];
+      acquaint_ids?: number[];
+      /** @description Срок — через столько дней (рабочий день); `null` — подсказка срока письма */
+      due_days?: number | null;
+    };
+    ResolutionTemplate: {
+      id: components["schemas"]["Uuid"];
+      name: string;
+      scope: components["schemas"]["ResolutionTemplateScope"];
+      kind: components["schemas"]["ResolutionKind"];
+      text: string;
+      responsible_type: components["schemas"]["ResolutionTemplateResponsibleType"];
+      responsible: components["schemas"]["PersonRef"] | null;
+      co_executors: components["schemas"]["PersonRef"][];
+      acquaint: components["schemas"]["PersonRef"][];
+      due_days: number | null;
+      /** @description Владелец личного шаблона; у общего — `null` */
+      owner: components["schemas"]["PersonRef"] | null;
+      /** @description Вызывающий может изменить и удалить шаблон */
+      editable: boolean;
+    };
+    ResolutionTemplateList: {
+      items: components["schemas"]["ResolutionTemplate"][];
+    };
+    /**
+     * @description Устав (без номера), приказ (номер и дата), доверенность (номер, дата, срок — не больше 3 лет, ГК РУз ст. 139)
+     * @enum {string}
+     */
+    SigningBasis: "charter" | "order" | "power_of_attorney";
+    /** @description Код значения справочника `signing-kinds` (открытый каталог видов; стартовые — letter_out, quote, contract, invoice, act, memo) */
+    SigningKindCode: string;
+    /** @enum {string} */
+    SigningAuthorityStatus: "active" | "expiring" | "scheduled" | "expired" | "revoked";
+    /**
+     * @description Держатель — РОВНО один из двух (иначе 422): сотрудник с учётной записью (`crm_user_id`) или человек без неё
+     *     (`erp_person_id`, сущность «человек» PTY-16, проекция `people`; такого человека нет в проекции — 422
+     *     `unknown_person`). Человек без учётной записи подписывает вне системы (бумагой), кликом подписать не может (OBL-1).
+     */
+    SigningAuthorityIn: {
+      crm_user_id?: number | null;
+      erp_person_id?: number | null;
+      kinds: components["schemas"]["SigningKindCode"][];
+      limit_amount?: components["schemas"]["Amount"] | null;
+      limit_currency?: components["schemas"]["Currency"] | null;
+      basis: components["schemas"]["SigningBasis"];
+      basis_number?: string | null;
+      /** Format: date */
+      basis_date?: string | null;
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_to?: string | null;
+      vakolat_url?: string | null;
+      note?: string | null;
+    };
+    /** @description Все поля необязательны; обязательные (`kinds`, `basis`, `valid_from`) очистить нельзя */
+    SigningAuthorityPatch: {
+      kinds?: components["schemas"]["SigningKindCode"][];
+      limit_amount?: components["schemas"]["Amount"] | null;
+      limit_currency?: components["schemas"]["Currency"] | null;
+      basis?: components["schemas"]["SigningBasis"];
+      basis_number?: string | null;
+      /** Format: date */
+      basis_date?: string | null;
+      /** Format: date */
+      valid_from?: string;
+      /** Format: date */
+      valid_to?: string | null;
+      vakolat_url?: string | null;
+      note?: string | null;
+    };
+    SigningRevokeIn: {
+      reason: string;
+    };
+    SigningBasisFileIn: {
+      file: string;
+    };
+    SigningRevoked: {
+      /** Format: date-time */
+      at: string;
+      by: components["schemas"]["PersonRef"];
+      reason: string;
+    };
+    /** @description Человек без учётной записи (PTY-16): имя и должность из проекции `people`, не набранные */
+    SigningOffSystemHolder: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+    };
+    SigningWaiting: {
+      /**
+       * Format: uuid
+       * @description SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его
+       */
+      approval_id: string | null;
+      /** @enum {string|null} */
+      step: "visa" | "sign" | null;
+      people: {
+        crm_user_id: number;
+        full_name: string;
+      }[];
+    };
+    SigningPeople: {
+      items: components["schemas"]["SigningOffSystemHolder"][];
+    };
+    SigningAuthority: {
+      id: components["schemas"]["Uuid"];
+      /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
+      holder: components["schemas"]["PersonRef"] | null;
+      off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
+      holder_position: string | null;
+      holder_active: boolean;
+      kinds: components["schemas"]["SigningKindCode"][];
+      limit_amount: components["schemas"]["Amount"] | null;
+      limit_currency: components["schemas"]["Currency"] | null;
+      basis: components["schemas"]["SigningBasis"];
+      basis_number: string | null;
+      /** Format: date */
+      basis_date: string | null;
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_to: string | null;
+      vakolat_url: string | null;
+      note: string | null;
+      file: components["schemas"]["FileRef"] | null;
+      status: components["schemas"]["SigningAuthorityStatus"];
+      /** @description Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло */
+      expires_in_days: number | null;
+      revoked: components["schemas"]["SigningRevoked"] | null;
+      created_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    SigningAuthorityEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      action: "issued" | "updated" | "revoked" | "file_replaced" | "expiry_reminded";
+      by: components["schemas"]["PersonRef"] | null;
+      comment: string | null;
+      /** @description Что изменилось (`changed`: поле → [было, стало]), снимок выданного (`after`), имя файла; секретов нет */
+      details: {
+        [key: string]: unknown;
+      };
+    };
+    SigningAuthorityDetail: {
+      id: components["schemas"]["Uuid"];
+      /** @description Сотрудник с учётной записью; у держателя без неё `null` и заполнен `off_system_holder` (OBL-1) */
+      holder: components["schemas"]["PersonRef"] | null;
+      off_system_holder?: components["schemas"]["SigningOffSystemHolder"] | null;
+      holder_position: string | null;
+      holder_active: boolean;
+      kinds: components["schemas"]["SigningKindCode"][];
+      limit_amount: components["schemas"]["Amount"] | null;
+      limit_currency: components["schemas"]["Currency"] | null;
+      basis: components["schemas"]["SigningBasis"];
+      basis_number: string | null;
+      /** Format: date */
+      basis_date: string | null;
+      /** Format: date */
+      valid_from: string;
+      /** Format: date */
+      valid_to: string | null;
+      vakolat_url: string | null;
+      note: string | null;
+      file: components["schemas"]["FileRef"] | null;
+      status: components["schemas"]["SigningAuthorityStatus"];
+      /** @description Дней до окончания срока (0 — последний день); `null` — срока нет, отозвано или уже истекло */
+      expires_in_days: number | null;
+      revoked: components["schemas"]["SigningRevoked"] | null;
+      created_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      journal: components["schemas"]["SigningAuthorityEvent"][];
+    };
+    SigningAuthorityList: {
+      items: components["schemas"]["SigningAuthority"][];
+    };
+    SigningSetupHint: {
+      has_authorities: boolean;
+      signatory_name: string | null;
+      signatory_position: string | null;
+      director: components["schemas"]["PersonRef"] | null;
+    };
+    SigningResolvedAuthority: {
+      id: components["schemas"]["Uuid"];
+      basis: components["schemas"]["SigningBasis"];
+      basis_number: string | null;
+      /** Format: date */
+      basis_date: string | null;
+      /** Format: date */
+      valid_to: string | null;
+      limit_amount: components["schemas"]["Amount"] | null;
+      limit_currency: components["schemas"]["Currency"] | null;
+    };
+    /** @description Кто вправе подписать; полномочие всегда своё, замещение прав не даёт */
+    SignerCandidate: {
+      signer: components["schemas"]["PersonRef"];
+      position: string | null;
+      /** @description Отсутствующие держатели, чья задача подписи пришла этому человеку по замещению; пусто — подписывает как держатель */
+      acting_for: components["schemas"]["PersonRef"][];
+      authority: components["schemas"]["SigningResolvedAuthority"];
+      /** @description Все подходящие полномочия; первое — основное (устав, затем приказ, затем доверенность) */
+      authorities: components["schemas"]["SigningResolvedAuthority"][];
+      /** @description Основание для отметки на документе («Действует по доверенности № … от … (до …)»); у устава — `null`. Формулу уточняет юрист (Q-SIGN-1) */
+      basis_text: string | null;
+    };
+    /** @enum {string} */
+    SigningRejectReason:
+      | "revoked"
+      | "not_started"
+      | "expired"
+      | "limit_exceeded"
+      | "currency_mismatch"
+      | "holder_inactive"
+      | "holder_unlinked"
+      | "absent"
+      | "deputy_without_authority"
+      | "deputy_loop";
+    SigningRejected: {
+      signer: components["schemas"]["PersonRef"];
+      authority_id: components["schemas"]["Uuid"] | null;
+      reason: components["schemas"]["SigningRejectReason"];
+      message: string;
+    };
+    SigningResolveStep: {
+      /** @description Причина из `SigningRejectReason`, `candidate`, `candidate_deputy`, `candidate_off_system`, `off_system_rejected`, `no_authority` (никому не выдано) или `no_signer` */
+      code: string;
+      crm_user_id: number | null;
+      erp_person_id?: number | null;
+      text: string;
+    };
+    SigningOffSystemSigner: {
+      erp_person_id: number;
+      full_name: string;
+      position: string | null;
+      /**
+       * @description Нет учётной записи — подписывает вне системы
+       * @constant
+       */
+      signs_off_system: true;
+      authority: components["schemas"]["SigningResolvedAuthority"];
+      authorities: components["schemas"]["SigningResolvedAuthority"][];
+      basis_text: string | null;
+    };
+    SigningOffSystemRejected: {
+      erp_person_id: number;
+      full_name: string;
+      authority_id: components["schemas"]["Uuid"];
+      reason: components["schemas"]["SigningRejectReason"];
+      message: string;
+    };
+    /** @description Ровно один из двух (иначе 422) */
+    SigningPaperSignerRef: {
+      crm_user_id?: number | null;
+      erp_person_id?: number | null;
+    };
+    /** @description Кто подписал оригинал от нас — имя, должность и основание как в реестре и справочнике людей */
+    SigningPaperSigner: {
+      crm_user_id: number | null;
+      erp_person_id: number | null;
+      full_name: string;
+      position: string | null;
+      signs_off_system: boolean;
+      authority: components["schemas"]["SigningResolvedAuthority"];
+      basis_text: string | null;
+    };
+    SigningPaperSignerOptions: {
+      kind: string;
+      /** Format: date */
+      on_date: string;
+      signers: components["schemas"]["SigningPaperSigner"][];
+    };
+    SigningPaperSignerCheckIn: {
+      kind: components["schemas"]["SigningKindCode"];
+      amount?: components["schemas"]["Amount"] | null;
+      currency?: components["schemas"]["Currency"] | null;
+      /** Format: date */
+      on_date?: string | null;
+      signer: components["schemas"]["SigningPaperSignerRef"];
+    };
+    SigningPaperSignerCheck: {
+      allowed: boolean;
+      signer: components["schemas"]["SigningPaperSigner"] | null;
+      reason: components["schemas"]["SigningRejectReason"] | "no_authority" | null;
+      message: string;
+    };
+    SigningResolution: {
+      kind: components["schemas"]["SigningKindCode"];
+      amount: components["schemas"]["Amount"] | null;
+      currency: components["schemas"]["Currency"] | null;
+      /** Format: date */
+      on_date: string;
+      resolved: boolean;
+      candidates: components["schemas"]["SignerCandidate"][];
+      rejected: components["schemas"]["SigningRejected"][];
+      /** @description Уполномоченные без учётной записи (OBL-1): подписывают вне системы, кликом — не могут; не входят в `candidates` и не влияют на `resolved` */
+      off_system?: components["schemas"]["SigningOffSystemSigner"][];
+      off_system_rejected?: components["schemas"]["SigningOffSystemRejected"][];
+      /** @description Пошаговое объяснение по-русски — для экрана и будущего помощника */
+      explanation: components["schemas"]["SigningResolveStep"][];
+    };
+    /** @description Проект резолюции делопроизводителя; все поля необязательны, `kind = null` — проекта нет */
+    ResolutionDraftIn: {
+      kind?: components["schemas"]["ResolutionKind"] | null;
+      responsible_crm_user_id?: number | null;
+      /** Format: date */
+      due?: string | null;
+      text?: string | null;
+      co_executor_ids?: number[];
+      acquaint_ids?: number[];
+    };
+    ResolutionDraft: {
+      kind: components["schemas"]["ResolutionKind"] | null;
+      responsible: components["schemas"]["PersonRef"] | null;
+      /** Format: date */
+      due: string | null;
+      text: string | null;
+      co_executors: components["schemas"]["PersonRef"][];
+      acquaint: components["schemas"]["PersonRef"][];
+      drafted_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      drafted_at: string;
+    };
+    OfficeResolutionIn: {
+      kind: components["schemas"]["ResolutionKind"];
+      /** @description Обязателен для `execute` и `reply` */
+      responsible_crm_user_id?: number | null;
+      /**
+       * Format: date
+       * @description Обязателен для `execute` и `reply`; подсказка — `Letter.suggested_due`
+       */
+      due?: string | null;
+      text: string;
+      co_executor_ids?: number[];
+      acquaint_ids?: number[];
+    };
+    OfficeResolution: {
+      kind: components["schemas"]["ResolutionKind"];
+      text: string;
+      /**
+       * Format: date
+       * @description Срок ответственного (после одобренного переноса — новый)
+       */
+      due: string | null;
+      responsible: components["schemas"]["PersonRef"] | null;
+      co_executors: components["schemas"]["PersonRef"][];
+      acquaint: components["schemas"]["PersonRef"][];
+      decided_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      decided_at: string;
+    };
+    /**
+     * @description Поручение — «В работе» → «Исполнено»; просрочка — признак `overdue`, не статус. `cancelled` — «Отменено»: письмо закрыто как дубль (EDS-DUP)
+     * @enum {string}
+     */
+    InstructionStatus: "in_work" | "executed" | "cancelled";
+    /** @enum {string} */
+    InstructionRole: "responsible" | "co_executor";
+    /** @enum {string} */
+    WaitingKind: "letter_signature" | "approval" | "instruction";
+    WaitingItem: {
+      kind: components["schemas"]["WaitingKind"];
+      object_id: components["schemas"]["Uuid"];
+      number: string | null;
+      title: string;
+      /** @description Кто должен ответить; `null` — шаг «любой с правом» или подписанта нет (тогда `waiting_label`) */
+      waiting_on: components["schemas"]["PersonRef"] | null;
+      waiting_label: string | null;
+      /** Format: date-time */
+      since: string;
+      /** Format: date */
+      due: string | null;
+      /**
+       * Format: date-time
+       * @description `null` — напомнить можно сейчас; иначе момент, с которого можно (после прошлого напоминания)
+       */
+      remind_available_at: string | null;
+      remindable: boolean;
+    };
+    WaitingList: {
+      items: components["schemas"]["WaitingItem"][];
+      /** @description Один из списков обрезан по пределу */
+      more: boolean;
+    };
+    RemindOut: {
+      /** Format: date-time */
+      reminded_at: string;
+    };
+    /** @description Входящее письмо, на которое отвечает ИСХ (EDS-REPLY-1) */
+    ReplyToLetter: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["LetterNumber"];
+      subject: string;
+    };
+    /**
+     * @description Где ответ на входящее: `draft` — черновик автора, `registration_requested` — передан на подпись (`Document.awaiting_signature`),
+     *     `registered` — ИСХ зарегистрирован (`Document.status = sent`)
+     * @enum {string}
+     */
+    LetterReplyState: "draft" | "registration_requested" | "registered";
+    /**
+     * @description Отправка ИСХ адресату почтой по последней попытке: `none` — не отправлялось (черновик или регистрация без отправки,
+     *     например бумагой или курьером), `sending` — идёт, `sent` — отправлено, `failed` — не ушло (причина — `mail_reason`)
+     * @enum {string}
+     */
+    LetterReplyMail: "none" | "sending" | "sent" | "failed";
+    /**
+     * @description Ответ на входящее письмо (EDS-REPLY-1): исходящее письмо с `in_reply_to` на это ВХ. В список попадают только ответы,
+     *     видимые смотрящему (чужой черновик не виден — правило видимости документов).
+     */
+    LetterReply: {
+      document_id: components["schemas"]["Uuid"];
+      /** @description ИСХ-NNN/ГГ после регистрации, у черновика null */
+      number: components["schemas"]["OutgoingNumber"] | null;
+      subject: string;
+      state: components["schemas"]["LetterReplyState"];
+      author: components["schemas"]["PersonRef"];
+      mail: components["schemas"]["LetterReplyMail"];
+      /** @description Причина словами, если `mail = failed` */
+      mail_reason: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    /**
+     * @description Во что передано письмо — заявка клиента (CRM), подключение партнёра (ERP) или служебная записка (EDS)
+     * @enum {string}
+     */
+    HandoverKind: "client_request" | "partner_application" | "memo";
+    HandedTo: {
+      kind: components["schemas"]["HandoverKind"];
+      /** @description Идентификатор объекта в своей системе (id заявки CRM, id документа EDS) */
+      ref: string;
+      /** @description Номер объекта для людей; у служебной записки EDS берёт его из базы */
+      number: string;
+    };
+    OutgoingRef: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["OutgoingNumber"];
+    };
+    /** @enum {string} */
+    ExtensionStatus: "pending" | "approved" | "rejected";
+    InstructionExtension: {
+      id: components["schemas"]["Uuid"];
+      /** Format: date */
+      old_due: string;
+      /** Format: date */
+      new_due: string;
+      reason: string;
+      status: components["schemas"]["ExtensionStatus"];
+      requested_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      requested_at: string;
+      decided_by: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      comment: string | null;
+    };
+    Instruction: {
+      id: components["schemas"]["Uuid"];
+      kind: components["schemas"]["ResolutionKind"];
+      role: components["schemas"]["InstructionRole"];
+      person: components["schemas"]["PersonRef"];
+      /** Format: date */
+      due: string;
+      text: string;
+      status: components["schemas"]["InstructionStatus"];
+      /** @description Срок прошёл (по `Asia/Tashkent`), поручение не исполнено */
+      overdue: boolean;
+      /** @description Отчёт исполнителя */
+      report: string | null;
+      /** @description Файлы отчёта */
+      files: components["schemas"]["FileRef"][];
+      /** @description Ответ — наш ИСХ */
+      outgoing: components["schemas"]["OutgoingRef"] | null;
+      /** @description «Передать в работу» (план 1.9) — объект, в который передано письмо */
+      handed_to: components["schemas"]["HandedTo"] | null;
+      /** Format: date-time */
+      executed_at: string | null;
+      /** @description История переносов, старые первыми */
+      extensions: components["schemas"]["InstructionExtension"][];
+    };
+    Acquaintance: {
+      person: components["schemas"]["PersonRef"];
+      /**
+       * Format: date-time
+       * @description «Ознакомлен»; `null` — ждёт
+       */
+      acknowledged_at: string | null;
+    };
+    CoExecutorIn: {
+      crm_user_id: number;
+      /** @description Что сделать */
+      text: string;
+      /**
+       * Format: date
+       * @description Не раньше сегодня и не позже срока ответственного
+       */
+      due: string;
+    };
+    LetterCloseIn: {
+      /** @description Код действующего значения справочника `close-reasons` */
+      reason: string;
+      /** @description Пояснение; обязательно, если у причины `comment_required` */
+      comment?: string | null;
+    };
+    InstructionReturnIn: {
+      reason: string;
+    };
+    InstructionReassignIn: {
+      crm_user_id: number;
+      comment?: string | null;
+    };
+    InstructionCloseIn: {
+      reason: string;
+    };
+    OrphanItem: {
+      /** @enum {string} */
+      kind: "instruction";
+      /**
+       * Format: uuid
+       * @description Идентификатор поручения (`/instructions/{id}/reassign`, `/close`).
+       */
+      id: string;
+      /** Format: uuid */
+      letter_id: string;
+      letter_number: string;
+      subject: string;
+      /** Format: date */
+      due: string;
+      text: string;
+      /** @enum {string} */
+      role: "responsible" | "co_executor";
+      /** @description Прежний исполнитель — отключён или служебная запись. */
+      person: components["schemas"]["PersonRef"];
+    };
+    OrphanStepItem: {
+      /**
+       * @default approval
+       * @enum {string}
+       */
+      kind: "approval";
+      /**
+       * Format: uuid
+       * @description Маршрут согласования
+       */
+      id: string;
+      title: string;
+      /** @description Название шага */
+      label: string;
+      person: components["schemas"]["PersonRef"];
+    };
+    StepReassignIn: {
+      crm_user_id: number;
+    };
+    OrphanList: {
+      items: components["schemas"]["OrphanItem"][];
+      steps?: components["schemas"]["OrphanStepItem"][];
+    };
+    InstructionCompleteIn: {
+      report?: string | null;
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description Номер нашего отправленного ИСХ — ответ на письмо */
+      outgoing_number?: string | null;
+      /** @description «Передать в работу» (план 1.9): только ответственный (иначе 403 `not_responsible`); служебная записка — своя, внутренняя, с номером (иначе 422 `handed_to: not_found`); заявку клиента (CRM) и подключение партнёра (ERP) проверяет BFF */
+      handed_to?: components["schemas"]["HandedTo"] | null;
+    };
+    ExtensionRequestIn: {
+      /** Format: date */
+      new_due: string;
+      reason: string;
+    };
+    ExtensionDecisionIn: {
+      /** @enum {string} */
+      decision: "approve" | "reject";
+      comment?: string | null;
+    };
+    LetterTaskLetter: {
+      id: components["schemas"]["Uuid"];
+      number: components["schemas"]["LetterNumber"];
+      subject: string;
+      sender_name: string | null;
+      urgent: boolean;
+    };
+    InstructionTask: {
+      id: components["schemas"]["Uuid"];
+      letter: components["schemas"]["LetterTaskLetter"];
+      kind: components["schemas"]["ResolutionKind"];
+      role: components["schemas"]["InstructionRole"];
+      /** Format: date */
+      due: string;
+      overdue: boolean;
+      extension_pending: boolean;
+      /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
+      acting_for?: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    ExtensionTask: {
+      id: components["schemas"]["Uuid"];
+      instruction_id: components["schemas"]["Uuid"];
+      letter: components["schemas"]["LetterTaskLetter"];
+      executor: components["schemas"]["PersonRef"];
+      /** Format: date */
+      old_due: string;
+      /** Format: date */
+      new_due: string;
+      reason: string;
+      /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
+      acting_for?: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      requested_at: string;
+    };
+    AcquaintanceTask: {
+      letter: components["schemas"]["LetterTaskLetter"];
+      /** Format: date-time */
+      created_at: string;
+    };
+    /** @description Черновик ИСХ, переданный на регистрацию (EDS-REPLY-1), — задача делопроизводителю «Зарегистрировать ИСХ» */
+    RegistrationTask: {
+      document_id: components["schemas"]["Uuid"];
+      subject: string;
+      in_reply_to: components["schemas"]["ReplyToLetter"] | null;
+      requested_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      requested_at: string;
+    };
+    /**
+     * @description Переданный черновик ИСХ — задача вычисленному подписанту «Подписать» (СЦ-9). Подписант — первый по реестру
+     *     полномочий, кто не автор (иначе первый); при замещении строка у заместителя, `acting_for` — за кого.
+     */
+    SignatureTask: {
+      document_id: components["schemas"]["Uuid"];
+      subject: string;
+      in_reply_to: components["schemas"]["ReplyToLetter"] | null;
+      requested_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      requested_at: string;
+      acting_for: components["schemas"]["PersonRef"] | null;
+    };
+    LetterTasks: {
+      /**
+       * @description Только вычисленному подписанту (СЦ-9): переданные черновики ИСХ, ждущие подписи. Единственный список задач по
+       *     письму на бланке: `registrations` с 2026-11-21 пуст. Поля может не быть у старого ответа.
+       */
+      signatures?: components["schemas"]["SignatureTask"][];
+      /**
+       * @description Устарело: с 2026-11-21 всегда пуст — исходящее письмо не регистрируется без подписи, задача «Подписать» —
+       *     в `signatures`. Поле оставлено для совместимости. Поля может не быть у старого ответа.
+       */
+      registrations?: components["schemas"]["RegistrationTask"][];
+      instructions: components["schemas"]["InstructionTask"][];
+      extensions: components["schemas"]["ExtensionTask"][];
+      acquaintances: components["schemas"]["AcquaintanceTask"][];
+    };
+    EmployeeChoice: {
+      crm_user_id: number;
+      full_name: string;
+      position: string | null;
+    };
+    EmployeeList: {
+      items: components["schemas"]["EmployeeChoice"][];
+    };
+    /**
+     * @description Служебная записка (СЗ), заявление (ЗЯ), отчёт (ОТ), исходящее письмо (ИСХ)
+     * @enum {string}
+     */
+    DocumentKind: "memo" | "application" | "report" | "letter_out";
+    /**
+     * @description SPEC-v3 §2.4 «Служебная записка». Статус по решениям маршрута (шаг 1 — директор, `memos.approve`; шаг 2 — бухгалтер,
+     *     `payments.confirm`, только при сумме):
+     *
+     *     | Из | Действие | В | Маршрут | Архив |
+     *     |---|---|---|---|---|
+     *     | — | `POST /documents` | `draft` | — | — |
+     *     | `draft`, `returned` | `POST …/submit` (после возврата — `version + 1`, новый круг) | `on_approval` | `approval.requested` | — |
+     *     | `on_approval` | директор `approve`, суммы нет (и заявление, отчёт) | `approved` | закрыт: `approved` | `document.archived` |
+     *     | `on_approval` | директор `approve`, сумма есть | `to_accountant` (передана бухгалтеру) | открыт, шаг 2 | — |
+     *     | `to_accountant` | бухгалтер `approve` (оплачено) | `paid` | закрыт: `approved` | `document.archived` |
+     *     | `on_approval`, `to_accountant` | `return` (комментарий обязателен) | `returned` (автор правит) | закрыт: `returned` | — |
+     *     | `on_approval`, `to_accountant` | `reject` (комментарий обязателен) | `rejected` | закрыт: `rejected` | `document.archived` |
+     *     | `draft` (`letter_out`) | `POST …/sign` — подпись, `ИСХ-NNN/ГГ` (`POST …/submit` без подписи — 409 `signature_required`) | `sent` | — | `document.archived` |
+     *
+     *     Статус письма после `POST …/registration-request` остаётся `draft`: «На подписи» — признак `awaiting_signature`
+     *     (передано на подпись и не подписано), а не значение перечисления.
+     *
+     *     Архив — признак `archived_at`, итоговый статус сохраняется.
+     * @enum {string}
+     */
+    DocumentStatus:
+      | "draft"
+      | "on_approval"
+      | "returned"
+      | "rejected"
+      | "approved"
+      | "to_accountant"
+      | "paid"
+      | "sent";
+    /** @enum {string} */
+    LetterTemplateKind: "letter" | "memo";
+    /** @description Варианты по языкам — тело rt-docs, `lang` тела совпадает с ключом */
+    LetterTemplateVariants: {
+      ru?: components["schemas"]["DocumentBody"] | null;
+      uz?: components["schemas"]["DocumentBody"] | null;
+      en?: components["schemas"]["DocumentBody"] | null;
+    };
+    LetterTemplateIn: {
+      kind: components["schemas"]["LetterTemplateKind"];
+      name: string;
+      variants: components["schemas"]["LetterTemplateVariants"];
+      /** @default false */
+      is_default: boolean;
+      /** @default true */
+      active: boolean;
+    };
+    LetterTemplate: {
+      id: components["schemas"]["Uuid"];
+      kind: components["schemas"]["LetterTemplateKind"];
+      name: string;
+      variants: components["schemas"]["LetterTemplateVariants"];
+      languages: ("ru" | "uz" | "en")[];
+      is_default: boolean;
+      active: boolean;
+      /** @enum {string} */
+      origin: "builtin" | "custom";
+      /** @description Встроенный и разошёлся с исходником */
+      changed: boolean;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    LetterTemplateList: {
+      items: components["schemas"]["LetterTemplate"][];
+    };
+    TemplatePreviewIn: {
+      body: components["schemas"]["DocumentBody"];
+      /**
+       * @description Вид шаблона; служебная записка — компактный лист без окна и подвала компании
+       * @default letter
+       * @enum {string}
+       */
+      kind: "letter" | "memo";
+    };
+    CallNoteIn: {
+      /** @description Ключ формы заявки; с сотрудником даёт идентификатор файла записки */
+      request_key: string;
+      /** @description Номер лида как есть (например `L-0001`); нет — записка составлена по звонку без лида */
+      lead?: string | null;
+      caller_name: string;
+      company?: string | null;
+      phone?: string | null;
+      email?: string | null;
+      /** Format: date-time */
+      called_at: string;
+      /** @description Кто принял звонок; пусто — вызывающий сотрудник */
+      taken_by?: string | null;
+      /** @description Что просил клиент */
+      need?: string | null;
+      /** @enum {string} */
+      lang: "ru" | "uz" | "en";
+      /** @description Канал лида (`phone`, `web`, `cabinet`, `telegram`, …); пусто или `phone` — «Записка о звонке», иначе «Записка о запросе» с тем же телом */
+      channel?: string | null;
+      /** @description Исходное сообщение клиента (лид с сайта, из Кабинета, Telegram) */
+      message?: string | null;
+      /** @description Имена вложений исходного сообщения; в записку попадают списком */
+      attachments?: string[];
+    };
+    CallNote: {
+      id: components["schemas"]["Uuid"];
+      /** @enum {string} */
+      status: "pending" | "ready" | "failed";
+      error: string | null;
+      file: components["schemas"]["FileRef"] | null;
+    };
+    TemplatePreview: {
+      hash: string;
+      /** @enum {string} */
+      status: "pending" | "ready" | "failed";
+      error: string | null;
+      pages: number | null;
+    };
+    /**
+     * @description Тело документа на бланке — контракт `packages/contracts/documents/body.schema.json` (D-DOC1, ADR-0020): узлы ProseMirror
+     *     (`paragraph`, `heading`, списки, `table`, …), без цветов, шрифтов и HTML. EDS нормализует и проверяет тело `rt_docs`
+     *     (схема, глубина ≤ 20, ≤ 1 МБ); отказ — 422 `VALIDATION_FAILED`, `details.fields = [body]`.
+     */
+    DocumentBody: {
+      /** @constant */
+      version: 1;
+      /** @enum {string} */
+      lang: "ru" | "uz" | "en";
+      /** @description `orientation`, `density`, `tuning` — см. схему тела */
+      page?: Record<string, never>;
+      /** @description Корень `{type: doc, content: [...]}` */
+      doc: Record<string, never>;
+    };
+    /** @description Письмо на бланке (P4) — только `letter_out` */
+    OutgoingLetterIn: {
+      body: components["schemas"]["DocumentBody"];
+      /** @description «Кому» — должность и ФИО получателя («Начальнику ГНИ Мирабадского района Каримову А. А.») */
+      recipient_attention?: string | null;
+      /**
+       * Format: email
+       * @description Почта адресата — «Отправить адресату»
+       */
+      recipient_email?: string | null;
+      /** @description Подписант; `null` — подписант бланка (директор) */
+      signatory_name?: string | null;
+      /** @description Должность в письме; без неё — из справочника сотрудников (правится для «и. о.», справочник не меняется) */
+      signatory_position?: string | null;
+      /** @description ЕД-6: выбранный подписант — держатель действующего полномочия на письма (`GET /employees/signers`). Имя и должность по умолчанию берутся из справочника; задача «Подписать» уходит ему (при отсутствии — заместителю). 422 `signer_crm_user_id`: `no_signing_right`, `author_cannot_sign` */
+      signer_crm_user_id?: number | null;
+    };
+    /** @description Письмо на бланке (P4) — тело и реквизиты, последний PDF, журнал отправки, передача на регистрацию */
+    OutgoingLetter: {
+      /** @description `null` — письмо без бланка (до P4, только текст) */
+      body: components["schemas"]["DocumentBody"] | null;
+      recipient_attention: string | null;
+      recipient_email: string | null;
+      signatory_name: string | null;
+      signatory_position: string | null;
+      /** @description ЕД-6 — выбранный подписант; `null` у писем, созданных без выбора (подписанта подбирает реестр полномочий) */
+      signer_crm_user_id?: number | null;
+      /** @description Последний запрошенный PDF; `null` — не запрашивался */
+      pdf: components["schemas"]["DocumentPdf"] | null;
+      /** @description Журнал отправки адресату, новые ниже */
+      mailings: components["schemas"]["DocumentMailing"][];
+      /** @description Автор без `letters.register` передал черновик делопроизводителю (B-P8B-4) */
+      registration_requested: components["schemas"]["RegistrationRequest"] | null;
+      /** @description Письмо с почтой адресата зарегистрировано, но не ушло, и отправку не сняли (СЦ-1) — остаётся в «Исходящих» */
+      undelivered: boolean;
+      /**
+       * Format: date-time
+       * @description «Вручено иначе» — когда сотрудник снял отправку почтой (`POST …/mail-waive`)
+       */
+      mail_waived_at: string | null;
+    };
+    /** @description PDF письма на бланке из фонового воркера (B-094) */
+    DocumentPdf: {
+      /**
+       * @description `pending` — готовится, `ready` — готов, `failed` — ошибка (`error`)
+       * @enum {string}
+       */
+      status: "pending" | "ready" | "failed";
+      /** @description `true` — с номером ИСХ и датой регистрации (уходит адресату); `false` — предпросмотр черновика */
+      final: boolean;
+      /** @description Причина словами («Письмо слишком большое для PDF — сократите текст») */
+      error: string | null;
+      pages: number | null;
+      /** Format: date-time */
+      requested_at: string;
+      /** Format: date-time */
+      ready_at: string | null;
+    };
+    /** @description Строка журнала отправки письма адресату (почтовый сервис CRM) */
+    DocumentMailing: {
+      id: components["schemas"]["Uuid"];
+      to: string[];
+      /**
+       * @description `awaiting_pdf` — ждёт итогового PDF; `requested` — передано почтовому сервису; `sent`/`failed` — итог CRM
+       * @enum {string}
+       */
+      status: "awaiting_pdf" | "requested" | "sent" | "failed";
+      /** @description Причина неудачи словами («Почта не настроена — Настройки · Подключения · Почта») */
+      reason: string | null;
+      requested_by: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      requested_at: string;
+      /** Format: date-time */
+      finished_at: string | null;
+    };
+    RegistrationRequest: {
+      by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      at: string;
+    };
+    /** @description Бланк компании — проекция события ERP `letterhead.updated` (P4) */
+    Letterhead: {
+      /** @description Почта документооборота подключена (есть секрет пары `eds → crm`); `false` — письмо зарегистрируется, но адресату не уйдёт (СЦ-1) */
+      mail_connected: boolean;
+      /** @description `false` — бланк из ERP ещё не получен: PDF письма не строится (409 `letterhead_missing`), пока админ не сохранит «Компания и бланки» */
+      configured: boolean;
+      company_name: string | null;
+      /** @description Строки под названием — адрес, ИНН, банк */
+      requisites: string[];
+      signatory_name: string | null;
+      signatory_position: string | null;
+      has_logo: boolean;
+      /** Format: date-time */
+      updated_at: string | null;
+    };
+    DocumentCreate: {
+      kind: components["schemas"]["DocumentKind"];
+      subject: string;
+      text: string;
+      /** @description Кому; нет — директор (первый шаг маршрута — любой с `memos.approve`) */
+      addressee_crm_user_id?: number | null;
+      /** @description Сумма — маршрут служебной записки после директора идёт бухгалтеру */
+      amount?: components["schemas"]["Money"] | null;
+      /**
+       * Format: date
+       * @description «Нужно до»
+       */
+      due_date?: string | null;
+      /**
+       * @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)
+       * @default false
+       */
+      invoice_later: boolean;
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description Сообщение чата, из которого создан документ (непрозрачная ссылка) */
+      source_message_id?: string | null;
+      /** @description Связь с проектом (заявкой) ERP */
+      erp_deal_id?: number | null;
+      /** @description Только `letter_out` — адресат исходящего письма */
+      recipient?: components["schemas"]["LetterRecipient"] | null;
+      /** @description Только `letter_out` — входящее письмо, на которое отвечаем */
+      in_reply_to?: components["schemas"]["Uuid"] | null;
+      /**
+       * @description Только `letter_out` (P4) — письмо на бланке: тело блоками, «кому», почта адресата, подписант. Создать черновик письма
+       *     может любой с `memos.create` (исполнитель поручения «Подготовить ответ», B-P8B-4); регистрирует — `letters.register`.
+       *     Если тело дано, `text` — производный от тела (поиск).
+       */
+      letter?: components["schemas"]["OutgoingLetterIn"] | null;
+    };
+    /** @description Необязательные правки перед отправкой (после возврата — новая версия) */
+    DocumentSubmitIn: {
+      subject?: string;
+      text?: string;
+      amount?: components["schemas"]["Money"] | null;
+      /** Format: date */
+      due_date?: string | null;
+      /** @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9) */
+      invoice_later?: boolean | null;
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description `crm_user_id` согласующих перед шагами шаблона, по порядку (пункт 1.6 плана); не передано — прежние. Не активный сотрудник — 422 `not_active_employee`, автор в списке — 422 `author_not_allowed`. Письму не нужно */
+      approvers?: number[];
+      /** @description `crm_user_id` получателей копии — видят документ, не решают; не передано — прежние */
+      watchers?: number[];
+      /**
+       * @description Только `letter_out` (P4): после регистрации отправить письмо на `letter.recipient_email` почтовым сервисом CRM — с
+       *     итоговым PDF (номер и дата регистрации) вложением; нет адреса — 422 (`recipient_email`).
+       * @default false
+       */
+      send: boolean;
+      /**
+       * @description Способ отправки документа адресату (EDS-REPLY-2, ADR-0024)
+       * @default email
+       */
+      dispatch_method: components["schemas"]["DispatchMethod"] | null;
+    };
+    /**
+     * @description Способ отправки исходящего документа адресату (EDS-REPLY-2, ADR-0024):
+     *     `email` — электронная почта через CRM;
+     *     `paper` — выдача на бумаге на руки;
+     *     `courier` — отправка курьерской службой;
+     *     `edo` — отправка через электронный документооборот (E-IMZO / Didox);
+     *     `other` — иной способ.
+     * @enum {string}
+     */
+    DispatchMethod: "email" | "paper" | "courier" | "edo" | "other";
+    /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
+    DocumentSignIn: {
+      /**
+       * @description Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система
+       *     автоматически подбирает действующее полномочие текущего пользователя по виду документа и сумме.
+       */
+      authority_id?: components["schemas"]["Uuid"] | null;
+      /** @default email */
+      dispatch_method: components["schemas"]["DispatchMethod"];
+      /**
+       * @description Только при `dispatch_method = email`: отправить письмо адресату по электронной почте сразу
+       *     после подготовки итогового подписанного PDF.
+       * @default true
+       */
+      send: boolean;
+    };
+    /** @description «Оплачено» — дата и сумма платежа, платёжка бухгалтера */
+    DocumentPaymentIn: {
+      /** Format: date */
+      paid_on: string;
+      amount: components["schemas"]["Money"];
+      receipt_file_id?: components["schemas"]["Uuid"] | null;
+      note?: string | null;
+    };
+    /** @description Факт оплаты служебной записки */
+    DocumentPayment: {
+      /** Format: date */
+      paid_on: string;
+      amount: components["schemas"]["Money"];
+      receipt_file_id: components["schemas"]["Uuid"] | null;
+      note: string | null;
+      paid_by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      recorded_at: string;
+    };
+    /** @description Правка черновика без отправки (0.4.0, D1-5) — поля `DocumentSubmitIn` и связь с проектом */
+    DocumentUpdate: {
+      subject?: string;
+      text?: string;
+      amount?: components["schemas"]["Money"] | null;
+      /** Format: date */
+      due_date?: string | null;
+      /** @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9) */
+      invoice_later?: boolean | null;
+      file_ids?: components["schemas"]["Uuid"][];
+      /** @description Связь с проектом (заявкой) ERP; `null` снимает связь */
+      erp_deal_id?: number | null;
+      /** @description Только `letter_out` — адресат исходящего письма (другой тип — 422 `recipient`) */
+      recipient?: components["schemas"]["LetterRecipient"] | null;
+      /** @description Только `letter_out` (P4) — письмо на бланке целиком (другой тип — 422 `letter`) */
+      letter?: components["schemas"]["OutgoingLetterIn"] | null;
+    };
+    DocumentDecision: {
+      /** @description Круг маршрута (растёт после возврата) */
+      round: number;
+      step: number;
+      decision: components["schemas"]["Decision"];
+      comment: string | null;
+      by: components["schemas"]["PersonRef"];
+      /** Format: date-time */
+      at: string;
+    };
+    DocumentListItem: {
+      /** @description Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); в списке — `stage=open` */
+      undelivered: boolean;
+      /**
+       * @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть отметка передачи
+       *     (`letter.registration_requested`). Слово «На подписи»; без передачи — «Черновик»; после подписи — `sent`.
+       *     У остальных видов — `false`.
+       */
+      awaiting_signature: boolean;
+      id: components["schemas"]["Uuid"];
+      kind: components["schemas"]["DocumentKind"];
+      /** @description `null` — исходящее письмо до отправки */
+      number: components["schemas"]["DocumentNumber"] | null;
+      status: components["schemas"]["DocumentStatus"];
+      subject: string;
+      author: components["schemas"]["PersonRef"];
+      amount?: components["schemas"]["Money"] | null;
+      /** Format: date */
+      due_date?: string | null;
+      /** @description Сколько файлов приложено к документу (у записки к оплате — счёт поставщика и платёжка) */
+      files_count: number;
+      /**
+       * Format: date
+       * @description Дата оплаты записки; `null` — не оплачена
+       */
+      paid_on: string | null;
+      /** Format: date-time */
+      created_at: string;
+    };
+    DocumentPage: {
+      items: components["schemas"]["DocumentListItem"][];
+      next_cursor: string | null;
+    };
+    Document: {
+      id: components["schemas"]["Uuid"];
+      kind: components["schemas"]["DocumentKind"];
+      /** @description Номер до перенумерации (кириллическое обозначение → латиница, СЦ-5); `null`, если номер не менялся. Находится поиском и поиском по номеру наравне с `number` */
+      previous_number: string | null;
+      number: components["schemas"]["DocumentNumber"] | null;
+      status: components["schemas"]["DocumentStatus"];
+      version: number;
+      subject: string;
+      text: string;
+      author: components["schemas"]["PersonRef"];
+      /** @description `null` — директор (любой с `memos.approve`) */
+      addressee: components["schemas"]["PersonRef"] | null;
+      /** @description Согласующие, которых автор добавил перед шагами шаблона, по порядку (пункт 1.6 плана) */
+      approvers?: components["schemas"]["PersonRef"][];
+      /** @description Получатели копии — видят документ, не решают (пункт 1.6 плана) */
+      watchers?: components["schemas"]["PersonRef"][];
+      amount: components["schemas"]["Money"] | null;
+      /** Format: date */
+      due_date: string | null;
+      /**
+       * @description Служебка с суммой отправлена без счёта партнёра — автор отметил, что счёт придёт позже (Б-9)
+       * @default false
+       */
+      invoice_later: boolean;
+      files: components["schemas"]["FileRef"][];
+      source_message_id: string | null;
+      erp_deal_id: number | null;
+      deal_number: string | null;
+      recipient?: components["schemas"]["LetterRecipient"] | null;
+      in_reply_to?: components["schemas"]["Uuid"] | null;
+      /**
+       * @description Только `letter_out` «в ответ на ВХ» (EDS-REPLY-1): номер и тема входящего, на которое отвечаем (для ссылки «В ответ
+       *     на ВХ-…» в карточке ИСХ); `null` — письмо ни на что не отвечает. Поля может не быть у старого ответа.
+       */
+      reply_to?: components["schemas"]["ReplyToLetter"] | null;
+      /** @description Только `letter_out` — письмо на бланке (P4); у остальных типов `null` */
+      letter: components["schemas"]["OutgoingLetter"] | null;
+      /** @description Маршрут текущего круга; `null` — не отправлялся */
+      approval_id: components["schemas"]["Uuid"] | null;
+      /** @description Факт оплаты служебной записки; `null` — не оплачена */
+      payment: components["schemas"]["DocumentPayment"] | null;
+      decisions: components["schemas"]["DocumentDecision"][];
+      journal: components["schemas"]["JournalEntry"][];
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      updated_at: string;
+      /**
+       * Format: date-time
+       * @description Маршрут завершён окончательно — документ в архиве (`document.archived`)
+       */
+      archived_at: string | null;
+      /**
+       * Format: date-time
+       * @description Дата и время подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
+       */
+      signed_at?: string | null;
+      /** @description Фактический подписант документа */
+      signed_by?: components["schemas"]["PersonRef"] | null;
+      /** @description Полномочие из реестра `signing_authorities`, по которому подписан документ */
+      signing_authority_id?: components["schemas"]["Uuid"] | null;
+      /**
+       * @description Основание подписи (устав, приказ, доверенность)
+       * @enum {string|null}
+       */
+      signatory_basis?: "charter" | "order" | "power_of_attorney" | null;
+      /** @description Текст отметки основания для печатной формы */
+      signatory_basis_text?: string | null;
+      /** @description За кого действовал подписант в случае замещения */
+      acting_for?: components["schemas"]["PersonRef"] | null;
+      /** @description Код проверки подлинности (ADR-0024 п. 5) */
+      verification_code?: string | null;
+      /** @description Ссылка публичной проверки подлинности (/v/<код>) */
+      verification_url?: string | null;
+      /** @description Способ отправки документа адресату */
+      dispatch_method?: components["schemas"]["DispatchMethod"] | null;
+      /**
+       * @description Только у открытого черновика исходящего письма и только в ответах, где известен спросивший (СЦ-9):
+       *     может ли он подписать сейчас (та же проверка, что у `POST /documents/{id}/sign`).
+       */
+      signing?: components["schemas"]["DocumentSigning"] | null;
+      /**
+       * @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.
+       *     Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
+       */
+      awaiting_signature?: boolean;
+    };
+    DocumentSigning: {
+      can_sign: boolean;
+      /**
+       * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
+       *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
+       *     `currency_mismatch`, `holder_inactive`, `holder_unlinked` (человек без учётной записи не связан с организацией бланка), `absent`, `deputy_without_authority`, `deputy_loop`.
+       */
+      reason: string | null;
+      /** @description Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому */
+      signer: components["schemas"]["PersonRef"] | null;
+      /** @description Должность подписанта по реестру полномочий (ГЛ-0); `null` — не задана или подписанта нет */
+      signer_position?: string | null;
+    };
+    /** @enum {string} */
+    ApprovalTemplate: "memo" | "application" | "report" | "quote" | "signing";
+    /** @enum {string} */
+    RouteStatus: "open" | "approved" | "returned" | "rejected";
+    /** @enum {string} */
+    Decision: "approve" | "return" | "reject";
+    /** @enum {string} */
+    SendChannel: "telegram" | "cabinet" | "email";
+    /** @description Конкретный сотрудник или любой с правом EDS — ровно одно не `null` */
+    StepAssignee: {
+      crm_user_id: number | null;
+      permission: components["schemas"]["EdsPermission"] | null;
+    };
+    ApprovalStep: {
+      index: number;
+      /** @description «Директор», «Бухгалтер» */
+      label: string;
+      assignee: components["schemas"]["StepAssignee"];
+      /** @enum {string} */
+      status: "pending" | "current" | "approved" | "returned" | "rejected" | "skipped";
+      decided_by: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      decided_at: string | null;
+      comment: string | null;
+    };
+    /** @description Документ EDS (`document_id`, `number`) или КП ERP (`erp_quote_id`, `quote_number`, `quote_version`, `erp_deal_id`) */
+    ApprovalObject: {
+      kind: components["schemas"]["ApprovalTemplate"];
+      /** @enum {string} */
+      signing_kind?: "quote" | "contract" | "invoice" | "act";
+      signing_number?: string;
+      /** @description CONTRACT-SIGN-1: id документа ERP (договор, счёт, акт, КП), чтобы открыть его из окна визы и подписи */
+      signing_object_id?: number | null;
+      signing_version?: number | null;
+      signing_amount_tiyins?: number | null;
+      signing_currency?: string | null;
+      document_id?: components["schemas"]["Uuid"];
+      number?: components["schemas"]["DocumentNumber"];
+      erp_quote_id?: number;
+      quote_number?: string;
+      /** @description Версия КП ERP (`Quote.version`, сквозная в заявке); повторная отправка после возврата — версия +1 */
+      quote_version?: number;
+      erp_deal_id?: number | null;
+      deal_number?: string | null;
+      /**
+       * @description Только у КП, которое заменила более новая версия (D26G-2): номер новейшей версии того же КП или той же заявки.
+       *     Нет поля — версия актуальна. Платформа показывает такую версию в истории как «Заменена».
+       */
+      superseded_by_version?: number;
+    };
+    /**
+     * @description Строка чек-листа одобрения КП (SPEC-v3 §7.3) — с датой и автором. `margin` сверяет маржу КП с порогом **резолюции EDS**
+     *     (владелец поля — EDS); `min_margin_pct` из события ERP — только снимок для показа. Блокирующие строки (`blocking = true`:
+     *     визы и маржа) — красная запрещает `approve`; строка `due` — предупреждение (`blocking = false`): красная показывает
+     *     опоздание, одобрение остаётся доступным (решение архитектора 2026-10-26, C1-G-1).
+     */
+    ChecklistItem: {
+      /**
+       * @description виза снабженца, виза гл. инженера, маржа ≥ порога резолюции, срок расчёта выдержан
+       * @enum {string}
+       */
+      code: "visa_goods" | "visa_services" | "margin" | "due";
+      label: string;
+      ok: boolean;
+      /** @description `true` — красная строка блокирует одобрение; `false` — предупреждение (`due`). С 0.2.0 */
+      blocking: boolean;
+      /** @description Кто поставил визу */
+      by: components["schemas"]["QuoteVisaAuthor"] | null;
+      /** Format: date-time */
+      at: string | null;
+      /** @description Значение для показа (`17.6 % ≥ 15 %`) */
+      value: string | null;
+    };
+    /**
+     * @description Зона визы расчёта (как `CalcZone` события ERP)
+     * @enum {string}
+     */
+    CalcZone: "goods" | "services";
+    QuoteVisaAuthor: {
+      /** @description `null` — сотрудник ERP без связи с CRM */
+      crm_user_id: number | null;
+      full_name: string;
+    };
+    QuoteVisa: {
+      zone: components["schemas"]["CalcZone"];
+      by: components["schemas"]["QuoteVisaAuthor"];
+      /** Format: date-time */
+      at: string;
+    };
+    /**
+     * @description Снимок КП из `uz.railtech.erp.quote.ready_for_approval.v1` (поля — как `QuoteReadyForApproval` события) — только для
+     *     показа; `min_margin_pct` — порог, который видела ERP; чек-лист сверяет с порогом резолюции EDS.
+     */
+    QuoteSnapshot: {
+      erp_quote_id: number;
+      number: string;
+      version: number;
+      client_name?: string | null;
+      total: components["schemas"]["Amount"];
+      currency: components["schemas"]["Currency"];
+      cost?: components["schemas"]["Amount"] | null;
+      margin_amount?: components["schemas"]["Amount"] | null;
+      /** @description Маржа КП, % строкой; может быть отрицательной */
+      margin_pct: string;
+      /**
+       * @description База `margin_pct`, `cost`, `margin_amount`: `deal` — сделка после всех расходов (РАСЧ-3 (3)). Поля нет у снимков, выпущенных до РАСЧ-3 (3): там это маржа и себестоимость только по строкам КП
+       * @enum {string|null}
+       */
+      margin_basis?: "deal" | null;
+      min_margin_pct: components["schemas"]["MarginPct"] | null;
+      required_zones: components["schemas"]["CalcZone"][];
+      visas: components["schemas"]["QuoteVisa"][];
+      /** Format: date */
+      due?: string | null;
+      /** Format: date-time */
+      ready_at: string;
+      /** Format: date */
+      valid_until?: string | null;
+    };
+    ApprovalListItem: {
+      id: components["schemas"]["Uuid"];
+      template: components["schemas"]["ApprovalTemplate"];
+      title: string;
+      object: components["schemas"]["ApprovalObject"];
+      status: components["schemas"]["RouteStatus"];
+      round: number;
+      /** @description `null` — маршрут закрыт */
+      current_step: components["schemas"]["ApprovalStep"] | null;
+      /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
+      acting_for?: components["schemas"]["PersonRef"] | null;
+      /** Format: date-time */
+      created_at: string;
+      /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
+      is_test?: boolean;
+    };
+    ApprovalPage: {
+      items: components["schemas"]["ApprovalListItem"][];
+      next_cursor: string | null;
+    };
+    Approval: {
+      id: components["schemas"]["Uuid"];
+      template: components["schemas"]["ApprovalTemplate"];
+      title: string;
+      object: components["schemas"]["ApprovalObject"];
+      status: components["schemas"]["RouteStatus"];
+      round: number;
+      steps: components["schemas"]["ApprovalStep"][];
+      /** @description Только КП; у документов — пусто */
+      checklist: components["schemas"]["ChecklistItem"][];
+      /** @description Снимок КП — только тому, кто решает шаг КП; иначе `null` */
+      quote: components["schemas"]["QuoteSnapshot"] | null;
+      /** @description Текущий шаг ждёт этого сотрудника */
+      can_decide: boolean;
+      /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
+      acting_for?: components["schemas"]["PersonRef"] | null;
+      /** @description Что можно сейчас (`approve` нет, пока красна хотя бы одна блокирующая строка чек-листа КП) */
+      allowed_decisions: components["schemas"]["Decision"][];
+      /** @description ИСХ-номер одобренного КП */
+      outgoing_number: components["schemas"]["OutgoingNumber"] | null;
+      /**
+       * @description КП одобрено с опозданием: готово позже срока резолюции, директор одобрил, приняв опоздание (C1-G-1, с 0.2.0).
+       *     У остальных маршрутов — `false`
+       */
+      approved_late: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      closed_at: string | null;
+    };
+    DecisionIn: {
+      decision: components["schemas"]["Decision"];
+      /** @description Обязателен для `return` и `reject` */
+      comment?: string | null;
+      /** @description Только `approve` КП — каналы отправки клиенту (Telegram-бот, Кабинет, почта) */
+      channels?: components["schemas"]["SendChannel"][];
+    };
+    /**
+     * @description Вкладки «Все документы»: письма (входящие, исходящие), КП (маршруты одобрения), служебные, заявления, отчёты; с 0.7.0 — договоры, счета и акты проектов (проекция событий ERP)
+     * @enum {string}
+     */
+    RegistryKind:
+      | "letter_in"
+      | "letter_out"
+      | "quote"
+      | "memo"
+      | "application"
+      | "report"
+      | "contract"
+      | "invoice"
+      | "act";
+    RegistryItem: {
+      /** @description Исходящее письмо с почтой адресата не ушло и отправку не сняли (СЦ-1); такая строка — `stage=open` */
+      undelivered: boolean;
+      /** @description Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` с отметкой передачи; у остальных видов — `false` */
+      awaiting_signature: boolean;
+      /** @description ГЛ-0: у кого письмо на подписи (вычисленный или выбранный подписант, как `DocumentSigning.signer`); у остальных строк — `null` */
+      signer?: components["schemas"]["PersonRef"] | null;
+      kind: components["schemas"]["RegistryKind"];
+      /** @description Письмо (`letter_in`), документ (`letter_out`, `memo`, `application`, `report`), маршрут (`quote`) или проекция документа проекта (`contract`, `invoice`, `act`) */
+      id: components["schemas"]["Uuid"];
+      /** @description Номер реестра EDS или номер КП, договора, счёта, акта ERP; `null` — исходящее до отправки */
+      number: string | null;
+      /** @description Номер до перенумерации (СЦ-5); `number` в фильтре и поиске совпадает и с ним */
+      previous_number?: string | null;
+      title: string;
+      /** @description Значение `LetterStatus`, `DocumentStatus` или `RouteStatus` по типу; у `contract`, `invoice`, `act` — слово SPEC-v3 §2.4 (см. 0.5.0) */
+      status: string;
+      /** Format: date-time */
+      registered_at: string;
+      responsible: components["schemas"]["PersonRef"] | null;
+      client: components["schemas"]["LetterSender"] | null;
+      links: components["schemas"]["ErpLinks"];
+      /** @description Сумма строки (0.15.0); у письма и документа без суммы — `null` */
+      amount: components["schemas"]["Money"] | null;
+      /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
+      is_test?: boolean;
+    };
+    RegistryPage: {
+      items: components["schemas"]["RegistryItem"][];
+      next_cursor: string | null;
+    };
+  };
+  responses: {
+    /** @description `UNAUTHORIZED` — нет, неверный или истёкший токен доступа EDS (`details.reason`) */
+    Unauthorized: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description `FORBIDDEN` — нет права (`details.permission`) или действие не положено (`details.reason`) */
+    Forbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description `NOT_FOUND` */
+    NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description `CONFLICT` — `details.reason`: `invalid_state`, `signature_required`, `route_closed`, `checklist_not_green`, `idempotency_key_reused`, `duplicate_letter`, `resolution_exists`, `calc_in_progress` */
+    Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description `VALIDATION_FAILED` — `details.fields` перечисляет поля */
+    ValidationFailed: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+  };
+  parameters: {
+    TemplateId: components["schemas"]["Uuid"];
+    AuthorityId: components["schemas"]["Uuid"];
+    /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+    DictionaryKind: string;
+    DictionaryCode: components["schemas"]["DictionaryCode"];
+    ImportId: components["schemas"]["Uuid"];
+    LetterId: components["schemas"]["Uuid"];
+    InstructionId: components["schemas"]["Uuid"];
+    DocumentId: components["schemas"]["Uuid"];
+    ApprovalId: components["schemas"]["Uuid"];
+    FileId: components["schemas"]["Uuid"];
+    /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+    Cursor: string;
+    /**
+     * @description Порядок списка (Х-15б): `поле` — по возрастанию, `-поле` — по убыванию; без параметра — от новых к старым. Поля:
+     *     `number`, `subject`, `status`, `amount`, `created`. Пустые значения (нет номера, нет суммы) всегда в конце, при равных
+     *     значениях порядок держит id. `number` и `subject` — строковый порядок базы: номер непрозрачен, число в нём не
+     *     разбирается. Курсор привязан к порядку: с курсором от другого `sort` — 422 `VALIDATION_FAILED` (`cursor`), при смене порядка
+     *     клиент начинает с первой страницы. Поле вне списка — 422.
+     */
+    Sort: string;
+    Limit: number;
+    BusSubscriberQuery: components["schemas"]["BusSubscriberName"];
+    /** @description Подстрока типа события (`quote.`, `letter.registered`) */
+    BusTypeQuery: string;
+    /** @description Ключ повтора (24 часа) */
+    IdempotencyKey: string;
+    /** @description Вкладки реестра (несколько — повтором параметра) */
+    RegistryKind: components["schemas"]["RegistryKind"][];
+    /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
+    RegistryStage: "open" | "done";
+    /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
+    RegistryStatus: string[];
+    /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
+    RegistryDateFrom: string;
+    /** @description Дата регистрации по (включительно) */
+    RegistryDateTo: string;
+    /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
+    RegistryResponsible: number;
+    /** @description Клиент CRM */
+    RegistryClient: number;
+    /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
+    RegistryNumber: string;
+    /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
+    TestCompanies: "only" | "all";
+    /** @description Поиск по номеру и теме */
+    RegistryQuery: string;
+  };
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+  health: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сервис и база доступны */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Health"];
+        };
+      };
+      /** @description База недоступна */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Health"];
+        };
+      };
+    };
+  };
+  ssoExchange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SsoExchangeIn"];
+      };
     };
     responses: {
-        /** @description `UNAUTHORIZED` — нет, неверный или истёкший токен доступа EDS (`details.reason`) */
-        Unauthorized: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+      /** @description Токен доступа EDS */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        /** @description `FORBIDDEN` — нет права (`details.permission`) или действие не положено (`details.reason`) */
-        Forbidden: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+        content: {
+          "application/json": components["schemas"]["AccessToken"];
         };
-        /** @description `NOT_FOUND` */
-        NotFound: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+      };
+      /** @description `INVALID_SSO_TOKEN` — подпись, `iss`, `aud`, срок, срок жизни или повтор `jti` (`details.reason`) */
+      401: {
+        headers: {
+          [name: string]: unknown;
         };
-        /** @description `CONFLICT` — `details.reason`: `invalid_state`, `signature_required`, `route_closed`, `checklist_not_green`, `idempotency_key_reused`, `duplicate_letter`, `resolution_exists`, `calc_in_progress` */
-        Conflict: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+        content: {
+          "application/json": components["schemas"]["Error"];
         };
-        /** @description `VALIDATION_FAILED` — `details.fields` перечисляет поля */
-        ValidationFailed: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
+      };
+      /** @description `USER_NOT_PROVISIONED` — сотрудника нет в проекции EDS; `USER_INACTIVE` — отключён */
+      403: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
     };
+  };
+  getMe: {
     parameters: {
-        TemplateId: components["schemas"]["Uuid"];
-        AuthorityId: components["schemas"]["Uuid"];
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сотрудник */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Me"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  listLetterKinds: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Виды документа в порядке показа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterKindList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listDictionaries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Каталог */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listDictionaryItems: {
+    parameters: {
+      query?: {
+        include_hidden?: boolean;
+      };
+      header?: never;
+      path: {
         /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-        DictionaryKind: string;
-        DictionaryCode: components["schemas"]["DictionaryCode"];
-        ImportId: components["schemas"]["Uuid"];
-        LetterId: components["schemas"]["Uuid"];
-        InstructionId: components["schemas"]["Uuid"];
-        DocumentId: components["schemas"]["Uuid"];
-        ApprovalId: components["schemas"]["Uuid"];
-        FileId: components["schemas"]["Uuid"];
+        kind: components["parameters"]["DictionaryKind"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Значения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryItemList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  createDictionaryItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+        kind: components["parameters"]["DictionaryKind"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DictionaryItemIn"];
+      };
+    };
+    responses: {
+      /** @description Добавлено */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryItem"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  reorderDictionaryItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+        kind: components["parameters"]["DictionaryKind"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DictionaryOrderIn"];
+      };
+    };
+    responses: {
+      /** @description Значения в новом порядке (со скрытыми) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryItemList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  importDictionaryItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+        kind: components["parameters"]["DictionaryKind"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DictionaryImportIn"];
+      };
+    };
+    responses: {
+      /** @description Итог по строкам; `applied = false` — ничего не записано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryImportOut"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  deleteDictionaryItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+        kind: components["parameters"]["DictionaryKind"];
+        code: components["parameters"]["DictionaryCode"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалено */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  updateDictionaryItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
+        kind: components["parameters"]["DictionaryKind"];
+        code: components["parameters"]["DictionaryCode"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DictionaryItemPatch"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DictionaryItem"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  findLetterDuplicates: {
+    parameters: {
+      query: {
+        ref_number: string;
+        sender_name?: string;
+        crm_client_id?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Возможные дубли */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterDuplicateList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  checkLetterDuplicates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterDuplicateCheckIn"];
+      };
+    };
+    responses: {
+      /** @description Найденные совпадения (может быть пусто) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterDuplicateCheck"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listLetters: {
+    parameters: {
+      query?: {
+        /** @description Только письма в этих статусах (несколько — через повтор параметра) */
+        status?: components["schemas"]["LetterStatus"][];
+        /** @description Поиск по номеру, теме, отправителю, номеру заявки */
+        q?: string;
+        /** @description Только письма на контроле (`true`) — фильтр журнала «На контроле» (P8b) */
+        on_control?: boolean;
+        /** @description Только письма с просроченным поручением (`true`) — фильтр «Просрочено» (P8b) */
+        overdue?: boolean;
+        /** @description Только письма этого вида документа — код справочника `letter-kinds` (EDS-REG) */
+        kind?: string;
+        /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
+        test?: components["parameters"]["TestCompanies"];
         /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-        Cursor: string;
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница писем */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  registerLetter: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Ключ повтора (24 часа) */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterCreate"];
+      };
+    };
+    responses: {
+      /** @description Письмо общего ящика уже зарегистрировано — прежний ВХ */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      /** @description Зарегистрировано */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Письмо с резолюцией и журналом */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  resolveLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolutionIn"];
+      };
+    };
+    responses: {
+      /** @description Резолюция наложена */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  returnLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterReturnIn"];
+      };
+    };
+    responses: {
+      /** @description Возвращено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  rejectLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterRejectIn"];
+      };
+    };
+    responses: {
+      /** @description Отклонено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  resubmitLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["LetterSubmitIn"];
+      };
+    };
+    responses: {
+      /** @description Снова ждёт резолюции */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listSimilarLetters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Похожие письма (может быть пусто) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterDuplicateCheck"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  markLetterDuplicate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterMarkDuplicateIn"];
+      };
+    };
+    responses: {
+      /** @description Письмо закрыто как дубль */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  saveResolutionDraft: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolutionDraftIn"];
+      };
+    };
+    responses: {
+      /** @description Проект сохранён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  resolveOfficeLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OfficeResolutionIn"];
+      };
+    };
+    responses: {
+      /** @description Резолюция наложена */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  acknowledgeLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Отмечено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  addCoExecutor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CoExecutorIn"];
+      };
+    };
+    responses: {
+      /** @description Соисполнитель привлечён — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  closeLetterWithoutReply: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterCloseIn"];
+      };
+    };
+    responses: {
+      /** @description Закрыто — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  reopenLetter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        letter_id: components["parameters"]["LetterId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description В работе — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  returnInstructionToAuthor: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionReturnIn"];
+      };
+    };
+    responses: {
+      /** @description Возвращено — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  reassignInstruction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionReassignIn"];
+      };
+    };
+    responses: {
+      /** @description Перепоручено — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  closeInstruction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionCloseIn"];
+      };
+    };
+    responses: {
+      /** @description Закрыто — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listOrphans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Поручения без действующего исполнителя */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OrphanList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  reassignApprovalStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        approval_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StepReassignIn"];
+      };
+    };
+    responses: {
+      /** @description Шаг передан */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  completeInstruction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstructionCompleteIn"];
+      };
+    };
+    responses: {
+      /** @description Исполнено — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  requestInstructionExtension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExtensionRequestIn"];
+      };
+    };
+    responses: {
+      /** @description Запрос отправлен — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  decideInstructionExtension: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        instruction_id: components["parameters"]["InstructionId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExtensionDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Решение принято — карточка письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letter"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listLetterTemplates: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["LetterTemplateKind"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Шаблоны по виду, по умолчанию — первыми */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTemplateList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  createLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterTemplateIn"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  previewLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TemplatePreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Рендер поставлен в очередь или готов */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TemplatePreview"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getLetterTemplatePreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        preview_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TemplatePreview"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadLetterTemplatePreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        preview_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  getLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Шаблон */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterTemplateIn"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  deleteLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалено */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  resetLetterTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Возвращён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  listResolutionTemplates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Общие и свои личные шаблоны по названию */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResolutionTemplateList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  createResolutionTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolutionTemplateIn"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResolutionTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  updateResolutionTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["parameters"]["TemplateId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolutionTemplateIn"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResolutionTemplate"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  deleteResolutionTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        template_id: components["parameters"]["TemplateId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Удалено */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listMySigningAuthorities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Мои полномочия */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  listSigningAuthorities: {
+    parameters: {
+      query?: {
+        status?: "active" | "expiring" | "inactive" | "all";
+        crm_user_id?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Полномочия по имени держателя */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  createSigningAuthority: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SigningAuthorityIn"];
+      };
+    };
+    responses: {
+      /** @description Выдано */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityDetail"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getSigningAuthority: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        authority_id: components["parameters"]["AuthorityId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Полномочие и его журнал (выдано, изменено, отозвано, основание заменено) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityDetail"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateSigningAuthority: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        authority_id: components["parameters"]["AuthorityId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SigningAuthorityPatch"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityDetail"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  revokeSigningAuthority: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        authority_id: components["parameters"]["AuthorityId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SigningRevokeIn"];
+      };
+    };
+    responses: {
+      /** @description Отозвано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityDetail"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadSigningBasisFile: {
+    parameters: {
+      query?: {
+        version?: number;
+      };
+      header?: never;
+      path: {
+        authority_id: components["parameters"]["AuthorityId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое последней версии (или `version`) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  uploadSigningBasisFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        authority_id: components["parameters"]["AuthorityId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["SigningBasisFileIn"];
+      };
+    };
+    responses: {
+      /** @description Файл приложен */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningAuthorityDetail"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      /** @description `PAYLOAD_TOO_LARGE` */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description `UNSUPPORTED_MEDIA_TYPE` */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  resolveSigners: {
+    parameters: {
+      query: {
+        kind: string;
+        amount?: components["schemas"]["Amount"];
+        currency?: components["schemas"]["Currency"];
+        /** @description По умолчанию — сегодня по часовому поясу компании */
+        on_date?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кто вправе подписать и почему */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningResolution"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getSigningWaiting: {
+    parameters: {
+      query: {
+        kind: "quote" | "contract" | "invoice" | "act";
+        object_id: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кого ждём */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningWaiting"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listSigningPeople: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Люди своей компании */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPeople"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getSigningSetupHint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подсказка */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningSetupHint"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  suggestLetterFromFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterIntakeIn"];
+      };
+    };
+    responses: {
+      /** @description Предложение полей */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterIntakeSuggestion"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  assistLetterText: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LetterAssistIn"];
+      };
+    };
+    responses: {
+      /** @description Предложение тела письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterAssistSuggestion"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  decideAiSuggestion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        suggestion_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AiDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Записано */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getDocflowSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Настройки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocflowSettings"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  updateDocflowSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocflowSettingsPatch"];
+      };
+    };
+    responses: {
+      /** @description Сохранено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocflowSettings"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  listMyLetterTasks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Задачи сотрудника */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterTasks"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  listWaitingOnOthers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ждём от других */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WaitingList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  remindWaitingOnOthers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components["schemas"]["WaitingKind"];
+        /** @description Документ (`letter_signature`), маршрут (`approval`) или поручение (`instruction`) */
+        object_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Напоминание отправлено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RemindOut"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      /** @description `RATE_LIMITED` — напоминание по этому объекту уже было меньше часа назад */
+      429: {
+        headers: {
+          "Retry-After"?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  listActiveEmployees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сотрудники */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listLetterSigners: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Подписанты */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeList"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listDocuments: {
+    parameters: {
+      query?: {
+        kind?: components["schemas"]["DocumentKind"][];
+        status?: components["schemas"]["DocumentStatus"][];
+        /** @description Только документы, где сотрудник — автор (`1`/`true`) */
+        mine?: boolean;
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
+        stage?: components["parameters"]["RegistryStage"];
+        /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
         /**
          * @description Порядок списка (Х-15б): `поле` — по возрастанию, `-поле` — по убыванию; без параметра — от новых к старым. Поля:
          *     `number`, `subject`, `status`, `amount`, `created`. Пустые значения (нет номера, нет суммы) всегда в конце, при равных
@@ -4729,3441 +6833,1394 @@ export interface components {
          *     разбирается. Курсор привязан к порядку: с курсором от другого `sort` — 422 `VALIDATION_FAILED` (`cursor`), при смене порядка
          *     клиент начинает с первой страницы. Поле вне списка — 422.
          */
-        Sort: string;
-        Limit: number;
-        BusSubscriberQuery: components["schemas"]["BusSubscriberName"];
-        /** @description Подстрока типа события (`quote.`, `letter.registered`) */
-        BusTypeQuery: string;
+        sort?: components["parameters"]["Sort"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница документов */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  createDocument: {
+    parameters: {
+      query?: never;
+      header?: {
         /** @description Ключ повтора (24 часа) */
-        IdempotencyKey: string;
-        /** @description Вкладки реестра (несколько — повтором параметра) */
-        RegistryKind: components["schemas"]["RegistryKind"][];
-        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
-        RegistryStage: "open" | "done";
-        /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
-        RegistryStatus: string[];
-        /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
-        RegistryDateFrom: string;
-        /** @description Дата регистрации по (включительно) */
-        RegistryDateTo: string;
-        /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
-        RegistryResponsible: number;
-        /** @description Клиент CRM */
-        RegistryClient: number;
-        /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
-        RegistryNumber: string;
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentCreate"];
+      };
+    };
+    responses: {
+      /** @description Создан */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Документ с решениями и журналом */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentUpdate"];
+      };
+    };
+    responses: {
+      /** @description Документ с правками */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  submitDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DocumentSubmitIn"];
+      };
+    };
+    responses: {
+      /** @description Отправлено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  signDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["DocumentSignIn"];
+      };
+    };
+    responses: {
+      /** @description Документ успешно подписан */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  payDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DocumentPaymentIn"];
+      };
+    };
+    responses: {
+      /** @description Записка оплачена */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getDocumentPdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние PDF */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentPdf"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  requestDocumentPdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Рендер поставлен в очередь или PDF уже готов */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentPdf"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadDocumentPdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF */
+      200: {
+        headers: {
+          /** @description `inline; filename*=UTF-8''…` */
+          "Content-Disposition"?: string;
+          /** @description SHA-256 ввода рендера (ключ кэша) */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  downloadSentLetterPdfForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PDF */
+      200: {
+        headers: {
+          /** @description SHA-256 итогового PDF */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getLetterPartyForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сторона письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterParty"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadRequestFileForErp: {
+    parameters: {
+      query: {
+        /** @description crm_user_id загрузившего файл сотрудника */
+        created_by: number;
+      };
+      header?: never;
+      path: {
+        file_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listPaperSignersForErp: {
+    parameters: {
+      query: {
+        kind: components["schemas"]["SigningKindCode"];
+        amount?: components["schemas"]["Amount"];
+        currency?: components["schemas"]["Currency"];
+        on_date?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кого можно выбрать */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPaperSignerOptions"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  checkPaperSignerForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SigningPaperSignerCheckIn"];
+      };
+    };
+    responses: {
+      /** @description Итог проверки */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningPaperSignerCheck"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadImportFileForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла; имя — в `Content-Disposition`, `sha256` версии — в `ETag` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  requestDocumentRegistration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Передано на подпись */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  remindDocumentSigner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Напоминание отправлено */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  withdrawDocumentFromSigning: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Письмо отозвано */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  changeDocumentSigner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignerChangeIn"];
+      };
+    };
+    responses: {
+      /** @description Подписант сменён */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  waiveDocumentMail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Отправка снята */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  sendDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: components["parameters"]["DocumentId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Отправка запрошена */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Document"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getLetterhead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Бланк */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Letterhead"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  listApprovals: {
+    parameters: {
+      query?: {
+        mine?: boolean;
+        status?: components["schemas"]["RouteStatus"][];
+        template?: components["schemas"]["ApprovalTemplate"][];
         /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
-        TestCompanies: "only" | "all";
+        test?: components["parameters"]["TestCompanies"];
+        /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница маршрутов */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApprovalPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        approval_id: components["parameters"]["ApprovalId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Маршрут */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Approval"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  decideApproval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        approval_id: components["parameters"]["ApprovalId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Решение принято */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Approval"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getNumberLabels: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Все виды с обозначением и образцом */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NumberLabels"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+    };
+  };
+  listRegistry: {
+    parameters: {
+      query?: {
+        /** @description Вкладки реестра (несколько — повтором параметра) */
+        kind?: components["parameters"]["RegistryKind"];
+        /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
+        status?: components["parameters"]["RegistryStatus"];
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
+        stage?: components["parameters"]["RegistryStage"];
+        /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
+        date_from?: components["parameters"]["RegistryDateFrom"];
+        /** @description Дата регистрации по (включительно) */
+        date_to?: components["parameters"]["RegistryDateTo"];
+        /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
+        responsible?: components["parameters"]["RegistryResponsible"];
+        /** @description Клиент CRM */
+        crm_client_id?: components["parameters"]["RegistryClient"];
+        /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
+        number?: components["parameters"]["RegistryNumber"];
         /** @description Поиск по номеру и теме */
-        RegistryQuery: string;
-    };
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
-}
-export type $defs = Record<string, never>;
-export interface operations {
-    health: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сервис и база доступны */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Health"];
-                };
-            };
-            /** @description База недоступна */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Health"];
-                };
-            };
-        };
-    };
-    ssoExchange: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SsoExchangeIn"];
-            };
-        };
-        responses: {
-            /** @description Токен доступа EDS */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccessToken"];
-                };
-            };
-            /** @description `INVALID_SSO_TOKEN` — подпись, `iss`, `aud`, срок, срок жизни или повтор `jti` (`details.reason`) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `USER_NOT_PROVISIONED` — сотрудника нет в проекции EDS; `USER_INACTIVE` — отключён */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сотрудник */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listLetterKinds: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Виды документа в порядке показа */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterKindList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listDictionaries: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Каталог */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listDictionaryItems: {
-        parameters: {
-            query?: {
-                include_hidden?: boolean;
-            };
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Значения */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryItemList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    createDictionaryItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DictionaryItemIn"];
-            };
-        };
-        responses: {
-            /** @description Добавлено */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryItem"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    reorderDictionaryItems: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DictionaryOrderIn"];
-            };
-        };
-        responses: {
-            /** @description Значения в новом порядке (со скрытыми) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryItemList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    importDictionaryItems: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DictionaryImportIn"];
-            };
-        };
-        responses: {
-            /** @description Итог по строкам; `applied = false` — ничего не записано */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryImportOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    deleteDictionaryItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-                code: components["parameters"]["DictionaryCode"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Удалено */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    updateDictionaryItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Вид справочника (`letter-kinds`, `receipt-methods`, `resolution-kinds`, `signing-kinds`, `close-reasons`); неизвестный — 404 */
-                kind: components["parameters"]["DictionaryKind"];
-                code: components["parameters"]["DictionaryCode"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DictionaryItemPatch"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DictionaryItem"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    findLetterDuplicates: {
-        parameters: {
-            query: {
-                ref_number: string;
-                sender_name?: string;
-                crm_client_id?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Возможные дубли */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterDuplicateList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    checkLetterDuplicates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterDuplicateCheckIn"];
-            };
-        };
-        responses: {
-            /** @description Найденные совпадения (может быть пусто) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterDuplicateCheck"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listLetters: {
-        parameters: {
-            query?: {
-                /** @description Только письма в этих статусах (несколько — через повтор параметра) */
-                status?: components["schemas"]["LetterStatus"][];
-                /** @description Поиск по номеру, теме, отправителю, номеру заявки */
-                q?: string;
-                /** @description Только письма на контроле (`true`) — фильтр журнала «На контроле» (P8b) */
-                on_control?: boolean;
-                /** @description Только письма с просроченным поручением (`true`) — фильтр «Просрочено» (P8b) */
-                overdue?: boolean;
-                /** @description Только письма этого вида документа — код справочника `letter-kinds` (EDS-REG) */
-                kind?: string;
-                /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
-                test?: components["parameters"]["TestCompanies"];
-                /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница писем */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    registerLetter: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Ключ повтора (24 часа) */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterCreate"];
-            };
-        };
-        responses: {
-            /** @description Письмо общего ящика уже зарегистрировано — прежний ВХ */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            /** @description Зарегистрировано */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Письмо с резолюцией и журналом */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    resolveLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolutionIn"];
-            };
-        };
-        responses: {
-            /** @description Резолюция наложена */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    returnLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterReturnIn"];
-            };
-        };
-        responses: {
-            /** @description Возвращено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    rejectLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterRejectIn"];
-            };
-        };
-        responses: {
-            /** @description Отклонено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    resubmitLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["LetterSubmitIn"];
-            };
-        };
-        responses: {
-            /** @description Снова ждёт резолюции */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listSimilarLetters: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Похожие письма (может быть пусто) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterDuplicateCheck"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    markLetterDuplicate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterMarkDuplicateIn"];
-            };
-        };
-        responses: {
-            /** @description Письмо закрыто как дубль */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    saveResolutionDraft: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolutionDraftIn"];
-            };
-        };
-        responses: {
-            /** @description Проект сохранён */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    resolveOfficeLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OfficeResolutionIn"];
-            };
-        };
-        responses: {
-            /** @description Резолюция наложена */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    acknowledgeLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Отмечено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    addCoExecutor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CoExecutorIn"];
-            };
-        };
-        responses: {
-            /** @description Соисполнитель привлечён — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    closeLetterWithoutReply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterCloseIn"];
-            };
-        };
-        responses: {
-            /** @description Закрыто — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    reopenLetter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                letter_id: components["parameters"]["LetterId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description В работе — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    returnInstructionToAuthor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstructionReturnIn"];
-            };
-        };
-        responses: {
-            /** @description Возвращено — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    reassignInstruction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstructionReassignIn"];
-            };
-        };
-        responses: {
-            /** @description Перепоручено — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    closeInstruction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstructionCloseIn"];
-            };
-        };
-        responses: {
-            /** @description Закрыто — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listOrphans: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Поручения без действующего исполнителя */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrphanList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    reassignApprovalStep: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StepReassignIn"];
-            };
-        };
-        responses: {
-            /** @description Шаг передан */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    completeInstruction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InstructionCompleteIn"];
-            };
-        };
-        responses: {
-            /** @description Исполнено — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    requestInstructionExtension: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExtensionRequestIn"];
-            };
-        };
-        responses: {
-            /** @description Запрос отправлен — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    decideInstructionExtension: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                instruction_id: components["parameters"]["InstructionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExtensionDecisionIn"];
-            };
-        };
-        responses: {
-            /** @description Решение принято — карточка письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letter"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listLetterTemplates: {
-        parameters: {
-            query?: {
-                kind?: components["schemas"]["LetterTemplateKind"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Шаблоны по виду, по умолчанию — первыми */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTemplateList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    createLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterTemplateIn"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    previewLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TemplatePreviewIn"];
-            };
-        };
-        responses: {
-            /** @description Рендер поставлен в очередь или готов */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplatePreview"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getLetterTemplatePreview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                preview_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Состояние */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplatePreview"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    downloadLetterTemplatePreview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                preview_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PDF */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    getLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Шаблон */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterTemplateIn"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    deleteLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Удалено */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    resetLetterTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Возвращён */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    listResolutionTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Общие и свои личные шаблоны по названию */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResolutionTemplateList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    createResolutionTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolutionTemplateIn"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResolutionTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    updateResolutionTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["parameters"]["TemplateId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolutionTemplateIn"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResolutionTemplate"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    deleteResolutionTemplate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                template_id: components["parameters"]["TemplateId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Удалено */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listMySigningAuthorities: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Мои полномочия */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listSigningAuthorities: {
-        parameters: {
-            query?: {
-                status?: "active" | "expiring" | "inactive" | "all";
-                crm_user_id?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Полномочия по имени держателя */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    createSigningAuthority: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SigningAuthorityIn"];
-            };
-        };
-        responses: {
-            /** @description Выдано */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityDetail"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getSigningAuthority: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                authority_id: components["parameters"]["AuthorityId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Полномочие и его журнал (выдано, изменено, отозвано, основание заменено) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityDetail"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateSigningAuthority: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                authority_id: components["parameters"]["AuthorityId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SigningAuthorityPatch"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityDetail"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    revokeSigningAuthority: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                authority_id: components["parameters"]["AuthorityId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SigningRevokeIn"];
-            };
-        };
-        responses: {
-            /** @description Отозвано */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityDetail"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    downloadSigningBasisFile: {
-        parameters: {
-            query?: {
-                version?: number;
-            };
-            header?: never;
-            path: {
-                authority_id: components["parameters"]["AuthorityId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Содержимое последней версии (или `version`) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    uploadSigningBasisFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                authority_id: components["parameters"]["AuthorityId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["SigningBasisFileIn"];
-            };
-        };
-        responses: {
-            /** @description Файл приложен */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningAuthorityDetail"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            /** @description `PAYLOAD_TOO_LARGE` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `UNSUPPORTED_MEDIA_TYPE` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    resolveSigners: {
-        parameters: {
-            query: {
-                kind: string;
-                amount?: components["schemas"]["Amount"];
-                currency?: components["schemas"]["Currency"];
-                /** @description По умолчанию — сегодня по часовому поясу компании */
-                on_date?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Кто вправе подписать и почему */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningResolution"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getSigningWaiting: {
-        parameters: {
-            query: {
-                kind: "quote" | "contract" | "invoice" | "act";
-                object_id: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Кого ждём */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningWaiting"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listSigningPeople: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Люди своей компании */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningPeople"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getSigningSetupHint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Подсказка */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningSetupHint"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    suggestLetterFromFile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterIntakeIn"];
-            };
-        };
-        responses: {
-            /** @description Предложение полей */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterIntakeSuggestion"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    assistLetterText: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LetterAssistIn"];
-            };
-        };
-        responses: {
-            /** @description Предложение тела письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterAssistSuggestion"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    decideAiSuggestion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                suggestion_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiDecisionIn"];
-            };
-        };
-        responses: {
-            /** @description Записано */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getDocflowSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Настройки */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocflowSettings"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    updateDocflowSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocflowSettingsPatch"];
-            };
-        };
-        responses: {
-            /** @description Сохранено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocflowSettings"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    listMyLetterTasks: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Задачи сотрудника */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterTasks"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listWaitingOnOthers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Ждём от других */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaitingList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    remindWaitingOnOthers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                kind: components["schemas"]["WaitingKind"];
-                /** @description Документ (`letter_signature`), маршрут (`approval`) или поручение (`instruction`) */
-                object_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Напоминание отправлено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RemindOut"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            /** @description `RATE_LIMITED` — напоминание по этому объекту уже было меньше часа назад */
-            429: {
-                headers: {
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    listActiveEmployees: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сотрудники */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmployeeList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listLetterSigners: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Подписанты */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmployeeList"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listDocuments: {
-        parameters: {
-            query?: {
-                kind?: components["schemas"]["DocumentKind"][];
-                status?: components["schemas"]["DocumentStatus"][];
-                /** @description Только документы, где сотрудник — автор (`1`/`true`) */
-                mine?: boolean;
-                /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
-                stage?: components["parameters"]["RegistryStage"];
-                /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-                /**
-                 * @description Порядок списка (Х-15б): `поле` — по возрастанию, `-поле` — по убыванию; без параметра — от новых к старым. Поля:
-                 *     `number`, `subject`, `status`, `amount`, `created`. Пустые значения (нет номера, нет суммы) всегда в конце, при равных
-                 *     значениях порядок держит id. `number` и `subject` — строковый порядок базы: номер непрозрачен, число в нём не
-                 *     разбирается. Курсор привязан к порядку: с курсором от другого `sort` — 422 `VALIDATION_FAILED` (`cursor`), при смене порядка
-                 *     клиент начинает с первой страницы. Поле вне списка — 422.
-                 */
-                sort?: components["parameters"]["Sort"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница документов */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    createDocument: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Ключ повтора (24 часа) */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentCreate"];
-            };
-        };
-        responses: {
-            /** @description Создан */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Документ с решениями и журналом */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Документ с правками */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    submitDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DocumentSubmitIn"];
-            };
-        };
-        responses: {
-            /** @description Отправлено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    signDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["DocumentSignIn"];
-            };
-        };
-        responses: {
-            /** @description Документ успешно подписан */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    payDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentPaymentIn"];
-            };
-        };
-        responses: {
-            /** @description Записка оплачена */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getDocumentPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Состояние PDF */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentPdf"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    requestDocumentPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Рендер поставлен в очередь или PDF уже готов */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentPdf"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    downloadDocumentPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PDF */
-            200: {
-                headers: {
-                    /** @description `inline; filename*=UTF-8''…` */
-                    "Content-Disposition"?: string;
-                    /** @description SHA-256 ввода рендера (ключ кэша) */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    downloadSentLetterPdfForErp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PDF */
-            200: {
-                headers: {
-                    /** @description SHA-256 итогового PDF */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/pdf": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    getLetterPartyForErp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сторона письма */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LetterParty"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    downloadRequestFileForErp: {
-        parameters: {
-            query: {
-                /** @description crm_user_id загрузившего файл сотрудника */
-                created_by: number;
-            };
-            header?: never;
-            path: {
-                file_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Содержимое файла */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listPaperSignersForErp: {
-        parameters: {
-            query: {
-                kind: components["schemas"]["SigningKindCode"];
-                amount?: components["schemas"]["Amount"];
-                currency?: components["schemas"]["Currency"];
-                on_date?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Кого можно выбрать */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningPaperSignerOptions"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    checkPaperSignerForErp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SigningPaperSignerCheckIn"];
-            };
-        };
-        responses: {
-            /** @description Итог проверки */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SigningPaperSignerCheck"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    downloadImportFileForErp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: components["parameters"]["ImportId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Содержимое файла; имя — в `Content-Disposition`, `sha256` версии — в `ETag` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    requestDocumentRegistration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Передано на подпись */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    remindDocumentSigner: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Напоминание отправлено */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    withdrawDocumentFromSigning: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Письмо отозвано */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    changeDocumentSigner: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SignerChangeIn"];
-            };
-        };
-        responses: {
-            /** @description Подписант сменён */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    waiveDocumentMail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Отправка снята */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-        };
-    };
-    sendDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: components["parameters"]["DocumentId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Отправка запрошена */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Document"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getLetterhead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Бланк */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Letterhead"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    listApprovals: {
-        parameters: {
-            query?: {
-                mine?: boolean;
-                status?: components["schemas"]["RouteStatus"][];
-                template?: components["schemas"]["ApprovalTemplate"][];
-                /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
-                test?: components["parameters"]["TestCompanies"];
-                /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница маршрутов */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: components["parameters"]["ApprovalId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Маршрут */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Approval"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    decideApproval: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                approval_id: components["parameters"]["ApprovalId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionIn"];
-            };
-        };
-        responses: {
-            /** @description Решение принято */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Approval"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getNumberLabels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Все виды с обозначением и образцом */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NumberLabels"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listRegistry: {
-        parameters: {
-            query?: {
-                /** @description Вкладки реестра (несколько — повтором параметра) */
-                kind?: components["parameters"]["RegistryKind"];
-                /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
-                status?: components["parameters"]["RegistryStatus"];
-                /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
-                stage?: components["parameters"]["RegistryStage"];
-                /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
-                date_from?: components["parameters"]["RegistryDateFrom"];
-                /** @description Дата регистрации по (включительно) */
-                date_to?: components["parameters"]["RegistryDateTo"];
-                /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
-                responsible?: components["parameters"]["RegistryResponsible"];
-                /** @description Клиент CRM */
-                crm_client_id?: components["parameters"]["RegistryClient"];
-                /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
-                number?: components["parameters"]["RegistryNumber"];
-                /** @description Поиск по номеру и теме */
-                q?: components["parameters"]["RegistryQuery"];
-                /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
-                test?: components["parameters"]["TestCompanies"];
-                /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-                /**
-                 * @description Порядок списка (Х-15б): `поле` — по возрастанию, `-поле` — по убыванию; без параметра — от новых к старым. Поля:
-                 *     `number`, `subject`, `status`, `amount`, `created`. Пустые значения (нет номера, нет суммы) всегда в конце, при равных
-                 *     значениях порядок держит id. `number` и `subject` — строковый порядок базы: номер непрозрачен, число в нём не
-                 *     разбирается. Курсор привязан к порядку: с курсором от другого `sort` — 422 `VALIDATION_FAILED` (`cursor`), при смене порядка
-                 *     клиент начинает с первой страницы. Поле вне списка — 422.
-                 */
-                sort?: components["parameters"]["Sort"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница реестра */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistryPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    exportRegistry: {
-        parameters: {
-            query?: {
-                /** @description Вкладки реестра (несколько — повтором параметра) */
-                kind?: components["parameters"]["RegistryKind"];
-                /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
-                status?: components["parameters"]["RegistryStatus"];
-                /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
-                stage?: components["parameters"]["RegistryStage"];
-                /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
-                date_from?: components["parameters"]["RegistryDateFrom"];
-                /** @description Дата регистрации по (включительно) */
-                date_to?: components["parameters"]["RegistryDateTo"];
-                /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
-                responsible?: components["parameters"]["RegistryResponsible"];
-                /** @description Клиент CRM */
-                crm_client_id?: components["parameters"]["RegistryClient"];
-                /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
-                number?: components["parameters"]["RegistryNumber"];
-                /** @description Поиск по номеру и теме */
-                q?: components["parameters"]["RegistryQuery"];
-                format?: "xlsx" | "csv";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Файл реестра */
-            200: {
-                headers: {
-                    /** @description `attachment; filename*=UTF-8''…` */
-                    "Content-Disposition"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
-                    "text/csv": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    uploadFile: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Ключ повтора (24 часа) */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["FileUploadIn"];
-            };
-        };
-        responses: {
-            /** @description Файл сохранён */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileRef"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description `PAYLOAD_TOO_LARGE` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `UNSUPPORTED_MEDIA_TYPE` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    createCallNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CallNoteIn"];
-            };
-        };
-        responses: {
-            /** @description Записка строится или уже готова (`status`, `file`) */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CallNote"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getCallNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                note_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Состояние */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CallNote"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    downloadFile: {
-        parameters: {
-            query?: {
-                version?: number;
-            };
-            header?: never;
-            path: {
-                file_id: components["parameters"]["FileId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Содержимое файла */
-            200: {
-                headers: {
-                    /** @description `attachment; filename*=UTF-8''…` */
-                    "Content-Disposition"?: string;
-                    /** @description SHA-256 содержимого версии */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listFileVersions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                file_id: components["parameters"]["FileId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Версии от последней к первой */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileVersions"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    listImports: {
-        parameters: {
-            query?: {
-                /** @description Только импорты в этих состояниях (несколько — через повтор параметра) */
-                state?: components["schemas"]["ImportState"][];
-                /** @description Код типа документа (проекция справочника ERP) */
-                type?: components["schemas"]["ImportTypeCode"];
-                source?: components["schemas"]["ImportSourceKind"];
-                /** @description Загрузил сотрудник с этим `crm_user_id` */
-                author?: number;
-                /** @description С даты (включая) по часовому поясу компании */
-                since?: string;
-                /** @description По дату (включая) */
-                until?: string;
-                /** @description Поиск по номеру (в том числе прежнему) и имени файла */
-                q?: string;
-                /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница архива */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    registerImport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["ImportRegisterIn"];
-            };
-        };
-        responses: {
-            /** @description Импорт с таким `import_id` уже есть */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-            /** @description Импорт зарегистрирован */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description `PAYLOAD_TOO_LARGE` */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description `UNSUPPORTED_MEDIA_TYPE` */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    getImportCounts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Числа */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportCounts"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    getImport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: components["parameters"]["ImportId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Импорт */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    updateImport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: components["parameters"]["ImportId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportUpdate"];
-            };
-        };
-        responses: {
-            /** @description Импорт после изменения */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    rereadImport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: components["parameters"]["ImportId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ImportReread"];
-            };
-        };
-        responses: {
-            /** @description Импорт «Разбирается» */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Import"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    downloadImportSource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                import_id: components["parameters"]["ImportId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Содержимое файла */
-            200: {
-                headers: {
-                    /** @description `attachment; filename*=UTF-8'…` */
-                    "Content-Disposition"?: string;
-                    /** @description SHA-256 содержимого версии */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/octet-stream": string;
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    busOverview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сводка */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusOverview"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-        };
-    };
-    busDeliveries: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["BusDeliveryStatus"];
-                subscriber?: components["parameters"]["BusSubscriberQuery"];
-                /** @description Подстрока типа события (`quote.`, `letter.registered`) */
-                type?: components["parameters"]["BusTypeQuery"];
-                /** @description Доставка создана не раньше (включительно) */
-                created_from?: string;
-                /** @description Доставка создана раньше (не включительно) */
-                created_to?: string;
-                /** @description Страница — id последней строки предыдущей страницы */
-                before_id?: number;
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница доставок */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusDeliveryPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    busRetryDelivery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                delivery_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сколько поставлено на повтор (0 — доставлено, в работе или нет такой) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusRetryResult"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    busRetryDead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BusRetryDeadIn"];
-            };
-        };
-        responses: {
-            /** @description Сколько доставок `dead` поставлено на повтор */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusRetryResult"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    busInbox: {
-        parameters: {
-            query?: {
-                errors?: boolean;
-                status?: components["schemas"]["BusInboxStatus"];
-                /** @description Подстрока типа события (`quote.`, `letter.registered`) */
-                type?: components["parameters"]["BusTypeQuery"];
-                /** @description Страница — `received_at` последней строки предыдущей страницы */
-                before?: string;
-                /** @description Страница — `event_id` последней строки (строки с тем же временем не теряются) */
-                before_event_id?: components["schemas"]["Uuid"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Страница принятых событий */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusInboxPage"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
-    busRetryInbox: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                event_id: components["schemas"]["Uuid"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Сколько поставлено на повтор (0 — обработано, ждёт или нет такой записи) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusRetryResult"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            422: components["responses"]["ValidationFailed"];
-        };
-    };
+        q?: components["parameters"]["RegistryQuery"];
+        /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
+        test?: components["parameters"]["TestCompanies"];
+        /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+        /**
+         * @description Порядок списка (Х-15б): `поле` — по возрастанию, `-поле` — по убыванию; без параметра — от новых к старым. Поля:
+         *     `number`, `subject`, `status`, `amount`, `created`. Пустые значения (нет номера, нет суммы) всегда в конце, при равных
+         *     значениях порядок держит id. `number` и `subject` — строковый порядок базы: номер непрозрачен, число в нём не
+         *     разбирается. Курсор привязан к порядку: с курсором от другого `sort` — 422 `VALIDATION_FAILED` (`cursor`), при смене порядка
+         *     клиент начинает с первой страницы. Поле вне списка — 422.
+         */
+        sort?: components["parameters"]["Sort"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница реестра */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RegistryPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  exportRegistry: {
+    parameters: {
+      query?: {
+        /** @description Вкладки реестра (несколько — повтором параметра) */
+        kind?: components["parameters"]["RegistryKind"];
+        /** @description Статус объекта (значения — `LetterStatus`, `DocumentStatus`, `RouteStatus` по типу) */
+        status?: components["parameters"]["RegistryStatus"];
+        /** @description `open` — документ ждёт чьего-то действия, в том числе контрагента («Исходящие», «Внутренние»); `done` — путь завершён («Архив»). Конечные статусы по виду: входящее — `executed`, `noted`, `duplicate`, `closed`, `rejected`; документ — `approved`, `rejected`, `paid`, `sent`; КП — `rejected`; договор — `signed`, `rejected`, `cancelled`; счёт — `paid`, `cancelled`; акт — `signed`, `cancelled`. */
+        stage?: components["parameters"]["RegistryStage"];
+        /** @description Дата регистрации с (включительно, `Asia/Tashkent`) */
+        date_from?: components["parameters"]["RegistryDateFrom"];
+        /** @description Дата регистрации по (включительно) */
+        date_to?: components["parameters"]["RegistryDateTo"];
+        /** @description Ответственный — `crm_user_id` (менеджер письма, автор документа, кто решает текущий шаг) */
+        responsible?: components["parameters"]["RegistryResponsible"];
+        /** @description Клиент CRM */
+        crm_client_id?: components["parameters"]["RegistryClient"];
+        /** @description Точный номер (`ВХ-104/26`, `СЗ-2026/031`, `КП-2026/115`) */
+        number?: components["parameters"]["RegistryNumber"];
+        /** @description Поиск по номеру и теме */
+        q?: components["parameters"]["RegistryQuery"];
+        format?: "xlsx" | "csv";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Файл реестра */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8''…` */
+          "Content-Disposition"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+          "text/csv": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  uploadFile: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Ключ повтора (24 часа) */
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["FileUploadIn"];
+      };
+    };
+    responses: {
+      /** @description Файл сохранён */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileRef"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `PAYLOAD_TOO_LARGE` */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description `UNSUPPORTED_MEDIA_TYPE` */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  createCallNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CallNoteIn"];
+      };
+    };
+    responses: {
+      /** @description Записка строится или уже готова (`status`, `file`) */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CallNote"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getCallNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        note_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Состояние */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CallNote"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  downloadFile: {
+    parameters: {
+      query?: {
+        version?: number;
+      };
+      header?: never;
+      path: {
+        file_id: components["parameters"]["FileId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8''…` */
+          "Content-Disposition"?: string;
+          /** @description SHA-256 содержимого версии */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listFileVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        file_id: components["parameters"]["FileId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Версии от последней к первой */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileVersions"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  listImports: {
+    parameters: {
+      query?: {
+        /** @description Только импорты в этих состояниях (несколько — через повтор параметра) */
+        state?: components["schemas"]["ImportState"][];
+        /** @description Код типа документа (проекция справочника ERP) */
+        type?: components["schemas"]["ImportTypeCode"];
+        source?: components["schemas"]["ImportSourceKind"];
+        /** @description Загрузил сотрудник с этим `crm_user_id` */
+        author?: number;
+        /** @description С даты (включая) по часовому поясу компании */
+        since?: string;
+        /** @description По дату (включая) */
+        until?: string;
+        /** @description Поиск по номеру (в том числе прежнему) и имени файла */
+        q?: string;
+        /** @description Непрозрачный курсор из `next_cursor`. При порядке `sort` курсор помнит значение поля (до 300 знаков темы), поэтому длиннее */
+        cursor?: components["parameters"]["Cursor"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница архива */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  registerImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ImportRegisterIn"];
+      };
+    };
+    responses: {
+      /** @description Импорт с таким `import_id` уже есть */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      /** @description Импорт зарегистрирован */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      /** @description `PAYLOAD_TOO_LARGE` */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description `UNSUPPORTED_MEDIA_TYPE` */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getImportCounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Числа */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportCounts"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Импорт */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportUpdate"];
+      };
+    };
+    responses: {
+      /** @description Импорт после изменения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  rereadImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportReread"];
+      };
+    };
+    responses: {
+      /** @description Импорт «Разбирается» */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Import"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  downloadImportSource: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        import_id: components["parameters"]["ImportId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Содержимое файла */
+      200: {
+        headers: {
+          /** @description `attachment; filename*=UTF-8'…` */
+          "Content-Disposition"?: string;
+          /** @description SHA-256 содержимого версии */
+          ETag?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  busOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сводка */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusOverview"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  busDeliveries: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["BusDeliveryStatus"];
+        subscriber?: components["parameters"]["BusSubscriberQuery"];
+        /** @description Подстрока типа события (`quote.`, `letter.registered`) */
+        type?: components["parameters"]["BusTypeQuery"];
+        /** @description Доставка создана не раньше (включительно) */
+        created_from?: string;
+        /** @description Доставка создана раньше (не включительно) */
+        created_to?: string;
+        /** @description Страница — id последней строки предыдущей страницы */
+        before_id?: number;
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница доставок */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusDeliveryPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  busRetryDelivery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        delivery_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сколько поставлено на повтор (0 — доставлено, в работе или нет такой) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusRetryResult"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  busRetryDead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BusRetryDeadIn"];
+      };
+    };
+    responses: {
+      /** @description Сколько доставок `dead` поставлено на повтор */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusRetryResult"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  busInbox: {
+    parameters: {
+      query?: {
+        errors?: boolean;
+        status?: components["schemas"]["BusInboxStatus"];
+        /** @description Подстрока типа события (`quote.`, `letter.registered`) */
+        type?: components["parameters"]["BusTypeQuery"];
+        /** @description Страница — `received_at` последней строки предыдущей страницы */
+        before?: string;
+        /** @description Страница — `event_id` последней строки (строки с тем же временем не теряются) */
+        before_event_id?: components["schemas"]["Uuid"];
+        limit?: components["parameters"]["Limit"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Страница принятых событий */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusInboxPage"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
+  busRetryInbox: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        event_id: components["schemas"]["Uuid"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сколько поставлено на повтор (0 — обработано, ждёт или нет такой записи) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusRetryResult"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
+    };
+  };
 }
