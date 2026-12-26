@@ -18,11 +18,12 @@ from __future__ import annotations
 from typing import Optional
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 
 from accounts.models import CustomUser
+from notifications.models import Notification
 
-from ..models import CalcTaskAssignee
+from ..models import CalcTask, CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
 from . import calc_tasks
@@ -61,17 +62,26 @@ def _log(deal: Deal, leaving: CustomUser, receiver: Optional[CustomUser]) -> Non
     )
 
 
+def _without_executor(deal_ids: list[int]) -> int:
+    """How many of these requests are in calculation with no executor of a visa zone at all (one query)."""
+    latest = CalcTask.objects.filter(deal_id__in=deal_ids).values("deal_id").annotate(last=Max("id")).values("last")
+    tasks = CalcTask.objects.filter(pk__in=latest, deal__stage__code__in=calc.OPEN_STAGES)
+    return tasks.exclude(assignees__zone__in=(Zone.GOODS, Zone.SERVICES)).count()
+
+
 def _notify_summary(deals: list[Deal], receiver: CustomUser, leaving: CustomUser) -> None:
     """Одно уведомление принявшему на всю передачу, а не по заявке на каждую (RESP-3b)."""
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
     first = deals[0]
+    waiting = _without_executor([d.pk for d in deals])
+    costing = f" Расчёт без исполнителя: {waiting}." if waiting else ""
     notification = Notification.objects.create(
         user_id=receiver.pk,
         type=NotificationType.objects.filter(code="INFO").first(),
         title="Вам передали заявки",
-        message=f"Заявок и проектов: {len(deals)}. Передал(а) {calc.person_name(leaving)}.",
+        message=f"Заявок и проектов: {len(deals)}.{costing} Передал(а) {calc.person_name(leaving)}.",
         link=f"#deal/{first.id}",
         deal=first,
         event_code="calc.request_handed_over",
@@ -87,6 +97,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     can_lead = receiver is not None and request_executor._eligible(receiver)
     moved = freed = zones_moved = zones_freed = 0
     moved_deals: list[Deal] = []
+    freed_ids: list[int] = []
 
     ids = Deal.objects.filter(
         Q(manager=leaving) | Q(assigned_to=leaving), stage__code__in=ACTIVE_DEAL_STAGES
@@ -94,6 +105,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     deals = Deal.objects.select_for_update().filter(pk__in=list(ids))
     for deal in deals:
         if not can_lead:
+            freed_ids.append(deal.pk)
             freed += 1  # остаётся на отключённом: видна в «Без ответственного» с его именем, берёт её любой, кто вправе
             continue
         target = receiver
@@ -109,8 +121,10 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         moved_deals.append(deal)
         moved += 1
 
-    if moved_deals and receiver is not None:
-        _notify_summary(moved_deals, receiver, leaving)
+    # CALC-SIGNAL-1: the leaver's own costing rows are done with
+    Notification.objects.filter(
+        user=leaving, is_read=False, event_code__in=(calc_tasks.ASSIGNED, calc_tasks.EXECUTOR_MISSING)
+    ).update(is_read=True)
 
     mapping = getattr(leaving, "crm_user_mapping", None)
     crm_ids = [mapping.crm_user_id] if mapping is not None else []
@@ -134,8 +148,11 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
-    for deal in moved_deals:  # after the zones moved: the new lead is asked only for what still has no executor
-        calc_tasks.tell_new_lead(deal)
+    # after the zones moved. One summary for the receiver (RESP-3b), no row per request
+    if moved_deals and receiver is not None:
+        _notify_summary(moved_deals, receiver, leaving)
+    if freed_ids:
+        calc_tasks.ask_about_unattended(freed_ids, gone=leaving.pk)
     return {"requests": moved, "requests_freed": freed, "zones": zones_moved, "zones_freed": zones_freed}
 
 

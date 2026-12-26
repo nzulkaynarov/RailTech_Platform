@@ -9,10 +9,13 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from integration.services.provision import revoke_crm_user_sessions
 
 from accounts.models import CompanyRole
 from crm.models import CalcTaskAssignee, Deal, DealStage
-from crm.services import calc_tasks
+from crm.services import assignment, calc_tasks
 from crm.services.deal_recipients import calc_task_audience
 from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
 from notifications import done
@@ -302,3 +305,87 @@ def test_zone_holders_keep_the_task_in_their_list_without_a_bell_row(world, crow
         assert not Notification.objects.filter(user=holder).exists()
         results = _api(holder).get("/api/v1/calc/tasks/", {"mine": "1"}).json()["results"]
         assert str(deal.pk) in {str(r["deal"]["id"]) for r in results}, results
+
+
+def _unread(deal=None, code=MISSING):
+    rows = Notification.objects.filter(event_code=code, is_read=False)
+    if deal is not None:
+        rows = rows.filter(deal=deal)
+    return sorted(rows.values_list("user__email", flat=True))
+
+
+def test_holders_of_deal_manage_are_not_asked_past_a_living_lead(world, crowd):  # noqa: F811
+    for n in range(5):
+        _staff(world["seller"], f"runner{n}@demo.test", ["deal.manage"], 70 + n)
+    _grant(crowd, "deal.assign")  # the lead is the only one who appoints, and created the request himself
+    deal, _ = _direct(world, crowd, 40, actor=crowd)
+    assert _unread(deal) == ["lead@demo.test"]
+
+
+def _head(world):  # noqa: F811
+    return _staff(world["seller"], "head@demo.test", ["deal.assign"], 50)
+
+
+def test_disabling_the_lead_without_a_successor_asks_those_who_appoint_one(world, crowd):  # noqa: F811
+    _head(world)
+    deal, _ = _direct(world, crowd, 40)
+    assert _unread(deal) == ["lead@demo.test"]
+    assert revoke_crm_user_sessions(40)
+    assert _unread(deal) == ["head@demo.test"]
+    assert "lead" not in Notification.objects.get(deal=deal, event_code=MISSING, is_read=False).message.lower()
+
+
+def test_returning_the_request_to_the_queue_moves_the_row_to_those_who_appoint(world, crowd):  # noqa: F811
+    _head(world)
+    Notification.objects.all().delete()
+    deal = _deal(world, None)
+    deal.assigned_to = crowd
+    deal.save(update_fields=["assigned_to"])
+    calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30))
+    assert _unread(deal) == ["lead@demo.test"]
+    _, error = assignment.release_deal(deal.pk, crowd)
+    assert error is None
+    assert _unread(deal) == ["head@demo.test"]
+
+
+def test_an_updated_resolution_does_not_tell_the_only_holder_twice(world, crowd):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(40, "goods")], letter=letter)
+    assert _unread(deal, ASSIGNED) == ["supply@demo.test"]
+    _resolve(deal, [(40, "goods")], director=3, letter=letter, minutes=5)
+    assert _unread(deal, ASSIGNED) == ["supply@demo.test"]
+
+
+def _many(world, lead, count):  # noqa: F811
+    deals = []
+    for _ in range(count):
+        deal = _deal(world, lead)
+        calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30))
+        deals.append(deal)
+    Notification.objects.filter(event_code=ASSIGNED).delete()
+    return deals
+
+
+@pytest.mark.parametrize("count", [5, 10])
+def test_a_bulk_hand_over_sends_the_receiver_the_summary_only(world, crowd, count):  # noqa: F811
+    _staff(world["seller"], "next@demo.test", LEAD, 61)
+    _many(world, crowd, count)
+    with CaptureQueriesContext(connection) as queries:
+        assert revoke_crm_user_sessions(40, transfer_to=61)
+    print(f"QUERIES moved {count}: {len(queries)}")
+    rows = Notification.objects.filter(user__email="next@demo.test")
+    assert [r.event_code for r in rows] == ["calc.request_handed_over"]
+    assert f"Расчёт без исполнителя: {count}." in rows[0].message
+    assert _unread() == []  # the leaver's rows are closed, nobody gets one per request
+
+
+@pytest.mark.parametrize("count", [5, 10])
+def test_requests_freed_in_bulk_get_at_most_the_cap_of_rows(world, crowd, count):  # noqa: F811
+    _head(world)
+    _many(world, crowd, count)
+    with CaptureQueriesContext(connection) as queries:
+        assert revoke_crm_user_sessions(40)
+    print(f"QUERIES freed {count}: {len(queries)}")
+    assert _unread() == ["head@demo.test"] * calc_tasks.UNATTENDED_CAP
+    message = Notification.objects.filter(event_code=MISSING, is_read=False).first().message
+    assert f"Всего заявок без ответственного: {count}." in message

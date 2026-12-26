@@ -50,14 +50,24 @@ def responsible_seller_ids(deal) -> List[int]:
     return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
-def _unassigned_deal_user_ids(actor_id: Optional[int]) -> List[int]:
+def _appointer_ids(*excluded: Optional[int]) -> List[int]:
+    """Holders of `deal.assign` (an owner holding it through an own role set only when there is no other)."""
+    from .zone_access import holder_ids
+
+    def others(user_ids) -> List[int]:
+        return [uid for uid in user_ids if uid not in excluded]
+
+    return others(permission_holder_user_ids("deal.assign")) or others(sorted(holder_ids("deal.assign")))
+
+
+def _unassigned_deal_user_ids(actor_id: Optional[int], gone: Optional[int] = None) -> List[int]:
     """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
 
     The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
     from .zone_access import holder_ids
 
     def others(user_ids) -> List[int]:
-        return [uid for uid in user_ids if uid != actor_id]
+        return [uid for uid in user_ids if uid not in (actor_id, gone)]
 
     return (
         others(permission_holder_user_ids("deal.assign"))
@@ -136,26 +146,29 @@ def calc_task_audience(
         for user_id in people:
             if user_id != actor_id:  # never told about their own action: the work list shows it to them
                 doers.setdefault(user_id, []).append(zone)
-    lead = _executor_askers(deal, unnamed, responsible, actor_id) if unnamed else []
+    lead = executor_askers(deal, unnamed, responsible, actor_id) if unnamed else []
     return CalcAudience(doers=doers, unnamed=unnamed, lead=lead)
 
 
-def _executor_askers(deal, unnamed: list[str], responsible: List[int], actor_id: Optional[int]) -> List[int]:
-    """Who is asked to find an executor. The request is never left unheard of: the lead, else those who appoint one,
-    else the lead even as the actor (it is their next step, not news of their own action), else whoever is left."""
+def executor_askers(
+    deal, unnamed: list[str], responsible: List[int], actor_id: Optional[int], *, gone: Optional[int] = None
+) -> List[int]:
+    """Who is asked to find an executor. With a lead: the lead, else those who appoint one, else the lead even as the
+    actor (their next step, not news of their own action) — one broader right (`deal.manage`) is never asked past a
+    living lead. Without a lead: those who appoint one, then those who run requests, then whoever is left.
+    `gone` is a person being disabled right now: still active in the database, never a recipient."""
     from .calculation import ZONE_PERMISSION
     from .zone_access import assigners, holder_ids
 
+    if responsible:
+        return [uid for uid in responsible if uid != actor_id] or _appointer_ids(actor_id, gone) or responsible
     found = (
-        [uid for uid in responsible if uid != actor_id]
-        or _unassigned_deal_user_ids(actor_id)
-        or responsible
-        or _unassigned_deal_user_ids(None)
+        _unassigned_deal_user_ids(actor_id, gone)
+        or _unassigned_deal_user_ids(None, gone)
         or acting_user_ids([actor_id])
-        or [user.pk for user in assigners()]
-        or sorted({uid for zone in unnamed for uid in holder_ids(ZONE_PERMISSION[zone])})
+        or [user.pk for user in assigners() if user.pk != gone]
+        or sorted({uid for zone in unnamed for uid in holder_ids(ZONE_PERMISSION[zone]) if uid != gone})
     )
-    assert found or not responsible, "a zone needs an executor and its lead is not told"
     if not found:  # no lead, nobody who appoints one or holds the zones: there is no person to write to
         logger.error("costing task of deal %s: nobody to tell about a zone without an executor", deal.pk)
     return found
