@@ -29,9 +29,11 @@ from crm import services as crm_services
 from crm.constants import QuoteStatusCode
 from crm.models import Quote, QuoteStatus
 from crm.serializers import QuoteSerializer
+from crm.services import zone_access
+from crm.services.quotes.access import quote_senders
 from crm.services.quotes.editable import assert_quote_items_editable
 from crm.views._pdf import pdf_generating_response
-from crm.views.quotes.approval import QuoteApprovalMixin, _chain_error_response
+from crm.views.quotes.approval import QuoteApprovalMixin, _chain_error_response, refuse_quote_action
 from crm.views.quotes.client_decision import QuoteClientDecisionMixin
 from crm.views.quotes.hand_over import QuoteHandOverMixin
 from crm.views.signing_card import SigningCardMixin
@@ -393,7 +395,7 @@ class QuoteViewSet(
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         if not can_send_quote_to_client(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: quote_senders(quote))
         # S7a below-floor justification (free text; length is validated in the service).
         justification = request.data.get("justification", "")
         if not isinstance(justification, str):
@@ -464,7 +466,7 @@ class QuoteViewSet(
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         if not can_send_quote_to_client(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: quote_senders(quote))
         channel = request.data.get("channel")
         try:
             quote = deliver(
@@ -510,7 +512,7 @@ class QuoteViewSet(
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         # одобряет директор (`quote.review`) или отправляет менеджер заявки: право то же, что у отправки
         if not can_send_quote_to_client(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: quote_senders(quote))
         try:
             ids = mail_documents.stage(quote, _document_ids(request.data) or [])
         except ValueError as exc:
@@ -548,7 +550,7 @@ class QuoteViewSet(
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         if not can_duplicate_quote(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: zone_access.who_can("quote.build"))
         new_quote = duplicate_quote(quote.pk, request.user)
         return Response(self.get_serializer(new_quote).data, status=status.HTTP_201_CREATED)
 
@@ -570,7 +572,7 @@ class QuoteViewSet(
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         if not can_send_quote_to_client(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: quote_senders(quote))
         quote = QuoteLifecycleService.revoke_public_link(int(pk), request.user)
         return Response(self.get_serializer(quote).data)
 

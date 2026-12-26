@@ -7,7 +7,7 @@ import { holderNames, useHolders } from "../../features/capabilities/holders";
 import { partnerClientPath } from "../../modules/crm/common/params";
 
 /**
- * «Добавить человека» контрагента (WAY-OUT): ссылка на ту часть его карточки, где стоит кнопка добавления. Кому раздел
+ * «Добавить человека» контрагента (WAY-OUT): ссылка открывает его карточку сразу с формой добавления. Кому раздел
  * «Клиенты» это не разрешает (та же проверка, что у самой карточки), вместо ссылки — кто может, только имена.
  */
 export function AddPersonLink({
@@ -35,7 +35,7 @@ export function AddPersonLink({
         <Link
           className="pf-focusable"
           data-testid={testId}
-          to={partnerClientPath(companyId)}
+          to={`${partnerClientPath(companyId)}&add=person`}
           {...(onClick ? { onClick } : {})}
         >
           {label}

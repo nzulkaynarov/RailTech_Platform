@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { patchOrderMock, seedDraftOrder } from "../../../mocks/erpStock";
+import { buildMe, readSession } from "../../../mocks/mockSession";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
@@ -1495,5 +1496,35 @@ describe("Склад · карточка заказа: переход между
     await waitFor(() => {
       expect(screen.queryByDisplayValue("Набрано в первом заказе")).toBeNull();
     });
+  });
+});
+
+describe("Склад · ссылка только тому, кто откроет (WAY-TAILS-1)", () => {
+  it("без раздела «Расчёт» номер заявки — текст, а вместо кнопки названо, кто открывает", async () => {
+    const path = `/erp/calc/${encodeURIComponent("ЗВ-2026-097")}`;
+    patchOrderMock(ORDER, {
+      readyToShip: [{ number: "ЗВ-2026-097", path, wait: "quote", can_ship: false, who: [] }],
+    });
+    signIn("supply@demo.example");
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    if (!me) throw new Error("no session");
+    const resources: Record<string, string> = { ...me.resources };
+    delete resources["erp.calc"];
+    server.use(
+      http.get("*/me", () => HttpResponse.json({ ...me, resources })),
+      // the shared mock answers by the session roles, so the narrowed viewer is answered here
+      http.get("*/me/capability-holders", () =>
+        HttpResponse.json({ known: true, items: [{ id: "7", name: "Вера Расчётова" }] }),
+      ),
+    );
+    renderAt(ORDER_PATH);
+
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(await within(note).findByTestId("ref-who")).toHaveTextContent(
+      "Это могут: Вера Расчётова",
+    );
+    expect(within(note).queryByRole("link")).toBeNull();
+    expect(screen.queryAllByRole("link", { name: /^ЗВ-/ })).toHaveLength(0);
   });
 });

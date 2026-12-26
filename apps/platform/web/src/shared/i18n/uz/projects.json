@@ -678,6 +678,7 @@
       "sendLabel": "Mijozga yuboriş: {{number}} dalolatnoma",
       "resendLabel": "Qayta yuboriş: {{number}} dalolatnoma",
       "done": "Dalolatnoma mijozga yuborildi.",
+      "sentBy": "Dalolatnomani mijozga yuboradiganlar: {{names}}.",
       "sentOn": "Mijozga {{date}} yuborilgan.",
       "sent": "Mijozga yuborilgan.",
       "cancelledFact": "Dalolatnoma bekor qilingan yoki qabul qilingan.",
@@ -782,7 +783,8 @@
       "noReason": "Sabab yozilmagan"
     },
     "sendLabel": "{{number}} hisobini mijozga yuboriş",
-    "resendLabel": "{{number}} hisobini qayta yuboriş"
+    "resendLabel": "{{number}} hisobini qayta yuboriş",
+    "sentBy": "Hisobni mijozga yuboradiganlar: {{names}}."
   },
   "files": {
     "choose": "Fayl tanlaş",
@@ -869,14 +871,17 @@
     "contract_not_signed": "Jönatiş va belgilar kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
     "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob çiqariş kerak.",
     "delivery_line_already_accepted": "Qabul qiliş allaqaçon yozib qöyilgan.",
+    "delivery_line_already_accepted_you": "Qabul qilişni özingiz allaqaçon yozib qöygansiz. Yozilgan qabulga yangi fayl qöşilmaydi.",
     "delivery_line_already_accepted_staff": "Qabul qilişni xodim allaqaçon yozib qöygan: {{by}}.",
     "delivery_line_already_accepted_client": "Mijoz buni Kabinetda allaqaçon qabul qilgan: {{by}}.",
     "delivery_line_already_disputed": "Bu pozitsiya boyiça eʼtiroz allaqaçon yozilgan.",
+    "delivery_line_already_disputed_you": "Bu pozitsiya böyiça eʼtirozni özingiz allaqaçon yozib qöygansiz. Unga yangi fayl yoki matn qöşilmaydi.",
     "delivery_line_already_disputed_staff": "Bu pozitsiya boyiça eʼtirozni xodim allaqaçon yozib qöygan: {{by}}.",
     "delivery_line_already_disputed_client": "Mijoz Kabinetda allaqaçon eʼtiroz bildirgan: {{by}}.",
     "delivery_line_not_delivered": "Tovar hali yetkazilmagan: qabul qiliş va eʼtiroz — «Yetkazildi» belgisidan keyin.",
     "delivery_line_not_shipped": "Tovar hali töliq jönatilmagan: qabul qiliş va eʼtiroz — jönatiş va «Yetkazildi» belgisidan keyin.",
     "delivery_line_not_disputed": "Bu pozitsiya boyiça oçiq eʼtiroz yöq.",
+    "delivery_line_not_disputed_you": "Bu eʼtirozni özingiz allaqaçon yopgansiz.",
     "delivery_line_not_disputed_staff": "Eʼtirozni xodim allaqaçon yopgan: {{by}}."
   },
   "state": {

@@ -738,6 +738,7 @@ def _signing_state_of(kind: str, doc) -> dict:
 def _invoice_card(invoice, user=None) -> dict:
     return {
         "actions": ["cancel"] if user is not None and invoice_lifecycle.can_cancel_invoice(invoice, user) else [],
+        "can_send": user is not None and invoice_lifecycle.can_send_invoice(invoice, user),
         "id": invoice.id,
         "number": invoice.number,
         "status": invoice_word(invoice),
@@ -804,7 +805,8 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "rejection_reason": act.rejection_reason or "",
         "has_pdf": bool(act.pdf_file),
         "sent_to_client": act.sent_to_client_at is not None,
-        "sent_to_client_on": act.sent_to_client_at,
+        "sent_to_client_on": act.sent_to_client_at
+        and invoice_lifecycle.last_letter_on("act", act, act.sent_to_client_at),
         "can_send": act.status_code == ActStatusCode.ISSUED and act_flow.may_issue_acts(user),
         "not_delivered": _not_delivered("act", act),
         "actions": act_flow.allowed_actions(act, user),
@@ -1008,6 +1010,11 @@ def _people(permission: str) -> list:
 def contract_signers() -> list:
     """Кто отмечает договор подписанным или вносит скан — те же люди, что в `who_can.mark_signed` карточки."""
     return _people(_WHO_CAN["mark_signed"])
+
+
+def payment_recorders() -> list:
+    """Who records a payment (`finance.payment`): the viewer of an invoice card is told who can."""
+    return _people("finance.payment")
 
 
 def invoice_issuers() -> list:

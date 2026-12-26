@@ -211,6 +211,21 @@ def can_send_quote_to_client(actor, quote) -> bool:
     return member_holds_by_role(actor, company_id, "quote.review")
 
 
+def quote_senders(quote) -> list[dict]:
+    """WAY-TAILS-1: who may send THIS quote — the holders of `quote.send` that `can_send_quote_to_client` accepts (the
+    rule itself, no copy of it). Nobody — those who can assign the right (`assign: true`), never an empty answer."""
+    from accounts.models import CustomUser
+    from crm.services import zone_access
+
+    holders = CustomUser.objects.filter(pk__in=zone_access.holder_ids("quote.send")).order_by(
+        "first_name", "last_name", "email"
+    )
+    senders = [user for user in holders if can_send_quote_to_client(user, quote)]
+    if senders:
+        return zone_access.people(senders)
+    return zone_access.people(zone_access.assigners(), assign=True)
+
+
 def can_duplicate_quote(actor, quote) -> bool:
     """Who may deep-copy a КП into a new DRAFT version (Odoo «Duplicate»).
 

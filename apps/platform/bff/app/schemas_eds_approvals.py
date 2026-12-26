@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from app.errors import backend_unavailable
 from app.feeds.models import Sources, StepCode
+from app.refusal import RefusalPerson
 from app.schemas_eds_documents import (
     EdsDealRef,
     EdsDecision,
@@ -205,6 +206,7 @@ class QuoteDelivery(BaseModel):
     error: DeliveryReason | None
     can_hand_over: bool
     handed_over: QuoteHandedOver | None
+    send_who_can: list[RefusalPerson] = Field(default_factory=list)  # WAY-TAILS-1
 
 
 #: Не больше документов товаров в одном письме (10 вложений письма минус PDF КП; предел ERP).

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
-import { useAuth } from "../../../app/auth/useAuth";
 import { useViewport } from "../../../app/shell/useViewport";
 import type { PaymentRow } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -74,11 +73,10 @@ function Amount({ row }: { row: PaymentRow }) {
   );
 }
 
-function ActionButton({ row }: { row: PaymentRow }) {
+function ActionButton({ row, canConfirm }: { row: PaymentRow; canConfirm: boolean }) {
   const { t } = useTranslation("payments");
-  const { me } = useAuth();
-  // Роль с чтением (директор, менеджер) счёт только открывает: оплату подтверждает бухгалтер.
-  const action = me.resources["eds.payments"] === "full" ? rowAction(row) : "open";
+  // Без права на оплаты счёт только открывают — решает сервер (`can_confirm` доски)
+  const action = canConfirm ? rowAction(row) : "open";
   return (
     <LinkButton
       size="small"
@@ -97,9 +95,11 @@ function ActionButton({ row }: { row: PaymentRow }) {
 export function InvoiceRows({
   items,
   selected,
+  canConfirm,
 }: {
   items: readonly PaymentRow[];
   selected: string | null;
+  canConfirm: boolean;
 }) {
   const { t } = useTranslation("payments");
   const { date } = useFormat();
@@ -138,7 +138,7 @@ export function InvoiceRows({
                 {row.due_date ? `${t("list.columns.due")}: ` : null}
                 <Due row={row} />
               </span>
-              <ActionButton row={row} />
+              <ActionButton row={row} canConfirm={canConfirm} />
             </div>
           </li>
         ))}
@@ -233,7 +233,7 @@ export function InvoiceRows({
       width: COLS.action,
       cell: (row) => (
         <>
-          <ActionButton row={row} />
+          <ActionButton row={row} canConfirm={canConfirm} />
         </>
       ),
     },

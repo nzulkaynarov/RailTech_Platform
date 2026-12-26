@@ -10,9 +10,9 @@
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from portal.client_ip import client_ip
 from portal.services import documents as portal_documents
+from portal.services.link_pages import link_response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
-from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
@@ -41,21 +41,25 @@ class PublicDocumentLinkView(APIView):
         try:
             link = documents_link.resolve_link_token(token)
         except documents_link.LinkExpired:
-            return Response({"detail": "DOCUMENT_LINK_EXPIRED"}, status=status.HTTP_410_GONE)
+            return link_response(request, "DOCUMENT_LINK_EXPIRED", status.HTTP_410_GONE)
         except documents_link.LinkNotFound:
-            return Response({"detail": "NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
+            return link_response(request, "NOT_FOUND")
 
         document = link.document
         response = portal_documents.ready_file_response(document)
         if response is None and not portal_documents.renders_on_demand(document):
-            return Response({"detail": "NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
+            return link_response(request, "NOT_FOUND")
         if response is None:
             portal_documents.enqueue_render(document)
-            return Response(
-                {"detail": "DOCUMENT_PENDING"},
-                status=status.HTTP_202_ACCEPTED,
-                headers={"Retry-After": str(portal_documents.RETRY_AFTER_SECONDS)},
+            retry_after = portal_documents.RETRY_AFTER_SECONDS
+            pending = link_response(
+                request,
+                "DOCUMENT_PENDING",
+                status.HTTP_202_ACCEPTED,
+                refresh=retry_after,
             )
+            pending["Retry-After"] = str(retry_after)
+            return pending
 
         documents_link.record_download(link, ip=client_ip(request))
         response["Cache-Control"] = "private, no-store"  # ссылка с секретом: прокси и браузер файл не хранят

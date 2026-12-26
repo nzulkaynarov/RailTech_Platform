@@ -10,6 +10,7 @@ import type {
   QuoteSendInChannel,
 } from "../../../shared/api/generated/model";
 import { useSendQuoteByChannel } from "../../../shared/api/generated/platform-bff";
+import { doersSentence } from "../../../features/capabilities/holders";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { type CheckState, Checklist, type ChecklistItem } from "../../../shared/ui/Checklist";
 import { ErrorNote } from "../../../shared/ui/FormParts";
@@ -58,6 +59,7 @@ function sendFailure(
  */
 export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
   const { t } = useTranslation("quotes");
+  const { t: tc } = useTranslation("capabilities");
   const { message } = App.useApp();
   const { date } = useFormat();
   const refresh = useRefreshApprovals();
@@ -255,6 +257,12 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
         </p>
       ) : null}
       {showLines ? <Checklist items={items} label={t("card.delivery.list")} /> : null}
+      {/* WAY-TAILS-1: the buttons are hidden by the server's answer — say who sends */}
+      {delivery.state !== "closed" && (delivery.send_who_can?.length ?? 0) > 0 ? (
+        <p className="pf-hint" data-testid="quote-send-who">
+          {doersSentence(tc, delivery.send_who_can ?? [], "quotes:card.delivery.sendBy")}
+        </p>
+      ) : null}
       {delivery.can_hand_over && !unreachable ? (
         <div className="pf-dec-row">
           <HandOverButton quote={quote} primary={false} />

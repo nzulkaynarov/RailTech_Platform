@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "ERP API",
-        "version": "1.22.0",
+        "version": "1.23.0",
         "description": "ERP Platform API. Supports deal lifecycle management, quoting, product catalog (PIM), Excel imports, and real-time notifications via WebSocket.",
         "contact": {
             "name": "ERP API Support",
@@ -62642,6 +62642,10 @@
                         },
                         "description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`"
                     },
+                    "can_send": {
+                        "type": "boolean",
+                        "description": "Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)"
+                    },
                     "can_request_signing": {
                         "type": "boolean",
                         "description": "Состояние документа позволяет «На подпись» (права — отдельно)"
@@ -62653,6 +62657,7 @@
                 },
                 "required": [
                     "balance_due",
+                    "can_send",
                     "due_date",
                     "has_pdf",
                     "id",
@@ -72525,6 +72530,15 @@
                         "nullable": true,
                         "readOnly": true
                     },
+                    "send_who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "WAY-TAILS-1: в карточке КП, когда этот сотрудник отправить не может, — кто может (только своим)"
+                    },
                     "partner_price_until": {
                         "type": "string",
                         "format": "date",
@@ -72672,6 +72686,7 @@
                     "public_token_revoked",
                     "send_channels",
                     "send_report",
+                    "send_who_can",
                     "status",
                     "subtotal_excl_vat",
                     "superseded_by_version",
@@ -74257,6 +74272,10 @@
             "ReceivableBoard": {
                 "type": "object",
                 "properties": {
+                    "can_confirm": {
+                        "type": "boolean",
+                        "description": "Сотрудник вправе подтверждать оплаты (`finance.payment`)."
+                    },
                     "tab": {
                         "$ref": "#/components/schemas/TabEnum"
                     },
@@ -74284,6 +74303,7 @@
                     }
                 },
                 "required": [
+                    "can_confirm",
                     "count",
                     "counts",
                     "results",
@@ -74442,6 +74462,22 @@
                     "can_request_proof": {
                         "type": "boolean"
                     },
+                    "can_issue": {
+                        "type": "boolean",
+                        "description": "Черновик, и сотрудник вправе выставить счёт (`finance.invoice`)."
+                    },
+                    "can_send": {
+                        "type": "boolean",
+                        "description": "Счёт выставлен, и сотрудник вправе отправить его клиенту."
+                    },
+                    "who_can": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReceivableWhoCan"
+                            }
+                        ],
+                        "description": "Кто может действие, недоступное этому сотруднику."
+                    },
                     "replayed": {
                         "type": "boolean",
                         "description": "Повтор подтверждения: платёж уже был записан, ничего не добавлено."
@@ -74465,7 +74501,9 @@
                     "balance_due",
                     "can_attach_proof",
                     "can_confirm",
+                    "can_issue",
                     "can_request_proof",
+                    "can_send",
                     "client_id",
                     "client_name",
                     "client_receives",
@@ -74497,7 +74535,8 @@
                     "status",
                     "subtotal_excl_vat",
                     "total_incl_vat",
-                    "vat_amount"
+                    "vat_amount",
+                    "who_can"
                 ]
             },
             "ReceivableConfirmation": {
@@ -74799,6 +74838,29 @@
                     "proof_received_at",
                     "status",
                     "total_incl_vat"
+                ]
+            },
+            "ReceivableWhoCan": {
+                "type": "object",
+                "properties": {
+                    "invoice": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "Кто выставляет и отправляет счёт (`finance.invoice`)"
+                    },
+                    "pay": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Person"
+                        },
+                        "description": "Кто подтверждает оплату и работает с платёжками (`finance.payment`)"
+                    }
+                },
+                "required": [
+                    "invoice",
+                    "pay"
                 ]
             },
             "RecentDocument": {

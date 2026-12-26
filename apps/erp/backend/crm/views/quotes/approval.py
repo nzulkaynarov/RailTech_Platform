@@ -42,6 +42,17 @@ def _chain_error_response(error):
     return Response({"detail": error}, status=http_status)
 
 
+def refuse_quote_action(user, who_can):
+    """WAY-TAILS-1: 403 «not your role» that names who can. Names only for the staff of the own company (as
+    `core.exception_handler` does); `who_can` is a callable so nothing is queried for anyone else."""
+    from accounts.services.permissions import is_seller
+
+    body = {"detail": "ROLE_NOT_PERMITTED"}
+    if is_seller(user):
+        body["who_can"] = who_can()
+    return Response(body, status=status.HTTP_403_FORBIDDEN)
+
+
 class QuoteApprovalMixin:
     """КП approval-chain ``@action`` methods for ``QuoteViewSet``.
 

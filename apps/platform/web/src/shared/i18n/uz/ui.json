@@ -233,6 +233,7 @@
     },
     "person": {
       "placeholder": "Kompaniya kartasidagi odam",
+      "noMatch": "Bu söröv böyiça heç kim topilmadi",
       "empty": "Kompaniya kartasida odamlar yöq"
     }
   },
@@ -428,9 +429,10 @@
     },
     "pdfOnRelease": "PDF dalolatnoma çiqarilganda tayyorlanadi va ilova qilib yuboriladi.",
     "unreachable": "{{name}} — xabar topmaydi: pocta, messenjer va Kabinetga kiriş yöq",
-    "unreachableAddress": "{{name}} · {{address}} — xabar topmaydi: xat bormaydi, messenjer va Kabinetga kiriş yöq",
+    "unreachableAddress": "{{name}} · {{address}} — unga xat yuborilmaydi, messenjer va Kabinetga kiriş yöq",
+    "howToAdd": "Xatlarni ariza kontakti va uşbu bitim hujjatlari allaqaçon yuborilganlar oladi. Bu odam ham xat olişi uçun ariza kartasidagi «Ariza kontakti» maydonida uni tanlang.",
     "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
-    "portalOnlyAddress": "{{name}} · {{address}} — faqat özi Kabinetga kirsa köradi",
+    "portalOnlyAddress": "{{name}} · {{address}} — unga xat yuborilmaydi; faqat özi Kabinetga kirsa köradi",
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
   }
 }

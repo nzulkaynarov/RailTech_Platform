@@ -252,8 +252,24 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     return invoice, None
 
 
+def last_letter_on(kind: str, doc, first: Optional[date]) -> Optional[date]:
+    """Дата последнего письма с документом: повторная отправка после `first` видна в карточке, а не только первая."""
+    from django.utils import timezone
+    from portal.models_doclink import DocumentLink
+
+    newest = (
+        DocumentLink.objects.filter(**{kind: doc}, email_log__isnull=False, revoked_at__isnull=True)
+        .order_by("-created_at")
+        .values_list("created_at", flat=True)
+        .first()
+    )
+    later = timezone.localtime(newest).date() if newest else None
+    return max(filter(None, (first, later)), default=None)
+
+
 def client_sending(invoice) -> Tuple[bool, Optional[date]]:
-    """Передан ли счёт клиенту и когда: `(False, None)` — нет; дата `None` — передан, но точная дата не записана.
+    """Передан ли счёт клиенту и когда (последнее письмо): `(False, None)` — нет; дата `None` — передан, но точная дата
+    не записана.
 
     Дата настоящей отправки видна в истории: первый снимок строки с признаком сделан в тот же день. Перенос finance/0009
     записал в признак дату выставления (или срок) с выключенными триггерами — такой снимок появляется позже, чем дата.
@@ -267,7 +283,7 @@ def client_sending(invoice) -> Tuple[bool, Optional[date]]:
         invoice.events.filter(pgh_label="invoice.snapshot", sent_to_client_at__isnull=False).order_by("pgh_id").first()
     )
     exact = first is not None and timezone.localtime(first.pgh_created_at).date() == sent_on
-    return True, sent_on if exact else None
+    return True, last_letter_on("invoice", invoice, sent_on if exact else None)
 
 
 def _locked_invoice(invoice):
@@ -327,6 +343,24 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
         email_invoice_issued(invoice)
     notice_sources.invoice_issued(invoice, bot_reaches=False)
     return invoice, None
+
+
+def _may_bill(invoice, user) -> bool:
+    """Seller side with `finance.invoice` — the gate of `issue`, `send` and `cancel` (view action rights)."""
+    from .contract_flow import may
+
+    return not _assert_seller_may_act_on_invoice(invoice, user) and may(user, "finance.invoice")
+
+
+def can_issue_invoice(invoice, user) -> bool:
+    """WAY-TAILS-1: «Выставить счёт» for this viewer — a draft and the right of the action."""
+    return invoice.status_code == InvoiceStatusCode.DRAFT and _may_bill(invoice, user)
+
+
+def can_send_invoice(invoice, user) -> bool:
+    """WAY-TAILS-1: «Отправить клиенту» for this viewer — the same statuses as `send_invoice` and the right of the action."""
+    closed = {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}
+    return invoice.status_code not in closed and _may_bill(invoice, user)
 
 
 def can_cancel_invoice(invoice, user) -> bool:

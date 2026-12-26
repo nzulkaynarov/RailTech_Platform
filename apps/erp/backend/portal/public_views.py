@@ -10,6 +10,7 @@ Plus quote action endpoints (POST, JSON): viewed beacon, request-code, accept, r
 from documents.models import GeneratedDocument
 from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
 from portal.client_ip import client_ip
+from portal.services.link_pages import link_response
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -24,30 +25,6 @@ from crm.constants import QuoteStatusCode
 # ARCH-03: race-window polling hints for public PDF downloads.
 PUBLIC_PDF_RETRY_AFTER_SECONDS = 2
 PUBLIC_PDF_MAX_AUTO_RETRIES = 5
-
-_UNAVAILABLE_COPY = {
-    "QUOTE_LINK_REVOKED": (
-        "Ссылка отозвана",
-        "Эта ссылка на коммерческое предложение больше недействительна. Запросите у поставщика актуальную ссылку.",
-    ),
-    "QUOTE_LINK_EXPIRED": (
-        "Срок ссылки истёк",
-        "Срок действия этого коммерческого предложения истёк. Запросите у поставщика обновлённое предложение.",
-    ),
-    "DOCUMENT_LINK_REVOKED": (
-        "Ссылка отозвана",
-        "Эта ссылка на документ больше недействительна. Запросите у отправителя актуальную ссылку.",
-    ),
-    "DOCUMENT_LINK_EXPIRED": (
-        "Срок ссылки истёк",
-        "Срок действия ссылки на этот документ истёк. Запросите у отправителя обновлённую ссылку.",
-    ),
-    "NOT_FOUND": (
-        "Ссылка не найдена",
-        "Документ или предложение по этой ссылке не найдены. Проверьте ссылку или запросите новую у отправителя.",
-    ),
-}
-
 
 #: Недоступная публичная ссылка на КП: токена нет или КП ещё не отправлено — 404; ссылка отозвана или срок истёк — 410 (B-071).
 _LINK_ERRORS = {
@@ -87,18 +64,6 @@ def _mask_email(email: str) -> str:
     return f"{masked}@{domain}"
 
 
-def _unavailable(request, code: str, http_status: int):
-    """Content-negotiated 404/410 response for an unreachable link: HTML for browsers, JSON else."""
-    from django.shortcuts import render
-
-    if "text/html" in request.META.get("HTTP_ACCEPT", ""):
-        title, message = _UNAVAILABLE_COPY.get(code, _UNAVAILABLE_COPY["NOT_FOUND"])
-        return render(
-            request, "public/quote_unavailable.html", {"title": title, "message": message}, status=http_status
-        )
-    return Response({"detail": code}, status=http_status)
-
-
 def _newer_sent_version(quote):
     """Number of newer sent version of quote on the same deal, if any."""
     from portal.services.quote_versions import newer_issued_version
@@ -117,9 +82,9 @@ class _PublicQuoteBase(APIView):
         quote = _resolve_quote(token)
         code = _gate_error(quote)
         if code == "NOT_FOUND":
-            return None, _unavailable(request, code, status.HTTP_404_NOT_FOUND)
+            return None, link_response(request, code, status.HTTP_404_NOT_FOUND)
         if code is not None:
-            return None, _unavailable(request, code, status.HTTP_410_GONE)
+            return None, link_response(request, code, status.HTTP_410_GONE)
         return quote, None
 
 
@@ -367,9 +332,9 @@ class PublicDocumentView(APIView):
         document = _resolve_document(token)
         code = public_document_gate(document)
         if code == "NOT_FOUND":
-            return _unavailable(request, code, status.HTTP_404_NOT_FOUND)
+            return link_response(request, code, status.HTTP_404_NOT_FOUND)
         if code is not None:
-            return _unavailable(request, code, status.HTTP_410_GONE)
+            return link_response(request, code, status.HTTP_410_GONE)
 
         wants_pdf = request.GET.get("export") == "pdf" or "application/pdf" in request.META.get("HTTP_ACCEPT", "")
         wants_html = "text/html" in request.META.get("HTTP_ACCEPT", "")

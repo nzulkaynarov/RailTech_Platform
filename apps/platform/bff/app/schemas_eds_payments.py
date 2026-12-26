@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 from app.schemas_client_receives import ClientReceives
 from app.schemas_eds_documents import EdsDealRef, EdsFile, EdsPerson
+from app.schemas_eds_projects import ProjectPerson
 from app.test_tag import TestTagged
 
 COMPANY_TZ = ZoneInfo("Asia/Tashkent")
@@ -84,6 +85,7 @@ class PaymentBoard(BaseModel):
     memos_to_pay: int | None
     # D26G-6: реквизиты своей компании для счетов есть (ERP `seller_bank_details_ready`)
     bank_details_ready: bool
+    can_confirm: bool
     items: list[PaymentRow]
     sources: PaymentSources
 
@@ -128,6 +130,13 @@ class PaymentHistoryEntry(BaseModel):
     by: str | None
 
 
+class PaymentWhoCan(BaseModel):
+    """WAY-TAILS-1: who can, by the ERP right; empty lists — an older ERP."""
+
+    invoice: list[ProjectPerson] = Field(default_factory=list)
+    pay: list[ProjectPerson] = Field(default_factory=list)
+
+
 class PaymentCard(PaymentRow):
     #: Счёт передан клиенту через окно «Отправка»; дата `None` — не передан или не записана
     sent_to_client: bool
@@ -144,6 +153,9 @@ class PaymentCard(PaymentRow):
     can_confirm: bool
     can_attach_proof: bool
     can_request_proof: bool
+    can_issue: bool = False
+    can_send: bool = False
+    who_can: PaymentWhoCan = Field(default_factory=lambda: PaymentWhoCan())
     replayed: bool
     # D26G-6: «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`)
     bank_details_ready: bool

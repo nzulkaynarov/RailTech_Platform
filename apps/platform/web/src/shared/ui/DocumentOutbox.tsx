@@ -138,6 +138,8 @@ export function DocumentOutbox({
       ))}
     </ul>
   ) : null;
+  // Человек с почтой, которому письмо не идёт: он не в получателях документов сделки — сказано, что изменить и где
+  const addressSkipped = data.unreachable.some((person) => person.address);
   // Письмо есть — только тогда есть вложение и «Ответ придёт».
   const letter = !data.reaches_nobody && data.attachment_pdf;
   return (
@@ -177,6 +179,7 @@ export function DocumentOutbox({
             <OutboxPeople people={data.recipients} />
           )}
           {lost}
+          {addressSkipped ? <p className="pf-hint">{t("outbox.howToAdd")}</p> : null}
         </>
       }
       from={data.from_name || t("outbox.fromCompany")}

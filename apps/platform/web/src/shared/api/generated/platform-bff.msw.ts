@@ -5470,6 +5470,7 @@ export const getGetEdsProjectResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -6538,6 +6539,7 @@ export const getCreateEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -7618,6 +7620,7 @@ export const getActEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -8735,6 +8738,7 @@ export const getScanEdsProjectContractResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -9828,6 +9832,7 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -10908,6 +10913,7 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -11988,6 +11994,7 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -13068,6 +13075,7 @@ export const getRequestEdsProjectSigningResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -14192,6 +14200,7 @@ export const getCreateEdsProjectInvoiceResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -15272,6 +15281,7 @@ export const getCancelEdsProjectInvoiceResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -16337,6 +16347,7 @@ export const getActEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17439,6 +17450,7 @@ export const getScanEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18516,6 +18528,7 @@ export const getMarkEdsProjectDeliveryResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -19593,6 +19606,7 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -20673,6 +20687,7 @@ export const getAcceptEdsProjectActResponseMock = (
         faker.helpers.arrayElements(["cancel"] as const),
         undefined,
       ]),
+      can_send: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       can_request_signing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
       signing_refusal: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -23659,6 +23674,17 @@ export const getGetQuoteApprovalResponseQuoteDeliveryMock = (
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
     ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -24134,6 +24160,17 @@ export const getDecideQuoteApprovalResponseQuoteDeliveryMock = (
     error: faker.helpers.arrayElement([
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
+    ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
     ]),
   },
   ...overrideResponse,
@@ -24617,6 +24654,17 @@ export const getSendQuoteByChannelResponseQuoteDeliveryMock = (
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
     ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -25095,6 +25143,17 @@ export const getRevokeQuoteClientLinkResponseQuoteDeliveryMock = (
     error: faker.helpers.arrayElement([
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
+    ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
     ]),
   },
   ...overrideResponse,
@@ -25580,6 +25639,17 @@ export const getRecordQuoteClientDecisionResponseQuoteDeliveryMock = (
     error: faker.helpers.arrayElement([
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
+    ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
     ]),
   },
   ...overrideResponse,
@@ -26068,6 +26138,17 @@ export const getHandOverQuoteToClientResponseQuoteDeliveryMock = (
     error: faker.helpers.arrayElement([
       faker.helpers.arrayElement(Object.values(QuoteDeliveryReason)),
       null,
+    ]),
+    send_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
     ]),
   },
   ...overrideResponse,
@@ -26685,6 +26766,7 @@ export const getListPaymentsResponseMock = (
   },
   memos_to_pay: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   bank_details_ready: faker.datatype.boolean(),
+  can_confirm: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     is_test: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
     id: faker.number.int(),
@@ -27277,6 +27359,30 @@ export const getGetPaymentResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
@@ -27409,6 +27515,30 @@ export const getConfirmPaymentResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
@@ -27541,6 +27671,30 @@ export const getAttachPaymentProofResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
@@ -27676,6 +27830,30 @@ export const getRequestPaymentDocResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
@@ -27808,6 +27986,30 @@ export const getIssuePaymentResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([
@@ -27980,6 +28182,30 @@ export const getSendPaymentResponseMock = (
   can_confirm: faker.datatype.boolean(),
   can_attach_proof: faker.datatype.boolean(),
   can_request_proof: faker.datatype.boolean(),
+  can_issue: faker.datatype.boolean(),
+  can_send: faker.datatype.boolean(),
+  who_can: {
+    invoice: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      }),
+    ),
+    pay: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      id: faker.number.int(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      position: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    })),
+  },
   replayed: faker.datatype.boolean(),
   bank_details_ready: faker.datatype.boolean(),
   client_receives: faker.helpers.arrayElement([

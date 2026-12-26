@@ -151,7 +151,9 @@ describe("«Выставить счёт» из Платформы (B-D24-4)", ()
 
     expect(await within(panel).findByText("Счёт ещё не выставлен")).toBeVisible();
     // кто выставляет — названы поимённо тем же механизмом, что и остальные отказы (WAY-OUT)
-    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
+    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(
+      /^Счёт выставляют: .+\.$/,
+    );
     expect(within(panel).queryByRole("button", { name: "Выставить счёт" })).toBeNull();
   });
 

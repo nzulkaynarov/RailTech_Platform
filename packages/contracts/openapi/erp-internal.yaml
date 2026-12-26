@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: RailTech Platform ERP — Internal API (ERP SPA)
-  version: 1.22.0
+  version: 1.23.0
   description: 'Внутренний API ERP для ERP SPA (бэк-офис), пространство `/api/v1/` (CONTRACTS §1). Файл генерируется из схемы
     бэкенда — это не отдельное описание, а её срез; расхождение с кодом невозможно: CI перегенерирует схему и падает при diff.'
   contact:
@@ -39765,6 +39765,9 @@ components:
           items:
             $ref: '#/components/schemas/DocumentCancelActionEnum'
           description: 'DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`'
+        can_send:
+          type: boolean
+          description: Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)
         can_request_signing:
           type: boolean
           description: Состояние документа позволяет «На подпись» (права — отдельно)
@@ -39774,6 +39777,7 @@ components:
             `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет
       required:
       - balance_due
+      - can_send
       - due_date
       - has_pdf
       - id
@@ -47342,6 +47346,13 @@ components:
           type: boolean
           nullable: true
           readOnly: true
+        send_who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          nullable: true
+          readOnly: true
+          description: 'WAY-TAILS-1: в карточке КП, когда этот сотрудник отправить не может, — кто может (только своим)'
         partner_price_until:
           type: string
           format: date
@@ -47457,6 +47468,7 @@ components:
       - public_token_revoked
       - send_channels
       - send_report
+      - send_who_can
       - status
       - subtotal_excl_vat
       - superseded_by_version
@@ -48752,6 +48764,9 @@ components:
     ReceivableBoard:
       type: object
       properties:
+        can_confirm:
+          type: boolean
+          description: Сотрудник вправе подтверждать оплаты (`finance.payment`).
         tab:
           $ref: '#/components/schemas/TabEnum'
         count:
@@ -48770,6 +48785,7 @@ components:
           description: 'У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт: без них «Выставить
             счёт» откажет `SELLER_BANK_DETAILS_REQUIRED` (D26G-6, СЦ-3; подсказка до клика).'
       required:
+      - can_confirm
       - count
       - counts
       - results
@@ -48887,6 +48903,16 @@ components:
           type: boolean
         can_request_proof:
           type: boolean
+        can_issue:
+          type: boolean
+          description: Черновик, и сотрудник вправе выставить счёт (`finance.invoice`).
+        can_send:
+          type: boolean
+          description: Счёт выставлен, и сотрудник вправе отправить его клиенту.
+        who_can:
+          allOf:
+          - $ref: '#/components/schemas/ReceivableWhoCan'
+          description: Кто может действие, недоступное этому сотруднику.
         replayed:
           type: boolean
           description: 'Повтор подтверждения: платёж уже был записан, ничего не добавлено.'
@@ -48904,7 +48930,9 @@ components:
       - balance_due
       - can_attach_proof
       - can_confirm
+      - can_issue
       - can_request_proof
+      - can_send
       - client_id
       - client_name
       - client_receives
@@ -48937,6 +48965,7 @@ components:
       - subtotal_excl_vat
       - total_incl_vat
       - vat_amount
+      - who_can
     ReceivableConfirmation:
       type: object
       properties:
@@ -49167,6 +49196,22 @@ components:
       - proof_received_at
       - status
       - total_incl_vat
+    ReceivableWhoCan:
+      type: object
+      properties:
+        invoice:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: Кто выставляет и отправляет счёт (`finance.invoice`)
+        pay:
+          type: array
+          items:
+            $ref: '#/components/schemas/Person'
+          description: Кто подтверждает оплату и работает с платёжками (`finance.payment`)
+      required:
+      - invoice
+      - pay
     RecentDocument:
       type: object
       properties:

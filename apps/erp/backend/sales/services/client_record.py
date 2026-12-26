@@ -6,6 +6,7 @@
 сделка `CLOSED_WON`, события шины. Право — `fulfillment.manage` (как отметки доставки). Один вызов — одна транзакция.
 
 Повтор того же запроса тем же сотрудником (ответ потерялся, «Сохранить» нажали снова) — не ошибка и не действие.
+Другой файл — уже не тот же запрос (сравнивается содержимое, не имя): отказ с `side = you`.
 
 Коды (`{"detail": CODE}`): 403 `ROLE_NOT_PERMITTED`; 404 `NOT_FOUND`; 409 `FULFILLMENT_NOT_READY`,
 `DELIVERY_LINE_ALREADY_ACCEPTED`, `DELIVERY_LINE_ALREADY_DISPUTED`, `DELIVERY_LINE_NOT_DELIVERED`,
@@ -16,6 +17,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Any, Optional, Tuple
 
@@ -80,6 +82,32 @@ def _source(actor, data: ClientRecord, **evidence):
         raise _Refused(str(error)) from None
 
 
+def _digest(file_obj) -> str:
+    digest = hashlib.sha256()
+    file_obj.seek(0)
+    for chunk in iter(lambda: file_obj.read(64 * 1024), b""):
+        digest.update(chunk)
+    file_obj.seek(0)
+    return digest.hexdigest()
+
+
+def _same_file(lines: list, file_obj) -> bool:
+    """Приложенный к повтору файл — тот же по содержимому, что сохранён при записи (без файла сравнивать нечего)."""
+    from sourcing.models import Attachment
+
+    if file_obj is None:
+        return True
+    ids = {line.decision_meta.get("evidence_attachment_id") for line in lines}
+    stored = list(Attachment.objects.filter(pk__in=ids - {None}))
+    if not stored or len(stored) != len(ids):
+        return False
+    wanted = _digest(file_obj)
+    try:
+        return all(row.file.size == file_obj.size and _digest(row.file) == wanted for row in stored)
+    except OSError:
+        return False  # сохранённого файла не прочитать — молча считать запрос повтором нельзя
+
+
 def _repeats(lines: list, actor, data: ClientRecord) -> bool:
     """Все строки запроса уже решены именно так: тот же сотрудник, решение, источник (канал, лицо, дата, файл) и текст.
     Всё остальное — другой человек, клиент в Кабинете, другое решение или источник — не повтор."""
@@ -106,7 +134,7 @@ def _repeats(lines: list, actor, data: ClientRecord) -> bool:
         and all(line.decision_meta.get(key) == wanted[key] for key in same)
         and (kind != "claim" or line.remark == data.note.strip())
         for line in lines
-    )
+    ) and _same_file(lines, data.evidence)
 
 
 def _on_behalf(actor, data: ClientRecord, deal_id: int):
@@ -220,8 +248,9 @@ _DECIDED = {
 }
 
 
-def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple) -> dict:
-    """Кто уже решил строку: `{by, side}` по последней записи журнала (`side` — `staff` или `client`); не нашли — пусто."""
+def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple, actor) -> dict:
+    """Кто уже решил строку: `{by, side}` по последней записи журнала (`side` — `you`, `staff` или `client`); не нашли —
+    пусто."""
     from sales.models import ActivityLog, DeliveryLine
 
     lines = DeliveryLine.objects.filter(deal_id=deal_id, status=status)
@@ -240,12 +269,13 @@ def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple) -> dict:
     if log is None:
         return {}
     if log.user_id:
-        return {"by": (log.user.get_full_name() or "").strip() or log.user.email, "side": "staff"}
+        name = (log.user.get_full_name() or "").strip() or log.user.email
+        return {"by": name, "side": "you" if actor is not None and log.user_id == actor.pk else "staff"}
     name = (log.contact.name or "").strip() if log.contact_id else ""
     return {"by": name, "side": "client"} if name else {}
 
 
-def refusal_details(deal_id: int, code: str, line_nos: tuple = ()) -> dict:
+def refusal_details(deal_id: int, code: str, line_nos: tuple = (), actor=None) -> dict:
     """WAY-OUT: что добавить к отказу по строке — кто уже решил (`by`, `side`) или кто делает следующий шаг (`who_can`:
     отгружает и отмечает «Доставлено»)."""
     from sales.models import Deal
@@ -257,7 +287,7 @@ def refusal_details(deal_id: int, code: str, line_nos: tuple = ()) -> dict:
         return {"who_can": delivery_markers(Deal.objects.get(pk=deal_id))}
     if code in _DECIDED:
         status, codes = _DECIDED[code]
-        return _decider(deal_id, status, codes, line_nos)
+        return _decider(deal_id, status, codes, line_nos, actor)
     return {}
 
 

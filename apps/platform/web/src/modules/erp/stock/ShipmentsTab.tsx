@@ -26,6 +26,7 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ShipUnits } from "./Tracking";
 import { ItemRefCell } from "../../ItemRefCell";
 import { PersonRefCell } from "../../PersonRefCell";
+import { RefLink } from "./RefLink";
 
 /** Серийные или партии строки отгрузки: « · SN-1, SN-2» или « · L-7 ×3». */
 function unitsText(units: readonly { number: string; quantity: number }[]): string {
@@ -280,9 +281,7 @@ function Rows({ items }: { items: readonly StockShipment[] }) {
       group: true,
       cell: ({ shipment }) => (
         <>
-          <Link className="pf-focusable" to={shipment.request.path}>
-            {shipment.request.number}
-          </Link>
+          <RefLink path={shipment.request.path}>{shipment.request.number}</RefLink>
           <div className="pf-hint">{shipment.request.client ?? "—"}</div>
         </>
       ),

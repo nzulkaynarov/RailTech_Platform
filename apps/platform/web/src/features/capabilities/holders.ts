@@ -21,6 +21,21 @@ export function holderNames(
     : shown.join(", ");
 }
 
+/**
+ * «Кто выдаёт возможность». Если выдать её может сам читающий, «Её выдают: <он сам>» — тупик: говорится, что он выдаст её
+ * себе и где. `null` — список пуст.
+ */
+export function grantorsSentence(
+  t: TFunction,
+  grantors: readonly { id: string; name: string }[],
+  meId: string | undefined,
+  key: "capabilities:denied.cantGrantors" | "capabilities:denied.actionGrantors",
+): string | null {
+  if (grantors.some((person) => person.id === meId)) return t("capabilities:denied.grantSelf");
+  const names = holderNames(t, grantors);
+  return names === "" ? null : t(key, { names });
+}
+
 /** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
 type Who = {
   name: string;

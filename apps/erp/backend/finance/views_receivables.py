@@ -88,7 +88,7 @@ def _card_response(request, invoice_id: int, *, http: int = status.HTTP_200_OK, 
     invoice = receivables.get_invoice(invoice_id)
     if invoice is None:
         return _error("NOT_FOUND")
-    data = card(invoice, may_pay=_can_pay(request.user), replayed=replayed)
+    data = card(invoice, viewer=request.user, may_pay=_can_pay(request.user), replayed=replayed)
     return Response(ReceivableCardSerializer(data).data, status=http)
 
 
@@ -148,6 +148,7 @@ class ReceivableBoardView(APIView):
             "counts": receivables.counts(day),
             "results": [row(invoice, day) for invoice in page],
             "seller_bank_details_ready": own_company_bank_details_ready(),
+            "can_confirm": _can_pay(request.user),
         }
         return Response(ReceivableBoardSerializer(data).data)
 

@@ -466,3 +466,54 @@ def test_forged_forwarded_header_is_ignored_without_trusted_proxy(crm, public, w
     open_link(public, issued, REMOTE_ADDR="198.51.100.4", HTTP_X_FORWARDED_FOR="6.6.6.6")
 
     assert _download_ips() == ["198.51.100.4"]
+
+
+# ── WAY-TAILS-1: человек, открывший ссылку из письма, видит страницу, а не JSON ──────────────────────
+
+BROWSER = "text/html,application/xhtml+xml,*/*;q=0.8"
+
+
+def _expired(monkeypatch):
+    monkeypatch.setattr(documents_link, "resolve_link_token", _raise(documents_link.LinkExpired))
+
+
+def _raise(error):
+    def fail(token):
+        raise error
+
+    return fail
+
+
+@pytest.mark.parametrize(
+    ("language", "title"),
+    [
+        ("ru-RU,ru;q=0.9", "Срок ссылки истёк"),
+        ("uz-UZ", "Havola muddati tugagan"),
+        ("en-GB,en", "The link has expired"),
+    ],
+)
+def test_expired_link_shows_a_page_in_the_language_of_the_browser(public, monkeypatch, language, title):
+    _expired(monkeypatch)
+    response = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT=BROWSER, HTTP_ACCEPT_LANGUAGE=language)
+    assert response.status_code == 410
+    assert response["Content-Type"].startswith("text/html")
+    assert title in response.content.decode()
+
+
+def test_expired_link_stays_json_for_an_api_client(public, monkeypatch):
+    _expired(monkeypatch)
+    response = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT="application/json")
+    assert response.status_code == 410 and response.json() == {"detail": "DOCUMENT_LINK_EXPIRED"}
+
+
+def test_unknown_link_shows_a_page_to_a_person(public):
+    response = public.get(f"{PUBLIC}/forged/", HTTP_ACCEPT=BROWSER)
+    assert response.status_code == 404
+    assert "Ссылка не найдена" in response.content.decode()
+
+
+def test_file_being_drawn_shows_a_page_that_reloads_itself(crm, public, world, render_calls):
+    document = make_document(world["company"], world["deal"], pdf=False)
+    response = open_link(public, link_for(crm, document), HTTP_ACCEPT=BROWSER)
+    assert response.status_code == 202
+    assert 'http-equiv="refresh"' in response.content.decode()

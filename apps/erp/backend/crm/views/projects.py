@@ -274,7 +274,7 @@ class ProjectDeliveryClientView(RoleGatedViewMixin, APIView):
         )
         done, error = record_client_delivery(deal_id, request.user, record)
         if not done:
-            body = {"detail": error, **refusal_details(deal_id, error, line_nos)}
+            body = {"detail": error, **refusal_details(deal_id, error, line_nos, request.user)}
             return Response(body, status=HTTP_STATUS.get(error, 400))
         deal = projects.project_for_user(request.user, deal_id)
         return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)

@@ -24,6 +24,7 @@ import type {
   ProjectRow,
   ProjectWhoCan,
 } from "../../shared/api/generated/model";
+import { buildMe, readSession } from "../mockSession";
 import { clientRefOf } from "../pictures";
 
 /**
@@ -1538,6 +1539,12 @@ function signing(refusal: string): { can_request_signing: boolean; signing_refus
   return { can_request_signing: refusal === "", signing_refusal: refusal };
 }
 
+/** Like the ERP and the BFF: sending an invoice needs the billing right and the full «Счета и оплаты» section. */
+function mayBill(): boolean {
+  const session = readSession();
+  return session !== null && buildMe(session)?.resources["eds.payments"] === "full";
+}
+
 export function toCard(
   source: ProjectState,
   writer: boolean,
@@ -1641,6 +1648,7 @@ export function toCard(
       not_delivered:
         i.status !== "cancelled" && window.localStorage.getItem("rt-pf-mock-link-failed") === "on",
       actions: writer && ["to_issue", "issued", "overdue"].includes(i.status) ? ["cancel"] : [],
+      can_send: mayBill() && !["to_issue", "cancelled"].includes(i.status),
       // ERP: «На подпись» принимает только выставленный счёт
       ...signing(i.status === "to_issue" ? "NOT_ISSUED" : ""),
     })),

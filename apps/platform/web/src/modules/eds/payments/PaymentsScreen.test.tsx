@@ -140,7 +140,9 @@ describe("Счета и оплаты: список", () => {
     const panel = await panelEl();
     expect(await within(panel).findByRole("heading", { name: "Только просмотр" })).toBeVisible();
     // WAY-OUT #10: панель счёта называет тех, кто подтверждает оплату
-    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(/^Это могут: .+\.$/);
+    expect((await within(panel).findByTestId("who-can")).textContent).toMatch(
+      /^Оплату подтверждают: .+\.$/,
+    );
     expect(within(panel).queryByRole("form", { name: "Подтверждение оплаты" })).toBeNull();
   });
 
