@@ -9,6 +9,8 @@ import pytest
 from sqlalchemy import text
 
 from app.container import Container
+from app.models import ApprovalStep
+from app.services.visa_names import step_name
 from tests.domain import Person, deliver_erp, erp_event, outbox
 from tests.helpers import example
 
@@ -315,7 +317,7 @@ async def test_contract_goes_to_the_signer_only_after_both_visas(
     await deliver_erp(client, container, _request(staff))
     [approval_id] = await _open_ids(client, staff)
     route = await _route(client, staff, approval_id)
-    assert [step["label"] for step in route["steps"]] == ["Виза бухгалтера", "Виза юриста", "Подписать"]
+    assert [step["label"] for step in route["steps"]] == ["Виза: финансы", "Виза: право", "Подписать"]
     assert route["steps"][0]["status"] == "current"
 
     early = await client.post(
@@ -350,7 +352,7 @@ async def test_visa_returned_with_a_remark_stops_the_round(
     assert resp.status_code == 200, resp.text
     [event] = await outbox(container, "signing.decided")
     assert event["data"]["decision"] == "rejected"
-    assert event["data"]["comment"] == "Виза бухгалтера: Нет графика платежей"
+    assert event["data"]["comment"] == "Виза: финансы — Нет графика платежей"
     assert await _open_ids(client, staff) == []
 
 
@@ -371,7 +373,7 @@ async def test_invoice_needs_only_the_accountant_visa(
     )
     [approval_id] = await _open_ids(client, staff)
     route = await _route(client, staff, approval_id)
-    assert [step["label"] for step in route["steps"]] == ["Виза бухгалтера", "Подписать"]
+    assert [step["label"] for step in route["steps"]] == ["Виза: финансы", "Подписать"]
 
 
 async def test_without_a_lawyer_the_contract_route_does_not_start(
@@ -637,3 +639,17 @@ async def test_signing_route_is_closed_to_a_registry_reader_outside_it(
     assert await seen_by("manager") == 404
     for who in ("director", "accountant", "lawyer", "supplier"):
         assert await seen_by(who) == 200, who
+
+
+@pytest.mark.parametrize(
+    ("permission", "stored", "shown"),
+    [
+        ("approvals.visa_finance", "Виза бухгалтера", "Виза: финансы"),
+        ("approvals.visa_legal", "Виза юриста", "Виза: право"),
+        (None, "Подписать", "Подписать"),
+    ],
+)
+def test_a_route_opened_before_the_rename_is_still_named_the_new_way(
+    permission: str | None, stored: str, shown: str
+) -> None:
+    assert step_name(ApprovalStep(label=stored, assignee_permission=permission)) == shown

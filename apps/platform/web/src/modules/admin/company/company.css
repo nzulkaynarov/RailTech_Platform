@@ -278,9 +278,8 @@
   display: flex;
   gap: 4px;
   padding: 0 24px;
-  overflow-x: auto;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--rt-color-surface-split);
-  scrollbar-width: thin;
 }
 @media (max-width: 600px) {
   .pf-co-tabs {

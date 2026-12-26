@@ -2,12 +2,14 @@ import { keepPreviousData } from "@tanstack/react-query";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -59,6 +61,33 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
+/** Whether `hint` fits the empty field between its paddings; true until the field has a width to measure. */
+function useHintFits(root: RefObject<HTMLDivElement | null>, hint: string): boolean {
+  const [fits, setFits] = useState(true);
+  useLayoutEffect(() => {
+    const input = root.current?.querySelector("input");
+    if (!input || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const style = getComputedStyle(input);
+      const room =
+        input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const pen = input.clientWidth > 0 ? document.createElement("canvas").getContext("2d") : null;
+      if (!pen) return;
+      pen.font = style.font;
+      setFits(pen.measureText(hint).width <= room);
+    };
+    measure();
+    // the interface font may arrive after the first layout and change the width of the text
+    if ("fonts" in document) void document.fonts.ready.then(measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(input);
+    return () => {
+      observer.disconnect();
+    };
+  }, [root, hint]);
+  return fits;
+}
+
 export interface GlobalSearchProps {
   inputRef: Ref<HTMLInputElement>;
   /** «⌘K» или «Ctrl K» */
@@ -105,6 +134,8 @@ export function GlobalSearch({ inputRef, shortcut, mobile }: GlobalSearchProps) 
   const navigate = useNavigate();
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
+  const fullHint = t("topbar.searchPlaceholder");
+  const hintFits = useHintFits(root, fullHint);
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -337,7 +368,7 @@ export function GlobalSearch({ inputRef, shortcut, mobile }: GlobalSearchProps) 
           type="search"
           role="combobox"
           className="pf-search"
-          placeholder={mobile ? t("topbar.searchShort") : t("topbar.searchPlaceholder")}
+          placeholder={mobile || !hintFits ? t("topbar.searchShort") : fullHint}
           autoComplete="off"
           aria-expanded={open}
           aria-controls={listId}

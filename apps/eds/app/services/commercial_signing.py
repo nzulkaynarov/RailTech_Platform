@@ -28,6 +28,7 @@ from app.models import ApprovalRoute, ApprovalStep, Employee
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.security.permissions import EdsPermission
 from app.services import access, approvals, documents, events, journal, signing_resolve, task_notices
+from app.services.visa_names import FINANCE_VISA_NAME, LEGAL_VISA_NAME, step_name
 
 log = structlog.get_logger(__name__)
 
@@ -36,8 +37,8 @@ _TITLES = {"quote": "КП", "contract": "Договор", "invoice": "Счёт",
 
 #: ADR-0025: визы перед подписью по виду документа — (подпись шага, право EDS, роль словами для причины отказа).
 #: Первая версия данных маршрута; состав настраивается в шаблоне документа (план маршрутов, партия 3).
-FINANCE_VISA = ("Виза бухгалтера", EdsPermission.APPROVALS_VISA_FINANCE.value, "Бухгалтер")
-LEGAL_VISA = ("Виза юриста", EdsPermission.APPROVALS_VISA_LEGAL.value, "Юрист")
+FINANCE_VISA = (FINANCE_VISA_NAME, EdsPermission.APPROVALS_VISA_FINANCE.value, "Бухгалтер")
+LEGAL_VISA = (LEGAL_VISA_NAME, EdsPermission.APPROVALS_VISA_LEGAL.value, "Юрист")
 DOCUMENT_VISAS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "contract": (FINANCE_VISA, LEGAL_VISA),
     "invoice": (FINANCE_VISA,),
@@ -432,7 +433,7 @@ async def decide(
                 "full_name": employee.full_name,
                 "position": employee.position or "",
             }
-            note = f"{current.label}: {body.comment or 'возвращено с замечанием'}"
+            note = f"{step_name(current)} — {body.comment or 'возвращено с замечанием'}"
             await _publish_rejected(session, bus, snap, visa, note, employee.crm_user_id)
         return result
     if body.decision is not Decision.APPROVE:

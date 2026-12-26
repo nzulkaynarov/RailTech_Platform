@@ -2,6 +2,8 @@ import { App, Button, Drawer } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useViewport } from "../../app/shell/useViewport";
+import { confirmFooter, phoneOrder } from "./footerOrder";
 import { Sheet } from "./Sheet";
 import "./form-parts.css";
 
@@ -62,6 +64,7 @@ export function FormSheet({
 }) {
   const { t } = useTranslation("ui");
   const { modal } = App.useApp();
+  const { mobile } = useViewport();
   const close = () => {
     if (!dirty || readOnly) {
       onCancel();
@@ -74,6 +77,7 @@ export function FormSheet({
       cancelText: t("unsavedGuard.stay"),
       okButtonProps: { danger: true },
       onOk: onCancel,
+      footer: confirmFooter,
     });
   };
   const titleId = `${formId ?? "pf-fsheet"}-title`;
@@ -105,7 +109,9 @@ export function FormSheet({
         maskClosable={!dirty}
         rootClassName="pf-fdrawer"
         // Справка, журнал, предпросмотр: закрывает крестик шапки (Esc), второй «Закрыть» в подвале не нужен
-        footer={readOnly ? null : <div className="pf-fdrawer-foot">{buttons}</div>}
+        footer={
+          readOnly ? null : <div className="pf-fdrawer-foot">{phoneOrder(buttons, mobile)}</div>
+        }
       >
         <div className="pf-fsheet-stack">
           {error}
@@ -122,7 +128,7 @@ export function FormSheet({
         </h3>
         {error}
         <div className="pf-fsheet-body">{children}</div>
-        <div className="pf-fsheet-foot">{buttons}</div>
+        <div className="pf-fsheet-foot">{phoneOrder(buttons, mobile)}</div>
       </section>
     </Sheet>
   );

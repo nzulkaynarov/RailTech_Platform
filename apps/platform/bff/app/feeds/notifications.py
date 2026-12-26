@@ -282,6 +282,7 @@ def map_erp(
         return None
     obj = _object(row, deals, can_drafts)
     closed = _closed(row, deals)
+    read = bool(row.get("is_read")) or closed
     return Notification(
         id=f"erp:{row['id']}",
         tab=tab_of(str(row.get("event_code") or "")),
@@ -291,9 +292,11 @@ def map_erp(
         subtitle=_subtitle(row, deals, language),
         object=obj,
         created_at=created,
-        read=bool(row.get("is_read")) or closed,
+        read=read,
+        # A read row is history: the source reads it once the matter is decided (SIGN-NEXT-2).
+        # CLAIM-LATE-2: nor is it a task of a recipient who cannot do the work (`open_work` false)
         needs_action=tab_of(str(row.get("event_code") or "")) == "decisions"
-        and not closed
+        and not read
         and row.get("open_work") is not False,
         is_test=bool(row.get("is_test")),
     )
@@ -378,7 +381,7 @@ def map_crm(row: dict[str, Any]) -> Notification | None:
         object=_crm_object(row),
         created_at=created,
         read=bool(row.get("read")),
-        needs_action=tab == "decisions",
+        needs_action=tab == "decisions" and not row.get("read"),
     )
 
 

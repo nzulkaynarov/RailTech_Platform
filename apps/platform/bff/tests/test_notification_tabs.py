@@ -107,7 +107,7 @@ def test_a_settled_claim_stays_closed() -> None:
     """ERP помечает строку прочитанной, когда итог записан (`notifications/done.py`)."""
     item = map_erp(_claim(open_work=True, read=True), DONE_DEALS)
     assert item is not None
-    assert item.read
+    assert (item.read, item.needs_action) == (True, False)
 
 
 @pytest.mark.parametrize(

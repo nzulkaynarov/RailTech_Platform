@@ -351,8 +351,7 @@ function DocumentsTable({
             id: "responsible",
             header: t("list.columns.responsible"),
             width: widths.responsible,
-            cellClassName: "pf-ell",
-            cellTitle: (row: EdsDocumentRow) => row.author?.full_name ?? undefined,
+            person: true,
             cell: (row: EdsDocumentRow) =>
               row.author ? (
                 <PersonRefCell
