@@ -62,9 +62,9 @@ describe("Проект: поставка и акт за клиента", () => {
     expect(lines).toHaveTextContent("Есть замечания клиента");
 
     fireEvent.click(
-      within(card).getByRole("button", { name: "Претензия закрыта: Светофор постоянного света" }),
+      within(card).getByRole("button", { name: "Закрыть претензию: Светофор постоянного света" }),
     );
-    const settle = await screen.findByRole("form", { name: "Претензия закрыта" });
+    const settle = await screen.findByRole("form", { name: "Закрыть претензию" });
     await chooseOption(within(settle).getByLabelText("Итог"), "Заменено");
     fireEvent.change(within(settle).getByLabelText("Заметка"), {
       target: { value: "Привезли новые" },
@@ -73,7 +73,7 @@ describe("Проект: поставка и акт за клиента", () => {
     await waitFor(() => {
       expect(lines).toHaveTextContent("Закрыто: Заменено. Привезли новые");
     });
-    expect(within(card).queryByRole("button", { name: /Претензия закрыта: Светофор/ })).toBeNull();
+    expect(within(card).queryByRole("button", { name: /Закрыть претензию: Светофор/ })).toBeNull();
 
     // вся оставшаяся поставка разом
     fireEvent.click(within(card).getByRole("button", { name: "Клиент принял" }));

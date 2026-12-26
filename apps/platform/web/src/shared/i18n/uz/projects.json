@@ -274,20 +274,20 @@
     },
     "client": {
       "btn": {
-        "accept": "Poziçiya qabul qilindi",
+        "accept": "Poziçiyani qabul qiliş",
         "claim": "Mijoz daʼvosi",
-        "settle": "Daʼvo yopildi"
+        "settle": "Daʼvoni yopiş"
       },
       "acceptAll": "Mijoz qabul qildi",
       "line": {
-        "accept": "Poziçiya qabul qilindi: {{title}}",
+        "accept": "Poziçiyani qabul qiliş: {{title}}",
         "claim": "Mijoz daʼvosi: {{title}}",
-        "settle": "Daʼvo yopildi: {{title}}"
+        "settle": "Daʼvoni yopiş: {{title}}"
       },
       "dialog": {
         "accept": "Mijoz yetkazib berişni qabul qildi",
         "claim": "Mijoz daʼvosi",
-        "settle": "Daʼvo yopildi",
+        "settle": "Daʼvoni yopiş",
         "act": "Mijoz dalolatnomani qabul qildi"
       },
       "date": "Qaçon",
@@ -881,17 +881,17 @@
     "contract_not_signed": "Jönatiş va belgilar kutmoqda: şartnomani imzolangan deb belgilaş kerak.",
     "invoice_not_issued": "Jönatiş va belgilar hisobni kutmoqda: hisob çiqariş kerak.",
     "delivery_line_already_accepted": "Qabul qiliş allaqaçon yozib qöyilgan.",
-    "delivery_line_already_accepted_you": "Qabul qilişni özingiz allaqaçon yozib qöygansiz. Yozilgan qabulga yangi fayl qöşilmaydi.",
+    "delivery_line_already_accepted_you": "Qabul qilişni özingiz allaqaçon yozib qöygansiz {{at}}. Yozilgan qabulga yangi fayl qöşilmaydi.",
     "delivery_line_already_accepted_staff": "Qabul qilişni xodim allaqaçon yozib qöygan: {{by}}.",
     "delivery_line_already_accepted_client": "Mijoz buni Kabinetda allaqaçon qabul qilgan: {{by}}.",
     "delivery_line_already_disputed": "Bu pozitsiya boyiça eʼtiroz allaqaçon yozilgan.",
-    "delivery_line_already_disputed_you": "Bu pozitsiya böyiça eʼtirozni özingiz allaqaçon yozib qöygansiz. Unga yangi fayl yoki matn qöşilmaydi.",
+    "delivery_line_already_disputed_you": "Bu pozitsiya böyiça eʼtirozni özingiz allaqaçon yozib qöygansiz {{at}}. Unga yangi fayl yoki matn qöşilmaydi.",
     "delivery_line_already_disputed_staff": "Bu pozitsiya boyiça eʼtirozni xodim allaqaçon yozib qöygan: {{by}}.",
     "delivery_line_already_disputed_client": "Mijoz Kabinetda allaqaçon eʼtiroz bildirgan: {{by}}.",
     "delivery_line_not_delivered": "Tovar hali yetkazilmagan: qabul qiliş va eʼtiroz — «Yetkazildi» belgisidan keyin.",
     "delivery_line_not_shipped": "Tovar hali töliq jönatilmagan: qabul qiliş va eʼtiroz — jönatiş va «Yetkazildi» belgisidan keyin.",
     "delivery_line_not_disputed": "Bu pozitsiya boyiça oçiq eʼtiroz yöq.",
-    "delivery_line_not_disputed_you": "Bu eʼtirozni özingiz allaqaçon yopgansiz.",
+    "delivery_line_not_disputed_you": "Bu eʼtirozni özingiz allaqaçon yopgansiz {{at}}.",
     "delivery_line_not_disputed_staff": "Eʼtirozni xodim allaqaçon yopgan: {{by}}."
   },
   "state": {

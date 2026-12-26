@@ -475,6 +475,8 @@ test.describe('E. Поставка по строкам → акт со скан�
   step('E2. приёмка по строкам: две принять, по одной замечание', async () => {
     await open('/deliveries');
     await client.getByRole('button', { name: /^Принять позицию Накладка/ }).click();
+    await client.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click();
+    await expect(client.getByRole('dialog')).toBeHidden();
     await expect(client.getByText(/Принято/).first()).toBeVisible();
     await client.getByRole('button', { name: /^Есть замечания по позиции Подкладка/ }).click();
     const dialog = client.getByRole('dialog');
@@ -485,6 +487,8 @@ test.describe('E. Поставка по строкам → акт со скан�
     await dialog.getByRole('button', { name: 'Отправить замечание' }).click();
     await expect(dialog).toBeHidden();
     await client.getByRole('button', { name: /^Принять позицию Шуруп/ }).click();
+    await client.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click();
+    await expect(client.getByRole('dialog')).toBeHidden();
     await expect(client.getByText(/Замечание:/)).toBeVisible();
     await snap(client, 'deliveries-accepted-and-disputed');
   });

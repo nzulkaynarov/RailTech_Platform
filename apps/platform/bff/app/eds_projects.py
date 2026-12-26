@@ -274,15 +274,16 @@ _NOT_YET_CODES = ("DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED")
 
 
 def _decided_by(response: httpx.Response) -> dict[str, str]:
-    """Имя того, кто уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
+    """Кто и когда уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
     try:
         body = response.json()
         name, side = str(body.get("by") or "").strip(), body.get("side")
+        at = str(body.get("at") or "")
     except (ValueError, AttributeError):
         return {}
-    if not name or "@" in name or side not in ("you", "staff", "client"):
+    if not name or "@" in name or side not in ("you", "staff", "client") or not at:
         return {}
-    return {"by": name, "side": side}
+    return {"by": name, "side": side, "at": at}
 
 
 def project_error(response: httpx.Response) -> PlatformError:
