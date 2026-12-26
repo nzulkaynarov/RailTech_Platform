@@ -257,6 +257,7 @@ async def _build_payload(
             product_interest=lead.product_interest or [],
         ),
         owner=await _owner(session, lead, actor_user_id),
+        actor_crm_user_id=actor_user_id,
         consent=HandoffConsentPayload(
             given_at=consent.given_at.isoformat(), version=consent.version
         ),

@@ -7,6 +7,7 @@
 """
 
 from datetime import timedelta
+from functools import cached_property
 from typing import Callable
 
 from notifications.models import Notification
@@ -151,20 +152,20 @@ def _order_received(row: Notification) -> bool:
 
 
 def _dispute_settled(row: Notification) -> bool:
-    from sales.models import DeliveryLine, DeliveryLineStatus
+    from sales.models import DeliveryLineStatus
 
-    line = DeliveryLine.objects.filter(deal_id=row.deal_id, line_no=_param(row, "line_no")).first()
+    wanted = str(_param(row, "line_no"))
+    lines = row.deal.delivery_lines.all() if row.deal is not None else []  # prefetched by `reconcile`
+    line = next((line for line in lines if str(line.line_no) == wanted), None)
     return line is not None and line.status != DeliveryLineStatus.DISPUTED
 
 
 def _shipment_no_longer_disputed(row: Notification) -> bool:
-    from sales.models import Fulfillment
-
     from crm.constants import FulfillmentStatusCode
 
     if _param(row, "status_code") != FulfillmentStatusCode.DISPUTED:
         return False  # «отгружен», «принят»: сообщение, действия не ждёт и в «Требуют» не числится
-    fulfillment = Fulfillment.objects.filter(deal_id=row.deal_id).select_related("status").first()
+    fulfillment = getattr(row.deal, "fulfillment", None)  # prefetched by `reconcile`
     return fulfillment is not None and getattr(fulfillment.status, "code", "") != FulfillmentStatusCode.DISPUTED
 
 
@@ -181,7 +182,18 @@ def _request_taken(row: Notification) -> bool:
     if lead and row.user_id not in lead:
         return True
     waiting = (DealStageCode.DRAFT, DealStageCode.KYC_PENDING, DealStageCode.RFQ_OPEN)
-    return deal.stage_id is not None and deal.stage.code not in waiting
+    return deal.stage_id is not None and deal.stage.code not in waiting and not _costing_not_started(deal)
+
+
+def _costing_not_started(deal) -> bool:
+    """RESP-3: with the resolution off a request is born in «Расчёт» — the stage says nothing yet. It still waits for
+    its lead until somebody starts the costing."""
+    from crm.constants import DealStageCode
+    from crm.services.calculation import calc_quote
+
+    if deal.stage.code != DealStageCode.CALCULATING:
+        return False
+    return deal.calc_tasks.filter(eds_letter_id__isnull=True).exists() and calc_quote(deal) is None
 
 
 def _contract_signature_given(row: Notification) -> bool:
@@ -223,36 +235,58 @@ _GONE: dict[str, Callable[[Notification], bool]] = {
 _DISPUTE_EVENTS = ("delivery.line_disputed", "fulfillment.status_changed")
 
 
-def open_work(row: Notification) -> bool | None:
+class ClaimAnswer:
+    """CLAIM-LATE-3: what the rows of one answer share about claims — read once, not per row."""
+
+    def __init__(self):
+        self._closers: dict = {}
+
+    def may_close(self, row: Notification) -> bool:
+        from crm.services.deal_recipients import ClaimClosers
+
+        if row.deal is None:
+            return False
+        closers = self._closers.get(row.user_id)
+        if closers is None:
+            closers = self._closers[row.user_id] = ClaimClosers(row.user)
+        return closers(row.deal)
+
+    @cached_property
+    def holders(self) -> list[dict]:
+        from crm.services.projects import mark_holders
+
+        return [{"name": person["name"], "assign": bool(person.get("assign"))} for person in mark_holders()]
+
+
+def open_work(row: Notification, claims: ClaimAnswer) -> bool | None:
     """CLAIM-LATE-2: does the row stay open until its own fact closes it (`_GONE`), whatever the project step?
-    `None` — no rule of its own (the reader of the list decides); `False` — its recipient cannot do the work, so it is
-    news for them and not a task; `True` — their open work."""
+    `None` — no rule of its own (the reader of the list decides), or the row is already read and asks for nothing;
+    `False` — its recipient cannot do the work, so it is news for them and not a task; `True` — their open work."""
     from crm.constants import FulfillmentStatusCode
-    from crm.services.deal_recipients import may_close_claim_of
 
     code = row.event_code
-    if code not in _GONE:
+    if row.is_read or code not in _GONE:
         return None
     if code == "fulfillment.status_changed" and _param(row, "status_code") != FulfillmentStatusCode.DISPUTED:
         return None
     if code in _DISPUTE_EVENTS:
-        return row.deal is not None and may_close_claim_of(row.deal, row.user)
+        return claims.may_close(row)
     return True
 
 
-def handled_by(row: Notification) -> list[dict]:
+def handled_by(row: Notification, claims: ClaimAnswer) -> list[dict]:
     """CLAIM-LATE-2: whom the reader of a claim is told about when they cannot close it themselves — names only."""
-    from crm.services.projects import mark_holders
-
-    if row.event_code != "delivery.line_disputed" or open_work(row) is not False:
+    if row.event_code != "delivery.line_disputed" or open_work(row, claims) is not False:
         return []
-    return [{"name": person["name"], "assign": bool(person.get("assign"))} for person in mark_holders()]
+    return claims.holders
 
 
 def reconcile(user) -> int:
     """Снимает непрочитанные строки пользователя, у которых причина снята; возвращает, сколько снято."""
-    rows = Notification.objects.filter(user=user, is_read=False, event_code__in=list(_GONE)).select_related(
-        "deal", "deal__stage"
+    rows = (
+        Notification.objects.filter(user=user, is_read=False, event_code__in=list(_GONE))
+        .select_related("deal", "deal__stage", "deal__fulfillment", "deal__fulfillment__status")
+        .prefetch_related("deal__delivery_lines")
     )
     done = [row.pk for row in rows if _GONE[row.event_code](row)]
     return Notification.objects.filter(pk__in=done).update(is_read=True) if done else 0

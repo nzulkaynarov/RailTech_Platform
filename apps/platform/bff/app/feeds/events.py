@@ -38,6 +38,7 @@ EVENT_TEXTS: dict[str, str] = {
     "deal.purchase_actual_set": "Факт закупки внесён",
     "deal.purchase_actual_removed": "Факт закупки удалён",
     "rfq.new": "Новая заявка от клиента",
+    "deal.client_request": "Новая заявка по вашему клиенту",
     "quote.sent": "КП отправлено клиенту",
     "quote.sent_below_floor": "КП отправлено ниже допустимой цены",
     "quote.received": "Получено КП",

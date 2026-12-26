@@ -232,6 +232,7 @@ async def test_task_hands_client_to_erp_and_mirrors_the_request(
     assert call.company.name == "ООО Логистик Плюс"
     assert call.contacts[0].telegram_user_id == 77001
     assert call.owner.crm_user_id == who.user_id
+    assert call.actor_crm_user_id == who.user_id  # RESP-3: ERP skips the signal to them
     client = await _client(sessions, client_id)
     assert (client.erp_company_id, client.erp_handoff_status, client.erp_handoff_error) == (
         55,
