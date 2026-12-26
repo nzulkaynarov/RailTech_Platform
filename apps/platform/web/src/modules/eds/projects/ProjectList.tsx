@@ -44,11 +44,11 @@ const PROJECT_SORT_KEYS = ["number", "client", "step", "due_date", "responsible"
 const COLS = {
   number: 132,
   step: 176,
-  status: 132,
+  status: 168,
   documents: 180,
   due: 100,
   responsible: 136,
-  action: 104,
+  action: 68,
 };
 
 const STEPS: readonly ProjectStage[] = ["CONTRACT", "PAYMENT", "DONE"];
