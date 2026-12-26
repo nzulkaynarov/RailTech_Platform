@@ -1,7 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { keepUnits } from "../lib/units";
 
 import enArticles from "./en/articles.json";
 import enLegal from "./en/legal.json";
@@ -230,17 +229,9 @@ export function rememberLanguage(language: Language): void {
 }
 
 /** ru — язык по умолчанию (SPEC-v3 §8); uz — латиница. Пространства имён: common, shell (каркас и вход), modules (меню и пустые состояния), dictionary (словарь SPEC-v3 §2: стадии и статусы), ui (тексты общих компонентов), integrations (Admin · Внешние интеграции), company (Admin · Компания), kb (CRM · База знаний), bot (Admin · Настройки бота), bus (Admin · Журнал интеграций), documents (EDS · Создать документ и «Мои документы»), letters (EDS · Входящие письма и резолюция), messages (Клиенты · Ждут ответа, D1-1), leads, clients и request (Клиенты · Лиды, Клиенты и «Создать заявку», D1-2b), calc (Расчёт по заявке, D2-1), catalog (Расчёт · Номенклатура и поставщики, Техдокументация, D2-3), profile (страница /me, «Забыли пароль?»), quotes (EDS · КП на одобрение), projects (EDS · Проекты: договор, акт, сканы, D2-5), approvals (EDS · На согласовании), payments (EDS · Счета и оплаты бухгалтера, D2-4), help (помощь, первый вход и обращения к администратору, W15-H7), articles (Admin · Статьи компании и раздел «Как у нас принято» в Помощи, W18A-P5), signing (Admin · Права подписи, SIGN-2), imports (EDS · Импорт документов: окно и архив, ИМП-1г), zones (Admin · Зоны ответственности, ЕВ-З), capabilities (Admin · «Кто что может», карточка возможностей, «Мои возможности», ДОСТ-1). */
-const UNITS_PROCESSOR = {
-  type: "postProcessor" as const,
-  name: "units",
-  process: (value: string) => (typeof value === "string" ? keepUnits(value) : value),
-};
-
 void i18n
   .use(initReactI18next)
-  .use(UNITS_PROCESSOR)
   .init({
-    postProcess: ["units"],
     resources,
     lng: storedLanguage(),
     fallbackLng: "ru",

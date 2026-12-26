@@ -31,11 +31,11 @@
   },
   "letter": {
     "label": "Письмо или файл запроса",
-    "hint": "PDF, изображение или файл Word, Excel или PowerPoint до 25 МБ",
+    "hint": "PDF, изображение или файл Word, Excel или PowerPoint до 25\u00a0МБ",
     "uploading": "Загружаем файл…",
     "uploaded": "Загружено: {{name}}",
     "remove": "Убрать файл",
-    "tooLarge": "Файл больше 25 МБ",
+    "tooLarge": "Файл больше 25\u00a0МБ",
     "unsupported": "Подходит PDF, изображение или файл Word, Excel или PowerPoint",
     "failed": "Не удалось загрузить файл: {{reason}}",
     "callBasis": "Основание — звонок",

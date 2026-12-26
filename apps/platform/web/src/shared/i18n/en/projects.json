@@ -260,7 +260,7 @@
         "channel": "Source",
         "channelHint": "Optional: letter, call, document",
         "file": "Proof of delivery",
-        "fileHint": "Signed waybill or photo, up to 20 MB. Optional",
+        "fileHint": "Signed waybill or photo, up to 20\u00a0MB. Optional",
         "consequence": {
           "in_transit": "The client will see in the portal that the delivery is in transit.",
           "delivered": "The client will see “Delivered” and can accept the delivery or report issues."
@@ -309,9 +309,9 @@
       },
       "resolved": "Closed: {{outcome}}. {{note}}",
       "file": "File",
-      "fileHint": "Email, photo or PDF up to 20 MB. Optional",
+      "fileHint": "Email, photo or PDF up to 20\u00a0MB. Optional",
       "scan": "Scan",
-      "scanHint": "PDF or photo up to 20 MB",
+      "scanHint": "PDF or photo up to 20\u00a0MB",
       "actAccepted": "Client accepted",
       "done": {
         "accept": "Saved: client accepted",
@@ -637,7 +637,7 @@
         "comment": "Client's remarks",
         "commentRequired": "Write the remarks in words.",
         "file": "Client's own edition",
-        "fileHint": "If the client sent one: DOCX or XLSX up to 20 MB. We will show what changed.",
+        "fileHint": "If the client sent one: DOCX or XLSX up to 20\u00a0MB. We will show what changed.",
         "submit": "Record the remarks"
       },
       "record_client_decline": {
@@ -727,7 +727,7 @@
     },
     "scan": {
       "label": "Scan of the signed act",
-      "hint": "PDF, JPG, PNG or WEBP, up to 20 MB.",
+      "hint": "PDF, JPG, PNG or WEBP, up to 20\u00a0MB.",
       "submit": "Attach scan",
       "choose": "Choose a scan file — the button becomes available."
     },
@@ -794,7 +794,7 @@
   "files": {
     "choose": "Choose file",
     "selected": "Selected file: {{name}}, {{size}}",
-    "tooLarge": "The file is larger than 20 MB.",
+    "tooLarge": "The file is larger than 20\u00a0MB.",
     "wrongType": "A PDF or an image is needed: JPG, PNG, WEBP.",
     "generating": "The file is still being prepared. Try again in a few seconds.",
     "remove": "Remove the file"
@@ -825,13 +825,13 @@
     "invoice_line_description_required": "State what the invoice is for.",
     "invoice_line_product_invalid": "The catalog item on the invoice was not found: pick it again.",
     "reason_required": "Write a reason.",
-    "scan_invalid": "The file does not look like a scan: a PDF or an image up to 20 MB is needed.",
+    "scan_invalid": "The file does not look like a scan: a PDF or an image up to 20\u00a0MB is needed.",
     "scan_required": "Choose a scan file.",
     "no_file_provided": "Choose a scan file.",
     "forbidden": "You do not have this capability.",
     "forbiddenPart": "you do not have this capability",
     "unavailable": "The data did not load. Try again later.",
-    "payload": "The file is larger than 20 MB.",
+    "payload": "The file is larger than 20\u00a0MB.",
     "unknown": "It did not work. Try again.",
     "failed": "It did not work: {{reason}}",
     "contract_deviation_pending": "The deviation waits for Legal.",
@@ -863,7 +863,7 @@
     "occurred_on_in_future": "Enter a date, not later than today.",
     "occurred_on_invalid": "Enter a date, not later than today.",
     "comment_required": "Write the remarks in words.",
-    "file_invalid": "The file does not fit: DOCX or XLSX up to 20 MB.",
+    "file_invalid": "The file does not fit: DOCX or XLSX up to 20\u00a0MB.",
     "signer_choice_required": "Several people may sign. Choose the signer.",
     "signing_off_system": "Signing happens outside the system: enter the signed original.",
     "signer_not_authorized": "This person is not authorized to sign.",
@@ -938,7 +938,7 @@
     "none": "No authorized people",
     "signedOn": "Signing date",
     "scan": "Scan",
-    "scanHint": "PDF or image up to 20 MB, both signatures",
+    "scanHint": "PDF or image up to 20\u00a0MB, both signatures",
     "visasSkipped": "Approvals were not collected.",
     "fields": {
       "signer": "Signed by",

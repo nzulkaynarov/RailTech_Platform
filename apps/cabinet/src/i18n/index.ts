@@ -3,7 +3,6 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 import { getTelegramWebApp } from '@/telegram/webapp';
-import { keepUnits } from '@/lib/units';
 import { DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, i18nResources, isSupportedLocale } from './locales';
 
 /**
@@ -25,9 +24,7 @@ detector.addDetector(telegramDetector);
 i18n
   .use(detector)
   .use(initReactI18next)
-  .use({ type: 'postProcessor', name: 'units', process: (value: string) => (typeof value === 'string' ? keepUnits(value) : value) })
   .init({
-    postProcess: ['units'],
     resources: i18nResources,
     fallbackLng: DEFAULT_LOCALE,
     supportedLngs: Object.keys(i18nResources),

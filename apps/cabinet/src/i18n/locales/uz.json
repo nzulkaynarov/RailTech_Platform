@@ -62,11 +62,11 @@
     "lines_one": "{{count}} ta pozitsiya",
     "lines_other": "{{count}} ta pozitsiya",
     "due": "{{date}} gaça",
-    "dueDays_one": "{{count}} kun",
-    "dueDays_other": "{{count}} kun",
+    "dueDays_one": "{{count}}\u00a0kun",
+    "dueDays_other": "{{count}}\u00a0kun",
     "dueToday": "bugun",
-    "overdue_one": "{{count}} kun kecikkan",
-    "overdue_other": "{{count}} kun kecikkan",
+    "overdue_one": "{{count}}\u00a0kun kecikkan",
+    "overdue_other": "{{count}}\u00a0kun kecikkan",
     "inProgress": {
       "title": "Bizda işda",
       "step": {
@@ -141,6 +141,7 @@
     "notFoundText": "Bunday sahifa yöq yoki u boşqa kompaniyaga tegişli.",
     "viewOnly": "Faqat köriş",
     "close": "Yopiş",
+    "closeWindow": "Oynani yopiş",
     "cancel": "Bekor qiliş",
     "save": "Saqlaş",
     "reset": "Qayta örnatiş",
@@ -174,8 +175,8 @@
     "requestNumber": "Ariza {{number}}",
     "timeLeft": {
       "today": "bugun oxirgi kun",
-      "days_one": "{{count}} kun qoldi",
-      "days_other": "{{count}} kun qoldi"
+      "days_one": "{{count}}\u00a0kun qoldi",
+      "days_other": "{{count}}\u00a0kun qoldi"
     }
   },
   "access": {
@@ -342,8 +343,8 @@
     "errors": {
       "TOO_MANY_REQUESTS": "Kirişga urinişlar juda köp, keyinroq urinib köring.",
       "TOO_MANY_REQUESTS_WAIT": "Kirişga urinişlar juda köp. {{wait}}dan keyin qayta urinib köring.",
-      "waitSeconds": "{{n}} soniya",
-      "waitMinutes": "{{n}} daqiqa",
+      "waitSeconds": "{{n}}\u00a0soniya",
+      "waitMinutes": "{{n}}\u00a0daqiqa",
       "FORBIDDEN": "Kiriş yopilgan, menejerga murojaat qiling.",
       "LETTER_HOUR_LIMIT": "Bu manzilga kiriş havolasi bilan juda köp xat yuborildi. Oxirgi xatdagi havolani oçing — u yuborilgandan keyin bir soat amal qiladi — yoki menejerga yozing."
     },
@@ -495,7 +496,7 @@
       "sendTest": "Tekşiruv xabarini yuboriş",
       "sendingTest": "Yuborilmoqda…",
       "testSent": "Xabar yuborildi — Telegramni tekşiring",
-      "testRetry": "{{seconds}} soniyadan keyin qayta uriniş mumkin",
+      "testRetry": "{{seconds}}\u00a0soniyadan keyin qayta uriniş mumkin",
       "matrixTitle": "Bildirişnoma kanallari",
       "matrixDesc": "Qaysi hodisalar haqida qayerda xabar olişni tanlang",
       "colGroup": "Hodisalar toifasi",
@@ -573,7 +574,7 @@
       "addLine": "Qator qöşiş",
       "removeLine": "{{n}}-qatorni öçiriş",
       "attachmentsTitle": "Fayllarni biriktiriş (spetsifikatsiya, çizmalar)",
-      "attachmentsHint": "PDF, DOCX, XLSX yoki 10 MB gaça rasmlar",
+      "attachmentsHint": "PDF, DOCX, XLSX yoki 10\u00a0MB gaça rasmlar",
       "uploadButton": "Faylni yuklaş",
       "uploading": "Yuklanmoqda…",
       "removeFile": "{{name}} faylini öçiriş",
@@ -685,9 +686,9 @@
       "requestCodeText": "Summa {{total}}. «Kod oliş» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
       "requestCode": "Kod oliş",
       "codeSent": {
-        "telegram": "Kod Telegramga topşirildi. {{minutes}} daqiqa amal qiladi.",
-        "telegramTo": "Kod Telegramga ({{to}}) topşirildi. {{minutes}} daqiqa amal qiladi.",
-        "email": "Kod {{to}} manziliga yuborildi. {{minutes}} daqiqa amal qiladi."
+        "telegram": "Kod Telegramga topşirildi. {{minutes}}\u00a0daqiqa amal qiladi.",
+        "telegramTo": "Kod Telegramga ({{to}}) topşirildi. {{minutes}}\u00a0daqiqa amal qiladi.",
+        "email": "Kod {{to}} manziliga yuborildi. {{minutes}}\u00a0daqiqa amal qiladi."
       },
       "resendCode": "Kodni qayta yuboriş",
       "comments": "Izohlar",
@@ -765,7 +766,7 @@
         "text": "Nimani özgartiriş kerakligini yozing.",
         "comment": "Nimani özgartiriş kerak",
         "file": "Sizning tahriringiz (ixtiyoriy)",
-        "fileHint": "Word yoki Excel, 10 MB gaçha.",
+        "fileHint": "Word yoki Excel, 10\u00a0MB gaçha.",
         "confirm": "Izohlarni yuboriş",
         "sent": "{{number}} şartnomasi böyiça izohlar yuborildi.",
         "review": "Izohlaringiz bizda körilyapti",
@@ -773,7 +774,7 @@
         "docx": "Tahrir uçun yuklab oliş (DOCX)",
         "problem": {
           "commentMissing": "Nimani özgartiriş kerakligini yozing.",
-          "tooLarge": "Fayl 10 MB dan katta.",
+          "tooLarge": "Fayl 10\u00a0MB dan katta.",
           "badType": "Word (.docx) yoki Excel (.xlsx) fayli kerak."
         }
       },
@@ -790,10 +791,10 @@
       "overdueTitle": "Muddati ötgan",
       "overdueCount_one": "{{count}} ta hisob-faktura muddati ötgan",
       "overdueCount_other": "{{count}} ta hisob-faktura muddati ötgan",
-      "overdueDays_one": "{{count}} kun keçikkan",
-      "overdueDays_other": "{{count}} kun keçikkan",
-      "lateDays_one": "{{count}} kun",
-      "lateDays_other": "{{count}} kun",
+      "overdueDays_one": "{{count}}\u00a0kun keçikkan",
+      "overdueDays_other": "{{count}}\u00a0kun keçikkan",
+      "lateDays_one": "{{count}}\u00a0kun",
+      "lateDays_other": "{{count}}\u00a0kun",
       "columns": {
         "invoice": "Hisob-faktura",
         "status": "Holat",
@@ -813,9 +814,9 @@
       "proofRejected": "Sabab: {{reason}}",
       "proofDialog": {
         "title": "Töladim: {{number}} hisob-faktura",
-        "text": "Bankdan olingan tölov topşiriqnomasini biriktiring — PDF yoki rasm, 10 MB gaça. Tölanişi kerak: {{remaining}}.",
+        "text": "Bankdan olingan tölov topşiriqnomasini biriktiring — PDF yoki rasm, 10\u00a0MB gaça. Tölanişi kerak: {{remaining}}.",
         "file": "Tölov topşiriqnomasi",
-        "fileHint": "PDF yoki rasm, 10 MB gaça",
+        "fileHint": "PDF yoki rasm, 10\u00a0MB gaça",
         "paidOn": "Tölov sanasi",
         "amount": "Summa, {{currency}}",
         "amountHint": "Masalan, 1500000 yoki 1500000.50",
@@ -827,7 +828,7 @@
         "sent": "{{number}} hisob böyiça tölov topşiriqnomasi menejerga yuborildi",
         "problem": {
           "fileMissing": "Tölov topşiriqnomasi faylini biriktiring.",
-          "tooLarge": "Fayl 10 MB dan katta.",
+          "tooLarge": "Fayl 10\u00a0MB dan katta.",
           "badType": "PDF yoki rasm kerak.",
           "amount": "Summa — noldan katta son, nuqtadan keyin köpi bilan ikki raqam.",
           "future": "Tölov sanasi bugundan keyin bölişi mumkin emas.",
@@ -865,9 +866,9 @@
       "returnedToast": "{{number}} dalolatnomasi qaytarildi",
       "scan": "Skan",
       "scanLabel": "Imzolangan dalolatnoma skani (majburiy emas)",
-      "scanHint": "PDF yoki rasm, 10 MB gaça. Dalolatnomani skansiz ham qabul qiliş mumkin.",
+      "scanHint": "PDF yoki rasm, 10\u00a0MB gaça. Dalolatnomani skansiz ham qabul qiliş mumkin.",
       "scanProblem": {
-        "tooLarge": "Fayl 10 MB dan katta — kiçikroq fayl tanlang.",
+        "tooLarge": "Fayl 10\u00a0MB dan katta — kiçikroq fayl tanlang.",
         "badType": "PDF yoki rasm kerak."
       }
     },
@@ -991,8 +992,8 @@
       "reset": "Filtrlarni tozalaş",
       "askInRequest": "Arizada yoziş",
       "priceOnRequest": "Narxi sörov böyiça",
-      "leadTime_one": "muddat {{count}} kun",
-      "leadTime_other": "muddat {{count}} kun",
+      "leadTime_one": "muddat {{count}}\u00a0kun",
+      "leadTime_other": "muddat {{count}}\u00a0kun",
       "pagination": "Katalog sahifalari",
       "prev": "Orqaga",
       "next": "Oldinga",
@@ -1193,11 +1194,11 @@
         "choose": "Logotip yuklaş",
         "change": "Logotipni almaştiriş",
         "remove": "Logotipni olib taşlaş",
-        "hint": "PNG, JPEG yoki WebP, 2 MB gaça; logotip markazdan kvadratga kesiladi.",
+        "hint": "PNG, JPEG yoki WebP, 2\u00a0MB gaça; logotip markazdan kvadratga kesiladi.",
         "errors": {
           "FILE_TYPE_NOT_ALLOWED": "PNG, JPEG yoki WebP rasm kerak.",
           "FILE_CONTENT_MISMATCH": "Fayl turi mazmuniga mos kelmaydi. Boşqa rasm tanlang.",
-          "FILE_TOO_LARGE": "Fayl 2 MB dan katta. Kiçikroq fayl tanlang.",
+          "FILE_TOO_LARGE": "Fayl 2\u00a0MB dan katta. Kiçikroq fayl tanlang.",
           "ADMIN_REQUIRED": "Logotipni kompaniya administratori özgartiradi."
         }
       }
@@ -1417,7 +1418,7 @@
         "rfqRate": "Narx sörovlariga javoblar",
         "freshnessRate": "Katalogdagi narxlar dolzarbligi",
         "otifOrdersCount": "Hisobdagi buyurtmalar: {{count}}",
-        "avgResponse": "Örtaça javob: {{hours}} soat",
+        "avgResponse": "Örtaça javob: {{hours}}\u00a0soat",
         "totalRfqsCount": "Qabul qilingan narx sörovlari: {{count}}",
         "activeOffersCount": "Faol pozitsiyalar: {{count}}",
         "excellent": "Aʼlo",
@@ -1552,7 +1553,7 @@
     "CONTACT_EMAIL_REQUIRED": "Buning uçun kontaktning e-maili kerak.",
     "INVALID_CHANNEL": "Bu aloqa kanali mavjud emas.",
     "FILE_REQUIRED": "Faylni tanlang.",
-    "FILE_TOO_LARGE": "Fayl 10 MB dan katta.",
+    "FILE_TOO_LARGE": "Fayl 10\u00a0MB dan katta.",
     "UPLOAD_NOT_FOUND": "Yuklangan fayl topilmadi — uni qayta yuklang.",
     "DELIVERY_LINE_NOT_ACCEPTABLE": "Bu elementni endi qabul qilib yoki eʼtiroz bildirib bölmaydi: u hali yetkazilmagan yoki qaror allaqaçon qabul qilingan. Sahifani yangilang.",
     "DOCUMENT_PENDING": "Hujjat hali tayyorlanmoqda. Bir daqiqadan söng urinib köring.",
@@ -1605,10 +1606,10 @@
     "DOC_LINK_REVOKED": "Havola bekor qilingan — yuboruvçidan yangisini sörang.",
     "DOC_LINK_EXPIRED": "Havola muddati tugagan — yuboruvçidan yangisini sörang.",
     "DOC_LINK_SUPERSEDED": "Yangi versiya bor — oxirgi xatdagi havolani oçing.",
-    "CODE_RESEND_TOO_SOON": "Yangi kodni 45 soniyadan keyin söraş mumkin.",
+    "CODE_RESEND_TOO_SOON": "Yangi kodni 45\u00a0soniyadan keyin söraş mumkin.",
     "GENERATING": "Fayl hali tayyorlanmoqda — bir neça soniyadan keyin qayta urining.",
     "SCAN_NOT_EXPECTED": "Hozir skan kutilmayapti.",
-    "SCAN_INVALID": "Fayl mos kelmadi: 20 MB gaça PDF yoki rasm kerak.",
+    "SCAN_INVALID": "Fayl mos kelmadi: 20\u00a0MB gaça PDF yoki rasm kerak.",
     "RETURN_NOTE_REQUIRED": "Izoh yozing.",
     "REMARK_OPEN": "Izohlaringiz hali körilmoqda — javobni kutib turing.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Bu şartnoma böyiça izoh yuborib bölmaydi.",
@@ -1619,7 +1620,7 @@
     "IDEMPOTENCY_KEY_IN_PROGRESS": "Bu amal allaqaçon bajarilmoqda. Kuting va sahifani yangilang.",
     "RETURN_DOCUMENT_INVALID": "Töplamda bunday hujjat yöq. Sahifani yangilang.",
     "RETURN_DOCUMENT_REQUIRED": "Tahriringiz qaysi hujjatga tegişli ekanini tanlang.",
-    "CONTRACT_FILE_INVALID": "Şartnoma fayli mos emas: 20 MB gaçalik PDF yoki Word (DOCX) hujjati."
+    "CONTRACT_FILE_INVALID": "Şartnoma fayli mos emas: 20\u00a0MB gaçalik PDF yoki Word (DOCX) hujjati."
   },
   "noRight": {
     "holders": "Kim bajara oladi: {{names}}",
@@ -1695,7 +1696,7 @@
     "priceNotConfirmed": "Tasdiqlanmagan",
     "priceConfirmed": "{{date}} tasdiqlangan",
     "validUntil": "{{date}} gaça amal qiladi",
-    "moq": "{{count}} dona dan",
+    "moq": "{{count}}\u00a0dona dan",
     "completenessValue": "{{percent}} %",
     "pendingChange": "Özgariş tekşiruvda",
     "returnedReason": "Qaytariş sababi: {{reason}}",
@@ -1815,7 +1816,7 @@
         "issuedAt": "Berilgan sana",
         "validUntil": "Amal qiliş muddati",
         "file": "Hujjat fayli",
-        "fileHint": "PDF, JPEG, PNG 10 MB gaça",
+        "fileHint": "PDF, JPEG, PNG 10\u00a0MB gaça",
         "upload": "Hujjatni yuklaş",
         "uploading": "Yuklanmoqda…"
       }
@@ -1854,7 +1855,7 @@
       "template": "1. Şablonni yuklab oling",
       "templateText": "Xodimlarimiz foydalanadigan ustunlar: nomi, brend, artikul, narx, valyuta, muddat…",
       "chooseFile": "2. Töldirilgan faylni tanlang",
-      "fileHint": "Excel (.xlsx), 20 MB gaça.",
+      "fileHint": "Excel (.xlsx), 20\u00a0MB gaça.",
       "fileLabel": "Prays-list fayli",
       "validity": "3. Narxlar amal qiliş muddati",
       "validityText": "Majburiy emas. Muddat körsatilmasa, “Amal qiladi dan / gaça” ustunlari olinadi yoki narx muddatsiz amal qiladi.",
@@ -1863,7 +1864,7 @@
       "dateInvalid": "Sanani töliq kiriting: KK.OO.YYYY.",
       "rangeInvalid": "“Gaça” muddati “dan” muddatidan oldin bölişi mumkin emas.",
       "badType": "Excel fayli (.xlsx) kerak.",
-      "tooLarge": "Fayl 20 MB dan katta.",
+      "tooLarge": "Fayl 20\u00a0MB dan katta.",
       "check": "Faylni tekşiriş",
       "checking": "Fayl tekşirilmoqda…",
       "checkingText": "Heç narsa yozilmaydi. Bir neça soniya oladi.",
@@ -2026,7 +2027,7 @@
     "notFoundTitle": "Hujjat topilmadi",
     "notFoundText": "«{{code}}» kodli hujjat tizimda topilmadi. Kod töğriligini tekşiring yoki QR-kodni qaytadan skanerlang.",
     "rateLimitedTitle": "Sörovlar soni juda köp",
-    "rateLimitedText": "Hujjatlarni tekşiriş limiti oşib ketdi. Iltimos, {{seconds}} soniyadan keyin qayta urinib köring.",
+    "rateLimitedText": "Hujjatlarni tekşiriş limiti oşib ketdi. Iltimos, {{seconds}}\u00a0soniyadan keyin qayta urinib köring.",
     "backHome": "Asosiy sahifaga",
     "kinds": {
       "letter_out": "Çiquvçi xat",
@@ -2063,8 +2064,8 @@
     "soonUrgent": "Kabinetda şoşilinç tuzatiş soat {{time}}da — iş {{duration}}ga uziladi. Özgarişlarni saqlang.",
     "running": "Yangilaniş ketmoqda — bir-ikki daqiqadan söng sahifa özi yangilanadi.",
     "runningUrgent": "Şoşilinç tuzatiş ketmoqda — bir-ikki daqiqadan söng sahifa özi yangilanadi.",
-    "minutes_one": "{{range}} daqiqa",
-    "minutes_other": "{{range}} daqiqa",
+    "minutes_one": "{{range}}\u00a0daqiqa",
+    "minutes_other": "{{range}}\u00a0daqiqa",
     "hide": "Yopiş"
   },
   "legal": {
@@ -2166,11 +2167,11 @@
     },
     "dialog": {
       "title": "Bu siz ekaningizni tasdiqlang",
-      "sent": "Kod {{email}} manziliga topşirildi. U {{minutes}} daqiqa amal qiladi.",
+      "sent": "Kod {{email}} manziliga topşirildi. U {{minutes}}\u00a0daqiqa amal qiladi.",
       "sending": "Kod yuborilmoqda…",
       "label": "Xatdagi kod",
       "spam": "Kelmadimi? «Spam» jildini tekşiring.",
-      "sentTelegram": "Kod {{email}} manziliga va Telegramga topşirildi. U {{minutes}} daqiqa amal qiladi.",
+      "sentTelegram": "Kod {{email}} manziliga va Telegramga topşirildi. U {{minutes}}\u00a0daqiqa amal qiladi.",
       "labelTelegram": "Xat yoki Telegramdagi kod",
       "notInMail": "Poçtaga kelmadimi? Kod Telegramda ham bor.",
       "resend": "Qayta yuboriş",
@@ -2249,7 +2250,7 @@
     "docTitle_price_request": "Narx sörovi {{number}}",
     "docTitle_supplier_order": "Buyurtma {{number}}",
     "partner": {
-      "leadDays": "muddat — {{days}} kun",
+      "leadDays": "muddat — {{days}}\u00a0kun",
       "yourAnswer": "Sizning javobingiz:"
     },
     "downloadNamed_price_request": "PDF yuklab oliş: narx sörovi",

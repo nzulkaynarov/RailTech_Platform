@@ -176,7 +176,7 @@
       "full": "Принят целиком"
     },
     "receivedOf": "{{received}} из {{total}}",
-    "overdueDays": "Просрочен · {{count}} дн.",
+    "overdueDays": "Просрочен · {{count}}\u00a0дн.",
     "open": "Открыть",
     "openLabel": "Открыть заказ {{number}}",
     "empty": {
@@ -256,7 +256,7 @@
       "resend": "Отправить ещё раз",
       "ship": "Партнёр отгрузил"
     },
-    "overdueBanner": "Ожидали к {{date}}, товар не получен — просрочка {{count}} дн. Свяжитесь с партнёром и обновите ожидаемую дату.",
+    "overdueBanner": "Ожидали к {{date}}, товар не получен — просрочка {{count}}\u00a0дн. Свяжитесь с партнёром и обновите ожидаемую дату.",
     "cancelledBanner": "Заказ отменён. Причина: {{reason}}",
     "cancelledPlain": "Заказ отменён.",
     "supplier": "Партнёр",
@@ -576,7 +576,7 @@
     "cancel": "Отмена",
     "saved": "Ответ партнёра внесён",
     "result": "Ответ партнёра по строкам",
-    "daysValue": "{{days}} дн.",
+    "daysValue": "{{days}}\u00a0дн.",
     "analogueValue": "аналог: {{name}}",
     "source": "Внёс {{who}} · {{channel}} · {{from}} · {{date}}",
     "reason": {

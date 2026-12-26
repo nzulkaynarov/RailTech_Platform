@@ -7,7 +7,7 @@
 /* Телефон: окна внизу над панелью модулей, на всю ширину без полей карточки; кнопки карточки остаются над ними. */
 @media (max-width: 767px) {
   .ant-notification.ant-notification-bottomRight {
-    inset-inline: 8px !important;
+    inset-inline: 16px !important;
     bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
     width: auto;
     max-width: none;

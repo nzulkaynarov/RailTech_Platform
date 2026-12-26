@@ -176,7 +176,7 @@
       "full": "Töliq qabul qilingan"
     },
     "receivedOf": "{{total}} dan {{received}}",
-    "overdueDays": "Muddati ötgan · {{count}} kun",
+    "overdueDays": "Muddati ötgan · {{count}}\u00a0kun",
     "open": "Oçiş",
     "openLabel": "{{number}} buyurtmasini oçiş",
     "empty": {
@@ -256,7 +256,7 @@
       "resend": "Qayta yuboriş",
       "ship": "Hamkor jönatdi"
     },
-    "overdueBanner": "{{date}} gaça kutilgan, tovar olinmagan — {{count}} kun keçikiş. Hamkor bilan boğlaning va kutilayotgan sanani yangilang.",
+    "overdueBanner": "{{date}} gaça kutilgan, tovar olinmagan — {{count}}\u00a0kun keçikiş. Hamkor bilan boğlaning va kutilayotgan sanani yangilang.",
     "cancelledBanner": "Buyurtma bekor qilingan. Sabab: {{reason}}",
     "cancelledPlain": "Buyurtma bekor qilingan.",
     "supplier": "Hamkor",
@@ -573,7 +573,7 @@
     "cancel": "Bekor qiliş",
     "saved": "Hamkor javobi kiritildi",
     "result": "Hamkorning qatorlar böyiça javobi",
-    "daysValue": "{{days}} kun",
+    "daysValue": "{{days}}\u00a0kun",
     "analogueValue": "analog: {{name}}",
     "source": "Kiritdi {{who}} · {{channel}} · {{from}} · {{date}}",
     "reason": {

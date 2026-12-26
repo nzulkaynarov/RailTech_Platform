@@ -34,13 +34,15 @@ function ThemedApp({ children }: { children: ReactNode }) {
   const { i18n: instance } = useTranslation();
   useRefetchQueueOnLanguage(instance.language);
   const locale = ANTD_LOCALES[instance.language] ?? ruRU;
-  // rc-dialog names the close button «Close» whatever the locale says: the name comes from the locale here, for every window.
-  const closeLabel = locale.global?.close ?? "Закрыть";
+  // rc-dialog names the close cross «Close» whatever the locale says. It is named here for every window, and not just
+  // «Закрыть»: windows have action buttons of that name.
+  const closeLabel = instance.t("shell:panel.closeWindow");
   return (
     <ConfigProvider
       theme={appTheme}
       locale={locale}
       modal={{ closable: { "aria-label": closeLabel } }}
+      drawer={{ closable: { "aria-label": closeLabel } }}
     >
       <AntApp notification={{ maxCount: 3, placement: "bottomRight", bottom: 24 }}>
         <NotifyProvider>{children}</NotifyProvider>

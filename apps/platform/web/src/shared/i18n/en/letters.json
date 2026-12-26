@@ -399,7 +399,7 @@
     "urgent": "Urgent",
     "files": {
       "label": "Document file",
-      "hint": "A scan or file of the letter is required. PDF, images, Word, Excel and PowerPoint files, up to 25 MB. Do not upload passports or personal documents."
+      "hint": "A scan or file of the letter is required. PDF, images, Word, Excel and PowerPoint files, up to 25\u00a0MB. Do not upload passports or personal documents."
     },
     "deal": {
       "label": "Link to a request or project",
@@ -475,7 +475,7 @@
       "link": "Link",
       "errors": {
         "scan_recognition_disabled": "This is a scan or photo: the assistant does not read those right now. Fill it in manually.",
-        "file_too_large": "The file is over 5 MB — the assistant cannot read it. Fill in manually.",
+        "file_too_large": "The file is over 5\u00a0MB — the assistant cannot read it. Fill in manually.",
         "ai_unavailable": "The assistant did not respond. Fill in manually or try later.",
         "ai_budget_exceeded": "The assistant's daily limit is used up. Fill in manually.",
         "nothing_recognized": "The assistant found nothing in the file. Fill in manually.",
@@ -831,10 +831,10 @@
     "skipped": "Not accepted: {{name}} — {{reason}}",
     "skippedReason": {
       "type": "this file type is not accepted",
-      "size": "larger than 25 MB",
+      "size": "larger than 25\u00a0MB",
       "count": "more than 20 files"
     },
-    "tooLarge": "The letter is larger than 60 MB: only headers were saved — open it in the mailbox.",
+    "tooLarge": "The letter is larger than 60\u00a0MB: only headers were saved — open it in the mailbox.",
     "actions": {
       "title": "What to do",
       "what": "What will happen",
@@ -958,7 +958,7 @@
     "takeDone": "The letter is with you",
     "ownHint": "Another colleague handles this letter, or it is for your information: you can open and read it.",
     "registering": "Creating the incoming number…",
-    "registeringWaiting": "Awaiting confirmation: registration has not been confirmed for 10 minutes.",
+    "registeringWaiting": "Awaiting confirmation: registration has not been confirmed for 10\u00a0minutes.",
     "refresh": "Refresh",
     "busy": {
       "title": "The letter is already with {{name}} since {{time}}",
@@ -1057,8 +1057,8 @@
       "busy": "Checking…",
       "never": "Not checked yet",
       "justNow": "Checked just now",
-      "minutes": "Checked {{count}} min ago",
-      "hours": "Checked {{count}} h ago",
+      "minutes": "Checked {{count}}\u00a0min ago",
+      "hours": "Checked {{count}}\u00a0h ago",
       "date": "Checked {{date}}",
       "found": "New letters: {{count}}",
       "none": "No new letters",
@@ -1155,7 +1155,7 @@
       "yes": "Yes",
       "no": "—",
       "generalRule": "general rule",
-      "dueHint": "Empty — urgent 3 days, normal 10.",
+      "dueHint": "Empty — urgent 3\u00a0days, normal 10.",
       "addTitle": "New value",
       "editTitle": "Edit value",
       "save": "Save",
@@ -1271,10 +1271,10 @@
       "personal": "Only {{name}}",
       "addressee": "Letter addressee",
       "chooseLater": "Choose in the resolution",
-      "days_one": "{{count}} day",
-      "days_few": "{{count}} days",
-      "days_many": "{{count}} days",
-      "days_other": "{{count}} days",
+      "days_one": "{{count}}\u00a0day",
+      "days_few": "{{count}}\u00a0days",
+      "days_many": "{{count}}\u00a0days",
+      "days_other": "{{count}}\u00a0days",
       "dueDays": "Due in, days",
       "dueHint": "Empty — the letter's suggested due date.",
       "addTitle": "New resolution template",

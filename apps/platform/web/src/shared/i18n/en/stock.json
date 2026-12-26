@@ -176,7 +176,7 @@
       "full": "Fully received"
     },
     "receivedOf": "{{received}} of {{total}}",
-    "overdueDays": "Overdue · {{count}} d.",
+    "overdueDays": "Overdue · {{count}}\u00a0d.",
     "open": "Open",
     "openLabel": "Open order {{number}}",
     "empty": {
@@ -256,7 +256,7 @@
       "resend": "Send again",
       "ship": "Partner shipped"
     },
-    "overdueBanner": "Expected by {{date}}, goods not received — {{count}} d. overdue. Contact the partner and update the expected date.",
+    "overdueBanner": "Expected by {{date}}, goods not received — {{count}}\u00a0d. overdue. Contact the partner and update the expected date.",
     "cancelledBanner": "The order is cancelled. Reason: {{reason}}",
     "cancelledPlain": "The order is cancelled.",
     "supplier": "Partner",
@@ -576,7 +576,7 @@
     "cancel": "Cancel",
     "saved": "Partner reply entered",
     "result": "Partner reply by line",
-    "daysValue": "{{days}} d",
+    "daysValue": "{{days}}\u00a0d",
     "analogueValue": "analogue: {{name}}",
     "source": "Entered by {{who}} · {{channel}} · {{from}} · {{date}}",
     "reason": {

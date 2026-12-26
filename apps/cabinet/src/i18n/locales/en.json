@@ -62,11 +62,11 @@
     "lines_one": "{{count}} item",
     "lines_other": "{{count}} items",
     "due": "by {{date}}",
-    "dueDays_one": "{{count}} day",
-    "dueDays_other": "{{count}} days",
+    "dueDays_one": "{{count}}\u00a0day",
+    "dueDays_other": "{{count}}\u00a0days",
     "dueToday": "today",
-    "overdue_one": "{{count}} day overdue",
-    "overdue_other": "{{count}} days overdue",
+    "overdue_one": "{{count}}\u00a0day overdue",
+    "overdue_other": "{{count}}\u00a0days overdue",
     "inProgress": {
       "title": "In progress with us",
       "step": {
@@ -141,6 +141,7 @@
     "notFoundText": "There is no such page, or it belongs to another company.",
     "viewOnly": "View only",
     "close": "Close",
+    "closeWindow": "Close window",
     "cancel": "Cancel",
     "save": "Save",
     "reset": "Reset",
@@ -174,8 +175,8 @@
     "requestNumber": "Request {{number}}",
     "timeLeft": {
       "today": "last day today",
-      "days_one": "{{count}} day left",
-      "days_other": "{{count}} days left"
+      "days_one": "{{count}}\u00a0day left",
+      "days_other": "{{count}}\u00a0days left"
     }
   },
   "access": {
@@ -342,8 +343,8 @@
     "errors": {
       "TOO_MANY_REQUESTS": "Too many sign-in attempts, try again later.",
       "TOO_MANY_REQUESTS_WAIT": "Too many sign-in attempts. Try again in {{wait}}.",
-      "waitSeconds": "{{n}} sec",
-      "waitMinutes": "{{n}} min",
+      "waitSeconds": "{{n}}\u00a0sec",
+      "waitMinutes": "{{n}}\u00a0min",
       "FORBIDDEN": "Access is closed, please contact your manager.",
       "LETTER_HOUR_LIMIT": "Too many sign-in letters have been sent to this address. Open the link in the latest letter — it works for an hour after sending — or write to your manager."
     },
@@ -573,7 +574,7 @@
       "addLine": "Add line",
       "removeLine": "Remove line {{n}}",
       "attachmentsTitle": "Attach files (specification, drawings, inquiry sheets)",
-      "attachmentsHint": "PDF, DOCX, XLSX or images up to 10 MB",
+      "attachmentsHint": "PDF, DOCX, XLSX or images up to 10\u00a0MB",
       "uploadButton": "Upload file",
       "uploading": "Uploading…",
       "removeFile": "Remove file {{name}}",
@@ -634,8 +635,8 @@
       "validUntil": "Valid until",
       "payment": "Payment terms",
       "delivery": "Delivery",
-      "deliveryDays_one": "up to {{count}} day",
-      "deliveryDays_other": "up to {{count}} days",
+      "deliveryDays_one": "up to {{count}}\u00a0day",
+      "deliveryDays_other": "up to {{count}}\u00a0days",
       "sent": "Sent",
       "deal": "Project",
       "lines": "Quote contents",
@@ -685,9 +686,9 @@
       "requestCodeText": "Total {{total}}. Press “Get code” — we will send it to your Telegram or e-mail. The contract will appear under Contracts.",
       "requestCode": "Get code",
       "codeSent": {
-        "telegram": "The code was handed over to Telegram. Valid for {{minutes}} min.",
-        "telegramTo": "The code was handed over to Telegram ({{to}}). Valid for {{minutes}} min.",
-        "email": "The code was sent to {{to}}. Valid for {{minutes}} min."
+        "telegram": "The code was handed over to Telegram. Valid for {{minutes}}\u00a0min.",
+        "telegramTo": "The code was handed over to Telegram ({{to}}). Valid for {{minutes}}\u00a0min.",
+        "email": "The code was sent to {{to}}. Valid for {{minutes}}\u00a0min."
       },
       "resendCode": "Send the code again",
       "comments": "Comments",
@@ -765,7 +766,7 @@
         "text": "Say what to change. You can attach your own edition: download ours as Word, edit it and upload.",
         "comment": "What to change",
         "file": "Your edition (optional)",
-        "fileHint": "Word or Excel, up to 10 MB. The file stays attached to your remarks.",
+        "fileHint": "Word or Excel, up to 10\u00a0MB. The file stays attached to your remarks.",
         "confirm": "Send remarks",
         "sent": "Remarks on contract {{number}} sent.",
         "review": "Your remarks are being reviewed by us",
@@ -773,7 +774,7 @@
         "docx": "Download for edits (DOCX)",
         "problem": {
           "commentMissing": "Say what to change.",
-          "tooLarge": "The file is larger than 10 MB.",
+          "tooLarge": "The file is larger than 10\u00a0MB.",
           "badType": "A Word (.docx) or Excel (.xlsx) file is needed."
         }
       },
@@ -790,10 +791,10 @@
       "overdueTitle": "Overdue",
       "overdueCount_one": "{{count}} invoice overdue",
       "overdueCount_other": "{{count}} invoices overdue",
-      "overdueDays_one": "{{count}} day overdue",
-      "overdueDays_other": "{{count}} days overdue",
-      "lateDays_one": "{{count}} day",
-      "lateDays_other": "{{count}} days",
+      "overdueDays_one": "{{count}}\u00a0day overdue",
+      "overdueDays_other": "{{count}}\u00a0days overdue",
+      "lateDays_one": "{{count}}\u00a0day",
+      "lateDays_other": "{{count}}\u00a0days",
       "columns": {
         "invoice": "Invoice",
         "status": "Status",
@@ -813,9 +814,9 @@
       "proofRejected": "Reason: {{reason}}",
       "proofDialog": {
         "title": "I have paid: invoice {{number}}",
-        "text": "Attach the payment order from your bank — PDF or photo, up to 10 MB. Amount due: {{remaining}}.",
+        "text": "Attach the payment order from your bank — PDF or photo, up to 10\u00a0MB. Amount due: {{remaining}}.",
         "file": "Payment order",
-        "fileHint": "PDF or image, up to 10 MB",
+        "fileHint": "PDF or image, up to 10\u00a0MB",
         "paidOn": "Payment date",
         "amount": "Amount, {{currency}}",
         "amountHint": "For example, 1500000 or 1500000.50",
@@ -827,7 +828,7 @@
         "sent": "Payment order for invoice {{number}} sent to your manager",
         "problem": {
           "fileMissing": "Attach the payment order file.",
-          "tooLarge": "The file is larger than 10 MB.",
+          "tooLarge": "The file is larger than 10\u00a0MB.",
           "badType": "A PDF or an image is required.",
           "amount": "The amount must be a number above zero with at most two decimals.",
           "future": "The payment date cannot be later than today.",
@@ -865,9 +866,9 @@
       "returnedToast": "Act {{number}} returned",
       "scan": "Scan",
       "scanLabel": "Scan of the signed act (optional)",
-      "scanHint": "PDF or image up to 10 MB. You can also accept the act without a scan.",
+      "scanHint": "PDF or image up to 10\u00a0MB. You can also accept the act without a scan.",
       "scanProblem": {
-        "tooLarge": "The file is larger than 10 MB — choose a smaller one.",
+        "tooLarge": "The file is larger than 10\u00a0MB — choose a smaller one.",
         "badType": "A PDF or an image is required."
       }
     },
@@ -996,8 +997,8 @@
       "reset": "Reset filters",
       "askInRequest": "Describe in a request",
       "priceOnRequest": "Price on request",
-      "leadTime_one": "lead time {{count}} day",
-      "leadTime_other": "lead time {{count}} days",
+      "leadTime_one": "lead time {{count}}\u00a0day",
+      "leadTime_other": "lead time {{count}}\u00a0days",
       "pagination": "Catalog pages",
       "prev": "Previous",
       "next": "Next",
@@ -1198,11 +1199,11 @@
         "choose": "Upload logo",
         "change": "Replace logo",
         "remove": "Remove logo",
-        "hint": "PNG, JPEG or WebP up to 2 MB; the logo is cropped to a centered square.",
+        "hint": "PNG, JPEG or WebP up to 2\u00a0MB; the logo is cropped to a centered square.",
         "errors": {
           "FILE_TYPE_NOT_ALLOWED": "A PNG, JPEG or WebP image is required.",
           "FILE_CONTENT_MISMATCH": "The file type does not match its content. Choose another image.",
-          "FILE_TOO_LARGE": "The file is larger than 2 MB. Choose a smaller one.",
+          "FILE_TOO_LARGE": "The file is larger than 2\u00a0MB. Choose a smaller one.",
           "ADMIN_REQUIRED": "Only the company administrator can change the logo."
         }
       }
@@ -1422,7 +1423,7 @@
         "rfqRate": "Price request response rate",
         "freshnessRate": "Price Freshness in Catalog",
         "otifOrdersCount": "Orders measured: {{count}}",
-        "avgResponse": "Average reply: {{hours}} h",
+        "avgResponse": "Average reply: {{hours}}\u00a0h",
         "totalRfqsCount": "Price requests received: {{count}}",
         "activeOffersCount": "Active offers: {{count}}",
         "excellent": "Excellent",
@@ -1557,7 +1558,7 @@
     "CONTACT_EMAIL_REQUIRED": "A contact e-mail is required for this.",
     "INVALID_CHANNEL": "This contact channel is not available.",
     "FILE_REQUIRED": "Choose a file.",
-    "FILE_TOO_LARGE": "The file is larger than 10 MB.",
+    "FILE_TOO_LARGE": "The file is larger than 10\u00a0MB.",
     "UPLOAD_NOT_FOUND": "The uploaded file was not found — upload it again.",
     "DELIVERY_LINE_NOT_ACCEPTABLE": "This item can no longer be accepted or disputed: it is not delivered yet or a decision was already made. Reload the page.",
     "DOCUMENT_PENDING": "The document is still being prepared. Try again in a minute.",
@@ -1610,10 +1611,10 @@
     "DOC_LINK_REVOKED": "The link is revoked — ask the sender for a new one.",
     "DOC_LINK_EXPIRED": "The link has expired — ask the sender for a new one.",
     "DOC_LINK_SUPERSEDED": "There is a newer version — open the link from the latest e-mail.",
-    "CODE_RESEND_TOO_SOON": "A new code can be requested after 45 seconds.",
+    "CODE_RESEND_TOO_SOON": "A new code can be requested after 45\u00a0seconds.",
     "GENERATING": "The file is still being prepared — try again in a few seconds.",
     "SCAN_NOT_EXPECTED": "The scan is not expected now.",
-    "SCAN_INVALID": "The file was not accepted: a PDF or an image up to 20 MB.",
+    "SCAN_INVALID": "The file was not accepted: a PDF or an image up to 20\u00a0MB.",
     "RETURN_NOTE_REQUIRED": "Write a remark.",
     "REMARK_OPEN": "Your remarks are still being reviewed — wait for the reply.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Remarks can no longer be sent for this contract.",
@@ -1624,7 +1625,7 @@
     "IDEMPOTENCY_KEY_IN_PROGRESS": "This action is already running. Wait and refresh the page.",
     "RETURN_DOCUMENT_INVALID": "There is no such document in the package. Refresh the page.",
     "RETURN_DOCUMENT_REQUIRED": "Choose the document your edition belongs to.",
-    "CONTRACT_FILE_INVALID": "The contract file does not fit: a PDF or a Word (DOCX) document up to 20 MB."
+    "CONTRACT_FILE_INVALID": "The contract file does not fit: a PDF or a Word (DOCX) document up to 20\u00a0MB."
   },
   "noRight": {
     "holders": "Who can: {{names}}",
@@ -1700,7 +1701,7 @@
     "priceNotConfirmed": "Not confirmed",
     "priceConfirmed": "Confirmed {{date}}",
     "validUntil": "valid until {{date}}",
-    "moq": "from {{count}} pcs",
+    "moq": "from {{count}}\u00a0pcs",
     "completenessValue": "{{percent}}%",
     "pendingChange": "Change under review",
     "returnedReason": "Reason for return: {{reason}}",
@@ -1820,7 +1821,7 @@
         "issuedAt": "Issue Date",
         "validUntil": "Valid Until",
         "file": "Document File",
-        "fileHint": "PDF, JPEG, PNG up to 10 MB",
+        "fileHint": "PDF, JPEG, PNG up to 10\u00a0MB",
         "upload": "Upload Document",
         "uploading": "Uploading..."
       }
@@ -1859,7 +1860,7 @@
       "template": "1. Download the template",
       "templateText": "The same columns our employees use: name, brand, part number, price, currency, lead time…",
       "chooseFile": "2. Choose the filled-in file",
-      "fileHint": "Excel (.xlsx), up to 20 MB.",
+      "fileHint": "Excel (.xlsx), up to 20\u00a0MB.",
       "fileLabel": "Price list file",
       "validity": "3. Price validity",
       "validityText": "Optional. Without a date, the “Valid from / to” columns are used, or the price has no end date.",
@@ -1868,7 +1869,7 @@
       "dateInvalid": "Enter the full date: DD.MM.YYYY.",
       "rangeInvalid": "The “until” date cannot be earlier than the “from” date.",
       "badType": "An Excel file (.xlsx) is required.",
-      "tooLarge": "The file is larger than 20 MB.",
+      "tooLarge": "The file is larger than 20\u00a0MB.",
       "check": "Check the file",
       "checking": "Checking the file…",
       "checkingText": "Nothing is saved. It takes a few seconds.",
@@ -2068,8 +2069,8 @@
     "soonUrgent": "Urgent fix at {{time}} — work will be interrupted for {{duration}}. Save your changes.",
     "running": "Update in progress — the page will refresh by itself in a couple of minutes.",
     "runningUrgent": "Urgent fix in progress — the page will refresh by itself in a couple of minutes.",
-    "minutes_one": "{{range}} minute",
-    "minutes_other": "{{range}} minutes",
+    "minutes_one": "{{range}}\u00a0minute",
+    "minutes_other": "{{range}}\u00a0minutes",
     "hide": "Hide"
   },
   "legal": {
@@ -2118,7 +2119,7 @@
       "subtotal": "Subtotal excl. VAT",
       "total": "Total incl. VAT",
       "payment": "Payment: {{terms}}",
-      "delivery": "Delivery within {{days}} days",
+      "delivery": "Delivery within {{days}}\u00a0days",
       "note": "Delivery terms: {{note}}",
       "price": "{{quantity}} × {{price}}",
       "titlePartner": "Items",
@@ -2171,11 +2172,11 @@
     },
     "dialog": {
       "title": "Confirm it is you",
-      "sent": "The code was handed over to {{email}}. It is valid for {{minutes}} minutes.",
+      "sent": "The code was handed over to {{email}}. It is valid for {{minutes}}\u00a0minutes.",
       "sending": "Sending the code…",
       "label": "Code from the e-mail",
       "spam": "Not there? Check «Spam».",
-      "sentTelegram": "The code was handed over to {{email}} and to Telegram. It is valid for {{minutes}} minutes.",
+      "sentTelegram": "The code was handed over to {{email}} and to Telegram. It is valid for {{minutes}}\u00a0minutes.",
       "labelTelegram": "Code from the e-mail or Telegram",
       "notInMail": "Not in the mail? The code is in Telegram too.",
       "resend": "Send again",
@@ -2254,7 +2255,7 @@
     "docTitle_price_request": "Price request {{number}}",
     "docTitle_supplier_order": "Order {{number}}",
     "partner": {
-      "leadDays": "lead time {{days}} d.",
+      "leadDays": "lead time {{days}}\u00a0d.",
       "yourAnswer": "Your answer:"
     },
     "downloadNamed_price_request": "Download PDF: price request",

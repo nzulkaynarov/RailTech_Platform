@@ -44,7 +44,7 @@ describe("CloseMenu inline: клавиатура и фокус", () => {
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Спам" }));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: /Отмена|Отменить|Закрыть/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^(Отмена|Отменить|Закрыть)$/ }));
     await waitFor(() => {
       expect(button).toHaveFocus();
     });

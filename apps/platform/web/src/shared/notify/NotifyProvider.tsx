@@ -159,11 +159,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
             // a named `<a>` without a link needs the role, or the name is prohibited (axe)
             // spread: antd types only the `aria-*` keys, rc-notification passes `role` through as well
             ...{ role: "button" },
-            closeIcon: (
-              <span className="ant-notification-notice-close-x">
-                <CloseIcon className="ant-notification-notice-close-icon" />
-              </span>
-            ),
+            closeIcon: <CloseIcon className="ant-notification-notice-close-icon" />,
           },
           props: { "data-toast-key": key } as HTMLAttributes<HTMLDivElement>,
           ...(action
