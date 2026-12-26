@@ -75,7 +75,7 @@ def test_the_target_must_be_an_active_employee_with_the_right(world, colleague):
 
 
 def test_handing_over_to_the_same_person_changes_nothing_and_writes_nothing(world):  # noqa: F811
-    seller = _staff(world["seller"], "same@demo.test", SELLERS)
+    seller = _staff(world["seller"], "same@demo.test", SELLERS, 32)
     Deal.objects.filter(pk=world["deal"].pk).update(manager=seller)
     assert _handover(world, seller, seller.pk).status_code == 200
     assert not ActivityLog.objects.filter(event_code="request.executor_changed").exists()

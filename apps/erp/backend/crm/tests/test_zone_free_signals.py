@@ -10,6 +10,7 @@ import uuid
 from datetime import date
 
 import pytest
+from integration.models import CrmUserMapping
 from integration.services.provision import provision_crm_user, revoke_crm_user_sessions
 
 from accounts.models import CustomUser
@@ -109,6 +110,7 @@ def test_disabling_a_zone_only_executor_tells_the_one_who_can_take_it(world, clo
     total = Notification.objects.count()
     assert revoke_crm_user_sessions(42)  # the same release again tells nobody
     assert Notification.objects.count() == total
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_two_zones_released_at_once_tell_each_holder_once(world):  # noqa: F811
@@ -121,6 +123,7 @@ def test_two_zones_released_at_once_tell_each_holder_once(world):  # noqa: F811
         _read_bell(user)
     assert revoke_crm_user_sessions(60)
     assert _told(deal) == [("engineer@demo.test", ASSIGNED), ("supply@demo.test", ASSIGNED)]
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_a_released_zone_with_several_holders_asks_the_lead_only(world, crowd):  # noqa: F811
@@ -130,14 +133,16 @@ def test_a_released_zone_with_several_holders_asks_the_lead_only(world, crowd): 
     assert _told(deal) == [("lead@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
     row = Notification.objects.get(deal=deal, event_code=MISSING, is_read=False)
     assert row.event_params["zones"] == ["services"] and "Engineer2" not in row.message
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_a_zone_taken_over_without_the_request_tells_the_successor(world, crowd):  # noqa: F811
     deal, _ = _direct(world, crowd, 40)
     _take(deal, _person("engineer2@demo.test"))
-    Notification.objects.all().delete()
+    Notification.objects.exclude(user=world["supply"]).delete()
     assert revoke_crm_user_sessions(42, transfer_to=43)
-    assert _told(deal) == [("engineer3@demo.test", ASSIGNED)]
+    assert _told(deal) == [("engineer3@demo.test", ASSIGNED), ("supply@demo.test", ASSIGNED)]
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_a_resolution_that_drops_the_executor_tells_who_can(world, crowd):  # noqa: F811
@@ -145,6 +150,7 @@ def test_a_resolution_that_drops_the_executor_tells_who_can(world, crowd):  # no
     deal, _ = _resolved(world, crowd, [(11, "goods"), (42, "services")], letter=letter)
     _resolve(deal, [(11, "goods")], director=3, letter=letter, minutes=5)
     assert ("lead@demo.test", MISSING) in _told(deal)
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_a_zone_right_taken_away_releases_the_zone_and_tells_who_can(world):  # noqa: F811
@@ -163,6 +169,7 @@ def test_a_zone_right_taken_away_releases_the_zone_and_tells_who_can(world):  # 
     provision_crm_user({**data, "permissions": ["quote.build"]})
     [row] = _unread(world["engineer"])
     assert row.event_params["zones"] == ["services"]
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_who_can_names_only_platform_employees(world, crowd):  # noqa: F811
@@ -240,12 +247,14 @@ def _goods_stay_told(deal):
     """Services are taken again: the row narrows to the goods that are still free."""
     _take(deal, _person("engineer3@demo.test"))
     assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    _assert_every_waiting_zone_is_told(deal)
 
 
 def test_a_disabled_executor_keeps_the_other_waiting_zone_in_the_row(world, crowds):  # noqa: F811
     deal = _both_open_then_services_taken(world, crowds, "engineer2@demo.test")
     assert revoke_crm_user_sessions(42)
     assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _assert_every_waiting_zone_is_told(deal)
     _goods_stay_told(deal)
 
 
@@ -255,6 +264,7 @@ def test_a_repeated_resolution_keeps_the_other_waiting_zone_in_the_row(world, cr
     assert _asked(deal) == [("lead@demo.test", ["goods"])]
     _resolve(deal, [(40, "payment_terms")], director=3, letter=letter, minutes=5)
     assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _assert_every_waiting_zone_is_told(deal)
     _goods_stay_told(deal)
 
 
@@ -263,6 +273,7 @@ def test_a_right_taken_away_keeps_the_other_waiting_zone_in_the_row(world, crowd
     deal = _both_open_then_services_taken(world, crowds, "synced@demo.test")
     provision_crm_user({**_synced(), "permissions": ["quote.build"]})
     assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _assert_every_waiting_zone_is_told(deal)
     _goods_stay_told(deal)
 
 
@@ -339,3 +350,78 @@ def test_a_request_over_the_cap_still_updates_the_row_it_already_has(world, crow
     assert revoke_crm_user_sessions(42)
     for deal in deals:
         assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+
+
+def _assert_every_waiting_zone_is_told(deal):
+    """The zones with a live signal are exactly those that wait for an executor: each is named in an unread «нужен
+    исполнитель» or its only holder has an unread «Задание на расчёт»; the row names no zone that does not wait."""
+    waiting = calc_tasks.zones_without_executor(deal, calc_tasks.latest_task(deal.pk))
+    told = {zone for _who, zones in _asked(deal) for zone in zones}
+    for row in Notification.objects.filter(deal=deal, is_read=False, event_code=ASSIGNED):
+        for zone in set(row.event_params["zones"]) & waiting:
+            if zone_access.taker_ids(zone_access.zone_permission(zone)) == {row.user_id}:
+                told.add(zone)
+    assert told == waiting, (_asked(deal), told, waiting)
+
+
+def _given(deal, email):
+    rows = Notification.objects.filter(deal=deal, event_code=ASSIGNED, is_read=False, user__email=email)
+    return [row.event_params["zones"] for row in rows]
+
+
+def _goods_with_two_holders(world):  # noqa: F811
+    return _staff(world["seller"], "both@demo.test", BOTH_ZONES, 72)
+
+
+def test_the_only_goods_holder_left_by_a_disabled_one_is_told(world, crowd):  # noqa: F811
+    both = _goods_with_two_holders(world)
+    deal, _ = _direct(world, crowd, 40)
+    _take(deal, both)
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    assert revoke_crm_user_sessions(72)
+    assert _asked(deal) == [("lead@demo.test", ["services"])]
+    assert _given(deal, "supply@demo.test") == [["goods"]]
+    _assert_every_waiting_zone_is_told(deal)
+
+
+def test_the_only_goods_holder_left_by_a_right_taken_away_is_told(world, crowd):  # noqa: F811
+    data = {**_synced(), "permissions": BOTH_ZONES}
+    provision_crm_user(data)
+    deal, _ = _direct(world, crowd, 40)
+    _take(deal, _person("synced@demo.test"))
+    provision_crm_user({**data, "permissions": ["quote.build"]})
+    assert _asked(deal) == [("lead@demo.test", ["services"])]
+    assert _given(deal, "supply@demo.test") == [["goods"]]
+    _assert_every_waiting_zone_is_told(deal)
+
+
+def test_goods_holders_dropped_earlier_and_the_row_rewritten_for_services(world, crowd):  # noqa: F811
+    both = _goods_with_two_holders(world)
+    provision_crm_user(_synced())
+    deal, _ = _direct(world, crowd, 40)
+    _take(deal, _person("synced@demo.test"))
+    CrmUserMapping.objects.filter(user=both).delete()  # one goods holder fewer, with no signal about it
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    provision_crm_user({**_synced(), "permissions": ["quote.build"]})
+    assert _asked(deal) == [("lead@demo.test", ["services"])]
+    assert _given(deal, "supply@demo.test") == [["goods"]]
+    _assert_every_waiting_zone_is_told(deal)
+
+
+def test_a_take_over_keeps_the_other_zone_named_and_rings_nobody(world, crowd):  # noqa: F811
+    both = _goods_with_two_holders(world)
+    deal, _ = _direct(world, crowd, 40)
+    CrmUserMapping.objects.filter(user=both).delete()
+    before = Notification.objects.count()
+    _take(deal, _person("engineer2@demo.test"))
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    assert Notification.objects.count() == before
+    _assert_every_waiting_zone_is_told(deal)
+
+
+def test_an_account_outside_the_platform_cannot_receive_a_request(world):  # noqa: F811
+    _staff(world["seller"], "ghost@demo.test", ["quote.send"])
+    response = _api(world["supply"]).post(
+        _url(world, "executor/"), {"executor": _person("ghost@demo.test").pk}, format="json"
+    )
+    assert response.status_code == 400 and response.json()["detail"] == "EXECUTOR_NOT_ELIGIBLE"
