@@ -412,8 +412,9 @@ async def test_only_credential_failures_use_up_the_login_limit(
 
     if counts:
         assert [r.status_code for r in answers[:10]] == [crm_status] * 10
-        assert [r.status_code for r in answers[10:]] == [429, 429]
-        assert all(r.json()["code"] == "TOO_MANY_REQUESTS" for r in answers[10:])
+        # SEC-CRM-3: a locked account is told about the lock, not about the minute bound.
+        beyond = (423, "ACCOUNT_LOCKED") if crm_status == 423 else (429, "TOO_MANY_REQUESTS")
+        assert [(r.status_code, r.json()["code"]) for r in answers[10:]] == [beyond] * 2
         assert web.be.crm_login.call_count == 10  # сверх лимита CRM не вызывается
     else:
         assert all(r.status_code == crm_status for r in answers)

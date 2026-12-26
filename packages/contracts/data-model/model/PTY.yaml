@@ -37,6 +37,7 @@ entities:
           ui_mode: staff/none
           last_login_at: staff/none
           failed_logins: staff/none
+          failed_codes: staff/none
           locked_until: staff/none
           notify_system: staff/none
           notify_leads: staff/none

@@ -172,7 +172,8 @@
   "actions": {
     "auth": {
       "login": "Вход",
-      "login_failed": "Неудачный вход"
+      "login_failed": "Неудачный вход",
+      "factor_change_failed": "Неверный код при настройке входа"
     },
     "sso": {
       "exchange": "Вход через SSO (из ERP)"
