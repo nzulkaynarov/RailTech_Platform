@@ -370,13 +370,15 @@
   .ant-notification.ant-notification-bottomRight.ant-notification {
     margin-inline: 0;
   }
-  .ant-notification.ant-notification-bottomRight :is(.ant-notification-notice-wrapper, .ant-notification-notice).ant-notification-notice-wrapper,
+  .ant-notification.ant-notification-bottomRight
+    :is(.ant-notification-notice-wrapper, .ant-notification-notice).ant-notification-notice-wrapper,
   .ant-notification.ant-notification-bottomRight .ant-notification-notice.ant-notification-notice {
     width: 100%;
     max-width: 100%;
     margin-inline: 0;
   }
-  .ant-notification.ant-notification-bottomRight .ant-notification-notice-message.ant-notification-notice-message {
+  .ant-notification.ant-notification-bottomRight
+    .ant-notification-notice-message.ant-notification-notice-message {
     padding-inline-end: 2.5em;
   }
 }
