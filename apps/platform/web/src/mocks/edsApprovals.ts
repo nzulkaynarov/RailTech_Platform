@@ -464,7 +464,9 @@ export const edsApprovalsHandlers = [
       delivery: current.delivery && {
         ...current.delivery,
         lines: current.delivery.lines.map((line) =>
-          line.status === "sent" && line.channel !== "telegram" ? { ...line, can_send: true } : line,
+          line.status === "sent" && line.channel !== "telegram"
+            ? { ...line, can_send: true }
+            : line,
         ),
       },
       client_link: current.client_link
