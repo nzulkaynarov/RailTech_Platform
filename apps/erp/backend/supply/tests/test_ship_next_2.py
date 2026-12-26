@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 from integration.tests.world import add_act, lookup
 from inventory.models import Reservation
-from inventory.tests.support import api
+from inventory.tests.support import api, staff
 from sales.models import Deal, DeliveryLine, DeliveryLineStatus, Fulfillment, QuoteItem
-from supply.tests.test_delivery_next import _card, _received_order
+from supply.tests.test_delivery_next import _card, _invoice, _received_order
 from supply.tests.test_orders import _create, _line, locmem_mail  # noqa: F401
 from supply.tests.test_ship_blocked import _cancel_contract, _draft_invoice, _no_documents
 from supply.tests.test_ship_marks import _reserved, _ship
@@ -113,11 +113,40 @@ def test_received_order_without_an_invoice_names_who_issues_it(world):
     assert [person["name"] for person in hint["who"]] == [person["name"] for person in invoice_issuers()]
 
 
-def test_received_order_of_a_project_without_contract_and_invoice_does_not_promise_a_shipment(world):
+@pytest.mark.parametrize("invoiced", [False, True])
+def test_received_order_before_the_contract_is_signed_says_why_shipping_waits(world, invoiced):
+    """WAY-ACCEPT-1: the contract is named first, then the invoice — the order of the refusal itself."""
     deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
     _no_documents(deal)
+    if invoiced:
+        _invoice(deal)
 
-    assert _received_order(world, deal, rail)["ready_to_ship"] == []
+    signer = staff(world["seller"], "signer@demo.test", ["contract.sign"])
+
+    order = _received_order(world, deal, rail)
+
+    assert order["ready_to_ship"] == []
+    (hint,) = order["awaiting_contract"]
+    assert (hint["number"], hint["is_project"]) == (deal.number, True)
+    assert [person["name"] for person in hint["who"]] == [signer.get_full_name() or signer.get_username()]
+    card = _card(world, deal)
+    assert card["delivery_needs_contract"] is True and card["delivery_can_act"] is False
+
+
+@pytest.mark.parametrize("stage", [DealStageCode.CALCULATING, DealStageCode.QUOTE_SENT])
+def test_received_order_of_a_request_does_not_point_at_a_project_that_does_not_exist(world, stage):
+    """WAY-ACCEPT-1: until the quote is accepted there is no project card, so the hint must not lead there."""
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)], signed=False)
+    _no_documents(deal)
+    Deal.objects.filter(pk=deal.pk).update(stage=DealStage.objects.get(code=stage))
+    staff(world["seller"], "signer@demo.test", ["contract.sign"])
+
+    order = _received_order(world, deal, rail)
+
+    assert order["ready_to_ship"] == []
+    (hint,) = order["awaiting_contract"]
+    assert (hint["is_project"], hint["who"]) == (False, [])
+    assert api(world["supply"]).get(f"/api/v1/crm/projects/{deal.pk}/").status_code == 404
 
 
 @pytest.mark.parametrize("status", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])

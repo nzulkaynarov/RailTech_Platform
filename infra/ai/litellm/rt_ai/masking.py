@@ -27,7 +27,10 @@ from typing import Any, Final, Literal
 PiiPolicy = Literal["business", "strict"]
 DEFAULT_POLICY: Final[PiiPolicy] = "business"
 
-_EMAIL: Final = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
+# Время маски линейно по длине текста: всё это идёт синхронно в процессе шлюза, и квадратичный разбор длинной строки
+# без пробелов (base64, ряд цифр) останавливал бы все вызовы. Поэтому пробег символов адреса берётся целиком и один раз
+# (с «@домен» или без), а соседние повторы пробелов в правилах паспорта и даты рождения захватывающие (`*+`).
+_EMAIL: Final = re.compile(r"[\w.+-]++(@[\w-]++(?:\.[\w-]++)++)?", re.UNICODE)
 # ≥ 7 цифр, допускаются пробелы, дефисы, скобки и ведущий плюс: телефоны, ИНН, карты
 # («Строгая»).
 _DIGITS: Final = re.compile(r"(?<!\w)\+?\d(?:[\s\-()]*\d){6,}(?!\w)")
@@ -41,7 +44,7 @@ _DIGITS: Final = re.compile(r"(?<!\w)\+?\d(?:[\s\-()]*\d){6,}(?!\w)")
 _NOT_WORD: Final = r"(?<![A-Za-z0-9А-Яа-яЁё])"
 _PASSPORT: Final = re.compile(
     rf"{_NOT_WORD}(?:[A-Za-zАВЕКМНОРСТХавекмнорстх]{{2}}"
-    rf"|[A-ZАВЕКМНОРСТХ]{{2}}[ \t \-]*(?:№|#)?[ \t \-]*)\d{{7}}(?!\d)"
+    rf"|[A-ZАВЕКМНОРСТХ]{{2}}[ \t \-]*+(?:[№#][ \t \-]*+)?)\d{{7}}(?!\d)"
 )
 # Дата рождения — только в контексте: метка перед датой («дата рождения», «д.р.», «tug'ilgan
 # sana», «туғилган сана») или «г.р.» / «д.р.» после (год без числа — тоже).
@@ -60,7 +63,7 @@ _BIRTH_LABEL: Final = (
     r"|tug['‘’ʻʼ`]?ilgan\s+(?:sana|kun|yil)(?:i|si)?"
     r"|ту[гғ]илган\s+(?:сана|кун|йил)(?:и|си)?)"
 )
-_BIRTH_BEFORE: Final = re.compile(rf"(?<!\w)({_BIRTH_LABEL}\s*[:\-]?\s*){_DATE}", re.IGNORECASE)
+_BIRTH_BEFORE: Final = re.compile(rf"(?<!\w)({_BIRTH_LABEL}\s*+(?:[:\-]\s*+)?){_DATE}", re.IGNORECASE)
 _BIRTH_AFTER: Final = re.compile(
     rf"(?:{_DATE}|(?<!\d)\d{{4}}(?!\d))(\s*(?:г\.\s?р\.|д\.\s?р\.|г/р))", re.IGNORECASE
 )
@@ -87,6 +90,12 @@ _TAIL: Final = re.compile(rf"{_SEP}\d{{3}}")
 _YEAR: Final = re.compile(r"(?:19|20)\d\d")
 
 Hide = Callable[[str, str], str]
+
+
+def _emails(text: str, hide: Callable[[str], str]) -> str:
+    if "@" not in text:
+        return text
+    return _EMAIL.sub(lambda m: hide(m.group(0)) if m.group(1) else m.group(0), text)
 
 
 def luhn_ok(digits: str) -> bool:
@@ -153,7 +162,7 @@ def _label(kind: str, _value: str) -> str:
 
 def mask_text(text: str) -> str:
     """Строгая маска: логи, трейсы и политика «Строгая»."""
-    text = _birth(_EMAIL.sub("[email]", text))
+    text = _birth(_emails(text, lambda _value: "[email]"))
     text = _chains(_PASSPORT.sub("[passport]", text), lambda _kind, _value: "[number]")
     return _DIGITS.sub("[number]", text)
 
@@ -231,7 +240,7 @@ def mask_for_model_reversible(
 def _mask_with(text: str, policy: PiiPolicy, hide: Hide) -> str:
     if policy != "strict":
         return _business(text, hide)
-    text = _birth(_EMAIL.sub(lambda m: hide("email", m.group(0)), text), hide)
+    text = _birth(_emails(text, lambda value: hide("email", value)), hide)
     text = _chains(
         _PASSPORT.sub(lambda m: hide("passport", m.group(0)), text),
         lambda _kind, value: hide("number", value),

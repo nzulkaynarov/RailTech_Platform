@@ -1768,6 +1768,26 @@ async def test_a_shipped_project_asks_for_the_delivery_mark(
     assert row["object"]["path"] == f"/eds/projects/{number}?mark={mark}"
 
 
+async def test_a_project_shipped_in_parts_names_the_number_of_waybills(
+    web: Web, fb: FeedBackends, check: ContractChecker
+) -> None:
+    """WAY-ACCEPT-1: дело одно на проект — одну накладную из четырёх оно не показывает."""
+    ship = {
+        **shortage_and_ship_rows()[1],
+        "status": "delivered",
+        "note": None,
+        "shipment_count": 4,
+    }
+    fb.state["supply_tasks"] = {"results": [ship]}
+    await web.login(["SUPPLY"])
+
+    response = await web.client.get("/api/v1/queue")
+
+    check(response, "/queue", "get")
+    (row,) = [i for i in response.json()["items"] if i["kind"] == "ship_project"]
+    assert row["subtitle"] == "ООО Вымышленный Заказчик · отгрузок: 4"
+
+
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
     web: Web, fb: FeedBackends
 ) -> None:
@@ -2153,6 +2173,14 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     ]
     unbilled = to_order(order_detail(ready_to_ship=[{**ready, "wait": "invoice"}]), prices=True)
     assert unbilled.ready_to_ship[0].path == f"/eds/projects/{quote('ПР-2026-007', safe='')}"
+    unsigned = {key: ready[key] for key in ("number", "can_ship", "who")}
+    detail = to_order(order_detail(awaiting_contract=[unsigned]), prices=True)
+    (waiting,) = detail.ready_to_ship
+    assert waiting.wait == "contract"
+    assert waiting.path == f"/eds/projects/{quote('ПР-2026-007', safe='')}"
+    request = {**unsigned, "number": "RQ-2026-007", "is_project": False, "who": []}
+    (early,) = to_order(order_detail(awaiting_contract=[request]), prices=True).ready_to_ship
+    assert (early.wait, early.path) == ("quote", f"/erp/calc/{quote('RQ-2026-007', safe='')}")
 
 
 @pytest.mark.parametrize(

@@ -38,11 +38,25 @@ export function whoCanOf(
   return whoSentence(t, people);
 }
 
-/** Что подставить в текст причины: числа из `details` ответа (свободно, предел). */
-function numbers(details: Record<string, unknown>): { free: number; max: number } {
+/**
+ * Что подставить в текст причины из `details` ответа: числа (свободно, предел) и кто уже сделал это (`by`; `side` —
+ * сторона, выбирает вариант фразы `<код>_staff` / `<код>_client`).
+ */
+function values(details: Record<string, unknown>): {
+  free: number;
+  max: number;
+  by?: string;
+  context?: string;
+} {
   const free = details["free"];
   const max = details["max"];
-  return { free: typeof free === "number" ? free : 0, max: typeof max === "number" ? max : 0 };
+  const by = details["by"];
+  const side = details["side"];
+  return {
+    free: typeof free === "number" ? free : 0,
+    max: typeof max === "number" ? max : 0,
+    ...(typeof by === "string" && typeof side === "string" ? { by, context: side } : {}),
+  };
 }
 
 /** Общие тексты по статусу ответа: кодом отказа они не считаются. */
@@ -122,7 +136,7 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
             : null;
   const key = byReason ?? byStatus ?? pick("unknown") ?? "common:actionError.unknown";
   const who = whoCanSentence(t, error);
-  const text = t(key, numbers(error.details));
+  const text = t(key, values(error.details));
   return who === null ? text : `${text} ${who}`;
 }
 

@@ -1,0 +1,86 @@
+[
+  {
+    "screen": "accept-stale",
+    "width": 1440,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "accept-stale",
+    "width": 1920,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "accept-stale",
+    "width": 390,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "history",
+    "width": 1440,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "history",
+    "width": 1920,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "history",
+    "width": 390,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "order-uncontracted",
+    "width": 1440,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "order-uncontracted",
+    "width": 1920,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "order-uncontracted",
+    "width": 390,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1440,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 1920,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  },
+  {
+    "screen": "tasks",
+    "width": 390,
+    "axe": true,
+    "overflowPx": 0,
+    "violations": []
+  }
+]

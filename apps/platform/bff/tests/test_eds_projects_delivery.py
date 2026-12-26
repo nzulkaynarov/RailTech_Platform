@@ -295,7 +295,10 @@ async def test_client_record_needs_the_section_csrf_and_multipart(
     ("status", "code", "expected", "field"),
     [
         (403, "ROLE_NOT_PERMITTED", 403, None),
-        (409, "DELIVERY_LINE_NOT_ACCEPTABLE", 409, None),
+        (409, "DELIVERY_LINE_ALREADY_ACCEPTED", 409, None),
+        (409, "DELIVERY_LINE_ALREADY_DISPUTED", 409, None),
+        (409, "DELIVERY_LINE_NOT_DELIVERED", 409, None),
+        (409, "DELIVERY_LINE_NOT_SHIPPED", 409, None),
         (409, "DELIVERY_LINE_NOT_DISPUTED", 409, None),
         (400, "REASON_REQUIRED", 422, None),
         (400, "NOTE_REQUIRED", 422, "note"),
@@ -321,6 +324,46 @@ async def test_client_record_refusals_are_translated(
         assert body["details"]["fields"] == [field]
     if expected != 403:
         assert body["message"] == _ERP_REASONS[code]
+
+
+@pytest.mark.parametrize(
+    ("body", "details", "who"),
+    [
+        ({"by": "Каримов А.", "side": "client"}, {"by": "Каримов А.", "side": "client"}, None),
+        ({"by": "kassa@demo.test", "side": "staff"}, {}, None),
+        (
+            {"who_can": [{"name": "Демо Складов", "position": "Кладовщик", "id": 7}]},
+            {},
+            [{"name": "Демо Складов", "position": "Кладовщик"}],
+        ),
+    ],
+)
+async def test_a_refused_line_says_who_decided_or_who_moves_it(
+    web: Web,
+    erp: ProjectsFake,
+    check: ContractChecker,
+    body: dict[str, object],
+    details: dict[str, str],
+    who: list[dict[str, str]] | None,
+) -> None:
+    """WAY-ACCEPT-1: имя решившего (без почты) и делающих следующий шаг доходит до экрана."""
+    await _as(web, "SUPPLY")
+    code = "DELIVERY_LINE_NOT_SHIPPED" if who else "DELIVERY_LINE_ALREADY_ACCEPTED"
+    erp.answer(
+        "POST",
+        r"projects/\d+/delivery-client/",
+        httpx.Response(409, json={"detail": code, **body}),
+    )
+    response = await web.client.post(
+        f"{BASE}/{NUMBER}/delivery/client",
+        headers={"X-CSRF-Token": web.csrf},
+        **_form(action="accept"),
+    )
+    assert response.status_code == 409
+    check(response, "/eds/projects/{ref}/delivery/client", "post")
+    error = response.json()
+    assert {k: v for k, v in error["details"].items() if k in ("by", "side")} == details
+    assert error.get("who_can") == who
 
 
 async def test_act_accepted_goes_to_the_erp_with_the_act_id_from_the_card(

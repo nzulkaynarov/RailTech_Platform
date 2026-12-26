@@ -162,7 +162,15 @@ describe("Проект: следующий шаг после отгрузки", 
         // клиент успел принять сам, пока сотрудник заполнял окно
         delivered("accepted");
         return HttpResponse.json(
-          { code: "CONFLICT", message: "Клиент уже принял поставку.", details: {} },
+          {
+            code: "CONFLICT",
+            message: "Приёмка по этой поставке уже записана.",
+            details: {
+              reason: "delivery_line_already_accepted",
+              by: "Иван Петров",
+              side: "client",
+            },
+          },
           { status: 409 },
         );
       }),
@@ -179,7 +187,9 @@ describe("Проект: следующий шаг после отгрузки", 
     });
     fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() => {
-      expect(screen.getByRole("dialog")).toHaveTextContent("Клиент уже принял поставку.");
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Клиент уже принял это в Кабинете: Иван Петров.",
+      );
     });
     await waitFor(async () => {
       expect(

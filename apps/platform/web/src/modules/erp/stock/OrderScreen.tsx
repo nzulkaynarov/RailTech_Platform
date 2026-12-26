@@ -101,9 +101,21 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
       description={
         <Flex vertical gap="small" align="flex-start">
           <span>{t(`order.readyToShip.${item.wait}`, { number: item.number })}</span>
-          {item.wait === "invoice" ? (
+          {item.wait === "quote" ? (
+            <LinkButton size="small" to={item.path}>
+              {t("order.readyToShip.request", { number: item.number })}
+            </LinkButton>
+          ) : item.wait !== "shipment" ? (
             <>
-              <span>{doersSentence(tCap, item.who, "stock:order.readyToShip.invoicedBy")}</span>
+              <span>
+                {doersSentence(
+                  tCap,
+                  item.who,
+                  item.wait === "contract"
+                    ? "stock:order.readyToShip.signedBy"
+                    : "stock:order.readyToShip.invoicedBy",
+                )}
+              </span>
               <LinkButton size="small" to={item.path}>
                 {t("order.readyToShip.project", { number: item.number })}
               </LinkButton>

@@ -17,8 +17,7 @@ from app.agents import prompts
 from app.agents.llm import ChatCompleter
 from app.agents.schema import response_format
 from app.domain.qualification import QualifierOutput
-from app.integrations import langfuse as lf
-from app.integrations.ai_scope import ai_scope
+from app.integrations.ai_scope import ai_scope, current_trace_id
 
 logger = structlog.get_logger(__name__)
 
@@ -81,18 +80,12 @@ class QualifierAgent:
             "model": "",
             "cost_usd": 0.0,
         }
-        stage = str(data.card.get("stage", ""))
-        with (
-            ai_scope(
-                record=RecordRef("lead", str(data.lead_id)),
-                prompt=PromptRef(PROMPT, prompts.version(PROMPT)),
-            ),
-            lf.trace(
-                "qualifier.run", lead_id=data.lead_id, mode="qualifier", stage=stage, input=None
-            ),
+        with ai_scope(
+            record=RecordRef("lead", str(data.lead_id)),
+            prompt=PromptRef(PROMPT, prompts.version(PROMPT)),
         ):
             final = await self._graph.ainvoke(state)
-            trace_id = lf.current_trace_id()
+            trace_id = current_trace_id()
         if final["output"] is None:
             raise QualifierFailedError(final["error"] or "no output")
         return QualifierResult(

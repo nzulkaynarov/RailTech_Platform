@@ -30,7 +30,7 @@ from app.agents.llm import ChatCompleter, LlmUnavailableError
 from app.domain.errors import ConflictError, NotFoundError, Reason
 from app.domain.mail_types import ActiveType, TypeVerdict, parse_verdict, types_block
 from app.integrations import langfuse as lf
-from app.integrations.ai_scope import ai_scope, employee
+from app.integrations.ai_scope import ai_scope, current_trace_id, employee
 from app.models.inbound_mail import InboundMail
 from app.repositories import inbound_mail as repo
 from app.repositories import mail_types as types_repo
@@ -152,13 +152,12 @@ class InboundMailAssist:
             pii_policy=cfg.ai.pii_policy,
         ):
             verdict, trace_id = await self._ask(
-                who, cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
+                cfg.operator.name, masked_mail(row, cfg.ai.pii_policy), types, version
             )
         return await self._save(who, mail_id, verdict, trace_id, version)
 
     async def _ask(
         self,
-        who: Principal,
         company: str,
         mail: str,
         types: list[ActiveType],
@@ -168,22 +167,19 @@ class InboundMailAssist:
             return None, None
         block = prompts.xml_escape(types_block(types))
         prompt = prompts.render(PROMPT, company=company, mail=mail, types=block)
-        with lf.ai_trace(
-            "mail-assist", user_id=who.user_id, function=FUNCTION, version=version, input=mail
-        ):
-            trace_id = lf.current_trace_id()
-            try:
-                result = await self._model.complete(
-                    [{"role": "user", "content": prompt}],
-                    response_format=RESPONSE_FORMAT,
-                    name="mail-assist",
-                )
-            except LlmUnavailableError:
-                logger.warning("mail_assist_unavailable")
-                return None, trace_id
-            except Exception:
-                logger.exception("mail_assist_failed")
-                return None, trace_id
+        trace_id = current_trace_id()
+        try:
+            result = await self._model.complete(
+                [{"role": "user", "content": prompt}],
+                response_format=RESPONSE_FORMAT,
+                name="mail-assist",
+            )
+        except LlmUnavailableError:
+            logger.warning("mail_assist_unavailable")
+            return None, trace_id
+        except Exception:
+            logger.exception("mail_assist_failed")
+            return None, trace_id
         verdict, problem = parse_verdict(result.text, types)
         if problem is not None:  # причина словом-кодом, без текста письма и ответа модели
             logger.warning("mail_assist_unparsed", reason=problem, version=version)

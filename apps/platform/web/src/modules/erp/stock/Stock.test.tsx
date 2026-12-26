@@ -79,6 +79,36 @@ describe("Склад · принятый товар проекта (WAY-3)", () 
       path,
     );
   });
+
+  it("договор не подписан: заголовок называет это, названо, кто отмечает подпись (WAY-ACCEPT-1)", async () => {
+    const path = `/eds/projects/${encodeURIComponent("ПР-2026-097")}`;
+    patchOrderMock(ORDER, { readyToShip: [{ ...hint(false), wait: "contract" as const, path }] });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(note).toHaveTextContent("Отгрузка — после подписания договора");
+    expect(note).not.toHaveTextContent("Пора отгружать");
+    expect(note).toHaveTextContent("Подписанным договор отмечают: Демо Складов.");
+    expect(within(note).getByRole("link", { name: "Открыть проект ПР-2026-097" })).toHaveAttribute(
+      "href",
+      path,
+    );
+  });
+
+  it("клиент не принял КП: проекта нет, дорога ведёт в заявку, а не в проект (WAY-ACCEPT-1)", async () => {
+    const path = `/erp/calc/${encodeURIComponent("RQ-2026-197")}`;
+    const early = { ...hint(false), number: "RQ-2026-197", wait: "quote" as const, path, who: [] };
+    patchOrderMock(ORDER, { readyToShip: [early] });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(note).toHaveTextContent("Отгрузка — после принятия КП");
+    expect(note).not.toHaveTextContent("Открыть проект");
+    expect(within(note).getByRole("link", { name: "Открыть заявку RQ-2026-197" })).toHaveAttribute(
+      "href",
+      path,
+    );
+  });
 });
 
 describe("Склад · карточка заказа партнёру (ЕД-7)", () => {

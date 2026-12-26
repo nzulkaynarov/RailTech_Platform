@@ -105,9 +105,6 @@ async def test_model_call_writes_no_generation_of_its_own(monkeypatch: pytest.Mo
     opened: list[dict[str, Any]] = []
 
     class Recorder:
-        def get_current_trace_id(self) -> None:
-            return None
-
         def start_as_current_observation(self, **kwargs: Any) -> Any:
             opened.append(kwargs)
             raise AssertionError("CRM opened a Langfuse observation for a model call")

@@ -2450,6 +2450,7 @@ schemas:
       "document": {"enum": ["contract", "act", "invoice", "quote", "project", null], "nullable": true, "required": true, "type": "string"}
       "number": {"nullable": true, "required": true, "type": "string"}
       "reason": {"description": "Причина или заметка к действию; пусто, если её не было", "required": true, "type": "string"}
+      "subject": {"description": "Позиция поставки, по которой решение клиента (приёмка, претензия, итог); нет или `null` — запись о другом", "nullable": true, "required": false, "type": "string"}
       "on_behalf": {"description": "Действие контрагента записал сотрудник (КП принято или отклонено по подтверждению клиента, редакция договора согласована); нет или `null` — нет", "nullable": true, "ref": "OnBehalfNote", "required": false}
   "ProjectQuote":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
@@ -7820,9 +7821,9 @@ schemas:
     used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "number": {"description": "Номер проекта", "required": true, "type": "string"}
-      "path": {"description": "Адрес «Склад» → «Отгрузки» с найденными резервами проекта", "required": true, "type": "string"}
-      "wait": {"description": "shipment — пора отгружать; invoice — сначала выставить счёт", "enum": ["invoice", "shipment"], "required": true, "type": "string"}
+      "number": {"description": "Номер проекта; при wait = quote — номер заявки", "required": true, "type": "string"}
+      "path": {"description": "Куда идти: shipment — «Склад» → «Отгрузки» с резервами проекта; contract и invoice — проект; quote — расчёт заявки", "required": true, "type": "string"}
+      "wait": {"description": "shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет", "enum": ["contract", "invoice", "quote", "shipment"], "required": true, "type": "string"}
       "can_ship": {"description": "Читающий может отгрузить", "required": true, "type": "boolean"}
       "who": {"items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
   "SupplierOrderShipment":

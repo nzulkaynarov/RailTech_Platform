@@ -4,12 +4,14 @@
  */
 
 /**
- * shipment — пора отгружать; invoice — сначала выставить счёт
+ * shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет
  */
 export type SupplierOrderReadyToShipWait =
   (typeof SupplierOrderReadyToShipWait)[keyof typeof SupplierOrderReadyToShipWait];
 
 export const SupplierOrderReadyToShipWait = {
+  contract: "contract",
   invoice: "invoice",
+  quote: "quote",
   shipment: "shipment",
 } as const;
