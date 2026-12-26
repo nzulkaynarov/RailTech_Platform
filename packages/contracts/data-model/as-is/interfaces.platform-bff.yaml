@@ -7820,9 +7820,9 @@ schemas:
     used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "number": {"description": "Номер проекта", "required": true, "type": "string"}
-      "path": {"description": "Адрес «Склад» → «Отгрузки» с найденными резервами проекта", "required": true, "type": "string"}
-      "wait": {"description": "shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт", "enum": ["contract", "invoice", "shipment"], "required": true, "type": "string"}
+      "number": {"description": "Номер проекта; при wait = quote — номер заявки", "required": true, "type": "string"}
+      "path": {"description": "Куда идти: shipment — «Склад» → «Отгрузки» с резервами проекта; contract и invoice — проект; quote — расчёт заявки", "required": true, "type": "string"}
+      "wait": {"description": "shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет", "enum": ["contract", "invoice", "quote", "shipment"], "required": true, "type": "string"}
       "can_ship": {"description": "Читающий может отгрузить", "required": true, "type": "boolean"}
       "who": {"items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
   "SupplierOrderShipment":

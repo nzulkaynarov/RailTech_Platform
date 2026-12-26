@@ -345,7 +345,7 @@ class SupplierOrderReadyToShip(BaseModel):
 
     number: str
     path: str
-    wait: Literal["contract", "invoice", "shipment"]
+    wait: Literal["contract", "invoice", "quote", "shipment"]
     can_ship: bool
     who: list[RefusalPerson] = []
 
@@ -1063,12 +1063,11 @@ def _price_request_state(raw: Any) -> SupplierOrderPriceRequestState | None:
 
 def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
     number = segment(row["number"])
-    # без договора или счёта отгружать нельзя: выход — карточка проекта, где это делают
-    path = (
-        f"/erp/stock?view=shipments&request={number}"
-        if row["wait"] == "shipment"
-        else f"/eds/projects/{number}"
-    )
+    # без договора или счёта не отгрузить: выход — проект, а пока его нет — расчёт заявки
+    path = {
+        "shipment": f"/erp/stock?view=shipments&request={number}",
+        "quote": f"/erp/calc/{number}",
+    }.get(row["wait"], f"/eds/projects/{number}")
     return SupplierOrderReadyToShip(
         number=row["number"],
         path=path,
@@ -1080,7 +1079,10 @@ def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
 
 def _shipping_hints(raw: Mapping[str, Any]) -> list[SupplierOrderReadyToShip]:
     """Ждущие подписи приходят из ERP отдельным списком: на экране список один, договор первым."""
-    unsigned = [{**row, "wait": "contract"} for row in raw.get("awaiting_contract") or []]
+    unsigned = [
+        {**row, "wait": "contract" if row.get("is_project", True) else "quote"}
+        for row in raw.get("awaiting_contract") or []
+    ]
     return [_ready_to_ship(row) for row in [*unsigned, *(raw.get("ready_to_ship") or [])]]
 
 

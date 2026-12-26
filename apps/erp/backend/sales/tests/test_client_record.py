@@ -44,6 +44,18 @@ def storekeeper(pw, grant):  # noqa: F811
 
 
 @pytest.fixture
+def colleague(pw, grant, storekeeper):  # noqa: F811
+    """Второй сотрудник: «второе окно» — это другой человек, свой повтор — не окно, а тот же запрос."""
+    user = CustomUser.objects.create_user(
+        email="store2@own.test", username="store2@own.test", password="x", is_active=True
+    )
+    role = WorkspaceRole.objects.get(code="OWNER")
+    CompanyMember.objects.create(user=user, company=pw.own, role=role, is_active=True, is_primary=True)
+    grant(user, "fulfillment.manage", "supply.manage")
+    return user
+
+
+@pytest.fixture
 def delivered(pw):  # noqa: F811
     """Доставленная поставка с двумя строками заказа."""
     deal = w.make_deal(pw.client, DealStageCode.CONTRACT_SIGNED, title="Поставка двигателя")
@@ -93,7 +105,7 @@ def test_chosen_lines_only_and_partial_does_not_close(storekeeper, delivered):
     assert code_of(delivered) == F.DELIVERED
 
 
-def test_the_client_acting_later_in_the_cabinet_is_idempotent(storekeeper, delivered, pw):  # noqa: F811
+def test_the_client_acting_later_in_the_cabinet_is_idempotent(storekeeper, colleague, delivered, pw):  # noqa: F811
     assert post(storekeeper, delivered.deal_id, action="accept", **SOURCE).status_code == 200
     contact = Contact.objects.create(company=pw.client, name="Клиент", email="buyer@client.test", can_act=True)
     events_before = len(bus_support.published("delivery.line_accepted"))
@@ -101,7 +113,7 @@ def test_the_client_acting_later_in_the_cabinet_is_idempotent(storekeeper, deliv
         accepted, error = delivery_lines.accept_delivery_line(line.pk, contact)
         assert error is None and accepted.status == DeliveryLineStatus.ACCEPTED
     assert len(bus_support.published("delivery.line_accepted")) == events_before
-    again = post(storekeeper, delivered.deal_id, action="accept", **SOURCE)  # окно сотрудника устарело — отказ
+    again = post(colleague, delivered.deal_id, action="accept", **SOURCE)  # окно другого сотрудника устарело
     assert again.status_code == 409 and again.json()["detail"] == "DELIVERY_LINE_ALREADY_ACCEPTED"
 
 
@@ -308,12 +320,12 @@ def test_bell_texts_say_the_staff_recorded_it_and_the_settled_claim_leaves_the_b
 
 
 @pytest.mark.parametrize("action", ["accept", "claim"])
-def test_second_window_is_told_what_happened_and_who_did_it(storekeeper, delivered, action):
+def test_second_window_is_told_what_happened_and_who_did_it(storekeeper, colleague, delivered, action):
     body = {"action": action, "line_nos": "1", "note": "Скол", **SOURCE}
     assert post(storekeeper, delivered.deal_id, **body).status_code == 200
     events_before = ActivityLog.objects.filter(deal=delivered.deal, event_code__startswith="delivery.line_").count()
 
-    again = post(storekeeper, delivered.deal_id, **body)
+    again = post(colleague, delivered.deal_id, **body)
 
     code = "DELIVERY_LINE_ALREADY_ACCEPTED" if action == "accept" else "DELIVERY_LINE_ALREADY_DISPUTED"
     assert again.status_code == 409
@@ -334,14 +346,102 @@ def test_second_window_after_the_client_decided_in_the_cabinet(storekeeper, deli
     assert again.json() == {"detail": "DELIVERY_LINE_ALREADY_ACCEPTED", "by": "Клиент Тестовый", "side": "client"}
 
 
-def test_settling_a_settled_claim_names_who_settled_it(storekeeper, delivered):
+def test_settling_a_settled_claim_names_who_settled_it(storekeeper, colleague, delivered):
     post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Брак", **SOURCE)
     settle = {"action": "settle", "line_nos": "1", "outcome": "replaced", "note": "Заменили"}
     assert post(storekeeper, delivered.deal_id, **settle).status_code == 200
 
-    again = post(storekeeper, delivered.deal_id, **settle)
+    again = post(colleague, delivered.deal_id, **settle)
 
     assert again.json() == {"detail": "DELIVERY_LINE_NOT_DISPUTED", "by": "store@own.test", "side": "staff"}
+
+
+def _traces(deal):
+    """Всё, что оставляет запись: строки журнала, события шины, вложения."""
+    from sourcing.models import Attachment
+
+    events = ("delivery.line_accepted", "delivery.line_disputed", "delivery.status_changed")
+    return (
+        ActivityLog.objects.filter(deal=deal).count(),
+        [len(bus_support.published(name)) for name in events],
+        Attachment.objects.filter(deal_id=deal.pk).count(),
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"action": "accept", "line_nos": "1,2", **SOURCE},
+        {"action": "accept", **SOURCE},
+        {"action": "claim", "line_nos": "1", "note": "Скол", **SOURCE},
+    ],
+    ids=["accept-named", "accept-all", "claim"],
+)
+def test_the_same_request_again_is_the_same_success_and_leaves_no_trace(storekeeper, delivered, body):
+    """Ответ потерялся в сети, «Сохранить» нажали снова."""
+    first = post(storekeeper, delivered.deal_id, file=scan(), **body)
+    assert first.status_code == 200, first.content
+    before = _traces(delivered.deal)
+
+    again = post(storekeeper, delivered.deal_id, file=scan(), **body)
+
+    assert again.status_code == 200, again.content
+    assert [row["status"] for row in again.json()["delivery_lines"]] == [
+        row["status"] for row in first.json()["delivery_lines"]
+    ]
+    assert _traces(delivered.deal) == before
+
+
+def test_the_same_settlement_again_leaves_no_trace(storekeeper, delivered):
+    post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Брак", **SOURCE)
+    settle = {"action": "settle", "line_nos": "1", "outcome": "replaced", "note": "Заменили"}
+    assert post(storekeeper, delivered.deal_id, **settle).status_code == 200
+    before = _traces(delivered.deal)
+
+    assert post(storekeeper, delivered.deal_id, **settle).status_code == 200
+    assert _traces(delivered.deal) == before
+    other = post(storekeeper, delivered.deal_id, **{**settle, "outcome": "returned"})
+    assert other.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [{"note": "Трещина"}, {"channel": "email"}, {"counterparty_person": "Петров"}, {"action": "accept"}],
+    ids=["text", "channel", "person", "decision"],
+)
+def test_the_same_person_with_something_different_is_refused(storekeeper, delivered, changed):
+    body = {"action": "claim", "line_nos": "1", "note": "Скол", **SOURCE}
+    assert post(storekeeper, delivered.deal_id, **body).status_code == 200
+    before = _traces(delivered.deal)
+
+    again = post(storekeeper, delivered.deal_id, **{**body, **changed})
+
+    assert again.status_code == 409 and again.json()["detail"] == "DELIVERY_LINE_ALREADY_DISPUTED"
+    assert _traces(delivered.deal) == before
+
+
+@pytest.mark.parametrize("claimant", ["staff", "client"])
+def test_a_stale_whole_delivery_window_does_not_pass_over_a_claim(
+    storekeeper, colleague, delivered, pw, claimant  # noqa: F811
+):  # noqa: F811
+    """Окно открыли, когда приёмки ждали обе строки, и оно называет обе; пока заполняли, по первой записали претензию."""
+    if claimant == "staff":
+        assert (
+            post(storekeeper, delivered.deal_id, action="claim", line_nos="1", note="Скол", **SOURCE).status_code == 200
+        )
+        by = {"by": "store@own.test", "side": "staff"}
+    else:
+        contact = Contact.objects.create(company=pw.client, name="Клиент Тестовый", email="b@client.test", can_act=True)
+        assert delivery_lines.dispute_delivery_line(lines(delivered)[0].pk, contact, "Скол")[1] is None
+        by = {"by": "Клиент Тестовый", "side": "client"}
+    before = _traces(delivered.deal)
+
+    stale = post(colleague, delivered.deal_id, action="accept", line_nos="1,2", **SOURCE)
+
+    assert stale.status_code == 409, stale.content
+    assert stale.json() == {"detail": "DELIVERY_LINE_ALREADY_DISPUTED", **by}
+    assert [line.status for line in lines(delivered)] == [DeliveryLineStatus.DISPUTED, DeliveryLineStatus.DELIVERED]
+    assert _traces(delivered.deal) == before
 
 
 @pytest.mark.parametrize(
@@ -381,8 +481,13 @@ def test_the_history_shows_the_clients_decisions_with_lines_and_side(storekeeper
 
 
 @pytest.mark.django_db(transaction=True)
-def test_two_concurrent_acceptances_give_one_record_and_one_refusal(storekeeper, delivered, monkeypatch):
-    """Мутационная проверка: уберите `select_for_update` в `client_record._lines` — оба окна получат успех."""
+@pytest.mark.parametrize("who", ["colleague", "the-same"])
+def test_two_concurrent_acceptances_give_one_record_and_one_refusal(
+    storekeeper, colleague, delivered, monkeypatch, who
+):
+    """Мутационная проверка: уберите `select_for_update` в `client_record._lines` — оба окна запишут приёмку.
+
+    Тот же сотрудник дважды (двойная отправка) — два успеха и одна запись."""
     original = delivery_lines.accept_delivery_line
     reached, release = threading.Event(), threading.Event()
 
@@ -395,10 +500,13 @@ def test_two_concurrent_acceptances_give_one_record_and_one_refusal(storekeeper,
     monkeypatch.setattr(delivery_lines, "accept_delivery_line", slow)
     results: dict[str, tuple] = {}
 
+    actors = {"first": storekeeper, "second": colleague if who == "colleague" else storekeeper}
+
     def run():
         try:
+            name = threading.current_thread().name
             record = ClientRecord(action="accept", **dict(SOURCE))
-            results[threading.current_thread().name] = record_client_delivery(delivered.deal_id, storekeeper, record)
+            results[name] = record_client_delivery(delivered.deal_id, actors[name], record)
         finally:
             connection.close()
 
@@ -411,5 +519,7 @@ def test_two_concurrent_acceptances_give_one_record_and_one_refusal(storekeeper,
     first.join(20)
     second.join(20)
 
-    assert results == {"first": (True, None), "second": (False, "DELIVERY_LINE_ALREADY_ACCEPTED")}
+    second_result = (False, "DELIVERY_LINE_ALREADY_ACCEPTED") if who == "colleague" else (True, None)
+    assert results == {"first": (True, None), "second": second_result}
+    assert len(bus_support.published("delivery.line_accepted")) == 2
     assert ActivityLog.objects.filter(deal=delivered.deal, event_code="delivery.line_accepted").count() == 2

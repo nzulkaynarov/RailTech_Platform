@@ -35,7 +35,8 @@ const OUTCOMES: readonly ProjectDeliveryClientInOutcome[] = [
   "price_reduced",
 ];
 
-type Mode = { kind: "accept"; line: number | null } | { kind: "claim" | "settle"; line: number };
+/** `lines` — номера строк, которые ждали решения, когда окно открыли: сервер откажет, если с одной из них уже решили. */
+type Mode = { kind: "accept" | "claim" | "settle"; lines: number[] };
 
 /** Поставка за клиента (КЛИЕНТ-ЗА-2): запись приёмки, претензии и итога претензии. Что доступно, решает сервер (`line.actions`). */
 export function LineClientActions({
@@ -61,11 +62,7 @@ export function LineClientActions({
           size="small"
           aria-label={t(`card.client.line.${action}`, { title: line.title })}
           onClick={() => {
-            setMode(
-              action === "accept"
-                ? { kind: "accept", line: line.line_no }
-                : { kind: action, line: line.line_no },
-            );
+            setMode({ kind: action, lines: [line.line_no] });
           }}
         >
           {t(`card.client.btn.${action}`)}
@@ -87,13 +84,14 @@ export function LineClientActions({
 /** «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки. */
 export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]) {
   const { t } = useTranslation("projects");
-  const [open, setOpen] = useState(false);
-  const button = lines.some((line) => line.actions.includes("accept")) ? (
+  const [open, setOpen] = useState<number[] | null>(null);
+  const waiting = lines.filter((line) => line.actions.includes("accept")).map((l) => l.line_no);
+  const button = waiting.length ? (
     <div className="pf-dec-row">
       <Button
         type="primary"
         onClick={() => {
-          setOpen(true);
+          setOpen(waiting);
         }}
       >
         {t("card.client.acceptAll")}
@@ -103,9 +101,9 @@ export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]
   const dialog = open ? (
     <ClientDeliveryDialog
       objectId={objectId}
-      mode={{ kind: "accept", line: null }}
+      mode={{ kind: "accept", lines: open }}
       onClose={() => {
-        setOpen(false);
+        setOpen(null);
       }}
     />
   ) : null;
@@ -193,7 +191,7 @@ function ClientDeliveryDialog({
     setTouched(true);
     if (settle ? !outcome || noNote : !channel || !person.trim() || badDate || noNote) return;
     refusal.clear();
-    const lineNos = mode.line === null ? {} : { line_nos: String(mode.line) };
+    const lineNos = { line_nos: mode.lines.join(",") };
     record.mutate({
       ref: projectRef(objectId),
       data: settle

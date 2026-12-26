@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { findProject, writeProject } from "../../../mocks/fixtures/projects";
 import { chooseOption } from "../../../test/fields";
 import { panelEl, renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
@@ -110,6 +111,33 @@ describe("Проект: поставка и акт за клиента", () => {
       window.localStorage.removeItem("rt-pf-mock-accept-stale");
     },
   );
+
+  it("окно на всю поставку называет строки, которых ждали при открытии: чужая претензия не проходит молча", async () => {
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    await delivered();
+    const card = await execution();
+    fireEvent.click(within(card).getByRole("button", { name: "Клиент принял" }));
+    const form = await screen.findByRole("form", { name: "Клиент принял поставку" });
+    await source(form);
+    // пока окно открыто, по первой позиции записали претензию
+    const project = findProject("ПР-2026-097");
+    if (!project) throw new Error("нет проекта ПР-2026-097");
+    writeProject({
+      ...project,
+      lines: (project.lines ?? []).map((line, index) =>
+        index === 0 ? { ...line, status: "disputed" as const } : line,
+      ),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Претензия по этой позиции");
+    expect(screen.queryByText("Записано: клиент принял")).not.toBeInTheDocument();
+    expect(findProject("ПР-2026-097")?.lines?.map((l) => l.status)).toEqual([
+      "disputed",
+      "delivered",
+    ]);
+  });
 
   it("история проекта называет решение по каждой позиции и чьими словами оно записано", async () => {
     signIn("supply@demo.example");

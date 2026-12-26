@@ -1776,7 +1776,7 @@ async def test_a_project_shipped_in_parts_names_the_number_of_waybills(
         **shortage_and_ship_rows()[1],
         "status": "delivered",
         "note": None,
-        "waybill_count": 4,
+        "shipment_count": 4,
     }
     fb.state["supply_tasks"] = {"results": [ship]}
     await web.login(["SUPPLY"])
@@ -1785,7 +1785,7 @@ async def test_a_project_shipped_in_parts_names_the_number_of_waybills(
 
     check(response, "/queue", "get")
     (row,) = [i for i in response.json()["items"] if i["kind"] == "ship_project"]
-    assert row["subtitle"] == "ООО Вымышленный Заказчик · накладных: 4"
+    assert row["subtitle"] == "ООО Вымышленный Заказчик · отгрузок: 4"
 
 
 async def test_shortage_and_ship_rows_do_not_reach_the_system_director(
@@ -2178,6 +2178,9 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     (waiting,) = detail.ready_to_ship
     assert waiting.wait == "contract"
     assert waiting.path == f"/eds/projects/{quote('ПР-2026-007', safe='')}"
+    request = {**unsigned, "number": "RQ-2026-007", "is_project": False, "who": []}
+    (early,) = to_order(order_detail(awaiting_contract=[request]), prices=True).ready_to_ship
+    assert (early.wait, early.path) == ("quote", f"/erp/calc/{quote('RQ-2026-007', safe='')}")
 
 
 @pytest.mark.parametrize(

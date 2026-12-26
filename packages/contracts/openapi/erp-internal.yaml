@@ -17274,8 +17274,9 @@ paths:
       description: 'Сотрудник записывает со слов клиента приёмку поставки (вся или выбранные строки) и претензию по строке
         (текст) с источником: канал, кто со стороны клиента, дата, файл по желанию; тот же сервис, что в кабинете, исполнение
         и сделка закрываются так же. `settle` закрывает претензию: итог (принято / заменено / возврат / снижена цена) и заметка.
-        Решение по уже решённой строке — 409 с тем, кто решил (`by`, `side`); по недоставленной — с тем, кто делает следующий
-        шаг (`who_can`). Право `fulfillment.manage`.'
+        Повтор тем же сотрудником того же решения по тем же строкам с тем же источником — 200 без новых событий и записей.
+        Иначе решённая строка — 409 с тем, кто решил (`by`, `side`); недоставленная — с тем, кто делает следующий шаг (`who_can`).
+        Право `fulfillment.manage`.'
       summary: 'Проект: поставка за клиента — принял, претензия, претензия закрыта'
       parameters:
       - in: path
@@ -40742,7 +40743,10 @@ components:
       properties:
         number:
           type: string
-          description: Номер проекта
+          description: Номер проекта или заявки
+        is_project:
+          type: boolean
+          description: 'Нет — клиент ещё не принял КП: это заявка, проекта нет'
         can_ship:
           type: boolean
           description: Читающий может отгрузить после подписи (`fulfillment.manage`)
@@ -40750,9 +40754,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderShipPerson'
-          description: Кто отмечает договор подписанным
+          description: Кто отмечает договор подписанным; у заявки — пусто
       required:
       - can_ship
+      - is_project
       - number
       - who
     OrderCancelInRequest:
@@ -40976,7 +40981,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderAwaitingContract'
-          description: Проекты, отгрузка которых ждёт подписи договора
+          description: Проекты и заявки, отгрузка которых ждёт подписи договора
         received_at:
           type: string
           format: date-time
@@ -51335,9 +51340,9 @@ components:
           nullable: true
           description: Причина переноса, накладная отгрузки, трек отгруженного проекта (когда он один) или номера проектов
             черновика, созданного автоматически
-        waybill_count:
+        shipment_count:
           type: integer
-          description: 'ship_project с отметкой: у проекта несколько накладных перевозчика — их число (`note` пуст)'
+          description: 'ship_project с отметкой: у проекта несколько отгрузок — их число (`note` пуст)'
         status:
           type: string
           description: 'partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система;

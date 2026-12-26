@@ -152,12 +152,18 @@ def test_partial_shipments_are_visible_in_the_card(world):
     assert _marks(world["shipper"]) == [], "no mark is owed until everything has left"
 
 
-def test_one_task_per_project_counts_the_waybills_instead_of_showing_one_of_them(world):
+@pytest.mark.parametrize(
+    "trackings",
+    [("TRK-1", "TRK-2", "TRK-3", "TRK-4"), ("T1", "T1", "T1"), ("T1", "", "")],
+    ids=["own-tracks", "one-shared-track", "one-track-of-three"],
+)
+def test_one_task_per_project_counts_the_shipments_instead_of_naming_one_track(world, trackings):
     deal, reservation = _reserved(world)
-    for quantity, tracking in ((3, "TRK-1"), (3, "TRK-2"), (2, "TRK-3"), (2, "TRK-4")):
+    quantities = (3, 3, 2, 2) if len(trackings) == 4 else (4, 3, 3)
+    for quantity, tracking in zip(quantities, trackings, strict=True):
         _ship(world["shipper"], Reservation.objects.get(pk=reservation.pk), quantity, tracking)
 
     (row,) = [row for row in _rows(world["shipper"], "ship_project")]
 
     assert (row["number"], row["status"]) == (deal.number, "in_transit")
-    assert (row["note"], row["waybill_count"]) == (None, 4)
+    assert (row["note"], row["shipment_count"]) == (None, len(trackings))

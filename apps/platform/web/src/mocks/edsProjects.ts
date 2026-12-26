@@ -1441,6 +1441,14 @@ export const edsProjectsHandlers = [
     const wanted = form.action === "settle" ? "disputed" : "delivered";
     // WAY-ACCEPT-1, снимки: пока окно было открыто, клиент принял поставку в Кабинете
     if (window.localStorage.getItem("rt-pf-mock-accept-stale") !== null) {
+      const at = p.fulfillment;
+      writeProject({
+        ...p,
+        lines: lines.map((l) => ({ ...l, status: "accepted" })),
+        fulfillment: at
+          ? { ...at, status: "ACCEPTED", status_name: "Принято клиентом", accepted_at: now() }
+          : at,
+      });
       return failure(409, "CONFLICT", "Приёмка по этой поставке уже записана.", "erp", {
         backend_status: 409,
         reason: "delivery_line_already_accepted",
@@ -1450,8 +1458,10 @@ export const edsProjectsHandlers = [
     }
     const decided = chosen.filter((l) => l.status === wanted);
     if (decided.length === 0 || (nos.length > 0 && decided.length < chosen.length)) {
+      const disputed = chosen.some((l) => l.status === "disputed");
+      const code = disputed ? "delivery_line_already_disputed" : "delivery_line_already_accepted";
       return conflict(
-        form.action === "settle" ? "delivery_line_not_disputed" : "delivery_line_already_accepted",
+        form.action === "settle" ? "delivery_line_not_disputed" : code,
         "Решение по этой позиции уже записано.",
       );
     }

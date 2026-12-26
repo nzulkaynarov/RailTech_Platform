@@ -127,10 +127,26 @@ def test_received_order_before_the_contract_is_signed_says_why_shipping_waits(wo
 
     assert order["ready_to_ship"] == []
     (hint,) = order["awaiting_contract"]
-    assert hint["number"] == deal.number
+    assert (hint["number"], hint["is_project"]) == (deal.number, True)
     assert [person["name"] for person in hint["who"]] == [signer.get_full_name() or signer.get_username()]
     card = _card(world, deal)
     assert card["delivery_needs_contract"] is True and card["delivery_can_act"] is False
+
+
+@pytest.mark.parametrize("stage", [DealStageCode.CALCULATING, DealStageCode.QUOTE_SENT])
+def test_received_order_of_a_request_does_not_point_at_a_project_that_does_not_exist(world, stage):
+    """WAY-ACCEPT-1: until the quote is accepted there is no project card, so the hint must not lead there."""
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)], signed=False)
+    _no_documents(deal)
+    Deal.objects.filter(pk=deal.pk).update(stage=DealStage.objects.get(code=stage))
+    staff(world["seller"], "signer@demo.test", ["contract.sign"])
+
+    order = _received_order(world, deal, rail)
+
+    assert order["ready_to_ship"] == []
+    (hint,) = order["awaiting_contract"]
+    assert (hint["is_project"], hint["who"]) == (False, [])
+    assert api(world["supply"]).get(f"/api/v1/crm/projects/{deal.pk}/").status_code == 404
 
 
 @pytest.mark.parametrize("status", [FulfillmentStatusCode.ACCEPTED, FulfillmentStatusCode.DISPUTED])

@@ -54835,7 +54835,7 @@ export const getCreateSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -55205,7 +55205,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -55578,7 +55578,7 @@ export const getGetSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -55945,7 +55945,7 @@ export const getUpdateSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -56315,7 +56315,7 @@ export const getSendSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -56887,7 +56887,7 @@ export const getConfirmSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -57257,7 +57257,7 @@ export const getShipSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -57627,7 +57627,7 @@ export const getCancelSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -58047,7 +58047,7 @@ export const getReceiveSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["contract", "invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({

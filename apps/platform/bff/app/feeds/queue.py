@@ -1094,10 +1094,10 @@ def _delivery_mark_item(task: dict[str, Any], role_id: str, number: str) -> Queu
     delivered = mark == "delivered"
     shipped = parse_deadline(task.get("date"))
     tracking = _text(task.get("note"))
-    waybills = task.get("waybill_count")
-    if isinstance(waybills, int) and waybills > 1:
-        # дело одно на проект: одна накладная из нескольких вводит в заблуждение
-        tracking = tr(f"накладных: {waybills}", f"yuk xatlari: {waybills}", f"waybills: {waybills}")
+    sent = task.get("shipment_count")
+    if isinstance(sent, int) and sent > 1:
+        # дело одно на проект: накладная одной отгрузки из нескольких вводит в заблуждение
+        tracking = tr(f"отгрузок: {sent}", f"jönatişlar: {sent}", f"shipments: {sent}")
     day = f"{shipped.astimezone(COMPANY_TZ):%d.%m}" if shipped else None
     return QueueItem(
         id=f"ship_project:{task.get('id')}:{mark}",

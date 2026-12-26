@@ -589,7 +589,8 @@ function orderRow(order: MockOrder, user: Me): SupplierOrderRow {
 /** WAY-3: принятый товар проекта ждёт отгрузки (ERP: резерв без отгрузки); кто отгружает — по праву склада. */
 function readyToShip(order: MockOrder, user: Me): SupplierOrderDetail["ready_to_ship"] {
   // WAY-ACCEPT-1, снимки: товар принят, а договор не подписан — отгрузка ждёт подписи
-  if (window.localStorage.getItem("rt-pf-mock-order-uncontracted")) {
+  const arrived = order.lines.some((l) => l.received > 0);
+  if (window.localStorage.getItem("rt-pf-mock-order-uncontracted") && arrived) {
     const number = "ПР-2026-097";
     return [
       {
@@ -909,8 +910,8 @@ export function supplyTaskQueueItems(
                   mark === "delivered"
                     ? `Отметить поставку по ${project.number}`
                     : `Отметить «В пути» по ${project.number}`,
-                // WAY-ACCEPT-1: дело одно на проект — несколько накладных называются числом
-                subtitle: `${project.client} · отгружено 22.10 · накладных: 4`,
+                // WAY-ACCEPT-1: дело одно на проект — несколько отгрузок называются числом
+                subtitle: `${project.client} · отгружено 22.10 · отгрузок: 4`,
                 due_label: "later",
                 action_label: mark === "delivered" ? "Отметить поставку" : "Отметить «В пути»",
                 object: {

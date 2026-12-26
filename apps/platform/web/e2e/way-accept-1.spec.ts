@@ -52,6 +52,15 @@ async function acceptWindow(page: Page) {
   return dialog;
 }
 
+/** Доставку отмечает сам сценарий: решение клиента записывается по настоящему состоянию проекта. */
+async function markDelivered(page: Page): Promise<void> {
+  await execution(page).getByRole("button", { name: "Доставлено", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Доставлено клиенту" })
+    .getByRole("button", { name: "Сохранить" })
+    .click();
+}
+
 test.describe("WAY-ACCEPT-1: приёмка поставки клиентом", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
@@ -61,11 +70,8 @@ test.describe("WAY-ACCEPT-1: приёмка поставки клиентом", 
     test(`второе окно «Клиент принял»: кто уже принял и одна подсказка, ${px}`, async ({
       page,
     }) => {
-      await open(page, width, {
-        email: "supply@demo.example",
-        path: PROJECT,
-        flags: ["goods-delivered"],
-      });
+      await open(page, width, { email: "supply@demo.example", path: PROJECT });
+      await markDelivered(page);
       const dialog = await acceptWindow(page);
       await page.evaluate(() => {
         window.localStorage.setItem("rt-pf-mock-accept-stale", "on");
@@ -74,17 +80,16 @@ test.describe("WAY-ACCEPT-1: приёмка поставки клиентом", 
       await expect(dialog).toContainText("Клиент уже принял это в Кабинете: Азамат Тестов.");
       await expect(dialog).toContainText("Закройте окно");
       await expect(dialog.getByRole("button", { name: "Сохранить" })).toBeDisabled();
+      // карточка под окном перечитана: принимать больше нечего
+      await expect(
+        execution(page).getByRole("button", { name: "Клиент принял", includeHidden: true }),
+      ).toHaveCount(0);
       await check(page, "accept-stale");
     });
 
     test(`история проекта: решение клиента по позиции и чьими словами, ${px}`, async ({ page }) => {
       await open(page, width, { email: "supply@demo.example", path: PROJECT });
-      // доставку отмечает сам сценарий: решение клиента записывается по настоящему состоянию проекта
-      await execution(page).getByRole("button", { name: "Доставлено", exact: true }).click();
-      await page
-        .getByRole("dialog", { name: "Доставлено клиенту" })
-        .getByRole("button", { name: "Сохранить" })
-        .click();
+      await markDelivered(page);
       const dialog = await acceptWindow(page);
       await dialog.getByRole("button", { name: "Сохранить" }).click();
       await expect(dialog).toBeHidden();
@@ -98,12 +103,12 @@ test.describe("WAY-ACCEPT-1: приёмка поставки клиентом", 
       await check(page, "history");
     });
 
-    test(`«Задачи»: несколько накладных названы числом, ${px}`, async ({ page }) => {
+    test(`«Задачи»: несколько отгрузок названы числом, ${px}`, async ({ page }) => {
       await open(page, width, { email: "supply@demo.example", path: "/", flags: ["queue-marks"] });
       const link = page.getByRole("link", { name: /^Отметить поставку:/ });
       // на телефоне список прокручивается внутри страницы: снимок — с этой строкой
       await link.scrollIntoViewIfNeeded();
-      await expect(page.getByText("накладных: 4").first()).toBeVisible();
+      await expect(page.getByText("отгрузок: 4").first()).toBeVisible();
       await check(page, "tasks");
     });
 
@@ -115,6 +120,9 @@ test.describe("WAY-ACCEPT-1: приёмка поставки клиентом", 
         path: ORDER,
         flags: ["order-uncontracted"],
       });
+      await page.getByRole("button", { name: "Принять товар" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Принять" }).click();
+      await expect(page.getByText("Товар принят", { exact: true })).toBeVisible();
       const note = page.getByTestId("order-ready-to-ship");
       await expect(note).toContainText("Отгрузка — после подписания договора");
       await expect(note).toContainText("Подписанным договор отмечают:");

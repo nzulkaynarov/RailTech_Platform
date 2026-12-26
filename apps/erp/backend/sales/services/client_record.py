@@ -5,6 +5,8 @@
 (`on_behalf.OnBehalf`: канал, лицо клиента, дата, файл по желанию). Следом идут те же итоги: исполнение `ACCEPTED`,
 сделка `CLOSED_WON`, события шины. Право — `fulfillment.manage` (как отметки доставки). Один вызов — одна транзакция.
 
+Повтор того же запроса тем же сотрудником (ответ потерялся, «Сохранить» нажали снова) — не ошибка и не действие.
+
 Коды (`{"detail": CODE}`): 403 `ROLE_NOT_PERMITTED`; 404 `NOT_FOUND`; 409 `FULFILLMENT_NOT_READY`,
 `DELIVERY_LINE_ALREADY_ACCEPTED`, `DELIVERY_LINE_ALREADY_DISPUTED`, `DELIVERY_LINE_NOT_DELIVERED`,
 `DELIVERY_LINE_NOT_SHIPPED`, `DELIVERY_LINE_NOT_DISPUTED` (причина и выход — `refusal_details`); 400 `RECORD_ACTION_INVALID`, `LINE_NOT_FOUND`, `REASON_REQUIRED`, `NOTE_REQUIRED`,
@@ -54,6 +56,10 @@ class _Refused(Exception):
         self.code = code
 
 
+class _Repeated(Exception):
+    """Это уже записано этим же запросом: откатить всё начатое и ответить успехом без событий и строк журнала."""
+
+
 def _evidence(file_obj) -> None:
     if file_obj is None:
         return
@@ -65,6 +71,42 @@ def _evidence(file_obj) -> None:
         validate_document_upload(file_obj)
     except ValidationError:
         raise _Refused("EVIDENCE_INVALID") from None
+
+
+def _source(actor, data: ClientRecord, **evidence):
+    try:
+        return build_on_behalf(actor, data.channel, data.counterparty_person, data.occurred_on, data.note, **evidence)
+    except ValueError as error:
+        raise _Refused(str(error)) from None
+
+
+def _repeats(lines: list, actor, data: ClientRecord) -> bool:
+    """Все строки запроса уже решены именно так: тот же сотрудник, решение, источник (канал, лицо, дата, файл) и текст.
+    Всё остальное — другой человек, клиент в Кабинете, другое решение или источник — не повтор."""
+    from sales.models import DeliveryLineStatus
+
+    if data.action == "settle":
+        return all(
+            line.status == DeliveryLineStatus.ACCEPTED
+            and line.resolution == data.outcome
+            and line.resolution_note == data.note.strip()
+            and (line.decision_meta.get("settlement") or {}).get("recorded_by_id") == actor.pk
+            for line in lines
+        )
+    name = (getattr(data.evidence, "name", "") or "evidence")[:255] if data.evidence is not None else ""
+    kind, status = {
+        "accept": ("accepted", DeliveryLineStatus.ACCEPTED),
+        "claim": ("claim", DeliveryLineStatus.DISPUTED),
+    }[data.action]
+    wanted = _source(actor, data, evidence_name=name).meta(kind)
+    same = ("channel", "counterparty_person", "occurred_on", "comment", "recorded_by_id", "evidence_name")
+    return all(
+        line.status == status
+        and line.decision_meta.get("kind") == kind
+        and all(line.decision_meta.get(key) == wanted[key] for key in same)
+        and (kind != "claim" or line.remark == data.note.strip())
+        for line in lines
+    )
 
 
 def _on_behalf(actor, data: ClientRecord, deal_id: int):
@@ -80,18 +122,12 @@ def _on_behalf(actor, data: ClientRecord, deal_id: int):
             deal_id=deal_id,
             uploaded_by=actor,
         )
-    try:
-        return build_on_behalf(
-            actor,
-            data.channel,
-            data.counterparty_person,
-            data.occurred_on,
-            data.note,
-            evidence_attachment_id=attachment.pk if attachment else None,
-            evidence_name=attachment.original_filename if attachment else "",
-        )
-    except ValueError as error:
-        raise _Refused(str(error)) from None
+    return _source(
+        actor,
+        data,
+        evidence_attachment_id=attachment.pk if attachment else None,
+        evidence_name=attachment.original_filename if attachment else "",
+    )
 
 
 def _lines(deal_id: int, line_nos: tuple) -> list:
@@ -121,14 +157,21 @@ def _record(deal_id: int, actor, data: ClientRecord) -> None:
         raise _Refused("RECORD_ACTION_INVALID")
     if data.action == "settle":
         (line,) = _single(_lines(deal_id, data.line_nos))
+        if _repeats([line], actor, data):
+            raise _Repeated
         _, error = svc.settle_delivery_line(line.pk, actor, data.outcome, data.note)
         if error:
             raise _Refused(error)
         return
-    on_behalf = _on_behalf(actor, data, deal_id)
     lines = _lines(deal_id, data.line_nos)
     if data.action == "claim":
-        (line,) = _single(lines)
+        _single(lines)
+    # под той же блокировкой строк и до файла: повтор не заводит ни вложения, ни записей
+    if lines and _repeats(lines, actor, data):
+        raise _Repeated
+    on_behalf = _on_behalf(actor, data, deal_id)
+    if data.action == "claim":
+        (line,) = lines
         _, error = svc.dispute_delivery_line(line.pk, None, data.note, on_behalf=on_behalf)
         if error:
             raise _Refused(error)
@@ -162,6 +205,8 @@ def record_client_delivery(deal_id: int, actor, data: ClientRecord) -> Tuple[boo
         return False, "NOT_FOUND"
     try:
         _record(deal_id, actor, data)
+    except _Repeated:
+        return True, None
     except _Refused as refused:
         return False, refused.code
     return True, None
