@@ -460,11 +460,11 @@ export const edsApprovalsHandlers = [
     if (!card) return failure(404, "NOT_FOUND", "КП не найдено.", "eds");
     const next = updateQuote(card.id, (current) => ({
       ...current,
-      // ссылка мертва — по отправленному каналу снова «Отправить ещё раз» (BFF `_delivery`, WAY-OUT-3)
+      // ссылка мертва — по отправленной почте снова «Отправить повторно» (BFF `_delivery`, WAY-OUT-3)
       delivery: current.delivery && {
         ...current.delivery,
         lines: current.delivery.lines.map((line) =>
-          line.status === "sent" ? { ...line, can_send: true } : line,
+          line.status === "sent" && line.channel !== "telegram" ? { ...line, can_send: true } : line,
         ),
       },
       client_link: current.client_link

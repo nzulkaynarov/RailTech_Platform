@@ -999,6 +999,14 @@ function seedDocLinks(): Map<string, MockDocLink[]> {
 let docLinks = seedDocLinks();
 export const readDocLinks = (kind: MockDocLinkKind, id: number): MockDocLink[] =>
   docLinks.get(docLinkKey(kind, id)) ?? [];
+/** Как `resend_due` у ERP: ссылка погашена, и рабочей у этого получателя нет. */
+export const withResendDue = (links: MockDocLink[]): MockDocLink[] =>
+  links.map((l) => ({
+    ...l,
+    resend_due:
+      (l.state === "revoked" || l.state === "expired") &&
+      !links.some((o) => o.recipient_hint === l.recipient_hint && o.state === "active"),
+  }));
 /** Отзыв как в ERP: гасит все живые ссылки документа; повтор ничего не меняет. */
 export function revokeDocLinks(kind: MockDocLinkKind, id: number): MockDocLink[] {
   const next = readDocLinks(kind, id).map((l) =>

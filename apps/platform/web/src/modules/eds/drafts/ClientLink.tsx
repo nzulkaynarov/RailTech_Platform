@@ -1,8 +1,11 @@
+import { useTranslation } from "react-i18next";
+
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
 import { useRevokeQuoteClientLink } from "../../../shared/api/generated/platform-bff";
 import { ClientLinkBlock } from "../../../shared/ui/ClientLinkBlock";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useRefreshApprovals } from "../decision/errors";
+import { AddEmailLink } from "./AddEmailLink";
 import { useQuoteSend } from "./useQuoteSend";
 
 /**
@@ -13,22 +16,41 @@ export function ClientLinkCard({ quote }: { quote: QuoteApprovalCard }) {
   const refresh = useRefreshApprovals();
   const revoke = useRevokeQuoteClientLink();
   const send = useQuoteSend(quote);
+  const { t } = useTranslation("quotes");
   const link = quote.client_link;
-  // WAY-OUT-3: the letter carries the link, so e-mail first; the server says which channel may go
-  const channel = (["email", "telegram"] as const).find((name) =>
-    quote.delivery?.lines.some((line) => line.channel === name && line.can_send),
-  );
   if (!link) return null;
+  // WAY-OUT-3: only a letter takes a new link; the server says whether it may go
+  const byMail = quote.delivery?.lines.some((line) => line.channel === "email" && line.can_send);
+  // …and why it may not: said while the quote itself can still be sent
+  const noMail =
+    quote.delivery && quote.delivery.state !== "closed" && quote.channels && !quote.channels.email
+      ? quote.channels.reasons.email
+      : null;
   return (
     <>
       <ClientLinkBlock
-        {...(channel
+        {...(byMail
           ? {
               onResend: () => {
-                send.open(channel);
+                send.open("email");
               },
             }
           : {})}
+        resendPrimary
+        {...(noMail
+          ? {
+              resendHint:
+                noMail === "no_email" ? (
+                  <>
+                    {t("card.delivery.newLinkNeedsEmail")}{" "}
+                    <AddEmailLink channels={quote.channels} />
+                  </>
+                ) : (
+                  t("card.delivery.newLinkByMail", { reason: t(`card.delivery.reason.${noMail}`) })
+                ),
+            }
+          : {})}
+        number={quote.number}
         kind="quote"
         state={link.state}
         expiresAt={link.expires_at}

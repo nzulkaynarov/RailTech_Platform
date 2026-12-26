@@ -3,9 +3,10 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { confirmDialog, loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 
-// WAY-OUT-3 на MSW, 1440 и 390 px, axe: ссылку клиента отозвали — в блоке «Ссылка клиента на документ» стоит «Отправить
-// ещё раз», она открывает окно «Отправка», после подтверждения ссылка снова действует. КП и счёт проекта.
-const WIDTHS = [1440, 390] as const;
+// WAY-OUT-3 на MSW, 1512, 1280 и 390 px, axe: ссылку клиента отозвали — «Отправить повторно» (у КП в блоке ссылки, у счёта
+// в строке документа) открывает окно «Отправка», после подтверждения ссылка снова действует. Уведомление открывает блок
+// своего документа и не сдвигает шапку.
+const WIDTHS = [1512, 1280, 390] as const;
 
 async function check(page: Page, name: string): Promise<void> {
   await expect(page.locator(".ant-message-notice")).toHaveCount(0, { timeout: 15_000 });
@@ -39,11 +40,11 @@ test.describe("WAY-OUT-3: отозванную ссылку отправляют
       await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/113")}?focus=client-link`);
       const card = linkCards(page);
       await expect(card).toBeInViewport();
-      await expect(card.getByRole("button", { name: "Отправить ещё раз" })).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Отправить повторно" })).toHaveCount(0);
 
       await card.getByRole("button", { name: "Отозвать ссылку" }).click();
       await confirmDialog(page);
-      const again = card.getByRole("button", { name: "Отправить ещё раз" });
+      const again = card.getByRole("button", { name: "Отправить повторно" });
       await expect(again).toBeVisible();
       await card.scrollIntoViewIfNeeded();
       await check(page, "quote-revoked");
@@ -54,7 +55,7 @@ test.describe("WAY-OUT-3: отозванную ссылку отправляют
       await check(page, "quote-outbox");
       await window.getByRole("button", { name: "Отправить", exact: true }).click();
       await expect(card.getByText("Ссылка действует", { exact: false })).toBeVisible();
-      await expect(card.getByRole("button", { name: "Отправить ещё раз" })).toHaveCount(0);
+      await expect(card.getByRole("button", { name: "Отправить повторно" })).toHaveCount(0);
     });
 
     test(`счёт проекта: отозвать и отправить ещё раз, ${String(width)} px`, async ({ page }) => {
@@ -65,7 +66,9 @@ test.describe("WAY-OUT-3: отозванную ссылку отправляют
       const invoice = linkCards(page).nth(1);
       await invoice.getByRole("button", { name: "Отозвать ссылку" }).click();
       await confirmDialog(page);
-      const again = invoice.getByRole("button", { name: "Отправить ещё раз" });
+      await expect(invoice.getByText("в строке документа выше", { exact: false })).toBeVisible();
+      await expect(invoice.getByRole("button")).toHaveCount(0);
+      const again = page.getByRole("button", { name: /^Отправить повторно счёт/ });
       await expect(again).toBeVisible();
       await invoice.scrollIntoViewIfNeeded();
       await check(page, "invoice-revoked");
@@ -75,6 +78,28 @@ test.describe("WAY-OUT-3: отозванную ссылку отправляют
       await expect(window).toBeVisible();
       await window.getByRole("button", { name: /^Отправить/ }).click();
       await expect(invoice.getByText("Ссылка действует", { exact: false })).toBeVisible();
+    });
+  }
+});
+
+test.describe("WAY-OUT-3: уведомление открывает блок своего документа", () => {
+  test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
+
+  for (const width of WIDTHS) {
+    test(`акт — третий блок проекта, ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 700 });
+      await loginAndWait(page, "accountant@demo.example");
+      const header = page.locator("header").first();
+      const before = await header.boundingBox();
+      const act = encodeURIComponent("АКТ-2026/051");
+      await spaGoto(
+        page,
+        `/eds/projects/${encodeURIComponent("ПР-2026-097")}?focus=client-link&doc=act:${act}`,
+      );
+      await expect(linkCards(page)).toHaveCount(3);
+      await expect(linkCards(page).nth(2)).toBeInViewport({ ratio: 0.9 });
+      expect(await header.boundingBox()).toEqual(before);
+      await check(page, "focus-act");
     });
   }
 });

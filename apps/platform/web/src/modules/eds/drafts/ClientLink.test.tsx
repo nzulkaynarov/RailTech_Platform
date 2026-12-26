@@ -39,20 +39,67 @@ describe("Ссылка клиента на КП", () => {
     expect(within(card).queryByRole("button", { name: "Отозвать ссылку" })).toBeNull();
   });
 
-  it("после отзыва в блоке стоит «Отправить ещё раз» и открывает окно «Отправка»", async () => {
+  it("после отзыва в блоке стоит «Отправить повторно» и открывает окно «Отправка»", async () => {
     signIn("manager@demo.example");
     renderAt(APPROVED);
     const card = await linkCard();
-    expect(within(card).queryByRole("button", { name: "Отправить ещё раз" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Отправить повторно" })).toBeNull();
 
     fireEvent.click(within(card).getByRole("button", { name: "Отозвать ссылку" }));
     await confirmDialog();
-    fireEvent.click(await within(card).findByRole("button", { name: "Отправить ещё раз" }));
+    fireEvent.click(await within(card).findByRole("button", { name: "Отправить повторно" }));
 
     // jsdom gives both dialogs the same label id, so the window is found by its title
     expect(
       await screen.findByText(/Отправить КП-2026\/113 \(версия 1\) клиенту/),
     ).toBeInTheDocument();
+  });
+
+  it("после отзыва повторная отправка — одна, в блоке, и она главная на карточке", async () => {
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    const card = await linkCard();
+    fireEvent.click(within(card).getByRole("button", { name: "Отозвать ссылку" }));
+    await confirmDialog();
+
+    const again = await within(card).findByRole("button", { name: "Отправить повторно" });
+
+    expect(again).toHaveClass("ant-btn-primary");
+    expect(screen.getByRole("button", { name: "Клиент принял" })).not.toHaveClass(
+      "ant-btn-primary",
+    );
+    expect(screen.queryByRole("button", { name: /^Отправить повторно: / })).toBeNull();
+  });
+
+  it("у контакта нет e-mail: повторной отправки нет, блок говорит почему и куда идти", async () => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.client_link && q.channels && q.delivery
+          ? {
+              ...q,
+              client_link: { ...q.client_link, state: "revoked", can_revoke: false },
+              channels: {
+                ...q.channels,
+                company_id: q.channels.company_id ?? 1,
+                email: false,
+                reasons: { ...q.channels.reasons, email: "no_email" },
+              },
+              delivery: {
+                ...q.delivery,
+                lines: q.delivery.lines.map((line) => ({ ...line, can_send: false })),
+              },
+            }
+          : q,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+
+    const card = await linkCard();
+
+    expect(within(card).getByText(/только письмом, а у контакта клиента нет e-mail/)).toBeVisible();
+    expect(within(card).getByRole("link", { name: "Добавить e-mail" })).toBeVisible();
+    expect(within(card).queryByRole("button", { name: "Отправить повторно" })).toBeNull();
   });
 
   it("отказ в подтверждении ничего не отзывает", async () => {

@@ -129,6 +129,8 @@ export interface MockUnit {
 }
 
 export interface MockOrder {
+  /** WAY-OUT-3: the partner link was revoked and nothing was sent since */
+  linkDead?: boolean;
   /** WAY-3: подсказка «пора отгружать» для сценария теста; без неё мок считает по строкам. */
   readyToShip?: SupplierOrderDetail["ready_to_ship"];
   id: number;

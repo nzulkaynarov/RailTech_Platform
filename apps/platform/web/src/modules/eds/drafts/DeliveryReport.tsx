@@ -28,9 +28,7 @@ const STATE: Record<QuoteDeliveryLine["status"], CheckState> = {
 };
 
 /** «Отправить», если по каналу ещё не отправляли; «Отправить повторно», если не сработало. */
-function actionKey(line: QuoteDeliveryLine): "send" | "resend" | "again" {
-  // WAY-OUT-3: sent already, and offered again only because the client link is dead
-  if (line.status === "sent") return "again";
+function actionKey(line: QuoteDeliveryLine): "send" | "resend" {
   return line.status === "failed" || line.status === "skipped" ? "resend" : "send";
 }
 
@@ -55,6 +53,7 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
       line.status === "failed" || line.status === "skipped" || line.status === "not_selected",
   );
   const handedOver = delivery.handed_over;
+  const linkDead = quote.client_link?.state === "revoked" || quote.client_link?.state === "expired";
   const stateKey = delivery.state === "sent" && sentNowhere ? "sentNowhere" : delivery.state;
   // Клиент недостижим ни одним способом: «Передано клиенту» — первый способ, а не запасной.
   const ch = quote.channels;
@@ -98,7 +97,8 @@ export function DeliveryReport({ quote }: { quote: QuoteApprovalCard }) {
     return {
       state: STATE[line.status],
       label,
-      ...(line.can_send
+      // WAY-OUT-3: with a dead client link the one send stands in the link block
+      ...(line.can_send && !linkDead
         ? {
             meta: (
               <>

@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date as _date
 
 import pytest
+from django.utils import timezone
 from portal.models import DocumentLink
 from portal.services import doc_links
 
@@ -30,10 +31,18 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
 from accounts.services.roles import ensure_default_company_roles
 from crm.models import ActivityLog
+from notifications.models import Notification
 
 _SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the «Отправка» window
 
 pytestmark = pytest.mark.django_db
+
+def _set_status(doc, code):
+    status_field = doc._meta.get_field("status")
+    status, _ = status_field.related_model.objects.get_or_create(code=code, defaults={"name": code})
+    doc.status = status
+    doc.save(update_fields=["status"])
+
 
 URL = {"contract": "contracts", "invoice": "invoices", "act": "acts"}
 #: Роль, которая отправляет документ этого вида (`required_permissions` вьюхи).
@@ -158,3 +167,56 @@ def test_the_state_follows_the_facts_not_the_row(invoice):
     link.expires_at = link.created_at.replace(year=2000)
     link.save()
     assert doc_links.document_link_rows("invoice", invoice)[0]["state"] == "expired"
+
+
+# ── WAY-OUT-3: what the closed link asks for ─────────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_corrected_address_stops_the_call_to_send_again(kind, request, sender, client_contact):
+    """The letter went to the wrong person, the link was revoked, the document was sent to the right one."""
+    doc = request.getfixturevalue(kind)
+    mint(kind, doc, email="wrong@other.example.uz", name="Wrong")
+    assert sender.post(_url(kind, doc, "revoke-client-links")).status_code == 200
+    due = sender.get(_url(kind, doc, "client-links")).json()["links"]
+    assert [link["resend_due"] for link in due] == [True]
+
+    mint(kind, doc)
+
+    links = sender.get(_url(kind, doc, "client-links")).json()["links"]
+    assert [(link["state"], link["resend_due"]) for link in links] == [("active", False), ("revoked", False)]
+
+
+def test_a_locked_out_recipient_stays_due_while_another_one_has_a_link(invoice, client_contact):
+    locked, _raw = mint("invoice", invoice)
+    mint("invoice", invoice, email="second@other.example.uz", name="Second")
+    DocumentLink.objects.filter(pk=locked.pk).update(revoked_at=timezone.now())  # no `revoked_by`: the lock-out
+    due = {row["id"]: row["resend_due"] for row in doc_links.document_link_rows("invoice", invoice)}
+    assert due[locked.pk] is True
+
+
+@pytest.mark.parametrize(
+    ("kind", "status_code", "advice", "open_work"),
+    [
+        ("act", None, "Отправьте документ повторно.", None),
+        ("act", "SIGNED", "Документ уже подписан — отправлять не нужно.", False),
+        ("contract", "SIGNED", "Документ уже подписан — отправлять не нужно.", False),
+        ("invoice", "CANCELLED", "Отправить этот документ уже нельзя — действий не требуется.", False),
+    ],
+)
+def test_the_closed_link_row_asks_only_for_what_can_be_done(kind, status_code, advice, open_work, request, sender):
+    doc = request.getfixturevalue(kind)
+    link, _raw = mint(kind, doc)
+    head = CustomUser.objects.get(email="head@seller.test")
+    DocumentLink.objects.filter(pk=link.pk).update(created_by=head)
+    if status_code:
+        _set_status(doc, status_code)
+    link = DocumentLink.objects.get(pk=link.pk)
+
+    doc_links._tell_sender_link_closed(link)
+
+    row = Notification.objects.get(event_code=f"{kind}.link_closed")
+    assert row.message.endswith(advice)
+    served = sender.get("/api/v1/notifications/").json()
+    found = next(item for item in served.get("results", served) if item["id"] == row.pk)
+    assert found["open_work"] is open_work

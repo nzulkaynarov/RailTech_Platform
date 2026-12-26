@@ -338,13 +338,8 @@ function InvoiceList({
             objectId={objectId}
             kind="invoice"
             documentId={invoice.id}
-            onResend={
-              invoice.can_send
-                ? () => {
-                    onSend(invoice);
-                  }
-                : undefined
-            }
+            number={invoice.number}
+            resendInRow={Boolean(invoice.can_send)}
           />
         </Fragment>
       ))}
@@ -474,13 +469,8 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             objectId={objectId}
             kind="contract"
             documentId={contract.id}
-            onResend={
-              contract.can_resend
-                ? () => {
-                    setSending(contract);
-                  }
-                : undefined
-            }
+            number={contract.number}
+            resendInRow={Boolean(contract.can_resend)}
           />
         </>
       ) : (
@@ -556,13 +546,8 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
             objectId={objectId}
             kind="act"
             documentId={act.id}
-            onResend={
-              act.can_send
-                ? () => {
-                    setActSending("send");
-                  }
-                : undefined
-            }
+            number={act.number}
+            resendInRow={act.can_send}
           />
         </>
       ) : (

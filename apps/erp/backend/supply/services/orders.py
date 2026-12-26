@@ -664,11 +664,18 @@ def mail_failed(order: SupplierOrder) -> bool:
 
 
 def partner_link_dead(order: SupplierOrder) -> bool:
-    """WAY-OUT-3: the order went out with a partner link and none of its links opens any more."""
-    from portal.services.doc_links import document_link_rows
+    """WAY-OUT-3: the order went out with a partner link, none of its links opens any more, and nothing was sent since."""
+    from portal.services.doc_links import link_gone_reason, select_related_all
 
-    rows = document_link_rows("supplier_order", order)
-    return bool(rows) and all(row["state"] in ("revoked", "expired") for row in rows)
+    from portal.models import DocumentLink
+
+    links = list(
+        DocumentLink.objects.filter(kind="supplier_order", supplier_order=order).select_related(*select_related_all())
+    )
+    if not links or any(link_gone_reason(link) is None for link in links):
+        return False
+    gone_at = max(link.revoked_at or link.expires_at for link in links)
+    return order.sent_at is None or order.sent_at < gone_at
 
 
 def can_send_again(order: SupplierOrder, mail: Optional[dict]) -> bool:

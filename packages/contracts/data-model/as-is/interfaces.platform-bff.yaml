@@ -3926,6 +3926,7 @@ schemas:
       "expires_at": {"format": "date-time", "required": true, "type": "string"}
       "state": {"enum": ["active", "revoked", "expired", "superseded"], "required": true, "type": "string"}
       "delivery_failure": {"description": "Сообщение не дошло до получателя (OUT-D) — код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable, delivery_exhausted, queue_unavailable, mail_not_accepted или причина отказа почты. `null` — отказа нет; отказ, после которого этому получателю ушла новая ссылка, не показывается", "nullable": true, "required": false, "type": "string"}
+      "resend_due": {"description": "Ссылка погашена, и этому получателю документ ещё не отправляли снова", "required": false, "type": "boolean"}
   "DocumentClientLinks":
     used_by: {"request": [], "response": ["getEdsProjectDocumentClientLinks", "getPriceRequestPartnerLinks", "getSupplierOrderPartnerLinks", "revokeEdsProjectDocumentClientLinks", "revokePriceRequestPartnerLinks", "revokeSupplierOrderPartnerLinks"]}
     meta: {"additionalProperties": false, "type": "object"}

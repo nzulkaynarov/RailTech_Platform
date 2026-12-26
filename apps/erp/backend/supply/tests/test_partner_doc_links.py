@@ -629,3 +629,21 @@ def test_a_sent_order_with_a_revoked_link_can_be_sent_again(world):
     fresh = DocumentLink.objects.exclude(pk=old.pk).get(supplier_order=order)
     assert doc_links.link_gone_reason(old) == "revoked" and doc_links.link_gone_reason(fresh) is None
     assert len(mail.outbox) == mails + 1 and hash_token(_link_of(mail.outbox[-1])) == fresh.token_hash
+
+
+def test_a_resend_to_a_typed_address_is_not_offered_twice(world):
+    """WAY-OUT-3: the letter to a typed address carries no link; the revoked rows stay, the offer does not."""
+    contact = _partner(world)
+    order = _sent_order(world, to=contact.email)
+    _deliver_all("partner_order_sent")
+    supply = api(world["supply"])
+    detail = f"{STOCK}orders/{order.pk}/"
+    assert supply.post(f"{detail}revoke-partner-links/").status_code == 200
+    body = {"to_email": "buyer@typed.example"}
+
+    first = supply.post(f"{detail}send/", body, format="json")
+
+    assert first.status_code == 200 and first.json()["actions"]["resend"] is False
+    mails = len(mail.outbox)
+    assert supply.post(f"{detail}send/", body, format="json").status_code == 409
+    assert len(mail.outbox) == mails

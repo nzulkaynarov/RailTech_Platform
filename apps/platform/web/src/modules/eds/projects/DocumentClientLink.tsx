@@ -20,13 +20,15 @@ export function DocumentClientLink({
   objectId,
   kind,
   documentId,
-  onResend,
+  number,
+  resendInRow,
 }: {
   objectId: string;
   kind: Kind;
   documentId: number;
-  /** Opens the document's «Отправка» window; absent when the document cannot be sent now. */
-  onResend?: (() => void) | undefined;
+  number: string;
+  /** WAY-OUT-3: the document row above has «Отправить повторно» */
+  resendInRow: boolean;
 }) {
   const ref = projectRef(objectId);
   const client = useQueryClient();
@@ -49,6 +51,7 @@ export function DocumentClientLink({
     openedAt: link.last_opened_at,
     state: link.state,
     failure: link.delivery_failure ?? null,
+    resendDue: link.resend_due ?? false,
   }));
   const live = data.links.filter((link) => link.state === "active").map((link) => link.expires_at);
   const { state, expiresAt } = summarizeLinks(rows, live);
@@ -60,7 +63,8 @@ export function DocumentClientLink({
         expiresAt={expiresAt}
         rows={rows}
         canRevoke={data.can_revoke}
-        {...(onResend ? { onResend } : {})}
+        number={number}
+        resendInRow={resendInRow}
         onRefused={() => void query.refetch()}
         onRevoke={() =>
           revoke.mutateAsync({ ref, kind, docId: documentId }).then((next) => {

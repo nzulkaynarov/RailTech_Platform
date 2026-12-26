@@ -170,13 +170,37 @@ def _legacy_deal_id(row: dict[str, Any]) -> int | None:
 
 
 def _at_client_link(row: dict[str, Any], obj: ObjectRef | None) -> ObjectRef | None:
-    """WAY-OUT-3: «link closed» opens the card at the link block, where «send again» stands."""
-    if obj is None or not str(row.get("event_code") or "").endswith(".link_closed"):
+    """WAY-OUT-3: «link closed» opens the card at the link block of THAT document."""
+    code = str(row.get("event_code") or "")
+    if obj is None or not code.endswith(".link_closed"):
         return obj
     path = obj.path.split("?", 1)[0]
     if not path.startswith(("/eds/drafts/", "/eds/projects/", "/erp/stock/")):
         return obj
-    return obj.model_copy(update={"path": f"{path}?focus=client-link"})
+    params = row.get("event_params")
+    number = params.get("number") if isinstance(params, dict) else None
+    doc = (
+        f"&doc={code.removesuffix('.link_closed')}:{quote(str(number), safe='')}" if number else ""
+    )
+    return obj.model_copy(update={"path": f"{path}?focus=client-link{doc}"})
+
+
+#: WAY-OUT-3: what is left to do about a closed link, where the send is not the way (ru, uz, en)
+_LINK_DONE = ("отправлять не нужно", "yuborish shart emas", "nothing to send")
+_LINK_NEW_REQUEST = ("создайте новый запрос", "yangi sörov yarating", "create a new request")
+
+
+def _link_advice(row: dict[str, Any], language: str) -> str | None:
+    code = str(row.get("event_code") or "")
+    if not code.endswith(".link_closed"):
+        return None
+    if code == "price_request.link_closed":
+        forms = _LINK_NEW_REQUEST
+    elif row.get("open_work") is False:
+        forms = _LINK_DONE
+    else:
+        return None
+    return forms[{"uz": 1, "en": 2}.get(language, 0)]
 
 
 def _object(
@@ -253,6 +277,9 @@ def _subtitle(
     row: dict[str, Any], deals: dict[int, dict[str, Any]], language: str = "ru"
 ) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
+    advice = _link_advice(row, language)
+    if advice:
+        return join(deal_number(deal) if deal is not None else None, advice)
     handlers = _handled_by(row, language)
     if handlers:
         return join(deal_number(deal) if deal is not None else None, handlers)
@@ -270,6 +297,14 @@ def _subtitle(
         return join(deal_number(deal), str(company) if company else None) or None
     message = short(row.get("message"), 110)
     return message if message and message != row.get("title") else None
+
+
+def _tab(row: dict[str, Any]) -> NotificationTab:
+    """WAY-OUT-3: a closed link with nothing left to send is news, not a decision."""
+    code = str(row.get("event_code") or "")
+    if code.endswith(".link_closed") and row.get("open_work") is False:
+        return "clients" if code.startswith(_CLIENTS) else "system"
+    return tab_of(code)
 
 
 def _closed(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> bool:
@@ -302,7 +337,7 @@ def map_erp(
     read = bool(row.get("is_read")) or closed
     return Notification(
         id=f"erp:{row['id']}",
-        tab=tab_of(str(row.get("event_code") or "")),
+        tab=_tab(row),
         title=localized_title(str(row.get("event_code") or ""), row.get("event_params"), language)
         or short(row.get("title"), 160)
         or "Уведомление",
@@ -312,9 +347,7 @@ def map_erp(
         read=read,
         # A read row is history: the source reads it once the matter is decided (SIGN-NEXT-2).
         # CLAIM-LATE-2: nor is it a task of a recipient who cannot do the work (`open_work` false)
-        needs_action=tab_of(str(row.get("event_code") or "")) == "decisions"
-        and not read
-        and row.get("open_work") is not False,
+        needs_action=_tab(row) == "decisions" and not read and row.get("open_work") is not False,
         is_test=bool(row.get("is_test")),
     )
 

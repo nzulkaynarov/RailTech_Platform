@@ -741,6 +741,18 @@ async def test_a_dead_client_link_offers_the_send_again(
     )
 
 
+async def test_a_dead_link_is_not_sent_again_through_telegram(web: Web, eds: ApprovalsFake) -> None:
+    """WAY-OUT-3: the bot's message carries the old address — no send there."""
+    report = {"requested": ["telegram"], "sent_via": ["telegram"]}
+    _approved(eds, "SENT", report, client_link={"state": "revoked"})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    lines = (await web.client.get(QUOTE)).json()["delivery"]["lines"]
+
+    telegram = next(line for line in lines if line["channel"] == "telegram")
+    assert (telegram["status"], telegram["can_send"]) == ("sent", False)
+
+
 async def test_ready_quote_without_channels_can_be_sent_by_the_manager_only(
     web: Web, eds: ApprovalsFake
 ) -> None:

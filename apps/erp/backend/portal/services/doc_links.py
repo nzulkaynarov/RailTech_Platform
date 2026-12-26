@@ -777,6 +777,7 @@ def _tell_sender_link_closed(link: DocumentLink) -> None:
         or getattr(deal, "assigned_to", None)
     )
     number = spec.number(doc) or f"#{doc.pk}"
+    advice = _closed_link_advice(link.kind, doc)
     if link.kind == "supplier_order":
         path = f"/erp/stock/{url_quote(number, safe='')}"
     else:
@@ -784,13 +785,42 @@ def _tell_sender_link_closed(link: DocumentLink) -> None:
     notify_user(
         user=sender,
         title=f"Ссылка на {_WORDS[link.kind]} {number} отозвана"[:200],
-        message="По ссылке набрали слишком много неверных кодов. Отправьте документ повторно.",
+        message=f"По ссылке набрали слишком много неверных кодов. {advice}",
         link=path,
         deal=deal,
         type_code="WARNING",
         event_code=f"{link.kind}.link_closed",
-        event_params={"number": number},
+        event_params={"number": number, "doc_id": doc.pk},
     )
+
+
+def resend_possible(kind: str, doc) -> bool:
+    """WAY-OUT-3: can the document still be sent to its recipient — the states in which the send window takes it."""
+    from crm.constants import ActStatusCode, ContractStatusCode, InvoiceStatusCode, QuoteStatusCode
+    from supply.models import OrderStatus
+
+    if kind == "quote":
+        return bool(doc.status_id and doc.status.code == QuoteStatusCode.SENT) and not spec_of(kind).superseded(doc)
+    if kind == "contract":
+        return doc.status_code == ContractStatusCode.PENDING_CLIENT
+    if kind == "invoice":
+        return doc.status_code not in (InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED)
+    if kind == "act":
+        return doc.status_code == ActStatusCode.ISSUED
+    if kind == "supplier_order":
+        return doc.status == OrderStatus.SENT
+    return False  # a price request is never sent twice
+
+
+def _closed_link_advice(kind: str, doc) -> str:
+    """What the sender does about a closed link — only what the screen lets them do."""
+    if resend_possible(kind, doc):
+        return "Отправьте документ повторно."
+    if kind == "price_request":
+        return "Повторной отправки у запроса цены нет — создайте новый запрос."
+    if kind in ("contract", "act") and doc.status_code == "SIGNED":
+        return "Документ уже подписан — отправлять не нужно."
+    return "Отправить этот документ уже нельзя — действий не требуется."
 
 
 def revoke_quote_links(quote, actor) -> int:
@@ -826,7 +856,7 @@ def document_link_rows(kind: str, doc) -> list[dict]:
     """Ссылки получателей документа для карточки в Платформе: адрес только замаскированный, состояние выводится из тех же
     фактов, по которым ссылка открывается у клиента (`link_gone_reason`): `active`, `revoked`, `expired`, `superseded`.
     Новые сверху; ссылки других документов не попадают."""
-    links = (
+    links = list(
         DocumentLink.objects.filter(kind=kind, **{kind: doc})
         .select_related(*select_related_all())
         .order_by("-created_at", "-pk")
@@ -842,9 +872,23 @@ def document_link_rows(kind: str, doc) -> list[dict]:
             "expires_at": link.expires_at,
             "state": link_gone_reason(link) or "active",
             "delivery_failure": _shown_failure(link),
+            "resend_due": _resend_due(link, links),
         }
         for link in links
     ]
+
+
+def _resend_due(link: DocumentLink, links: list[DocumentLink]) -> bool:
+    """WAY-OUT-3: this recipient is still without a link and waits for a new send. An employee's revoke closes every
+    link at once, so any later send answers it; a lock-out or an expiry is answered by a later link to the same one."""
+    if link_gone_reason(link) not in ("revoked", "expired"):
+        return False
+    if link.revoked_at is not None and link.revoked_by_id is not None:
+        return not any(other.created_at >= link.revoked_at for other in links)
+    who = link.recipient_email or link.contact_id
+    return not any(
+        other.created_at > link.created_at and (other.recipient_email or other.contact_id) == who for other in links
+    )
 
 
 def _contact_name(link: DocumentLink) -> str:

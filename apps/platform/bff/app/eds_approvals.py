@@ -731,6 +731,9 @@ def _delivery(
             and state != "closed"
             and channel != "cabinet"
             and (status in _RESENDABLE or (link_dead and status == "sent"))
+            # the Telegram message carries the old address of the quote: with a dead link only mail
+            # takes a new one
+            and not (link_dead and channel == "telegram")
             and channels is not None
             and bool(getattr(channels, channel))
         )
