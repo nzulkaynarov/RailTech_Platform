@@ -164,13 +164,13 @@ def test_public_quote_expired_returns_410(public_sent_quote):
 
 
 @pytest.mark.django_db
-def test_public_quote_viewed_beacon(public_sent_quote):
+def test_public_quote_viewed_beacon_answers_and_records_nothing(public_sent_quote):
     client = APIClient()
     url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/viewed/"
     resp = client.post(url)
     assert resp.status_code == 204
     public_sent_quote.refresh_from_db()
-    assert public_sent_quote.first_viewed_at is not None
+    assert public_sent_quote.first_viewed_at is None
 
 
 @pytest.mark.django_db

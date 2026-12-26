@@ -42,10 +42,13 @@ OPEN_ENDPOINTS = {
     ("/api/v1/auth/sso/exchange/", "POST"): "вход по SSO-токену из CRM — до аутентификации (CONTRACTS §6)",
     ("/api/v1/notifications/{pk}/mark_read/", "PATCH"): "отметить своё уведомление прочитанным",
     ("/api/v1/notifications/mark_all_read/", "PATCH"): "отметить свои уведомления прочитанными",
-    ("/api/v1/public/quotes/{token}/accept/", "POST"): "публичная страница КП по токену (клиент, без входа)",
-    ("/api/v1/public/quotes/{token}/reject/", "POST"): "публичная страница КП по токену (клиент, без входа)",
-    ("/api/v1/public/quotes/{token}/request-code/", "POST"): "публичная страница КП по токену (клиент, без входа)",
-    ("/api/v1/public/quotes/{token}/viewed/", "POST"): "публичная страница КП по токену (клиент, без входа)",
+    ("/api/v1/public/quotes/{token}/accept/", "POST"): "прежний адрес решения по КП: отвечает 410, ничего не меняет",
+    ("/api/v1/public/quotes/{token}/reject/", "POST"): "прежний адрес решения по КП: отвечает 410, ничего не меняет",
+    (
+        "/api/v1/public/quotes/{token}/request-code/",
+        "POST",
+    ): "прежний адрес решения по КП: отвечает 410, ничего не меняет",
+    ("/api/v1/public/quotes/{token}/viewed/", "POST"): "прежний сигнал «просмотрено»: ничего не пишет",
 }
 
 

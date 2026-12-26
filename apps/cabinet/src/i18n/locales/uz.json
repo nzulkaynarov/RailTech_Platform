@@ -303,7 +303,8 @@
       "haveCode": "Xatdagi kod bormi? Kod bilan kiriş",
       "noAccess": "Hali kiriş huquqi yoqmi?",
       "forClients": "Mijozlarga",
-      "forPartners": "Hamkorlarga"
+      "forPartners": "Hamkorlarga",
+      "quoteNotice": "Tijorat taklifini oçiş uçun kabinetga kiring yoki xat yoxud xabardagi şaxsiy havolani oçing. Ikkalasi ham yöq bölsa, menejeringizga yozing."
     },
     "sent": {
       "title": "Poçtani tekşiring",

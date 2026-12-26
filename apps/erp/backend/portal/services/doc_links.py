@@ -87,6 +87,17 @@ def quote_page_url(quote) -> str:
     return f"{cabinet_url()}/quotes/{quote.pk}"
 
 
+def quote_event_url(quote) -> str:
+    """Адрес КП для события `quote.sent` (кнопка в Telegram клиента): личная ссылка получателя, выпущенная как для
+    письма (решение — после кода); без получателя или до отправки — страница КП в Кабинете."""
+    from crm.services.quotes._shared import resolve_quote_recipient
+
+    if not quote.public_access_token or resolve_quote_recipient(quote) is None:
+        return quote_page_url(quote)
+    _link, raw = mint_quote_link(quote)
+    return build_url(raw)
+
+
 def build_url(raw_token: str) -> str:
     """Адрес ссылки в письме: `<кабинет>/d/<токен>`; токен — часть пути, а не фрагмент: ссылку открывают из почтовых
     программ, которые фрагмент иногда режут, а сам токен ни на какой сервер, кроме ERP, не уходит."""

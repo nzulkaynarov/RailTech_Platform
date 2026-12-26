@@ -19,12 +19,14 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.utils import timezone
+from parties.models import Contact
 from portal.models import DocumentLink, DocumentLinkEvent, MagicLinkToken, PortalSession
 from portal.services import doc_links
 from portal.services.tokens import hash_token
 from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient
 from rest_framework import status
 
+from accounts.models import CustomUser
 from crm.constants import DealStageCode, QuoteStatusCode
 from crm.models import ActivityLog, Deal, DealStage, Quote, QuoteStatus
 
@@ -797,6 +799,52 @@ class TestLegacyRedirect:
         tasks.send_quote_email.apply(args=[quote.pk])
         body = mail.outbox[-1].body
         assert f"http://cabinet.localhost/quotes/{quote.pk}" in body and "/api/v1/public/quotes/" not in body
+
+
+class TestEventAddress:
+    """Адрес из события `quote.sent` открывается получателем без сессии."""
+
+    def event_url(self, quote, monkeypatch) -> str:
+        from integration.services import events
+
+        captured: dict = {}
+        monkeypatch.setattr(events, "publish_event", lambda _type, **data: captured.update(data))
+        events.publish_quote_sent(quote, channels=["telegram"])
+        return captured["payload"]["public_url"]
+
+    def raw(self, url: str) -> str:
+        assert url.startswith("http://cabinet.localhost/d/"), url
+        return url.rsplit("/", 1)[1]
+
+    def test_a_contact_reached_only_by_telegram_opens_and_decides_after_the_code(self, quote, monkeypatch):
+        raw = self.raw(self.event_url(quote, monkeypatch))
+        opened = open_(raw)
+        assert opened.status_code == status.HTTP_200_OK and opened.json()["decide"]["allowed"] is True
+        assert post("act", {"token": raw, "action": "accept"}).status_code == status.HTTP_401_UNAUTHORIZED
+        client, _ = verified_client(raw, doc_links.find_link(raw))
+        response = client.post(f"{BASE}/act", {"token": raw, "action": "accept"}, format="json")
+        assert response.status_code == status.HTTP_200_OK, response.content
+
+    def test_one_address_at_two_companies_opens_the_quote(self, quote, client_contact, other_company, monkeypatch):
+        Contact.objects.create(company=other_company, name="Same", email=client_contact.email, can_act=True)
+        raw = self.raw(self.event_url(quote, monkeypatch))
+        assert open_(raw).status_code == status.HTTP_200_OK
+        assert doc_links.find_link(raw).contact_id == client_contact.pk
+
+    def test_a_registered_buyer_without_a_contact_opens_for_viewing(self, quote, monkeypatch):
+        buyer = CustomUser.objects.create_user(username="buyer.u", email="buyer.u@example.uz", password="x")
+        quote.deal.contact = None
+        quote.deal.client = buyer
+        quote.deal.save()
+        opened = open_(self.raw(self.event_url(quote, monkeypatch)))
+        assert opened.status_code == status.HTTP_200_OK
+        assert opened.json()["decide"] == {"allowed": False, "reason": "no_contact"}
+
+    def test_without_a_recipient_the_address_is_the_quote_page(self, quote, monkeypatch):
+        Deal.objects.filter(pk=quote.deal_id).update(contact=None)
+        quote.refresh_from_db()
+        assert self.event_url(quote, monkeypatch) == f"http://cabinet.localhost/quotes/{quote.pk}"
+        assert not DocumentLink.objects.exists()
 
 
 class TestValidUntilUsesCompanyDay:

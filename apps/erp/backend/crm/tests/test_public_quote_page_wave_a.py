@@ -33,7 +33,7 @@ from crm.models import (
     QuoteItem,
     QuoteStatus,
 )
-from crm.services.public_page import issue_acceptance_code, verify_code_and_accept
+from crm.services.public_page import issue_acceptance_code, record_quote_view, verify_code_and_accept
 from master_data.models import Currency
 from notifications.models import Notification, NotificationType
 
@@ -146,36 +146,28 @@ def test_expired_link_browser_gets_410_html_page(lookups):
 
 
 @pytest.mark.django_db
-def test_bare_get_does_not_fire_view_event(lookups):
-    quote, _ = _make_sent_quote(token="tok_view_noget")
-    APIClient().get(_url(quote), HTTP_ACCEPT="text/html", SERVER_NAME="localhost")
+@pytest.mark.parametrize("method, suffix", [("get", ""), ("post", "viewed/")])
+def test_the_old_link_alone_records_no_view(lookups, method, suffix):
+    quote, _ = _make_sent_quote(token="tok_view_none")
+    response = getattr(APIClient(), method)(_url(quote, suffix), HTTP_ACCEPT="text/html", SERVER_NAME="localhost")
+    assert response.status_code == (204 if suffix else 302)
     quote.refresh_from_db()
     assert quote.first_viewed_at is None
     assert not ActivityLog.objects.filter(entity_id=quote.id, event_code="quote.viewed").exists()
 
 
 @pytest.mark.django_db
-def test_beacon_records_view_and_notifies_seller(lookups):
-    quote, seller_user = _make_sent_quote(token="tok_view_beacon")
-    resp = APIClient().post(_url(quote, "viewed/"), SERVER_NAME="localhost")
-    assert resp.status_code == 204
-    quote.refresh_from_db()
-    assert quote.first_viewed_at is not None
-    assert ActivityLog.objects.filter(entity_id=quote.id, event_code="quote.viewed").count() == 1
-    assert Notification.objects.filter(user=seller_user, title="КП просмотрено клиентом").exists()
-
-
-@pytest.mark.django_db
-def test_beacon_dedup_second_open_is_noop(lookups):
-    quote, _ = _make_sent_quote(token="tok_view_dedup")
-    client = APIClient()
-    client.post(_url(quote, "viewed/"), SERVER_NAME="localhost")
+def test_view_is_recorded_once_and_notifies_the_seller(lookups):
+    quote, seller_user = _make_sent_quote(token="tok_view_once")
+    assert record_quote_view(quote) is True
     quote.refresh_from_db()
     first_ts = quote.first_viewed_at
-    client.post(_url(quote, "viewed/"), SERVER_NAME="localhost")
+    assert first_ts is not None
+    assert record_quote_view(quote) is False
     quote.refresh_from_db()
     assert quote.first_viewed_at == first_ts
     assert ActivityLog.objects.filter(entity_id=quote.id, event_code="quote.viewed").count() == 1
+    assert Notification.objects.filter(user=seller_user, title="КП просмотрено клиентом").exists()
 
 
 # ── 3. E-mail code acceptance (the service behind the Cabinet) ─────────────

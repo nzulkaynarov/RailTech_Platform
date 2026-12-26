@@ -14,7 +14,7 @@ NB: Django {# #} comments are SINGLE-LINE only — a multi-line one leaks as vis
   {% if refresh %}<meta http-equiv="refresh" content="{{ refresh }}{% if refresh_url %}; url={{ refresh_url }}{% endif %}">{% endif %}
   <title>{{ title }}</title>
   <style>
-    :root { color-scheme: light; } /* client-facing document page — always light, never auto-dark by device (see quote_public_page.html) */
+    :root { color-scheme: light; } /* client-facing document page — always light, never auto-dark by device */
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;

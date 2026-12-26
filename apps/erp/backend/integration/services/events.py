@@ -291,10 +291,10 @@ def publish_quote_sent(
     company_id = deal.company_id
 
     if not public_url:
-        # Страница КП в Cabinet по сессии клиента; личную ссылку получатель получает своим письмом и сообщением.
-        from portal.services.doc_links import quote_page_url
+        # Кнопка в Telegram клиента открывается без сессии: получателю — его личная ссылка.
+        from portal.services.doc_links import quote_event_url
 
-        public_url = quote_page_url(quote)
+        public_url = quote_event_url(quote)
 
     total_amount = f"{quote.total_incl_vat:.2f}"
     currency = projections.currency_code(quote.quote_currency)

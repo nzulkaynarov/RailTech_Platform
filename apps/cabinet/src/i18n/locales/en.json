@@ -303,7 +303,8 @@
       "haveCode": "Already have a code from the email? Log in with the code",
       "noAccess": "No access yet?",
       "forClients": "For clients",
-      "forPartners": "For partners"
+      "forPartners": "For partners",
+      "quoteNotice": "To open the quote, sign in to your account or open the personal link from the email or message. If you have neither, write to your manager."
     },
     "sent": {
       "title": "Check your e-mail",

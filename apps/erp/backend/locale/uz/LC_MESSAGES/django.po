@@ -754,8 +754,8 @@ msgstr "Tijorat taklifining PDF fayli uşbu xatga ilova qilingan."
 msgid "Открыть предложение онлайн"
 msgstr "Taklifni onlayn oçiş"
 
-msgid "Открыть предложение онлайн (без регистрации) — там же его можно принять:"
-msgstr "Taklifni onlayn oçing (röyxatdan ötmasdan) — uni şu yerda qabul qiliş mumkin:"
+msgid "Открыть предложение онлайн — там же его можно принять:"
+msgstr "Taklifni onlayn oçing — uni şu yerda qabul qiliş mumkin:"
 
 # OUT-C2: shipment, delivery, accepted contract text
 #, python-format

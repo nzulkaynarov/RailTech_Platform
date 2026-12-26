@@ -5,7 +5,7 @@ Content-negotiated by token:
   * a browser (Accept: text/html, no ?export=pdf) -> the quote's page in the Cabinet (redirect) or the document page;
   * ?export=pdf OR Accept: application/pdf OR bare/JSON -> PDF (202 + Retry-After if rendering off-thread).
 A client's decision on a quote is taken only through the Cabinet rules (ADR-0030): the former request-code, accept and
-reject endpoints answer 410 with the address of the quote's Cabinet page. Plus the viewed beacon (POST).
+reject endpoints answer 410 with the address of the quote's Cabinet page. The viewed beacon (POST) records nothing.
 """
 
 from documents.models import GeneratedDocument
@@ -167,12 +167,11 @@ class PublicQuoteViewedView(_PublicQuoteBase):
         responses={204: None, **_LINK_ERRORS},
     )
     def post(self, request, token):
-        quote, gate_response = self._gate_or_response(request, token)
+        # The page that sent this beacon is gone: answered as before, nothing is recorded. «Просмотрено» is set only by
+        # opening the Cabinet document (`/d/`).
+        _quote, gate_response = self._gate_or_response(request, token)
         if gate_response is not None:
             return gate_response
-        from crm.services.public_page import record_quote_view
-
-        record_quote_view(quote, request_ip=_client_ip(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
