@@ -298,3 +298,36 @@ def test_a_closed_link_row_says_only_what_can_be_done(
         assert note.subtitle == subtitle
     else:
         assert note.subtitle not in ("отправлять не нужно", "создайте новый запрос")
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "entered"),
+    [
+        ("ru", "Новая заявка по вашему клиенту", "внёс: A. Entry"),
+        ("uz", "Mijozingiz böyiça yangi ariza", "kiritdi: A. Entry"),
+        ("en", "New request for your client", "entered by: A. Entry"),
+    ],
+)
+def test_the_clients_manager_row_says_who_entered_the_request(
+    language: str, title: str, entered: str
+) -> None:
+    row = notification(1, "deal.client_request", "Новая заявка по вашему клиенту", deal_id=5)
+    row["event_params"] = {"deal_id": 5, "entered_by": "A. Entry"}
+    note = map_erp(row, {5: deal(5, "DRAFT")}, language)
+    assert note is not None
+    assert note.title == title
+    assert note.tab == "clients"
+    assert note.subtitle is not None
+    assert note.subtitle.endswith(entered)
+    assert note.object is not None
+    assert note.object.path.startswith("/erp/requests?request=")
+
+
+@pytest.mark.parametrize("link", ["/eds/inbox", "/crm/clients?client=55&panel=open&tab=card"])
+def test_the_screen_erp_chose_for_a_recipient_without_costing_is_opened(link: str) -> None:
+    row = erp_row("rfq.new", "Новая заявка", link=link)
+    row["deal"] = 5
+    note = map_erp(row, {5: deal(5, "DRAFT")})
+    assert note is not None
+    assert note.object is not None
+    assert note.object.path == link

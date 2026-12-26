@@ -414,6 +414,8 @@ class HandoffPayload:
     create_request: bool = True
     invite: HandoffInvitePayload = field(default_factory=HandoffInvitePayload)
     crm_lead_id: int | None = None
+    # Кто нажал передачу в CRM: ERP не сигналит ему о его же действии (RESP-3); `None` — бот.
+    actor_crm_user_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -441,7 +443,9 @@ class InviteResult:
 
 
 def handoff_payload_to_dict(p: HandoffPayload) -> dict[str, Any]:
+    actor = {"actor_crm_user_id": p.actor_crm_user_id} if p.actor_crm_user_id else {}
     return {
+        **actor,
         "crm_client_id": p.crm_client_id,
         "crm_lead_id": p.crm_lead_id,
         "company": {

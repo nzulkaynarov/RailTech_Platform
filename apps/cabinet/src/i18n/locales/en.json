@@ -893,7 +893,7 @@
       "disputePlaceholder": "For example: labeling defect or transport damage",
       "disputeConfirm": "Send remark",
       "acceptTitle": "Accept the item?",
-      "acceptText": "Project {{number}}: “{{name}}”, {{quantity}}.",
+      "acceptText": "Project {{number}}: “{{name}}”, {{quantity}}",
       "acceptConfirm": "Accept",
       "acceptFinal": "Acceptance cannot be undone. If something is wrong, do not accept — choose “Report an issue”: after acceptance a remark on the item cannot be filed.",
       "acceptLater": "If something turns up later, write to your manager.",

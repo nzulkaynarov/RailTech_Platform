@@ -109,6 +109,7 @@ class HandoffRequestSerializer(serializers.Serializer):
     need = HandoffNeedInSerializer()
     owner = HandoffOwnerInSerializer()
     consent = HandoffConsentInSerializer()
+    actor_crm_user_id = serializers.IntegerField(required=False, allow_null=True, min_value=1, default=None)
     create_request = serializers.BooleanField()
     invite = HandoffInviteInSerializer()
 
