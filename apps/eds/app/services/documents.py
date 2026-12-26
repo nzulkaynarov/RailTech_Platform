@@ -554,7 +554,7 @@ async def sign(
     if content_seen != await content_mark.current(session, document):
         raise conflict(
             "content_changed",
-            "Письмо изменил автор после того, как вы его открыли. Перечитайте и подпишите ещё раз.",
+            "Автор изменил письмо, пока оно было открыто у вас. Перечитайте и подпишите ещё раз.",
         )
 
     candidate = check.candidate

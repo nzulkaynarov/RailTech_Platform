@@ -343,7 +343,8 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
     const modal = within(await findModal("Подписание исходящего письма"));
 
     const state = readEds();
-    const doc = state.documents.find((d) => d.id === ID)!;
+    const doc = state.documents.find((d) => d.id === ID);
+    if (!doc) throw new Error("seeded letter is missing");
     doc.subject = "Ответ на требование ГНК, уточнённый";
     doc.content_changed_at = "2026-11-01T10:00:00Z";
     writeEds(state);
@@ -351,7 +352,7 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
 
     expect(
       await modal.findByText(
-        "Письмо изменил автор после того, как вы его открыли. Перечитайте и подпишите ещё раз",
+        "Автор изменил письмо, пока оно было открыто у вас. Перечитайте и подпишите ещё раз",
       ),
     ).toBeInTheDocument();
     expect(modal.queryByRole("button", { name: "Подписать письмо" })).toBeNull();

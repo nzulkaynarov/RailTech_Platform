@@ -95,7 +95,7 @@ test.describe("SEC-EDS-1: письмо изменили, пока окно по�
       })()`);
       await dialog.getByRole("button", { name: "Подписать письмо" }).click();
       await expect(
-        dialog.getByText(/Письмо изменил автор после того, как вы его открыли/),
+        dialog.getByText(/Автор изменил письмо, пока оно было открыто у вас/),
       ).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Подписать письмо" })).toHaveCount(0);
       await waitForMotionEnd(page);

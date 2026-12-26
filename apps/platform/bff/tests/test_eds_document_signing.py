@@ -283,7 +283,7 @@ async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds:
         f"documents/{DOC_ID}/sign",
         409,
         "CONFLICT",
-        "Письмо изменил автор после того, как вы его открыли.",
+        "Автор изменил письмо, пока оно было открыто у вас.",
         {"reason": "content_changed"},
     )
     refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})

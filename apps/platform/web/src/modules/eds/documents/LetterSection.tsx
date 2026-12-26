@@ -148,7 +148,16 @@ function OnSigning({ doc, letter }: { doc: EdsDocument; letter: EdsLetter }) {
   const changed = doc.content_changed_at
     ? t("panel.letter.changedByAuthor", { date: date(doc.content_changed_at, "datetime") })
     : undefined;
-  return <Alert type="info" showIcon message={text} description={changed} />;
+  const message = changed ? (
+    <>
+      {text}
+      <br />
+      {changed}
+    </>
+  ) : (
+    text
+  );
+  return <Alert type="info" showIcon message={message} />;
 }
 
 /**
@@ -534,7 +543,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
               ]
         }
       >
-        {stale ? <Alert type="warning" showIcon role="alert" message={stale} /> : null}
+        {stale ? <Alert type="info" showIcon role="alert" message={stale} /> : null}
         <div hidden={stale !== null}>
           <p className="pf-fp-sub" style={{ marginBottom: 16 }}>
             {t("panel.letter.signModalDesc")}
