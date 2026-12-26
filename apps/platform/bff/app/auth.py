@@ -30,6 +30,7 @@ from app.clients.base import Backend, BackendUnavailableError, cookie_value
 from app.clients.crm_models import SsoTokenResponse
 from app.config import Settings
 from app.errors import (
+    ACCOUNT_LOCKED_MESSAGE,
     PlatformError,
     backend_code,
     backend_reason,
@@ -109,6 +110,8 @@ def jwt_expiry(token: str) -> float | None:
 # Коды отказа входа, которые считаются неудачной попыткой (подбор пароля, перебор пользователей).
 # Всё остальное — верные учётные данные или сбой бэкенда — лимит не расходует.
 FAILED_LOGIN_CODES = frozenset({"INVALID_CREDENTIALS", "ACCOUNT_LOCKED", "SECOND_FACTOR_INVALID"})
+# CRM answers these only after it has compared a password or a code, so the account is not locked.
+COMPARED_CODES = FAILED_LOGIN_CODES - {"ACCOUNT_LOCKED"}
 
 
 @dataclass(frozen=True)
@@ -135,6 +138,10 @@ class LoginLimiter:
     Второй шаг (код приложения) считается отдельно для каждой учётной записи: при выдаче `challenge`
     BFF запоминает, чья она (`bind_challenge`), поэтому новый вход паролем счёт не начинает заново.
     `challenge`, которую BFF не выдавал, в CRM не передаётся.
+
+    A person never sees a shorter wait than the real one: once CRM has answered «locked» for an
+    account, the bound answers the lock with the time left instead of «wait a minute», for as long
+    as the lock lasts.
 
     Попытка записывается в счётчик до обращения к CRM (параллельные запросы не обходят лимит), а
     потом возвращается, если вход не провалился из-за учётных данных: успешный вход (офис за одним
@@ -195,6 +202,9 @@ class LoginLimiter:
             if count > self.per_minute:
                 retry_after = max(retry_after, ttl)
         if retry_after:
+            locked_for = int(await self.redis.ttl(_locked_key(attempt.email_digest)))
+            if locked_for > 0:
+                raise _locked(max(locked_for, retry_after))
             raise PlatformError(
                 "TOO_MANY_REQUESTS",
                 "Слишком много попыток входа. Повторите через минуту.",
@@ -202,6 +212,15 @@ class LoginLimiter:
                 headers={"Retry-After": str(retry_after)},
             )
         return attempt
+
+    async def answered(self, attempt: LoginAttempt, error: PlatformError) -> None:
+        """Keep or forget what CRM has just said about the lock of this account."""
+        if error.body.code == "ACCOUNT_LOCKED":
+            seconds = (error.headers or {}).get("Retry-After")
+            if seconds:
+                await self.redis.set(_locked_key(attempt.email_digest), 1, ex=int(seconds))
+        elif error.body.code in COMPARED_CODES:
+            await self.redis.delete(_locked_key(attempt.email_digest))
 
     async def refund(self, attempt: LoginAttempt) -> None:
         """Вход не провалился из-за учётных данных: попытка в лимит не засчитывается."""
@@ -211,11 +230,24 @@ class LoginLimiter:
     async def succeeded(self, attempt: LoginAttempt) -> None:
         """Успешный вход: IP-счётчик не расходуется, счётчик e-mail сбрасывается."""
         await self._release(attempt.ip_key)
-        await self.redis.delete(attempt.email_key)
+        await self.redis.delete(attempt.email_key, _locked_key(attempt.email_digest))
 
 
 def _digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()[:32]
+
+
+def _locked_key(email_digest: str) -> str:
+    return f"rl:locked:{email_digest}"
+
+
+def _locked(retry_after: int) -> PlatformError:
+    return PlatformError(
+        "ACCOUNT_LOCKED",
+        ACCOUNT_LOCKED_MESSAGE,
+        status_code=423,
+        headers={"Retry-After": str(retry_after)},
+    )
 
 
 def _challenge_key(challenge: str) -> str:

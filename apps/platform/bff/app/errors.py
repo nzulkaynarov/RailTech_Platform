@@ -163,10 +163,12 @@ def backend_unavailable(source: Source, reason: str | None = None) -> PlatformEr
     return PlatformError(code, message, status_code=503, source=source, details=details)
 
 
+ACCOUNT_LOCKED_MESSAGE = "Учётная запись временно заблокирована. Повторите позже."
+
 _MESSAGES: dict[str, str] = {
     **dict(_CODES.values()),
     "VALIDATION_FAILED": "Проверьте заполнение полей.",
-    "ACCOUNT_LOCKED": "Учётная запись временно заблокирована. Повторите позже.",
+    "ACCOUNT_LOCKED": ACCOUNT_LOCKED_MESSAGE,
 }
 _DEFAULT_RETRY_AFTER = 60
 _BACKEND_CODES: dict[int, str] = {

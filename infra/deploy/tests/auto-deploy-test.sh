@@ -20,13 +20,14 @@ new_case() { # <имя>: чистое состояние; current_tag = A
   export RT_ROOT="$T" RT_STATE="$T/state" RT_RELEASES="$T/releases" RT_MAINTENANCE_DIR="$T/maint"
   echo "$A" > "$T/state/current_tag"
   CASE="$1"
-  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT FX_PARENTS FX_COMMITS_FAIL_PAGE FX_DOOR; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
+  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT FX_PARENTS FX_COMMITS_FAIL_PAGE FX_DOOR; unset FX_FOREIGN_GREEN FX_FOREIGN_STAND FX_FOREIGN_REVOKE FX_REVOKED FX_COMMITS_EMPTY_PAGE FX_COMPARE_MAP FX_CI_APP FX_LOGIN AD_CI_APP_SLUG AD_STAND_OK_LOGINS; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
   : > "$T/calls"
 }
 # Список коммитов как у GitHub: все достижимые из main, новые сверху, у каждого parents; страницы per_page/page. По умолчанию история линейная
 # (родитель - следующий в списке); FX_PARENTS="sha=родитель1,родитель2 ..." задаёт родителей слияний и коммитов веток.
 fake_commits() {
   [[ "$1" != *"&page=${FX_COMMITS_FAIL_PAGE:-none}" ]] || return 1
+  [[ "$1" != *"&page=${FX_COMMITS_EMPTY_PAGE:-none}" ]] || { echo '[]'; return 0; }
   python3 -I - "$1" "$FX_COMMITS" "${FX_PARENTS:-}" <<'PY'
 import json, sys, urllib.parse
 path, commits, over = sys.argv[1:]
@@ -38,9 +39,29 @@ parents.update({k: v.split(",") for k, v in (x.split("=") for x in over.split())
 print(json.dumps([{"sha": s, "parents": [{"sha": x} for x in parents[s]]} for s in c[(page - 1) * per:page * per]]))
 PY
 }
+# Отметки, как их отдаёт GitHub: у check-run есть приложение-издатель, у статуса - автор. FX_CI_APP и FX_LOGIN - свои издатели (по умолчанию
+# приложение CI и владелец репозитория acme); FX_FOREIGN_* - те же отметки от посторонних.
+fake_check() { printf '{"app":{"slug":"%s"},"status":"completed","conclusion":"%s","started_at":"%s"}' "$1" "$2" "${3:-2026-11-27T10:00:00Z}"; }
+fake_status() { printf '{"context":"%s","state":"%s","created_at":"%s","creator":{"login":"%s"}}' "$1" "$2" "$3" "$4"; }
+fake_checks() { # <sha>
+  local own=failure
+  [[ " $FX_GREEN " != *" $1 "* ]] || own=success
+  printf '{"check_runs":[%s' "$(fake_check "${FX_CI_APP:-github-actions}" "$own")"
+  [[ " ${FX_FOREIGN_GREEN:-} " != *" $1 "* ]] || printf ',%s' "$(fake_check other-app success 2026-11-27T11:00:00Z)"
+  printf ']}'
+}
+fake_statuses() { # <sha> <снят ли stand-ok посреди тика>
+  local me="${FX_LOGIN:-acme}"
+  printf '[%s' "$(fake_status ci success 2026-11-27T09:00:00Z "$me")"
+  if [[ " $FX_STAND " == *" $1 "* || -n "$2" ]]; then printf ',%s' "$(fake_status stand-ok success 2026-11-27T10:00:00Z "$me")"; fi
+  if [[ " ${FX_REVOKED:-} " == *" $1 "* || -n "$2" ]]; then printf ',%s' "$(fake_status stand-ok failure 2026-11-27T11:00:00Z "$me")"; fi
+  [[ " ${FX_FOREIGN_STAND:-} " != *" $1 "* ]] || printf ',%s' "$(fake_status stand-ok success 2026-11-27T12:00:00Z stranger)"
+  [[ " ${FX_FOREIGN_REVOKE:-} " != *" $1 "* ]] || printf ',%s' "$(fake_status stand-ok failure 2026-11-27T12:00:00Z stranger)"
+  printf ']'
+}
 tick() { # <epoch>: один запуск auto-deploy.sh с подменёнными сетью и действиями
   (
-    export AD_NOW="$1" AUTO_DEPLOY_ENV=/nonexistent
+    export AD_NOW="$1" AUTO_DEPLOY_ENV=/nonexistent AUTO_DEPLOY_REPO=acme/platform
     if [[ -n "${FX_NO_TOKEN:-}" ]]; then unset GITHUB_TOKEN; else export GITHUB_TOKEN=test-token; fi
     # shellcheck source=infra/deploy/auto-deploy.sh
     source "$script"
@@ -48,21 +69,21 @@ tick() { # <epoch>: один запуск auto-deploy.sh с подменённы
       [[ -z "${FX_API_FAIL:-}" ]] || return 1
       case "$1" in
         commits\?*) echo "$1" >> "$T/commit_calls"; fake_commits "$1" ;;
-        commits/*/check-runs*) local c="${1#commits/}"; c="${c%%/*}"
-          if [[ " $FX_GREEN " == *" $c "* ]]; then echo '{"check_runs":[{"status":"completed","conclusion":"success","started_at":"2026-11-27T10:00:00Z"}]}'
-          else echo '{"check_runs":[{"status":"completed","conclusion":"failure","started_at":"2026-11-27T10:00:00Z"}]}'; fi ;;
+        commits/*/check-runs*) local c="${1#commits/}"; c="${c%%/*}"; fake_checks "$c" ;;
         commits/*/statuses*) local c="${1#commits/}"; c="${c%%/*}"
-          local n; n="$(cat "$T/stand_calls" 2>/dev/null || echo 0)"; echo $((n + 1)) > "$T/stand_calls"
+          local n flip=""; n="$(cat "$T/stand_calls" 2>/dev/null || echo 0)"; echo $((n + 1)) > "$T/stand_calls"
           # FX_STAND_FLIP: после этого числа обращений к statuses stand-ok «снимают» (имитация снятия посреди тика)
-          if [[ -n "${FX_STAND_FLIP:-}" && $((n + 1)) -gt $FX_STAND_FLIP ]]; then echo '[{"context":"stand-ok","state":"success","created_at":"2026-11-27T10:00:00Z"},{"context":"stand-ok","state":"failure","created_at":"2026-11-27T11:00:00Z"}]'
-          elif [[ " $FX_STAND " == *" $c "* ]]; then echo '[{"context":"ci","state":"success","created_at":"2026-11-27T09:00:00Z"},{"context":"stand-ok","state":"success","created_at":"2026-11-27T10:00:00Z"}]'
-          else echo '[{"context":"ci","state":"success","created_at":"2026-11-27T09:00:00Z"}]'; fi ;;
+          [[ -z "${FX_STAND_FLIP:-}" || $((n + 1)) -le $FX_STAND_FLIP ]] || flip=1
+          fake_statuses "$c" "$flip" ;;
         compare/*) # FX_FILES - пути файлов разницы (через пробел), постранично по 100, как у GitHub; FX_FILES_RENAMED - прежнее имя первого файла; FX_NO_FILES - ответ без списка файлов
           echo "compare $1" >> "$T/compare_calls"
           # как у GitHub: files только на первой странице (страницы листают коммиты) и не больше 300 на всю разницу
           local all=($FX_FILES) i from=0 f=1 lim=300
           [[ "$1" != *"&page="* ]] || lim=0
-          printf '{"status":"%s"' "$FX_COMPARE"
+          local status="$FX_COMPARE" pair="${1#compare/}" m
+          pair="${pair%%\?*}"
+          for m in ${FX_COMPARE_MAP:-}; do [[ "${m%=*}" != "$pair" ]] || status="${m#*=}"; done
+          printf '{"status":"%s"' "$status"
           if [[ -z "${FX_NO_FILES:-}" ]]; then
             printf ',"files":['
             for ((i = from; i < lim && i < ${#all[@]}; i++)); do
@@ -281,17 +302,18 @@ assert "две страницы списка" test "$(wc -l < "$T/commit_calls")
 new_case one-page; merged_branch 12; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
 assert "обычный тик - один запрос списка" test "$(wc -l < "$T/commit_calls")" = 1
 new_case branch-beyond-pages; merged_branch 320; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
-check "дальше трёх страниц не ищем" no-green-main idle; expect_calls "ничего не выкладываем" ""
+check "дальше трёх страниц не ищем" no-green-main "idle; обход остановлен на пределе: страниц списка 3"; expect_calls "ничего не выкладываем" ""
 assert "не больше трёх запросов списка" test "$(wc -l < "$T/commit_calls")" = 3
 new_case next-page-fails; merged_branch 120; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; FX_COMMITS_FAIL_PAGE=2; tick "$NIGHT"
 check "сбой на второй странице - сбой API" api-unavailable idle; expect_calls "ничего не выкладываем" ""
 
 # лимит незелёных считает только коммиты самого main: 8 красных подряд - дальше не ищем
 new_case scan-limit; FX_COMMITS="$(branch_commits 8)$B $A"; FX_GREEN="$B $A"; FX_STAND="$B $A"; tick "$NIGHT"
-check "8 незелёных коммитов main - предел тика" no-green-main idle
+check "8 незелёных коммитов main - предел тика" no-green-main "idle; обход остановлен на пределе: проверок «CI ok» 8"
 
 new_case stand-revoked
-out="$(bash -c 'source "$1"; echo "[{\"context\":\"stand-ok\",\"state\":\"success\",\"created_at\":\"2026-11-27T10:00:00Z\"},{\"context\":\"stand-ok\",\"state\":\"failure\",\"created_at\":\"2026-11-27T11:00:00Z\"}]" | stand_ok' _ "$script")"
+out="$(AUTO_DEPLOY_REPO=acme/platform bash -c 'source "$1"; echo "[$2,$3]" | stand_ok' _ "$script" \
+  "$(fake_status stand-ok success 2026-11-27T10:00:00Z acme)" "$(fake_status stand-ok failure 2026-11-27T11:00:00Z acme)")"
 assert "снятый stand-ok (failure позже success) не годится" test "$out" = false
 
 # снятие stand-ok во время ожидания срока баннера: выкладки нет, баннер снят
@@ -317,6 +339,67 @@ check "снят перед баннером" stand-revoked "stand-ok снят"; 
 new_case revoked-before-deploy; FX_STAND_FLIP=2; FX_COMMITS="$B $A"; tick "$NIGHT"   # выбор и перечитывание после образов - ок, перед выкладкой уже снят
 check "снят после тарбола, перед выкладкой" stand-revoked "stand-ok снят"; expect_calls "тарбол был, deploy нет" "ghcr $B;fetch $B"
 assert "current_tag прежний" test "$(cat "$T/state/current_tag")" = "$A"
+
+# ---- отметка считается только от своего издателя ----
+new_case foreign-check-run; FX_GREEN="$A"; FX_FOREIGN_GREEN="$B"; tick "$NIGHT"
+check "«CI ok» другого приложения - как отсутствующая" up-to-date idle; expect_calls "ничего не выкладываем" ""
+assert "зелёной не запомнена" test ! -e "$T/state/auto-deploy.cache/green.github-actions.$B"
+new_case cache-without-issuer; FX_GREEN="$A"; mkdir -p "$T/state/auto-deploy.cache"; : > "$T/state/auto-deploy.cache/green.$B"; tick "$NIGHT"
+check "отметка кэша без издателя не считается" up-to-date idle
+new_case other-ci-app; FX_CI_APP=ci-two; export AD_CI_APP_SLUG=ci-two; tick "$NIGHT"
+check "издатель «CI ok» задаётся AD_CI_APP_SLUG" deploy-now-no-migrations ok
+unset AD_CI_APP_SLUG
+
+new_case foreign-stand-ok; FX_STAND="$A"; FX_FOREIGN_STAND="$B"; tick "$NIGHT"
+check "stand-ok постороннего - как отсутствующий" wait-stand "ждёт проверки на стенде"; expect_calls "ничего не выкладываем" ""
+new_case foreign-revoke; FX_FOREIGN_REVOKE="$B"; tick "$NIGHT"
+check "failure постороннего не снимает настоящий stand-ok" deploy-now-no-migrations ok; expect_calls "выложен B" "ghcr $B;fetch $B;deploy $B"
+new_case own-revoke; FX_REVOKED="$B"; tick "$NIGHT"
+check "настоящее снятие действует" wait-stand "ждёт проверки на стенде"; expect_calls "ничего не выкладываем" ""
+new_case own-revoke-foreign-success; FX_REVOKED="$B"; FX_FOREIGN_STAND="$B"; tick "$NIGHT"
+check "посторонний success не возвращает снятую отметку" wait-stand "ждёт проверки на стенде"
+new_case login-case; FX_LOGIN=Acme; tick "$NIGHT"
+check "регистр логина не важен" deploy-now-no-migrations ok
+new_case login-list; FX_LOGIN=second; export AD_STAND_OK_LOGINS="first second"; tick "$NIGHT"
+check "список логинов AD_STAND_OK_LOGINS" deploy-now-no-migrations ok
+new_case owner-outside-list; export AD_STAND_OK_LOGINS="first second"; tick "$NIGHT"
+check "заданный список заменяет владельца по умолчанию" wait-stand "ждёт проверки на стенде"
+unset AD_STAND_OK_LOGINS
+
+# ---- пределы обхода и ручная выкладка ветки ----
+own_chain() { # <число коммитов main без stand-ok> <следующий за ними>: все зелёные, «CI ok» уже в кэше (предел проверок не мешает)
+  local c; FX_COMMITS="$(branch_commits "$1")$2"; [[ "$2" == "$A" ]] || FX_COMMITS+=" $A"
+  FX_GREEN="$FX_COMMITS"; mkdir -p "$T/state/auto-deploy.cache"
+  for c in $FX_COMMITS; do : > "$T/state/auto-deploy.cache/green.github-actions.$c"; done
+}
+new_case chain-30th; own_chain 29 "$B"; FX_STAND="$B $A"; tick "$NIGHT"
+check "30-й свой коммит ещё виден" deploy-now-no-migrations ok; expect_calls "выложен B" "ghcr $B;fetch $B;deploy $B"
+new_case chain-31st; own_chain 30 "$B"; FX_STAND="$B $A"; tick "$NIGHT"
+check "31-й свой коммит за пределом" wait-stand "ждёт проверки на стенде; обход остановлен на пределе: своих коммитов main 30"
+expect_calls "ничего не выкладываем" ""
+new_case chain-current-after-30; own_chain 30 "$A"; FX_STAND="$A"; tick "$NIGHT"
+check "выложенный сразу за пределом - предела в журнале нет" wait-stand "ждёт проверки на стенде"
+
+new_case empty-next-page; merged_branch 120; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; FX_COMMITS_EMPTY_PAGE=2; tick "$NIGHT"
+check "пустая вторая страница - конец списка, не сбой" no-green-main idle
+assert "два запроса списка, отступления нет" test "$(wc -l < "$T/commit_calls")" = 2 -a ! -e "$T/state/auto-deploy.backoff"
+
+new_case three-parents; FX_COMMITS="$M2 $H $C $M1 $A"; FX_PARENTS="$M2=$M1,$H,$C $H=$A $C=$A $M1=$A"; FX_GREEN="$H $C $M1 $A"; FX_STAND="$H $C $M1 $A"; tick "$NIGHT"
+check "слияние с тремя родителями: идём по первому" deploy-now-no-migrations ok; expect_calls "выложен M1, не головы веток" "ghcr $M1;fetch $M1;deploy $M1"
+
+# выложен вручную коммит ветки (H); его слияние M2 зелёное и ждёт стенда, принятый M1 старше
+branch_deployed() { # <compare H...M1> <compare H...M2>
+  merged_branch 0; echo "$H" > "$T/state/current_tag"; FX_GREEN="$M2 $M1 $A"; FX_STAND="$M1 $A"; FX_COMPARE_MAP="$H...$M1=$1 $H...$M2=$2"
+}
+for older in behind diverged; do
+  new_case "branch-deployed-$older"; branch_deployed "$older" ahead; tick "$NIGHT"
+  check "после ручной выкладки ветки: ждёт стенда ($older)" wait-stand "ждёт проверки на стенде"; expect_calls "ничего не выкладываем" ""
+  assert "назван новый коммит main" grep -q "\"sha\":\"$M2\"" "$T/state/auto-deploy.log"
+done
+FX_STAND="$M2 $M1 $A"; tick "$((NIGHT + 600))"
+check "приняли слияние - выкладывается" deploy-now-no-migrations ok
+new_case branch-deployed-not-merged; branch_deployed behind diverged; tick "$NIGHT"
+check "новый зелёный не содержит выложенный - прежнее решение" skip-older idle
 
 new_case no-token; FX_NO_TOKEN=1; tick "$NIGHT"
 check "без токена" no-token "нужен GITHUB_TOKEN в auto-deploy.env"; expect_calls "ничего не делаем" ""
@@ -544,6 +627,23 @@ new_case fetchfail
   AD_T0=$AD_NOW; do_deploy "$B"; echo "$AD_RESULT" > "$T/res"; attempts_get "$B" > "$T/att"
 ) 2>/dev/null
 fassert "do_deploy: fetch-failed и attempts=1" test "$(cat "$T/res")" = fetch-failed -a "$(cat "$T/att")" = 1
+
+# pick-green-main.sh: то же правило издателя «CI ok» (настоящие git и jq, gh подменён)
+pick="$root_tmp/pick"; mkdir -p "$pick/bin"
+(
+  cd "$pick" && git init -q repo && cd repo
+  for n in one two; do git -c user.email=t@example.com -c user.name=t commit -q --allow-empty -m "$n"; done
+  git update-ref refs/remotes/origin/main HEAD
+)
+cat > "$pick/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+filter="${*: -1}"; sha="$(sed -n 's|.*/commits/\([0-9a-f]*\)/check-runs.*|\1|p' <<<"$*")"
+app=github-actions; [[ "$sha" != "$PICK_FOREIGN" ]] || app=other-app
+printf '{"check_runs":[{"app":{"slug":"%s"},"status":"completed","conclusion":"success","started_at":"2026-11-27T10:00:00Z"}]}' "$app" | jq -r "$filter"
+STUB
+chmod +x "$pick/bin/gh"
+got="$(cd "$pick/repo" && PATH="$pick/bin:$PATH" GITHUB_REPOSITORY=acme/platform PICK_FOREIGN="$(git rev-parse HEAD)" bash "$here/../pick-green-main.sh" 2>/dev/null)"
+if [[ "$got" != "$(git -C "$pick/repo" rev-parse HEAD~1)" ]]; then echo "FAIL [pick-green-main] выбран '$got', ожидали предыдущий коммит"; fails=$((fails + 1)); fi
 
 if [[ "$fails" -ne 0 ]]; then echo "auto-deploy-test: провалов $fails"; exit 1; fi
 echo "auto-deploy-test: ok"
