@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "ERP API",
-        "version": "1.22.0",
+        "version": "1.23.0",
         "description": "ERP Platform API. Supports deal lifecycle management, quoting, product catalog (PIM), Excel imports, and real-time notifications via WebSocket.",
         "contact": {
             "name": "ERP API Support",
@@ -31171,6 +31171,14 @@
                             "type": "integer"
                         },
                         "description": "Сдвиг"
+                    },
+                    {
+                        "in": "query",
+                        "name": "open_claim",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Только проекты с открытой претензией по поставке, которую разбирает этот сотрудник: ответственный сделки, а без него — тот, кто назначает"
                     },
                     {
                         "in": "query",

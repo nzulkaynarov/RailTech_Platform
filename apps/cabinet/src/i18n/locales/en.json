@@ -882,7 +882,6 @@
       "shippedPart": "Shipped {{shipped}} of {{total}}",
       "shipment": "{{date}} — {{quantity}} shipped",
       "carrier": "Carrier: {{name}}",
-      "projectDone": "The project is completed — acceptance is closed.",
       "acceptLine": "Accept",
       "acceptLineNamed": "Accept item {{name}}",
       "lineAcceptedToast": "Item “{{name}}” accepted",
