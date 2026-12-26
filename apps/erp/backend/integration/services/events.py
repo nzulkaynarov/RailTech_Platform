@@ -291,11 +291,10 @@ def publish_quote_sent(
     company_id = deal.company_id
 
     if not public_url:
-        # Публичная страница КП — одна функция на ERP (письмо клиенту, PDF, портал); домен — из настроек.
-        from crm.services.documents.public_page import public_quote_url
+        # Страница КП в Cabinet по сессии клиента; личную ссылку получатель получает своим письмом и сообщением.
+        from portal.services.doc_links import quote_page_url
 
-        # Токена ещё нет (КП в статусе «отправлено» без публичной ссылки) — карточка КП в Cabinet по сессии клиента.
-        public_url = public_quote_url(quote) or f"{_cabinet_url()}/quotes/{quote.id}"
+        public_url = quote_page_url(quote)
 
     total_amount = f"{quote.total_incl_vat:.2f}"
     currency = projections.currency_code(quote.quote_currency)

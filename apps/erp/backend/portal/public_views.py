@@ -2,9 +2,10 @@
 
 M2-ERP-03: Consolidated public acceptance surface and 202-PDF handling in the portal app.
 Content-negotiated by token:
-  * a browser (Accept: text/html, no ?export=pdf) -> server-rendered HTML page (quote or document);
+  * a browser (Accept: text/html, no ?export=pdf) -> the quote's page in the Cabinet (redirect) or the document page;
   * ?export=pdf OR Accept: application/pdf OR bare/JSON -> PDF (202 + Retry-After if rendering off-thread).
-Plus quote action endpoints (POST, JSON): viewed beacon, request-code, accept, reject.
+A client's decision on a quote is taken only through the Cabinet rules (ADR-0030): the former request-code, accept and
+reject endpoints answer 410 with the address of the quote's Cabinet page. Plus the viewed beacon (POST).
 """
 
 from documents.models import GeneratedDocument
@@ -17,10 +18,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from sales.models import Contract, Quote
+from sales.models import Quote
 
 from core.file_streaming import stream_file_field
-from crm.constants import QuoteStatusCode
 
 # ARCH-03: race-window polling hints for public PDF downloads.
 PUBLIC_PDF_RETRY_AFTER_SECONDS = 2
@@ -30,6 +30,16 @@ PUBLIC_PDF_MAX_AUTO_RETRIES = 5
 _LINK_ERRORS = {
     404: OpenApiResponse(description="Unknown or not-yet-sent token"),
     410: OpenApiResponse(description="Public link revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)"),
+}
+
+
+#: The former decision endpoints: reachability errors as above, and a live link answers 410 with the Cabinet address.
+_DECIDE_ELSEWHERE = {
+    404: _LINK_ERRORS[404],
+    410: OpenApiResponse(
+        description="QUOTE_DECISION_IN_CABINET with `cabinet_url`: the decision is taken in the Cabinet; "
+        "or the link is revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)"
+    ),
 }
 
 
@@ -53,15 +63,6 @@ def _gate_error(quote):
 
 
 _client_ip = client_ip  # имя, под которым функцию импортируют публичные страницы КП
-
-
-def _mask_email(email: str) -> str:
-    """Mask email for hint display (e.g. aziz@acme.uz -> a***@acme.uz)."""
-    if not email or "@" not in email:
-        return "вашу почту"
-    local, _, domain = email.partition("@")
-    masked = (local[0] + "***") if local else "***"
-    return f"{masked}@{domain}"
 
 
 def _newer_sent_version(quote):
@@ -88,31 +89,16 @@ class _PublicQuoteBase(APIView):
         return quote, None
 
 
-class PublicQuotePageScriptView(APIView):
-    """Serve public quote page JS from same origin (CSP script-src 'self')."""
-
-    permission_classes = [AllowAny]
-    authentication_classes = []
-    throttle_classes = []
-
-    @extend_schema(exclude=True)
-    def get(self, request):
-        from django.shortcuts import render
-
-        response = render(request, "crm/quote_public_page.js", content_type="application/javascript; charset=utf-8")
-        response["Cache-Control"] = "public, max-age=3600"
-        return response
-
-
 class PublicQuoteView(_PublicQuoteBase):
-    """Content-negotiated public quote view: HTML for browsers, PDF for downloads."""
+    """Content-negotiated public quote view: a browser goes to the Cabinet, downloads get the PDF."""
 
     throttle_scope = "public_quote"
 
     @extend_schema(
-        summary="Public КП page (HTML) or PDF by token",
+        summary="Public КП link: redirect to the Cabinet page, or PDF by token",
         responses={
-            200: OpenApiResponse(description="Client КП page (browser HTML) or client-projection PDF (?export=pdf)"),
+            200: OpenApiResponse(description="Client-projection PDF (?export=pdf)"),
+            302: OpenApiResponse(description="Browser (Accept: text/html): the quote's page in the Cabinet"),
             202: OpenApiResponse(description="PDF still rendering off-thread — retry after Retry-After seconds"),
             404: OpenApiResponse(description="Unknown or not-yet-sent token"),
             410: OpenApiResponse(description="Public link revoked or expired"),
@@ -127,42 +113,12 @@ class PublicQuoteView(_PublicQuoteBase):
         wants_pdf = request.GET.get("export") == "pdf" or "application/pdf" in request.META.get("HTTP_ACCEPT", "")
         wants_html = "text/html" in request.META.get("HTTP_ACCEPT", "")
         if wants_html and not wants_pdf:
-            # ДК-1: ссылка, разосланная до перехода, ведёт в Кабинет — на ту же ссылку получателя, что и новое письмо.
-            # Срок и отзыв старой ссылки уже проверены выше; нет получателя — остаётся страница ERP.
-            from django.conf import settings
+            # ДК-1: ссылка из прежних писем ведёт в Кабинет. Срок и отзыв ссылки уже проверены выше.
             from django.http import HttpResponseRedirect
             from portal.services.doc_links import legacy_redirect_url
 
-            target = legacy_redirect_url(quote) if settings.PUBLIC_QUOTE_REDIRECT_TO_CABINET else None
-            if target:
-                return HttpResponseRedirect(target)
-            return self._render_page(request, quote)
+            return HttpResponseRedirect(legacy_redirect_url(quote))
         return self._stream_pdf(request, quote)
-
-    def _render_page(self, request, quote):
-        from django.shortcuts import render
-
-        from crm.services.documents import public_quote_page_context
-        from crm.services.quotes._shared import resolve_quote_recipient
-        from crm.services.quotes.verification import quote_verify_context
-
-        context = public_quote_page_context(quote)
-        context.update(quote_verify_context(quote))
-        recipient = resolve_quote_recipient(quote)
-        status_code = quote.status.code if quote.status else None
-        context.update(
-            {
-                "token": quote.public_access_token,
-                "page_js_url": "/api/v1/public/quote-page.js",
-                "recipient_hint": _mask_email(recipient[0]) if recipient else "вашу почту",
-                "is_open": status_code == QuoteStatusCode.SENT,
-                "is_approved": status_code == QuoteStatusCode.APPROVED,
-                "is_rejected": status_code == QuoteStatusCode.REJECTED,
-                "is_closed": status_code == QuoteStatusCode.CLOSED,
-                "superseded_by_version": _newer_sent_version(quote),
-            }
-        )
-        return render(request, "crm/quote_public_page.html", context)
 
     def _stream_pdf(self, request, quote):
         if not quote.pdf_file:
@@ -220,38 +176,49 @@ class PublicQuoteViewedView(_PublicQuoteBase):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class PublicQuoteRequestCodeView(_PublicQuoteBase):
-    """Email one-time verification code for quote acceptance."""
+class _DecisionInCabinetBase(_PublicQuoteBase):
+    """A former decision endpoint: changes nothing and names the Cabinet page of the quote (ADR-0030)."""
+
+    def _decide_in_cabinet(self, request, token):
+        quote, gate_response = self._gate_or_response(request, token)
+        if gate_response is not None:
+            return gate_response
+        from portal.services.doc_links import legacy_redirect_url
+
+        return Response(
+            {"detail": "QUOTE_DECISION_IN_CABINET", "cabinet_url": legacy_redirect_url(quote)},
+            status=status.HTTP_410_GONE,
+        )
+
+
+class PublicQuoteRequestCodeView(_DecisionInCabinetBase):
+    """Former e-mail code request of the public quote page."""
 
     throttle_scope = "public_quote_code"
 
     @extend_schema(
-        summary="Request КП acceptance code",
+        summary="Request КП acceptance code (moved to the Cabinet)",
         tags=["Portal"],
+        deprecated=True,
         request=None,
         responses={
             200: inline_serializer("PublicCodeSent", fields={"detail": drf_serializers.CharField()}),
-            **_LINK_ERRORS,
+            **_DECIDE_ELSEWHERE,
         },
     )
     def post(self, request, token):
-        quote, gate_response = self._gate_or_response(request, token)
-        if gate_response is not None:
-            return gate_response
-        from crm.services.public_page import issue_acceptance_code
-
-        issue_acceptance_code(quote, request_ip=_client_ip(request))
-        return Response({"detail": "CODE_SENT_IF_RECIPIENT_EXISTS"}, status=status.HTTP_200_OK)
+        return self._decide_in_cabinet(request, token)
 
 
-class PublicQuoteAcceptView(_PublicQuoteBase):
-    """Accept quote with email verification code."""
+class PublicQuoteAcceptView(_DecisionInCabinetBase):
+    """Former acceptance from the public quote page."""
 
     throttle_scope = "public_quote_accept"
 
     @extend_schema(
-        summary="Accept КП with email code",
+        summary="Accept КП with email code (moved to the Cabinet)",
         tags=["Portal"],
+        deprecated=True,
         request=inline_serializer("PublicQuoteAcceptRequest", fields={"code": drf_serializers.CharField()}),
         responses={
             200: inline_serializer(
@@ -259,53 +226,31 @@ class PublicQuoteAcceptView(_PublicQuoteBase):
                 fields={"detail": drf_serializers.CharField(), "contract_number": drf_serializers.CharField()},
             ),
             400: OpenApiResponse(description="Wrong or expired code (error code from verify_code_and_accept)"),
-            **_LINK_ERRORS,
+            **_DECIDE_ELSEWHERE,
         },
     )
     def post(self, request, token):
-        quote, gate_response = self._gate_or_response(request, token)
-        if gate_response is not None:
-            return gate_response
-        from crm.services.public_page import verify_code_and_accept
-
-        code = (request.data or {}).get("code", "")
-        accepted, error = verify_code_and_accept(quote, code, request_ip=_client_ip(request))
-        if error is not None:
-            return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
-
-        contract = Contract.objects.filter(deal=accepted.deal, quote=accepted).order_by("-id").first()
-        return Response(
-            {"detail": "ACCEPTED", "contract_number": getattr(contract, "number", "") or "—"},
-            status=status.HTTP_200_OK,
-        )
+        return self._decide_in_cabinet(request, token)
 
 
-class PublicQuoteRejectView(_PublicQuoteBase):
-    """Reject quote from public page with a reason."""
+class PublicQuoteRejectView(_DecisionInCabinetBase):
+    """Former rejection from the public quote page."""
 
     throttle_scope = "public_quote_accept"
 
     @extend_schema(
-        summary="Reject КП with reason",
+        summary="Reject КП with reason (moved to the Cabinet)",
         tags=["Portal"],
+        deprecated=True,
         request=inline_serializer("PublicQuoteRejectRequest", fields={"reason": drf_serializers.CharField()}),
         responses={
             200: inline_serializer("PublicQuoteRejected", fields={"detail": drf_serializers.CharField()}),
             400: OpenApiResponse(description="Reason missing or quote not rejectable (error code)"),
-            **_LINK_ERRORS,
+            **_DECIDE_ELSEWHERE,
         },
     )
     def post(self, request, token):
-        quote, gate_response = self._gate_or_response(request, token)
-        if gate_response is not None:
-            return gate_response
-        from crm.services.public_page import reject_from_public_page
-
-        reason = (request.data or {}).get("reason", "")
-        rejected, error = reject_from_public_page(quote, reason, request_ip=_client_ip(request))
-        if error is not None:
-            return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"detail": "REJECTED"}, status=status.HTTP_200_OK)
+        return self._decide_in_cabinet(request, token)
 
 
 class PublicDocumentView(APIView):

@@ -131,7 +131,7 @@ def test_public_quote_qr_none_without_token():
 
 def test_public_quote_qr_returns_svg_data_uri(settings):
     settings.FRONTEND_URL = "https://erp.example.com"
-    uri = public_quote_qr(SimpleNamespace(public_access_token="abc123"))
+    uri = public_quote_qr(SimpleNamespace(public_access_token="abc123", pk=7))
     assert uri is not None
     assert uri.startswith("data:image/svg+xml;base64,")
     # decodes to real SVG markup (not empty / not a stray error)
@@ -163,7 +163,7 @@ def test_public_quote_url_none_without_token():
     assert public_quote_url(SimpleNamespace(public_access_token=None)) is None
 
 
-def test_public_quote_url_built_from_token(settings):
-    settings.FRONTEND_URL = "https://erp.example.com"
-    url = public_quote_url(SimpleNamespace(public_access_token="abc123"))
-    assert url == "https://erp.example.com/api/v1/public/quotes/abc123/"
+def test_public_quote_url_is_the_cabinet_quote_page(settings):
+    settings.CABINET_URL = "http://cabinet.localhost"
+    url = public_quote_url(SimpleNamespace(public_access_token="abc123", pk=7))
+    assert url == "http://cabinet.localhost/quotes/7"

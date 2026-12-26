@@ -320,13 +320,12 @@ def test_contact_not_matched_in_crm_has_a_null_crm_contact_id(sent_quote, portal
     assert body["payload"]["erp_contact_id"] == client_contact.pk and body["payload"]["crm_contact_id"] is None
 
 
-def test_the_public_page_decision_has_no_contact_ids(sent_quote, mapped, client_contact):
-    """Решение с публичной страницы КП (не из Cabinet) контакта не называет: в теле полей нет."""
-    from crm.services.public_page import reject_from_public_page
+def test_a_decision_outside_a_cabinet_session_has_no_contact_ids(sent_quote, mapped, client_contact):
+    """Решение не из сессии Cabinet контакта не называет: в теле полей нет."""
+    from crm.services.quotes.lifecycle_accept import perform_quote_rejection
 
-    rejected, error = reject_from_public_page(sent_quote, "Дорого")
+    perform_quote_rejection(sent_quote.pk, rejected_by_user=None, reason="Дорого", contact_email="a@client.example")
 
-    assert error is None and rejected is not None
     event = outcome("quote.rejected")
     bus_support.assert_matches_contract(event)
     body = event["data"]

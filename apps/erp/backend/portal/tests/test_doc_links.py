@@ -754,13 +754,49 @@ class TestLegacyRedirect:
         opened = open_(raw)
         assert opened.status_code == status.HTTP_410_GONE and opened.json() == {"detail": "DOC_LINK_SUPERSEDED"}
 
-    def test_switch_returns_the_erp_page(self, quote, settings):
-        settings.PUBLIC_QUOTE_REDIRECT_TO_CABINET = False
-        assert self.get(quote).status_code == 200 and not DocumentLink.objects.filter(legacy=True).exists()
-
-    def test_old_link_of_a_quote_without_a_recipient_keeps_the_erp_page(self, quote):
+    def test_old_link_of_a_quote_without_a_recipient_leads_to_the_cabinet_quote_page(self, quote):
         Deal.objects.filter(pk=quote.deal_id).update(contact=None)
-        assert self.get(quote).status_code == 200
+        response = self.get(quote)
+        assert response.status_code == 302
+        assert response["Location"] == f"http://cabinet.localhost/quotes/{quote.pk}"
+        assert not DocumentLink.objects.filter(legacy=True).exists()
+
+    @pytest.mark.parametrize("action", ["request-code", "accept", "reject"])
+    def test_old_decision_address_names_the_same_cabinet_page_as_the_old_link(self, quote, action):
+        from rest_framework.test import APIClient
+
+        response = APIClient().post(
+            self.OLD.format(quote.public_access_token) + f"{action}/", {"reason": "x", "code": "1"}, format="json"
+        )
+        assert response.status_code == status.HTTP_410_GONE
+        assert response.json()["cabinet_url"] == self.get(quote)["Location"]
+        quote.refresh_from_db()
+        assert quote.status.code == QuoteStatusCode.SENT and not mail.outbox
+
+    def test_session_of_a_contact_without_the_right_to_act_cannot_decide(
+        self, quote, readonly_contact, readonly_session
+    ):
+        client = session_client(readonly_session)
+        data = client.get(f"/api/portal/v1/quotes/{quote.pk}").json()
+        assert data["public_url"] == f"http://cabinet.localhost/quotes/{quote.pk}"
+        for action, body in (("request-code", {}), ("accept", {"code": "123456"}), ("reject", {"reason": "x"})):
+            response = client.post(f"/api/portal/v1/quotes/{quote.pk}/{action}", body, format="json")
+            assert response.status_code == status.HTTP_403_FORBIDDEN, action
+        _, raw = doc_links.mint_quote_link(quote)
+        for action in ("accept", "reject"):
+            response = client.post(f"{BASE}/act", {"token": raw, "action": action, "text": "x"}, format="json")
+            assert response.status_code == status.HTTP_403_FORBIDDEN, action
+        quote.refresh_from_db()
+        assert quote.status.code == QuoteStatusCode.SENT
+
+    def test_the_send_task_without_a_personal_link_carries_the_cabinet_quote_page(self, quote, monkeypatch):
+        from crm import tasks
+
+        monkeypatch.setattr(tasks, "_render_pdf_for", lambda *a, **k: None)
+        monkeypatch.setattr(doc_links, "mint_quote_link", lambda *a, **k: (_ for _ in ()).throw(RuntimeError()))
+        tasks.send_quote_email.apply(args=[quote.pk])
+        body = mail.outbox[-1].body
+        assert f"http://cabinet.localhost/quotes/{quote.pk}" in body and "/api/v1/public/quotes/" not in body
 
 
 class TestValidUntilUsesCompanyDay:

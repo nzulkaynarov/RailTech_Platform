@@ -82,6 +82,11 @@ def cabinet_url() -> str:
     return getattr(settings, "CABINET_URL", "http://cabinet.localhost").rstrip("/")
 
 
+def quote_page_url(quote) -> str:
+    """Страница КП в Кабинете: открывается после входа, права на решение — контакта сессии."""
+    return f"{cabinet_url()}/quotes/{quote.pk}"
+
+
 def build_url(raw_token: str) -> str:
     """Адрес ссылки в письме: `<кабинет>/d/<токен>`; токен — часть пути, а не фрагмент: ссылку открывают из почтовых
     программ, которые фрагмент иногда режут, а сам токен ни на какой сервер, кроме ERP, не уходит."""
@@ -270,14 +275,14 @@ def _legacy_raw(old_token: str) -> str:
     return digest.hexdigest()
 
 
-def legacy_redirect_url(quote) -> Optional[str]:
-    """Адрес Кабинета для старой ссылки `…/public/quotes/<токен>/`; `None` — получателя нет (остаётся страница ERP)."""
+def legacy_redirect_url(quote) -> str:
+    """Адрес Кабинета для старой ссылки `…/public/quotes/<токен>/`: ссылка получателя, без получателя — страница КП."""
     from crm.services.quotes._shared import resolve_quote_recipient
 
     old_token = quote.public_access_token
     recipient = resolve_quote_recipient(quote)
     if not old_token or recipient is None:
-        return None
+        return quote_page_url(quote)
     raw = _legacy_raw(old_token)
     email, name = recipient
     link = DocumentLink.objects.filter(token_hash=hash_token(raw)).first()

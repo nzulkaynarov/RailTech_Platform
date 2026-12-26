@@ -3384,7 +3384,10 @@ export interface components {
             /** @description НДС; `subtotal + vat = total`, как в PDF КП */
             vat: components["schemas"]["Money"];
             lines: components["schemas"]["QuoteLine"][];
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030)
+             */
             public_url: string;
             /** Format: int64 */
             pdf_document_id?: number | null;
