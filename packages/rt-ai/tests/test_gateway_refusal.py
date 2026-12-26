@@ -260,7 +260,8 @@ def test_a_failing_mask_drops_the_body_instead_of_journalling_it(monkeypatch: py
     assert EMAIL not in journal
     assert details["call_type"] == "acompletion"
     assert details["messages"] == [{"role": "user", "content": "[unavailable]"}]
-    assert details["litellm_params"] == {}
+    assert details["litellm_params"]["proxy_server_request"] == {}
+    assert details["litellm_params"]["metadata"] == {"tags": [], "user_api_key_alias": "[unavailable]"}
 
 
 def test_routes_that_skip_the_passport_hook_are_closed_ahead_of_the_proxy_ones(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -371,6 +372,90 @@ def test_masking_time_grows_linearly_with_a_long_run(text: str) -> None:
 )
 def test_linear_patterns_still_find_what_the_old_ones_found(text: str, masked: str) -> None:
     assert mask_text(text) == masked
+
+
+KEY_HASH = "ab" * 32
+CALL_ID = "0f8fad5b-1234-5678-9012-7c9e6679a1b2"
+
+
+def _tools() -> list[dict[str, Any]]:
+    fields = {f"field_{i}": {"type": "string", "description": TEXT} for i in range(100)}
+    parameters = {"type": "object", "properties": fields}
+    return [{"type": "function", "function": {"name": f"tool_{i}", "parameters": parameters}} for i in range(10)]
+
+
+BULKY_BODIES: dict[str, dict[str, Any]] = {
+    "300 messages": {"messages": [{"role": "user", "content": TEXT} for _ in range(300)]},
+    "6000 messages": {"messages": [{"role": "user", "content": TEXT} for _ in range(6000)]},
+    "1000 embedding strings": {"input": [TEXT] * 1000},
+    "10 tools of 100 fields": {"messages": [{"role": "user", "content": TEXT}], "tools": _tools()},
+    "20000 metadata names": {"metadata": {f"{EMAIL}-{i}": PHONE for i in range(20_000)}},
+}
+
+
+def refused_in_proxy_shape(body: dict[str, Any], *, wrong_key: bool) -> dict[str, Any]:
+    """Сведения отказа в том виде, в каком их отдаёт прокси 1.105.0: копии тела в нескольких местах."""
+    messages = body.get("messages", body.get("input", []))
+    extra = {k: v for k, v in body.items() if k in ("tools", "input")}
+    metadata = {
+        **body.get("metadata", {}),
+        "tags": ["passport-violation"],
+        "user_api_key_hash": KEY_HASH,
+        "user_api_key_request_route": "/v1/chat/completions",
+        "user_api_key_spend": 0.0,
+        "user_api_key_auth_metadata": {},
+    }
+    if not wrong_key:  # после проверки ключа прокси раскладывает присланное и по этим полям
+        metadata |= {"headers": {"host": "gateway"}, "requester_metadata": dict(body.get("metadata", {}))}
+    return {
+        NO_UPSTREAM_CALL: True,
+        "call_type": "acompletion",
+        "model": "dialog-model",
+        "litellm_call_id": CALL_ID,
+        "litellm_trace_id": CALL_ID,
+        "input": messages,
+        "messages": messages,
+        "optional_params": dict(extra),
+        "litellm_params": {
+            "api_base": "",
+            "metadata": metadata,
+            "proxy_server_request": None if wrong_key else {"url": "/v1", "headers": {}, "body": dict(body)},
+        },
+        **extra,
+    }
+
+
+def assert_types_kept(before: Any, after: Any) -> None:
+    if isinstance(before, dict | list | tuple):
+        assert isinstance(after, type(before)), (before.__class__, after)
+    if isinstance(before, dict):
+        for key in before.keys() & after.keys():
+            assert_types_kept(before[key], after[key])
+
+
+@pytest.mark.parametrize("wrong_key", [False, True], ids=["no-passport", "wrong-key"])
+@pytest.mark.parametrize("body", BULKY_BODIES.values(), ids=BULKY_BODIES.keys())
+def test_a_bulky_refused_call_keeps_its_shape_and_the_reason_for_it(body: dict[str, Any], wrong_key: bool) -> None:
+    details = refused_in_proxy_shape(body, wrong_key=wrong_key)
+    before = dict(details)
+    started = time.perf_counter()
+    RtAiHandler({}).log_pre_api_call("dialog-model", details["messages"], details)
+    assert time.perf_counter() - started < 2
+    assert_types_kept(before, details)
+    params = details["litellm_params"]
+    assert params["metadata"]["tags"] == ["passport-violation"]
+    assert params["metadata"]["user_api_key_hash"] == KEY_HASH
+    assert params["metadata"]["user_api_key_request_route"] == "/v1/chat/completions"
+    assert (details["model"], details["call_type"], details["litellm_call_id"]) == (
+        "dialog-model",
+        "acompletion",
+        CALL_ID,
+    )
+    assert all(isinstance(m, dict) for m in details["messages"] if "messages" in body)
+    journal = json.dumps(details, ensure_ascii=False)
+    assert len(journal) < 300_000
+    assert PHONE not in journal
+    assert EMAIL not in journal
 
 
 def refused_call_details() -> dict[str, Any]:

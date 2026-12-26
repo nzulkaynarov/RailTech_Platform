@@ -93,6 +93,29 @@ TOO_LARGE = "[too large]"
 REFUSED_STRING_LIMIT = 8_000
 REFUSED_TOTAL_LIMIT = 64_000
 REFUSED_VALUE_LIMIT = 5_000
+# Причина отказа читается из этих полей: у каждого свой запас, присланное клиентом его не расходует.
+DIAGNOSIS_FIELDS = frozenset(
+    {
+        "model",
+        "tags",
+        "endpoint",
+        "litellm_call_id",
+        "litellm_trace_id",
+        "requester_ip_address",
+        "user_api_key",
+        "user_api_key_hash",
+        "user_api_key_alias",
+        "user_api_key_user_id",
+        "user_api_key_team_id",
+        "user_api_key_request_route",
+    }
+)
+DIAGNOSIS_TOTAL_LIMIT = 2_000
+DIAGNOSIS_VALUE_LIMIT = 64
+# Словари прокси, в `metadata` которых вместе с его полями лежат и поля клиента: сверх запаса чужие имена не пишутся.
+METADATA_FIELDS = ("metadata", "litellm_metadata")
+PROXY_METADATA_FIELDS = DIAGNOSIS_FIELDS | {"headers", "requester_metadata", "model_group", "model_group_size"}
+_KEY_HASH = re.compile(r"[0-9a-f]{64}")
 _ID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", re.IGNORECASE)
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
@@ -197,19 +220,34 @@ def restore_response(response: Any, tokens: Mapping[str, str]) -> None:
 
 
 class _Budget:
-    """Сколько знаков и значений отказанного вызова ещё идёт в маску; сверх этого — `TOO_LARGE`."""
+    """Сколько знаков и значений отказанного вызова ещё идёт в маску; сверх этого — заглушка."""
 
-    def __init__(self) -> None:
-        self.chars = REFUSED_TOTAL_LIMIT
-        self.values = REFUSED_VALUE_LIMIT
+    def __init__(self, chars: int = REFUSED_TOTAL_LIMIT, values: int = REFUSED_VALUE_LIMIT) -> None:
+        self.chars = chars
+        self.values = values
+        self.spent = False  # общий запас кончился (одна слишком длинная строка его не расходует)
 
     def take(self, value: Any) -> bool:
         self.values -= 1
         size = len(value) if isinstance(value, str) else 0
-        if self.values < 0 or size > min(REFUSED_STRING_LIMIT, self.chars):
+        if size > REFUSED_STRING_LIMIT and self.values >= 0:
+            return False
+        if self.values < 0 or size > self.chars:
+            self.spent = True
             return False
         self.chars -= size
         return True
+
+
+def _stub(value: Any, text: str) -> Any:
+    """Заглушка того же типа: LiteLLM читает словари и списки тела уже после маски, и строка на их месте его роняет."""
+    if isinstance(value, str):
+        return text
+    if isinstance(value, Mapping):
+        return {text: text}
+    if value and isinstance(value[0], Mapping):
+        return [{"role": "user", "content": text}] if "role" in value[0] else []
+    return type(value)([text]) if isinstance(value, list | tuple) else text
 
 
 def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _Budget | None = None) -> Any:
@@ -217,19 +255,19 @@ def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _B
 
     Глубже `MASK_DEPTH` структура заменяется заглушкой: вложенность задаёт клиент, а маска не должна падать от неё.
     `keep_ids` — не портить идентификаторы вида UUID (группы цифр в них похожи на телефон).
-    `budget` — только для отказанного вызова: что не помещается, заменяется заглушкой без разбора. Принятый вызов
-    пишется целиком.
+    `budget` — только для отказанного вызова: что не помещается, заменяется заглушкой того же типа без разбора, список
+    обрезается по целым элементам. Принятый вызов пишется целиком.
     """
     if isinstance(value, str) and value.startswith("data:"):
         return "[binary]"
-    if not isinstance(value, str | Mapping | list | tuple):
+    if not isinstance(value, str | Mapping | list | tuple) or (isinstance(value, str) and not value):
         return value
     if budget is not None and not budget.take(value):
-        return TOO_LARGE
+        return _stub(value, TOO_LARGE)
     if isinstance(value, str):
         return value if keep_ids and _ID.fullmatch(value) else mask_text(value)
     if depth >= MASK_DEPTH:
-        return TOO_DEEP
+        return _stub(value, TOO_DEEP)
 
     def inner(item: Any) -> Any:
         return mask_value(item, keep_ids=keep_ids, depth=depth + 1, budget=budget)
@@ -237,7 +275,7 @@ def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _B
     if isinstance(value, Mapping):
         masked: dict[Any, Any] = {}
         for key, item in value.items():
-            if budget is not None and budget.values <= 0:
+            if budget is not None and budget.spent:
                 masked[TOO_LARGE] = TOO_LARGE
                 break
             if isinstance(key, str):
@@ -246,19 +284,62 @@ def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _B
         return masked
     items: list[Any] = []
     for item in value:
-        if budget is not None and budget.values <= 0:
-            items.append(TOO_LARGE)
+        entry = None if budget is not None and budget.spent else inner(item)
+        if budget is not None and budget.spent:  # не поместившийся целиком элемент не пишется: половина сбивает чтение
+            if not isinstance(item, Mapping):
+                items.append(TOO_LARGE)
+            elif "role" in item:
+                items.append({"role": "user", "content": TOO_LARGE})
             break
-        items.append(inner(item))
-    return items
+        items.append(entry)
+    return tuple(items) if isinstance(value, tuple) else items
 
 
-def _placeholder(key: str, value: Any) -> Any:
-    if key == "call_type" or not isinstance(value, str | Mapping | list | tuple):
-        return value
-    if key in ("messages", "input") and not isinstance(value, str):
-        return [{"role": "user", "content": UNAVAILABLE}]
-    return {} if isinstance(value, Mapping) else UNAVAILABLE
+def _mask_proxy_fields(fields: Mapping[Any, Any], content: _Budget, *, client_names: bool) -> dict[Any, Any]:
+    """Словарь прокси по полям: поля причины отказа — из своего запаса, остальное — из общего на весь вызов.
+
+    `client_names` — это `metadata`, где имена части полей задаёт клиент: они маскируются, а после исчерпания запаса
+    не пишутся. В остальных словарях поле остаётся на месте при любом размере тела.
+    """
+    masked: dict[Any, Any] = {}
+    for key, value in fields.items():
+        name = key
+        if client_names and isinstance(key, str) and key not in PROXY_METADATA_FIELDS:
+            if content.spent or not content.take(key):
+                masked[TOO_LARGE] = TOO_LARGE
+                continue
+            name = mask_text(key)
+        if key == "call_type":
+            masked[name] = value
+        elif key == "litellm_params" and isinstance(value, Mapping):
+            masked[name] = _mask_proxy_fields(value, content, client_names=False)
+        elif key in METADATA_FIELDS and isinstance(value, Mapping):
+            masked[name] = _mask_proxy_fields(value, content, client_names=True)
+        else:
+            own = _Budget(DIAGNOSIS_TOTAL_LIMIT, DIAGNOSIS_VALUE_LIMIT) if key in DIAGNOSIS_FIELDS else content
+            masked[name] = mask_value(value, keep_ids=True, budget=own)
+    return masked
+
+
+def _placeholders(fields: Mapping[Any, Any], *, client_names: bool) -> dict[Any, Any]:
+    """Замена без разбора, когда маска не сработала: те же поля и типы, из значений остаются только хеши и номера."""
+    kept: dict[Any, Any] = {}
+    for key, value in fields.items():
+        if client_names and key not in PROXY_METADATA_FIELDS:
+            continue
+        if key == "call_type" or not isinstance(value, str | Mapping | list | tuple):
+            kept[key] = value
+        elif isinstance(value, str) and (_ID.fullmatch(value) or _KEY_HASH.fullmatch(value)):
+            kept[key] = value
+        elif key == "litellm_params" and isinstance(value, Mapping):
+            kept[key] = _placeholders(value, client_names=False)
+        elif key in METADATA_FIELDS and isinstance(value, Mapping):
+            kept[key] = _placeholders(value, client_names=True)
+        elif key in ("messages", "input") and isinstance(value, list):
+            kept[key] = [{"role": "user", "content": UNAVAILABLE}]
+        else:
+            kept[key] = UNAVAILABLE if isinstance(value, str) else type(value)() if type(value) in (list, tuple) else {}
+    return kept
 
 
 def mask_refused_call(details: dict) -> None:
@@ -266,16 +347,13 @@ def mask_refused_call(details: dict) -> None:
 
     Значения заменяются копиями: само тело запроса общее с остальными обработчиками прокси и не меняется. Исключение
     здесь прокси проглотил бы и записал всё как есть, поэтому при любом сбое маски присланное заменяется заглушкой.
+    Типы словарей и списков сохраняются: LiteLLM читает их после этого вызова (`litellm_params.get("metadata")`).
     """
     try:
-        budget = _Budget()
-        masked = {
-            key: value if key == "call_type" else mask_value(value, keep_ids=True, budget=budget)
-            for key, value in details.items()
-        }
+        masked = _mask_proxy_fields(details, _Budget(), client_names=False)
     except Exception as error:  # noqa: BLE001 — см. выше: наружу исключение выпускать нельзя
         log.warning("ai journal mask failed (%s): the body of a refused call is dropped", type(error).__name__)
-        masked = {key: _placeholder(key, value) for key, value in details.items()}
+        masked = _placeholders(details, client_names=False)
     details.update(masked)
 
 
