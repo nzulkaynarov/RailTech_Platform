@@ -525,9 +525,9 @@
     "openapi_schemas": 2811,
     "operations": 1833,
     "operations_with_operation_id": 1833,
-    "properties_all_nested": 15593,
+    "properties_all_nested": 15594,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5345,
+    "properties_with_description": 5346,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 428
@@ -587,7 +587,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3920,
+        "Error": 3919,
         "ErrorDetail": 1600,
         "ErrorOut": 287,
         "Health": 2,
@@ -773,8 +773,8 @@
       "openapi": "3.1.0",
       "operations": 118,
       "operations_with_operation_id": 118,
-      "properties_all_nested": 1006,
-      "properties_top_level": 999,
+      "properties_all_nested": 1007,
+      "properties_top_level": 1000,
       "schemas": 230
     },
     "erp-integration": {

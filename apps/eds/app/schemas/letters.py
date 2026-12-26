@@ -597,6 +597,7 @@ Letter.model_rebuild()
 class LetterParty(BaseModel):
     """Party of a letter for the Cabinet (eds.yaml `LetterParty`, ADR-0026): sender (`in`) or addressee (`out`)."""
 
-    direction: Literal["in", "out"]
+    found: bool
+    direction: Literal["in", "out"] | None
     erp_company_id: int | None
     inn: str | None

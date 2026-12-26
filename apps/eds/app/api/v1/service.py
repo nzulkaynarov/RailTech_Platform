@@ -26,7 +26,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 
 from app.api.deps import get_container, get_storage
-from app.errors import EdsError, conflict, invalid_fields, not_found, unauthorized
+from app.errors import conflict, invalid_fields, not_found, unauthorized
 from app.models import Document, DocumentRender, Employee, FileVersion, Letter, StoredFile
 from app.schemas.common import Amount, Currency
 from app.schemas.letters import LetterParty
@@ -58,17 +58,22 @@ def erp_service(
     dependencies=[Depends(erp_service)],
 )
 async def get_letter_party(record_id: uuid.UUID, request: Request) -> LetterParty:
-    """Входящее письмо по id или исходящее `letter_out` по id документа; другое — 404."""
+    """Входящее письмо по id или исходящее `letter_out` по id документа; другое — `found = false`: ответ 200, чтобы
+    ERP не спутала «записи нет» с EDS без этого пути (404)."""
     async with get_container(request).session_factory() as session:
         letter = await session.get(Letter, record_id)
         if letter is not None:
-            return LetterParty(direction="in", erp_company_id=letter.erp_company_id, inn=letter.sender_inn or None)
+            return LetterParty(
+                found=True, direction="in", erp_company_id=letter.erp_company_id, inn=letter.sender_inn or None
+            )
         document = await session.get(Document, record_id)
         if document is None or document.kind != "letter_out":
-            # the reason tells ERP «no such record» from «this EDS has no such route»
-            raise EdsError("NOT_FOUND", "Письмо не найдено.", status_code=404, details={"reason": "unknown_record"})
+            return LetterParty(found=False, direction=None, erp_company_id=None, inn=None)
         return LetterParty(
-            direction="out", erp_company_id=document.recipient_company_id, inn=document.recipient_inn or None
+            found=True,
+            direction="out",
+            erp_company_id=document.recipient_company_id,
+            inn=document.recipient_inn or None,
         )
 
 

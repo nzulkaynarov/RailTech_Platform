@@ -607,7 +607,8 @@ schemas:
     used_by: {"request": [], "response": ["getLetterPartyForErp"]}
     meta: {"type": "object"}
     properties:
-      "direction": {"enum": ["in", "out"], "required": true, "type": "string"}
+      "found": {"description": "Есть ли у EDS такое письмо; `false` — остальные поля `null`", "required": true, "type": "boolean"}
+      "direction": {"enum": ["in", "out", null], "nullable": true, "required": true, "type": "string"}
       "erp_company_id": {"description": "Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`)", "nullable": true, "required": true, "type": "integer"}
       "inn": {"description": "ИНН этой стороны из письма", "nullable": true, "required": true, "type": "string"}
   "LetterRecipient":

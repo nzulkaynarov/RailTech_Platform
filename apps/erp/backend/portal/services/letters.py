@@ -212,8 +212,8 @@ def find_company_letter(company: Company, pk: int) -> Optional[PortalLetter]:
 
 
 def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional[str]]]:
-    """Сторона письма по данным EDS: (компания ERP, ИНН). `None` — EDS такой записи не знает (404 с причиной
-    `unknown_record`); любой другой 404 — пути у EDS нет."""
+    """Сторона письма по данным EDS: (компания ERP, ИНН). `None` — EDS такой записи не знает (`found = false`);
+    404 — пути у EDS нет."""
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
         raise LetterFileUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
@@ -222,18 +222,14 @@ def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional
         response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=EDS_TIMEOUT_SECONDS)
     except httpx.HTTPError as exc:
         raise LetterFileUnavailable(str(exc)) from exc
+    if response.status_code == 404:
+        raise LetterPartyRouteMissing
+    if response.status_code != 200:
+        raise LetterFileUnavailable(f"HTTP {response.status_code}")
     try:
-        if response.status_code == 404:
-            if (response.json().get("details") or {}).get("reason") == "unknown_record":
-                return None
-            raise LetterPartyRouteMissing
-        if response.status_code != 200:
-            raise LetterFileUnavailable(f"HTTP {response.status_code}")
         body = response.json()
-        return body["erp_company_id"], body["inn"]
-    except (ValueError, KeyError, AttributeError) as exc:
-        if response.status_code == 404:
-            raise LetterPartyRouteMissing from exc
+        return (body["erp_company_id"], body["inn"]) if body["found"] else None
+    except (ValueError, KeyError, TypeError) as exc:
         raise LetterFileUnavailable("unreadable answer") from exc
 
 

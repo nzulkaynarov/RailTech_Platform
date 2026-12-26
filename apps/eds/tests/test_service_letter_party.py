@@ -35,7 +35,7 @@ async def test_outgoing_letter_names_its_addressee_company(
     recipient = event["data"]["document"]["letter"]["recipient"]
     assert (recipient["erp_company_id"], recipient["inn"]) == (214, "200000001")
     got = await client.get(path(doc["id"]), headers=SERVICE)
-    assert got.json() == {"direction": "out", "erp_company_id": 214, "inn": "200000001"}
+    assert got.json() == {"found": True, "direction": "out", "erp_company_id": 214, "inn": "200000001"}
 
 
 async def test_letter_of_a_request_names_the_request_company(
@@ -49,7 +49,7 @@ async def test_letter_of_a_request_names_the_request_company(
     letter_id = event["data"]["letter"]["eds_letter_id"]
     assert event["data"]["links"]["erp_company_id"] == 118
     got = await client.get(path(letter_id), headers=SERVICE)
-    assert got.json() == {"direction": "in", "erp_company_id": 118, "inn": None}
+    assert got.json() == {"found": True, "direction": "in", "erp_company_id": 118, "inn": None}
 
 
 async def test_party_is_for_the_erp_service_and_for_letters_only(
@@ -65,7 +65,7 @@ async def test_party_is_for_the_erp_service_and_for_letters_only(
     assert_error(await client.get(path(memo["id"]), headers=registrar.headers), 401, "UNAUTHORIZED", reason="invalid")
     wrong = {"Authorization": f"Bearer {ACCESS_SECRET}"}
     assert_error(await client.get(path(memo["id"]), headers=wrong), 401, "UNAUTHORIZED", reason="invalid")
-    assert_error(await client.get(path(memo["id"]), headers=SERVICE), 404, "NOT_FOUND")
     for unknown in (memo["id"], "00000000-0000-0000-0000-000000000000"):
-        # ERP tells an unknown record from an EDS without this route by the reason
-        assert_error(await client.get(path(unknown), headers=SERVICE), 404, "NOT_FOUND", reason="unknown_record")
+        # not a 404: ERP reads that as an EDS without this route
+        got = await client.get(path(unknown), headers=SERVICE)
+        assert got.json() == {"found": False, "direction": None, "erp_company_id": None, "inn": None}

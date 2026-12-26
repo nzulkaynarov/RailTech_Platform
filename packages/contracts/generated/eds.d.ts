@@ -1643,8 +1643,8 @@ export interface paths {
      * Отправитель или адресат письма — ERP перепроверяет, в чьём кабинете стоит строка (ADR-0026)
      * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
      *     `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
-     *     (`direction = out`, адресат). Неизвестный id или другой вид документа — 404 с
-     *     `details.reason = unknown_record`: по причине ERP отличает «записи нет» от EDS без этого пути.
+     *     (`direction = out`, адресат). Неизвестный id или другой вид документа — 200 с
+     *     `found = false`: так ERP отличает «записи нет» от EDS без этого пути (404).
      */
     get: operations["getLetterPartyForErp"];
     put?: never;
@@ -2936,8 +2936,10 @@ export interface components {
       inn?: string | null;
     };
     LetterParty: {
-      /** @enum {string} */
-      direction: "in" | "out";
+      /** @description Есть ли у EDS такое письмо; `false` — остальные поля `null` */
+      found: boolean;
+      /** @enum {string|null} */
+      direction: "in" | "out" | null;
       /** @description Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`) */
       erp_company_id: number | null;
       /** @description ИНН этой стороны из письма */
@@ -7164,7 +7166,6 @@ export interface operations {
         };
       };
       401: components["responses"]["Unauthorized"];
-      404: components["responses"]["NotFound"];
     };
   };
   downloadRequestFileForErp: {

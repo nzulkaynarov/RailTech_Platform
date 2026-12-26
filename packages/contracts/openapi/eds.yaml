@@ -2833,8 +2833,8 @@ paths:
       description: |
         Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
         `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
-        (`direction = out`, адресат). Неизвестный id или другой вид документа — 404 с
-        `details.reason = unknown_record`: по причине ERP отличает «записи нет» от EDS без этого пути.
+        (`direction = out`, адресат). Неизвестный id или другой вид документа — 200 с
+        `found = false`: так ERP отличает «записи нет» от EDS без этого пути (404).
       security:
         - erpService: []
       parameters:
@@ -2853,8 +2853,6 @@ paths:
                 $ref: '#/components/schemas/LetterParty'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /api/v1/service/files/{file_id}:
     get:
@@ -5286,11 +5284,14 @@ components:
           pattern: '^\d{9,14}$'
     LetterParty:
       type: object
-      required: [direction, erp_company_id, inn]
+      required: [found, direction, erp_company_id, inn]
       properties:
+        found:
+          type: boolean
+          description: Есть ли у EDS такое письмо; `false` — остальные поля `null`
         direction:
-          type: string
-          enum: [in, out]
+          type: [string, 'null']
+          enum: [in, out, null]
         erp_company_id:
           type: [integer, 'null']
           description: Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`)

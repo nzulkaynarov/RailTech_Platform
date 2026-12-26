@@ -64,8 +64,8 @@ def world(settings, monkeypatch):
         assert headers["Authorization"] == "Bearer erp-to-eds-test-token"
         eds_id = url.removeprefix("http://eds.test/api/v1/service/letters/").removesuffix("/party")
         if eds_id not in answers:
-            return httpx.Response(404, json={"code": "NOT_FOUND", "details": {"reason": "unknown_record"}})
-        return httpx.Response(200, json={"direction": "out", **answers[eds_id]})
+            return httpx.Response(200, json={"found": False, "direction": None, "erp_company_id": None, "inn": None})
+        return httpx.Response(200, json={"found": True, "direction": "out", **answers[eds_id]})
 
     monkeypatch.setattr(letters.httpx, "get", fake_get)
     return {"first": first, "second": second, "rows": rows, "answers": answers}
