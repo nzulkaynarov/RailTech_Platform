@@ -796,8 +796,9 @@ def _tell_sender_link_closed(link: DocumentLink) -> None:
 
 def resend_possible(kind: str, doc) -> bool:
     """WAY-OUT-3: can the document still be sent to its recipient — the states in which the send window takes it."""
-    from crm.constants import ActStatusCode, ContractStatusCode, InvoiceStatusCode, QuoteStatusCode
     from supply.models import OrderStatus
+
+    from crm.constants import ActStatusCode, ContractStatusCode, InvoiceStatusCode, QuoteStatusCode
 
     if kind == "quote":
         return bool(doc.status_id and doc.status.code == QuoteStatusCode.SENT) and not spec_of(kind).superseded(doc)

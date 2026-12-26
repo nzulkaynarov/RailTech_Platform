@@ -18,7 +18,9 @@ class DocumentRecipientLinkSerializer(serializers.Serializer):
         allow_null=True,
         help_text="Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка",
     )
-    resend_due = serializers.BooleanField(help_text="Ссылка погашена, и этому получателю документ ещё не отправляли снова")
+    resend_due = serializers.BooleanField(
+        help_text="Ссылка погашена, и этому получателю документ ещё не отправляли снова"
+    )
 
 
 class DocumentClientLinksSerializer(serializers.Serializer):

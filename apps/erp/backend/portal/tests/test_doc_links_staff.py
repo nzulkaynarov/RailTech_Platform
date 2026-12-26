@@ -37,6 +37,7 @@ _SENT_ON = _date(2026, 1, 1)  # the invoice was sent to the client through the Â
 
 pytestmark = pytest.mark.django_db
 
+
 def _set_status(doc, code):
     status_field = doc._meta.get_field("status")
     status, _ = status_field.related_model.objects.get_or_create(code=code, defaults={"name": code})

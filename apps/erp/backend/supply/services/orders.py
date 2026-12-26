@@ -665,9 +665,8 @@ def mail_failed(order: SupplierOrder) -> bool:
 
 def partner_link_dead(order: SupplierOrder) -> bool:
     """WAY-OUT-3: the order went out with a partner link, none of its links opens any more, and nothing was sent since."""
-    from portal.services.doc_links import link_gone_reason, select_related_all
-
     from portal.models import DocumentLink
+    from portal.services.doc_links import link_gone_reason, select_related_all
 
     links = list(
         DocumentLink.objects.filter(kind="supplier_order", supplier_order=order).select_related(*select_related_all())

@@ -82,6 +82,44 @@ test.describe("WAY-OUT-3: отозванную ссылку отправляют
   }
 });
 
+test.describe("WAY-OUT-3: заказ партнёру отправляют заново из блока ссылки", () => {
+  test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
+
+  for (const width of WIDTHS) {
+    test(`заказ: отозвать и отправить повторно, ${String(width)} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await loginAndWait(page, "supply@demo.example");
+      const order = `ЗП-${String(new Date().getFullYear())}-029`;
+      await spaGoto(page, `/erp/stock/${encodeURIComponent(order)}`);
+      const card = page
+        .locator(".ant-card")
+        .filter({ has: page.getByRole("heading", { name: "Ссылка партнёра в Кабинете" }) });
+      // the seeded order is confirmed: a revoke writes the mock state, then the order is put back to «sent»
+      await card.getByRole("button", { name: "Отозвать ссылку" }).click();
+      await confirmDialog(page);
+      await expect(card.getByText("Ссылка отозвана", { exact: false })).toBeVisible();
+      await page.evaluate((number) => {
+        const key = "rt-pf-mock-stock-v1";
+        const state = JSON.parse(localStorage.getItem(key) ?? "{}") as {
+          orders: { number: string; status: string }[];
+        };
+        for (const item of state.orders) if (item.number === number) item.status = "sent";
+        localStorage.setItem(key, JSON.stringify(state));
+      }, order);
+      await page.reload();
+
+      const again = card.getByRole("button", { name: "Отправить повторно" });
+      await expect(again).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      await check(page, "order-revoked");
+
+      await again.click();
+      await page.getByRole("button", { name: "Отправить письмо" }).click();
+      await expect(again).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("WAY-OUT-3: уведомление открывает блок своего документа", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
