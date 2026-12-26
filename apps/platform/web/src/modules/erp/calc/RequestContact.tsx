@@ -1,14 +1,13 @@
 import { useReasonOf } from "../../../shared/api/actionError";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
 import { useSetCalcRequestContact } from "../../../shared/api/generated/platform-bff";
 import { ErrorNote } from "../../../shared/ui/FormParts";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
+import { AddPersonLink } from "../../../shared/ui/AddPersonLink";
 import { PersonPicker } from "../../../shared/ui/pickers";
 import { APPROVAL_KEYS, useInvalidatePrefixes } from "../../eds/refreshKeys";
-import { partnerPath } from "../../crm/common/params";
 import { calcRef, useRefreshCalc } from "./api";
 
 /**
@@ -60,13 +59,11 @@ export function RequestContactPicker({
         placeholder={t("contact.placeholder")}
         ariaLabel={t("contact.label")}
         emptyHint={
-          <Link
-            className="pf-focusable"
-            to={partnerPath(companyId)}
-            data-testid="request-contact-add"
-          >
-            {t("contact.addPerson")}
-          </Link>
+          <AddPersonLink
+            companyId={companyId}
+            label={t("contact.addPerson")}
+            testId="request-contact-add"
+          />
         }
         onChange={(person) => {
           if (!person || person.id === contactId || change.isPending) return;

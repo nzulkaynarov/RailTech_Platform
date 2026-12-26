@@ -1,0 +1,7 @@
+{% load document_format %}{% load i18n %}
+{% comment %}
+  Простая электронная подпись одного человека: «Имя, должность» и отметка времени. Один блок на акт, договор и КП;
+  логин и почта в подписи печатного документа не появляются. `staff` — наша сторона (должность из справочника).
+{% endcomment %}
+{% signer_line signer staff as who %}{% if who %}<div style="margin-top:3pt;">{{ who }}</div>{% endif %}
+<div class="sign-line">{% translate "Простая электронная подпись" %} · {{ signed_at|date:"d.m.Y H:i" }}</div>

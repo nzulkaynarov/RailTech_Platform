@@ -116,3 +116,11 @@ def contact_person(company) -> str:
     if isinstance(company, Company):
         return contact_name(company)
     return getattr(company, "contact_person", "") or ""  # образец-объект предпросмотра и тестов
+
+
+@register.simple_tag
+def signer_line(person, staff=True) -> str:
+    """«Имя, должность» подписавшего — одно правило с генератором rt_docs (`staff_position.signature_line`)."""
+    from accounts.services.staff_position import signature_line
+
+    return signature_line(person, staff=staff)

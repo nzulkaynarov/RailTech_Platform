@@ -20,7 +20,7 @@
           </div>
           <div style="margin-top:4pt;"><img src="{% verification_qr act.verification_code %}" alt="QR" style="width:52pt;height:52pt;"></div>
           <style>@page { @bottom-right { content: "№ {{ act.number }} · код проверки {{ act.verification_code }}"; font-size: 7pt; color: #667085; } }</style>
-        {% elif act.issuer_signer %}<div class="sign-line">{% translate "Простая электронная подпись" %} · {{ act.issuer_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ act.issuer_signer.email }}</div>
+        {% elif act.issuer_signer %}{% include "crm/blocks/_pep_signature.html" with signer=act.issuer_signer signed_at=act.issuer_signed_at staff=True only %}
         {% elif seller_profile.signatory_name %}<div class="sign-line">{% translate "Подписант" as default_signatory %}{{ seller_profile.signatory_position|default:default_signatory }}: {{ seller_profile.signatory_name }}</div>{% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
         <div class="seal">{% translate "М.П." %}</div>
       </div>
@@ -29,7 +29,7 @@
       <div class="sign-box">
         <div class="role">{% translate "От Покупателя:" %}</div>
         {% if company %}{{ company.name }}{% else %}{% firstof contact.name "—" %}{% endif %}
-        {% if act.acceptor_signer %}<div class="sign-line">{% translate "Простая электронная подпись" %} · {{ act.acceptor_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ act.acceptor_signer.email }}</div>
+        {% if act.acceptor_signer %}{% include "crm/blocks/_pep_signature.html" with signer=act.acceptor_signer signed_at=act.acceptor_signed_at staff=False only %}
         {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
         <div class="seal">{% translate "М.П." %}</div>
       </div>

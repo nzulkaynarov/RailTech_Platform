@@ -27253,6 +27253,10 @@ components:
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Компания-контрагент документа: в её карточке добавляют получателя.'
         from_name:
           type: string
           description: Исполнитель сделки; пусто — подпишет компания.
@@ -27275,6 +27279,7 @@ components:
       required:
       - attachment_pdf
       - channels
+      - company_id
       - from_name
       - kind
       - language
@@ -41772,6 +41777,10 @@ components:
         reaches_nobody:
           type: boolean
           description: 'Получателей нет: отправлять некому.'
+        company_id:
+          type: integer
+          nullable: true
+          description: 'Компания-контрагент документа: в её карточке добавляют получателя.'
         from_name:
           type: string
           description: Исполнитель сделки; пусто — подпишет компания.
@@ -41794,6 +41803,7 @@ components:
       required:
       - attachment_pdf
       - channels
+      - company_id
       - from_name
       - kind
       - language

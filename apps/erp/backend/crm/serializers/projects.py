@@ -918,6 +918,9 @@ class OutboxWindowSerializer(serializers.Serializer):
         allow_null=True, help_text="Когда отправляли в последний раз (акт); иначе null."
     )
     reaches_nobody = serializers.BooleanField(help_text="Получателей нет: отправлять некому.")
+    company_id = serializers.IntegerField(
+        allow_null=True, help_text="Компания-контрагент документа: в её карточке добавляют получателя."
+    )
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
     reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")
     reply_to_company_mailbox = serializers.BooleanField(help_text="Ответы получает ещё и входящий ящик компании.")
