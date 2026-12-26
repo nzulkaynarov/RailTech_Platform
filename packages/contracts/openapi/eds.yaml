@@ -2060,7 +2060,8 @@ paths:
       summary: Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
       description: |
         Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
-        `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+        `step: null` и пустой список. `deputies` — кто ставит эту визу за отсутствующего из `people` (подпись заместителю
+        не переходит); `visas` — визы последнего круга, поставленные заместителем, и за кого. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
       x-rt-permissions: []
       parameters:
         - name: kind
@@ -3211,6 +3212,13 @@ paths:
           schema:
             type: boolean
             default: true
+        - name: decided
+          in: query
+          required: false
+          description: 'SIGN-DEPUTY-1: только маршруты, на шаге которых вызывающий уже принял решение'
+          schema:
+            type: boolean
+            default: false
         - name: status
           in: query
           required: false
@@ -6108,10 +6116,40 @@ components:
         erp_person_id: { type: integer, minimum: 1 }
         full_name: { type: string }
         position: { type: [string, 'null'] }
+    SigningDeputyVisa:
+      type: object
+      description: 'SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя'
+      required: [permission, by, on_behalf_of]
+      properties:
+        permission:
+          type: string
+          description: 'Право визы (`approvals.visa_finance`, `approvals.visa_legal`)'
+        by:
+          $ref: '#/components/schemas/SigningWaitingPerson'
+        on_behalf_of:
+          $ref: '#/components/schemas/SigningWaitingPerson'
+
+    SigningWaitingPerson:
+      type: object
+      required: [crm_user_id, full_name]
+      properties:
+        crm_user_id:
+          type: integer
+        full_name:
+          type: string
+
     SigningWaiting:
       type: object
-      required: [step, people, approval_id]
+      required: [step, people, approval_id, deputies, visas]
       properties:
+        deputies:
+          type: array
+          items:
+            $ref: '#/components/schemas/SigningWaitingPerson'
+        visas:
+          type: array
+          items:
+            $ref: '#/components/schemas/SigningDeputyVisa'
         approval_id:
           type: [string, 'null']
           format: uuid
@@ -6122,13 +6160,7 @@ components:
         people:
           type: array
           items:
-            type: object
-            required: [crm_user_id, full_name]
-            properties:
-              crm_user_id:
-                type: integer
-              full_name:
-                type: string
+            $ref: '#/components/schemas/SigningWaitingPerson'
 
     SigningPeople:
       type: object
@@ -8267,6 +8299,9 @@ components:
             - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
           description: 'СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг'
+        handed_to_deputy:
+          type: boolean
+          description: 'SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому'
         created_at:
           type: string
           format: date-time

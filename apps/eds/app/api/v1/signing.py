@@ -28,6 +28,7 @@ from app.schemas.signing import (
     SigningAuthorityIn,
     SigningAuthorityList,
     SigningAuthorityPatch,
+    SigningDeputyVisa,
     SigningPeople,
     SigningResolution,
     SigningRevokeIn,
@@ -200,11 +201,20 @@ async def get_waiting(
     kind: KindCode,
     object_id: Annotated[int, Query(ge=1)],
 ) -> SigningWaiting:
-    step, people, approval_id = await commercial_signing.waiting_on(session, viewer, kind, object_id)
+    waiting = await commercial_signing.waiting_on(session, viewer, kind, object_id)
+
+    def person(pair: tuple[int, str]) -> SigningWaitingPerson:
+        return SigningWaitingPerson(crm_user_id=pair[0], full_name=pair[1])
+
     return SigningWaiting(
-        step=step,
-        people=[SigningWaitingPerson(crm_user_id=uid, full_name=name) for uid, name in people],
-        approval_id=approval_id,
+        step=waiting.step,
+        people=[person(p) for p in waiting.people],
+        approval_id=waiting.approval_id,
+        deputies=[person(p) for p in waiting.deputies],
+        visas=[
+            SigningDeputyVisa(permission=v.permission, by=person(v.by), on_behalf_of=person(v.on_behalf_of))
+            for v in waiting.visas
+        ],
     )
 
 

@@ -472,16 +472,20 @@ def _rows(raw: list[dict[str, Any]]) -> list[RawRow]:
     return out
 
 
-def _contracts_on_my_step(snap: Snapshot, view: View) -> set[str]:
-    """Numbers of the contracts whose open signing route waits for this employee (`?mine`)."""
-    if not wants_signing(view):
-        return set()
-    objects = [route.get("object") for route in snap.signing or []]
+def _contract_numbers(routes: list[dict[str, Any]] | None) -> set[str]:
+    objects = [route.get("object") for route in routes or []]
     return {
         str(obj.get("signing_number"))
         for obj in objects
         if isinstance(obj, dict) and obj.get("signing_kind") == "contract"
     }
+
+
+def _contracts_on_my_step(snap: Snapshot, view: View) -> set[str]:
+    """Numbers of the contracts whose open signing route waits for this employee (`?mine`)."""
+    if not (wants_signing(view) or snap.deputy):
+        return set()
+    return _contract_numbers(snap.signing)
 
 
 def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> list[Work]:
@@ -498,6 +502,8 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
 
     # SIGN-NEXT-2: whoever has a visa or signature row for this contract gets no second row about it
     mine = _contracts_on_my_step(snap, view)
+    # SIGN-DEPUTY-1: a row of work comes only to who can act; having put a visa, one only waits
+    decided = _contract_numbers(snap.signing_decided)
     for row in _rows(snap.projects_contract):
         if row.step != "CONTRACT":
             continue
@@ -508,6 +514,13 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
         project = project_number(row)
         contract = row.documents.contract
         if contract is not None and contract.status == "project" and contract.number in mine:
+            continue
+        # my visa is in: the rest is somebody else's move
+        if (
+            contract is not None
+            and contract.send_blocker_code == "visas_pending"
+            and (contract.number in decided)
+        ):
             continue
         client = row.company_name or None
         ref = (

@@ -21,11 +21,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Letter
 from app.schemas.approvals import ApprovalTemplate
-from app.services import document_notices
+from app.services import access, document_notices
+from app.services.access import VISA_PERMISSIONS
 from app.services.people import load_directory
 from app.services.visa_names import step_name
 
-VISA_PERMISSIONS = frozenset({"approvals.visa_finance", "approvals.visa_legal"})
 PAYMENT_PERMISSION = "payments.confirm"
 
 
@@ -49,7 +49,12 @@ async def _step_recipients(session: AsyncSession, step: ApprovalStep, document: 
     author = document.author_crm_user_id if document is not None else None
     if step.assignee_crm_user_id is not None:
         return [step.assignee_crm_user_id] if step.assignee_crm_user_id != author else []
-    people = await _holders(session, step.assignee_permission or "")
+    permission = step.assignee_permission or ""
+    people = await _holders(session, permission)
+    if permission in VISA_PERMISSIONS:  # отсутствующего с заместителем заменяет заместитель: сигнал — ему одному
+        holds = access.holds_step(permission)
+        deputies = await access.deputies_of(session, holds)
+        people = sorted({u for u in people if u not in deputies} | {d.crm_user_id for d in deputies.values()})
     if author in people and len(people) > 1:
         people.remove(author)
     return people
