@@ -56,19 +56,13 @@ def test_function_outside_the_contract_list_is_a_gateway_violation() -> None:
     assert passport_problems(body(function="invented")["metadata"]) == ["function"]
 
 
-def test_step_is_named_and_the_callers_own_trace_is_not_overwritten() -> None:
-    request = body()
-    request["metadata"] |= {"step": "dialog.answer", "caller_trace": True}
+def test_every_generation_carries_session_user_tags_and_metadata_of_its_passport() -> None:
+    """Шаг графа — тоже полноценная генерация: даже если клиент просит продолжить свой трейс, поля ставятся."""
+    request = body(system="crm", function="dialog", session_id="lead-7", author=Author("external_sender", id="lead-7"))
+    request["metadata"] |= {"step": "dialog.answer", "caller_trace": True, "tags": ["system=crm"]}
     meta = asyncio.run(RtAiHandler({}).async_pre_call_hook({}, None, request, "acompletion"))["metadata"]
-    assert meta["generation_name"] == "eds.letter_draft:dialog.answer"
-    assert meta["existing_trace_id"] == "s-1"
-    assert "trace_id" not in meta
-    assert "trace_name" not in meta
-
-
-def test_call_without_an_open_trace_keeps_the_journal_trace() -> None:
-    request = body()
-    request["metadata"]["step"] = "probe"
-    meta = asyncio.run(RtAiHandler({}).async_pre_call_hook({}, None, request, "acompletion"))["metadata"]
-    assert (meta["trace_id"], meta["trace_name"]) == ("s-1", "eds.letter_draft")
-    assert "existing_trace_id" not in meta
+    assert meta["generation_name"] == "crm.dialog:dialog.answer"
+    assert (meta["trace_id"], meta["session_id"], meta["trace_user_id"]) == ("s-1", "lead-7", "external_sender:lead-7")
+    assert meta["tags"] == ["system=crm", "feature=dialog", "model=draft-model"]
+    assert meta["trace_metadata"]["record"] == {"kind": "letter", "id": "L-1"}
+    assert "existing_trace_id" not in meta  # иначе журнал не пишет генерации сессию, пользователя и метки

@@ -1,13 +1,15 @@
 import type { TFunction } from "i18next";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
   actionReason,
+  statusReason,
   useActionError as useSharedActionError,
   useDescribeAction,
 } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
+import { useRefreshCard } from "./useProjectMutations";
 
 const OPTIONS = { conflict: "contract_transition_not_allowed", grantors: true } as const;
 
@@ -50,4 +52,37 @@ export function useFailedText(): (error: unknown, set: (text: string) => void) =
     },
     [t, describe],
   );
+}
+
+/**
+ * Окно действия по проекту, которое могло устареть (отметки доставки, приёмка и претензия): 403 и 409 говорят общим
+ * переводчиком; 409 — состояние уже другое, поэтому карточка под окном перечитывается, а повторное «Сохранить»
+ * запрещено (SHIP-NEXT-1, WAY-ACCEPT-1). `target` — куда ведёт следующий шаг, если сервер его назвал.
+ */
+export function useStaleRefusal(objectId: string, fallback: string) {
+  const describe = useReasonText();
+  const refresh = useRefreshCard(objectId);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
+  const onError = useCallback(
+    (error: unknown) => {
+      const reason = statusReason(error);
+      if (error instanceof ApiError && (reason === "forbidden" || reason === "conflict")) {
+        if (reason === "conflict") {
+          setRefused(true);
+          setTarget(error.next?.target ?? null);
+          refresh();
+        }
+        void describe(error, false).then(setFailure);
+        return;
+      }
+      setFailure(error instanceof ApiError ? error.message : fallback);
+    },
+    [describe, refresh, fallback],
+  );
+  const clear = useCallback(() => {
+    setFailure(null);
+  }, []);
+  return { failure, refused, target, onError, clear };
 }

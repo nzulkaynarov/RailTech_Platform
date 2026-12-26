@@ -264,7 +264,7 @@ def test_texts_that_say_request_carry_the_request_number_of_a_project():
     assert deal.number not in Notification.objects.get(user=user, event_code="deal.assigned").message
 
     task = CalcTask(letter_number="IN-1", due=timezone.now() + timedelta(days=1))
-    pk = calc_tasks._notify_assignee(user.pk, deal, task, resolution=False)
+    [pk] = calc_tasks._signal(deal, task, ["goods"], [("goods", user.pk)], actor_id=None, resolution=False)
     message = Notification.objects.get(pk=pk).message
     assert request_number in message and deal.number not in message
 

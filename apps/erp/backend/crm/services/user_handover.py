@@ -21,10 +21,12 @@ from django.db import transaction
 from django.db.models import Q
 
 from accounts.models import CustomUser
+from notifications.models import Notification
 
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
+from . import calc_tasks
 from . import calculation as calc
 from . import request_executor, zone_access
 
@@ -86,6 +88,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     can_lead = receiver is not None and request_executor._eligible(receiver)
     moved = freed = zones_moved = zones_freed = 0
     moved_deals: list[Deal] = []
+    freed_ids: list[int] = []
 
     ids = Deal.objects.filter(
         Q(manager=leaving) | Q(assigned_to=leaving), stage__code__in=ACTIVE_DEAL_STAGES
@@ -93,6 +96,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     deals = Deal.objects.select_for_update().filter(pk__in=list(ids))
     for deal in deals:
         if not can_lead:
+            freed_ids.append(deal.pk)
             freed += 1  # остаётся на отключённом: видна в «Без ответственного» с его именем, берёт её любой, кто вправе
             continue
         target = receiver
@@ -108,8 +112,15 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         moved_deals.append(deal)
         moved += 1
 
-    if moved_deals and receiver is not None:
-        _notify_summary(moved_deals, receiver, leaving)
+    # CALC-SIGNAL-1: requests the leaver was asked to find an executor for, then their own costing rows are done with
+    asked_ids = list(
+        Notification.objects.filter(user=leaving, is_read=False, event_code=calc_tasks.EXECUTOR_MISSING).values_list(
+            "deal_id", flat=True
+        )
+    )
+    Notification.objects.filter(
+        user=leaving, is_read=False, event_code__in=(calc_tasks.ASSIGNED, calc_tasks.EXECUTOR_MISSING)
+    ).update(is_read=True)
 
     mapping = getattr(leaving, "crm_user_mapping", None)
     crm_ids = [mapping.crm_user_id] if mapping is not None else []
@@ -133,6 +144,10 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
+    # after the zones moved. One summary for the receiver (RESP-3b); requests waiting for an executor are asked about apart
+    if moved_deals and receiver is not None:
+        _notify_summary(moved_deals, receiver, leaving)
+    calc_tasks.ask_after_hand_over([*(d.pk for d in moved_deals), *freed_ids, *asked_ids], gone=leaving.pk)
     return {"requests": moved, "requests_freed": freed, "zones": zones_moved, "zones_freed": zones_freed}
 
 

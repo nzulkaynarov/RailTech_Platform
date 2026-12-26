@@ -501,9 +501,7 @@ def test_with_the_switch_on_and_nobody_to_write_to_the_employee_is_told_so(pw): 
 
 @pytest.mark.django_db(transaction=True)
 def test_two_runs_at_once_tell_the_employee_once(pw, monkeypatch):  # noqa: F811
-    contract = signed(pw, D(2025, 3, 10))
-    # the seller settings row is created lazily on first read; only the notice is under test here
-    svc.renewal_letters_on(contract)
+    signed(pw, D(2025, 3, 10))
     settle = svc._send_pending_notices
     monkeypatch.setattr(svc, "_send_pending_notices", lambda today: 0)
     assert svc.run_daily(D(2026, 1, 5))["renewed"] == 1

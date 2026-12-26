@@ -225,12 +225,21 @@
   },
   "order": {
     "readyToShip": {
-      "title": { "shipment": "Jönatiş vaqti keldi", "invoice": "Mijozga hisob kerak" },
+      "title": {
+        "shipment": "Jönatiş vaqti keldi",
+        "invoice": "Mijozga hisob kerak",
+        "contract": "Jönatiş — şartnoma imzolangandan keyin",
+        "quote": "Jönatiş — tijorat taklifi qabul qilingandan keyin"
+      },
       "invoicedBy": "Hisob yozadiganlar: {{names}}.",
       "project": "{{number}} loyihasini oçiş",
       "shipment": "{{number}} loyiha boyiça tovar qabul qilindi va zaxirada turibdi.",
       "invoice": "{{number}} loyiha boyiça tovar zaxirada. Jönatiş hisob rasmiylaştirilgandan keyin.",
-      "link": "{{number}} ni jönatiş"
+      "link": "{{number}} ni jönatiş",
+      "contract": "{{number}} loyiha boyiça tovar qabul qilindi va zaxirada turibdi. Jönatiş — şartnoma imzolangandan keyin.",
+      "signedBy": "Şartnomani imzolangan deb belgilaydiganlar: {{names}}.",
+      "quote": "{{number}} ariza böyiça tovar qabul qilingan va zaxirada turibdi. Mijoz taklifni hali qabul qilmagan, loyiha yöq: jönatiş — taklif qabul qilinib, şartnoma imzolangandan keyin.",
+      "request": "{{number}} arizani oçiş"
     },
     "noSupplier": "Taʼminotçi tanlanmagan",
     "title": "Hamkorga buyurtma {{number}}",

@@ -222,7 +222,9 @@ class ProjectDeliveryClientView(RoleGatedViewMixin, APIView):
             "Сотрудник записывает со слов клиента приёмку поставки (вся или выбранные строки) и претензию по строке (текст) "
             "с источником: канал, кто со стороны клиента, дата, файл по желанию; тот же сервис, что в кабинете, исполнение "
             "и сделка закрываются так же. `settle` закрывает претензию: итог (принято / заменено / возврат / снижена цена) и "
-            "заметка. Повтор приёмки не ошибка. Право `fulfillment.manage`."
+            "заметка. Повтор тем же сотрудником того же решения по тем же строкам с тем же источником — 200 без новых "
+            "событий и записей. Иначе решённая строка — 409 с тем, кто решил (`by`, `side`); недоставленная — с тем, кто "
+            "делает следующий шаг (`who_can`). Право `fulfillment.manage`."
         ),
         parameters=[OpenApiParameter("deal_id", int, OpenApiParameter.PATH, description="Сделка ERP")],
         request={"multipart/form-data": DeliveryClientRecordInSerializer},
@@ -237,13 +239,16 @@ class ProjectDeliveryClientView(RoleGatedViewMixin, APIView):
             403: OpenApiResponse(description="ROLE_NOT_PERMITTED / PROJECT_STAFF_ONLY"),
             404: OpenApiResponse(description="NOT_FOUND"),
             409: OpenApiResponse(
-                description="FULFILLMENT_NOT_READY / DELIVERY_LINE_NOT_ACCEPTABLE / DELIVERY_LINE_NOT_DISPUTED"
+                description=(
+                    "FULFILLMENT_NOT_READY / DELIVERY_LINE_ALREADY_ACCEPTED / DELIVERY_LINE_ALREADY_DISPUTED / "
+                    "DELIVERY_LINE_NOT_DELIVERED / DELIVERY_LINE_NOT_SHIPPED / DELIVERY_LINE_NOT_DISPUTED"
+                )
             ),
         },
         tags=["CRM"],
     )
     def post(self, request, deal_id):
-        from sales.services.client_record import HTTP_STATUS, ClientRecord, record_client_delivery
+        from sales.services.client_record import HTTP_STATUS, ClientRecord, record_client_delivery, refusal_details
 
         if projects.project_for_user(request.user, deal_id) is None:
             raise NotFound("NOT_FOUND")
@@ -269,6 +274,7 @@ class ProjectDeliveryClientView(RoleGatedViewMixin, APIView):
         )
         done, error = record_client_delivery(deal_id, request.user, record)
         if not done:
-            return Response({"detail": error}, status=HTTP_STATUS.get(error, 400))
+            body = {"detail": error, **refusal_details(deal_id, error, line_nos)}
+            return Response(body, status=HTTP_STATUS.get(error, 400))
         deal = projects.project_for_user(request.user, deal_id)
         return Response(ProjectCardSerializer(projects.project_card(deal, request.user)).data)

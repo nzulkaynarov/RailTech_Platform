@@ -11,22 +11,30 @@
   и в журнал не попадает, снимается на успехе и на сбое, а потерянный вызов выгоняют срок и предел размера. Потоковые
   вызовы и эмбеддинги идут с необратимой маской (`mask_for_model`): восстанавливать в потоке нечем;
   поля паспорта переносятся в стандартные поля журнала (трейс, сессия, пользователь, метки,
-  имя генерации, метаданные); `metadata.step` дополняет имя генерации, `metadata.caller_trace` — генерация идёт в
-  трейс вызывающего (`existing_trace_id`), не переписывая его; штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
+  имя генерации, метаданные); `metadata.step` дополняет имя генерации; трейс открывает только шлюз,
+  поэтому сессия, пользователь, метки и метаданные паспорта есть у каждой генерации; штатная маска Langfuse (`langfuse_masking_function`) ставится первой, до любого отказа, —
   она одинаково работает на успехе, на сбое вызова и на отказе самого прокси, поэтому строгая маска журнала не зависит
   от пути вызова;
 * вызов шлюза целиком не отключается от колбэков (`no-log` не ставится никому): LiteLLM при `no-log` пропускает и
   колбэки учёта расхода (`_ProxyDBLogger`, `RouterBudgetLimiting`), и CRM выпала бы из расхода ключа, «Расходов» и
   дневного предела поставщика. Дубль записи до ИИ-3 снимает CRM: она не пишет генерацию из кода (`agents/llm.py`),
   запись вызова модели — у шлюза;
+* `log_pre_api_call` — вызов, отклонённый самим прокси (паспорт, ключ, бюджет, лимит), до модели не доходит, но прокси
+  пишет в журнал всё присланное клиентом как есть, в том числе вне входа и выхода (`model.parameters`, пользователь,
+  сессия, метки), куда штатная маска Langfuse не достаёт: все сведения для журнала проходят ту же строгую маску, а если
+  маска не справилась — заменяются заглушкой;
 * `async_logging_hook` / `logging_hook` — перед штатной записью журнала на успехе: та же строгая маска запроса и ответа
   (`rt_ai.masking`), на ответ клиенту маска не влияет;
 * подставная модель стенда — штатный `mock_response` прокси, включается на сервере (клиентское поле прокси игнорирует);
   на функции с разбором (`stub-answers.json`: заявка, прайс, шапка письма) отвечает правдоподобным JSON по схеме
   функции, на остальные — текстом-заглушкой.
 
-Режим без паспорта — `RT_AI_PASSPORT_MODE`: `warn` (по умолчанию: нарушение в лог и метка `passport-violation`,
-вызов идёт) или `reject` (422 до модели).
+Режим без паспорта — одна настройка `RT_AI_PASSPORT_MODE`, значение по умолчанию задаёт только
+`infra/compose/base.yml`: `reject` — 422 до модели; `warn` (и пустое) — нарушение в лог и метка `passport-violation`,
+вызов идёт. Паспорт требуется от каждого вида вызова, кроме названных в `SERVICE_CALLS` (за ними нет модели): новый
+или незнакомый вид вызова проверяется, а не пропускается. Обходные входы к поставщику (`/anthropic/*`, `/gemini/*` и
+другие pass-through: ключ поставщика из окружения мимо маршрутизатора, паспорта и дневного предела) закрыты в обоих
+режимах.
 """
 
 from __future__ import annotations
@@ -57,13 +65,58 @@ try:  # в тестах без LiteLLM обработчик проверяетс
     from litellm.integrations.custom_logger import CustomLogger
 except ImportError:  # pragma: no cover
     CustomLogger = object  # type: ignore[assignment,misc]
+    NO_UPSTREAM_CALL = "litellm_no_upstream_llm_call"
+else:  # пропажа метки в новой версии LiteLLM должна ронять старт, а не молча отключать обработчик и маску отказа
+    from litellm.constants import LITELLM_LOGGING_NO_UPSTREAM_LLM_CALL as NO_UPSTREAM_CALL
 
 log = logging.getLogger("rt_ai_gateway")
 
 SCHEMA_PATH = Path(__file__).with_name("call-passport.schema.json")
 _VALIDATOR = jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
-MODEL_CALLS = frozenset({"completion", "acompletion", "text_completion", "embeddings", "aembedding"})
+#: Виды вызова чата и эмбеддингов: ими ходит общий клиент `rt-ai`, на них есть подставные ответы стенда.
+MODEL_CALLS = frozenset(
+    {"completion", "acompletion", "text_completion", "atext_completion", "embeddings", "aembedding"}
+)
+#: Единственные виды вызова без паспорта: список и вызов инструментов MCP — модели за ними нет.
+SERVICE_CALLS = frozenset({"list_mcp_tools", "call_mcp_tool"})
+PASS_THROUGH_CALL = "pass_through_endpoint"
+REQUEST_TEXT_FIELDS = ("messages", "input", "prompt", "instructions")
 REVERSIBLE_CALLS = frozenset({"completion", "acompletion", "text_completion", "atext_completion"})
+MASK_DEPTH = 32
+TOO_DEEP = "[too deep]"
+UNAVAILABLE = "[unavailable]"
+TOO_LARGE = "[too large]"
+# Отказанный вызов маскируется синхронно в процессе шлюза, а прислать его может кто угодно изнутри сети (ключ не нужен):
+# размер того, что идёт в маску и журнал отказа, ограничен. 8 000 знаков на строку — длиннее наших системных промптов и
+# обычного письма; всего 64 000 знаков и 5 000 значений — тело для разбора причины отказа, маска которого занимает
+# десятки миллисекунд.
+REFUSED_STRING_LIMIT = 8_000
+REFUSED_TOTAL_LIMIT = 64_000
+REFUSED_VALUE_LIMIT = 5_000
+# Причина отказа читается из этих полей: у каждого свой запас, присланное клиентом его не расходует.
+DIAGNOSIS_FIELDS = frozenset(
+    {
+        "model",
+        "tags",
+        "endpoint",
+        "litellm_call_id",
+        "litellm_trace_id",
+        "requester_ip_address",
+        "user_api_key",
+        "user_api_key_hash",
+        "user_api_key_alias",
+        "user_api_key_user_id",
+        "user_api_key_team_id",
+        "user_api_key_request_route",
+    }
+)
+DIAGNOSIS_TOTAL_LIMIT = 2_000
+DIAGNOSIS_VALUE_LIMIT = 64
+# Словари прокси, в `metadata` которых вместе с его полями лежат и поля клиента: сверх запаса чужие имена не пишутся.
+METADATA_FIELDS = ("metadata", "litellm_metadata")
+PROXY_METADATA_FIELDS = DIAGNOSIS_FIELDS | {"headers", "requester_metadata", "model_group", "model_group_size"}
+_KEY_HASH = re.compile(r"[0-9a-f]{64}")
+_ID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", re.IGNORECASE)
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
 STUB_TEXT = "[stub] Подставной ответ модели стенда."
@@ -166,15 +219,142 @@ def restore_response(response: Any, tokens: Mapping[str, str]) -> None:
             _restore_in(function, ("arguments",), tokens)
 
 
-def mask_value(value: Any) -> Any:
-    """Маска всех строк структуры; бинарное содержимое (data:-URL) в журнал не идёт."""
+class _Budget:
+    """Сколько знаков и значений отказанного вызова ещё идёт в маску; сверх этого — заглушка."""
+
+    def __init__(self, chars: int = REFUSED_TOTAL_LIMIT, values: int = REFUSED_VALUE_LIMIT) -> None:
+        self.chars = chars
+        self.values = values
+        self.spent = False  # общий запас кончился (одна слишком длинная строка его не расходует)
+
+    def take(self, value: Any) -> bool:
+        self.values -= 1
+        size = len(value) if isinstance(value, str) else 0
+        if size > REFUSED_STRING_LIMIT and self.values >= 0:
+            return False
+        if self.values < 0 or size > self.chars:
+            self.spent = True
+            return False
+        self.chars -= size
+        return True
+
+
+def _stub(value: Any, text: str) -> Any:
+    """Заглушка того же типа: LiteLLM читает словари и списки тела уже после маски, и строка на их месте его роняет."""
     if isinstance(value, str):
-        return "[binary]" if value.startswith("data:") else mask_text(value)
+        return text
     if isinstance(value, Mapping):
-        return {k: mask_value(v) for k, v in value.items()}
-    if isinstance(value, list | tuple):
-        return [mask_value(v) for v in value]
-    return value
+        return {text: text}
+    if value and isinstance(value[0], Mapping):
+        return [{"role": "user", "content": text}] if "role" in value[0] else []
+    return type(value)([text]) if isinstance(value, list | tuple) else text
+
+
+def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _Budget | None = None) -> Any:
+    """Строгая маска всех строк структуры, включая ключи; бинарное содержимое (data:-URL) в журнал не идёт.
+
+    Глубже `MASK_DEPTH` структура заменяется заглушкой: вложенность задаёт клиент, а маска не должна падать от неё.
+    `keep_ids` — не портить идентификаторы вида UUID (группы цифр в них похожи на телефон).
+    `budget` — только для отказанного вызова: что не помещается, заменяется заглушкой того же типа без разбора, список
+    обрезается по целым элементам. Принятый вызов пишется целиком.
+    """
+    if isinstance(value, str) and value.startswith("data:"):
+        return "[binary]"
+    if not isinstance(value, str | Mapping | list | tuple) or (isinstance(value, str) and not value):
+        return value
+    if budget is not None and not budget.take(value):
+        return _stub(value, TOO_LARGE)
+    if isinstance(value, str):
+        return value if keep_ids and _ID.fullmatch(value) else mask_text(value)
+    if depth >= MASK_DEPTH:
+        return _stub(value, TOO_DEEP)
+
+    def inner(item: Any) -> Any:
+        return mask_value(item, keep_ids=keep_ids, depth=depth + 1, budget=budget)
+
+    if isinstance(value, Mapping):
+        masked: dict[Any, Any] = {}
+        for key, item in value.items():
+            if budget is not None and budget.spent:
+                masked[TOO_LARGE] = TOO_LARGE
+                break
+            if isinstance(key, str):
+                key = TOO_LARGE if budget is not None and not budget.take(key) else mask_text(key)
+            masked[key] = inner(item)
+        return masked
+    items: list[Any] = []
+    for item in value:
+        entry = None if budget is not None and budget.spent else inner(item)
+        if budget is not None and budget.spent:  # не поместившийся целиком элемент не пишется: половина сбивает чтение
+            if not isinstance(item, Mapping):
+                items.append(TOO_LARGE)
+            elif "role" in item:
+                items.append({"role": "user", "content": TOO_LARGE})
+            break
+        items.append(entry)
+    return tuple(items) if isinstance(value, tuple) else items
+
+
+def _mask_proxy_fields(fields: Mapping[Any, Any], content: _Budget, *, client_names: bool) -> dict[Any, Any]:
+    """Словарь прокси по полям: поля причины отказа — из своего запаса, остальное — из общего на весь вызов.
+
+    `client_names` — это `metadata`, где имена части полей задаёт клиент: они маскируются, а после исчерпания запаса
+    не пишутся. В остальных словарях поле остаётся на месте при любом размере тела.
+    """
+    masked: dict[Any, Any] = {}
+    for key, value in fields.items():
+        name = key
+        if client_names and isinstance(key, str) and key not in PROXY_METADATA_FIELDS:
+            if content.spent or not content.take(key):
+                masked[TOO_LARGE] = TOO_LARGE
+                continue
+            name = mask_text(key)
+        if key == "call_type":
+            masked[name] = value
+        elif key == "litellm_params" and isinstance(value, Mapping):
+            masked[name] = _mask_proxy_fields(value, content, client_names=False)
+        elif key in METADATA_FIELDS and isinstance(value, Mapping):
+            masked[name] = _mask_proxy_fields(value, content, client_names=True)
+        else:
+            own = _Budget(DIAGNOSIS_TOTAL_LIMIT, DIAGNOSIS_VALUE_LIMIT) if key in DIAGNOSIS_FIELDS else content
+            masked[name] = mask_value(value, keep_ids=True, budget=own)
+    return masked
+
+
+def _placeholders(fields: Mapping[Any, Any], *, client_names: bool) -> dict[Any, Any]:
+    """Замена без разбора, когда маска не сработала: те же поля и типы, из значений остаются только хеши и номера."""
+    kept: dict[Any, Any] = {}
+    for key, value in fields.items():
+        if client_names and key not in PROXY_METADATA_FIELDS:
+            continue
+        if key == "call_type" or not isinstance(value, str | Mapping | list | tuple):
+            kept[key] = value
+        elif isinstance(value, str) and (_ID.fullmatch(value) or _KEY_HASH.fullmatch(value)):
+            kept[key] = value
+        elif key == "litellm_params" and isinstance(value, Mapping):
+            kept[key] = _placeholders(value, client_names=False)
+        elif key in METADATA_FIELDS and isinstance(value, Mapping):
+            kept[key] = _placeholders(value, client_names=True)
+        elif key in ("messages", "input") and isinstance(value, list):
+            kept[key] = [{"role": "user", "content": UNAVAILABLE}]
+        else:
+            kept[key] = UNAVAILABLE if isinstance(value, str) else type(value)() if type(value) in (list, tuple) else {}
+    return kept
+
+
+def mask_refused_call(details: dict) -> None:
+    """Сведения для журнала об отклонённом вызове — целиком через строгую маску, без перечня полей клиента.
+
+    Значения заменяются копиями: само тело запроса общее с остальными обработчиками прокси и не меняется. Исключение
+    здесь прокси проглотил бы и записал всё как есть, поэтому при любом сбое маски присланное заменяется заглушкой.
+    Типы словарей и списков сохраняются: LiteLLM читает их после этого вызова (`litellm_params.get("metadata")`).
+    """
+    try:
+        masked = _mask_proxy_fields(details, _Budget(), client_names=False)
+    except Exception as error:  # noqa: BLE001 — см. выше: наружу исключение выпускать нельзя
+        log.warning("ai journal mask failed (%s): the body of a refused call is dropped", type(error).__name__)
+        masked = _placeholders(details, client_names=False)
+    details.update(masked)
 
 
 def _load_stub_answers() -> dict[str, Any]:
@@ -259,7 +439,10 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
     def __init__(self, env: Mapping[str, str] | None = None) -> None:
         super().__init__()
         source = env if env is not None else os.environ
-        self.reject = source.get("RT_AI_PASSPORT_MODE", "warn").strip().lower() == "reject"
+        mode = source.get("RT_AI_PASSPORT_MODE", "").strip().lower()
+        if mode not in ("", "warn", "reject"):
+            log.warning("unknown RT_AI_PASSPORT_MODE=%r: calls without a passport are let through", mode)
+        self.reject = mode == "reject"
         self.stub = stub_enabled(source)
         self.violations = 0
         self._token_maps: dict[str, tuple[float, TokenMap]] = {}  # только память процесса; в журнал и metadata не идёт
@@ -274,14 +457,25 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         self._token_maps[call_id] = (now, tokens)
 
     async def async_pre_call_hook(self, user_api_key_dict: Any, cache: Any, data: dict, call_type: str) -> dict:
-        if call_type not in MODEL_CALLS:
+        if call_type in SERVICE_CALLS:
             return data
+        if call_type == PASS_THROUGH_CALL:  # тело уходит поставщику как есть — ничего в него не дописываем
+            self._note_violation(data, data.get("metadata"), ["pass_through"])
+            self._refuse(403, {"error": "route_closed"})
         data.pop("no-log", None)  # отключило бы и колбэки учёта расхода и бюджета; клиенту этот флаг не отдаём
-        metadata = data.setdefault("metadata", {})
+        # У части входов прокси свои поля держит в `litellm_metadata`, а `metadata` — поле клиента для поставщика.
+        bucket = "litellm_metadata" if isinstance(data.get("litellm_metadata"), dict) else "metadata"
+        metadata = data.get(bucket)
+        if not isinstance(metadata, dict):
+            metadata = data[bucket] = {}
+        client = data.get("metadata")
+        source = client if isinstance(client, dict) and "passport" in client else metadata
         # Строгая маска журнала — первой: ниже есть отказ, а прокси пишет и отказанный вызов.
         metadata["langfuse_masking_function"] = mask_value
-        problems = passport_problems(metadata)
-        policy: PiiPolicy = DEFAULT_POLICY if problems else metadata["passport"]["pii_policy"]
+        problems = passport_problems(source)
+        if problems:
+            self._note_violation(data, metadata, problems)
+        policy: PiiPolicy = DEFAULT_POLICY if problems else source["passport"]["pii_policy"]
         call_id = data.get("litellm_call_id")
         tokens: TokenMap | None = None
         if (
@@ -292,42 +486,47 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             and call_id not in self._token_maps  # повтор чужого id клиентом: без обратимости, но с маской
         ):
             # Метки, уже стоящие где угодно в запросе (клиент маскирует первым), заново не выдаются.
-            tokens = TokenMap(literal_tokens([data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]))
-        for key in ("messages", "input", "prompt"):
+            tokens = TokenMap(
+                literal_tokens(
+                    [data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]
+                )
+            )
+        for key in REQUEST_TEXT_FIELDS:
             if data.get(key) is not None:
                 data[key] = mask_request(data[key], policy, tokens)
+        if problems and self.reject:  # после маски запроса: отказанное тело видят и другие обработчики прокси
+            self._refuse(422, {"error": "passport_incomplete", "fields": problems})
         if tokens:
             self._keep_tokens(call_id, tokens)  # type: ignore[arg-type]
         tags = [t for t in metadata.get("tags") or [] if isinstance(t, str)]
         if problems:
-            self.violations += 1
-            log.warning(
-                "ai passport violation: model=%s tags=%s fields=%s",
-                data.get("model"),
-                tags,
-                problems,
-            )
-            if self.reject:
-                from fastapi import HTTPException
-
-                raise HTTPException(
-                    status_code=422,
-                    detail={"error": "passport_incomplete", "fields": problems},
-                )
             metadata["tags"] = [*tags, "passport-violation"]
         else:
-            fields = journal_fields(metadata["passport"])
+            fields = journal_fields(source["passport"])
             step = metadata.get("step")
             if isinstance(step, str) and step:  # шаг графа агентов: генерации одного трейса различимы
                 fields["generation_name"] = f"{fields['generation_name']}:{step}"
-            if metadata.get("caller_trace") is True:  # трейс открыл сам вызывающий: его имя и метки не переписываем
-                fields["existing_trace_id"] = fields.pop("trace_id")
-                del fields["trace_name"]
             fields["tags"] = [*tags, *(t for t in fields["tags"] if t not in tags)]
             metadata.update(fields)
-        if self.stub:
+        if self.stub and call_type in MODEL_CALLS:
             data["mock_response"] = stub_answer(metadata, data.get("messages"))
         return data
+
+    def _note_violation(self, data: dict, metadata: Any, problems: list[str]) -> None:
+        """Лог контейнера читают люди: всё, что прислал клиент (модель, метки), — через маску."""
+        self.violations += 1
+        tags = metadata.get("tags") if isinstance(metadata, Mapping) else None
+        log.warning(
+            "ai passport violation: model=%s tags=%s fields=%s",
+            mask_value(data.get("model"), budget=_Budget()),
+            mask_value(tags, budget=_Budget()),
+            problems,
+        )
+
+    def _refuse(self, status: int, detail: dict) -> None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=status, detail=detail)
 
     async def async_post_call_success_hook(self, data: dict, user_api_key_dict: Any, response: Any) -> Any:
         """Ответ клиенту: токены маски запроса возвращаются исходными значениями; журнал маскируется отдельно и строго."""
@@ -347,6 +546,10 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         call_id = request_data.get("litellm_call_id")
         if isinstance(call_id, str):
             self._token_maps.pop(call_id, None)
+
+    def log_pre_api_call(self, model: Any, messages: Any, kwargs: dict) -> None:
+        if kwargs.get(NO_UPSTREAM_CALL):
+            mask_refused_call(kwargs)
 
     def logging_hook(self, kwargs: dict, result: object, call_type: str) -> tuple[dict, object]:
         """Перед штатной записью журнала: маска запроса и ответа (клиент получает ответ без изменений)."""

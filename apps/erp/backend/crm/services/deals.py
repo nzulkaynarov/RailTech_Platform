@@ -120,6 +120,7 @@ def register_new_deal(deal: Deal, actor: CustomUser) -> Deal:
         erp_request_id=deal.id,
         summary=deal.title or f"Заявка #{deal.id}",
         actor=events.build_actor(user=actor),
+        actor_user_id=actor.pk,
     )
     return deal
 

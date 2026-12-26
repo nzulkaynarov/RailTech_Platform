@@ -424,6 +424,7 @@ def _announce(deal, user, summary: str) -> None:
         summary=summary,
         actor=events.build_actor(user=user),
         manager_crm_user_id=crm_user_id_of(user),
+        actor_user_id=getattr(user, "pk", None),
     )
     if event is not None or _start_calculation(deal, user):
         return
@@ -495,5 +496,5 @@ def _start_calculation(deal, user) -> bool:
     responsible = request_resolution.responsible_crm_user_id(deal, crm_user_id_of(user))
     if responsible is None:
         return False
-    request_resolution.start_direct_calculation(deal, responsible)
+    request_resolution.start_direct_calculation(deal, responsible, actor_id=getattr(user, "pk", None))
     return True

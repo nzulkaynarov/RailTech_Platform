@@ -33,6 +33,8 @@ docker compose -f "$base" -f "$dev" --env-file "$tmp/env.dev" --profile observab
 for f in dev prod; do
   jq -e '.services.litellm.environment | .LANGFUSE_HOST == "http://langfuse-web:3000" and .RT_AI_PASSPORT_MODE == "warn"' "$tmp/$f.json" >/dev/null \
     || fail "$f: у litellm нет LANGFUSE_HOST или режима паспорта warn"
+  jq -e '.services.litellm.environment.LITELLM_WORKER_STARTUP_HOOKS == "rt_ai_gateway.routes:close_routes_around_the_passport"' "$tmp/$f.json" >/dev/null \
+    || fail "$f: шлюз запускается без закрытия маршрутов мимо паспорта"
   jq -e '.services.litellm.volumes | map(.target) | index("/app/config.yaml") != null' "$tmp/$f.json" >/dev/null || fail "$f: litellm без config.yaml"
 done
 pk="$(grep '^CRM_LANGFUSE_PUBLIC_KEY=' "$tmp/env.prod" | cut -d= -f2-)"; sk="$(grep '^CRM_LANGFUSE_SECRET_KEY=' "$tmp/env.prod" | cut -d= -f2-)"

@@ -551,8 +551,10 @@ def _send_pending_notices(today: dt.date) -> int:
 
 def renewal_letters_on(contract) -> bool:
     """Продавец договора включил «Сообщать клиентам о продлении договора» (по умолчанию выключено)."""
+    from parties.models.company_settings import CompanySettings
+
     seller = _seller(contract)
-    return bool(seller is not None and seller.settings.notify_contract_renewal)
+    return seller is not None and CompanySettings.objects.filter(company=seller, notify_contract_renewal=True).exists()
 
 
 @transaction.atomic
