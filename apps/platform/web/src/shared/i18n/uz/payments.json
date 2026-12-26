@@ -142,7 +142,9 @@
         "title": "Hisob bekor qilingan",
         "text": "Bekor qilingan hisob böyiça tölov qabul qilinmaydi."
       }
-    }
+    },
+    "issuedBy": "Hisobni çiqaradiganlar: {{names}}.",
+    "confirmedBy": "Tölovni tasdiqlaydiganlar: {{names}}."
   },
   "proofs": {
     "title": "Mijozning tölov topşiriqnomalari",
@@ -541,6 +543,7 @@
     "alreadySentOn": "Mijozga allaqaçon {{date}} yuborilgan.",
     "alreadySent": "Mijozga allaqaçon yuborilgan.",
     "cancelledFact": "Hisob bekor qilingan.",
-    "answerLost": "Javob olinmadi, hisob yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
+    "answerLost": "Javob olinmadi, hisob yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi.",
+    "by": "Hisobni mijozga yuboradiganlar: {{names}}."
   }
 }

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { RefButton, RefLink } from "../../../features/capabilities/RefLink";
 import { ApiError } from "../../../shared/api/errors";
 import type { QuoteApprovalCard } from "../../../shared/api/generated/model";
 import { useGetQuoteApproval } from "../../../shared/api/generated/platform-bff";
@@ -45,9 +46,7 @@ function Requisites({ quote }: { quote: QuoteApprovalCard }) {
           label: t("card.fields.request"),
           value: quote.request ? (
             <>
-              <Link className="pf-focusable" to={quote.request.path}>
-                {quote.request.number}
-              </Link>
+              <RefLink path={quote.request.path}>{quote.request.number}</RefLink>
               {quote.request.title ? <div className="pf-hint">{quote.request.title}</div> : null}
             </>
           ) : null,
@@ -156,12 +155,12 @@ function Content({
             action={
               quote.superseded_in_calc && quote.request ? (
                 // версии N в EDS ещё нет: «КП на одобрение» приведёт обратно сюда — ведём в расчёт заявки
-                <Link
-                  className="pf-focusable"
-                  to={`/erp/calc/${encodeURIComponent(quote.request.number)}`}
+                <RefButton
+                  type="link"
+                  path={`/erp/calc/${encodeURIComponent(quote.request.number)}`}
                 >
                   {t("card.supersededCalcOpen", { next: quote.superseded_by })}
-                </Link>
+                </RefButton>
               ) : (
                 <Link className="pf-focusable" to={quotePath(quote.number)}>
                   {t("card.supersededOpen", { next: quote.superseded_by })}

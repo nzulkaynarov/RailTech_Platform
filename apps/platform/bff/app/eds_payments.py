@@ -24,6 +24,7 @@ from app.deps import Authed
 from app.eds_documents import API as EDS_API
 from app.eds_documents import EdsProxy
 from app.errors import PlatformError, backend_missing_requisites, backend_unavailable, from_backend
+from app.rbac import allows
 from app.refusal import forbidden_for
 from app.row_logos import attach_client_logos
 from app.schemas_client_receives import ClientReceives
@@ -45,6 +46,7 @@ from app.schemas_eds_payments import (
     PaymentRecord,
     PaymentRow,
     PaymentSources,
+    PaymentWhoCan,
 )
 
 logger = logging.getLogger(__name__)
@@ -277,9 +279,15 @@ def card_of(raw: dict[str, Any]) -> PaymentCard:
         raise backend_unavailable("erp", "bad_response") from exc
 
 
+#: What a write of the payments section needs besides the ERP right (`Writer` of the routes).
+_WRITE_FLAGS = ("can_confirm", "can_attach_proof", "can_request_proof", "can_issue", "can_send")
+
+
 async def card_out(authed: Authed, raw: dict[str, Any]) -> PaymentCard:
     """Карточка счёта с логотипом клиента — и после действия: SPA кладёт ответ в кэш."""
     card = card_of(raw)
+    if not allows(authed.access, "eds.payments", "full"):
+        card = card.model_copy(update=dict.fromkeys(_WRITE_FLAGS, False))
     await attach_client_logos(authed, [card])
     return card
 
@@ -350,6 +358,9 @@ def _card(raw: dict[str, Any]) -> PaymentCard:
         can_confirm=bool(raw.get("can_confirm")),
         can_attach_proof=bool(raw.get("can_attach_proof")),
         can_request_proof=bool(raw.get("can_request_proof")),
+        can_issue=bool(raw.get("can_issue")),
+        can_send=bool(raw.get("can_send")),
+        who_can=PaymentWhoCan.model_validate(raw.get("who_can") or {}),
         replayed=bool(raw.get("replayed")),
         bank_details_ready=_ready(raw),
         client_receives=_client_receives(raw),
@@ -712,6 +723,8 @@ async def build_board(
         counts=counts,
         memos_to_pay=memos,
         bank_details_ready=_ready(erp_raw),
+        can_confirm=bool(erp_raw.get("can_confirm"))
+        and allows(authed.access, "eds.payments", "full"),
         items=items,
         sources=PaymentSources(erp="ok", eds="ok" if memos is not None else "unavailable"),
     )

@@ -16,6 +16,7 @@ from master_data.serializers import DeliveryBasisSerializer
 
 from .charge import QuoteChargeSerializer
 from .item import QuoteItemSerializer
+from .projects import RefusalPersonSerializer
 from .quote_client_decision import (
     QuoteClientDecisionMetaSerializer,
     QuoteWithdrawalSerializer,
@@ -307,6 +308,9 @@ class QuoteSerializer(serializers.ModelSerializer):
     channel_availability = serializers.SerializerMethodField()
     mail_documents = serializers.SerializerMethodField()
     can_send = serializers.SerializerMethodField()
+    send_who_can = serializers.SerializerMethodField(
+        help_text="WAY-TAILS-1: в карточке КП, когда этот сотрудник отправить не может, — кто может (только своим)"
+    )
     partner_price_until = serializers.SerializerMethodField()
     # A1 волны 18a: решение клиента, записанное сотрудником по подтверждению клиента, и право его записать.
     client_decision = serializers.SerializerMethodField()
@@ -405,6 +409,20 @@ class QuoteSerializer(serializers.ModelSerializer):
 
         user = getattr(self.context.get("request"), "user", None)
         return bool(user and can_send_quote_to_client(user, obj))
+
+    @extend_schema_field(RefusalPersonSerializer(many=True, allow_null=True))
+    def get_send_who_can(self, obj) -> list | None:
+        """WAY-TAILS-1: who may send this quote, in the card only and only when the viewer may not."""
+        can_send = self.get_can_send(obj)
+        if can_send is None:
+            return None
+        if can_send:
+            return []
+        from accounts.services.permissions import is_seller
+        from crm.services.quotes.access import quote_senders
+
+        user = getattr(self.context.get("request"), "user", None)
+        return quote_senders(obj) if user and is_seller(user) else []
 
     @extend_schema_field(serializers.DateField(allow_null=True))
     def get_partner_price_until(self, obj) -> str | None:
@@ -550,6 +568,7 @@ class QuoteSerializer(serializers.ModelSerializer):
             "channel_availability",
             "mail_documents",
             "can_send",
+            "send_who_can",
             "partner_price_until",
             "client_decision",
             "can_record_client_decision",
@@ -652,6 +671,7 @@ class QuoteSerializer(serializers.ModelSerializer):
         "channel_availability",
         "mail_documents",
         "can_send",
+        "send_who_can",
         "partner_price_until",
         "client_decision",
         "can_record_client_decision",

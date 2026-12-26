@@ -54,7 +54,10 @@ test.describe("ИМП-2В: создание заявки из импорта", (
       await settledScreenshot(page, "request-ready");
 
       await page.getByRole("button", { name: "Создать заявку" }).click();
-      await expect(page.getByRole("link", { name: /Открыть заявку ZV-/ })).toBeVisible();
+      // делопроизводитель без «Расчёта»: номер читается, ссылки в закрытый раздел нет
+      await expect(page.getByText(/^ZV-\d/).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: /Открыть заявку/ })).toHaveCount(0);
+      await expect(page.getByTestId("ref-who")).toContainText("Это могут: ");
       await expect(page.getByRole("button", { name: "Создать заявку" })).toBeHidden();
       await expect(page.getByRole("button", { name: "Отменить созданное" })).toBeHidden();
       await expectNoPageScroll(page, `request applied ${String(width)}`);

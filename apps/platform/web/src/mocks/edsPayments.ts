@@ -155,6 +155,8 @@ function update(id: number, change: (card: PaymentCard) => PaymentCard): Payment
   return next;
 }
 
+const WHO_BILLS = [{ id: 2, name: ACCOUNTANT_NAME }];
+
 /** Как в ERP: действия карточки — только с `finance.payment` (полный доступ к разделу); чтение — `finance.view`. */
 function withFlags(card: PaymentCard): PaymentCard {
   const open =
@@ -162,8 +164,12 @@ function withFlags(card: PaymentCard): PaymentCard {
     card.status !== "paid" &&
     card.status !== "cancelled" &&
     held()?.level === "full";
+  const full = held()?.level === "full";
   return {
     ...card,
+    can_issue: full && card.status === "draft",
+    can_send: full && card.status !== "draft" && card.status !== "cancelled",
+    who_can: { invoice: WHO_BILLS, pay: WHO_BILLS },
     can_confirm: open,
     can_attach_proof: open,
     can_request_proof: open,
@@ -342,6 +348,7 @@ export const edsPaymentsHandlers = [
       counts: counts(),
       memos_to_pay: readMemos().filter((m) => isPayable(m) && MEMO_STATUS(m) === "to_pay").length,
       bank_details_ready: companyBankReady(),
+      can_confirm: held()?.level === "full",
       items: sorted.slice(offset, offset + limit),
       sources: { erp: "ok", eds: "ok" },
     };

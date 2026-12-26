@@ -22,6 +22,7 @@ import {
   useGetCrmRequestInviteTarget,
   useUploadCrmRequestFile,
 } from "../../../shared/api/generated/platform-bff";
+import { RefButton } from "../../../features/capabilities/RefLink";
 import { ApiError } from "../../../shared/api/errors";
 import { useDebounced } from "../../../shared/lib/useDebounced";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -215,9 +216,9 @@ function Created({
       ) : null}
       <div className="pf-crm-actions" data-sheet={mobile}>
         {row?.number ? (
-          <LinkButton type="primary" to={calcPath(row.number)}>
+          <RefButton type="primary" size="middle" path={calcPath(row.number)}>
             {t("request:done.open")}
-          </LinkButton>
+          </RefButton>
         ) : (
           <LinkButton type="primary" to={clientPath(done.client_id)}>
             {t("request:done.openClient")}

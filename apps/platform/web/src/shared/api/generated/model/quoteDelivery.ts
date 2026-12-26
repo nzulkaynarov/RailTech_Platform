@@ -6,6 +6,7 @@ import type { QuoteDeliveryLine } from "./quoteDeliveryLine";
 import type { QuoteDeliveryReason } from "./quoteDeliveryReason";
 import type { QuoteDeliveryState } from "./quoteDeliveryState";
 import type { QuoteHandedOver } from "./quoteHandedOver";
+import type { RefusalPerson } from "./refusalPerson";
 
 /**
  * Отчёт об отправке одобренного КП клиенту (ERP `send_report`, D17G-2): по строке на канал в порядке Telegram, Кабинет, Почта. Есть, пока КП одобрено директором и ERP ответила
@@ -24,4 +25,6 @@ export interface QuoteDelivery {
   lines: QuoteDeliveryLine[];
   /** Гейт или сбой, остановивший автоотправку; `null` — не было */
   error: QuoteDeliveryReason | null;
+  /** Кто отправляет это КП клиенту — когда этот сотрудник отправить не может (имена, решает ERP); может — пусто */
+  send_who_can?: RefusalPerson[];
 }

@@ -27,7 +27,7 @@ from integration.tests.contract_support import PREFIX, check_response, response_
 from integration.tests.world import make_company, make_deal
 from portal.services.documents import encode_document_id, find_client_document
 from rest_framework.test import APIClient
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 
 from crm.models import ActivityLog
 
@@ -466,3 +466,74 @@ def test_forged_forwarded_header_is_ignored_without_trusted_proxy(crm, public, w
     open_link(public, issued, REMOTE_ADDR="198.51.100.4", HTTP_X_FORWARDED_FOR="6.6.6.6")
 
     assert _download_ips() == ["198.51.100.4"]
+
+
+# ── WAY-TAILS-1: человек, открывший ссылку из письма, видит страницу, а не JSON ──────────────────────
+
+BROWSER = "text/html,application/xhtml+xml,*/*;q=0.8"
+
+
+def _expired(monkeypatch):
+    monkeypatch.setattr(documents_link, "resolve_link_token", _raise(documents_link.LinkExpired))
+
+
+def _raise(error):
+    def fail(token):
+        raise error
+
+    return fail
+
+
+@pytest.mark.parametrize(
+    ("language", "title"),
+    [
+        ("ru-RU,ru;q=0.9", "Срок ссылки истёк"),
+        ("uz-UZ", "Havola muddati tugagan"),
+        ("en-GB,en", "The link has expired"),
+    ],
+)
+def test_expired_link_shows_a_page_in_the_language_of_the_browser(public, monkeypatch, language, title):
+    _expired(monkeypatch)
+    response = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT=BROWSER, HTTP_ACCEPT_LANGUAGE=language)
+    assert response.status_code == 410
+    assert response["Content-Type"].startswith("text/html")
+    assert title in response.content.decode()
+
+
+def test_expired_link_stays_json_for_an_api_client(public, monkeypatch):
+    _expired(monkeypatch)
+    response = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT="application/json")
+    assert response.status_code == 410 and response.json() == {"detail": "DOCUMENT_LINK_EXPIRED"}
+
+
+def test_unknown_link_shows_a_page_to_a_person(public):
+    response = public.get(f"{PUBLIC}/forged/", HTTP_ACCEPT=BROWSER)
+    assert response.status_code == 404
+    assert "Ссылка не найдена" in response.content.decode()
+
+
+def test_file_being_drawn_shows_a_page_that_reloads_itself(crm, public, world, render_calls):
+    document = make_document(world["company"], world["deal"], pdf=False)
+    response = open_link(public, link_for(crm, document), HTTP_ACCEPT=BROWSER)
+    assert response.status_code == 202
+    assert 'http-equiv="refresh" content="2; url=?r=1"' in response.content.decode()
+
+
+def test_pending_page_stops_reloading_and_offers_a_link(crm, public, world, render_calls):
+    document = make_document(world["company"], world["deal"], pdf=False)
+    path = f"{PUBLIC}/{token_of(link_for(crm, document).json()['url'])}/"
+    last = public.get(f"{path}?r=4", HTTP_ACCEPT=BROWSER).content.decode()
+    assert 'content="2; url=?r=5"' in last
+    page = public.get(f"{path}?r=5", HTTP_ACCEPT=BROWSER).content.decode()
+    assert "http-equiv" not in page
+    assert '<a href="?">Обновить</a>' in page
+
+
+def test_rate_limited_browser_gets_a_page_not_json(public, monkeypatch):
+    monkeypatch.setattr(ScopedRateThrottle, "allow_request", lambda self, request, view: False)
+    monkeypatch.setattr(ScopedRateThrottle, "wait", lambda self: 30)
+    page = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT=BROWSER)
+    assert page.status_code == 429 and page["Retry-After"] == "30"
+    assert "Слишком много обращений" in page.content.decode()
+    api = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT="application/json")
+    assert api.status_code == 429 and api["Content-Type"].startswith("application/json")

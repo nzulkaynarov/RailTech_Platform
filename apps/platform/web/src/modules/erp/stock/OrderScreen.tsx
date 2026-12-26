@@ -42,6 +42,7 @@ import { PageFrame } from "../../../shared/ui/PageFrame";
 
 import "../calc/calc.css";
 import "./stock.css";
+import { RefButton, RefLink } from "../../../features/capabilities/RefLink";
 
 type Dialog = "send" | "price" | "confirm" | "ship" | "receive" | "cancel" | "edit" | null;
 
@@ -102,9 +103,9 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
         <Flex vertical gap="small" align="flex-start">
           <span>{t(`order.readyToShip.${item.wait}`, { number: item.number })}</span>
           {item.wait === "quote" ? (
-            <LinkButton size="small" to={item.path}>
+            <RefButton path={item.path}>
               {t("order.readyToShip.request", { number: item.number })}
-            </LinkButton>
+            </RefButton>
           ) : item.wait !== "shipment" ? (
             <>
               <span>
@@ -116,9 +117,9 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
                     : "stock:order.readyToShip.invoicedBy",
                 )}
               </span>
-              <LinkButton size="small" to={item.path}>
+              <RefButton path={item.path}>
                 {t("order.readyToShip.project", { number: item.number })}
-              </LinkButton>
+              </RefButton>
             </>
           ) : item.can_ship ? (
             <LinkButton size="small" to={item.path}>
@@ -160,9 +161,7 @@ function Lines({ order }: { order: SupplierOrderDetail }) {
       fold: true,
       cell: (l) =>
         l.request ? (
-          <Link className="pf-focusable" to={l.request.path}>
-            {l.request.number}
-          </Link>
+          <RefLink path={l.request.path}>{l.request.number}</RefLink>
         ) : (
           <span className="pf-hint">—</span>
         ),

@@ -13,6 +13,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AdjustModal } from "./AdjustModal";
 import { orderPath, useErrorText, useRefreshStock, useStateLabels } from "./api";
 import { useState } from "react";
+import { RefLink } from "../../../features/capabilities/RefLink";
 
 /** Товар на складе: ячейки, резервы по проектам, ожидаемый приход, последние движения; «Оприходовать / списать». */
 export function ProductDrawer({ row, onClose }: { row: StockRow; onClose: () => void }) {
@@ -98,9 +99,7 @@ export function ProductDrawer({ row, onClose }: { row: StockRow; onClose: () => 
                   {product.reservations.map((r) => (
                     <li key={r.id}>
                       <span>
-                        <Link className="pf-focusable" to={r.request.path}>
-                          {r.request.number}
-                        </Link>
+                        <RefLink path={r.request.path}>{r.request.number}</RefLink>
                         <span className="pf-hint"> · {r.request.client ?? "—"}</span>
                       </span>
                       <span className="pf-calc-row">

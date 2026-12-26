@@ -209,3 +209,38 @@ describe("Отправка клиенту: отчёт по каналам", () =
     expect(await screen.findByText(/^Ответ не получен, КП могло уйти\./)).toBeInTheDocument();
   });
 });
+
+describe("WAY-TAILS-1: кнопок нет — названо, кто отправляет", () => {
+  const withWho = (who: { name: string }[]) => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.delivery
+          ? {
+              ...q,
+              delivery: {
+                ...q.delivery,
+                can_hand_over: false,
+                lines: q.delivery.lines.map((l) => ({ ...l, can_send: false })),
+                send_who_can: who,
+              },
+            }
+          : q,
+      ),
+    );
+  };
+
+  it("сервер назвал людей — фраза под отчётом", async () => {
+    withWho([{ name: "Вера Счетова" }]);
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    expect(await screen.findByTestId("quote-send-who")).toHaveTextContent("Вера Счетова");
+  });
+
+  it("людей нет в ответе — фразы нет", async () => {
+    withWho([]);
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    await screen.findByRole("list", { name: "Каналы отправки" });
+    expect(screen.queryByTestId("quote-send-who")).toBeNull();
+  });
+});

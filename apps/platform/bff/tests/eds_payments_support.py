@@ -328,6 +328,7 @@ class PaymentsFake(ApprovalsFake):
                 "counts": counts,
                 "results": rows[offset : offset + limit],
                 "seller_bank_details_ready": self.bank_ready,
+                "can_confirm": True,
             },
         )
 
@@ -349,6 +350,9 @@ class PaymentsFake(ApprovalsFake):
             "can_confirm": open_invoice,
             "can_attach_proof": open_invoice,
             "can_request_proof": open_invoice,
+            "can_issue": inv["status"] == "DRAFT",
+            "can_send": inv["status"] not in ("DRAFT", "CANCELLED"),
+            "who_can": {"invoice": [{"id": 7, "name": "Вера Счетова"}], "pay": []},
             "replayed": replayed,
             "seller_bank_details_ready": inv["status"] != "DRAFT" or self.bank_ready,
             # OUT-A2: ERP говорит до клика, что получит клиент; у выставленного счёта — `null`

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { canEdit, canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { useGetMyCapabilities } from "../../shared/api/generated/platform-bff";
-import { holderNames, holdersSentence, useHolders } from "./holders";
+import { grantorsSentence, holdersSentence, useHolders } from "./holders";
 import { findMissing } from "./model";
 
 /**
@@ -17,10 +17,12 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   const { me } = useAuth();
   const allowed = level === "full" ? canEdit(me, resource) : canSee(me, { resource });
   const mine = useGetMyCapabilities({ query: { enabled: !allowed, retry: false } });
+  // владельцу платформы держателей не отдают и не спрашивают (`useHolders`): ему говорится, что он выдаст себе
   const holders = useHolders(resource, level, !allowed);
   if (allowed) return null;
   const missing = mine.data ? findMissing(mine.data, [resource], level) : null;
-  const names = holderNames(t, mine.data?.grantors ?? []);
+  const grantors = (key: "cantGrantors" | "actionGrantors") =>
+    grantorsSentence(t, mine.data?.grantors ?? [], me, `capabilities:denied.${key}`);
   const who = holdersSentence(t, holders.data);
   // Одна обычная фраза: «У вас нет возможности работать с договорами. Её выдают: …»; для возможности без своей фразы — нейтральная.
   const phrase = missing
@@ -28,11 +30,11 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
     : "";
   if (phrase === "") {
     if (who !== null) return `${t("denied.action")} ${who}`;
-    return names === ""
-      ? t("denied.action")
-      : `${t("denied.action")} ${t("denied.actionGrantors", { names })}`;
+    const by = grantors("actionGrantors");
+    return by === null ? t("denied.action") : `${t("denied.action")} ${by}`;
   }
   const cant = t("denied.cant", { what: phrase });
   if (who !== null) return `${cant} ${who}`;
-  return names === "" ? cant : `${cant} ${t("denied.cantGrantors", { names })}`;
+  const by = grantors("cantGrantors");
+  return by === null ? cant : `${cant} ${by}`;
 }

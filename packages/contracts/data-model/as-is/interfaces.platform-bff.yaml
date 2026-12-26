@@ -2334,7 +2334,7 @@ schemas:
       "amount": {"pattern": "^-?\\d+\\.\\d{2}$", "required": true, "type": "string"}
       "currency": {"pattern": "^[A-Z]{3}$", "required": true, "type": "string"}
   "ProjectPerson":
-    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "uploadEdsProjectContractRemarksFile"]}
+    used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "attachPaymentProof", "cancelEdsProjectInvoice", "confirmPayment", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsProject", "getPayment", "issuePayment", "listEdsProjects", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "requestEdsProjectSigning", "requestPaymentDoc", "scanEdsProjectAct", "scanEdsProjectContract", "sendPayment", "uploadEdsProjectContractRemarksFile"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
@@ -2614,6 +2614,7 @@ schemas:
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "has_pdf": {"required": true, "type": "boolean"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто", "items": {"enum": ["cancel"], "type": "string"}, "required": false, "type": "array"}
+      "can_send": {"description": "Выставленный счёт этот сотрудник может отправить клиенту: право на счета (решает ERP) и раздел «Счета и оплаты» на изменение", "required": false, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true`", "required": false, "type": "boolean"}
       "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
   "ProjectCancelledDocument":
@@ -3274,6 +3275,7 @@ schemas:
       "state": {"description": "`ready` — «Готово к отправке», клиенту ещё не ушло; `sent` — отправлено; `closed` — клиент ответил, отправлять нечего", "enum": ["ready", "sent", "closed"], "required": true, "type": "string"}
       "lines": {"items": {"ref": "QuoteDeliveryLine"}, "required": true, "type": "array"}
       "error": {"description": "Гейт или сбой, остановивший автоотправку; `null` — не было", "nullable": true, "ref": "QuoteDeliveryReason", "required": true}
+      "send_who_can": {"description": "Кто отправляет это КП клиенту — когда этот сотрудник отправить не может (имена, решает ERP); может — пусто", "items": {"ref": "RefusalPerson"}, "required": false, "type": "array"}
   "QuoteHandOverHow":
     used_by: {"request": ["handOverQuoteToClient"], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"description": "Как передали: лично, на бумаге, в мессенджере, другим способом", "enum": ["in_person", "paper", "messenger", "other"], "type": "string"}
@@ -3475,8 +3477,15 @@ schemas:
       "counts": {"ref": "PaymentCounts", "required": true}
       "memos_to_pay": {"description": "Служебок ждёт оплаты (до 100); `null` — EDS не ответил", "minimum": 0, "nullable": true, "required": true, "type": "integer"}
       "bank_details_ready": {"description": "У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт (ERP `seller_bank_details_ready`, D26G-6, СЦ-3). `false` — «Выставить счёт» откажет `bank_details_required`: экран предупреждает до клика, заполняет администратор в «Настройки · Реквизиты и бланк»", "required": true, "type": "boolean"}
+      "can_confirm": {"description": "Этот сотрудник подтверждает оплаты (право `finance.payment` и раздел на изменение) — от этого зависит подпись ссылки строки", "required": true, "type": "boolean"}
       "items": {"items": {"ref": "PaymentRow"}, "required": true, "type": "array"}
       "sources": {"ref": "PaymentSources", "required": true}
+  "PaymentWhoCan":
+    used_by: {"request": [], "response": ["attachPaymentProof", "confirmPayment", "getPayment", "issuePayment", "requestPaymentDoc", "sendPayment"]}
+    meta: {"additionalProperties": false, "description": "Кто может действие со счётом: имена по праву; права не держит никто — те, кто может его назначить", "type": "object"}
+    properties:
+      "invoice": {"description": "Кто выставляет и отправляет счёт", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
+      "pay": {"description": "Кто подтверждает оплату и работает с платёжками", "items": {"ref": "ProjectPerson"}, "required": true, "type": "array"}
   "PaymentItem":
     used_by: {"request": [], "response": ["attachPaymentProof", "confirmPayment", "getPayment", "issuePayment", "requestPaymentDoc", "sendPayment"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -3555,9 +3564,12 @@ schemas:
       "proofs": {"items": {"ref": "PaymentProof"}, "required": true, "type": "array"}
       "history": {"items": {"ref": "PaymentHistoryEntry"}, "required": true, "type": "array"}
       "payment_doc_requested_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
-      "can_confirm": {"description": "Право `finance.payment`, счёт открыт и остаток есть", "required": true, "type": "boolean"}
+      "can_confirm": {"description": "Право `finance.payment` и раздел на изменение, счёт открыт и остаток есть", "required": true, "type": "boolean"}
       "can_attach_proof": {"required": true, "type": "boolean"}
       "can_request_proof": {"required": true, "type": "boolean"}
+      "can_issue": {"description": "Черновик, и этот сотрудник может его выставить (право `finance.invoice` и раздел на изменение)", "required": true, "type": "boolean"}
+      "can_send": {"description": "Счёт выставлен, и этот сотрудник может отправить его клиенту", "required": true, "type": "boolean"}
+      "who_can": {"ref": "PaymentWhoCan", "required": true}
       "replayed": {"description": "Повтор подтверждения: платёж уже был записан", "required": true, "type": "boolean"}
       "bank_details_ready": {"description": "«Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true`", "required": true, "type": "boolean"}
       "client_receives": {"description": "OUT-A2: что клиент получит после «Выставить счёт» — решение ERP до нажатия; `null` — счёт уже выставлен", "nullable": true, "ref": "ClientReceives", "required": false}

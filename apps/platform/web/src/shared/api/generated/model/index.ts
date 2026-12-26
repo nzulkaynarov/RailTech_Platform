@@ -1156,6 +1156,7 @@ export * from "./paymentSources";
 export * from "./paymentSourcesEds";
 export * from "./paymentSourcesErp";
 export * from "./paymentTab";
+export * from "./paymentWhoCan";
 export * from "./peopleLead";
 export * from "./peopleLeadContacts";
 export * from "./peopleLeadPage";

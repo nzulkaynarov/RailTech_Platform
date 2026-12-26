@@ -2,9 +2,9 @@ import { useCrumbTitle } from "../../../shared/lib/crumbTitle";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Skeleton } from "antd";
 import type { TFunction } from "i18next";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
@@ -512,7 +512,29 @@ function Body({
   const handoff = card.handoff.status;
   const refresh = useRefreshCrm();
   const queryClient = useQueryClient();
-  const [adding, setAdding] = useState(false);
+  // `?add=person` — пришли по «Добавить человека контрагента»: форма открыта сразу и стоит в видимой части
+  const [params, setParams] = useSearchParams();
+  const wantsAdd = params.get("add") === "person";
+  const [fromLink] = useState(wantsAdd);
+  const [adding, setAdding] = useState(wantsAdd);
+  const bringIntoView = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (fromLink) node?.scrollIntoView({ block: "center" });
+    },
+    [fromLink],
+  );
+  // Параметр отрабатывает один раз: оставшись в адресе, он открыл бы форму в следующей карточке — у другой компании
+  useEffect(() => {
+    if (!wantsAdd) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("add");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wantsAdd, setParams]);
   const [existingId, setExistingId] = useState<number | null>(null);
   const fromLead = useAddCrmClientContactFromLead();
   const [leadFailure, setLeadFailure] = useState<string | null>(null);
@@ -576,22 +598,24 @@ function Body({
           <p className="pf-fp-sub">{t("clients:card.noContacts")}</p>
         )}
         {canWrite && adding ? (
-          <NewContactEditor
-            clientId={card.id}
-            onCreated={() => {
-              setAdding(false);
-              setExistingId(null);
-              refresh();
-              invalidateCounterpartyPeople(queryClient);
-            }}
-            onExisting={(contactId) => {
-              setAdding(false);
-              setExistingId(contactId);
-            }}
-            onCancel={() => {
-              setAdding(false);
-            }}
-          />
+          <div ref={bringIntoView}>
+            <NewContactEditor
+              clientId={card.id}
+              onCreated={() => {
+                setAdding(false);
+                setExistingId(null);
+                refresh();
+                invalidateCounterpartyPeople(queryClient);
+              }}
+              onExisting={(contactId) => {
+                setAdding(false);
+                setExistingId(contactId);
+              }}
+              onCancel={() => {
+                setAdding(false);
+              }}
+            />
+          </div>
         ) : canWrite ? (
           <ActionRow>
             <Button
@@ -620,7 +644,7 @@ function Body({
                 <LinkButton
                   type="link"
                   size="small"
-                  style={{ padding: 0 }}
+                  style={{ padding: 0, height: "auto", whiteSpace: "normal", textAlign: "left" }}
                   to={`/crm/leads?lead=${link.lead}&panel=open&tab=dialog`}
                   aria-label={t("clients:card.openConversation", {
                     name: `${link.name} · ${link.lead}`,
@@ -767,5 +791,14 @@ export function ClientPanel({
       />
     );
   }
-  return <Body card={query.data} sheet={mobile} onClose={onClose} embedded={embedded} />;
+  // `key`: состояние карточки (открытая форма добавления) не переходит на другую компанию
+  return (
+    <Body
+      key={query.data.id}
+      card={query.data}
+      sheet={mobile}
+      onClose={onClose}
+      embedded={embedded}
+    />
+  );
 }

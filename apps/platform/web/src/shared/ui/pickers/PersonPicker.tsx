@@ -52,7 +52,8 @@ export function PersonPicker({
         loading={people.isFetching}
         value={value || undefined}
         placeholder={placeholder ?? t("picker.person.placeholder")}
-        notFoundContent={t("picker.person.empty")}
+        // «нет людей» и «никто не подошёл под поиск» — разные состояния
+        notFoundContent={t(items.length === 0 ? "picker.person.empty" : "picker.person.noMatch")}
         aria-describedby={describedBy}
         aria-label={ariaLabel}
         optionLabelProp="text"

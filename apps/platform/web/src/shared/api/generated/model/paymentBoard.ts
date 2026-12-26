@@ -23,6 +23,8 @@ export interface PaymentBoard {
   memos_to_pay: number | null;
   /** У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт (ERP `seller_bank_details_ready`, D26G-6, СЦ-3). `false` — «Выставить счёт» откажет `bank_details_required`: экран предупреждает до клика, заполняет администратор в «Настройки · Реквизиты и бланк» */
   bank_details_ready: boolean;
+  /** Этот сотрудник подтверждает оплаты (право `finance.payment` и раздел на изменение) — от этого зависит подпись ссылки строки */
+  can_confirm: boolean;
   items: PaymentRow[];
   sources: PaymentSources;
 }

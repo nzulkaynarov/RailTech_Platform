@@ -330,6 +330,7 @@ async def test_client_record_refusals_are_translated(
     ("body", "details", "who"),
     [
         ({"by": "Каримов А.", "side": "client"}, {"by": "Каримов А.", "side": "client"}, None),
+        ({"by": "Каримов А.", "side": "you"}, {"by": "Каримов А.", "side": "you"}, None),
         ({"by": "kassa@demo.test", "side": "staff"}, {}, None),
         (
             {"who_can": [{"name": "Демо Складов", "position": "Кладовщик", "id": 7}]},

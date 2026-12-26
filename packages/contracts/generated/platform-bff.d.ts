@@ -14981,6 +14981,8 @@ export interface components {
       has_pdf: boolean;
       /** @description DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`; старый ERP — пусто */
       actions?: "cancel"[];
+      /** @description Выставленный счёт этот сотрудник может отправить клиенту: право на счета (решает ERP) и раздел «Счета и оплаты» на изменение */
+      can_send?: boolean;
       /** @description Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true` */
       can_request_signing?: boolean;
       /** @description Почему «На подпись» сейчас откажет — код отказа ERP (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет */
@@ -16054,6 +16056,8 @@ export interface components {
       lines: components["schemas"]["QuoteDeliveryLine"][];
       /** @description Гейт или сбой, остановивший автоотправку; `null` — не было */
       error: components["schemas"]["QuoteDeliveryReason"] | null;
+      /** @description Кто отправляет это КП клиенту — когда этот сотрудник отправить не может (имена, решает ERP); может — пусто */
+      send_who_can?: components["schemas"]["RefusalPerson"][];
     };
     /**
      * @description Как передали: лично, на бумаге, в мессенджере, другим способом
@@ -16358,8 +16362,17 @@ export interface components {
       memos_to_pay: number | null;
       /** @description У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт (ERP `seller_bank_details_ready`, D26G-6, СЦ-3). `false` — «Выставить счёт» откажет `bank_details_required`: экран предупреждает до клика, заполняет администратор в «Настройки · Реквизиты и бланк» */
       bank_details_ready: boolean;
+      /** @description Этот сотрудник подтверждает оплаты (право `finance.payment` и раздел на изменение) — от этого зависит подпись ссылки строки */
+      can_confirm: boolean;
       items: components["schemas"]["PaymentRow"][];
       sources: components["schemas"]["PaymentSources"];
+    };
+    /** @description Кто может действие со счётом: имена по праву; права не держит никто — те, кто может его назначить */
+    PaymentWhoCan: {
+      /** @description Кто выставляет и отправляет счёт */
+      invoice: components["schemas"]["ProjectPerson"][];
+      /** @description Кто подтверждает оплату и работает с платёжками */
+      pay: components["schemas"]["ProjectPerson"][];
     };
     PaymentItem: {
       description: string;
@@ -16458,10 +16471,15 @@ export interface components {
       history: components["schemas"]["PaymentHistoryEntry"][];
       /** Format: date-time */
       payment_doc_requested_at: string | null;
-      /** @description Право `finance.payment`, счёт открыт и остаток есть */
+      /** @description Право `finance.payment` и раздел на изменение, счёт открыт и остаток есть */
       can_confirm: boolean;
       can_attach_proof: boolean;
       can_request_proof: boolean;
+      /** @description Черновик, и этот сотрудник может его выставить (право `finance.invoice` и раздел на изменение) */
+      can_issue: boolean;
+      /** @description Счёт выставлен, и этот сотрудник может отправить его клиенту */
+      can_send: boolean;
+      who_can: components["schemas"]["PaymentWhoCan"];
       /** @description Повтор подтверждения: платёж уже был записан */
       replayed: boolean;
       /** @description «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true` */

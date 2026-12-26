@@ -61,7 +61,7 @@ test.describe("Недоступное действие называет, кто 
       await loginAndWait(page, "director@demo.example");
       await spaGoto(page, "/eds/payments");
       await page.getByRole("link", { name: "Показать счёт СЧ-2026/142 в боковом окне" }).click();
-      await expect(page.getByTestId("who-can").first()).toContainText(WHO);
+      await expect(page.getByTestId("who-can").first()).toContainText(/Оплату подтверждают: .+\./);
       await expectNoViolations(page, `счёт ${String(width)}`);
       await shot(page, "invoice-readonly");
     });

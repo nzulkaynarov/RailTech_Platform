@@ -14,6 +14,7 @@ from rest_framework import serializers
 
 from core.currency import BASE_CURRENCY
 from crm.serializers.client_receives import ClientReceivesSerializer
+from crm.serializers.projects import PersonSerializer
 
 _DISPLAY = serializers.ChoiceField(choices=receivables.DISPLAY_STATUSES)
 
@@ -58,6 +59,7 @@ class ReceivableCountsSerializer(serializers.Serializer):
 
 
 class ReceivableBoardSerializer(serializers.Serializer):
+    can_confirm = serializers.BooleanField(help_text="Сотрудник вправе подтверждать оплаты (`finance.payment`).")
     tab = serializers.ChoiceField(choices=receivables.TABS)
     count = serializers.IntegerField(help_text="Всего счетов на вкладке.")
     counts = ReceivableCountsSerializer(help_text="Счета на каждой вкладке (вкладки не пересекаются).")
@@ -110,6 +112,14 @@ class ReceivableHistorySerializer(serializers.Serializer):
     by = serializers.CharField(allow_null=True)
 
 
+class ReceivableWhoCanSerializer(serializers.Serializer):
+    invoice = PersonSerializer(many=True, help_text="Кто выставляет и отправляет счёт (`finance.invoice`)")
+    pay = PersonSerializer(
+        many=True,
+        help_text="Кто подтверждает оплату и работает с платёжками (`finance.payment`)",
+    )
+
+
 class ReceivableCardSerializer(ReceivableRowSerializer):
     subtotal_excl_vat = serializers.DecimalField(max_digits=14, decimal_places=2)
     vat_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
@@ -127,6 +137,9 @@ class ReceivableCardSerializer(ReceivableRowSerializer):
     can_confirm = serializers.BooleanField(help_text="Сотрудник вправе подтвердить оплату, счёт открыт и остаток есть.")
     can_attach_proof = serializers.BooleanField()
     can_request_proof = serializers.BooleanField()
+    can_issue = serializers.BooleanField(help_text="Черновик, и сотрудник вправе выставить счёт (`finance.invoice`).")
+    can_send = serializers.BooleanField(help_text="Счёт выставлен, и сотрудник вправе отправить его клиенту.")
+    who_can = ReceivableWhoCanSerializer(help_text="Кто может действие, недоступное этому сотруднику.")
     replayed = serializers.BooleanField(help_text="Повтор подтверждения: платёж уже был записан, ничего не добавлено.")
     client_receives = ClientReceivesSerializer(
         allow_null=True,
@@ -208,8 +221,14 @@ def row(invoice: Invoice, day: date | None = None) -> dict[str, Any]:
     }
 
 
-def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str, Any]:
-    from crm.services.invoice_lifecycle import client_sending, invoice_bank_details_ready
+def card(invoice: Invoice, *, viewer: Any = None, may_pay: bool, replayed: bool = False) -> dict[str, Any]:
+    from crm.services.invoice_lifecycle import (
+        can_issue_invoice,
+        can_send_invoice,
+        client_sending,
+        invoice_bank_details_ready,
+    )
+    from crm.services.projects import invoice_issuers, payment_recorders
 
     day = receivables.today()
     data = row(invoice, day)
@@ -270,6 +289,9 @@ def card(invoice: Invoice, *, may_pay: bool, replayed: bool = False) -> dict[str
             "can_confirm": may_pay and open_invoice and Decimal(invoice.balance_due) > 0,
             "can_attach_proof": may_pay and open_invoice,
             "can_request_proof": may_pay and open_invoice,
+            "can_issue": viewer is not None and can_issue_invoice(invoice, viewer),
+            "can_send": viewer is not None and can_send_invoice(invoice, viewer),
+            "who_can": {"invoice": invoice_issuers(), "pay": payment_recorders()},
             "replayed": replayed,
             "seller_bank_details_ready": invoice_bank_details_ready(invoice),
             "client_receives": None,  # OUTBOX: выставление клиенту не пишет, что уйдёт — показывает окно «Отправка»

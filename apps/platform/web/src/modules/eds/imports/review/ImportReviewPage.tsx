@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { useMediaQuery } from "../../../../app/shell/useViewport";
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
+import { RefLink, RefWho } from "../../../../features/capabilities/RefLink";
 import { actionReason } from "../../../../shared/api/actionError";
 import { ApiError } from "../../../../shared/api/errors";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
@@ -414,10 +415,12 @@ function ReviewBody({
       ) : null}
       {state === "applied" && requestNumber ? (
         <p>
-          <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(requestNumber)}`}>
+          <RefLink path={`/erp/calc/${encodeURIComponent(requestNumber)}`} fallback={requestNumber}>
             {t("review.openRequest", { n: requestNumber })}
-          </Link>
+          </RefLink>
           {review.request?.company ? ` · ${review.request.company.name}` : ""}
+          <br />
+          <RefWho path={`/erp/calc/${encodeURIComponent(requestNumber)}`} />
         </p>
       ) : null}
       {state === "applied" && !(type === REQUEST && requestNumber) ? (

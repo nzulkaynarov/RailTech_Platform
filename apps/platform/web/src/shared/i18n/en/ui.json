@@ -233,6 +233,7 @@
     },
     "person": {
       "placeholder": "Person from the company card",
+      "noMatch": "Nobody matches this search",
       "empty": "The company card has no people"
     }
   },
@@ -437,9 +438,10 @@
     },
     "pdfOnRelease": "The PDF is made when the act is issued and goes as an attachment.",
     "unreachable": "{{name}} — will not know: no email, messenger or portal access",
-    "unreachableAddress": "{{name}} · {{address}} — will not know: no letters, no messenger or portal access",
+    "unreachableAddress": "{{name}} · {{address}} — no letter is sent to them; no messenger or portal access",
+    "howToAdd": "Letters go to the request contact and to those who already received this deal's documents. To send letters to this person too, choose them in “Request contact” on the request card.",
     "portalOnly": "{{name}} — will see it only after signing in to the portal themselves",
-    "portalOnlyAddress": "{{name}} · {{address}} — will see it only after signing in to the portal themselves",
+    "portalOnlyAddress": "{{name}} · {{address}} — no letter is sent to them; they will see it only after signing in to the portal",
     "sentBefore": "Last sent on {{date}}. Send again?"
   }
 }

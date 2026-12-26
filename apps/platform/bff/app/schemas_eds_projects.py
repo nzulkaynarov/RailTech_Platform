@@ -461,6 +461,7 @@ class ProjectInvoice(BaseModel):
     sent_to_client_on: dt.date | None
     not_delivered: bool = False
     actions: list[Literal["cancel"]] = Field(default_factory=list)  # DOC-CANCEL; старый ERP — пусто
+    can_send: bool = False  # WAY-TAILS-1: the ERP answer; an older ERP — no button
     can_request_signing: bool = True  # старый ERP — как раньше: кнопка есть
     signing_refusal: str = ""
 

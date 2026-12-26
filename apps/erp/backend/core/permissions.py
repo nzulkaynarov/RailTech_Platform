@@ -301,7 +301,13 @@ def enforce_read_gate(view, request) -> None:
     """Единая проверка чтения для любой вьюхи DRF (подключается в `accounts.apps.AccountsConfig.ready`)."""
     rule = read_rule_for(view, request)
     if rule is not None and not read_allowed(request.user, rule):
-        view.permission_denied(request, message=ROLE_NOT_PERMITTED, code=ROLE_NOT_PERMITTED)
+        try:
+            view.permission_denied(request, message=ROLE_NOT_PERMITTED, code=ROLE_NOT_PERMITTED)
+        except PermissionDenied as exc:
+            # WAY-OUT: an action's own read rule is narrow enough to name who can; the app-wide read area is not
+            if required_permission_key(view, request) in (getattr(view, "required_read_permissions", None) or {}):
+                exc.refused_rule = rule
+            raise
 
 
 class HasRolePermission(BasePermission):

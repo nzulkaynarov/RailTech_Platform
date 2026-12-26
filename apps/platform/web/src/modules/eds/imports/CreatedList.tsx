@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { RefLink } from "../../../features/capabilities/RefLink";
 import type { ImportLink } from "../../../shared/api/generated/model";
 import { CreatedText } from "./CreatedText";
 
@@ -44,9 +45,9 @@ export function OpenRequestLink({ number, client }: { number: string; client?: s
   const { t } = useTranslation("imports");
   return (
     <span className="pf-import-open-request" data-testid="import-open-request">
-      <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(number)}`}>
+      <RefLink path={`/erp/calc/${encodeURIComponent(number)}`} fallback={number}>
         {t("review.openRequest", { n: number })}
-      </Link>
+      </RefLink>
       {client ? ` · ${client}` : ""}
     </span>
   );

@@ -55,9 +55,11 @@ test.describe("ИМП-2Г: заявка из импорта доходит до 
       await expect(page.getByRole("heading", { level: 1, name: "Импорт" })).toBeVisible();
       // узкий экран: столбец «Создано» свёрнут, ссылка — в карточке импорта
       if (width > 600) {
+        // делопроизводитель без «Расчёта»: номер читается, ссылки в закрытый раздел нет
         await expect(
-          page.getByRole("link", { name: /Открыть заявку ЗВ-2026-021/ }).first(),
+          page.getByTestId("import-open-request").filter({ hasText: "ЗВ-2026-021" }).first(),
         ).toBeVisible();
+        await expect(page.getByRole("link", { name: /Открыть заявку/ })).toHaveCount(0);
         await expectNoPageScroll(page, `imports registry ${String(width)}`);
         await expectNoViolations(page, `imports registry ${String(width)}`);
         await settledScreenshot(page, "imp2d-registry-link");
@@ -65,7 +67,7 @@ test.describe("ИМП-2Г: заявка из импорта доходит до 
 
       await spaGoto(page, `/eds/imports?import=${REQUEST_DONE}&panel=open`);
       await expect(page.getByTestId("import-open-request").last()).toContainText(
-        "Открыть заявку ЗВ-2026-021 · ООО «Демо-Монтаж»",
+        "ЗВ-2026-021 · ООО «Демо-Монтаж»",
       );
       await expectNoPageScroll(page, `import card ${String(width)}`);
       await expectNoViolations(page, `import card ${String(width)}`);

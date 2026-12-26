@@ -9,6 +9,7 @@ import type { PaymentItem } from "./paymentItem";
 import type { PaymentMoney } from "./paymentMoney";
 import type { PaymentProof } from "./paymentProof";
 import type { PaymentRecord } from "./paymentRecord";
+import type { PaymentWhoCan } from "./paymentWhoCan";
 
 export interface PaymentCard {
   id: number;
@@ -60,10 +61,15 @@ export interface PaymentCard {
   history: PaymentHistoryEntry[];
   /** @nullable */
   payment_doc_requested_at: string | null;
-  /** Право `finance.payment`, счёт открыт и остаток есть */
+  /** Право `finance.payment` и раздел на изменение, счёт открыт и остаток есть */
   can_confirm: boolean;
   can_attach_proof: boolean;
   can_request_proof: boolean;
+  /** Черновик, и этот сотрудник может его выставить (право `finance.invoice` и раздел на изменение) */
+  can_issue: boolean;
+  /** Счёт выставлен, и этот сотрудник может отправить его клиенту */
+  can_send: boolean;
+  who_can: PaymentWhoCan;
   /** Повтор подтверждения: платёж уже был записан */
   replayed: boolean;
   /** «Выставить счёт» пройдёт гейт реквизитов продавца (ERP `seller_bank_details_ready`, D26G-6); у выставленного счёта — всегда `true` */

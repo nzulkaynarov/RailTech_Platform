@@ -234,7 +234,11 @@ export function PaymentList() {
   } else {
     body = (
       <>
-        <InvoiceRows items={invoices} selected={selectedPayment} />
+        <InvoiceRows
+          items={invoices}
+          selected={selectedPayment}
+          canConfirm={first?.can_confirm === true}
+        />
         {board.hasNextPage ? (
           <div className="pf-dec-pager">
             <Button

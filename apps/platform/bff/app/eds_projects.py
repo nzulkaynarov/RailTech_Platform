@@ -24,6 +24,7 @@ from app.errors import (
     backend_unavailable,
     backend_who_can,
 )
+from app.rbac import allows
 from app.refusal import who_can_of
 from app.row_logos import attach_client_logos
 from app.schemas_eds_projects import (
@@ -272,13 +273,13 @@ _NOT_YET_CODES = ("DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED")
 
 
 def _decided_by(response: httpx.Response) -> dict[str, str]:
-    """Имя того, кто уже принял или оспорил строку, и с чьей стороны (`staff`, `client`)."""
+    """Имя того, кто уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
     try:
         body = response.json()
         name, side = str(body.get("by") or "").strip(), body.get("side")
     except (ValueError, AttributeError):
         return {}
-    if not name or "@" in name or side not in ("staff", "client"):
+    if not name or "@" in name or side not in ("you", "staff", "client"):
         return {}
     return {"by": name, "side": side}
 
@@ -409,6 +410,9 @@ class ErpProjects:
         """Логотип клиента — в каждой карточке, и после действия: SPA кладёт ответ в кэш."""
         await self._name_signers(card)
         if self._authed is not None:
+            if not allows(self._authed.access, "eds.payments", "full"):
+                # sending is a write of «Счета и оплаты»: without it the ERP right is unusable
+                card.invoices = [i.model_copy(update={"can_send": False}) for i in card.invoices]
             await attach_client_logos(self._authed, [card])
         return card
 

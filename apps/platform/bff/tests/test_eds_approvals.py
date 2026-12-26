@@ -714,6 +714,7 @@ async def test_delivery_report_after_approval_says_what_went_where(
         "error": None,
         "can_hand_over": False,
         "handed_over": None,
+        "send_who_can": [],
     }
 
 
@@ -2602,3 +2603,18 @@ async def test_signing_document_is_closed_to_one_outside_the_route_without_proje
     route["can_decide"] = False
     route["steps"] = [{"assignee": {"crm_user_id": 7}, "decided_by": None}]
     assert (await web.client.get(url)).status_code == 200
+
+
+@pytest.mark.parametrize(("can_send", "named"), [(False, ["Вера Счетова"]), (True, [])])
+async def test_delivery_names_who_sends_the_quote_when_the_viewer_cannot(
+    web: Web, eds: ApprovalsFake, check: ContractChecker, can_send: bool, named: list[str]
+) -> None:
+    """WAY-TAILS-1: the buttons are hidden by the ERP answer; the report then says who sends."""
+    who = [] if can_send else [{"name": "Вера Счетова", "position": "Директор"}]
+    _approved(eds, "READY_TO_SEND", {}, can_send=can_send, send_who_can=who)
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    response = await web.client.get(QUOTE)
+
+    check(response, "/eds/quotes/{ref}", "get")
+    assert [p["name"] for p in response.json()["delivery"]["send_who_can"]] == named

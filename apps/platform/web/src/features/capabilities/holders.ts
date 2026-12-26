@@ -25,6 +25,25 @@ export function holderNames(
     : shown.join(", ");
 }
 
+/**
+ * «Кто выдаёт возможность». «Вы можете выдать её себе» — только владельцу платформы (`me.is_owner`): он выдаёт любую, а
+ * остальной выдаёт лишь то, что есть у него самого (ADR-0033 п. 6), и в списке выдающих это не видно. Сам читающий среди
+ * «Её выдают» не называется. `null` — назвать некого.
+ */
+export function grantorsSentence(
+  t: TFunction,
+  grantors: readonly { id: string; name: string }[],
+  me: { id: string; is_owner?: boolean | undefined },
+  key: "capabilities:denied.cantGrantors" | "capabilities:denied.actionGrantors",
+): string | null {
+  if (me.is_owner === true) return t("capabilities:denied.grantSelf");
+  const names = holderNames(
+    t,
+    grantors.filter((person) => person.id !== me.id),
+  );
+  return names === "" ? null : t(key, { names });
+}
+
 /** Человек из «кто может»: `assign` — не держит право, а может его назначить (права не держит никто). */
 type Who = {
   name: string;

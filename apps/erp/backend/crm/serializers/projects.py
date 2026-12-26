@@ -488,6 +488,9 @@ class InvoiceCardSerializer(serializers.Serializer):
         required=False,
         help_text="DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`",
     )
+    can_send = serializers.BooleanField(
+        help_text="Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)"
+    )
     can_request_signing = serializers.BooleanField(required=False, help_text=CAN_REQUEST_SIGNING_HELP)
     signing_refusal = serializers.CharField(required=False, allow_blank=True, help_text=SIGNING_REFUSAL_HELP)
 

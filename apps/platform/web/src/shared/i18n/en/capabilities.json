@@ -123,6 +123,7 @@
     "actionGrantors": "The capability is granted by: {{names}}.",
     "cant": "You do not have the capability to {{what}}.",
     "cantGrantors": "It is granted by: {{names}}.",
+    "grantSelf": "You can give it to yourself: “Settings · Employees”.",
     "holders": "Who can do this: {{names}}.",
     "holdersMore": "and {{count}} more",
     "nobodyHolds": "Nobody can do this right now. The capability is granted on the person's page (Settings · Employees).",

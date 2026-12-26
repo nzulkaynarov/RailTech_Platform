@@ -45,7 +45,7 @@ import { NextStep } from "./NextStep";
 import { MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
 import { signingStep, actNotSent, partlyShipped } from "./model";
-import { holderNames } from "../../../features/capabilities/holders";
+import { doersSentence, holderNames } from "../../../features/capabilities/holders";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
 import { type ActSendMode, ActSendWindow } from "./ActSendWindow";
@@ -145,6 +145,7 @@ function InvoiceList({
   onSend: (invoice: Sending) => void;
 }) {
   const { t } = useTranslation("projects");
+  const { t: tc } = useTranslation("capabilities");
   const { t: tp } = useTranslation("payments");
   const sentText = useSentText();
   const dueShown = (invoice: ProjectInvoice) =>
@@ -154,11 +155,9 @@ function InvoiceList({
     return key ? t(key) : null;
   };
   const notify = useNotify();
-  // Отправляет тот же, кто в «Счетах и оплатах»: полный раздел
   const { me } = useAuth();
   const { date } = useFormat();
   const linkable = canSee(me, { resource: "eds.payments" });
-  const maySend = me.resources["eds.payments"] === "full";
   // Выставлен (не черновик и не отменён): клиенту он уходит только из окна «Отправка»
   const issued = (invoice: ProjectInvoice) =>
     invoice.status !== "to_issue" && invoice.status !== "cancelled";
@@ -174,7 +173,7 @@ function InvoiceList({
   const created = (next: ProjectCard) => {
     const known = new Set(card.invoices.map((invoice) => invoice.id));
     const fresh = next.invoices.find((invoice) => !known.has(invoice.id));
-    if (!fresh || !maySend || !issued(fresh)) {
+    if (!fresh?.can_send) {
       notify.success(t("invoice.create.done"));
       return;
     }
@@ -197,11 +196,20 @@ function InvoiceList({
   const projectsDenied = useDeniedReason("eds.projects", "full");
   const paymentsDenied = useDeniedReason("eds.payments", "full");
   const deniedText = paymentsDenied ?? projectsDenied;
+  // WAY-TAILS-1: «Отправить» is the server's answer; where an issued invoice has none, say who sends it
+  const sendHidden = card.invoices.some((invoice) => issued(invoice) && !invoice.can_send);
   const noteId = useId();
-  const note = deniedText === null ? undefined : { id: noteId, text: deniedText };
+  // One phrase about who works with invoices, with the names of the card's own answer: the holders of the section are not
+  // the server's rule, and two lists next to each other named different people. It stands for «send» and «sign» alike.
+  const billers = card.who_can.create_invoice ?? [];
+  const noteText =
+    paymentsDenied !== null && billers.length > 0
+      ? doersSentence(tc, billers, "projects:invoice.billedBy")
+      : deniedText;
+  const note = noteText === null ? undefined : { id: noteId, text: noteText };
   const action = (invoice: ProjectInvoice) => (
     <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
-      {maySend && issued(invoice) ? (
+      {invoice.can_send ? (
         <Button
           size="small"
           type={invoice.sent_to_client ? "default" : "primary"}
@@ -272,13 +280,24 @@ function InvoiceList({
             </span>
           }
           action={
-            card.contract?.status === "signed" && linkable ? (
+            card.contract?.status === "signed" && linkable && card.can_create_invoice ? (
               <LinkButton size="small" to={INVOICES_TO_ISSUE_PATH}>
                 {t("card.documents.issueInvoice")}
               </LinkButton>
             ) : undefined
           }
         />
+        {card.contract?.status === "signed" && !card.can_create_invoice ? (
+          <li className="pf-doc pf-doc--note">
+            <p className="pf-hint" data-testid="invoice-issue-who">
+              {doersSentence(
+                tc,
+                card.who_can.create_invoice ?? [],
+                "projects:card.execution.wait.invoicedBy",
+              )}
+            </p>
+          </li>
+        ) : null}
         {create}
       </>
     );
@@ -322,6 +341,13 @@ function InvoiceList({
           />
         </Fragment>
       ))}
+      {sendHidden && paymentsDenied === null ? (
+        <li className="pf-doc pf-doc--note">
+          <p className="pf-hint" data-testid="invoice-send-who">
+            {doersSentence(tc, card.who_can.create_invoice ?? [], "projects:invoice.sentBy")}
+          </p>
+        </li>
+      ) : null}
       {note ? (
         <li className="pf-doc pf-doc--note">
           <p className="pf-hint" id={note.id} data-testid="signing-why">
@@ -492,6 +518,15 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
               ) : null
             }
           />
+          {act.status === "issued" &&
+          !act.can_send &&
+          (!act.sent_to_client || act.not_delivered) ? (
+            <li className="pf-doc pf-doc--note">
+              <p className="pf-hint" data-testid="act-send-who">
+                {doersSentence(tc, card.who_can.issue_act, "projects:act.send.sentBy")}
+              </p>
+            </li>
+          ) : null}
           <li className="pf-doc pf-doc--detail">
             <ActPanel
               key={act.id}

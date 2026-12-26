@@ -12,6 +12,7 @@ import { QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ItemRefCell } from "../../ItemRefCell";
 import { useStateLabels } from "./api";
+import { RefLink } from "../../../features/capabilities/RefLink";
 
 /**
  * «Склад · Прослеживаемость» (ADR-0021, L0-3): поиск по серийному номеру или партии — откуда единица (приёмка, заказ
@@ -142,9 +143,7 @@ function UnitCard({ unit }: { unit: StockTraceUnit }) {
               {
                 label: t("trace.orderedFor"),
                 value: o.request ? (
-                  <Link className="pf-focusable" to={o.request.path}>
-                    {o.request.number}
-                  </Link>
+                  <RefLink path={o.request.path}>{o.request.number}</RefLink>
                 ) : null,
               },
             ]}
@@ -160,9 +159,7 @@ function UnitCard({ unit }: { unit: StockTraceUnit }) {
                 <li key={`${d.shipment_number}:${String(d.quantity)}`}>
                   <span>
                     <span className="pf-num">{d.shipment_number}</span> ·{" "}
-                    <Link className="pf-focusable" to={d.request.path}>
-                      {d.request.number}
-                    </Link>
+                    <RefLink path={d.request.path}>{d.request.number}</RefLink>
                     {d.request.client ? (
                       <span className="pf-hint"> · {d.request.client}</span>
                     ) : null}

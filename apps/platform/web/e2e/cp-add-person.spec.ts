@@ -63,3 +63,23 @@ for (const width of [1440, 390] as const) {
     },
   );
 }
+
+for (const width of [1440, 390] as const) {
+  test(
+    `ссылка «Добавить человека контрагента» ведёт к самой форме, ${String(width)}`,
+    { tag: "@mobile" },
+    async ({ page }) => {
+      test.skip(test.info().project.name !== "chromium", "ширины задаёт сам сценарий");
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await loginAndWait(page, "manager@demo.example");
+      // тот же адрес, что строит `AddPersonLink` (клиент CRM 3 — контрагент 1003 мока)
+      await spaGoto(page, "/crm/clients?partner=1003&part=client&panel=open&tab=card&add=person");
+      const form = page.getByRole("form", { name: "Новый человек" });
+      await expect(form.getByLabel("ФИО")).toBeInViewport();
+      await expect(form.getByRole("button", { name: "Добавить" })).toBeInViewport();
+      await waitForMotionEnd(page);
+      if (dir) await page.screenshot({ path: `${dir}/link-add-${String(width)}.png` });
+      await expectNoViolations(page, "форма добавления после ссылки из окна отправки");
+    },
+  );
+}

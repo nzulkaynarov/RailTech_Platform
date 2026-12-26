@@ -682,6 +682,7 @@
       "sendLabel": "Отправить клиенту акт {{number}}",
       "resendLabel": "Отправить повторно акт {{number}}",
       "done": "Акт отправлен клиенту.",
+      "sentBy": "Акт клиенту отправляют: {{names}}.",
       "sentOn": "Отправлен клиенту {{date}}.",
       "sent": "Отправлен клиенту.",
       "cancelledFact": "Акт аннулирован или принят.",
@@ -786,7 +787,9 @@
       "noReason": "Причина не записана"
     },
     "sendLabel": "Отправить клиенту счёт {{number}}",
-    "resendLabel": "Отправить повторно счёт {{number}}"
+    "resendLabel": "Отправить повторно счёт {{number}}",
+    "sentBy": "Клиенту счёт отправляют: {{names}}.",
+    "billedBy": "У вас нет возможности работать со счетами. Это могут: {{names}}."
   },
   "files": {
     "choose": "Выбрать файл",
@@ -873,14 +876,17 @@
     "contract_not_signed": "Отгрузка и отметки ждут: нужно отметить договор подписанным.",
     "invoice_not_issued": "Отгрузка и отметки ждут счёта: нужно выставить счёт.",
     "delivery_line_already_accepted": "Приёмка уже записана.",
+    "delivery_line_already_accepted_you": "Приёмку вы уже записали. Новый файл к записанной приёмке не добавляется.",
     "delivery_line_already_accepted_staff": "Приёмку уже записал сотрудник: {{by}}.",
     "delivery_line_already_accepted_client": "Клиент уже принял это в Кабинете: {{by}}.",
     "delivery_line_already_disputed": "Претензия по этой позиции уже записана.",
+    "delivery_line_already_disputed_you": "Претензию по этой позиции вы уже записали. Новые файл и текст к ней не добавляются.",
     "delivery_line_already_disputed_staff": "Претензию по этой позиции уже записал сотрудник: {{by}}.",
     "delivery_line_already_disputed_client": "Клиент уже написал претензию в Кабинете: {{by}}.",
     "delivery_line_not_delivered": "Товар ещё не у клиента: приёмка и претензия — после отметки о поставке.",
     "delivery_line_not_shipped": "Товар ещё не отгружен полностью: приёмка и претензия — после отгрузки и отметки о поставке.",
     "delivery_line_not_disputed": "Открытой претензии по этой позиции нет.",
+    "delivery_line_not_disputed_you": "Эту претензию вы уже закрыли.",
     "delivery_line_not_disputed_staff": "Претензию уже закрыл сотрудник: {{by}}."
   },
   "state": {

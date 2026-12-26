@@ -222,6 +222,9 @@ function build(seed: Seed): PaymentCard {
     can_confirm: !seed.draft && paid < total,
     can_attach_proof: !seed.draft && paid < total,
     can_request_proof: !seed.draft && paid < total,
+    can_issue: seed.draft === true,
+    can_send: !seed.draft,
+    who_can: { invoice: [], pay: [] },
     replayed: false,
     bank_details_ready: true,
     // OUTBOX: что уйдёт клиенту, показывает окно «Отправка» (`send-window`), а не карточка счёта

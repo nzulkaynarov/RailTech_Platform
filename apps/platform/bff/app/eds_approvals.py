@@ -31,7 +31,7 @@ from app.feeds.lang import signing_title, tr
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_step, request_path
 from app.rbac import allows, strip_restricted
-from app.refusal import forbidden_for
+from app.refusal import forbidden_for, who_can_of
 from app.schemas_eds_approvals import (
     MEMO_KINDS,
     Channel,
@@ -739,6 +739,7 @@ def _delivery(
         error=erp_reason(error) if error else None,
         can_hand_over=may_send and state == "ready",
         handed_over=_handed_over(report.get("handed_over"), approval_id),
+        send_who_can=who_can_of(erp_quote.get("send_who_can")) or [],
     )
 
 

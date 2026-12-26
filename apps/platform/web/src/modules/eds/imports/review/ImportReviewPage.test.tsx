@@ -472,12 +472,16 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
       expect(screen.getByRole("button", { name: "Создать заявку" })).toBeEnabled();
     });
     fireEvent.click(screen.getByRole("button", { name: "Создать заявку" }));
-    const link = await screen.findByRole("link", { name: /Открыть заявку ZV-/ });
-    expect(link.getAttribute("href")).toMatch(/^\/erp\/calc\/ZV-/);
+    // registrar has no `erp.calc`: the created request is named by number, without a link into a closed section
+    const made = await screen.findByText(/^ZV-/);
+    // and who opens it — the end of his work says so, as the import card does
+    const who = await screen.findByTestId("ref-who", {}, { timeout: 5000 });
+    expect(who).toHaveTextContent("Это могут: ");
+    expect(screen.queryByRole("link", { name: /Открыть заявку/ })).toBeNull();
     // один итог — ссылка с клиентом: ни блока «Создано», ни заглушки, ни слова «предложено» в просмотре
     expect(screen.queryByTestId("review-created-summary")).toBeNull();
     expect(screen.queryByText(/предложено/i)).toBeNull();
-    expect(link.parentElement?.textContent).toContain("ООО «Демо-Монтаж»");
+    expect(made.closest("p, [data-testid]")?.textContent).toContain("ООО «Демо-Монтаж»");
     expect(screen.queryByRole("button", { name: "Создать заявку" })).toBeNull();
     // созданную заявку отменой импорта не убрать: кнопки «Отменить созданное» нет
     expect(screen.queryByRole("button", { name: "Отменить созданное" })).toBeNull();

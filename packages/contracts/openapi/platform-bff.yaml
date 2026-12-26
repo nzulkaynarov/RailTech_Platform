@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.161.0
+  version: 0.162.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.162.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
+    `can_send`, `who_can`, `PaymentBoard.can_confirm`); `QuoteDelivery.send_who_can` — кто отправляет КП. `details.side` отказа
+    по решённой строке поставки получил значение `you` — записал сам читающий.
 
     **0.161.0 (CLAIM-LATE-2) — добавление: `ProjectDeliveryLineRecord.claimed_at`** (когда подана претензия; показана и поданная клиентом в Кабинете, `kind` пуст).
 
@@ -26942,6 +26946,9 @@ components:
             enum: [cancel]
             type: string
           type: array
+        can_send:
+          type: boolean
+          description: 'Выставленный счёт этот сотрудник может отправить клиенту: право на счета (решает ERP) и раздел «Счета и оплаты» на изменение'
         can_request_signing:
           type: boolean
           description: 'Состояние документа позволяет «На подпись»; права проверяются отдельно. Старый ERP — `true`'
@@ -28248,6 +28255,10 @@ components:
         error:
           oneOf: [{$ref: '#/components/schemas/QuoteDeliveryReason'}, {type: 'null'}]
           description: Гейт или сбой, остановивший автоотправку; `null` — не было
+        send_who_can:
+          type: array
+          items: {$ref: '#/components/schemas/RefusalPerson'}
+          description: 'Кто отправляет это КП клиенту — когда этот сотрудник отправить не может (имена, решает ERP); может — пусто'
     QuoteHandOverHow:
       type: string
       enum: [in_person, paper, messenger, other]
@@ -28581,7 +28592,7 @@ components:
     PaymentBoard:
       type: object
       additionalProperties: false
-      required: [tab, count, counts, memos_to_pay, bank_details_ready, items, sources]
+      required: [tab, count, counts, memos_to_pay, bank_details_ready, can_confirm, items, sources]
       properties:
         tab: {$ref: '#/components/schemas/PaymentTab'}
         count: {type: integer, minimum: 0, description: 'Всего счетов на вкладке'}
@@ -28596,10 +28607,27 @@ components:
             У своей компании есть реквизиты для счетов — ИНН, юридический адрес и расчётный счёт (ERP
             `seller_bank_details_ready`, D26G-6, СЦ-3). `false` — «Выставить счёт» откажет `bank_details_required`: экран
             предупреждает до клика, заполняет администратор в «Настройки · Реквизиты и бланк»
+        can_confirm:
+          type: boolean
+          description: 'Этот сотрудник подтверждает оплаты (право `finance.payment` и раздел на изменение) — от этого зависит подпись ссылки строки'
         items:
           type: array
           items: {$ref: '#/components/schemas/PaymentRow'}
         sources: {$ref: '#/components/schemas/PaymentSources'}
+    PaymentWhoCan:
+      type: object
+      additionalProperties: false
+      description: 'Кто может действие со счётом: имена по праву; права не держит никто — те, кто может его назначить'
+      required: [invoice, pay]
+      properties:
+        invoice:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectPerson'}
+          description: 'Кто выставляет и отправляет счёт'
+        pay:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectPerson'}
+          description: 'Кто подтверждает оплату и работает с платёжками'
     PaymentItem:
       type: object
       additionalProperties: false
@@ -28658,7 +28686,7 @@ components:
       required:
         [id, number, project_number, deal_id, client_name, amount, paid, balance, issued_at, due_date, status, days_overdue,
          has_pending_proof, proof_received_at, subtotal, vat, notes, has_pdf, items, payments, proofs, history,
-         payment_doc_requested_at, can_confirm, can_attach_proof, can_request_proof, replayed, bank_details_ready,
+         payment_doc_requested_at, can_confirm, can_attach_proof, can_request_proof, can_issue, can_send, who_can, replayed, bank_details_ready,
          sent_to_client, sent_to_client_on]
       properties:
         id: {type: integer}
@@ -28696,9 +28724,12 @@ components:
           type: array
           items: {$ref: '#/components/schemas/PaymentHistoryEntry'}
         payment_doc_requested_at: {type: [string, 'null'], format: date-time}
-        can_confirm: {type: boolean, description: 'Право `finance.payment`, счёт открыт и остаток есть'}
+        can_confirm: {type: boolean, description: 'Право `finance.payment` и раздел на изменение, счёт открыт и остаток есть'}
         can_attach_proof: {type: boolean}
         can_request_proof: {type: boolean}
+        can_issue: {type: boolean, description: 'Черновик, и этот сотрудник может его выставить (право `finance.invoice` и раздел на изменение)'}
+        can_send: {type: boolean, description: 'Счёт выставлен, и этот сотрудник может отправить его клиенту'}
+        who_can: {$ref: '#/components/schemas/PaymentWhoCan'}
         replayed: {type: boolean, description: 'Повтор подтверждения: платёж уже был записан'}
         bank_details_ready:
           type: boolean

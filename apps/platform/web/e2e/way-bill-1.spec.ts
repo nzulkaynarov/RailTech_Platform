@@ -42,7 +42,9 @@ for (const width of WIDTHS) {
     await expectNoViolations(page, "окно акта: получателей нет");
     await link.click();
     await expect(page).toHaveURL(/\/crm\/clients\?partner=1003&part=client/);
-    await expect(page.getByRole("button", { name: "Добавить человека" }).first()).toBeVisible();
+    // форма добавления открыта сразу и стоит в видимой части (WAY-TAILS-1)
+    const form = page.getByRole("form", { name: "Новый человек" });
+    await expect(form.getByLabel("ФИО")).toBeInViewport();
   });
 
   test(`окно акта: получателей нет — бухгалтеру имена вместо ссылки, ${String(width)} px`, async ({

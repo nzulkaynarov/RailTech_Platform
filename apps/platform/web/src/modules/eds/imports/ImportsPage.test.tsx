@@ -86,9 +86,10 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(
       within(row(/Открыть импорт IMP-\d+-0138/)).getByText("Ждёт вашего решения"),
     ).toBeVisible();
-    expect(
-      within(row(/Открыть импорт IMP-\d+-0141/)).getByRole("link", { name: /Открыть заявку/ }),
-    ).toBeVisible();
+    // registrar has no `erp.calc`: the number is read, not a link into a closed section (WAY-TAILS-1)
+    const made = within(row(/Открыть импорт IMP-\d+-0141/)).getByTestId("import-open-request");
+    expect(made).toHaveTextContent(/^ЗВ-/);
+    expect(within(made).queryByRole("link")).toBeNull();
   });
 
   it("«Открыть проверку» нет в строках архива: проверка открывается из бокового окна", async () => {
@@ -205,7 +206,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     const panel = await panelEl();
-    expect(await within(panel).findByRole("link", { name: /Открыть заявку/ })).toBeVisible();
+    expect(await within(panel).findByTestId("import-open-request")).toBeVisible();
     expect(within(panel).queryByRole("button", { name: "Отменить импорт" })).toBeNull();
   });
 
@@ -259,7 +260,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     panel = await panelEl();
-    await within(panel).findByRole("link", { name: /Открыть заявку/ });
+    await within(panel).findByTestId("import-open-request");
     expect(within(panel).queryByRole("button", { name: "Прочитать заново" })).toBeNull();
     expect(within(panel).queryByText("Что это за файл?")).toBeNull();
   });
@@ -281,7 +282,7 @@ describe("«Документы → Импорт»: архив (доска 150)",
     await openArchive();
     fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0141/ }));
     panel = await panelEl();
-    await within(panel).findByRole("link", { name: /Открыть заявку/ });
+    await within(panel).findByTestId("import-open-request");
     expect(within(panel).queryByRole("button", { name: "Открыть проверку" })).toBeNull();
   });
 

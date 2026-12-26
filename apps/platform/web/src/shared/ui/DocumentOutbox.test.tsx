@@ -60,7 +60,25 @@ describe("окно «Отправка»: отказы с выходом", () => 
   it("получателей нет — ссылка в карточку контрагента", async () => {
     open(() => Promise.resolve(window()));
     const link = await screen.findByRole("link", { name: "Добавить человека контрагента" });
-    expect(link).toHaveAttribute("href", "/crm/clients?partner=7&part=client&panel=open&tab=card");
+    expect(link).toHaveAttribute(
+      "href",
+      "/crm/clients?partner=7&part=client&panel=open&tab=card&add=person",
+    );
+  });
+
+  it("человек с почтой, которому письмо не идёт, — сказано почему и что изменить", async () => {
+    open(() =>
+      Promise.resolve({
+        ...window(),
+        unreachable: [
+          { name: "Новый Человеков", address: "new@demo.example", sees_in_portal: false },
+        ],
+      }),
+    );
+    expect(
+      await screen.findByText(/Новый Человеков · new@demo\.example — письмо ему не отправляется/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/выберите его в поле «Контакт заявки»/)).toBeInTheDocument();
   });
 
   it("кому добавлять не положено — имена вместо ссылки", async () => {

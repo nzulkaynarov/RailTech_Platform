@@ -59,14 +59,15 @@ class QuoteHandOverMixin:
     )
     def hand_over(self, request, pk=None):
         from crm.services.quotes import can_send_quote_to_client
+        from crm.services.quotes.access import quote_senders
         from crm.services.quotes.hand_over import HandOverInput, hand_over_to_client
-        from crm.views.quotes.approval import _chain_error_response
+        from crm.views.quotes.approval import refuse_quote_action
 
         quote = Quote.objects.select_related("status", "prepared_by", "deal").filter(pk=pk).first()
         if quote is None:
             return Response({"detail": "QUOTE_NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
         if not can_send_quote_to_client(request.user, quote):
-            return _chain_error_response("ROLE_NOT_PERMITTED")
+            return refuse_quote_action(request.user, lambda: quote_senders(quote))
 
         def text(name: str) -> str:
             value = request.data.get(name)

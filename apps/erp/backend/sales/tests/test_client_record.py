@@ -523,3 +523,17 @@ def test_two_concurrent_acceptances_give_one_record_and_one_refusal(
     assert results == {"first": (True, None), "second": second_result}
     assert len(bus_support.published("delivery.line_accepted")) == 2
     assert ActivityLog.objects.filter(deal=delivered.deal, event_code="delivery.line_accepted").count() == 2
+
+
+@pytest.mark.parametrize("action", ["accept", "claim"])
+def test_the_same_file_name_with_other_content_is_not_a_retry(storekeeper, delivered, action):
+    """WAY-TAILS-1: другой скан под тем же именем не принимается молча; отказ говорит, что записал это он сам."""
+    body = {"action": action, "line_nos": "1", "note": "Скол" if action == "claim" else "", **SOURCE}
+    assert post(storekeeper, delivered.deal_id, file=scan(), **body).status_code == 200
+    before = _traces(delivered.deal)
+
+    again = post(storekeeper, delivered.deal_id, file=scan(content=PDF + b"%changed"), **body)
+
+    assert again.status_code == 409, again.content
+    assert again.json()["side"] == "you"
+    assert _traces(delivered.deal) == before

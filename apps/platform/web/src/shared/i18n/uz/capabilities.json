@@ -123,6 +123,7 @@
     "actionGrantors": "Imkoniyatni beradiganlar: {{names}}.",
     "cant": "Sizda {{what}} imkoniyati yöq.",
     "cantGrantors": "Uni beradiganlar: {{names}}.",
+    "grantSelf": "Uni özingizga özingiz bera olasiz: «Sozlamalar · Xodimlar».",
     "holders": "Buni qila oladiganlar: {{names}}.",
     "holdersMore": "va yana {{count}} kişi",
     "nobodyHolds": "Hozir buni heç kim qila olmaydi. Imkoniyat kerakli odamning sahifasida beriladi («Sozlamalar · Xodimlar»).",

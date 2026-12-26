@@ -329,6 +329,24 @@ def send_invoice(invoice, user, token, *, confirmed: bool = False) -> Tuple[Opti
     return invoice, None
 
 
+def _may_bill(invoice, user) -> bool:
+    """Seller side with `finance.invoice` — the gate of `issue`, `send` and `cancel` (view action rights)."""
+    from .contract_flow import may
+
+    return not _assert_seller_may_act_on_invoice(invoice, user) and may(user, "finance.invoice")
+
+
+def can_issue_invoice(invoice, user) -> bool:
+    """WAY-TAILS-1: «Выставить счёт» for this viewer — a draft and the right of the action."""
+    return invoice.status_code == InvoiceStatusCode.DRAFT and _may_bill(invoice, user)
+
+
+def can_send_invoice(invoice, user) -> bool:
+    """WAY-TAILS-1: «Отправить клиенту» for this viewer — the same statuses as `send_invoice` and the right of the action."""
+    closed = {InvoiceStatusCode.DRAFT, InvoiceStatusCode.CANCELLED}
+    return invoice.status_code not in closed and _may_bill(invoice, user)
+
+
 def can_cancel_invoice(invoice, user) -> bool:
     """DOC-CANCEL: «Отменить» в карточке проекта — те же условия, что у `cancel_invoice` и у вьюхи (без записи): своя
     сторона, право `finance.invoice`, не отменён, денег по счёту нет."""

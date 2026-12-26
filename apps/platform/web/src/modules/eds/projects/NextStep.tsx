@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { ProjectCard } from "../../../shared/api/generated/model";
 import type { RefusalPerson } from "../../../shared/api/errors";
 import { doersSentence } from "../../../features/capabilities/holders";
+import { RefButton } from "../../../features/capabilities/RefLink";
 import { DisabledReason } from "../../../shared/ui/DisabledReason";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { canSee } from "../../../app/access";
@@ -222,9 +223,9 @@ function WaitStep({
           {`${text}${invoicers}`}
         </DisabledReason>
         {link ? (
-          <LinkButton size="small" to={link.to}>
+          <RefButton path={link.to}>
             {t(`card.execution.wait.${link.label}`, { number: link.number ?? order })}
-          </LinkButton>
+          </RefButton>
         ) : null}
       </Flex>
       {holders.length > 0 ? (

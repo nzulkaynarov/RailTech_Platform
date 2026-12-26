@@ -2,8 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { useAuth } from "../../../app/auth/useAuth";
-import { WhoCan } from "../../../features/capabilities/WhoCan";
+import { doersSentence } from "../../../features/capabilities/holders";
 import type { PaymentCard } from "../../../shared/api/generated/model";
 import { useGetPayment } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -93,14 +92,15 @@ function Body({
   onDone?: (() => void) | undefined;
 }) {
   const { t } = useTranslation("payments");
-  const { me } = useAuth();
-  const mayAct = me.resources["eds.payments"] === "full";
+  const { t: tc } = useTranslation("capabilities");
   const sentText = useSentText();
   // Окно выставления открыто: форма живёт, даже если счёт тем временем перестал быть черновиком
   const [issuing, setIssuing] = useState(false);
   let action: ReactNode;
-  if ((card.status === "draft" || issuing) && mayAct) {
-    // Черновик к выставлению (B-D24-4): выставляет держатель раздела «Счета и оплаты», право решает ERP
+  // WAY-TAILS-1: what this viewer may do is the server's answer, the screen keeps no rule of its own
+  const issuers = doersSentence(tc, card.who_can.invoice, "payments:panel.issuedBy");
+  if (card.can_issue || issuing) {
+    // Черновик к выставлению (B-D24-4)
     action = (
       <IssueForm
         card={card}
@@ -109,7 +109,7 @@ function Body({
         {...(onDone ? { onDone } : {})}
       />
     );
-  } else if (!isOpen(card.status) && !brief) {
+  } else if (!isOpen(card.status) && !brief && card.status !== "draft") {
     // На карточке закрытый счёт говорит о себе статусом в шапке (ЕД-7)
     action = null;
   } else if (!isOpen(card.status)) {
@@ -121,10 +121,10 @@ function Body({
         compact
         title={t(`panel.closed.${closed}.title`)}
         text={t(`panel.closed.${closed}.text`)}
-        {...(closed === "draft" ? { note: <WhoCan resource="eds.payments" /> } : {})}
+        {...(closed === "draft" ? { note: <span data-testid="who-can">{issuers}</span> } : {})}
       />
     );
-  } else if (card.can_confirm && mayAct) {
+  } else if (card.can_confirm) {
     // Форма начинается заново, когда изменился остаток. Новая платёжка клиента появляется в той же форме: введённое и
     // отказ «по счёту есть платёжка» не теряются.
     action = (
@@ -142,7 +142,11 @@ function Body({
         compact
         title={t("panel.readOnly.title")}
         text={t("panel.readOnly.text")}
-        note={<WhoCan resource="eds.payments" />}
+        note={
+          <span data-testid="who-can">
+            {doersSentence(tc, card.who_can.pay, "payments:panel.confirmedBy")}
+          </span>
+        }
       />
     );
   }
@@ -152,12 +156,18 @@ function Body({
     >
       {brief ? <InvoiceBrief card={card} link /> : null}
       {/* OUTBOX: выставленный счёт клиенту отправляют (и повторно) только из окна «Отправка» */}
-      {mayAct && card.status !== "draft" ? (
+      {card.can_send ? (
         <SendInvoiceForm card={card} />
       ) : card.status !== "draft" && card.status !== "cancelled" ? (
-        <p className="pf-hint" role="status">
-          {sentText(card)}
-        </p>
+        // one frame: `pf-fp-framed` frames every direct child
+        <div>
+          <p className="pf-hint" role="status">
+            {sentText(card)}
+          </p>
+          <p className="pf-hint" data-testid="invoice-send-who">
+            {doersSentence(tc, card.who_can.invoice, "payments:send.by")}
+          </p>
+        </div>
       ) : null}
       {action}
       {/* На карточке счёта платёжки — блок в центре (один список); окно списка своего центра не имеет */}

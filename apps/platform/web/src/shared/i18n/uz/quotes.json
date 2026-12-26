@@ -210,7 +210,8 @@
         "by": "Yozdi: {{name}}",
         "fileLink": "Fayl: {{name}}"
       },
-      "answerLost": "Javob olinmadi, TT yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
+      "answerLost": "Javob olinmadi, TT yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi.",
+      "sendBy": "TTni mijozga yuboradiganlar: {{names}}."
     },
     "superseded": "Bu {{version}}-versiya, uni {{next}}-versiya almaştirdi. Qaror «Tasdiqlaş uçun TT» röyxatidagi amaldagi versiya böyiça qabul qilinadi; bu — tarix.",
     "supersededOpen": "{{next}}-versiyani oçiş",
