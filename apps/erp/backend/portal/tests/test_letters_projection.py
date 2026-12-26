@@ -1,7 +1,7 @@
 """Письма компании в кабинете — проекция из событий EDS (ЛИД-8, ADR-0026).
 
 Тела событий — пример контракта `letter.registered.v2` и собранное по схеме `document.registered.v2` с блоком `letter`.
-Чьё письмо — только по сделке или точному ИНН; повтор события — та же строка; ответ закрывает входящее только своей
+Чьё письмо — по отправителю или адресату (ссылка на компанию или точный ИНН); повтор события — та же строка; ответ закрывает входящее только своей
 компании. Сквозной случай — через приёмник шины `/bus/v1/events`.
 """
 
@@ -67,10 +67,10 @@ def outgoing(*, deal=None, inn=None, reply_to: dict | None = None, number="OUT-0
     }
 
 
-def test_incoming_by_deal_is_a_receipt_in_the_deal_company():
+def test_incoming_is_a_receipt_in_the_sender_company_with_its_deal():
     company = make_company(inn="300000777")
     deal = make_deal(company)
-    outcome = letters.apply_letter_registered(incoming(deal=deal, inn="999999999"))
+    outcome = letters.apply_letter_registered(incoming(deal=deal, inn="300000777"))
     assert outcome.applied
     row = PortalLetter.objects.get(company=company)
     assert (row.direction, row.state, row.number, row.deal_id) == (
@@ -87,7 +87,7 @@ def test_incoming_without_deal_matches_exact_inn_only():
     make_company(name="ООО «Пример Логистик» другое", inn="300000002", crm_client_id=7002)
     assert letters.apply_letter_registered(incoming(inn="300000001")).applied
     assert PortalLetter.objects.get().company == company
-    # Ни сделки, ни ИНН — письмо в кабинет не попадает; по названию не сопоставляем.
+    # Ни ссылки на компанию, ни ИНН — письмо в кабинет не попадает; по названию не сопоставляем.
     assert letters.apply_letter_registered(incoming(inn=None)).reason == "no_company"
     assert letters.apply_letter_registered(incoming(inn="300000999")).reason == "no_company"
     assert PortalLetter.objects.count() == 1
@@ -104,9 +104,9 @@ def test_outgoing_answer_closes_the_incoming_of_the_same_company():
     company = make_company(inn="300000777")
     deal = make_deal(company)
     letter_id = str(uuid.uuid4())
-    letters.apply_letter_registered(incoming(deal=deal, letter_id=letter_id))
+    letters.apply_letter_registered(incoming(deal=deal, company=company, letter_id=letter_id))
     outcome = letters.apply_document_registered(
-        outgoing(deal=deal, reply_to={"eds_letter_id": letter_id, "number": "IN-104/26"})
+        outgoing(deal=deal, inn=company.inn, reply_to={"eds_letter_id": letter_id, "number": "IN-104/26"})
     )
     assert outcome.applied
     sent = PortalLetter.objects.get(direction=LetterDirection.OUT)
@@ -114,7 +114,7 @@ def test_outgoing_answer_closes_the_incoming_of_the_same_company():
     received = PortalLetter.objects.get(direction=LetterDirection.IN)
     assert (received.state, received.reply_number) == (LetterState.ANSWERED, "OUT-007/26")
     # Повтор входящего (поздняя доставка) не откатывает «Отвечено».
-    letters.apply_letter_registered(incoming(deal=deal, letter_id=letter_id))
+    letters.apply_letter_registered(incoming(deal=deal, company=company, letter_id=letter_id))
     received.refresh_from_db()
     assert received.state == LetterState.ANSWERED
 
@@ -175,7 +175,7 @@ def test_outgoing_letter_date_is_the_company_day_not_utc():
     """INVOICE-DUE-LOCALDATE: registered 2026-11-16 21:30 UTC is 02:30 on the 17th in Tashkent."""
     company = make_company(inn="300000778")
     deal = make_deal(company)
-    data = outgoing(deal=deal)
+    data = outgoing(deal=deal, inn=company.inn)
     data["document"]["registered_at"] = "2026-11-16T21:30:00Z"
     assert letters.apply_document_registered(data).applied
     assert str(PortalLetter.objects.get(company=company).date) == "2026-11-17"

@@ -37,8 +37,9 @@ import { dealContext } from '@/lib/messages';
  * документы компании (B2B `CompanyFilesPage`). Поставки сгруппированы по сделке: клиент думает
  * «мой заказ», а не «строка 2». Поставщиков, цен и складов здесь нет — их нет и в контракте.
  * Приёмка по строкам настоящая: «Принять» → `POST /deliveries/{id}/accept`, «Замечание» →
- * `/dispute {reason}`; кнопки есть только у строки в статусе `delivered` и только пока проект не выполнен: у выполненного
+ * `/dispute {reason}`; кнопки есть только у строки в статусе `delivered`. «Принять» — пока проект не выполнен: у выполненного
  * проекта (запрос `closed` с исходом `won` — акт принят или скан, счета оплачены) отдельная приёмка строк не нужна.
+ * Замечание подаётся и после выполнения проекта, тем же окном (CLAIM-LATE-1).
  */
 /** Строки, ждущие приёмки («доставлено»), — первыми: кнопки приёмки не прячутся за «Показать все». Порядок остальных прежний. */
 function awaitingFirst(lines: DeliveryLine[], focus: string | null): DeliveryLine[] {
@@ -168,27 +169,27 @@ export function DeliveriesPage() {
                             {line.remark ? <span className="wrap-break-word">{t('pages.deliveries.remark', { remark: line.remark })}</span> : null}
                           </span>
                         ) : null}
-                        {line.status === 'delivered' && doneDealIds.has(group.deal.id) ? (
-                          <span className="text-muted-foreground">{t('pages.deliveries.projectDone')}</span>
-                        ) : null}
-                        {line.status === 'delivered' && !doneDealIds.has(group.deal.id) ? (
+                        {line.status === 'delivered' ? (
                           <div className="mt-1 flex flex-wrap items-center gap-1 sm:justify-end">
+                            {doneDealIds.has(group.deal.id) ? null : (
+                              <GatedAction>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={acceptingId === line.id}
+                                  onClick={() => acceptLine(line)}
+                                  aria-label={t('pages.deliveries.acceptLineNamed', { name: line.title })}
+                                >
+                                  {acceptingId === line.id ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+                                  {t('pages.deliveries.acceptLine')}
+                                </Button>
+                              </GatedAction>
+                            )}
                             <GatedAction>
                               <Button
                                 size="sm"
-                                variant="outline"
-                                disabled={acceptingId === line.id}
-                                onClick={() => acceptLine(line)}
-                                aria-label={t('pages.deliveries.acceptLineNamed', { name: line.title })}
-                              >
-                                {acceptingId === line.id ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
-                                {t('pages.deliveries.acceptLine')}
-                              </Button>
-                            </GatedAction>
-                            <GatedAction>
-                              <Button
-                                size="sm"
-                                variant="ghost"
+                                // alone (completed project) it is outlined: a bare ghost button reads as misaligned text
+                                variant={doneDealIds.has(group.deal.id) ? 'outline' : 'ghost'}
                                 disabled={acceptingId === line.id}
                                 onClick={() => setDisputeTarget(line)}
                                 aria-label={t('pages.deliveries.disputeLineNamed', { name: line.title })}

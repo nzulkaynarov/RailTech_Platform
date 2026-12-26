@@ -85,6 +85,7 @@ ACTION: dict[QueueItemKind, tuple[str, str, str]] = {
     "partner_application": ("Рассмотреть", "Körib çiqiş", "Review"),
     "order_shortage": ("Заказать", "Buyurtma beriş", "Order"),
     "ship_project": ("Отгрузить", "Jönatiş", "Ship"),
+    "problem_project": ("Разобрать", "Körib çiqiş", "Handle"),
 }
 
 # Нейтральное «почему у вас», когда источник своего факта не дал (вид работы даёт роль).
@@ -228,6 +229,11 @@ DEFAULT_REASON: dict[QueueItemKind, tuple[str, str, str]] = {
         "товар проекта в резерве",
         "loyiha tovari zaxirada",
         "the project goods are in reserve",
+    ),
+    "problem_project": (
+        "по поставке открыта претензия клиента",
+        "yetkazib beriş böyiça mijoz eʼtirozi oçiq",
+        "the client's claim on the delivery is open",
     ),
 }
 

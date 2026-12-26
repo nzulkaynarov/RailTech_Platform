@@ -38,6 +38,7 @@ const CATEGORY: Partial<Record<QueueItemKind, QueueCategory>> = {
   issue_contract: "project",
   attach_scan: "project",
   issue_act: "project",
+  problem_project: "project",
 };
 
 const ACTION: Partial<Record<QueueItemKind, string>> = {
@@ -72,6 +73,7 @@ const REASON: Partial<Record<QueueItemKind, string>> = {
   take_lead: "лид без менеджера",
   triage_lead: "вы первая линия по лидам",
   supplier_overdue: "заказ поставщику просрочен",
+  problem_project: "по поставке открыта претензия клиента",
 };
 
 export function withQueueMeta(item: QueueItem): QueueItem {

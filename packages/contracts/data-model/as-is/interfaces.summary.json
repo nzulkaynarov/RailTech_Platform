@@ -262,11 +262,11 @@
       "distinct_names": 4,
       "names": {
         "company_inn": 3,
-        "inn": 67,
+        "inn": 68,
         "sender_inn": 4,
         "tin": 10
       },
-      "occurrences": 84,
+      "occurrences": 85,
       "pattern": "(.*_)?(inn|tin|tax_id|taxpayer_id)(_.*)?"
     },
     "number": {
@@ -522,12 +522,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2810,
-    "operations": 1832,
-    "operations_with_operation_id": 1832,
-    "properties_all_nested": 15589,
-    "properties_all_nested_events": 807,
-    "properties_with_description": 5342,
+    "openapi_schemas": 2811,
+    "operations": 1833,
+    "operations_with_operation_id": 1833,
+    "properties_all_nested": 15594,
+    "properties_all_nested_events": 808,
+    "properties_with_description": 5346,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 428
@@ -535,7 +535,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 979,
+      "lower": 980,
       "mixed": 10,
       "other": 5
     },
@@ -544,7 +544,7 @@
         "lower": 161
       },
       "eds": {
-        "lower": 63,
+        "lower": 64,
         "other": 1
       },
       "erp-integration": {
@@ -575,7 +575,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3745,
+      "lower": 3747,
       "other": 60
     }
   },
@@ -587,7 +587,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3918,
+        "Error": 3919,
         "ErrorDetail": 1600,
         "ErrorOut": 287,
         "Health": 2,
@@ -771,11 +771,11 @@
     "eds": {
       "extensions": 112,
       "openapi": "3.1.0",
-      "operations": 117,
-      "operations_with_operation_id": 117,
-      "properties_all_nested": 1003,
-      "properties_top_level": 996,
-      "schemas": 229
+      "operations": 118,
+      "operations_with_operation_id": 118,
+      "properties_all_nested": 1007,
+      "properties_top_level": 1000,
+      "schemas": 230
     },
     "erp-integration": {
       "extensions": 0,

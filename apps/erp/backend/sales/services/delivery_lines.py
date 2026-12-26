@@ -58,6 +58,13 @@ def line_state_refusal(statuses: Iterable[str]) -> str:
     return NOT_SHIPPED
 
 
+def claim_refusal(line: DeliveryLine) -> Optional[str]:
+    """CLAIM-LATE-1: may a claim be filed for this line — the one rule of the Cabinet, the card and its record. `None` —
+    yes: the line is with the client and undecided. Whether the project is completed plays no part (owner decision
+    2026-12-26), and no deadline is set."""
+    return None if line.status == DeliveryLineStatus.DELIVERED else line_state_refusal([line.status])
+
+
 def _line_status(fulfillment: Fulfillment) -> str:
     code = fulfillment.status.code if fulfillment.status_id else FulfillmentStatusCode.PENDING
     return FULFILLMENT_TO_LINE_STATUS.get(code, DeliveryLineStatus.ASSEMBLING)
@@ -392,15 +399,16 @@ def accept_delivery_line(line_id: int, contact, *, on_behalf=None) -> Tuple[Opti
 def dispute_delivery_line(
     line_id: int, contact, reason: str, *, on_behalf=None
 ) -> Tuple[Optional[DeliveryLine], Optional[str]]:
-    """Клиент оспаривает строку: только `delivered` → `disputed`, причина в `remark`, менеджеру — задача."""
+    """Клиент оспаривает строку: только `delivered` → `disputed` (`claim_refusal`), причина в `remark`, менеджеру —
+    задача. Проект это не открывает заново: стадия, счета и акт остаются как были."""
     clean_reason = (reason or "").strip()
     if not clean_reason:
         return None, "REASON_REQUIRED"
     line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
     if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
-    if line.status != DeliveryLineStatus.DELIVERED:
-        return None, line_state_refusal([line.status])
+    if refusal := claim_refusal(line):
+        return None, refusal
     who = _decider_log(contact, on_behalf)
     line.status = DeliveryLineStatus.DISPUTED
     line.remark = clean_reason

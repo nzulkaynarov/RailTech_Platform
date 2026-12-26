@@ -264,12 +264,13 @@ def refusal_details(deal_id: int, code: str, line_nos: tuple = ()) -> dict:
 def line_actions(line, user) -> list:
     """Действия по строке для карточки проекта: приёмка и претензия у доставленной, итог — у оспоренной."""
     from sales.models import DeliveryLineStatus
+    from sales.services.delivery_lines import claim_refusal
     from sales.services.delivery_progress import may_mark
 
     if not may_mark(user):
         return []
     if line.status == DeliveryLineStatus.DELIVERED:
-        return ["accept", "claim"]
+        return ["accept", *(["claim"] if claim_refusal(line) is None else [])]
     if line.status == DeliveryLineStatus.DISPUTED:
         return ["settle"]
     return []

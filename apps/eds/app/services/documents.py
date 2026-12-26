@@ -217,13 +217,14 @@ async def _publish_registered(
 
 async def _letter_block(session: AsyncSession, document: Document) -> dict[str, Any]:
     """Блок `document.letter` исходящего письма (ЛИД-8, ADR-0026): кому и в ответ на какое входящее. По нему ERP кладёт
-    письмо в кабинет компании-получателя — только по сделке или точному ИНН."""
+    письмо в кабинет компании-получателя — по ссылке на компанию-адресата, иначе по точному ИНН; сделка не в счёт."""
     reply_to = await session.get(Letter, document.in_reply_to) if document.in_reply_to else None
     return {
         "recipient": {
             "name": document.recipient_name,
             "inn": document.recipient_inn or None,
             "email": document.recipient_email,
+            "erp_company_id": document.recipient_company_id,
         },
         "in_reply_to": None if reply_to is None else {"eds_letter_id": str(reply_to.id), "number": reply_to.number},
         "has_file": await renders.has_letter_file(session, document),

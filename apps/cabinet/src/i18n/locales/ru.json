@@ -910,7 +910,6 @@
       "shippedPart": "Отгружено {{shipped}} из {{total}}",
       "shipment": "{{date}} — отгружено {{quantity}}",
       "carrier": "Перевозчик: {{name}}",
-      "projectDone": "Проект завершён — приёмка закрыта.",
       "acceptLine": "Принять",
       "acceptLineNamed": "Принять позицию {{name}}",
       "lineAcceptedToast": "Позиция «{{name}}» принята",

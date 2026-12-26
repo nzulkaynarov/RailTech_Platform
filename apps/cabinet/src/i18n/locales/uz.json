@@ -882,7 +882,6 @@
       "shippedPart": "{{total}} dan {{shipped}} jönatildi",
       "shipment": "{{date}} — {{quantity}} jönatildi",
       "carrier": "Taşuvçi: {{name}}",
-      "projectDone": "Loyiha yakunlangan — qabul yopilgan.",
       "acceptLine": "Qabul qiliş",
       "acceptLineNamed": "{{name}} elementini qabul qiliş",
       "lineAcceptedToast": "«{{name}}» elementi qabul qilindi",
