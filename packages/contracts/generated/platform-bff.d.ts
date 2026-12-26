@@ -17679,6 +17679,8 @@ export interface components {
       updated_at: string;
       /** @description Почта сотрудника, правившего последним */
       updated_by?: string;
+      /** @description Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется */
+      protected?: boolean;
     };
     EmailTemplateList: {
       items: components["schemas"]["EmailTemplate"][];
