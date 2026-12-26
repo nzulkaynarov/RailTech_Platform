@@ -4,6 +4,8 @@ by an employee on the card (owner decision 2026-12-26). The project stays comple
 
 import pytest
 from django.conf import settings as dj_settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from integration.tests import bus_support
 from integration.tests import world as w
 from parties.models import Contact
@@ -284,3 +286,72 @@ def test_the_bell_reaches_a_director_who_leads_the_deal(
         response = portal.post(f"{PORTAL}/{lines(done)[0].pk}/dispute", reason, format="json")
     assert response.status_code == 200, response.content
     assert pw.director.pk in heard(done)
+
+
+# CLAIM-LATE-3: the list of notifications costs the same whatever the number of claims.
+
+
+def _claim_rows_for(pw, reader, amount):  # noqa: F811
+    """`amount` completed projects, each with an open claim on line 1 and an unread claim row of `reader`."""
+    for _ in range(amount):
+        deal = _deal(pw, done=True)
+        DeliveryLine.objects.filter(deal=deal, line_no=1).update(status=DeliveryLineStatus.DISPUTED, remark="Скол")
+        Notification.objects.create(
+            user=reader,
+            deal=deal,
+            title="Претензия",
+            message="",
+            event_code="delivery.line_disputed",
+            event_params={"line_no": 1},
+        )
+
+
+def _list_cost(user):
+    with CaptureQueriesContext(connection) as queries:
+        response = api(user).get("/api/v1/notifications/")
+    assert response.status_code == 200, response.content
+    body = response.json()
+    return len(queries), body["results"] if isinstance(body, dict) else body
+
+
+@pytest.mark.parametrize("who", ["lead without the right", "holder"])
+def test_the_list_costs_the_same_for_one_claim_and_for_ten(pw, storekeeper, who):  # noqa: F811
+    reader = pw.manager if who == "lead without the right" else storekeeper
+    _claim_rows_for(pw, reader, 1)
+    one, rows = _list_cost(reader)
+    assert len(rows) == 1
+    _claim_rows_for(pw, reader, 9)
+    ten, rows = _list_cost(reader)
+    assert len(rows) == 10
+    assert ten == one, f"{one} queries for one claim, {ten} for ten"
+    assert {row["open_work"] for row in rows} == {who == "holder"}
+    assert all(bool(row["handled_by"]) == (who != "holder") for row in rows)
+
+
+def test_a_read_claim_row_asks_nothing_about_its_claim(pw, storekeeper):  # noqa: F811
+    _claim_rows_for(pw, pw.manager, 1)
+    Notification.objects.filter(user=pw.manager).update(is_read=True)
+    _, rows = _list_cost(pw.manager)
+    assert (rows[0]["open_work"], rows[0]["handled_by"]) == (None, [])
+
+
+# CLAIM-LATE-3: a completed project re-opens only what a claim names.
+
+
+def test_on_a_completed_project_only_a_claim_stays_open(pw, storekeeper, done):  # noqa: F811
+    def row(code, **params):
+        deal = None if code == "supplier_order.partner_shipped" else done  # that signal is written without a deal
+        return Notification.objects.create(
+            user=storekeeper, deal=deal, title=code, message="", event_code=code, event_params=params
+        )
+
+    paperwork = [row("invoice.draft_created", number="INV-NONE"), row("deal.calc_assigned"), row("rfq.new")]
+    claim = row("delivery.line_disputed", line_no=1)
+    partner = row("supplier_order.partner_shipped", number="PO-NEVER-RECEIVED")
+    DeliveryLine.objects.filter(deal=done, line_no=1).update(status=DeliveryLineStatus.DISPUTED, remark="Скол")
+    _, rows = _list_cost(storekeeper)
+    state = {item["id"]: (item["is_read"], item["deal"]) for item in rows}
+    assert [state[item.pk][0] for item in paperwork] == [True, True, True]
+    assert state[claim.pk] == (False, done.pk)
+    # its project never closed it, before or after: nothing comes back with the done-rule
+    assert state[partner.pk] == (False, None)

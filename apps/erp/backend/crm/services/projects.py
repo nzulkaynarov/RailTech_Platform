@@ -350,10 +350,11 @@ def sort_rows(rows: list, ordering: str) -> list:
 def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: str = "") -> tuple:
     """Страница проектов `(строки, всего)`: SQL-фильтры, затем шаг и «с проблемами» по выведенным значениям; порядок —
     `ordering` из белого списка, иначе от новых."""
-    from .deal_recipients import may_close_claim_of
+    from .deal_recipients import ClaimClosers
 
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
     rows = []
+    may_close = ClaimClosers(user)
     for deal in qs:
         item = project_row(deal)
         if filters.step and item["step"] != filters.step:
@@ -361,7 +362,7 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
         if filters.problems and not item["problems"]:
             continue
         # CLAIM-LATE-2: an open claim is a task only of a person who can close it
-        if filters.open_claim and not may_close_claim_of(deal, user):
+        if filters.open_claim and not may_close(deal):
             continue
         rows.append(item)
     rows = sort_rows(rows, ordering)
