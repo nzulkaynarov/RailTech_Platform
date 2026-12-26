@@ -121,6 +121,8 @@ class Snapshot:
     # Проекты на шагах «Договор» и «Оплата» (ERP `/crm/projects/?step=`): договор и акт к действию.
     projects_contract: list[dict[str, Any]] = field(default_factory=list)
     projects_payment: list[dict[str, Any]] = field(default_factory=list)
+    # CLAIM-LATE-1: проекты, чью открытую претензию разбирает этот сотрудник (кто — решает ERP)
+    projects_claim: list[dict[str, Any]] = field(default_factory=list)
     # ЕВ-З: действующих зон без действующего ответственного (CRM `responsibility-zones/summary`);
     # `None` — не читали, роли не положено или CRM не ответил (карточки нет: ноль был бы ложью).
     zones_without_responsible: int | None = None
@@ -454,6 +456,15 @@ async def load_snapshot(
             )
             snap.supply_tasks = rows(payload)
 
+    async def load_claims() -> None:
+        # CLAIM-LATE-1: претензия подаётся и по выполненному проекту, поэтому без фильтра по шагу
+        if not (work and view.wants("problem_project")):
+            return
+        params = {"open_claim": "true", "limit": PROJECTS_PAGE_SIZE}
+        snap.projects_claim = rows(
+            await feed.get("erp", PROJECTS_PATH, params, ttl=SNAPSHOT_TTL_SECONDS)
+        )
+
     async def load_calc() -> None:
         if work and wants_calc_tasks(view):
             payload = await feed.get("erp", CALC_TASKS_PATH, {"mine": 1}, ttl=SNAPSHOT_TTL_SECONDS)
@@ -494,6 +505,7 @@ async def load_snapshot(
         load_calc(),
         load_invoices(),
         load_project_work(),
+        load_claims(),
         load_inbox(),
         load_approvals(),
         load_deals(),

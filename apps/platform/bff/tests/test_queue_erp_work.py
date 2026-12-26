@@ -7,6 +7,7 @@
 """
 
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 
@@ -628,7 +629,10 @@ async def test_system_director_gets_no_execution_rows_and_erp_is_not_asked(
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    assert fb.calls(fb.erp["projects"]) == 0
+    # по шагам исполнения не спрошено; открытую претензию на своей сделке ERP отдаёт и решающему
+    # (CLAIM-LATE-1)
+    steps = [dict(call.request.url.params).get("step") for call in fb.erp["projects"].calls]
+    assert steps == [None]
     assert fb.calls(fb.erp["receivables"]) == 0
     counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
     sections = {(c["module"], c["section"]) for c in counters}
@@ -665,7 +669,10 @@ async def test_a_created_role_with_the_director_approval_sections_gets_only_deci
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    assert fb.calls(fb.erp["projects"]) == 0
+    # по шагам исполнения не спрошено; открытую претензию на своей сделке ERP отдаёт и решающему
+    # (CLAIM-LATE-1)
+    steps = [dict(call.request.url.params).get("step") for call in fb.erp["projects"].calls]
+    assert steps == [None]
     assert fb.calls(fb.erp["receivables"]) == 0
 
 
@@ -757,3 +764,24 @@ async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
     fb.state["calc_tasks"] = {"results": [raw]}
     await web.login(["ENGINEER"])
     assert [i["title"] for i in await calc_items(web)] == []
+
+
+async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_project(
+    web: Web, fb: FeedBackends
+) -> None:
+    """CLAIM-LATE-1: ERP отбирает проекты (`open_claim=true`), BFF называет следующий шаг."""
+    fb.state["projects"] = {
+        "open_claim": [project(111, step="DONE", client_status="done")],
+    }
+    await web.login(["MANAGER"])
+
+    rows_ = [i for i in await queue_of(web) if i["kind"] == "problem_project"]
+
+    assert [(i["title"], i["action_label"], i["object"]["path"]) for i in rows_] == [
+        (
+            "Разобрать претензию по ПР-2027-111",
+            "Разобрать",
+            "/eds/projects/" + quote("ПР-2027-111"),
+        )
+    ]
+    assert rows_[0]["reason"] == "по поставке открыта претензия клиента"
