@@ -19,6 +19,7 @@ from crm.models import CalcTaskAssignee, Deal, DealStage
 from crm.services import assignment, calc_tasks
 from crm.services.deal_recipients import calc_task_audience
 from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
+from crm.tests.zone_invariant import zone_invariant  # noqa: F401 — autouse fixture
 from notifications import done
 from notifications.models import Notification
 from notifications.text_format import request_ref
@@ -114,19 +115,20 @@ def test_resolution_free_zone_with_several_holders_tells_only_the_responsible(wo
 
 def test_resolution_named_executor_is_told_alone_whoever_else_holds_the_right(world, crowd):  # noqa: F811
     deal, _ = _resolved(world, crowd, [(42, "services")])
-    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED)]
+    # the goods the resolution did not name wait too: their only holder is told (ZONE-EXEC-3)
+    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED), ("supply@demo.test", ASSIGNED)]
 
 
 def test_a_named_person_who_never_entered_erp_leaves_the_zone_free(world, crowd):  # noqa: F811
     deal, _ = _resolved(world, crowd, [(999, "services")])
-    assert _rows(deal) == [("lead@demo.test", MISSING)]
+    assert _rows(deal) == [("lead@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
 
 
 def test_updated_resolution_does_not_repeat_the_row_of_the_same_executor(world, crowd):  # noqa: F811
     letter = uuid.uuid4()
     deal, _ = _resolved(world, crowd, [(42, "services")], letter=letter)
     _resolve(deal, [(42, "services")], director=3, letter=letter, minutes=5)
-    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED)]
+    assert _rows(deal) == [("engineer2@demo.test", ASSIGNED), ("supply@demo.test", ASSIGNED)]
 
 
 def _row_of(user, deal, code):
@@ -174,6 +176,7 @@ def _mine(user):
     return {str(r["deal"]["id"]) for r in results}
 
 
+@pytest.mark.by_hand
 def test_the_actor_gets_no_row_about_their_own_zone_and_finds_it_in_the_list(world, crowd):  # noqa: F811
     # the only goods holder created the request
     deal, _ = _direct(world, crowd, 40, actor=world["supply"])
@@ -181,7 +184,7 @@ def test_the_actor_gets_no_row_about_their_own_zone_and_finds_it_in_the_list(wor
     assert str(deal.pk) in _mine(world["supply"])
     # the director names himself
     deal, _ = _resolved(world, crowd, [(42, "services")], director=42)
-    assert _rows(deal) == []
+    assert _rows(deal) == [("supply@demo.test", ASSIGNED)]  # nothing about his own zone
     assert str(deal.pk) in _mine(type(crowd).objects.get(email="engineer2@demo.test"))
 
 
@@ -219,9 +222,13 @@ def test_naming_an_executor_closes_the_row_before_the_calculation_starts(world, 
     row = _row_of(crowd, deal, MISSING)
     assert done.reconcile(crowd) == 0
     _resolve(deal, [(42, "services")], director=3, letter=letter, minutes=5)
-    assert done.reconcile(crowd) == 1
     row.refresh_from_db()
-    assert row.is_read and _rows(deal) == [("engineer2@demo.test", ASSIGNED), ("lead@demo.test", MISSING)]
+    assert row.is_read and done.reconcile(crowd) == 0  # closed by the change itself, not at the next bell read
+    assert _rows(deal) == [
+        ("engineer2@demo.test", ASSIGNED),
+        ("lead@demo.test", MISSING),
+        ("supply@demo.test", ASSIGNED),
+    ]
 
 
 def test_a_repeated_row_replaces_the_unread_one(world, crowd):  # noqa: F811
@@ -387,9 +394,18 @@ def test_a_bulk_hand_over_asks_the_successor_up_to_the_cap(world, crowd, count):
     assert _unread() == ["next@demo.test"] * calc_tasks.UNATTENDED_CAP
     summary = Notification.objects.get(event_code="calc.request_handed_over").message
     assert summary.startswith(f"Заявок и проектов: {count}.") and "сполнител" not in summary
-    first = f"Ещё заявок: {count - 3} (в переданных). "
-    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    last = f"Ещё заявок: {count - 3} (в переданных)."
+    _assert_only_the_last_row_says(last)
+    assert all("нет исполнителя: услуги" in m for m in _executor_messages())
     assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
+
+
+def _assert_only_the_last_row_says(words):
+    """After the request and the zones, and in one row of the set: the one sent last."""
+    rows = Notification.objects.filter(event_code=MISSING, is_read=False).order_by("pk")
+    messages = [row.message for row in rows]
+    assert [words in message for message in messages] == [False, False, True]
+    assert messages[-1].endswith(f" {words}") and messages[-1].index("нет исполнителя") < messages[-1].index(words)
 
 
 @pytest.mark.parametrize("count", [5, 10])
@@ -400,8 +416,9 @@ def test_requests_freed_in_bulk_get_at_most_the_cap_of_rows(world, crowd, count)
         assert revoke_crm_user_sessions(40)
     print(f"QUERIES freed {count}: {len(queries)}")
     assert _unread() == ["head@demo.test"] * calc_tasks.UNATTENDED_CAP
-    first = f"Ещё заявок: {count - 3} (в «Без ответственного»). "
-    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    last = f"Ещё заявок: {count - 3} (в «Без ответственного»)."
+    _assert_only_the_last_row_says(last)
+    assert all("нет исполнителя: услуги" in m for m in _executor_messages())
     assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
 
 
@@ -412,7 +429,8 @@ def test_the_cut_number_counts_only_requests_that_need_an_executor(world, crowd)
         CalcTaskAssignee.objects.create(task=task, crm_user_id=42, zone="services")
     assert revoke_crm_user_sessions(40)
     assert len(_executor_messages()) == 3
-    assert all("Ещё заявок: 2 (" in m for m in _executor_messages())
+    rows = Notification.objects.filter(event_code=MISSING, is_read=False).order_by("pk")
+    assert ["Ещё заявок: 2 (" in row.message for row in rows] == [False, False, True]
 
 
 @pytest.mark.parametrize("named", ["free", "named who cannot act"])
@@ -468,6 +486,7 @@ def test_the_request_for_an_executor_fits_the_bell_with_long_names_and_two_zones
     assert "и ещё " in message
 
 
+@pytest.mark.by_hand
 @pytest.mark.parametrize("gone_zone_has_nobody", [False, True])
 def test_the_longest_request_for_an_executor_is_cut_between_words(world, crowd, gone_zone_has_nobody):  # noqa: F811
     CustomUser.objects.exclude(email="manager@demo.test").update(first_name="", last_name=LONG_NAME)
@@ -475,9 +494,10 @@ def test_the_longest_request_for_an_executor_is_cut_between_words(world, crowd, 
     task = calc_tasks.latest_task(deal.pk)
     if gone_zone_has_nobody:
         CompanyRole.objects.filter(permissions__contains=["quote.visa_goods"]).update(permissions=["quote.build"])
-    prefix = "Ещё заявок: 125 (в переданных и в «Без ответственного»). "
-    text = calc_tasks._executor_text(deal, task, ["goods", "services"], first=prefix)
+    words = "Ещё заявок: 125 (в переданных и в «Без ответственного»)."
+    text = calc_tasks._executor_text(deal, task, ["goods", "services"], more=words)
     assert len(text) <= calc_tasks.BELL_TEXT, (len(text), text)
-    assert text.startswith(f"{prefix}{request_ref(deal)}")
+    assert text.startswith(request_ref(deal)) and text.endswith(f" {words}")
+    text = text.removesuffix(f" {words}")
     assert "нет исполнителя: товары, услуги." in text
     assert text.endswith(("в заявке.", "прав нет.", "ни у кого нет."))

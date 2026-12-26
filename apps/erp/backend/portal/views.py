@@ -112,6 +112,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sales.models import DeliveryLine
+from sales.services.client_record import portal_decision
 from sales.services.delivery_lines import (
     STATE_REFUSALS,
     accept_delivery_line,
@@ -1206,9 +1207,12 @@ def _delivery_response(request, pk) -> Response:
     return Response(DeliveryLineSerializer(line, context=context).data)
 
 
-def _raise_delivery_error(error: str) -> None:
-    if error in STATE_REFUSALS:  # клиенту Кабинета — один код: причина там в его словах
-        raise PortalConflict("DELIVERY_LINE_NOT_ACCEPTABLE")
+def _raise_delivery_error(error: str, line, contact) -> None:
+    if error in STATE_REFUSALS:  # клиенту Кабинета — один код, причина и кто решил — в `delivery_decision`
+        line.refresh_from_db()
+        refusal = PortalConflict("DELIVERY_LINE_NOT_ACCEPTABLE")
+        refusal.delivery_decision = portal_decision(line, contact)
+        raise refusal
     if error == "REASON_REQUIRED":
         raise PortalValidationError("REASON_REQUIRED")
     raise exceptions.PermissionDenied("FORBIDDEN")
@@ -1223,7 +1227,7 @@ class DeliveryAcceptView(BasePortalView):
         line = _delivery_line_or_404(request, pk)
         _, error = accept_delivery_line(line.pk, request.portal_contact)
         if error:
-            _raise_delivery_error(error)
+            _raise_delivery_error(error, line, request.portal_contact)
         return _delivery_response(request, pk)
 
 
@@ -1237,7 +1241,7 @@ class DeliveryDisputeView(BasePortalView):
         line = _delivery_line_or_404(request, pk)
         _, error = dispute_delivery_line(line.pk, request.portal_contact, reason)
         if error:
-            _raise_delivery_error(error)
+            _raise_delivery_error(error, line, request.portal_contact)
         return _delivery_response(request, pk)
 
 
