@@ -355,6 +355,15 @@
   max-width: 100%;
   overflow-x: auto;
 }
+/* On a phone the values that do not fit one line stand in rows: a segment behind the edge is not found */
+@media (max-width: 767px) {
+  .ant-layout-content .ant-segmented .ant-segmented-group {
+    flex-wrap: wrap;
+  }
+  .ant-layout-content .ant-segmented .ant-segmented-item {
+    flex: 1 1 auto;
+  }
+}
 
 /* Форма в боковом окне поверх карточки (стандарт интерфейса §6): пока форма открыта, карточка под ней не показывается. */
 :has(> .pf-panel-host--over) > .pf-panel-host:not(.pf-panel-host--over) {

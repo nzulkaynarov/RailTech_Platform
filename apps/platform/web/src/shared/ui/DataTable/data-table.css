@@ -138,6 +138,22 @@
   white-space: normal;
   overflow-wrap: break-word;
 }
+/* A person (`person`): the name is never cut — it wraps between words, a longer word anywhere */
+.pf-dt-table .pf-cell-person {
+  overflow-wrap: break-word;
+}
+/* a word that does not fit beside the picture goes under it, so it is not broken in the middle */
+.pf-dt-table .pf-cell-person .pf-entity {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.pf-dt-table .pf-cell-person .pf-entity__text {
+  flex: 1 1 min-content;
+}
+.pf-dt-table .pf-cell-person .pf-entity__name {
+  white-space: normal;
+}
 /* Узкий столбец названия (`pf-dt-narrow`): название целиком, сколько бы строк ни вышло */
 .pf-dt-table.pf-dt-narrow .pf-cell-wrap .pf-entity__name {
   display: block;

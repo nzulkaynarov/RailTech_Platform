@@ -323,8 +323,7 @@ function LeadsTable({
       id: "assigned",
       header: t("leads:columns.assigned"),
       width: COLS.assigned,
-      cellClassName: "pf-ell",
-      cellTitle: (row) => row.assigned?.name ?? t("leads:nobody"),
+      person: true,
       cell: (row) =>
         row.assigned ? <PersonRefCell person={row.assigned} caption={null} /> : t("leads:nobody"),
     },
