@@ -132,7 +132,7 @@ describe("Проект: следующий шаг после отгрузки", 
     expect(card).not.toHaveTextContent("Если");
   });
 
-  it("доставлено две позиции — «Клиент принял» одна, у строк — «Принята позиция»", async () => {
+  it("доставлено две позиции — «Клиент принял» одна, у строк — «Принять позицию»", async () => {
     patch((p) => ({
       fulfillment: p.fulfillment && {
         ...p.fulfillment,
@@ -147,7 +147,7 @@ describe("Проект: следующий шаг после отгрузки", 
     const card = await execution();
     await within(card).findByTestId("project-next-step");
     expect(within(card).getAllByRole("button", { name: "Клиент принял" })).toHaveLength(1);
-    expect(within(card).getAllByRole("button", { name: /^Принята позиция/ })).toHaveLength(2);
+    expect(within(card).getAllByRole("button", { name: /^Принять позицию/ })).toHaveLength(2);
   });
 
   it("отказ 409 на «Клиент принял»: карточка перечитывается, окно с причиной остаётся", async () => {
@@ -175,6 +175,7 @@ describe("Проект: следующий шаг после отгрузки", 
               reason: "delivery_line_already_accepted",
               by: "Иван Петров",
               side: "client",
+              at: "2026-09-27T10:15:00+05:00",
             },
           },
           { status: 409 },
