@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { type ReactElement, useState } from "react";
+import { useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { AuthContext } from "../../../app/auth/useAuth";
+import type { Me } from "../../../shared/api/generated/model";
 import { getListSigningApprovalsQueryKey } from "../../../shared/api/generated/platform-bff";
 import { server } from "../../../test/server";
-import { renderUi } from "../../../test/renderUi";
+import { renderUi as renderBare } from "../../../test/renderUi";
 import { SigningDecision } from "./SigningDecision";
 
 // pdf.js does not run in jsdom: the viewer is replaced, the bytes and the address are real
@@ -16,6 +20,23 @@ vi.mock("../../../shared/ui/PdfViewer", () => ({
     </div>
   ),
 }));
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{pathname + search}</output>;
+}
+
+/** The window lives under the sign-in gate: it asks whether the person may read projects. */
+function renderUi(ui: ReactElement, projects: "read" | null = "read") {
+  const me = { resources: projects ? { "eds.projects": projects } : {} } as unknown as Me;
+  return renderBare(
+    <AuthContext.Provider value={{ me, mustChangePassword: false }}>
+      {ui}
+      <Where />
+    </AuthContext.Provider>,
+    { route: "/dashboard/queue?signing=x" },
+  );
+}
 
 const ID = "40000000-0000-4000-8000-000000000116";
 const ROW = {
@@ -335,5 +356,60 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
     expect(screen.queryByText("Уже решено.")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe("SIGN-NEXT-2: a decided row leads to the document", () => {
+  const list = "*/api/v1/eds/signing-approvals";
+
+  function decided(deal: string | null) {
+    server.use(
+      http.get(list, () => HttpResponse.json({ items: [] })),
+      http.get("*/api/v1/eds/signing-approvals/:id/document", () =>
+        HttpResponse.json({ kind: "contract", number: "X-1", client_name: "A", deal_number: deal }),
+      ),
+    );
+  }
+
+  it("opens the project card instead of refusing", async () => {
+    decided("ПР-2026/031");
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
+    await vi.waitFor(() => {
+      expect(screen.getByTestId("where").textContent).toBe(
+        `/eds/projects/${encodeURIComponent("ПР-2026/031")}`,
+      );
+    });
+    expect(screen.queryByText("Уже решено.")).toBeNull();
+  });
+
+  it("without the right to read projects says once that it is decided", async () => {
+    decided("ПР-2026/031");
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />, null);
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("one event, one message: a parent that re-renders with a new callback does not repeat it", async () => {
+    decided(null);
+    let closed = 0;
+    function Parent() {
+      const [, setTick] = useState(0);
+      return (
+        <SigningDecision
+          id={ID}
+          onClose={() => {
+            closed += 1;
+            if (closed < 4) setTick((tick) => tick + 1);
+          }}
+        />
+      );
+    }
+    renderUi(<Parent />);
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getAllByText("Уже решено.")).toHaveLength(1);
+    expect(closed).toBe(1);
   });
 });
