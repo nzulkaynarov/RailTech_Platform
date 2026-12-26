@@ -720,13 +720,17 @@ export const capabilitiesHandlers = [
       );
       return HttpResponse.json({ known: true, items: givers.map((e) => personOf(e)) });
     }
-    if (!caller || caller.is_owner === true || holds(caller, resource, need)) return forbidden();
+    // не каждый демо-вход есть среди сотрудников (делопроизводитель) — тогда судим по его `me`
+    const held = caller
+      ? holds(caller, resource, need)
+      : rank(me?.resources[resource]) >= rank(need);
+    if (!me || me.is_owner === true || held) return forbidden();
     const rows = readEmployees().filter(
       (e) =>
         e.status !== "disabled" &&
         !e.is_service &&
         e.is_owner !== true &&
-        e.id !== caller.id &&
+        e.id !== me.id &&
         holds(e, resource, need),
     );
     const wide = (e: MockEmployee) => holds(e, "admin", "full");

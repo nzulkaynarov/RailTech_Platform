@@ -43,22 +43,27 @@ export function RefLink({
   );
 }
 
+/** Who can open the card, for those who cannot; nothing for those who can. */
+export function RefWho({ path }: { path: string }) {
+  const { t } = useTranslation("capabilities");
+  const { resource, allowed } = useMayOpen(path);
+  const holders = useHolders(resource ?? undefined, "read", !allowed);
+  const sentence = allowed ? null : holdersSentence(t, holders.data);
+  return sentence === null ? null : <span data-testid="ref-who">{sentence}</span>;
+}
+
 /** «Открыть …» as a button; for those who cannot open the card — who can. */
 export function RefButton({
   path,
   children,
   ...button
 }: Omit<ButtonProps, "href"> & { path: string }) {
-  const { t } = useTranslation("capabilities");
-  const { resource, allowed } = useMayOpen(path);
-  const holders = useHolders(resource ?? undefined, "read", !allowed);
-  if (allowed) {
-    return (
-      <LinkButton size="small" {...button} to={path}>
-        {children}
-      </LinkButton>
-    );
-  }
-  const sentence = holdersSentence(t, holders.data);
-  return sentence === null ? null : <span data-testid="ref-who">{sentence}</span>;
+  const { allowed } = useMayOpen(path);
+  return allowed ? (
+    <LinkButton size="small" {...button} to={path}>
+      {children}
+    </LinkButton>
+  ) : (
+    <RefWho path={path} />
+  );
 }

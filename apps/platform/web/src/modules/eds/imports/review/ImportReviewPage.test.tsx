@@ -474,6 +474,9 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Создать заявку" }));
     // registrar has no `erp.calc`: the created request is named by number, without a link into a closed section
     const made = await screen.findByText(/^ZV-/);
+    // and who opens it — the end of his work says so, as the import card does
+    const who = await screen.findByTestId("ref-who", {}, { timeout: 5000 });
+    expect(who).toHaveTextContent("Это могут: ");
     expect(screen.queryByRole("link", { name: /Открыть заявку/ })).toBeNull();
     // один итог — ссылка с клиентом: ни блока «Создано», ни заглушки, ни слова «предложено» в просмотре
     expect(screen.queryByTestId("review-created-summary")).toBeNull();

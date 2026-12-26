@@ -2,7 +2,13 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { type ProjectState, readProjects, writeProject } from "../../../mocks/fixtures/projects";
+import {
+  type ProjectState,
+  readProjects,
+  toCard,
+  writeProject,
+} from "../../../mocks/fixtures/projects";
+import { buildMe, readSession } from "../../../mocks/mockSession";
 import { server } from "../../../test/server";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
@@ -304,6 +310,38 @@ describe("Проект: следующий шаг после отгрузки", 
       "ant-btn-link",
     );
     window.localStorage.removeItem("rt-pf-mock-invoice-needed");
+  });
+
+  it("«резерв» ведёт в расчёт только того, у кого есть «Расчёт»; остальным названо, кто открывает (WAY-TAILS-1)", async () => {
+    signIn("supply@demo.example");
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    if (!me) throw new Error("no session");
+    const resources: Record<string, string> = { ...me.resources };
+    delete resources["erp.calc"];
+    server.use(
+      http.get("*/me", () => HttpResponse.json({ ...me, resources })),
+      http.get("*/me/capability-holders", () =>
+        HttpResponse.json({ known: true, items: [{ id: "7", name: "Вера Расчётова" }] }),
+      ),
+      http.get("*/eds/projects/:ref", () => {
+        const source = readProjects().find((p) => p.id === 97);
+        if (!source) throw new Error("no project 97");
+        return HttpResponse.json({
+          ...toCard(source, true),
+          delivery_wait: "reserve",
+          delivery_can_act: true,
+          delivery_closing: null,
+          delivery_needs_contract: false,
+        });
+      }),
+    );
+    renderAt(PR97);
+    const next = await within(await execution()).findByTestId("project-next-step");
+    expect(await within(next).findByTestId("ref-who")).toHaveTextContent(
+      "Это могут: Вера Расчётова",
+    );
+    expect(within(next).queryByRole("link")).toBeNull();
   });
 
   it("окно отметки не спрашивает записанную накладную и не шлёт её", async () => {

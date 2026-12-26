@@ -159,14 +159,15 @@ function Body({
       {card.can_send ? (
         <SendInvoiceForm card={card} />
       ) : card.status !== "draft" && card.status !== "cancelled" ? (
-        <>
+        // one frame: `pf-fp-framed` frames every direct child
+        <div>
           <p className="pf-hint" role="status">
             {sentText(card)}
           </p>
           <p className="pf-hint" data-testid="invoice-send-who">
             {doersSentence(tc, card.who_can.invoice, "payments:send.by")}
           </p>
-        </>
+        </div>
       ) : null}
       {action}
       {/* На карточке счёта платёжки — блок в центре (один список); окно списка своего центра не имеет */}

@@ -6,7 +6,7 @@ import { expectNoViolations } from "./support/axe";
 // WAY-TAILS-1: действия по счёту — ответ сервера. Кому кнопка не положена, тому названо, кто это делает.
 // MSW; снимки 1512/1920/390 и axe — docs/screens/way-tails-1/.
 const WIDTHS = [1512, 1920, 390] as const;
-const ORDER = `/erp/stock/${encodeURIComponent(`ЗП-${String(new Date().getFullYear())}-029`)}`;
+const ORDER = `/erp/stock/${encodeURIComponent(`ЗП-${String(new Date().getFullYear())}-028`)}`;
 const QUOTE = `/eds/drafts/${encodeURIComponent("КП-2026/113")}`;
 const NUMBER = "ПР-2026-097";
 
@@ -53,6 +53,7 @@ for (const width of WIDTHS) {
     await loginAndWait(page, "supply@demo.example");
     await spaGoto(page, ORDER);
     await expect(page.getByRole("heading", { level: 1, name: /^Заказ партнёру/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "ПР-2026-099" }).first()).toBeVisible();
     await settledScreenshot(page, "partner-order");
     await expectNoViolations(page, "заказ партнёру");
   });

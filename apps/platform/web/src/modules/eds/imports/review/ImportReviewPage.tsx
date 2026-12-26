@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import { useMediaQuery } from "../../../../app/shell/useViewport";
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
-import { RefLink } from "../../../../features/capabilities/RefLink";
+import { RefLink, RefWho } from "../../../../features/capabilities/RefLink";
 import { actionReason } from "../../../../shared/api/actionError";
 import { ApiError } from "../../../../shared/api/errors";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
@@ -419,6 +419,8 @@ function ReviewBody({
             {t("review.openRequest", { n: requestNumber })}
           </RefLink>
           {review.request?.company ? ` · ${review.request.company.name}` : ""}
+          <br />
+          <RefWho path={`/erp/calc/${encodeURIComponent(requestNumber)}`} />
         </p>
       ) : null}
       {state === "applied" && !(type === REQUEST && requestNumber) ? (
