@@ -865,7 +865,15 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
 
 
 def contract_pdf(
-    contract, items, totals: dict[str, Any], brand: dict[str, Any], *, draft: bool, body_html: str, template=None, signing: bool = False
+    contract,
+    items,
+    totals: dict[str, Any],
+    brand: dict[str, Any],
+    *,
+    draft: bool,
+    body_html: str,
+    template=None,
+    signing: bool = False,
 ) -> bytes:
     """Договор поставки на rt_docs: стороны в шапке, статьи по шаблону компании, замороженной редакции или образцу;
     блоки — спецификация (Приложение № 1), итоги, формулировки приёмки и ответственности, особые условия, примечание,
