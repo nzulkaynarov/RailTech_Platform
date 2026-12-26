@@ -273,7 +273,7 @@ _NOT_YET_CODES = ("DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED")
 
 
 def _decided_by(response: httpx.Response) -> dict[str, str]:
-    """Имя того, кто уже принял или оспорил строку, и с чьей стороны (`you` — он сам, `staff`, `client`)."""
+    """Имя того, кто уже принял или оспорил строку; сторона — `you` (он сам), `staff`, `client`."""
     try:
         body = response.json()
         name, side = str(body.get("by") or "").strip(), body.get("side")

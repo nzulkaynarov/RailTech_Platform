@@ -516,7 +516,7 @@ function Documents({ card, objectId }: { card: ProjectCard; objectId: string }) 
           (!act.sent_to_client || act.not_delivered) ? (
             <li className="pf-doc pf-doc--note">
               <p className="pf-hint" data-testid="act-send-who">
-                {doersSentence(tc, card.who_can.issue_act ?? [], "projects:act.send.sentBy")}
+                {doersSentence(tc, card.who_can.issue_act, "projects:act.send.sentBy")}
               </p>
             </li>
           ) : null}

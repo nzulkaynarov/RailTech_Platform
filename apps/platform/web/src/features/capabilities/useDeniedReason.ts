@@ -21,7 +21,7 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   if (allowed) return null;
   const missing = mine.data ? findMissing(mine.data, [resource], level) : null;
   const grantors = (key: "cantGrantors" | "actionGrantors") =>
-    grantorsSentence(t, mine.data?.grantors ?? [], me?.id, `capabilities:denied.${key}`);
+    grantorsSentence(t, mine.data?.grantors ?? [], me.id, `capabilities:denied.${key}`);
   const who = holdersSentence(t, holders.data);
   // Одна обычная фраза: «У вас нет возможности работать с договорами. Её выдают: …»; для возможности без своей фразы — нейтральная.
   const phrase = missing
