@@ -1248,14 +1248,52 @@ def _shipping_hints(deals: list, user) -> dict[str, list[dict]]:
     unsigned = [hint for hint in hints if hint["wait"] == "contract"]
     return {
         "ready_to_ship": [
-            {key: hint[key] for key in ("number", "wait", "can_ship", "who")}
+            {key: hint[key] for key in ("number", "wait", "can_ship", "who", "part") if key in hint}
             for hint in hints
             if hint["wait"] != "contract"
         ],
         "awaiting_contract": [
-            {key: hint[key] for key in ("number", "is_project", "can_ship", "who")} for hint in unsigned
+            {key: hint[key] for key in ("number", "is_project", "can_ship", "who", "part") if key in hint}
+            for hint in unsigned
         ],
     }
+
+
+def _reserved_part(deal) -> Optional[dict]:
+    """WAY-ACCEPT-2: `{reserved, total, unit}`, когда резерв держит не весь ещё не отгруженный товар проекта (последнее
+    принятое КП, пока не принято — последнее); весь или считать нечего — `None`. Одна единица у всех строк — числа в
+    ней, разные — позиции, удержанные целиком (`unit` пуст): метры со штуками не складываются."""
+    from sales.models import Quote
+    from supply.services.shortage import goods_items, shipped_by_item
+
+    from crm.constants import QuoteStatusCode
+
+    quotes = Quote.objects.filter(deal=deal).order_by("-version")
+    quote = quotes.filter(status__code=QuoteStatusCode.APPROVED).first() or quotes.first()
+    if quote is None:
+        return None
+    items = goods_items([quote.pk]).get(quote.pk, [])
+    ids = [item.pk for item in items]
+    shipped, reserved = shipped_by_item(ids), stock.reserved_by_item(ids)
+    rows = []  # (ещё не отгружено, из них в резерве, единица)
+    for item in items:
+        need = item.quantity - shipped.get(item.pk, 0)
+        if need > 0:
+            unit = item.unit or (item.product.uom.name if item.product.uom_id else "")
+            rows.append((need, min(reserved.get(item.pk, 0), need), unit))
+    if all(held >= need for need, held, _unit in rows):
+        return None
+    units = {unit for _need, _held, unit in rows}
+    if len(units) == 1 and "" not in units:
+        total, held_total = sum(need for need, _h, _u in rows), sum(held for _n, held, _u in rows)
+        return {"reserved": _plain(held_total), "total": _plain(total), "unit": units.pop()}
+    return {"reserved": str(sum(held >= need for need, held, _u in rows)), "total": str(len(rows)), "unit": ""}
+
+
+def _plain(value) -> str:
+    """Количество без лишних нулей: `4.000` → `4`, `2.50` → `2.5`."""
+    text = f"{Decimal(value):f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def _ready_to_ship(deals: list, user) -> list[dict]:
@@ -1269,12 +1307,14 @@ def _ready_to_ship(deals: list, user) -> list[dict]:
     from accounts.services.staff_position import position_of
 
     held = {row.deal_id for row in stock.active_reservations().filter(deal__in=deals) if row.remaining > 0}
-    waits = {}
+    waits, parts = {}, {}
     for deal in deals:
         if deal.pk in held:
             word, _number = delivery_wait.delivery_wait(deal)
             if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
                 waits[deal.pk] = (deal.number, delivery_progress.shipping_refusal(deal))
+                if part := _reserved_part(deal):
+                    parts[deal.pk] = part
     people = project_people(
         [pk for pk, (_number, refusal) in waits.items() if refusal is None],
         can_manage_fulfillment,
@@ -1294,7 +1334,10 @@ def _ready_to_ship(deals: list, user) -> list[dict]:
             # пока договор не подписан или счёт не выставлен, выход — у тех, кто это делает
             doers = refusal["who_can"] if is_project else []
             who = [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in doers]
-        hints.append({"number": number, "wait": word, "is_project": is_project, "can_ship": can_ship, "who": who})
+        hint = {"number": number, "wait": word, "is_project": is_project, "can_ship": can_ship, "who": who}
+        if deal_id in parts:
+            hint["part"] = parts[deal_id]
+        hints.append(hint)
     return hints
 
 

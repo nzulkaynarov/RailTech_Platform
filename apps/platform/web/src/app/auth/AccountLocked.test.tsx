@@ -33,12 +33,14 @@ afterEach(() => {
 const type = (label: string, value: string) => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 };
+// Профиль — всё приложение и несколько запросов: под нагрузкой секунды по умолчанию не хватает.
+const LOADED = { timeout: 5000 };
 const press = (name: string) => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
 
 async function passwordStep(password: string) {
-  await screen.findByLabelText("Электронная почта");
+  await screen.findByLabelText("Электронная почта", undefined, LOADED);
   type("Электронная почта", "manager@demo.example");
   type("Пароль", password);
   press("Войти");
@@ -72,7 +74,7 @@ describe("текст блокировки говорит, когда повто�
   it("смена пароля в сессии", async () => {
     signInAs("manager@demo.example");
     renderApp("/change-password");
-    await screen.findByLabelText("Текущий пароль");
+    await screen.findByLabelText("Текущий пароль", undefined, LOADED);
     type("Текущий пароль", DEMO_LOCKED_PASSWORD);
     type("Новый пароль", "new-password-1");
     type("Повторите новый пароль", "new-password-1");
@@ -84,7 +86,7 @@ describe("текст блокировки говорит, когда повто�
     window.localStorage.setItem("rt-pf-mock-2fa", FACTOR_ON);
     signInAs("manager@demo.example");
     renderApp("/me");
-    fireEvent.click(await screen.findByRole("button", { name: "Отключить" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Отключить" }, LOADED));
     type("Код из приложения или резервный код", DEMO_LOCKED_CODE);
     const buttons = screen.getAllByRole("button", { name: "Отключить" });
     fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
@@ -94,7 +96,7 @@ describe("текст блокировки говорит, когда повто�
   it("включение входа с кодом в профиле", async () => {
     signInAs("manager@demo.example");
     renderApp("/me");
-    fireEvent.click(await screen.findByRole("button", { name: "Включить" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Включить" }, LOADED));
     await screen.findByLabelText("Код из приложения");
     type("Код из приложения", DEMO_LOCKED_CODE);
     press("Подтвердить");

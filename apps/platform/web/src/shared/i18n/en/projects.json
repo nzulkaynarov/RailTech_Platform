@@ -274,20 +274,20 @@
     },
     "client": {
       "btn": {
-        "accept": "Line accepted",
+        "accept": "Accept line",
         "claim": "Client claim",
-        "settle": "Claim closed"
+        "settle": "Close claim"
       },
       "acceptAll": "Client accepted",
       "line": {
-        "accept": "Line accepted: {{title}}",
+        "accept": "Accept line: {{title}}",
         "claim": "Client claim: {{title}}",
-        "settle": "Claim closed: {{title}}"
+        "settle": "Close claim: {{title}}"
       },
       "dialog": {
         "accept": "Client accepted the delivery",
         "claim": "Client claim",
-        "settle": "Claim closed",
+        "settle": "Close claim",
         "act": "Client accepted the act"
       },
       "date": "When",
@@ -876,17 +876,17 @@
     "contract_not_signed": "Shipping and delivery marks are waiting: the contract must be marked as signed.",
     "invoice_not_issued": "Shipping and delivery marks are waiting for the invoice: it must be issued.",
     "delivery_line_already_accepted": "The acceptance is already recorded.",
-    "delivery_line_already_accepted_you": "You have already recorded the acceptance. A new file is not added to a recorded acceptance.",
+    "delivery_line_already_accepted_you": "You have already recorded the acceptance {{at}}. A new file is not added to a recorded acceptance.",
     "delivery_line_already_accepted_staff": "A colleague has already recorded the acceptance: {{by}}.",
     "delivery_line_already_accepted_client": "The client has already accepted this in their account: {{by}}.",
     "delivery_line_already_disputed": "A claim on this item is already recorded.",
-    "delivery_line_already_disputed_you": "You have already recorded the claim for this item. A new file or text is not added to it.",
+    "delivery_line_already_disputed_you": "You have already recorded the claim for this item {{at}}. A new file or text is not added to it.",
     "delivery_line_already_disputed_staff": "A colleague has already recorded a claim on this item: {{by}}.",
     "delivery_line_already_disputed_client": "The client has already raised a claim in their account: {{by}}.",
     "delivery_line_not_delivered": "The goods are not delivered yet: acceptance and claims come after the “Delivered” mark.",
     "delivery_line_not_shipped": "The goods are not fully shipped yet: acceptance and claims come after shipping and the “Delivered” mark.",
     "delivery_line_not_disputed": "There is no open claim on this item.",
-    "delivery_line_not_disputed_you": "You have already closed this claim.",
+    "delivery_line_not_disputed_you": "You have already closed this claim {{at}}.",
     "delivery_line_not_disputed_staff": "A colleague has already closed the claim: {{by}}."
   },
   "state": {

@@ -47,6 +47,18 @@ describe("Склад · принятый товар проекта (WAY-3)", () 
     who: [{ name: "Демо Складов", position: "Кладовщик" }],
   });
 
+  it.each([
+    [{ reserved: "4", total: "10", unit: "шт" }, "в резерве только часть товара: 4 из 10 шт."],
+    [{ reserved: "1", total: "3", unit: "" }, "только часть товара: позиций целиком — 1 из 3."],
+  ])("в резерве часть товара — карточка называет, сколько из скольки (%o)", async (part, text) => {
+    patchOrderMock(ORDER, { readyToShip: [{ ...hint(true), part }] });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const note = await screen.findByTestId("order-ready-to-ship");
+    expect(note).toHaveTextContent(text);
+    expect(note).not.toHaveTextContent("принят и ждёт в резерве");
+  });
+
   it.each([true, false])("карточка заказа говорит «пора отгружать», право: %s", async (canShip) => {
     patchOrderMock(ORDER, { readyToShip: [hint(canShip)] });
     signIn("supply@demo.example");
