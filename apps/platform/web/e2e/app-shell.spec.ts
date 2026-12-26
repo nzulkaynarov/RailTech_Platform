@@ -4,6 +4,19 @@ import { loginAndWait, openAvatarMenu, railLinks, settledScreenshot, spaGoto } f
 import { ROLES, ROLE_CAPTIONS, ROLE_NAMES, routesFor, visibleModules } from "./support/rbac";
 
 // Каркас AppShell на MSW (PLT-12): панели и их память, роли по матрице, 403 по прямому URL, нижняя панель на 390.
+test("шапка: подсказка поиска целиком или короткая — обрезанной не бывает", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await loginAndWait(page, "director@demo.example");
+  await spaGoto(page, "/erp/stock");
+  const field = page.getByRole("combobox");
+  await expect(field).toHaveAttribute("placeholder", "№ письма, ИНН клиента, артикул");
+  // tablet: the breadcrumbs keep their width and the field is too narrow for the long hint
+  await page.setViewportSize({ width: 820, height: 1000 });
+  await expect(field).toHaveAttribute("placeholder", "Поиск");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(field).toHaveAttribute("placeholder", "№ письма, ИНН клиента, артикул");
+});
+
 test.describe("панели", () => {
   test.skip(({ isMobile }) => isMobile, "панели рейла и подменю — десктоп");
 

@@ -115,6 +115,14 @@
     border-block-start: var(--ant-line-width) solid var(--rt-color-surface-split);
     padding-block-start: var(--ant-margin-xs);
   }
+  /* On a phone the values of any switch that do not fit one line stand in rows: a segment behind the edge is not found */
+  .ant-layout-content .ant-segmented .ant-segmented-group {
+    flex-wrap: wrap;
+  }
+  /* weak on purpose: a filter with its own row layout (`pf-seg-wrap`) keeps it */
+  :where(.ant-layout-content .ant-segmented) .ant-segmented-item {
+    flex: 1 1 auto;
+  }
   /* Переключатель из многих значений: по два в ряд, все видны, а не обрезаны краем */
   .pf-seg-wrap.ant-segmented,
   .pf-filter-bar > .pf-seg-wrap.ant-segmented {

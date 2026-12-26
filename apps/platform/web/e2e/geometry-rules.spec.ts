@@ -40,6 +40,49 @@ interface Case {
 
 const CASES: Case[] = [
   {
+    rule: "cut-control",
+    name: "the last segment behind the edge of its own scroll (the inbox filter on a phone)",
+    width: 390,
+    bad: `<div class="ant-segmented" style="width:300px;overflow-x:auto">
+      <div style="display:flex;width:max-content">
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">Waiting</div>
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">Control</div>
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">All</div>
+      </div></div>`,
+    good: `<div class="ant-segmented" style="width:300px">
+      <div style="display:flex;flex-wrap:wrap">
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">Waiting</div>
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">Control</div>
+        <div class="ant-segmented-item" style="padding:6px 12px;width:110px">All</div>
+      </div></div>`,
+  },
+  {
+    rule: "cut-control",
+    name: "a button past the edge of the viewport",
+    width: 390,
+    bad: `<div class="row" style="width:500px;justify-content:flex-end"><button>Register</button></div>`,
+    good: `<div class="row"><button>Register</button></div>`,
+  },
+  {
+    rule: "cut-control",
+    name: "a button cut by a box that hides the rest",
+    bad: `<div style="width:80px;overflow:hidden"><button style="width:120px">Register</button></div>`,
+    good: `<div style="width:200px;overflow:hidden"><button style="width:120px">Register</button></div>`,
+  },
+  {
+    rule: "cut-control",
+    name: "a link in a table scrolls with the table, the same link beside it does not",
+    bad: `<div style="width:120px;overflow-x:auto"><div style="width:400px;text-align:right"><a href="#">Open</a></div></div>`,
+    good: `<div style="width:120px;overflow-x:auto"><table style="width:400px"><tbody><tr>
+      <td style="text-align:right"><a href="#">Open</a></td></tr></tbody></table></div>`,
+  },
+  {
+    rule: "cut-control",
+    name: "a matrix announced as a table scrolls like one",
+    bad: `<div style="width:120px;overflow-x:auto"><div style="width:400px;text-align:right"><button>Open</button></div></div>`,
+    good: `<div style="width:120px;overflow-x:auto"><div role="table" style="width:400px;text-align:right"><button>Open</button></div></div>`,
+  },
+  {
     rule: "field-center",
     name: "the lens of the search above the centre",
     bad: `<div class="pf-gsearch" style="position:relative;width:300px">
