@@ -10,7 +10,11 @@
 #      «ждёт проверки на стенде» и ничего не делает). stand-ok не кэшируется: читается заново на каждом тике, после проверки образов (до
 #      баннера) и перед самой выкладкой, поэтому снятие действует и в окне между приёмкой и выкладкой. GitHub API с обязательным
 #      GITHUB_TOKEN (только чтение), ETag-кэш, отступление при сбоях;
-#   4. пропуск: равен current_tag, в failed_tags, старше выложенного или расходится с ним;
+#      Отметка считается только от своего издателя: «CI ok» - только check-run приложения CI хостинга (app.slug = AD_CI_APP_SLUG), stand-ok - только
+#      статус, поставленный логином из AD_STAND_OK_LOGINS (через пробел; по умолчанию владелец репозитория). Чужая отметка - как отсутствующая;
+#      обе переменные можно задать в $AUTO_DEPLOY_ENV;
+#   4. пропуск: равен current_tag, в failed_tags, старше выложенного или расходится с ним (но пока более новый зелёный коммит main, содержащий
+#      выложенный, ждёт стенда - «ждёт проверки на стенде»);
 #   5. образы sha целиком в GHCR (все образы из AUTO_DEPLOY_IMAGES; их собирает .github/workflows/images.yml) - иначе ждём;
 #   6. решение (daytime-decision.sh, в любое время суток; DEPLOY-BANNER-SHORT, решение владельца 2026-12-11): в версии относительно выложенной нет
 #      миграций (пути миграций всех приложений в разнице compare; изменение apps/erp/backend/requirements*.txt и infra/compose/** тоже считается «миграции возможны»;
@@ -40,13 +44,15 @@ AD_ENV="${AUTO_DEPLOY_ENV:-$RT_ROOT/auto-deploy.env}"
 AD_CACHE="${AUTO_DEPLOY_CACHE:-$RT_STATE/auto-deploy.cache}"
 AD_LOG="$RT_STATE/auto-deploy.log"
 AD_MAX_ATTEMPTS="${AUTO_DEPLOY_MAX_ATTEMPTS:-3}"
+AD_CI_APP_SLUG="${AD_CI_APP_SLUG:-github-actions}"           # приложение CI хостинга: только его check-run «CI ok» считается
+AD_STAND_OK_LOGINS="${AD_STAND_OK_LOGINS:-${AD_REPO%%/*}}"   # чьи статусы stand-ok считаются (через пробел, регистр не важен)
 AD_BANNER_LEAD=180   # баннер для людей - за 3 минуты до выкладки (минуты в файле предупреждения - те же 3: текст «работа прервётся на 2-3 минуты»)
 AD_SCAN_LIMIT=8   # сколько незелёных коммитов main проверять за тик. Худший тик с токеном: 3 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
                   # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево) + 1 tarball (откат после них) = 47 запросов; 6 тиков в час = 282 из 5000 (304 с токеном лимит не тратит)
 AD_CHAIN_LIMIT=30 # на сколько своих коммитов main (first-parent) уходить назад за тик
 AD_PAGE_LIMIT=3   # страниц списка по 100 коммитов за тик: список содержит и коммиты влитых веток; обычно хватает первой
 
-AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"; AD_DOOR=null
+AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"; AD_DOOR=null; AD_STOP=""
 
 now_epoch() { echo "${AD_NOW:-$(date +%s)}"; }
 
@@ -255,10 +261,11 @@ own_banner_clear() { [[ -f "$RT_STATE/auto-deploy.banner" ]] && banner_clear; re
 # stdin: список коммитов API (все достижимые из main, новые сверху); stdout: «sha первый-родитель» ('-' - родителя нет), в том же порядке
 commit_links() { python3 -I -c 'import sys,json
 for c in json.load(sys.stdin): p=c.get("parents") or []; print(c["sha"], p[0]["sha"] if p else "-")' 2>/dev/null; }
-# stdin: check-runs «CI ok»; печатает true, если самый свежий прогон completed/success
+# stdin: check-runs «CI ok»; печатает true, если самый свежий прогон приложения CI (AD_CI_APP_SLUG) completed/success
 ci_green() { python3 -I -c 'import sys,json
-r=sorted(json.load(sys.stdin).get("check_runs",[]),key=lambda x:x.get("started_at") or "")
-print("true" if r and r[-1].get("status")=="completed" and r[-1].get("conclusion")=="success" else "false")' 2>/dev/null || echo false; }
+r=[x for x in json.load(sys.stdin).get("check_runs",[]) if (x.get("app") or {}).get("slug")==sys.argv[1]]
+r.sort(key=lambda x:x.get("started_at") or "")
+print("true" if r and r[-1].get("status")=="completed" and r[-1].get("conclusion")=="success" else "false")' "$AD_CI_APP_SLUG" 2>/dev/null || echo false; }
 # stdin: ответ compare; печатает «статус миграции». GitHub отдаёт список files только на ПЕРВОЙ странице и не больше 300 файлов на всю разницу
 # (per_page и page листают коммиты; на страницах 2+ files нет), поэтому запрос один. миграции: 1 - среди путей (и прежних имён) есть путь
 # миграции (Alembic CRM/EDS: .../alembic/versions/, Django ERP и rt-bus: .../migrations/) или путь, меняющий зависимости с собственными
@@ -283,11 +290,13 @@ compare_diff() {
   [[ "$CMP_STATUS" == ahead && "${m:-1}" == 0 ]] && CMP_MIG=0
   return 0
 }
-# stdin: statuses коммита (новые сверху); true, если у самого свежего статуса контекста stand-ok состояние success
+# stdin: statuses коммита (новые сверху); true, если у самого свежего статуса stand-ok от логина из AD_STAND_OK_LOGINS состояние success
+# (статусы остальных не рассматриваются вовсе: ни ставят отметку, ни снимают)
 stand_ok() { python3 -I -c 'import sys,json
-r=[x for x in json.load(sys.stdin) if x.get("context")=="stand-ok"]
+who=set(sys.argv[1].lower().split())
+r=[x for x in json.load(sys.stdin) if x.get("context")=="stand-ok" and ((x.get("creator") or {}).get("login") or "").lower() in who]
 r.sort(key=lambda x:x.get("created_at") or "")
-print("true" if r and r[-1].get("state")=="success" else "false")' 2>/dev/null || echo false; }
+print("true" if r and r[-1].get("state")=="success" else "false")' "$AD_STAND_OK_LOGINS" 2>/dev/null || echo false; }
 # stdin: maintenance.json; печатает «начало_epoch конец_epoch» или «- -»
 banner_window() { python3 -I -c 'import sys,json,datetime
 try:
@@ -313,15 +322,16 @@ backoff_fail() {
 # (пусто - нет годного), 1 - сбой API. WAIT_STAND - новейший коммит с зелёной «CI ok», но без stand-ok (ждёт проверки на стенде).
 # Идём только по first-parent от головы main: у API списка такого режима нет, поэтому цепочка собирается по parents[0]. Следующий её коммит не на
 # прочитанных страницах - берётся следующая страница (не больше AD_PAGE_LIMIT; кэш - по файлу на номер страницы). Если main сдвинулся между
-# страницами, они перекрываются, а не расходятся: в main коммиты только добавляются.
+# страницами, они перекрываются, а не расходятся: в main коммиты только добавляются. Обход, не нашедший кандидата из-за предела (своих коммитов,
+# проверок «CI ok», страниц), называет предел в AD_STOP - он попадает в журнал.
 find_candidate() {
   local cur="$1" page=0 steps=0 links sha p c="" json checked=0
   local -A parent=()
-  CAND=""; WAIT_STAND=""
+  CAND=""; WAIT_STAND=""; AD_STOP=""
   while (( steps < AD_CHAIN_LIMIT )) && [[ "$c" != - ]]; do   # «-» - корень истории
     if [[ -n "$c" && "$c" == "$cur" ]]; then CAND="$cur"; return 0; fi
     if [[ -z "$c" || -z "${parent[$c]:-}" ]]; then
-      (( page < AD_PAGE_LIMIT )) || break
+      (( page < AD_PAGE_LIMIT )) || { AD_STOP="страниц списка $AD_PAGE_LIMIT"; break; }
       page=$((page + 1))
       links="$(api_get "commits?sha=main&per_page=100&page=$page" | commit_links)" || return 1
       if [[ -z "$links" ]]; then (( page > 1 )) && break; return 1; fi
@@ -329,17 +339,20 @@ find_candidate() {
       continue
     fi
     sha="$c"; c="${parent[$sha]}"; steps=$((steps + 1))
-    if [[ ! -f "$AD_CACHE/green.$sha" ]]; then
-      (( checked >= AD_SCAN_LIMIT )) && break
+    if [[ ! -f "$AD_CACHE/green.$AD_CI_APP_SLUG.$sha" ]]; then
+      (( checked >= AD_SCAN_LIMIT )) && { AD_STOP="проверок «CI ok» $AD_SCAN_LIMIT"; break; }
       checked=$((checked + 1))
       json="$(api_get "commits/$sha/check-runs?check_name=CI%20ok&filter=latest&per_page=100")" || return 1
-      if [[ "$(ci_green <<<"$json")" == true ]]; then mkdir -p "$AD_CACHE"; : > "$AD_CACHE/green.$sha"; else continue; fi
+      if [[ "$(ci_green <<<"$json")" == true ]]; then mkdir -p "$AD_CACHE"; : > "$AD_CACHE/green.$AD_CI_APP_SLUG.$sha"; else continue; fi
     fi
     # stand-ok не кэшируется: снятие (failure позже success) должно действовать сразу
     json="$(api_get "commits/$sha/statuses?per_page=100")" || return 1
     if [[ "$(stand_ok <<<"$json")" == true ]]; then CAND="$sha"; return 0; fi
     [[ -n "$WAIT_STAND" ]] || WAIT_STAND="$sha"
   done
+  if (( steps >= AD_CHAIN_LIMIT )) && [[ "$c" != - ]]; then
+    if [[ "$c" == "$cur" ]]; then CAND="$cur"; else AD_STOP="своих коммитов main $AD_CHAIN_LIMIT"; fi
+  fi
   return 0
 }
 
@@ -396,6 +409,17 @@ run_tick() {
   fi
   if grep -qxF "$cand" "$RT_STATE/failed_tags" 2>/dev/null; then AD_DECISION="skip-failed"; AD_RESULT=idle; return 0; fi
   compare_diff "$cur" "$cand" || { own_banner_clear; backoff_fail; AD_DECISION="api-unavailable"; AD_RESULT=idle; return 0; }
+  # Выложен коммит не из цепочки main (ручная выкладка ветки): принятый на стенде кандидат его не содержит, но более новый зелёный коммит main,
+  # который содержит, всё ещё ждёт стенда - журнал говорит это, а не «старше выложенного».
+  if [[ "$CMP_STATUS" != ahead && -n "$WAIT_STAND" ]]; then
+    local cand_status="$CMP_STATUS"
+    compare_diff "$cur" "$WAIT_STAND" || { own_banner_clear; backoff_fail; AD_DECISION="api-unavailable"; AD_RESULT=idle; return 0; }
+    if [[ "$CMP_STATUS" == ahead ]]; then
+      own_banner_clear
+      AD_SHA="$WAIT_STAND"; AD_DECISION="wait-stand"; AD_RESULT="ждёт проверки на стенде"; return 0
+    fi
+    CMP_STATUS="$cand_status"
+  fi
   case "$CMP_STATUS" in
     ahead) ;;
     behind|identical) AD_DECISION="skip-older"; AD_RESULT=idle; return 0 ;;
@@ -500,6 +524,7 @@ main() {
   exec 9>"$RT_STATE/deploy.lock"
   if ! flock -n 9; then AD_DECISION=locked; AD_RESULT=idle; journal; return 0; fi
   run_tick || AD_RESULT=error
+  [[ -z "$AD_STOP" ]] || AD_RESULT="$AD_RESULT; обход остановлен на пределе: $AD_STOP"
   journal
   flock -u 9
   return 0
