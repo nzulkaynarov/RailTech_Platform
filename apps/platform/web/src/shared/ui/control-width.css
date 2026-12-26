@@ -45,7 +45,8 @@
   :root main .pf-w-long :where(input.ant-input, .ant-input-affix-wrapper, .ant-select) {
     max-width: var(--rt-control-long);
   }
-  :root main :where(.ant-btn.ant-btn-block):not(:where(td *)) {
+  /* a sign-in card is filled by its controls: the button is as wide as the fields above it */
+  :root main :where(.ant-btn.ant-btn-block):not(:where(td *, .pf-auth *)) {
     max-width: var(--rt-control-button-max);
   }
   /* a file name in a button wraps inside it */

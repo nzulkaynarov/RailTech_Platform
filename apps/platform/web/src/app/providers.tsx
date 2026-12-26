@@ -34,8 +34,14 @@ function ThemedApp({ children }: { children: ReactNode }) {
   const { i18n: instance } = useTranslation();
   useRefetchQueueOnLanguage(instance.language);
   const locale = ANTD_LOCALES[instance.language] ?? ruRU;
+  // rc-dialog names the close button «Close» whatever the locale says: the name comes from the locale here, for every window.
+  const closeLabel = locale.global?.close ?? "Закрыть";
   return (
-    <ConfigProvider theme={appTheme} locale={locale}>
+    <ConfigProvider
+      theme={appTheme}
+      locale={locale}
+      modal={{ closable: { "aria-label": closeLabel } }}
+    >
       <AntApp notification={{ maxCount: 3, placement: "bottomRight", bottom: 24 }}>
         <NotifyProvider>{children}</NotifyProvider>
       </AntApp>

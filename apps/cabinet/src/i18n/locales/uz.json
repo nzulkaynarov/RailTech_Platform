@@ -344,7 +344,8 @@
       "TOO_MANY_REQUESTS_WAIT": "Kirişga urinişlar juda köp. {{wait}}dan keyin qayta urinib köring.",
       "waitSeconds": "{{n}} soniya",
       "waitMinutes": "{{n}} daqiqa",
-      "FORBIDDEN": "Kiriş yopilgan, menejerga murojaat qiling."
+      "FORBIDDEN": "Kiriş yopilgan, menejerga murojaat qiling.",
+      "LETTER_HOUR_LIMIT": "Bu manzilga kiriş havolasi bilan juda köp xat yuborildi. Oxirgi xatdagi havolani oçing — u yuborilgandan keyin bir soat amal qiladi — yoki menejerga yozing."
     },
     "code": {
       "title": "Kod bilan kiriş",

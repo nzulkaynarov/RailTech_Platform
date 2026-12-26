@@ -39,3 +39,21 @@ body,
   padding-inline: 0;
   height: auto;
 }
+
+/*
+ * Text for screen readers only; one rule for the whole app. It takes no layout space: `inset-inline-start: 0` keeps the
+ * absolute box at the left edge of its containing block, so a label that sits far right in a row or a scrolled table never
+ * stretches the page sideways (UI-SMALLS-2).
+ */
+.pf-sr-only {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

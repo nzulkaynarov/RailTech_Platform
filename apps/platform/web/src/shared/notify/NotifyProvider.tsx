@@ -8,6 +8,10 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
+
+import { CloseIcon } from "../ui/lucide";
+import { watchPhoneWindows } from "./phoneToasts";
 
 /** Всплывающее уведомление слоя: ключ дедуплицирует, `duration: 0` — остаётся, пока его не закроют. */
 export interface PushOptions {
@@ -50,13 +54,17 @@ const toastKeyOf = (target: EventTarget | null): string | null =>
 /**
  * Единый слой уведомлений Платформы (УВЕД-1): короткие подтверждения («Сохранено») и всплывающие уведомления о событиях идут
  * только отсюда. `antd` `message` и `notification` вне `src/shared/notify` не используются (ui-guards/notify-layer.test.ts).
- * Внизу справа, левее открытой правой панели (`--pf-toast-inset`, стили — styles/toast.css); на телефоне — внизу над панелью модулей.
+ * Внизу справа, левее открытой правой панели (`--pf-toast-inset`, стили — styles/toast.css); на телефоне — внизу над панелью модулей, без сжатия экрана и не поверх окон (phoneToasts).
  */
 export function NotifyProvider({ children }: { children: ReactNode }) {
   const { message, notification } = App.useApp();
+  const { t } = useTranslation("shell");
+  const closeLabel = t("panel.close");
   const timers = useRef(new Map<string, ToastTimer>());
   const hover = useRef<string | null>(null);
   const focus = useRef<string | null>(null);
+  // A phone window is open: the stack is hidden and nothing counts down (phoneToasts)
+  const held = useRef(false);
 
   useEffect(() => {
     const run = (key: string, timer: ToastTimer) => {
@@ -73,7 +81,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
     };
     const sync = () => {
       for (const [key, timer] of timers.current) {
-        if (hover.current === key || focus.current === key) hold(timer);
+        if (held.current || hover.current === key || focus.current === key) hold(timer);
         else run(key, timer);
       }
     };
@@ -94,8 +102,13 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
     document.addEventListener("mouseout", onOut);
     document.addEventListener("focusin", onIn);
     document.addEventListener("focusout", onOut);
+    const unwatch = watchPhoneWindows((next) => {
+      held.current = next;
+      sync();
+    });
     const all = timers.current;
     return () => {
+      unwatch();
       document.removeEventListener("mouseover", onOver);
       document.removeEventListener("mouseout", onOut);
       document.removeEventListener("focusin", onIn);
@@ -128,7 +141,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
           };
           timers.current.set(key, timer);
           // окно, под которым уже мышь или фокус, сразу ставится на паузу
-          if (hover.current !== key && focus.current !== key) {
+          if (!held.current && hover.current !== key && focus.current !== key) {
             timer.startedAt = Date.now();
             timer.handle = window.setTimeout(timer.close, timer.remaining);
           }
@@ -140,6 +153,17 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
           // автозакрытие — собственным таймером выше (пауза по мыши и по фокусу)
           duration: 0,
           placement: "bottomRight",
+          // antd names the close button «Close»: the object replaces that name, so it carries the icon as well
+          closable: {
+            "aria-label": closeLabel,
+            // a named `<a>` without a link needs the role, or the name is prohibited (axe)
+            role: "button",
+            closeIcon: (
+              <span className="ant-notification-notice-close-x">
+                <CloseIcon className="ant-notification-notice-close-icon" />
+              </span>
+            ),
+          },
           props: { "data-toast-key": key } as HTMLAttributes<HTMLDivElement>,
           ...(action
             ? {
@@ -172,7 +196,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
         notification.destroy(key);
       },
     }),
-    [message, notification],
+    [message, notification, closeLabel],
   );
   return <NotifyContext.Provider value={value}>{children}</NotifyContext.Provider>;
 }

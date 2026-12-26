@@ -12,14 +12,15 @@
     width: auto;
     max-width: none;
   }
-  /* Открыта карточка на весь экран: внизу её кнопки действий (две строки), окно встаёт над ними. */
-  body:has([role="dialog"]) .ant-notification.ant-notification-bottomRight {
-    bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important;
-  }
   .ant-notification.ant-notification-bottomRight .ant-notification-notice {
     width: 100%;
     padding: 12px 16px;
   }
+  /* An open window or drawer: the toasts wait until it closes (shared/notify/phoneToasts.ts). */
+  html[data-pf-toast-held] .ant-notification.ant-notification-bottomRight {
+    visibility: hidden;
+  }
 }
 
-/* TASKS-VISA-TOAST: окна не лежат на кнопках строк — каркас сжимается на высоту окон (--pf-toast-reserve, AppShell), пока они открыты. */
+/* TASKS-VISA-TOAST: окна не лежат на кнопках строк — каркас сжимается на высоту окон (--pf-toast-reserve, AppShell), пока они открыты.
+ * На телефоне каркас не сжимается: в конце прокрутки добавляется место под окно (--pf-toast-scroll). */

@@ -267,7 +267,9 @@
       "button": "Aloqani tekşiriş",
       "ok": "Server ulaniş va kirişni qabul qildi",
       "noAuth": "Ulaniş bor, lekin kiriş bajarilmadi",
-      "details": "{{server}} · {{ms}} ms"
+      "details": "{{server}} · {{ms}} ms",
+      "noLogin": "Login kiritilmagan — uni «SMTPni sozlaş» orqali kiriting",
+      "more": "Batafsil"
     },
     "test": {
       "button": "Yuborişni tekşiriş",

@@ -267,7 +267,9 @@
       "button": "Check connection",
       "ok": "The server accepted the connection and login",
       "noAuth": "Connected, but login was not completed",
-      "details": "{{server}} · {{ms}} ms"
+      "details": "{{server}} · {{ms}} ms",
+      "noLogin": "No login set — add it under «Configure SMTP»",
+      "more": "Details"
     },
     "test": {
       "button": "Check sending",

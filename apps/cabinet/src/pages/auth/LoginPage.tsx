@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import { Eye, Send, Sparkles, UserCheck } from 'lucide-react';
 
-import { loginErrorText } from '@/api/errors';
+import { loginLetterErrorText } from '@/api/errors';
 import { requestMagicLink } from '@/api/portal';
 import { useBotLink, isPortalMock } from '@/app/links';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -85,7 +85,7 @@ export function LoginPage() {
           </div>
           {magicLink.isError ? (
             <Alert variant="destructive" id={errorId}>
-              <AlertDescription>{loginErrorText(magicLink.error, t)}</AlertDescription>
+              <AlertDescription>{loginLetterErrorText(magicLink.error, t)}</AlertDescription>
             </Alert>
           ) : null}
           <Button type="submit" className="h-11 w-full" disabled={magicLink.isPending}>

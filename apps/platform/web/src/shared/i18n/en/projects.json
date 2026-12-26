@@ -22,7 +22,7 @@
       "number": "Project",
       "client": "Client",
       "step": "Step",
-      "status": "Client sees",
+      "status": "Status",
       "documents": "Documents",
       "due": "Due",
       "responsible": "Owner",
@@ -47,7 +47,7 @@
   },
   "clientStatus": {
     "contract_preparing": "We are preparing the contract",
-    "contract_review": "Please agree the contract wording",
+    "contract_review": "Waiting for the client: contract draft review",
     "contract_signing": "Contract is being signed",
     "awaiting_payment": "Awaiting payment",
     "fulfilling": "In progress",

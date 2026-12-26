@@ -22,7 +22,7 @@
       "number": "Loyiha",
       "client": "Mijoz",
       "step": "Qadam",
-      "status": "Mijozga körinadi",
+      "status": "Holat",
       "documents": "Hujjatlar",
       "due": "Muddat",
       "responsible": "Masʼul",
@@ -47,7 +47,7 @@
   },
   "clientStatus": {
     "contract_preparing": "Şartnomani tayyorlayapmiz",
-    "contract_review": "Şartnoma matnini kelişib oling",
+    "contract_review": "Mijozni kutyapmiz: şartnoma tahririni kelişiş",
     "contract_signing": "Şartnoma imzolanmoqda",
     "awaiting_payment": "Tölov kutilmoqda",
     "fulfilling": "Bajarilmoqda",

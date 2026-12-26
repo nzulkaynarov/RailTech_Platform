@@ -344,7 +344,8 @@
       "TOO_MANY_REQUESTS_WAIT": "Too many sign-in attempts. Try again in {{wait}}.",
       "waitSeconds": "{{n}} sec",
       "waitMinutes": "{{n}} min",
-      "FORBIDDEN": "Access is closed, please contact your manager."
+      "FORBIDDEN": "Access is closed, please contact your manager.",
+      "LETTER_HOUR_LIMIT": "Too many sign-in letters have been sent to this address. Open the link in the latest letter — it works for an hour after sending — or write to your manager."
     },
     "code": {
       "title": "Log in with a code",

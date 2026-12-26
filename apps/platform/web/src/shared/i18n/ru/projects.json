@@ -22,7 +22,7 @@
       "number": "Проект",
       "client": "Клиент",
       "step": "Шаг",
-      "status": "Для клиента",
+      "status": "Статус",
       "documents": "Документы",
       "due": "Срок",
       "responsible": "Ответственный",
@@ -47,7 +47,7 @@
   },
   "clientStatus": {
     "contract_preparing": "Готовим договор",
-    "contract_review": "Согласуйте редакцию договора",
+    "contract_review": "Ждём клиента: согласование редакции договора",
     "contract_signing": "Договор на подписании",
     "awaiting_payment": "Ожидает оплаты",
     "fulfilling": "Выполняется",
