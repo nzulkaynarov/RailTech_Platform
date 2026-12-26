@@ -787,7 +787,8 @@
     },
     "sendLabel": "{{number}} hisobini mijozga yuboriş",
     "resendLabel": "{{number}} hisobini qayta yuboriş",
-    "sentBy": "Hisobni mijozga yuboradiganlar: {{names}}."
+    "sentBy": "Hisobni mijozga yuboradiganlar: {{names}}.",
+    "billedBy": "Hisoblarni mijozga yuboradi va imzoga beradi: {{names}}."
   },
   "files": {
     "choose": "Fayl tanlaş",

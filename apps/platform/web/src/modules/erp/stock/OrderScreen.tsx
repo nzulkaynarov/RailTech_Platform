@@ -42,7 +42,7 @@ import { PageFrame } from "../../../shared/ui/PageFrame";
 
 import "../calc/calc.css";
 import "./stock.css";
-import { RefButton, RefLink } from "./RefLink";
+import { RefButton, RefLink } from "../../../features/capabilities/RefLink";
 
 type Dialog = "send" | "price" | "confirm" | "ship" | "receive" | "cancel" | "edit" | null;
 

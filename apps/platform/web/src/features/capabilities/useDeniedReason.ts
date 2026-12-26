@@ -17,11 +17,12 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   const { me } = useAuth();
   const allowed = level === "full" ? canEdit(me, resource) : canSee(me, { resource });
   const mine = useGetMyCapabilities({ query: { enabled: !allowed, retry: false } });
-  const holders = useHolders(resource, level, !allowed);
+  // владельцу платформы держателей не отдают (403): ему говорится, что он выдаст возможность себе
+  const holders = useHolders(resource, level, !allowed && me.is_owner !== true);
   if (allowed) return null;
   const missing = mine.data ? findMissing(mine.data, [resource], level) : null;
   const grantors = (key: "cantGrantors" | "actionGrantors") =>
-    grantorsSentence(t, mine.data?.grantors ?? [], me.id, `capabilities:denied.${key}`);
+    grantorsSentence(t, mine.data?.grantors ?? [], me, `capabilities:denied.${key}`);
   const who = holdersSentence(t, holders.data);
   // Одна обычная фраза: «У вас нет возможности работать с договорами. Её выдают: …»; для возможности без своей фразы — нейтральная.
   const phrase = missing

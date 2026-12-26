@@ -13,7 +13,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AdjustModal } from "./AdjustModal";
 import { orderPath, useErrorText, useRefreshStock, useStateLabels } from "./api";
 import { useState } from "react";
-import { RefLink } from "./RefLink";
+import { RefLink } from "../../../features/capabilities/RefLink";
 
 /** Товар на складе: ячейки, резервы по проектам, ожидаемый приход, последние движения; «Оприходовать / списать». */
 export function ProductDrawer({ row, onClose }: { row: StockRow; onClose: () => void }) {

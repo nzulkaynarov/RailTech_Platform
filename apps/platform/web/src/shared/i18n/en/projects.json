@@ -787,7 +787,8 @@
     },
     "sendLabel": "Send to the client: invoice {{number}}",
     "resendLabel": "Send again: invoice {{number}}",
-    "sentBy": "Invoices are sent to the client by: {{names}}."
+    "sentBy": "Invoices are sent to the client by: {{names}}.",
+    "billedBy": "Invoices are sent to the client and submitted for signing by: {{names}}."
   },
   "files": {
     "choose": "Choose file",

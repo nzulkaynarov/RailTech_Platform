@@ -199,7 +199,20 @@ function InvoiceList({
   // WAY-TAILS-1: «Отправить» is the server's answer; where an issued invoice has none, say who sends it
   const sendHidden = card.invoices.some((invoice) => issued(invoice) && !invoice.can_send);
   const noteId = useId();
-  const note = deniedText === null ? undefined : { id: noteId, text: deniedText };
+  // One phrase about who works with invoices, by the card's own answer: a second list of names next to it (holders of the
+  // section) disagreed with the server's rule. It stands for «send» and «sign» alike, so «send» has no line of its own.
+  const billers = card.who_can.create_invoice ?? [];
+  const noteText =
+    paymentsDenied !== null && billers.length > 0
+      ? doersSentence(
+          tc,
+          billers,
+          card.invoices.some(issued)
+            ? "projects:invoice.billedBy"
+            : "projects:card.execution.wait.invoicedBy",
+        )
+      : deniedText;
+  const note = noteText === null ? undefined : { id: noteId, text: noteText };
   const action = (invoice: ProjectInvoice) => (
     <InvoiceCancelBlock objectId={objectId} invoice={invoice}>
       {invoice.can_send ? (
@@ -334,7 +347,7 @@ function InvoiceList({
           />
         </Fragment>
       ))}
-      {sendHidden ? (
+      {sendHidden && paymentsDenied === null ? (
         <li className="pf-doc pf-doc--note">
           <p className="pf-hint" data-testid="invoice-send-who">
             {doersSentence(tc, card.who_can.create_invoice ?? [], "projects:invoice.sentBy")}

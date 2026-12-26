@@ -141,6 +141,7 @@ function NameLink({
         client: partner ? null : String(row.id),
         partner: partner ? String(-row.id) : null,
         create: null,
+        add: null,
         panel: mobile ? null : "open",
         tab: mobile ? null : "card",
       })}`}
@@ -227,13 +228,21 @@ export function ClientsPage({ objectId }: { objectId?: string | undefined }) {
   const close = () => {
     if (objectId !== undefined) {
       const next = new URLSearchParams(params);
-      for (const key of ["client", "partner", "create", "template", "panel", "tab"])
+      for (const key of ["client", "partner", "create", "template", "panel", "tab", "add"])
         next.delete(key);
       const text = next.toString();
       void navigate(`/crm/clients${text ? `?${text}` : ""}`, { replace: true });
       return;
     }
-    change({ client: null, partner: null, create: null, template: null, panel: null, tab: null });
+    change({
+      client: null,
+      partner: null,
+      create: null,
+      template: null,
+      panel: null,
+      tab: null,
+      add: null,
+    });
   };
 
   const labels = {

@@ -17,9 +17,10 @@ for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await loginAndWait(page, "director@demo.example");
     await spaGoto(page, `/eds/projects/${encodeURIComponent(NUMBER)}`);
-    const why = page.getByTestId("invoice-send-who");
+    const why = page.getByTestId("signing-why").first();
     await why.scrollIntoViewIfNeeded();
-    await expect(why).toHaveText(/^Клиенту счёт отправляют: .+\.$/);
+    await expect(why).toHaveText(/^Счета отправляют клиенту и подают на подпись: .+\.$/);
+    await expect(page.getByRole("button", { name: "Выставить счёт…" })).toHaveCount(0);
     await settledScreenshot(page, "project-invoice-who");
     await expectNoViolations(page, "проект: кто отправляет счёт");
   });

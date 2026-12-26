@@ -12,7 +12,7 @@ import { QueryState } from "../../../shared/ui/FormParts";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ItemRefCell } from "../../ItemRefCell";
 import { useStateLabels } from "./api";
-import { RefLink } from "./RefLink";
+import { RefLink } from "../../../features/capabilities/RefLink";
 
 /**
  * «Склад · Прослеживаемость» (ADR-0021, L0-3): поиск по серийному номеру или партии — откуда единица (приёмка, заказ

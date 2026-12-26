@@ -22,17 +22,21 @@ export function holderNames(
 }
 
 /**
- * «Кто выдаёт возможность». Если выдать её может сам читающий, «Её выдают: <он сам>» — тупик: говорится, что он выдаст её
- * себе и где. `null` — список пуст.
+ * «Кто выдаёт возможность». «Вы можете выдать её себе» — только владельцу платформы (`me.is_owner`): он выдаёт любую, а
+ * остальной выдаёт лишь то, что есть у него самого (ADR-0033 п. 6), и в списке выдающих это не видно. Сам читающий среди
+ * «Её выдают» не называется. `null` — назвать некого.
  */
 export function grantorsSentence(
   t: TFunction,
   grantors: readonly { id: string; name: string }[],
-  meId: string | undefined,
+  me: { id: string; is_owner?: boolean | undefined },
   key: "capabilities:denied.cantGrantors" | "capabilities:denied.actionGrantors",
 ): string | null {
-  if (grantors.some((person) => person.id === meId)) return t("capabilities:denied.grantSelf");
-  const names = holderNames(t, grantors);
+  if (me.is_owner === true) return t("capabilities:denied.grantSelf");
+  const names = holderNames(
+    t,
+    grantors.filter((person) => person.id !== me.id),
+  );
   return names === "" ? null : t(key, { names });
 }
 

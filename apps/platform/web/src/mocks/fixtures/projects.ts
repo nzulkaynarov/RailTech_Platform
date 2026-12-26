@@ -1667,7 +1667,8 @@ export function toCard(
     })),
     cancelled_invoices: cancelledOf(p, "invoice"),
     cancelled_acts: cancelledOf(p, "act"),
-    can_create_invoice: writer && stepOf(p) !== "DONE",
+    // ERP: выставить счёт может только тот, кто ведёт счета (`finance.invoice`), а не любой пишущий в проект
+    can_create_invoice: writer && mayBill() && stepOf(p) !== "DONE",
     act: a
       ? {
           id: a.id,

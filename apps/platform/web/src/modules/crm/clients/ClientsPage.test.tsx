@@ -50,6 +50,36 @@ describe("Клиенты · Клиенты (D1-2b)", () => {
     });
   });
 
+  it("`add=person` открывает форму один раз: у другой компании её нет и в адресе не остаётся", async () => {
+    const { router } = await open(
+      "manager@demo.example",
+      "/crm/clients?client=3&panel=open&tab=card&add=person",
+    );
+    const panel = await panelEl();
+    expect(await within(panel).findByRole("form", { name: "Новый человек" })).toBeVisible();
+    await waitFor(() => {
+      expect(router.state.location.search).not.toContain("add=");
+    });
+
+    const table = screen.getByRole("table", { name: "Клиенты" });
+    const other = within(table)
+      .getAllByRole("link", { name: /^Открыть карточку / })
+      .find((link) => link.getAttribute("aria-current") !== "true");
+    fireEvent.click(other as HTMLElement);
+    await waitFor(() => {
+      expect(router.state.location.search).not.toContain("client=3&");
+    });
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole("table", { name: "Клиенты" })).getAllByRole("link", {
+          current: true,
+        }),
+      ).toHaveLength(1);
+    });
+    expect(screen.queryByRole("form", { name: "Новый человек" })).not.toBeInTheDocument();
+    expect(router.state.location.search).not.toContain("add=");
+  });
+
   it("карточка 360°: контакты с каналами, переписка, заявки со шкалой и тем, что видит клиент, документы, приглашение", async () => {
     await open("manager@demo.example", "/crm/clients/3?panel=open&tab=card");
     const panel = await panelEl();

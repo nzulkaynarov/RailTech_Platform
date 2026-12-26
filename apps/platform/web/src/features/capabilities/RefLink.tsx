@@ -1,11 +1,12 @@
+import type { ButtonProps } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { canSee } from "../../../app/access";
-import { useAuth } from "../../../app/auth/useAuth";
-import { holdersSentence, useHolders } from "../../../features/capabilities/holders";
-import { LinkButton } from "../../../shared/ui/LinkButton";
+import { canSee } from "../../app/access";
+import { useAuth } from "../../app/auth/useAuth";
+import { LinkButton } from "../../shared/ui/LinkButton";
+import { holdersSentence, useHolders } from "./holders";
 
 /** The section behind a request or project address, as the route guard of that screen checks it. */
 function resourceOf(path: string): "eds.projects" | "erp.calc" | null {
@@ -20,9 +21,17 @@ function useMayOpen(path: string) {
 }
 
 /** A number of a request or a project: a link only for those who can open the card (WAY-OUT: no dead link). */
-export function RefLink({ path, children }: { path: string; children: ReactNode }) {
+export function RefLink({
+  path,
+  children,
+  className = "pf-focusable",
+}: {
+  path: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return useMayOpen(path).allowed ? (
-    <Link className="pf-focusable" to={path}>
+    <Link className={className} to={path}>
       {children}
     </Link>
   ) : (
@@ -31,13 +40,17 @@ export function RefLink({ path, children }: { path: string; children: ReactNode 
 }
 
 /** «Открыть …» as a button; for those who cannot open the card — who can. */
-export function RefButton({ path, children }: { path: string; children: ReactNode }) {
+export function RefButton({
+  path,
+  children,
+  ...button
+}: Omit<ButtonProps, "href"> & { path: string }) {
   const { t } = useTranslation("capabilities");
   const { resource, allowed } = useMayOpen(path);
   const holders = useHolders(resource ?? undefined, "read", !allowed);
   if (allowed) {
     return (
-      <LinkButton size="small" to={path}>
+      <LinkButton size="small" {...button} to={path}>
         {children}
       </LinkButton>
     );

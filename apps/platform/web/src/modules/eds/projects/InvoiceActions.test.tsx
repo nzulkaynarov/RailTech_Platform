@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -67,11 +67,17 @@ describe("project card: sending an invoice", () => {
     expect(within(panel).queryByRole("button", { name: /Отправить.*счёт/i })).toBeNull();
   });
 
-  it("a reader of the section gets no button either", async () => {
+  it("a reader of the section gets no button and one phrase, with the card's names", async () => {
     projectWith(false);
     const panel = await documents("director@demo.example");
-    expect(await within(panel).findByTestId("invoice-send-who")).toHaveTextContent("Вера Счетова");
+    await waitFor(() => {
+      expect(within(panel).getByTestId("signing-why")).toHaveTextContent(
+        "Счета отправляют клиенту и подают на подпись: Вера Счетова.",
+      );
+    });
+    expect(within(panel).queryByTestId("invoice-send-who")).toBeNull();
     expect(within(panel).queryByRole("button", { name: /Отправить.*счёт/i })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Выставить счёт…" })).toBeNull();
   });
 });
 

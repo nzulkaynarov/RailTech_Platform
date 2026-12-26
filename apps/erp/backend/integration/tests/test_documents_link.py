@@ -27,7 +27,7 @@ from integration.tests.contract_support import PREFIX, check_response, response_
 from integration.tests.world import make_company, make_deal
 from portal.services.documents import encode_document_id, find_client_document
 from rest_framework.test import APIClient
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 
 from crm.models import ActivityLog
 
@@ -516,4 +516,24 @@ def test_file_being_drawn_shows_a_page_that_reloads_itself(crm, public, world, r
     document = make_document(world["company"], world["deal"], pdf=False)
     response = open_link(public, link_for(crm, document), HTTP_ACCEPT=BROWSER)
     assert response.status_code == 202
-    assert 'http-equiv="refresh"' in response.content.decode()
+    assert 'http-equiv="refresh" content="2; url=?r=1"' in response.content.decode()
+
+
+def test_pending_page_stops_reloading_and_offers_a_link(crm, public, world, render_calls):
+    document = make_document(world["company"], world["deal"], pdf=False)
+    path = f"{PUBLIC}/{token_of(link_for(crm, document).json()['url'])}/"
+    last = public.get(f"{path}?r=4", HTTP_ACCEPT=BROWSER).content.decode()
+    assert 'content="2; url=?r=5"' in last
+    page = public.get(f"{path}?r=5", HTTP_ACCEPT=BROWSER).content.decode()
+    assert "http-equiv" not in page
+    assert '<a href="?">Обновить</a>' in page
+
+
+def test_rate_limited_browser_gets_a_page_not_json(public, monkeypatch):
+    monkeypatch.setattr(ScopedRateThrottle, "allow_request", lambda self, request, view: False)
+    monkeypatch.setattr(ScopedRateThrottle, "wait", lambda self: 30)
+    page = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT=BROWSER)
+    assert page.status_code == 429 and page["Retry-After"] == "30"
+    assert "Слишком много обращений" in page.content.decode()
+    api = public.get(f"{PUBLIC}/any/", HTTP_ACCEPT="application/json")
+    assert api.status_code == 429 and api["Content-Type"].startswith("application/json")

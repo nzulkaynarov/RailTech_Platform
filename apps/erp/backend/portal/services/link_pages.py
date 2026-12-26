@@ -96,7 +96,19 @@ _COPY = {
             "This page reloads by itself in a few seconds.",
         ),
     },
+    "DOCUMENT_STILL_PENDING": {
+        "ru": ("Файл ещё не готов", "Обновите страницу чуть позже."),
+        "uz": ("Fayl hali tayyor emas", "Sahifani birozdan keyin yangilang."),
+        "en": ("The file is not ready yet", "Reload the page a little later."),
+    },
+    "RATE_LIMITED": {
+        "ru": ("Слишком много обращений", "Подождите минуту и обновите страницу."),
+        "uz": ("Murojaatlar juda köp", "Bir daqiqa kutib, sahifani yangilang."),
+        "en": ("Too many requests", "Wait a minute and reload the page."),
+    },
 }
+
+_RELOAD = {"ru": "Обновить", "uz": "Yangilaş", "en": "Reload"}
 
 _ALERT = {"ru": "Внимание", "uz": "Diqqat", "en": "Attention"}
 
@@ -119,8 +131,11 @@ def link_response(
     http_status: int = status.HTTP_404_NOT_FOUND,
     *,
     refresh: int | None = None,
+    refresh_url: str = "",
+    reload_url: str = "",
 ):
-    """`code` as a page for a browser, as `{"detail": code}` for any other client."""
+    """`code` as a page for a browser, as `{"detail": code}` for any other client. `refresh` — seconds until the page
+    goes to `refresh_url` by itself; `reload_url` — a link the person follows by hand."""
     if not wants_page(request):
         return Response({"detail": code}, status=http_status)
     language = page_language(request)
@@ -131,5 +146,8 @@ def link_response(
         "lang": language,
         "alert": _ALERT[language],
         "refresh": refresh,
+        "refresh_url": refresh_url,
+        "reload_url": reload_url,
+        "reload": _RELOAD[language],
     }
     return render(request, "public/quote_unavailable.html", context, status=http_status)

@@ -816,8 +816,7 @@ def _act_card(act, user, journal: list, deal_currency: str) -> Optional[dict]:
         "rejection_reason": act.rejection_reason or "",
         "has_pdf": bool(act.pdf_file),
         "sent_to_client": act.sent_to_client_at is not None,
-        "sent_to_client_on": act.sent_to_client_at
-        and invoice_lifecycle.last_letter_on("act", act, act.sent_to_client_at),
+        "sent_to_client_on": act.sent_to_client_at,
         "can_send": act.status_code == ActStatusCode.ISSUED and act_flow.may_issue_acts(user),
         "not_delivered": _not_delivered("act", act),
         "actions": act_flow.allowed_actions(act, user),

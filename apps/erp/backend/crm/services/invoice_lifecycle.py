@@ -252,24 +252,8 @@ def issue_invoice(invoice, user) -> Tuple[Optional[object], Optional[str]]:
     return invoice, None
 
 
-def last_letter_on(kind: str, doc, first: Optional[date]) -> Optional[date]:
-    """Дата последнего письма с документом: повторная отправка после `first` видна в карточке, а не только первая."""
-    from django.utils import timezone
-    from portal.models_doclink import DocumentLink
-
-    newest = (
-        DocumentLink.objects.filter(**{kind: doc}, email_log__isnull=False, revoked_at__isnull=True)
-        .order_by("-created_at")
-        .values_list("created_at", flat=True)
-        .first()
-    )
-    later = timezone.localtime(newest).date() if newest else None
-    return max(filter(None, (first, later)), default=None)
-
-
 def client_sending(invoice) -> Tuple[bool, Optional[date]]:
-    """Передан ли счёт клиенту и когда (последнее письмо): `(False, None)` — нет; дата `None` — передан, но точная дата
-    не записана.
+    """Передан ли счёт клиенту и когда: `(False, None)` — нет; дата `None` — передан, но точная дата не записана.
 
     Дата настоящей отправки видна в истории: первый снимок строки с признаком сделан в тот же день. Перенос finance/0009
     записал в признак дату выставления (или срок) с выключенными триггерами — такой снимок появляется позже, чем дата.
@@ -283,7 +267,7 @@ def client_sending(invoice) -> Tuple[bool, Optional[date]]:
         invoice.events.filter(pgh_label="invoice.snapshot", sent_to_client_at__isnull=False).order_by("pgh_id").first()
     )
     exact = first is not None and timezone.localtime(first.pgh_created_at).date() == sent_on
-    return True, last_letter_on("invoice", invoice, sent_on if exact else None)
+    return True, sent_on if exact else None
 
 
 def _locked_invoice(invoice):

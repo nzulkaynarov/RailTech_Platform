@@ -1,8 +1,8 @@
 import { App, Button, Card, Input } from "antd";
+import { RefButton } from "../../../features/capabilities/RefLink";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
 import type {
   OnBehalfChannel,
@@ -45,9 +45,9 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.clientDecision.title")}</h2>}>
       <DecisionBody decision={decision} />
       {decision.state === "withdrawn" && quote.request ? (
-        <Link className="pf-focusable" to={`/erp/calc/${encodeURIComponent(quote.request.number)}`}>
+        <RefButton type="link" path={`/erp/calc/${encodeURIComponent(quote.request.number)}`}>
           {t("card.withdraw.openCalc")}
-        </Link>
+        </RefButton>
       ) : null}
       {decision.can_record || decision.can_withdraw ? (
         <ActionRow>

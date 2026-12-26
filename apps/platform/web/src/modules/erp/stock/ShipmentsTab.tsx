@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TrackNumbers } from "../../../shared/ui/TrackNumbers";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 
 import type { StockReservation, StockShipment } from "../../../shared/api/generated/model";
 import {
@@ -26,7 +26,7 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { ShipUnits } from "./Tracking";
 import { ItemRefCell } from "../../ItemRefCell";
 import { PersonRefCell } from "../../PersonRefCell";
-import { RefLink } from "./RefLink";
+import { RefButton, RefLink } from "../../../features/capabilities/RefLink";
 
 /** Серийные или партии строки отгрузки: « · SN-1, SN-2» или « · L-7 ×3». */
 function unitsText(units: readonly { number: string; quantity: number }[]): string {
@@ -189,12 +189,12 @@ function NewShipment({ manage }: { manage: boolean }) {
                         )}`}
                       </DisabledReason>
                       {blocked.project ? (
-                        <Link
-                          className="pf-focusable"
-                          to={`/eds/projects/${encodeURIComponent(blocked.project)}`}
+                        <RefButton
+                          type="link"
+                          path={`/eds/projects/${encodeURIComponent(blocked.project)}`}
                         >
                           {t("shipments.toContract", { number: blocked.project })}
-                        </Link>
+                        </RefButton>
                       ) : null}
                     </div>
                   ) : manage ? (

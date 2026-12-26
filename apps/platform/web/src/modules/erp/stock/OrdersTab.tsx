@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
+import { RefLink } from "../../../features/capabilities/RefLink";
 import type { SupplierOrderRow, SupplierOrderStatus } from "../../../shared/api/generated/model";
 import { useListSupplierOrders } from "../../../shared/api/generated/platform-bff";
 import { useFormat } from "../../../shared/lib/useFormat";
@@ -84,9 +85,7 @@ function Requests({ row }: { row: SupplierOrderRow }) {
       {row.requests.map((r, index) => (
         <span key={r.number}>
           {index > 0 ? ", " : ""}
-          <Link className="pf-focusable" to={r.path}>
-            {r.number}
-          </Link>
+          <RefLink path={r.path}>{r.number}</RefLink>
         </span>
       ))}
     </span>

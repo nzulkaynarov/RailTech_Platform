@@ -10,8 +10,7 @@ info:
 
     **0.161.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
     `can_send`, `who_can`, `PaymentBoard.can_confirm`); `QuoteDelivery.send_who_can` — кто отправляет КП. `details.side` отказа
-    по решённой строке поставки получил значение `you` — записал сам читающий. `sent_to_client_on` счёта и акта в карточке
-    проекта — день последнего письма.
+    по решённой строке поставки получил значение `you` — записал сам читающий.
 
     **0.160.0 (ZONE-EXEC-1) — добавление: `GET /erp/calc/{number}/zones/{zone}/candidates` и `POST …/executor`** («Назначить исполнителя» и «Взять расчёт» свободной зоны), `CalcZoneState.awaits_executor/can_take/can_assign`, `QueueItem.take_zones`.
 

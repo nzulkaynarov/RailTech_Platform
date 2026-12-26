@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { PersonRefCell } from "../../PersonRefCell";
+import { RefLink } from "../../../features/capabilities/RefLink";
 import { ApiError } from "../../../shared/api/errors";
 import type { DictionaryItem, LetterCard } from "../../../shared/api/generated/model";
 import { useGetLetter } from "../../../shared/api/generated/platform-bff";
@@ -264,9 +265,7 @@ function Content({
                       label: t("card.linkFields.request"),
                       value: letter.request ? (
                         <>
-                          <Link className="pf-focusable" to={letter.request.path}>
-                            {letter.request.number}
-                          </Link>
+                          <RefLink path={letter.request.path}>{letter.request.number}</RefLink>
                           {letter.request.title ? (
                             <div className="pf-hint">{letter.request.title}</div>
                           ) : null}

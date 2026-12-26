@@ -513,15 +513,28 @@ function Body({
   const refresh = useRefreshCrm();
   const queryClient = useQueryClient();
   // `?add=person` — пришли по «Добавить человека контрагента»: форма открыта сразу и стоит в видимой части
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const wantsAdd = params.get("add") === "person";
+  const [fromLink] = useState(wantsAdd);
   const [adding, setAdding] = useState(wantsAdd);
   const bringIntoView = useCallback(
     (node: HTMLDivElement | null) => {
-      if (wantsAdd) node?.scrollIntoView({ block: "center" });
+      if (fromLink) node?.scrollIntoView({ block: "center" });
     },
-    [wantsAdd],
+    [fromLink],
   );
+  // Параметр отрабатывает один раз: оставшись в адресе, он открыл бы форму в следующей карточке — у другой компании
+  useEffect(() => {
+    if (!wantsAdd) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("add");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wantsAdd, setParams]);
   const [existingId, setExistingId] = useState<number | null>(null);
   const fromLead = useAddCrmClientContactFromLead();
   const [leadFailure, setLeadFailure] = useState<string | null>(null);
@@ -778,5 +791,14 @@ export function ClientPanel({
       />
     );
   }
-  return <Body card={query.data} sheet={mobile} onClose={onClose} embedded={embedded} />;
+  // `key`: состояние карточки (открытая форма добавления) не переходит на другую компанию
+  return (
+    <Body
+      key={query.data.id}
+      card={query.data}
+      sheet={mobile}
+      onClose={onClose}
+      embedded={embedded}
+    />
+  );
 }

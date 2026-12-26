@@ -7,6 +7,7 @@ import { useUnreadReason } from "./useUnreadReason";
 
 import { useViewport } from "../../../app/shell/useViewport";
 
+import { RefButton } from "../../../features/capabilities/RefLink";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { actionReason } from "../../../shared/api/actionError";
 import { downloadFile } from "../../../shared/api/download";
@@ -283,12 +284,13 @@ export function ImportCard({ id, onClose }: { id: string; onClose: () => void })
       {item.request_number ? (
         // «Разбор заявки»: строки проверяются и добавляются в самом расчёте — окна проверки у такого импорта нет
         <div className="pf-import-actions">
-          <LinkButton
-            to={`/erp/calc/${encodeURIComponent(item.request_number)}`}
+          <RefButton
+            size="middle"
+            path={`/erp/calc/${encodeURIComponent(item.request_number)}`}
             {...(item.state === "awaiting_review" ? { type: "primary" as const } : {})}
           >
             {t("panel.openCalc")}
-          </LinkButton>
+          </RefButton>
         </div>
       ) : (item.state === "awaiting_review" || item.state === "done") && canReview ? (
         <div className="pf-import-actions">

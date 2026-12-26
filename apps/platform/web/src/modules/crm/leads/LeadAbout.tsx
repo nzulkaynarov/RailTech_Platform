@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { canEdit, canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { RefButton } from "../../../features/capabilities/RefLink";
 import type { ClientInvitation, LeadCard, LeadNotice } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
@@ -237,14 +238,13 @@ export function LeadAbout({ card }: { card: LeadCard }) {
                       <span data-testid="lead-request">
                         {requestMadeText(t, card.request)}{" "}
                         {card.request.number ? (
-                          <LinkButton
+                          <RefButton
                             type="link"
-                            size="small"
                             style={{ padding: 0 }}
-                            to={calcPath(card.request.number)}
+                            path={calcPath(card.request.number)}
                           >
                             {t("leads:actions.openRequest")}
-                          </LinkButton>
+                          </RefButton>
                         ) : (
                           <LinkButton
                             type="link"
