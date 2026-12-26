@@ -11,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from core.permissions import require_action_right
 from crm.serializers.projects import (
     ActAcceptedInSerializer,
     ActFlowSerializer,
@@ -157,6 +158,7 @@ class ContractFlowMixin:
         from crm.services import outbox
 
         contract = self.get_object()
+        require_action_right(request.user, "contract.manage")
         if not (contract_flow.is_staff(request.user) and contract_flow.may(request.user, "contract.manage")):
             return _fail("MEMBER_REQUIRED_FOR_ACTION")
         # уже отправлен, подписан или отменён: действующей «Отправить» у такого договора нет

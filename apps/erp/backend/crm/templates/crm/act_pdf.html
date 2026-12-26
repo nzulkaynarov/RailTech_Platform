@@ -68,7 +68,7 @@
           <div class="role">{% translate "От Поставщика:" %}</div>
           {% firstof seller_profile.legal_name seller.name "—" %}
           {# ПЭП-штампы как у договора: акт двусторонний (выпустил исполнитель, принял заказчик), а до 17-08 печатал пустые линии даже подписанным. #}
-          {% if act.issuer_signer %}<div class="sign-line">{% translate "Простая электронная подпись" %} · {{ act.issuer_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ act.issuer_signer.email }}</div>
+          {% if act.issuer_signer %}{% include "crm/blocks/_pep_signature.html" with signer=act.issuer_signer signed_at=act.issuer_signed_at staff=True only %}
           {% elif seller_profile.signatory_name %}<div class="sign-line">{{ seller_profile.signatory_position|default:_("Подписант") }}: {{ seller_profile.signatory_name }}</div>{% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>
@@ -77,7 +77,7 @@
         <div class="sign-box">
           <div class="role">{% translate "От Покупателя:" %}</div>
           {{ company.name }}
-          {% if act.acceptor_signer %}<div class="sign-line">{% translate "Простая электронная подпись" %} · {{ act.acceptor_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ act.acceptor_signer.email }}</div>
+          {% if act.acceptor_signer %}{% include "crm/blocks/_pep_signature.html" with signer=act.acceptor_signer signed_at=act.acceptor_signed_at staff=False only %}
           {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>

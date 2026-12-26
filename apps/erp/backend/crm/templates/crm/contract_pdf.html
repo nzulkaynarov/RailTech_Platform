@@ -215,8 +215,7 @@
         <div class="sign-box">
           <div class="role">{% translate "От Поставщика:" %}</div>
           {% if contract.manager_signer %}
-            {{ contract.manager_signer.get_full_name|default:contract.manager_signer.email }}
-            <div class="sign-line">{% translate "Простая электронная подпись" %} · {{ contract.manager_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ contract.manager_signer.email }}</div>
+            {% include "crm/blocks/_pep_signature.html" with signer=contract.manager_signer signed_at=contract.manager_signed_at staff=True only %}
           {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>
@@ -225,8 +224,7 @@
         <div class="sign-box">
           <div class="role">{% translate "От Покупателя:" %}</div>
           {% if contract.client_signer %}
-            {{ contract.client_signer.get_full_name|default:contract.client_signer.email }}
-            <div class="sign-line">{% translate "Простая электронная подпись" %} · {{ contract.client_signed_at|date:"d.m.Y H:i" }}<br>{% translate "Идентификация:" %} {{ contract.client_signer.email }}</div>
+            {% include "crm/blocks/_pep_signature.html" with signer=contract.client_signer signed_at=contract.client_signed_at staff=False only %}
           {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>

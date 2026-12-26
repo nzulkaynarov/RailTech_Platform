@@ -28640,6 +28640,7 @@ components:
           type: array
           items: {type: string}
         reaches_nobody: {type: boolean, description: 'Получателей нет: отправлять некому'}
+        company_id: {type: [integer, 'null'], description: 'Компания-контрагент документа (ERP): в её карточке добавляют получателя'}
         unreachable:
           type: array
           description: 'Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются'

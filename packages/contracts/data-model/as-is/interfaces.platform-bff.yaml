@@ -3575,6 +3575,7 @@ schemas:
       "recipients": {"items": {"ref": "ClientReceivesPerson"}, "required": true, "type": "array"}
       "channels": {"items": {"type": "string"}, "required": true, "type": "array"}
       "reaches_nobody": {"description": "Получателей нет: отправлять некому", "required": true, "type": "boolean"}
+      "company_id": {"description": "Компания-контрагент документа (ERP): в её карточке добавляют получателя", "nullable": true, "required": false, "type": "integer"}
       "unreachable": {"description": "Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются", "items": {"additionalProperties": false, "properties": {"address": {"required": true, "type": "string"}, "name": {"required": true, "type": "string"}, "sees_in_portal": {"description": "Увидит, только если сам войдёт в Кабинет", "required": false, "type": "boolean"}}, "type": "object"}, "required": true, "type": "array"}
       "last_sent_on": {"description": "Акт: когда отправляли в последний раз", "format": "date", "nullable": true, "required": false, "type": "string"}
       "from_name": {"description": "Исполнитель сделки; пусто — подпишет компания", "required": true, "type": "string"}
