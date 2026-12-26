@@ -288,6 +288,14 @@ class SigningWaitingPerson(BaseModel):
     full_name: str
 
 
+class SigningDeputyVisa(BaseModel):
+    """A visa a deputy put for an absent holder (SIGN-DEPUTY-1)."""
+
+    permission: str
+    by: SigningWaitingPerson
+    on_behalf_of: SigningWaitingPerson
+
+
 class SigningWaiting(BaseModel):
     """CONTRACT-SIGN-1: who is expected on the open signing route of an ERP document."""
 
@@ -295,3 +303,7 @@ class SigningWaiting(BaseModel):
     people: list[SigningWaitingPerson]
     #: SIGN-NEXT-1: the route the caller may decide on now; `None` when the step is not theirs.
     approval_id: uuid.UUID | None
+    #: SIGN-DEPUTY-1: who puts the awaited visa for an absent one of `people`.
+    deputies: list[SigningWaitingPerson]
+    #: SIGN-DEPUTY-1: visas of the latest round that a deputy put.
+    visas: list[SigningDeputyVisa]

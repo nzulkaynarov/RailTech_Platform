@@ -1139,7 +1139,8 @@ export interface paths {
     /**
      * Кого ждёт открытый маршрут подписи документа ERP (CONTRACT-SIGN-1)
      * @description Для карточки проекта: чей сейчас шаг (`visa` — виза, `sign` — подпись) и люди по именам. Открытого маршрута нет —
-     *     `step: null` и пустой список. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
+     *     `step: null` и пустой список. `deputies` — кто ставит эту визу за отсутствующего из `people` (подпись заместителю
+     *     не переходит); `visas` — визы последнего круга, поставленные заместителем, и за кого. `approval_id` заполнен, только если решить шаг может вызывающий. Отдаёт шаг и имена людей, без прав и контактов; доступно любому сотруднику.
      */
     get: operations["getSigningWaiting"];
     put?: never;
@@ -3434,7 +3435,20 @@ export interface components {
       full_name: string;
       position: string | null;
     };
+    /** @description SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя */
+    SigningDeputyVisa: {
+      /** @description Право визы (`approvals.visa_finance`, `approvals.visa_legal`) */
+      permission: string;
+      by: components["schemas"]["SigningWaitingPerson"];
+      on_behalf_of: components["schemas"]["SigningWaitingPerson"];
+    };
+    SigningWaitingPerson: {
+      crm_user_id: number;
+      full_name: string;
+    };
     SigningWaiting: {
+      deputies: components["schemas"]["SigningWaitingPerson"][];
+      visas: components["schemas"]["SigningDeputyVisa"][];
       /**
        * Format: uuid
        * @description SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его
@@ -3442,10 +3456,7 @@ export interface components {
       approval_id: string | null;
       /** @enum {string|null} */
       step: "visa" | "sign" | null;
-      people: {
-        crm_user_id: number;
-        full_name: string;
-      }[];
+      people: components["schemas"]["SigningWaitingPerson"][];
     };
     SigningPeople: {
       items: components["schemas"]["SigningOffSystemHolder"][];
@@ -4652,6 +4663,8 @@ export interface components {
       current_step: components["schemas"]["ApprovalStep"] | null;
       /** @description СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг */
       acting_for?: components["schemas"]["PersonRef"] | null;
+      /** @description SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому */
+      handed_to_deputy?: boolean;
       /** Format: date-time */
       created_at: string;
       /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
@@ -7484,6 +7497,8 @@ export interface operations {
     parameters: {
       query?: {
         mine?: boolean;
+        /** @description SIGN-DEPUTY-1: только маршруты, на шаге которых вызывающий уже принял решение */
+        decided?: boolean;
         status?: components["schemas"]["RouteStatus"][];
         template?: components["schemas"]["ApprovalTemplate"][];
         /** @description ТЕСТ-1: без параметра документы тестовых компаний (отметка ERP) в списке не показываются; `only` — только они, `all` — все вместе. Открытие по номеру и по клиенту не сужается. */
