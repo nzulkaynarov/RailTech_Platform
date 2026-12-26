@@ -528,4 +528,4 @@ def test_reminder_switch_in_company_settings(world):
     row, error = update_company_settings(owner, world["seller_co"], {"remind_overdue_invoices": False})
     assert error is None and row.remind_overdue_invoices is False
     _row, error = update_company_settings(owner, world["seller_co"], {"remind_overdue_invoices": "yes"})
-    assert error == "BAD_BOOLEAN"
+    assert error == "BAD_BOOLEAN:remind_overdue_invoices"

@@ -55,8 +55,6 @@ async def test_list_maps_rows_and_keeps_the_total_of_crm(
         "unread": False,
         "handoff_open": True,
         "take": False,
-        "take_notice": None,
-        "take_asks_phone": False,
         "hand_over": False,
         "create_request": False,
         "overdue": True,  # срок передачи 2026-10-27 09:03 уже прошёл

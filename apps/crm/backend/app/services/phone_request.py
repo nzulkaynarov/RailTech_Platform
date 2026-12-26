@@ -1,8 +1,8 @@
 """Просьба о номере телефона и ссылка на бота для существующего лида (КАН-4, КАН-5, LIST 94).
 
-Менеджер (или «Взять» само) просит номер тем каналом, который выбрал клиент: бот с кнопкой
-«Поделиться номером» или письмо. Просьба никого не блокирует: ни состояние лида, ни строка
-`client_notices` не меняются (на новый вид сообщения нужна была бы миграция), след — аудит
+Менеджер (только кнопкой «Запросить номер», OUT-TIMER-1) просит номер выбранным клиентом каналом:
+бот с кнопкой «Поделиться номером» или письмо. Просьба никого не блокирует: ни состояние лида, ни
+строка `client_notices` не меняются (на новый вид сообщения нужна была бы миграция), след — аудит
 `lead.phone_request`.
 Ссылка на бота — та же подписанная `lead_…` (`ClientNoticeService.bot_link`), только по запросу
 сотрудника с правом работы с лидом и с записью в журнал; сама ссылка в журнал не пишется.
@@ -22,13 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.bot import keyboards
 from app.domain import client_texts
 from app.domain.errors import ConflictError, NotFoundError, Reason
-from app.domain.phone_asks import asks_left, counted
 from app.models.auth import AuditLog
 from app.models.leads import Lead, TelegramIdentity
 from app.repositories import cabinet_chat as cabinet_repo
 from app.repositories import crm as crm_repo
 from app.repositories import leads as repo
-from app.schemas.settings import Language
+from app.schemas.settings import AppSettings, Language
 from app.security import audit
 from app.security.principal import Principal
 from app.services.client_notices import ClientNoticeService
@@ -43,8 +42,7 @@ BotProvider = Callable[[], Awaitable[Bot | None]]
 ACTION: Final = "lead.phone_request"
 BOT_LINK_ACTION: Final = "lead.bot_link"
 MAIL_TEMPLATE: Final = "phone_request"
-# Повторная просьба тому же клиенту раньше этого срока не уходит: кнопку нажали дважды, «Взять»
-# после «Запросить номер».
+# Повторная просьба тому же клиенту раньше этого срока не уходит: кнопку нажали дважды.
 COOLDOWN: Final = timedelta(hours=1)
 SEND_TIMEOUT_S: Final = 10
 
@@ -55,9 +53,7 @@ Skipped = Literal["phone_known", "recent"]
 class PhoneRequestResult:
     sent: bool
     channel: Literal["telegram", "email"] | None = None
-    #: `limit`, `automatic_email` — только у автоматической просьбы («Взять»; по почте она сама не
-    #: уходит, OUT-A1); кнопка менеджера их не получает.
-    reason: Skipped | Literal["limit", "automatic_email"] | None = None
+    reason: Skipped | None = None
 
 
 async def requested_at(session: AsyncSession, lead_id: int) -> datetime | None:
@@ -83,27 +79,14 @@ async def phone_known(session: AsyncSession, lead: Lead) -> bool:
     return bool(await crm_repo.client_primary_phone(session, lead.client_id))
 
 
-async def ask_block(
-    session: AsyncSession,
-    lead: Lead,
-    channel: str | None,
-    limit: int,
-    *,
-    automatic: bool,
-) -> Literal["phone_known", "recent", "limit", "automatic_email"] | None:
+async def ask_block(session: AsyncSession, lead: Lead) -> Skipped | None:
     """Why a phone request is not made now: the one predicate for the request itself and for the
-    line shown before «Взять». `None` — nothing stops it. The manager's button is bound only by
-    the known phone and the pause; the automatic one (by «Взять») also by the limit and the
-    channel (by mail nothing is asked automatically)."""
+    line shown before the button. `None` — nothing stops it."""
     if await phone_known(session, lead):
         return "phone_known"
     last = await requested_at(session, lead.id)
     if last is not None and datetime.now(UTC) - last < COOLDOWN:
         return "recent"
-    if automatic and not asks_left(lead.qualification, limit):
-        return "limit"
-    if automatic and channel == "email":
-        return "automatic_email"
     return None
 
 
@@ -120,16 +103,21 @@ async def live_identity(session: AsyncSession, lead_id: int) -> TelegramIdentity
     )
 
 
-async def auto_ask_expected(
-    session: AsyncSession, lead: Lead, channel: str | None, limit: int, *, bot_ready: bool
-) -> bool:
-    """«Взять» попросит номер само: тот же `ask_block`, что у `request_phone(automatic=True)`, и то,
-    без чего просьба не уйдёт: канал — Telegram, у клиента живой чат, бот подключён."""
-    if not bot_ready or channel != "telegram":
-        return False
-    if await ask_block(session, lead, channel, limit, automatic=True) is not None:
-        return False
-    return await live_identity(session, lead.id) is not None
+async def preview(
+    session: AsyncSession, lead: Lead, channel: str | None, cfg: AppSettings, *, bot_ready: bool
+) -> str | None:
+    """What «Запросить номер» sends now, by the rules of the request itself: the text of the bot
+    message, or the subject of the letter. `None` — nothing would go out."""
+    if await ask_block(session, lead) is not None:
+        return None
+    language: Language = client_texts.lang(lead.language)  # type: ignore[assignment]
+    if channel == "telegram" and bot_ready and await live_identity(session, lead.id) is not None:
+        return cfg.texts.phone_request.get(language)
+    if channel == "email":
+        return client_texts.phone_request_mail(
+            lead.language, lead.display_name, cfg.operator.name, None
+        ).subject
+    return None
 
 
 class PhoneRequestService:
@@ -149,19 +137,12 @@ class PhoneRequestService:
         self._bot_provider = bot_provider
         self._dry_run = telegram_dry_run
 
-    async def request_phone(
-        self, who: Principal, lead_id: int, *, automatic: bool = False
-    ) -> PhoneRequestResult:
-        """Просьба о номере выбранным клиентом каналом. 409 `no_reply_channel` — просить некуда.
-
-        `automatic` — просьба от «Взять» (CHAN-3): считается в лимите автоматических просьб за лид
-        (`bot.phone_auto_requests`, вместе с просьбой бота при передаче); кнопка менеджера
-        «Запросить номер» лимитом не ограничена."""
+    async def request_phone(self, who: Principal, lead_id: int) -> PhoneRequestResult:
+        """Просьба о номере выбранным клиентом каналом. 409 `no_reply_channel` — просить некуда."""
         async with self._sessions() as session:
             lead = await _lead(session, lead_id)
-            limit = (await self._settings.get()).bot.phone_auto_requests
             via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
-            blocked_by = await ask_block(session, lead, via.channel, limit, automatic=automatic)
+            blocked_by = await ask_block(session, lead)
             if blocked_by is not None:
                 return PhoneRequestResult(False, reason=blocked_by)
             identity = await live_identity(session, lead_id)
@@ -183,9 +164,6 @@ class PhoneRequestService:
             await audit.record(
                 session, who.actor, ACTION, "lead", lead_id, after={"channel": channel}
             )
-            counted_lead = await repo.get_lead(session, lead_id, for_update=True)
-            if automatic and counted_lead is not None:
-                counted_lead.qualification = counted(counted_lead.qualification)
         return PhoneRequestResult(True, channel)
 
     async def bot_link(self, who: Principal, lead_id: int) -> str:

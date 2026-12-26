@@ -1806,8 +1806,6 @@ schemas:
       "snoozed_until": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
-      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
-      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "tg_username": {"nullable": true, "required": true, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadLetterOut":
@@ -1829,12 +1827,10 @@ schemas:
       "led_by_user_id": {"nullable": true, "required": false, "type": "integer"}
       "reassign": {"default": false, "required": false, "type": "boolean"}
       "reply": {"default": false, "required": false, "type": "boolean"}
-      "return_notice": {"nullable": true, "required": false, "type": "string"}
+      "request_phone_notice": {"nullable": true, "required": false, "type": "string"}
       "return_to_bot": {"default": false, "required": false, "type": "boolean"}
       "snooze": {"default": false, "required": false, "type": "boolean"}
       "take": {"default": false, "required": false, "type": "boolean"}
-      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
-      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "who_can": {"items": {"ref": "PersonRefOut"}, "required": false, "type": "array"}
   "LeadOriginOut":
     used_by: {"request": [], "response": ["get_lead"]}
@@ -1882,8 +1878,6 @@ schemas:
       "score": {"required": true, "type": "integer"}
       "source": {"default": "telegram", "required": false, "type": "string"}
       "stage": {"required": true, "type": "string"}
-      "take_asks_phone": {"default": false, "required": false, "type": "boolean"}
-      "take_notice": {"nullable": true, "required": false, "type": "string"}
       "unread": {"default": false, "required": false, "type": "boolean"}
   "LeadPage":
     used_by: {"request": [], "response": ["list_leads"]}

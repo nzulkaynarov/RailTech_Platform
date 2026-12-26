@@ -6831,15 +6831,6 @@ components:
         stage:
           title: Stage
           type: string
-        take_asks_phone:
-          default: false
-          title: Take Asks Phone
-          type: boolean
-        take_notice:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Take Notice
         tg_username:
           anyOf:
           - type: string
@@ -6927,11 +6918,11 @@ components:
           default: false
           title: Reply
           type: boolean
-        return_notice:
+        request_phone_notice:
           anyOf:
           - type: string
           - type: 'null'
-          title: Return Notice
+          title: Request Phone Notice
         return_to_bot:
           default: false
           title: Return To Bot
@@ -6944,15 +6935,6 @@ components:
           default: false
           title: Take
           type: boolean
-        take_asks_phone:
-          default: false
-          title: Take Asks Phone
-          type: boolean
-        take_notice:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Take Notice
         who_can:
           items:
             $ref: '#/components/schemas/PersonRefOut'
@@ -7158,15 +7140,6 @@ components:
         stage:
           title: Stage
           type: string
-        take_asks_phone:
-          default: false
-          title: Take Asks Phone
-          type: boolean
-        take_notice:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Take Notice
         unread:
           default: false
           title: Unread

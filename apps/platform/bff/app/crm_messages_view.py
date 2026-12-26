@@ -85,9 +85,7 @@ def lead_access(lead: crm.LeadDetail, names: Names) -> LeadAccess:
         who_can=[
             p for p in (person(w.id, names, w.name) for w in mine.who_can or []) if p is not None
         ],
-        take_notice=mine.take_notice,
-        take_asks_phone=bool(mine.take_asks_phone),
-        return_notice=mine.return_notice,
+        request_phone_notice=mine.request_phone_notice,
     )
 
 
