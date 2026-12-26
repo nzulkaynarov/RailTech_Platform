@@ -8,6 +8,10 @@ fails=0
 A=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa   # выложен
 B=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb   # новый зелёный
 C=cccccccccccccccccccccccccccccccccccccccc   # новейший, красный
+M1=1111111111111111111111111111111111111111  # прежний коммит самого main (first-parent)
+M2=2222222222222222222222222222222222222222  # слияние PR в main
+H=3333333333333333333333333333333333333333   # голова влитой ветки PR
+branch_commits() { local i; for ((i = $1; i >= 1; i--)); do printf '%040d ' "$((9000 + i))"; done; }  # промежуточные коммиты ветки, новые сверху
 NIGHT=$(date -u -d '2026-11-27 20:00' +%s)    # 01:00 Ташкент
 DAY=$(date -u -d '2026-11-28 07:00' +%s)      # 12:00 Ташкент
 
@@ -16,8 +20,23 @@ new_case() { # <имя>: чистое состояние; current_tag = A
   export RT_ROOT="$T" RT_STATE="$T/state" RT_RELEASES="$T/releases" RT_MAINTENANCE_DIR="$T/maint"
   echo "$A" > "$T/state/current_tag"
   CASE="$1"
-  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
+  unset FX_API_FAIL FX_ACTIVITY_RC FX_NO_TOKEN FX_STAND_FLIP FX_NO_FILES FX_FILES_RENAMED FX_ROLLBACK_FAIL FX_FETCH_SECS FX_TERM_IN_WAIT FX_PARENTS FX_COMMITS_FAIL_PAGE; export FX_COMMITS="$C $B $A" FX_GREEN="$B $A" FX_STAND="$B $A" FX_COMPARE=ahead FX_FILES="apps/crm/backend/app/main.py docs/README.md" FX_IMAGES=0 FX_ACTIVITY=0 FX_DEPLOY=ok
   : > "$T/calls"
+}
+# Список коммитов как у GitHub: все достижимые из main, новые сверху, у каждого parents; страницы per_page/page. По умолчанию история линейная
+# (родитель - следующий в списке); FX_PARENTS="sha=родитель1,родитель2 ..." задаёт родителей слияний и коммитов веток.
+fake_commits() {
+  [[ "$1" != *"&page=${FX_COMMITS_FAIL_PAGE:-none}" ]] || return 1
+  python3 -I - "$1" "$FX_COMMITS" "${FX_PARENTS:-}" <<'PY'
+import json, sys, urllib.parse
+path, commits, over = sys.argv[1:]
+q = urllib.parse.parse_qs(path.split("?", 1)[1])
+per, page = int(q.get("per_page", ["30"])[0]), int(q.get("page", ["1"])[0])
+c = commits.split()
+parents = {s: c[i + 1:i + 2] for i, s in enumerate(c)}
+parents.update({k: v.split(",") for k, v in (x.split("=") for x in over.split())})
+print(json.dumps([{"sha": s, "parents": [{"sha": x} for x in parents[s]]} for s in c[(page - 1) * per:page * per]]))
+PY
 }
 tick() { # <epoch>: один запуск auto-deploy.sh с подменёнными сетью и действиями
   (
@@ -28,7 +47,7 @@ tick() { # <epoch>: один запуск auto-deploy.sh с подменённы
     api_get() {
       [[ -z "${FX_API_FAIL:-}" ]] || return 1
       case "$1" in
-        commits\?*) printf '['; local f=1 c; for c in $FX_COMMITS; do [[ $f == 1 ]] || printf ','; f=0; printf '{"sha":"%s"}' "$c"; done; printf ']' ;;
+        commits\?*) echo "$1" >> "$T/commit_calls"; fake_commits "$1" ;;
         commits/*/check-runs*) local c="${1#commits/}"; c="${c%%/*}"
           if [[ " $FX_GREEN " == *" $c "* ]]; then echo '{"check_runs":[{"status":"completed","conclusion":"success","started_at":"2026-11-27T10:00:00Z"}]}'
           else echo '{"check_runs":[{"status":"completed","conclusion":"failure","started_at":"2026-11-27T10:00:00Z"}]}'; fi ;;
@@ -230,6 +249,44 @@ check "новейший без stand-ok пропускается, берётся
 
 new_case stand-ok-without-ci; FX_GREEN="$A"; FX_STAND="$B $A"; tick "$NIGHT"
 check "stand-ok без зелёного CI не годится" up-to-date idle
+
+# ---- только собственная цепочка main (first-parent), DEPLOY-PICK-1 ----
+# случай 26.12: main = слияние ветки из 12 коммитов; у её головы зелёная «CI ok» от прогона PR и нет stand-ok; CI коммита слияния не закончен;
+# прежний коммит main принят на стенде. Выкладывается он.
+merged_branch() { # <число промежуточных коммитов>: FX_COMMITS и FX_PARENTS для «M2 = слияние (M1, голова ветки)»
+  local mids prev c; mids="$(branch_commits "$1")"
+  FX_COMMITS="$M2 $H $mids$M1 $A"; FX_PARENTS="$M2=$M1,$H $M1=$A"; prev="$H"
+  for c in $mids; do FX_PARENTS+=" $prev=$c"; prev="$c"; done
+  FX_PARENTS+=" $prev=$A"
+}
+new_case merged-branch-head-green; merged_branch 11; FX_GREEN="$H $M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
+check "голова влитой ветки не мешает принятому коммиту main" deploy-now-no-migrations ok; expect_calls "выложен M1" "ghcr $M1;fetch $M1;deploy $M1"
+
+new_case pr-head-with-stand-ok; merged_branch 0; FX_GREEN="$H $M2 $M1 $A"; FX_STAND="$H $A"; tick "$NIGHT"
+check "голова PR с зелёной CI и stand-ok не выкладывается" wait-stand "ждёт проверки на стенде"; expect_calls "ничего не выкладываем" ""
+assert "ждёт коммит main, не голову PR" grep -q "\"sha\":\"$M2\"" "$T/state/auto-deploy.log"
+FX_STAND="$H $M1 $A"; tick "$((NIGHT + 600))"
+check "принят коммит main - выкладывается он, не голова PR" deploy-now-no-migrations ok; expect_calls "выложен M1" "ghcr $M1;fetch $M1;deploy $M1"
+
+new_case wait-stand-names-main; merged_branch 3; FX_GREEN="$H $M1 $A"; FX_STAND="$A"; tick "$NIGHT"
+check "принятого новее выложенного нет" wait-stand "ждёт проверки на стенде"
+assert "назван коммит main" grep -q "\"sha\":\"$M1\"" "$T/state/auto-deploy.log"
+
+# коммиты влитой ветки не тратят лимит AD_SCAN_LIMIT; прежний коммит main за пределами первой страницы - берётся следующая
+new_case long-branch-next-page; merged_branch 120; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
+check "ветка длиннее страницы" deploy-now-no-migrations ok; expect_calls "выложен M1" "ghcr $M1;fetch $M1;deploy $M1"
+assert "две страницы списка" test "$(wc -l < "$T/commit_calls")" = 2
+new_case one-page; merged_branch 12; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
+assert "обычный тик - один запрос списка" test "$(wc -l < "$T/commit_calls")" = 1
+new_case branch-beyond-pages; merged_branch 320; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; tick "$NIGHT"
+check "дальше трёх страниц не ищем" no-green-main idle; expect_calls "ничего не выкладываем" ""
+assert "не больше трёх запросов списка" test "$(wc -l < "$T/commit_calls")" = 3
+new_case next-page-fails; merged_branch 120; FX_GREEN="$M1 $A"; FX_STAND="$M1 $A"; FX_COMMITS_FAIL_PAGE=2; tick "$NIGHT"
+check "сбой на второй странице - сбой API" api-unavailable idle; expect_calls "ничего не выкладываем" ""
+
+# лимит незелёных считает только коммиты самого main: 8 красных подряд - дальше не ищем
+new_case scan-limit; FX_COMMITS="$(branch_commits 8)$B $A"; FX_GREEN="$B $A"; FX_STAND="$B $A"; tick "$NIGHT"
+check "8 незелёных коммитов main - предел тика" no-green-main idle
 
 new_case stand-revoked
 out="$(bash -c 'source "$1"; echo "[{\"context\":\"stand-ok\",\"state\":\"success\",\"created_at\":\"2026-11-27T10:00:00Z\"},{\"context\":\"stand-ok\",\"state\":\"failure\",\"created_at\":\"2026-11-27T11:00:00Z\"}]" | stand_ok' _ "$script")"
