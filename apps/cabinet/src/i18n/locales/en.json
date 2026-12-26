@@ -1539,6 +1539,7 @@
     "CONTACT_NOT_FOUND": "Contact not found. Ask your manager to invite you to your account.",
     "MAGIC_LINK_EXPIRED": "The sign-in link has expired or was already used.",
     "QUOTE_FINALIZED": "The quote was already accepted or rejected — refresh the page.",
+    "QUOTE_DECISION_IN_CABINET": "The decision on this quote is taken in your account — open the quote page and sign in.",
     "ACT_FINALIZED": "The act was already accepted or returned — refresh the page.",
     "CONTRACT_FINALIZED": "The contract was already agreed, signed or cancelled — refresh the page.",
     "TERM_NOTICE_PASSED": "The deadline to decline the renewal has passed.",

@@ -1534,6 +1534,7 @@
     "CONTACT_NOT_FOUND": "Kontakt topilmadi. Menejerdan sizni kabinetga taklif qilişni sörang.",
     "MAGIC_LINK_EXPIRED": "Kiriş havolasi muddati tugagan yoki allaqaçon işlatilgan.",
     "QUOTE_FINALIZED": "Taklif allaqaçon qabul qilingan yoki rad etilgan — sahifani yangilang.",
+    "QUOTE_DECISION_IN_CABINET": "Taklif böyiçha qaror kabinetda qabul qilinadi — taklif sahifasini oçing va kiring.",
     "ACT_FINALIZED": "Dalolatnoma allaqaçon qabul qilingan yoki qaytarilgan — sahifani yangilang.",
     "CONTRACT_FINALIZED": "Şartnoma allaqaçon kelişilgan, imzolangan yoki bekor qilingan — sahifani yangilang.",
     "TERM_NOTICE_PASSED": "Uzaytirişdan boş tortiş muddati ötdi.",
