@@ -15,12 +15,13 @@ async function openDeliveries() {
 }
 
 describe('Приёмка поставки по строкам', () => {
-  it('кнопки только у строки в статусе «Доставлено»; принятые и оспоренные показаны со статусом, датой и замечанием', async () => {
+  it('кнопки только у строк в статусе «Доставлено»; принятые и оспоренные показаны со статусом, датой и замечанием', async () => {
     signedIn();
     await openDeliveries();
 
     expect(screen.getAllByRole('button', { name: /^Принять позицию / })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: /^Есть замечания по позиции / })).toHaveLength(1);
+    // замечание подаётся и по строке выполненного проекта (ПР-2026-036)
+    expect(screen.getAllByRole('button', { name: /^Есть замечания по позиции / })).toHaveLength(2);
     expect(screen.getByRole('button', { name: `Принять позицию ${LINE}` })).toBeInTheDocument();
 
     const deal35 = screen.getByRole('list', { name: 'Проект ПР-2026-035' });
@@ -135,17 +136,27 @@ describe('Приёмка поставки по строкам', () => {
     expect(screen.queryByText('Замечание передано менеджеру')).not.toBeInTheDocument();
   });
 
-  it('выполненный проект (ПР-2026-036: запрос закрыт с исходом won, акт принят, счёт оплачен): «Принять» и «Есть замечания» у его строк скрыты, статус виден', async () => {
+  it('выполненный проект (ПР-2026-036: запрос закрыт с исходом won, акт принят, счёт оплачен): «Принять» скрыто, замечание подаётся тем же окном', async () => {
     signedIn();
+    const user = userEvent.setup();
+    const body = captureBody('/deliveries/109/dispute');
     await openDeliveries();
+    const done = 'Фильтр гидравлический HF-40';
 
-    expect(screen.queryByRole('button', { name: 'Принять позицию Фильтр гидравлический HF-40' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Есть замечания по позиции Фильтр гидравлический HF-40' })).not.toBeInTheDocument();
-    expect(screen.getAllByText('Доставлено').length).toBeGreaterThan(1);
-    // скрытое действие объясняет причину
-    expect(screen.getByText('Проект завершён — приёмка закрыта.')).toBeInTheDocument();
-    // проект в исполнении (ПР-2026-035) кнопки сохраняет
+    expect(screen.queryByRole('button', { name: `Принять позицию ${done}` })).not.toBeInTheDocument();
+    expect(screen.queryByText(/приёмка закрыта/i)).not.toBeInTheDocument();
+    // проект в исполнении (ПР-2026-035) обе кнопки сохраняет
     expect(screen.getByRole('button', { name: `Принять позицию ${LINE}` })).toBeInTheDocument();
+    await expectNoAxeViolations();
+
+    await user.click(screen.getByRole('button', { name: `Есть замечания по позиции ${done}` }));
+    const dialog = await screen.findByRole('dialog', { name: `Замечание по позиции «${done}»` });
+    await user.type(within(dialog).getByLabelText('Причина замечания'), 'Течёт по уплотнению');
+    await user.click(within(dialog).getByRole('button', { name: 'Отправить замечание' }));
+
+    expect(await screen.findByText('Замечание передано менеджеру')).toBeInTheDocument();
+    expect(body.current).toEqual({ reason: 'Течёт по уплотнению' });
+    expect(await screen.findByText('Замечание: Течёт по уплотнению')).toBeInTheDocument();
   });
 
   it('can_act=false: «Принять позицию» видна, недоступна и называет коллегу; статусы видны', async () => {

@@ -771,10 +771,10 @@ jobs:
       - run: make check-eds
 
   # E2E Платформы (MSW, BFF не нужен) не ждёт `platform` (W14-S2): сборка `vite build --mode mock` + `vite preview`, а не dev-сервер
-  # (antd приходит готовыми чанками), восемь шардов `--shard=i/8` (CI-1), повторов нет (retries=0 в playwright.config.ts: «flaky» = красный).
+  # (antd приходит готовыми чанками), десять шардов `--shard=i/10` (CI-1; было восемь до 2026-12-26: шард доходил до 19 минут из 20 и отменялся), повторов нет (retries=0 в playwright.config.ts: «flaky» = красный).
   # Проект mobile (390) гоняет только сценарии с тегом @mobile. На push в main не идёт (heavy=false).
   platform-e2e:
-    name: Platform · e2e (шард ${{ matrix.shard }}/8)
+    name: Platform · e2e (шард ${{ matrix.shard }}/10)
     needs: changes
     if: needs.changes.outputs.platform == 'true' && needs.changes.outputs.heavy == 'true'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
@@ -782,7 +782,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
         timeout-minutes: 3
@@ -811,7 +811,7 @@ jobs:
         run: |
           pnpm exec playwright install chromium
           pnpm exec playwright install-deps chromium || echo "::warning::Системные пакеты Playwright не поставились (зеркала Ubuntu недоступны) — прогон на библиотеках образа раннера"
-          pnpm exec playwright test --shard=${{ matrix.shard }}/8
+          pnpm exec playwright test --shard=${{ matrix.shard }}/10
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
