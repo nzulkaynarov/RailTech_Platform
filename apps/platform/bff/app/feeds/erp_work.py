@@ -473,8 +473,8 @@ def _rows(raw: list[dict[str, Any]]) -> list[RawRow]:
 
 
 def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> list[Work]:
-    """Договор (сформировать, отправить, выставить в ЭДО, скан, доработать) и акт к выпуску:
-    строка открывает проект на вкладке «Договор» или «Акт»."""
+    """Договор (сформировать, отправить, выставить в ЭДО, скан, доработать), акт к выпуску
+    и открытая претензия: строка открывает карточку проекта."""
     del now
     out: list[Work] = []
     seen: set[str] = set()
@@ -536,4 +536,24 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
                 object=ref,
             )
             add(item, row.created_at)
+    # CLAIM-LATE-1: открытая претензия — дело ответственного, пока по ней не записан итог
+    for row in _rows(snap.projects_claim):
+        if not wants_work(view, "problem_project"):
+            break
+        project = project_number(row)
+        client = row.company_name or None
+        item = QueueItem(
+            id=f"project:{row.deal_id}:claim",
+            role_id=role_of("problem_project"),
+            kind="problem_project",
+            title=tr(
+                f"Разобрать претензию по {project}",
+                f"{project} böyiça eʼtirozni körib çiqiş",
+                f"Handle the claim on {project}",
+            ),
+            subtitle=join(client, short(row.title, 70) or None),
+            due_label="later",
+            object=project_doc_ref("project", project, project, client),
+        )
+        add(item, row.created_at)
     return out

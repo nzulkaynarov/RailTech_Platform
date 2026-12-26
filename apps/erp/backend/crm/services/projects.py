@@ -274,6 +274,7 @@ class Filters:
     step: str = ""
     deal_id: Optional[int] = None
     number: str = ""
+    open_claim: bool = False
 
 
 def _deal_number_q(text: str) -> Q:
@@ -294,6 +295,11 @@ def _apply_sql_filters(qs: QuerySet, filters: Filters, user) -> QuerySet:
         qs = qs.filter(_deal_number_q(filters.number))
     if filters.mine:
         qs = qs.filter(Q(manager=user) | Q(assigned_to=user))
+    if filters.open_claim:
+        from sales.models import DeliveryLineStatus
+
+        # by the lines only: the delivery as a whole may stay «disputed» after every claim was settled
+        qs = qs.filter(delivery_lines__status=DeliveryLineStatus.DISPUTED).distinct()
     text = filters.q.strip()
     if text:
         qs = qs.filter(
@@ -344,6 +350,8 @@ def sort_rows(rows: list, ordering: str) -> list:
 def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: str = "") -> tuple:
     """Страница проектов `(строки, всего)`: SQL-фильтры, затем шаг и «с проблемами» по выведенным значениям; порядок —
     `ordering` из белого списка, иначе от новых."""
+    from .deal_recipients import deal_event_recipients
+
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
     rows = []
     for deal in qs:
@@ -351,6 +359,9 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
         if filters.step and item["step"] != filters.step:
             continue
         if filters.problems and not item["problems"]:
+            continue
+        # CLAIM-LATE-1: an open claim is a task of the person who leads the deal, else of those who appoint one
+        if filters.open_claim and user.pk not in deal_event_recipients(deal, event="delivery.line_disputed"):
             continue
         rows.append(item)
     rows = sort_rows(rows, ordering)
@@ -877,8 +888,9 @@ def _delivery_step(deal, user) -> dict:
 
 def _delivery_closing(deal) -> Optional[str]:
     """SHIP-NEXT-2: что остаётся после доставки — `acceptance` (приёмка клиентом) или `claim` (претензия по строке);
-    `None` — ждать нечего: товар ещё не доставлен, уже принят или проект выполнен (приёмка закрыта и у клиента; открытая
-    претензия остаётся и в выполненном проекте). У проигранной заявки карточки проекта нет (`PROJECT_STAGES`)."""
+    `None` — ждать нечего: товар ещё не доставлен, уже принят или проект выполнен (приёмку клиенту больше не предлагают).
+    Претензию по строке подают и после выполнения (`delivery_lines.claim_refusal`), открытая остаётся шагом. У проигранной
+    заявки карточки проекта нет (`PROJECT_STAGES`)."""
     from sales.models import DeliveryLineStatus
 
     fulfillment = getattr(deal, "fulfillment", None)

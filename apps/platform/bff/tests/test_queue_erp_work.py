@@ -7,6 +7,7 @@
 """
 
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 
@@ -757,6 +758,44 @@ async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
     fb.state["calc_tasks"] = {"results": [raw]}
     await web.login(["ENGINEER"])
     assert [i["title"] for i in await calc_items(web)] == []
+
+
+async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_project(
+    web: Web, fb: FeedBackends
+) -> None:
+    """CLAIM-LATE-1: BFF спрашивает проекты с открытой претензией (`open_claim=true`; чьи они,
+    решает ERP) и называет следующий шаг на языке запроса."""
+    fb.state["projects"] = {
+        "open_claim": [project(111, step="DONE", client_status="done")],
+    }
+    await web.login(["MANAGER"])
+
+    rows_ = [i for i in await queue_of(web) if i["kind"] == "problem_project"]
+
+    assert [(i["title"], i["action_label"], i["object"]["path"]) for i in rows_] == [
+        (
+            "Разобрать претензию по ПР-2027-111",
+            "Разобрать",
+            "/eds/projects/" + quote("ПР-2027-111"),
+        )
+    ]
+    assert rows_[0]["reason"] == "по поставке открыта претензия клиента"
+    asked = [dict(call.request.url.params).get("open_claim") for call in fb.erp["projects"].calls]
+    assert "true" in asked
+    for language, label in (("uz", "Körib çiqiş"), ("en", "Handle")):
+        response = await web.client.get("/api/v1/queue", headers={"Accept-Language": language})
+        items = response.json()["items"]
+        assert [i["action_label"] for i in items if i["kind"] == "problem_project"] == [label]
+
+
+async def test_a_director_who_leads_the_deal_gets_no_claim_row(web: Web, fb: FeedBackends) -> None:
+    """У директора в «Задачах» только решения, в том числе по своей сделке: о претензии ему говорит
+    колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о проектах не спрошен."""
+    fb.state["projects"] = {"open_claim": [project(111, step="DONE", client_status="done")]}
+    await web.login(["DIRECTOR"])
+
+    assert not [i for i in await queue_of(web) if i["kind"] == "problem_project"]
+    assert fb.calls(fb.erp["projects"]) == 0
 
 
 async def test_free_zone_row_offers_take_only_where_erp_and_the_section_allow(
