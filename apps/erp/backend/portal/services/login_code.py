@@ -134,14 +134,27 @@ def count_today(key: str) -> int:
     return int(cache.get(key) or 0)
 
 
+_counting_lost_reported = False
+
+
+def _report_counting(kept: bool) -> None:
+    """Кэш не держит дневной счётчик — одно предупреждение на отказ, не на запрос: действуют только прежние пределы."""
+    global _counting_lost_reported
+    if not kept and not _counting_lost_reported:
+        logger.warning("Daily sign-in limits are not being counted (cache unavailable); only the per-letter bounds act")
+    _counting_lost_reported = not kept
+
+
 def take_today(key: str) -> int:
     """Занять одно место в дневном счётчике и вернуть его номер (атомарно: параллельные запросы получают разные)."""
     cache.add(key, 0, _DAY_KEY_TTL_SECONDS)
     try:
-        return int(cache.incr(key))
+        taken = int(cache.incr(key))
     except ValueError:  # ключ вытеснен между add и incr
         cache.set(key, 1, _DAY_KEY_TTL_SECONDS)
-        return 1
+        taken = 1
+    _report_counting(cache.get(key) is not None)
+    return taken
 
 
 def give_back_today(key: str) -> None:
@@ -173,6 +186,7 @@ def _locked_candidates(contact: Contact) -> List[MagicLinkToken]:
     )
 
 
+@transaction.atomic
 def retire_login_letters(contact: Contact) -> None:
     """Вход состоялся: прочие неиспользованные письма входа контакта больше не действуют.
 

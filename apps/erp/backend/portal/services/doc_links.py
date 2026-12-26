@@ -22,6 +22,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
+from urllib.parse import quote as url_quote
 
 from django.conf import settings
 from django.core.cache import cache
@@ -752,6 +753,43 @@ def _close_after_wrong_codes(link: DocumentLink) -> None:
         link,
         f"Ссылка на {_WORDS[link.kind]} отозвана: много неверных кодов. Отправьте документ заново",
         "quote.link_closed",
+    )
+    try:
+        with transaction.atomic():  # строка отправителю не должна отменить сам отзыв
+            _tell_sender_link_closed(link)
+    except Exception:  # noqa: BLE001 — отзыв и запись в истории важнее колокольчика
+        logger.exception("Sender was not told about the closed document link %s", link.pk)
+
+
+def _tell_sender_link_closed(link: DocumentLink) -> None:
+    """Строка в колокольчик тому, кто отправлял документ: обычное предупреждение с кодом события журнала."""
+    from notifications.services import deal_path, notify_user
+
+    spec = spec_for(link)
+    doc = link.document
+    deal = spec.deal(doc)
+    quote = doc if link.kind == "quote" else getattr(doc, "quote", None)
+    sender = (
+        link.created_by
+        or getattr(doc, "sent_by", None)
+        or getattr(quote, "prepared_by", None)
+        or getattr(deal, "manager", None)
+        or getattr(deal, "assigned_to", None)
+    )
+    number = spec.number(doc) or f"#{doc.pk}"
+    if link.kind == "supplier_order":
+        path = f"/erp/stock/{url_quote(number, safe='')}"
+    else:
+        path = deal_path(deal) if deal is not None else ""
+    notify_user(
+        user=sender,
+        title=f"Ссылка на {_WORDS[link.kind]} {number} отозвана"[:200],
+        message="По ссылке набрали слишком много неверных кодов. Отправьте документ повторно.",
+        link=path,
+        deal=deal,
+        type_code="WARNING",
+        event_code=f"{link.kind}.link_closed",
+        event_params={"number": number},
     )
 
 

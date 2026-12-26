@@ -18,7 +18,9 @@ from portal.models import DocumentLinkEvent, PortalSession
 from portal.services import doc_links
 from portal.tests.test_doc_links import _env, minted, open_, post, quote, sent_code, wrong  # noqa: F401 - fixtures
 
+from accounts.models import CustomUser
 from crm.models import ActivityLog
+from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -51,6 +53,9 @@ def test_new_codes_do_not_give_tries_back_and_the_link_is_revoked(minted):  # no
 
 def test_the_sender_sees_the_revoked_row_and_the_reason_and_sends_again(quote, minted, client_contact):  # noqa: F811
     link, raw = minted
+    sender = CustomUser.objects.create_user(email="seller@codes.test", username="seller@codes.test", password="x")
+    quote.deal.manager = sender
+    quote.deal.save(update_fields=["manager"])
     spend(raw, doc_links.CODE_MAX_WRONG_PER_LINK)
 
     assert [row["state"] for row in doc_links.document_link_rows("quote", quote)] == ["revoked"]
@@ -58,6 +63,8 @@ def test_the_sender_sees_the_revoked_row_and_the_reason_and_sends_again(quote, m
     assert entry.entity_id == quote.pk
     assert DocumentLinkEvent.objects.filter(link=link, event="revoked", action="wrong_codes").count() == 1
     assert client_contact.pk in doc_links.document_contact_ids(quote.deal)
+    rows = Notification.objects.filter(event_code="quote.link_closed")
+    assert [(row.user_id, row.event_params) for row in rows] == [(quote.deal.manager_id, {"number": "КП-2026-001"})]
     fresh, fresh_raw = doc_links.mint_quote_link(quote)
     assert post("code", {"token": fresh_raw}).status_code == 202
     assert post("verify", {"token": fresh_raw, "code": sent_code()}).status_code == 200

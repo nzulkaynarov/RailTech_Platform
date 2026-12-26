@@ -154,6 +154,16 @@ def test_a_new_request_keeps_the_link_of_the_previous_letter(client_contact, ano
     assert other.status_code == 410
 
 
+def test_a_lost_counter_is_reported_once_and_not_per_request(client_contact, anon_portal_client, caplog, monkeypatch):
+    monkeypatch.setattr(login_code, "_counting_lost_reported", False)
+    key = login_code.day_key("login-code", "ghost@example.test")
+    with mock.patch.object(login_code.cache, "get", return_value=None):
+        for _ in range(3):
+            login_code.take_today(key)
+
+    assert len([r for r in caplog.records if "are not being counted" in r.getMessage()]) == 1
+
+
 @pytest.mark.django_db(transaction=True)
 def test_parallel_tries_do_not_go_over_the_day_bound(client_contact, monkeypatch):
     """Twenty entries arrive at once: no more codes are compared than the day allows.
