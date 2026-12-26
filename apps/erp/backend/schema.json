@@ -62390,10 +62390,18 @@
                 "properties": {
                     "can_review": {
                         "type": "boolean"
+                    },
+                    "who_can": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefusalPerson"
+                        },
+                        "description": "Кто может разобрать этот импорт; пусто, когда может сам спросивший"
                     }
                 },
                 "required": [
-                    "can_review"
+                    "can_review",
+                    "who_can"
                 ]
             },
             "ImportApplied": {

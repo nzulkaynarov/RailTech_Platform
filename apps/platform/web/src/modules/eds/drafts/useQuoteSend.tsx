@@ -1,4 +1,3 @@
-import { App } from "antd";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +11,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useSendQuoteByChannel } from "../../../shared/api/generated/platform-bff";
 import { DocumentChanged } from "../../../shared/ui/DocumentChanged";
+import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { documentsFailure, useRefreshApprovals } from "../decision/errors";
 import { QuoteOutbox } from "./QuoteOutbox";
 
@@ -38,7 +38,7 @@ export interface QuoteSend {
 /** «Отправить» КП по каналу — one flow for the delivery report and the client link block. */
 export function useQuoteSend(quote: QuoteApprovalCard): QuoteSend {
   const { t } = useTranslation("quotes");
-  const { message } = App.useApp();
+  const notify = useNotify();
   const refresh = useRefreshApprovals();
   const [failure, setFailure] = useState<string | null>(null);
   // Канал, по которому сотрудник нажал «Отправить»: запрос уходит только после подтверждения в окне
@@ -55,7 +55,7 @@ export function useQuoteSend(quote: QuoteApprovalCard): QuoteSend {
         setFailure(null);
         void refresh();
         const channel = variables.data.channel;
-        void message.success(
+        notify.success(
           channel === "email"
             ? t("card.delivery.doneEmail")
             : t("card.delivery.done", { channel: t(`form.channels.${channel}.name`) }),
