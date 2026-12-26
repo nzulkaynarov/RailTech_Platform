@@ -804,6 +804,35 @@ async def test_a_person_with_a_visa_row_gets_no_second_row_about_the_same_contra
     )
 
 
+@pytest.mark.parametrize("decided", [True, False])
+async def test_having_put_a_visa_one_gets_no_awaits_visas_row(
+    web: Web, fb: FeedBackends, decided: bool
+) -> None:
+    """SIGN-DEPUTY-1: a row of work comes only to who can act; the own visa is already in."""
+    fb.state["projects"] = {
+        "CONTRACT": [
+            project(104, contract=contract("project", sent=False, blocker="visas_pending"))
+        ],
+        "PAYMENT": [],
+    }
+    route = {
+        "id": "80000000-0000-4000-8000-000000000081",
+        "template": "signing",
+        "object": {
+            "kind": "signing",
+            "signing_kind": "contract",
+            "signing_number": "ДОГ-2027/106",
+        },
+    }
+    fb.state["signing_decided"] = {"items": [route] if decided else [], "next_cursor": None}
+    await web.login(["ACCOUNTANT"])
+
+    items = await queue_of(web)
+
+    about = [i["title"] for i in items if "ДОГ-2027/106" in i["title"]]
+    assert about == ([] if decided else ["Ждёт виз договор ДОГ-2027/106 по ПР-2027-104"])
+
+
 async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_project(
     web: Web, fb: FeedBackends
 ) -> None:
