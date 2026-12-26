@@ -340,6 +340,14 @@ class SupplierOrderShipment(BaseModel):
     at: dt.datetime
 
 
+class SupplierOrderReservedPart(BaseModel):
+    """WAY-ACCEPT-2: в резерве только часть товара проекта."""
+
+    reserved: str
+    total: str
+    unit: str = ""
+
+
 class SupplierOrderReadyToShip(BaseModel):
     """WAY-3: проект принятого заказа, товар которого ждёт отгрузки, и кому идёт задача."""
 
@@ -348,6 +356,7 @@ class SupplierOrderReadyToShip(BaseModel):
     wait: Literal["contract", "invoice", "quote", "shipment"]
     can_ship: bool
     who: list[RefusalPerson] = []
+    part: SupplierOrderReservedPart | None = None
 
 
 class SupplierOrderDetail(SupplierOrderRow):
@@ -1074,6 +1083,7 @@ def _ready_to_ship(row: Mapping[str, Any]) -> SupplierOrderReadyToShip:
         wait=row["wait"],
         can_ship=bool(row.get("can_ship")),
         who=who_can_of(row.get("who")) or [],
+        part=row.get("part"),
     )
 
 

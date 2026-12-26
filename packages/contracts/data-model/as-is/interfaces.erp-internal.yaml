@@ -4450,6 +4450,7 @@ schemas:
       "is_project": {"description": "Нет — клиент ещё не принял КП: это заявка, проекта нет", "required": true, "type": "boolean"}
       "can_ship": {"description": "Читающий может отгрузить после подписи (`fulfillment.manage`)", "required": true, "type": "boolean"}
       "who": {"description": "Кто отмечает договор подписанным; у заявки — пусто", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
+      "part": {"allOf": [{"ref": "OrderReservedPart"}], "description": "Нет поля — в резерве весь товар", "required": false}
   "OrderCancelInRequest":
     used_by: {"request": ["stock_order_cancel"], "response": []}
     meta: {"type": "object"}
@@ -4628,6 +4629,7 @@ schemas:
       "wait": {"allOf": [{"ref": "WaitEnum"}], "description": "`shipment` — пора отгружать; `invoice` — сначала выставить счёт", "required": true}
       "can_ship": {"description": "Читающий может отгрузить (право `fulfillment.manage`)", "required": true, "type": "boolean"}
       "who": {"description": "`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
+      "part": {"allOf": [{"ref": "OrderReservedPart"}], "description": "Нет поля — в резерве весь товар", "required": false}
   "OrderReceipt":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
     meta: {"type": "object"}
@@ -4639,6 +4641,13 @@ schemas:
       "supplier_doc": {"nullable": true, "required": true, "type": "string"}
       "note": {"nullable": true, "required": true, "type": "string"}
       "lines": {"items": {"ref": "ReceiptLine"}, "required": true, "type": "array"}
+  "OrderReservedPart":
+    used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
+    meta: {"description": "WAY-ACCEPT-2: в резерве только часть товара проекта — сколько из скольки.", "type": "object"}
+    properties:
+      "reserved": {"description": "Сколько в резерве", "required": true, "type": "string"}
+      "total": {"description": "Сколько ещё не отгружено", "required": true, "type": "string"}
+      "unit": {"description": "Единица; пусто — единицы разные, числа считают позиции, удержанные целиком", "required": true, "type": "string"}
   "OrderRights":
     used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update", "stock_orders_list"]}
     meta: {"type": "object"}

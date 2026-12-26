@@ -51,13 +51,13 @@ describe("Проект: претензия клиента из кабинета"
 
 /** CLAIM-LATE-3: пока претензия открыта, главное действие «Исполнения» — она, а не «Клиент принял». */
 describe("Проект: главное действие при открытой претензии", () => {
-  const disputed = (amount: 1 | 2) => {
+  const disputed = (amount: 1 | 2, status: "DELIVERED" | "SHIPPED" = "DELIVERED") => {
     const project = findProject("ПР-2026-097");
     const [first] = project?.lines ?? [];
     if (!project?.fulfillment || !first) throw new Error("no delivery in the mock project");
     writeProject({
       ...project,
-      fulfillment: { ...project.fulfillment, status: "DELIVERED" },
+      fulfillment: { ...project.fulfillment, status },
       lines: [1, 2, 3].map((line_no) => ({
         ...first,
         line_no,
@@ -70,24 +70,36 @@ describe("Проект: главное действие при открытой 
     renderAt(PR97);
   };
 
-  it("одна претензия — «Претензия закрыта» главной кнопкой наверху, «Клиент принял» обычная", async () => {
+  it("одна претензия — «Закрыть претензию» главной кнопкой наверху, «Клиент принял» обычная", async () => {
     disputed(1);
     const step = await screen.findByTestId("project-next-step");
-    const settle = within(step).getByRole("button", { name: "Претензия закрыта: Позиция 1" });
+    const settle = within(step).getByRole("button", { name: "Закрыть претензию: Позиция 1" });
     expect(settle).toHaveClass("ant-btn-primary");
     expect(within(step).getByRole("button", { name: "Клиент принял" })).not.toHaveClass(
       "ant-btn-primary",
     );
-    expect(screen.getAllByRole("button", { name: "Претензия закрыта: Позиция 1" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Закрыть претензию: Позиция 1" })).toHaveLength(1);
   });
 
   it("две претензии — закрываются у позиций, «Клиент принял» всё равно не главная", async () => {
     disputed(2);
     const step = await screen.findByTestId("project-next-step");
-    expect(within(step).queryByRole("button", { name: /Претензия закрыта/ })).toBeNull();
+    expect(within(step).queryByRole("button", { name: /Закрыть претензию/ })).toBeNull();
     expect(within(step).getByRole("button", { name: "Клиент принял" })).not.toHaveClass(
       "ant-btn-primary",
     );
-    expect(screen.getAllByRole("button", { name: /^Претензия закрыта:/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Закрыть претензию:/ })).toHaveLength(2);
+  });
+
+  it("исполнение снова «Отгружено» — кнопка закрытия остаётся у позиции", async () => {
+    disputed(1, "SHIPPED");
+    const lines = await screen.findByRole("region", { name: "Строки поставки" });
+    expect(
+      await within(lines).findByRole("button", { name: "Закрыть претензию: Позиция 1" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Закрыть претензию: Позиция 1" })).toHaveLength(1);
+    for (const accept of screen.queryAllByRole("button", { name: "Клиент принял" })) {
+      expect(accept).not.toHaveClass("ant-btn-primary");
+    }
   });
 });

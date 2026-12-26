@@ -23,7 +23,10 @@ import { names, people } from "./people";
  */
 export function NextStep({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const marks = useDeliveryMarks(objectId, card);
-  const claim = card.delivery_closing === "claim";
+  // открытая претензия видна и по действию строки: у снова отгруженного проекта `delivery_closing` пуст
+  const claim =
+    card.delivery_closing === "claim" ||
+    card.delivery_lines.some((line) => line.actions.includes("settle"));
   const accept = useDeliveryAccept(objectId, card.delivery_lines, !claim);
   const settle = useClaimSettle(objectId, card.delivery_lines);
   // окна стоят после шага, на одном месте: смена шага после отказа 409 их не закрывает

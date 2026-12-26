@@ -49,7 +49,7 @@ export function LineClientActions({
   line: ProjectDeliveryLine;
   /** SHIP-NEXT-1: принять можно только эту строку — «Клиент принял» уже стоит одной кнопкой наверху блока. */
   acceptAbove?: boolean;
-  /** CLAIM-LATE-3: единственная открытая претензия — «Претензия закрыта» уже стоит главной кнопкой наверху блока. */
+  /** CLAIM-LATE-3: единственная открытая претензия — «Закрыть претензию» уже стоит главной кнопкой наверху блока. */
   settleAbove?: boolean;
 }) {
   const { t } = useTranslation("projects");

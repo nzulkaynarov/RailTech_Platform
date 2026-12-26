@@ -698,7 +698,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                       objectId={objectId}
                       line={line}
                       acceptAbove={acceptable === 1}
-                      settleAbove={claimed === 1}
+                      settleAbove={claimed === 1 && card.delivery_closing === "claim"}
                     />
                   </li>
                 ))}

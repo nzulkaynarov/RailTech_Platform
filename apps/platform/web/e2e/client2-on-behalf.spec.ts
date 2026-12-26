@@ -79,8 +79,8 @@ test.describe("КЛИЕНТ-ЗА-2: поставка и акт за клиент
       await expectNoViolations(page, `строка с претензией ${String(width)}`);
       await shot(page, "client2-line-disputed");
 
-      await card.getByRole("button", { name: `Претензия закрыта: ${first}` }).click();
-      const settle = page.getByRole("dialog", { name: "Претензия закрыта" });
+      await card.getByRole("button", { name: `Закрыть претензию: ${first}` }).click();
+      const settle = page.getByRole("dialog", { name: "Закрыть претензию" });
       await chooseOption(settle.getByLabel("Итог"), "Заменено");
       await settle.getByLabel("Заметка").fill("Привезли новые");
       await shot(page, "client2-dialog-settle", false);
