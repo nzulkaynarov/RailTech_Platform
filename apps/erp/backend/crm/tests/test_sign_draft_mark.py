@@ -19,6 +19,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.models import (
     Act,
     ActStatus,
@@ -104,6 +105,7 @@ def world(db):
         vat_amount=Decimal("12"),
         total_incl_vat=Decimal("112"),
     )
+    as_platform_employee(user)  # the seller's employee, printed as the executor (RESP-2)
     return {"deal": deal, "quote": quote, "buyer": buyer, "seller": seller, "user": user}
 
 

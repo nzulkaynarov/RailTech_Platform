@@ -20,7 +20,7 @@ from integration.services import events, partner_client
 from integration.services.request_deal import create_request_deal, short_title  # noqa: F401
 from portal.exceptions import PortalValidationError
 from portal.models import PortalRequestLine, PortalUpload
-from portal.services.client_manager import client_owner
+from portal.services.client_manager import working_owner
 
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Deal, DealStage
@@ -71,7 +71,7 @@ def create_client_request(company, contact, *, summary: str, lines: list[dict], 
             summary=summary,
             contact=contact,
             # «Его менеджер» — ответственный за клиента в CRM (решение владельца 2026-11-21 (4)); нет сопоставления — пусто.
-            manager=client_owner(company),
+            manager=working_owner(company),
             stage=draft_stage,
             notes="Запрос создан клиентом из Cabinet",
         )

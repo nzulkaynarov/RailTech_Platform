@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from portal.tests.conftest import join_own_company
 
 from crm.constants import ContractStatusCode as S
 from crm.services import outbox
@@ -159,6 +160,7 @@ def test_reply_to_is_the_manager_and_nothing_for_a_manager_without_mail(world, c
 
     invoice = _invoice(world, "ISSUED")
     person = CustomUser.objects.create_user(email="mgr@own.example", username="mgr", password="x")
+    join_own_company(person, world["seller_co"])
     world["deal"].manager = person
     world["deal"].save(update_fields=["manager"])
     invoice.deal.refresh_from_db()
@@ -237,11 +239,13 @@ def test_token_stale_when_the_sender_changes(world, contacts):
 
     invoice = _invoice(world, "ISSUED")
     one = CustomUser.objects.create_user(email="one@own.example", username="one", password="x")
+    join_own_company(one, world["seller_co"])
     world["deal"].manager = one
     world["deal"].save(update_fields=["manager"])
     invoice.deal.refresh_from_db()
     token = outbox.window("invoice", invoice)["token"]
     two = CustomUser.objects.create_user(email="two@own.example", username="two", password="x")
+    join_own_company(two, world["seller_co"])
     world["deal"].manager = two
     world["deal"].save(update_fields=["manager"])
     invoice.deal.refresh_from_db()

@@ -404,6 +404,7 @@
     "comment_required": "Enter a comment.",
     "request_not_closable": "The request can no longer be closed: it is closed or became a project.",
     "executor_not_eligible": "This employee cannot work with requests.",
+    "assignee_not_in_own_company": "This person cannot be assigned. Choose an active employee from “Settings · People and access · Employees”; if they are not there, add them first.",
     "request_not_editable": "The request is closed or became a project: the executor cannot be changed.",
     "reason_not_allowed_after_quote": "The quote is already with the client: pick another reason.",
     "offer_not_available": "The partner price is no longer valid: pick another or request a price.",

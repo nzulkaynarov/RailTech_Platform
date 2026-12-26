@@ -575,6 +575,7 @@ def notify_submitted(company, count: int) -> None:
     """
     from parties.models import CompanyRelationship, RelationshipRole
 
+    from crm.services.assignment import leader_can_act
     from notifications.services import notify_platform_admins, notify_user
 
     if count <= 0:
@@ -587,9 +588,8 @@ def notify_submitted(company, count: int) -> None:
         .select_related("responsible")
         .first()
     )
-    recipients = (
-        [relationship.responsible] if relationship and relationship.responsible_id else list(catalog_reviewers())
-    )
+    responsible = relationship.responsible if relationship else None
+    recipients = [responsible] if leader_can_act(responsible) else list(catalog_reviewers())
     if not recipients:
         notify_platform_admins(
             title=title, message=message, type_code="INFO", event_code=NOTIFY_EVENT, event_params=params

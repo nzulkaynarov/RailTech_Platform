@@ -50,7 +50,7 @@ def acting_user_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
 
     wanted = [uid for uid in dict.fromkeys(user_ids) if uid]
     users = CustomUser.objects.in_bulk(wanted)
-    return _platform(uid for uid in wanted if leader_can_act(users.get(uid)))
+    return [uid for uid in wanted if leader_can_act(users.get(uid))]
 
 
 def responsible_seller_ids(deal) -> List[int]:

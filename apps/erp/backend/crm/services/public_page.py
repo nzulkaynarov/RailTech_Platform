@@ -243,14 +243,17 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
     """After a contact accepts, email them the «what's next» — the contract is ready to sign.
     Best-effort; a transport fault is logged, not surfaced (the page already shows success)."""
     from crm.models import Contract
+    from crm.services.assignment import leader_can_act
     from crm.services.documents import public_quote_url
-    from crm.services.request_executor import reply_to_for
+    from crm.services.request_executor import executor_of, reply_to_for, shown_executor
     from notifications.emails import email_brand, in_cabinet, send_templated_email
 
     contract = Contract.objects.filter(deal=quote.deal, quote=quote).order_by("-id").first()
     seller_name = getattr(quote.seller_company, "name", None) or "Поставщик"
     # СЦ-4: письмо называет следующий шаг и человека, у которого он, и возвращает к предложению (`ui-standard` §14 п. 3)
-    manager = quote.deal.manager or quote.prepared_by  # ведёт сделку менеджер; не назначен — автор КП
+    manager = shown_executor(quote.deal)  # RESP-2: the same person as in the documents
+    if manager is None and executor_of(quote.deal) is None and leader_can_act(quote.prepared_by):
+        manager = quote.prepared_by  # nobody leads the deal — the author of the quote
     manager_name = (manager.get_full_name() or "").strip() if manager is not None else ""
     try:
         send_templated_email(

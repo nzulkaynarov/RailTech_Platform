@@ -5,9 +5,11 @@ from unittest.mock import patch
 
 import pytest
 from integration.models import CrmUserMapping
+from portal.tests.conftest import join_own_company
 
-from accounts.models import CustomUser
+from accounts.models import Company, CustomUser
 from core.models import StaffPosition
+from core.tenant import own_company_id
 from crm.tests.test_document_delivery import _issue, lookups, world  # noqa: F401,F811  (fixtures)
 
 pytestmark = pytest.mark.django_db
@@ -22,6 +24,7 @@ def _executor(world):
         email="uz-gen@own.example", username="uz-gen", password="x", first_name="Мария", position="Менеджер по продажам"
     )
     CrmUserMapping.objects.create(crm_user_id=9101, user=person, provision_snapshot={"position_code": "sales_manager"})
+    join_own_company(person, Company.objects.get(pk=own_company_id()))
     world["deal"].manager = person
     world["deal"].save(update_fields=["manager"])
 

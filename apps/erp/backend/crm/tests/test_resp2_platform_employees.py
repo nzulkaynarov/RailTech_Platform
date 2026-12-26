@@ -54,7 +54,7 @@ LISTS = {
     "signals: the step's holders": lambda _: deal_recipients.doer_or_holders(None, "fulfillment.act"),
     "hand over to a colleague": lambda _: [u.pk for u in zone_access.holders_of("quote.send")],
     "contract deviation holders": lambda _: [
-        u.pk for u in contract_remarks._holders(contract_remarks.DECIDE_PERMISSION)
+        u.pk for u in contract_remarks.told(contract_remarks._holders(contract_remarks.DECIDE_PERMISSION))
     ],
     "catalog reviewers": lambda _: [u.pk for u in catalog_reviewers()],
     "responsible for a supplier": lambda _: [u.pk for u in desk.responsible_options()],
@@ -102,13 +102,14 @@ def test_such_a_record_is_not_a_hand_over_or_assignment_target(world, people, ki
     assert error == "ASSIGNEE_NOT_IN_OWN_COMPANY"
 
 
-@pytest.mark.parametrize("kind", ["service", "disabled"])
+@pytest.mark.parametrize("kind", ["service", "disabled", "erponly"])
 def test_the_client_of_such_a_manager_has_no_personal_manager(world, people, kind):  # noqa: F811
     client = world["deal"].company
     record = people[kind]
-    CrmClientMapping.objects.create(
-        company=client, crm_client_id=501, owner_crm_user_id=record.crm_user_mapping.crm_user_id
-    )
+    if kind != "erponly":  # the CRM owner is found by the mapping, an ERP-only record cannot be one
+        CrmClientMapping.objects.create(
+            company=client, crm_client_id=501, owner_crm_user_id=record.crm_user_mapping.crm_user_id
+        )
     Deal.objects.filter(pk=world["deal"].pk).update(manager=record, assigned_to=None)
     deal = Deal.objects.get(pk=world["deal"].pk)
     assert client_manager_card(client) is None

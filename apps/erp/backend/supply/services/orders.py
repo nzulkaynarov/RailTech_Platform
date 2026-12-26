@@ -1584,7 +1584,7 @@ def notify_overdue() -> int:
     Celery раз в сутки; повторный вызов того же дня ничего не шлёт."""
     from accounts.services.permissions import staff_has_permission
     from crm.services.zone_access import platform_employees
-    from notifications.services import notify_user
+    from notifications.services import notify_platform_admins, notify_user
 
     sent = 0
     qs = _list_queryset().filter(
@@ -1600,24 +1600,29 @@ def notify_overdue() -> int:
             if fresh.overdue_notified_at is not None:
                 continue
             recipients = {u.pk: u for u in holders}
-            if order.created_by_id and order.created_by.is_active:
-                recipients[order.created_by_id] = order.created_by
+            if company_id and order.created_by_id:
+                creator = platform_employees(company_id).filter(pk=order.created_by_id).first()
+                if creator is not None:
+                    recipients[creator.pk] = creator
             days = (today() - order.expected_date).days
+            notice = dict(
+                title=f"Заказ {order.number} просрочен",
+                message=f"Поставщик {order.supplier.name} не поставил товар к {order.expected_date.strftime('%d.%m.%Y')} (просрочка {days} дн.)",
+                link=f"/erp/stock/{order.number}",
+                type_code="WARNING",
+                event_code="supplier_order.overdue",
+                event_params={
+                    "number": order.number,
+                    "supplier": order.supplier.name,
+                    "expected_date": order.expected_date.isoformat(),
+                    "days": days,
+                },
+            )
             for recipient in recipients.values():
-                notify_user(
-                    user=recipient,
-                    title=f"Заказ {order.number} просрочен",
-                    message=f"Поставщик {order.supplier.name} не поставил товар к {order.expected_date.strftime('%d.%m.%Y')} (просрочка {days} дн.)",
-                    link=f"/erp/stock/{order.number}",
-                    type_code="WARNING",
-                    event_code="supplier_order.overdue",
-                    event_params={
-                        "number": order.number,
-                        "supplier": order.supplier.name,
-                        "expected_date": order.expected_date.isoformat(),
-                        "days": days,
-                    },
-                )
+                notify_user(user=recipient, **notice)
+                sent += 1
+            if not recipients:  # RESP-2: nobody to tell by name — the administrators, never a silent mark
+                notify_platform_admins(**notice)
                 sent += 1
             fresh.overdue_notified_at = timezone.now()
             fresh.save(update_fields=["overdue_notified_at"])

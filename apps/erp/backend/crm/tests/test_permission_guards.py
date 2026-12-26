@@ -21,6 +21,7 @@ from decimal import Decimal
 import pytest
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.models import Contract, ContractStatus, Deal, DealStage, Invoice, InvoiceStatus, Quote, QuoteStatus
 from crm.services.billing import record_payment
 from crm.services.contracts import sign_contract_by_manager
@@ -509,6 +510,7 @@ def test_claim_deal_by_staff_then_lock_then_release(lookups, buyer_company, sell
 
     seller = _make_user("claim_seller@s.test")
     _make_member(seller, seller_company, can_sell=True, is_primary=True)
+    as_platform_employee(seller)  # RESP-2: an ERP-only owner is no owner
     _, err = claim_deal(deal.id, seller)
     # Ownership lives on the deal (ADR-0006 Move 2; the seller is always the own company).
     assert err is None and _owner() == seller.id and deal.assigned_at is not None

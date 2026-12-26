@@ -12,7 +12,8 @@ from django.core.files.base import ContentFile
 from django.utils import timezone
 from integration.models import CrmUserMapping
 
-from accounts.models import CustomUser
+from accounts.models import CompanyMember, CustomUser, WorkspaceRole
+from core.tenant import own_company_id
 from crm.services.request_executor import signature_request
 from crm.tests.test_post_contract_emails import _invoice, lookups, world  # noqa: F401,F811  (fixtures)
 from notifications.emails import SIGNATURE_TEXT_CLOSE, SIGNATURE_TEXT_OPEN
@@ -24,6 +25,10 @@ def _person(email, first, last="Тестов", position="Менеджер", phon
     )
     if crm_id is not None:
         CrmUserMapping.objects.create(crm_user_id=crm_id, user=person)
+    own = own_company_id()
+    CompanyMember.objects.create(
+        user=person, company_id=own, role=WorkspaceRole.objects.get(code="OWNER"), is_active=True
+    )
     return person
 
 

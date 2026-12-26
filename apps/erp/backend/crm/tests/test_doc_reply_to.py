@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 from django.core.files.base import ContentFile
 from django.utils import timezone
+from portal.tests.conftest import join_own_company
 
 from crm.services.request_executor import reply_to_for
 from crm.tests.test_post_contract_emails import lookups, world  # noqa: F401,F811  (fixtures)
@@ -24,6 +25,7 @@ def _manager(world, email=MANAGER):
     if not email:
         person.email = ""
         person.save(update_fields=["email"])
+    join_own_company(person, world["seller_co"])
     world["deal"].manager = person
     world["deal"].save(update_fields=["manager"])
     return person

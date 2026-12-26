@@ -14,7 +14,6 @@ from integration.services.client_requests import manager_for
 from parties.models import CompanyRelationship, RelationshipRole
 
 from crm.services.assignment import leader_can_act
-from crm.services.zone_access import provisioned_ids
 
 
 def client_owner(company):
@@ -23,14 +22,15 @@ def client_owner(company):
     return manager_for(owner_id)
 
 
-def shown_to_client(user) -> bool:
-    """A colleague the client may see by name or write to: one who can act and is a Platform employee (RESP-2)."""
-    return leader_can_act(user) and bool(provisioned_ids([user.pk]))
+def working_owner(company):
+    """The client's owner when a new request may be assigned to them (`leader_can_act`, RESP-2), else `None`."""
+    owner = client_owner(company)
+    return owner if leader_can_act(owner) else None
 
 
 def _card(user) -> Optional[dict]:
     """A colleague as the client sees them: name and work phone (`None` without one), never an e-mail."""
-    if not shown_to_client(user):
+    if not leader_can_act(user):
         return None
     name = (user.get_full_name() or "").strip()
     if not name:

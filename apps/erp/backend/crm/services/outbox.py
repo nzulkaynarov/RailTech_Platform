@@ -79,12 +79,11 @@ def _language(kind: str, doc, recipients: list[dict]) -> str:
 
 def sender_of(deal) -> dict:
     from crm.services import calculation as calc
-    from crm.services.request_executor import executor_of, reply_to_for
+    from crm.services.request_executor import reply_to_for, shown_executor
 
-    person = executor_of(deal)
-    active = person is not None and person.is_active
+    person = shown_executor(deal)
     return {
-        "from_name": calc.person_name(person) if active else "",
+        "from_name": calc.person_name(person) if person is not None else "",
         "reply_to": reply_to_for(deal),
     }
 
