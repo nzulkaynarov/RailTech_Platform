@@ -479,6 +479,10 @@ def contract_world(db, client_company, other_company, client_contact, other_cont
         )
         for direction, state, number, deal, reply in letter_rows
     ]
+    # the sent letter answers the answered incoming one of the same company
+    answered, sent = world["letters"][1], world["letters"][2]
+    sent.in_reply_to_eds_id = answered.eds_id
+    sent.save(update_fields=["in_reply_to_eds_id"])
 
     # ── Журнал безопасности компании (J2-audit / J7) ──────────────────────────────────────────
     from portal.models import PortalSecurityEvent, record_portal_security_event
