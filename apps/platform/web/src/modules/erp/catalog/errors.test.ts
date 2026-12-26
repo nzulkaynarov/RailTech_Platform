@@ -32,3 +32,13 @@ describe("catalogErrorText: 429", () => {
     expect(toApiError(500, undefined, "90").details).toEqual({});
   });
 });
+
+describe("catalogErrorText: 413", () => {
+  it("отказ прокси без тела называет причину, а не «не получилось»", async () => {
+    await i18n.changeLanguage("ru");
+    const bare = new ApiError(413, "HTTP_413", "x", "bff", {});
+    expect(catalogErrorText(i18n.t, bare)).toBe(
+      "Файл или запрос слишком большой: выберите файл поменьше.",
+    );
+  });
+});
