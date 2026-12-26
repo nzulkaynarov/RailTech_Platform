@@ -58,6 +58,15 @@ class IssuedLogin:
     code: str
 
 
+def canonical_address(raw: str) -> str:
+    """Канонический вид адреса входа — один для поиска контакта и для всех счётчиков по адресу (SEC-CODE-1).
+
+    База сравнивает без учёта регистра по своим правилам, шире этих: найденный ею контакт принимается только при
+    совпадении канонических видов (`magic_link.find_login_contact`).
+    """
+    return (raw or "").strip().lower()
+
+
 def generate_login_code() -> str:
     """Случайный код из 6 цифр с ведущими нулями (`secrets`, не `random`)."""
     return f"{secrets.randbelow(10**LOGIN_CODE_DIGITS):0{LOGIN_CODE_DIGITS}d}"
@@ -234,7 +243,7 @@ def exchange_login_code(
     """
     from portal.services.magic_link import find_login_contact
 
-    clean_email = email.strip().lower()
+    clean_email = canonical_address(email)
     today = day_key("login-code", clean_email)
     if count_today(today) >= LOGIN_CODE_MAX_WRONG_PER_DAY:
         raise PortalTooManyRequests("LOGIN_CODE_DAY_LIMIT")

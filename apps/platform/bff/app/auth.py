@@ -134,7 +134,7 @@ class LoginLimiter:
 
     Второй шаг (код приложения) считается отдельно для каждой учётной записи: при выдаче `challenge`
     BFF запоминает, чья она (`bind_challenge`), поэтому новый вход паролем счёт не начинает заново.
-    Незнакомая `challenge` считается сама по себе — общего счётчика на всех нет.
+    `challenge`, которую BFF не выдавал, в CRM не передаётся.
 
     Попытка записывается в счётчик до обращения к CRM (параллельные запросы не обходят лимит), а
     потом возвращается, если вход не провалился из-за учётных данных: успешный вход (офис за одним
@@ -172,10 +172,18 @@ class LoginLimiter:
         """Чья это `challenge`: по ней второй шаг считается на учётную запись."""
         await self.redis.set(_challenge_key(challenge), email_digest, ex=CHALLENGE_BINDING_SECONDS)
 
-    async def check_factor(self, ip: str, challenge: str) -> LoginAttempt:
-        """Как `check`, для второго шага: счётчик учётной записи, выдавшей `challenge`."""
+    async def check_factor(
+        self, ip: str, challenge: str, expired: str = "Время на ввод кода вышло. Войдите заново."
+    ) -> LoginAttempt:
+        """Как `check`, для второго шага: счётчик учётной записи, выдавшей `challenge`.
+
+        Незнакомая `challenge` (в том числе та же в другом написании) — 401 `SECOND_FACTOR_EXPIRED`
+        без обращения к CRM.
+        """
         bound = await self.redis.get(_challenge_key(challenge))
-        digest = str(bound) if bound else _digest(challenge)
+        if not bound:
+            raise PlatformError("SECOND_FACTOR_EXPIRED", expired, status_code=401)
+        digest = str(bound)
         return await self._count(
             LoginAttempt(f"rl:login:ip:{ip}", f"rl:login:factor:{digest}", digest)
         )

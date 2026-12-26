@@ -1567,7 +1567,7 @@
     "LOGIN_CODE_INVALID": "The code is wrong or expired. Check the email or send a new code.",
     "LOGIN_CODE_LOCKED": "Five wrong codes in a row — this code no longer works. Press “Send again” to get a new one.",
     "LOGIN_CODE_DAY_LIMIT": "Too many wrong codes today — signing in by code is closed until tomorrow. Use the link from the email.",
-    "LOGIN_LINK_DAY_LIMIT": "Too many emails were requested for this address today. Open the link from the latest one or try again tomorrow.",
+    "LOGIN_LINK_DAY_LIMIT": "Too many emails were requested for this address today. Open the link from the latest one, try again tomorrow, or write to your manager for an invitation.",
     "CONTACT_NOT_IN_CRM": "You can connect Telegram once your manager gives you access — write to them.",
     "TELEGRAM_LINK_UNAVAILABLE": "Connecting Telegram is not available right now. Please try again later.",
     "TELEGRAM_NOT_LINKED": "Telegram is not linked. Please connect it again.",

@@ -15,8 +15,9 @@ import pytest
 from django.core import mail
 from django.core.cache import cache
 from django.db import connection
+from parties.models import Contact
 from portal.exceptions import PortalTooManyRequests, PortalValidationError
-from portal.models import PortalSession
+from portal.models import MagicLinkToken, PortalSession
 from portal.services import login_code
 from portal.tests.conftest import LOCMEM_BACKEND
 from portal.tests.test_portal_login_code import MAGIC_EXCHANGE_URL, MAGIC_LINK_URL, enter, last_code, last_token, wrong
@@ -162,6 +163,42 @@ def test_a_lost_counter_is_reported_once_and_not_per_request(client_contact, ano
             login_code.take_today(key)
 
     assert len([r for r in caplog.records if "are not being counted" in r.getMessage()]) == 1
+
+
+# Letters the database folds into Latin `i` and `s`, while the address as written is a different one.
+OTHER_SPELLINGS = [("i", "\u0131"), ("s", "\u017f")]
+ADDRESS = "isroil.sodiq@example.uz"
+
+
+@pytest.fixture
+def sodiq(client_company):
+    return Contact.objects.create(company=client_company, name="Isroil Sodiq", email=ADDRESS)
+
+
+@pytest.mark.usefixtures("today")
+@pytest.mark.parametrize(("plain", "other"), OTHER_SPELLINGS)
+def test_another_spelling_of_an_address_never_reaches_the_contacts_code(sodiq, anon_portal_client, plain, other):
+    request_link(anon_portal_client, ADDRESS)
+    code = last_code()
+
+    wrong_try = enter(anon_portal_client, ADDRESS.replace(plain, other), wrong(code), REMOTE_ADDR="192.0.2.1")
+    right_try = enter(anon_portal_client, ADDRESS.replace(plain, other), code, REMOTE_ADDR="192.0.2.2")
+
+    assert [r.data["detail"] for r in (wrong_try, right_try)] == ["LOGIN_CODE_INVALID"] * 2
+    assert MagicLinkToken.objects.get(contact=sodiq).code_attempts == 0
+    assert not PortalSession.objects.exists()
+    assert enter(anon_portal_client, ADDRESS.upper(), code, REMOTE_ADDR="192.0.2.3").status_code == 200
+
+
+@pytest.mark.usefixtures("today")
+@pytest.mark.parametrize(("plain", "other"), OTHER_SPELLINGS)
+def test_one_address_is_counted_once_for_letters(sodiq, anon_portal_client, plain, other):
+    request_link(anon_portal_client, ADDRESS)
+
+    response = request_link(anon_portal_client, ADDRESS.replace(plain, other))
+
+    assert response.status_code == 200
+    assert len(mail.outbox) == 1
 
 
 @pytest.mark.django_db(transaction=True)

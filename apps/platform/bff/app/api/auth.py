@@ -49,6 +49,7 @@ log = structlog.get_logger()
 DEVICE_COOKIE = "pf_device"
 DEVICE_COOKIE_PATH = "/api/v1/auth"
 DEVICE_MAX_AGE = 30 * 86400
+SETUP_EXPIRED = "Время на настройку вышло. Войдите заново."
 
 
 @router.post(
@@ -164,7 +165,7 @@ async def login_enroll_setup(
     """Секрет и адрес QR при входе, когда фактор обязателен по разделам доступа, но не настроен
     (ДВ-4б): `challenge` из 202 на `/auth/login` с `enrollment_required`."""
     ip: str = request.state.client_ip
-    attempt = await limiter.check_factor(ip, body.challenge)
+    attempt = await limiter.check_factor(ip, body.challenge, SETUP_EXPIRED)
     try:
         try:
             issuer = (await crm_setup.fetch_state(request.app.state.crm)).company_name or ""
@@ -194,7 +195,7 @@ async def login_enroll(
     (ДВ-4б). Неверный код — 401 `SECOND_FACTOR_INVALID` (в счёт блокировки CRM), время вышло —
     401 `SECOND_FACTOR_EXPIRED`."""
     ip: str = request.state.client_ip
-    attempt = await limiter.check_factor(ip, body.challenge)
+    attempt = await limiter.check_factor(ip, body.challenge, SETUP_EXPIRED)
     try:
         sid, data, codes = await service.enroll(
             body.challenge, body.code, None if ip == UNKNOWN else ip

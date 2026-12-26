@@ -97,6 +97,8 @@ EVENT_TEXTS: dict[str, str] = {
     "act.cancelled": "Акт аннулирован",
     "act.link_revoked": "Ссылка на акт отозвана",
     "act.link_closed": "Ссылка на акт отозвана: много неверных кодов",
+    "price_request.link_closed": "Ссылка на запрос цены отозвана: много неверных кодов",
+    "supplier_order.link_closed": "Ссылка на заказ поставщику отозвана: много неверных кодов",
     "document.received": "Получен документ",
     "document.downloaded_by_client": "Клиент скачал документ",
     "catalog.partner_document_deleted": "Партнёр удалил документ товара",

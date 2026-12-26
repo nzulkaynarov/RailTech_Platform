@@ -21,6 +21,7 @@ from portal.models import MagicLinkToken, PortalSession
 from portal.services.access import cabinet_company_q, company_has_cabinet_access
 from portal.services.login_code import (
     LOGIN_LINK_TTL,
+    canonical_address,
     day_key,
     issue_login,
     reset_address_failures,
@@ -81,14 +82,21 @@ def find_login_contact(clean_email: str) -> Optional[Contact]:
     ответ, что и неизвестный адрес. Если адрес указан у активных контактов РАЗНЫХ допущенных компаний, письмо
     не отправляется: ссылка открыла бы чужую компанию.
     """
+    address = canonical_address(clean_email)
     contacts = Contact.objects.filter(
-        cabinet_company_q("company"), active_contact_q(), email__iexact=clean_email
+        cabinet_company_q("company"), active_contact_q(), email__iexact=address
     ).select_related("company")
-    company_ids = list(contacts.order_by().values_list("company_id", flat=True).distinct()[:2])
+    # База сопоставляет регистр шире канонического вида: остаются только контакты ровно с этим адресом (SEC-CODE-1)
+    matching = [
+        (pk, company_id)
+        for pk, company_id, stored in contacts.order_by().values_list("pk", "company_id", "email")
+        if canonical_address(stored) == address
+    ]
+    company_ids = sorted({company_id for _pk, company_id in matching})[:2]
     if len(company_ids) > 1:
         logger.warning("Magic link requested for an e-mail shared by several companies; nothing sent")
     # Второй запрос идёт при любом исходе: путь работы не зависит от того, есть ли адрес (B-FX3-1)
-    contact = contacts.filter(company_id__in=company_ids[:1] or [0]).first()
+    contact = contacts.filter(company_id__in=company_ids[:1] or [0], pk__in=[pk for pk, _ in matching] or [0]).first()
     return contact if len(company_ids) == 1 else None
 
 
@@ -99,7 +107,7 @@ def request_magic_link(email: str) -> None:
     ветвления по их наличию, поэтому ни ответ, ни его время не выдают адрес. Отказ брокера или бэкенда результатов ответ не
     меняет, и его ожидание ограничено таймаутами сокета: клиент запросит ссылку ещё раз.
     """
-    clean_email = email.strip().lower()
+    clean_email = canonical_address(email)
     _check_address_rate_limit(clean_email)
     # Новый код — счёт неверных попыток заново; для любого адреса, иначе сброс выдал бы, что адрес известен.
     reset_address_failures(clean_email)
