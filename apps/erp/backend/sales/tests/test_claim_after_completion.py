@@ -9,7 +9,7 @@ from integration.tests import world as w
 from parties.models import Contact
 from portal.tests.conftest import PortalAPIClient, make_portal_session
 from portal.tests.partner_world import client_for, make_partner
-from sales.models import ActivityLog, DeliveryLine, DeliveryLineStatus
+from sales.models import ActivityLog, DeliveryLine, DeliveryLineStatus, Fulfillment, FulfillmentStatus
 from sales.services import delivery_lines
 
 from crm.constants import ActStatusCode as A
@@ -189,3 +189,28 @@ def test_a_claim_on_a_deal_nobody_leads_goes_to_those_who_appoint(pw, grant, sto
     assert api(storekeeper).post(CARD.format(done.pk), claim, format="multipart").status_code == 200
     assert claim_rows(pw.director) == [done.pk]
     assert claim_rows(pw.accountant) == []
+
+
+def test_the_task_follows_the_lines_not_the_status_of_the_whole_delivery(pw, storekeeper, done):  # noqa: F811
+    card = CARD.format(done.pk)
+    claim = {"action": "claim", "line_nos": "1", "note": "Скол", **SOURCE}
+    assert api(storekeeper).post(card, claim, format="multipart").status_code == 200
+    settle = {"action": "settle", "line_nos": "1", "outcome": "accepted", "note": "Договорились"}
+    assert api(storekeeper).post(card, settle, format="multipart").status_code == 200
+    # the delivery as a whole may stay «disputed» although no line has an open claim: the row must not hang on that
+    Fulfillment.objects.filter(deal=done).update(status=FulfillmentStatus.objects.get(code=F.DISPUTED))
+    assert DeliveryLineStatus.DISPUTED not in {line.status for line in lines(done)}
+    assert claim_rows(pw.manager) == []
+
+
+def test_the_bell_reaches_a_director_who_leads_the_deal(
+    pw, storekeeper, done, django_capture_on_commit_callbacks  # noqa: F811
+):
+    done.manager = pw.director
+    done.save(update_fields=["manager"])
+    reason = {"reason": "Скол на корпусе"}
+    portal = cabinet(pw.client)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = portal.post(f"{PORTAL}/{lines(done)[0].pk}/dispute", reason, format="json")
+    assert response.status_code == 200, response.content
+    assert pw.director.pk in heard(done)

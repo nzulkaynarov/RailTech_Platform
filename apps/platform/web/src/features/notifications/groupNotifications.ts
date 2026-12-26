@@ -7,7 +7,7 @@ export function objectKey(item: Pick<Notification, "id" | "object">): string {
 
 export interface NotificationGroup {
   key: string;
-  /** Самое новое уведомление — его заголовок и время на строке группы */
+  /** Заголовок и время строки группы: непрочитанное, которое требует действия, иначе самое новое */
   head: Notification;
   /** Все уведомления объекта, новые сверху */
   items: Notification[];
@@ -32,7 +32,8 @@ export function groupNotifications(items: readonly Notification[]): Notification
   const groups: NotificationGroup[] = [];
   for (const [key, list] of byKey) {
     list.sort((a, b) => time(b) - time(a));
-    const [head] = list;
+    // Строка, ждущая действия, не прячется за более новой новостью о том же объекте
+    const head = list.find((n) => !n.read && n.needs_action === true) ?? list[0];
     if (!head) continue;
     groups.push({
       key,
@@ -44,7 +45,8 @@ export function groupNotifications(items: readonly Notification[]): Notification
   }
   groups.sort((a, b) => {
     if (a.unread > 0 !== b.unread > 0) return a.unread > 0 ? -1 : 1;
-    return time(b.head) - time(a.head);
+    // Порядок групп — по самому новому событию объекта
+    return time(b.items[0] ?? b.head) - time(a.items[0] ?? a.head);
   });
   return groups;
 }

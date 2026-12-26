@@ -298,10 +298,8 @@ def _apply_sql_filters(qs: QuerySet, filters: Filters, user) -> QuerySet:
     if filters.open_claim:
         from sales.models import DeliveryLineStatus
 
-        qs = qs.filter(
-            Q(delivery_lines__status=DeliveryLineStatus.DISPUTED)
-            | Q(fulfillment__status__code=FulfillmentStatusCode.DISPUTED)
-        ).distinct()
+        # by the lines only: the delivery as a whole may stay «disputed» after every claim was settled
+        qs = qs.filter(delivery_lines__status=DeliveryLineStatus.DISPUTED).distinct()
     text = filters.q.strip()
     if text:
         qs = qs.filter(

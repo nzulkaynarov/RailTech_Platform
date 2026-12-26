@@ -16,7 +16,7 @@ ERP `GET /calc/tasks/?mine=1`; счета с платёжкой клиента �
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
@@ -71,6 +71,23 @@ def _zone_reason(task: dict[str, Any]) -> str:
             "the zone is free — you hold the right",
         )
     return tr("заявка у вас", "ariza sizda", "the request is yours")
+
+
+def _take_zones(task: dict[str, Any], view: View) -> list[Literal["goods", "services"]]:
+    """Зоны «Взять расчёт»: что взять можно, говорит ERP (`can_take`); раздел зоны — Платформа."""
+    zones = task.get("my_zones")
+    free = {
+        z.get("zone")
+        for z in (zones if isinstance(zones, list) else [])
+        if isinstance(z, dict) and z.get("can_take") is True
+    }
+    access = executor_access(view)
+    out: list[Literal["goods", "services"]] = []
+    if "goods" in free and allows(access, "erp.calc.goods", "full"):
+        out.append("goods")
+    if "services" in free and allows(access, "erp.calc.services", "full"):
+        out.append("services")
+    return out
 
 
 def _calc_action(task: dict[str, Any], mine: set[str]) -> str | None:
@@ -181,6 +198,7 @@ def calc_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> lis
             due_at=due_at,
             object=calc_ref(number, title, is_test=bool(deal.get("is_test"))),
             reason=None if rejected else _zone_reason(task),
+            take_zones=[] if rejected else _take_zones(task, view),
         )
         out.append((item, None))
     return out
@@ -511,7 +529,7 @@ def project_rows(snap: Snapshot, now: datetime, view: View, role_of: RoleOf) -> 
             add(item, row.created_at)
     # CLAIM-LATE-1: открытая претензия — дело ответственного, пока по ней не записан итог
     for row in _rows(snap.projects_claim):
-        if not view.wants("problem_project"):
+        if not wants_work(view, "problem_project"):
             break
         project = project_number(row)
         client = row.company_name or None

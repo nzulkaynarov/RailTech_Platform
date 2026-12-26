@@ -85,7 +85,7 @@ ACTION: dict[QueueItemKind, tuple[str, str, str]] = {
     "partner_application": ("Рассмотреть", "Körib çiqiş", "Review"),
     "order_shortage": ("Заказать", "Buyurtma beriş", "Order"),
     "ship_project": ("Отгрузить", "Jönatiş", "Ship"),
-    "problem_project": ("Разобрать", "Saralaş", "Sort"),
+    "problem_project": ("Разобрать", "Körib çiqiş", "Handle"),
 }
 
 # Нейтральное «почему у вас», когда источник своего факта не дал (вид работы даёт роль).

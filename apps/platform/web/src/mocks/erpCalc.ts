@@ -54,8 +54,14 @@ function readStored(): MockCalc[] {
   } catch {
     // Хранилище недоступно — состояние в памяти.
   }
-  memory ??= seedCalcs();
+  memory ??= seeded();
   return memory;
+}
+
+function seeded(): MockCalc[] {
+  const calcs = seedCalcs();
+  if (!mockFlag(FREE_SERVICES)) return calcs;
+  return calcs.map((c) => ({ ...c, assignees: c.assignees.filter((a) => a.zone !== "services") }));
 }
 
 function write(calcs: MockCalc[]): void {
@@ -88,6 +94,8 @@ function executorOf(number: string, fallback: string | null) {
 export const NO_RESOLUTION = "rt-pf-mock-no-resolution";
 /** Расчёт без строк и исполнителей зон (снимки «пустое состояние» и «Показать ещё N», WAY-1a) */
 export const BARE_CALC = "rt-pf-mock-calc-bare";
+/** Ни у одной заявки нет исполнителя услуг: свободная зона в расчёте со строками (ZONE-EXEC-1) */
+export const FREE_SERVICES = "rt-pf-mock-free-services";
 
 export function resetCalcMock(): void {
   memory = null;
@@ -661,6 +669,27 @@ function waitingOf(calc: MockCalc, user: Me, now = Date.now()): CalcWaiting | nu
   };
 }
 
+/** Кто в демо-мире называет исполнителя зоны (`deal.assign` ERP). */
+const ASSIGNERS = ["director@demo.example", "supply@demo.example", "all@demo.example"];
+
+/** ZONE-EXEC-1, как ERP `calc_zone_executor`: зона ждёт исполнителя и что с этим может сделать сотрудник. */
+function executorFlags(
+  calc: MockCalc,
+  user: Me,
+  zone: "goods" | "services",
+  assignee: string | null,
+) {
+  const needed = calc.lines.length === 0 || calc.lines.some((line) => zoneOf(line) === zone);
+  const rows = calc.lines.filter((line) => zoneOf(line) === zone);
+  const done = rows.length > 0 && rows.every(signed);
+  const awaits = calc.stage === "CALCULATION" && assignee === null && needed && !done;
+  return {
+    awaits_executor: awaits,
+    can_take: awaits && canZone(user, zone),
+    can_assign: awaits && ASSIGNERS.includes(user.email),
+  };
+}
+
 function present(calc: MockCalc, user: Me): CalcSheet {
   const held = fields(user);
   const cost = held.has("cost_margin");
@@ -707,6 +736,7 @@ function present(calc: MockCalc, user: Me): CalcSheet {
           free: assignee === null,
           can_act: canZone(user, zone),
           who_can: ZONE_HOLDERS[zone],
+          ...executorFlags(calc, user, zone, assignee),
         };
       }),
     },
@@ -775,7 +805,7 @@ export type MockCalcRow = Omit<CalcRequestRow, "due"> & {
   rejectedBy: "client" | "director" | null;
   rejectReason: string | null;
   /** Зоны сотрудника, как `my_zones` ERP: исполнитель зоны или держатель права свободной нужной зоны (RESP-CALC-HOME) */
-  myZones: { zone: "goods" | "services"; kind: "assigned" | "free" }[];
+  myZones: { zone: "goods" | "services"; kind: "assigned" | "free"; can_take?: boolean }[];
 };
 
 /** Клиент CRM компании заявки: «Создать по образцу» открывает форму на нём (ЗАЯВ-1) */
@@ -920,7 +950,8 @@ export function myCalcRows(
       const needed = new Set(calc.lines.length ? calc.lines.map(zoneOf) : ["goods", "services"]);
       for (const zone of held) {
         if (needed.has(zone) && !named.some((a) => a.zone === zone)) {
-          zones.push({ zone, kind: "free" });
+          const rows = calc.lines.filter((line) => zoneOf(line) === zone);
+          zones.push({ zone, kind: "free", can_take: !(rows.length && rows.every(signed)) });
         }
       }
       if (zones.length === 0) return [];
@@ -1427,6 +1458,38 @@ export const erpCalcHandlers = [
     calc.quoteNumber ??= "КП-2026/115";
     write(calcs);
     return HttpResponse.json<CalcSheet>(present(calc, held.user));
+  }),
+
+  // «Взять расчёт» и «Назначить исполнителя» свободной зоны (ZONE-EXEC-1)
+  http.get("*/api/v1/erp/calc/:number/zones/:zone/candidates", ({ params }) => {
+    const held = guard("erp.calc", "read");
+    if ("error" in held) return held.error;
+    if (!ASSIGNERS.includes(held.user.email)) return forbidden("erp.calc", "full");
+    const zone = params["zone"] as "goods" | "services";
+    return HttpResponse.json({
+      items: ZONE_HOLDERS[zone].map((person, index) => ({ id: index + 1, name: person.name })),
+    });
+  }),
+
+  http.post("*/api/v1/erp/calc/:number/zones/:zone/executor", async ({ params, request }) => {
+    const held = guard("erp.calc", "read");
+    if ("error" in held) return held.error;
+    const calcs = read();
+    const calc = find(calcs, String(params["number"]));
+    if (!calc) return notFound();
+    const zone = params["zone"] as "goods" | "services";
+    const { executor } = (await request.json()) as { executor?: number };
+    const name = executor ? ZONE_HOLDERS[zone][executor - 1]?.name : held.user.name;
+    if (!name) return notFound();
+    const current = calc.assignees.find((a) => a.zone === zone)?.name ?? null;
+    if (current !== null && current !== name) {
+      return conflict("zone_taken", "Исполнитель уже назначен. Обновите экран.", {
+        executor: current,
+      });
+    }
+    if (current === null) calc.assignees = [...calc.assignees, { zone, name }];
+    write(calcs);
+    return HttpResponse.json(present(calc, held.user));
   }),
 
   // «Напомнить» в «Сейчас ждём»: только ответственному заявки, не чаще раза в час на шаг (как ERP)

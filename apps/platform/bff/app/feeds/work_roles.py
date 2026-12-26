@@ -30,6 +30,7 @@ EXECUTION_KINDS: frozenset[str] = frozenset(
         "issue_act",
         "order_shortage",
         "ship_project",
+        "problem_project",
     }
 )
 # Задание расчёта (`calc_task`) в этот список не входит (RESP-CALC-HOME): чьё оно, решает ERP

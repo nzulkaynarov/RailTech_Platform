@@ -629,10 +629,7 @@ async def test_system_director_gets_no_execution_rows_and_erp_is_not_asked(
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    # по шагам исполнения не спрошено; открытую претензию на своей сделке ERP отдаёт и решающему
-    # (CLAIM-LATE-1)
-    steps = [dict(call.request.url.params).get("step") for call in fb.erp["projects"].calls]
-    assert steps == [None]
+    assert fb.calls(fb.erp["projects"]) == 0
     assert fb.calls(fb.erp["receivables"]) == 0
     counters = (await web.client.get("/api/v1/menu-counters")).json()["items"]
     sections = {(c["module"], c["section"]) for c in counters}
@@ -669,10 +666,7 @@ async def test_a_created_role_with_the_director_approval_sections_gets_only_deci
     assert (
         fb.calls(fb.erp["calc_tasks"]) == 1
     )  # чьё задание, решает ERP (RESP-CALC-HOME); без его зон строки нет
-    # по шагам исполнения не спрошено; открытую претензию на своей сделке ERP отдаёт и решающему
-    # (CLAIM-LATE-1)
-    steps = [dict(call.request.url.params).get("step") for call in fb.erp["projects"].calls]
-    assert steps == [None]
+    assert fb.calls(fb.erp["projects"]) == 0
     assert fb.calls(fb.erp["receivables"]) == 0
 
 
@@ -769,7 +763,8 @@ async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
 async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_project(
     web: Web, fb: FeedBackends
 ) -> None:
-    """CLAIM-LATE-1: ERP отбирает проекты (`open_claim=true`), BFF называет следующий шаг."""
+    """CLAIM-LATE-1: BFF спрашивает проекты с открытой претензией (`open_claim=true`; чьи они,
+    решает ERP) и называет следующий шаг на языке запроса."""
     fb.state["projects"] = {
         "open_claim": [project(111, step="DONE", client_status="done")],
     }
@@ -785,3 +780,40 @@ async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_p
         )
     ]
     assert rows_[0]["reason"] == "по поставке открыта претензия клиента"
+    asked = [dict(call.request.url.params).get("open_claim") for call in fb.erp["projects"].calls]
+    assert "true" in asked
+    for language, label in (("uz", "Körib çiqiş"), ("en", "Handle")):
+        response = await web.client.get("/api/v1/queue", headers={"Accept-Language": language})
+        items = response.json()["items"]
+        assert [i["action_label"] for i in items if i["kind"] == "problem_project"] == [label]
+
+
+async def test_a_director_who_leads_the_deal_gets_no_claim_row(web: Web, fb: FeedBackends) -> None:
+    """У директора в «Задачах» только решения, в том числе по своей сделке: о претензии ему говорит
+    колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о проектах не спрошен."""
+    fb.state["projects"] = {"open_claim": [project(111, step="DONE", client_status="done")]}
+    await web.login(["DIRECTOR"])
+
+    assert not [i for i in await queue_of(web) if i["kind"] == "problem_project"]
+    assert fb.calls(fb.erp["projects"]) == 0
+
+
+async def test_free_zone_row_offers_take_only_where_erp_and_the_section_allow(
+    web: Web, fb: FeedBackends
+) -> None:
+    """ZONE-EXEC-1: «Взять расчёт» в строке — зоны с `can_take` от ERP и с разделом зоны."""
+    row = with_zones(("goods", "free"), ("services", "free"))
+    row["my_zones"] = [{**zone, "can_take": True} for zone in row["my_zones"]]
+    fb.state["calc_tasks"] = {"results": [row]}
+    await web.login(["ENGINEER"])
+    [item] = await calc_items(web)
+    assert item["take_zones"] == ["services"]
+
+
+async def test_assigned_or_signed_zone_offers_no_take(web: Web, fb: FeedBackends) -> None:
+    row = with_zones(("services", "assigned"), ("goods", "free"))
+    row["my_zones"] = [{**zone, "can_take": False} for zone in row["my_zones"]]
+    fb.state["calc_tasks"] = {"results": [row]}
+    await web.login(["DIRECTOR"])
+    [item] = await calc_items(web)
+    assert item["take_zones"] == []

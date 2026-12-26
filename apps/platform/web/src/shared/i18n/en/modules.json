@@ -143,14 +143,16 @@
         "partner_date_change": "Decide",
         "receive_goods": "Receive",
         "partner_application": "Review",
-        "order_shortage": "Order"
+        "order_shortage": "Order",
+        "take_calc": "Take the costing"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Not every task is shown: a source returned only part. The rest is in the sections.",
       "quick": {
         "acknowledged": "Noted",
         "taken": "The lead is yours",
-        "failed": "Failed"
+        "failed": "Failed",
+        "takenCalc": "The costing is yours"
       },
       "waiting": {
         "title": "You are waiting for others",

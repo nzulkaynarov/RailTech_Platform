@@ -5834,6 +5834,113 @@ paths:
           description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
         '401':
           $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/calc/{deal_id}/zones/{zone}/candidates/:
+    get:
+      operationId: calc_zone_candidates
+      description: Только держателю `deal.assign`. Действующие держатели права зоны по роли, известные CRM.
+      summary: Кого можно назначить исполнителем зоны расчёта
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: zone
+        schema:
+          type: string
+        required: true
+      tags:
+      - Calc
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcZoneCandidateList'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+  /api/v1/calc/{deal_id}/zones/{zone}/executor/:
+    post:
+      operationId: calc_zone_executor_set
+      description: 'Без `executor` (или свой id) — взять самому: нужно право зоны. Чужой id — нужно `deal.assign`, а у названного
+        право зоны. Повтор того, что уже есть, — 200 без записей. Отказы: 409 `ZONE_TAKEN` (`executor`), `ZONE_ALREADY_SIGNED`,
+        `ZONE_REQUEST_CLOSED`, `ZONE_NOT_NEEDED`; 400 `ZONE_CANDIDATE_NOT_ELIGIBLE`.'
+      summary: Взять расчёт свободной зоны или назначить её исполнителя
+      parameters:
+      - in: path
+        name: deal_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: zone
+        schema:
+          type: string
+        required: true
+      tags:
+      - Calc
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalcZoneExecutorInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CalcZoneExecutorInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CalcZoneExecutorInRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcSheet'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Тело не прошло проверку или отказ правила строки
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Нет права (зона строки, роль) или не сотрудник
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Заявки, задания расчёта или строки нет
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalcError'
+          description: Состояние не позволяет (КП не черновик, нет виз, ИИ выключен)
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
   /api/v1/catalog/brigades/:
     get:
       operationId: catalog_brigades_list
@@ -28336,6 +28443,9 @@ components:
           type: integer
         zone:
           type: string
+        executor:
+          type: string
+          description: '409 `ZONE_TAKEN`: имя исполнителя зоны'
         reason:
           type: string
           description: 'RESP-CALC: код отказа словами для экрана (нижний регистр)'
@@ -28771,6 +28881,10 @@ components:
 
             * `assigned` - assigned
             * `free` - free
+        can_take:
+          type: boolean
+          description: 'ZONE-EXEC-1: свободную зону можно взять действием «Взять расчёт» (расчёт зоны не подтверждён, сотрудник
+            известен CRM)'
       required:
       - kind
       - zone
@@ -29733,6 +29847,25 @@ components:
       required:
       - quote_id
       - reason
+    CalcZoneCandidate:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    CalcZoneCandidateList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalcZoneCandidate'
+      required:
+      - results
     CalcZoneEnum:
       enum:
       - goods
@@ -29743,6 +29876,14 @@ components:
         * `goods` - goods
         * `services` - services
         * `payment_terms` - payment_terms
+    CalcZoneExecutorInRequest:
+      type: object
+      properties:
+        executor:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Кого назначить (`deal.assign`); пусто — «Взять расчёт» самому
     CalcZoneState:
       type: object
       description: 'RESP-CALC: зона виз расчёта — кто её ведёт, может ли действовать сотрудник и кто может.'
@@ -29764,6 +29905,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CalcPerson'
+        awaits_executor:
+          type: boolean
+          description: 'ZONE-EXEC-1: заявка в расчёте, зона нужна, исполнителя, который может действовать, нет, расчёт зоны
+            не подтверждён'
+        can_take:
+          type: boolean
+          description: 'ZONE-EXEC-1: сотруднику доступно «Взять расчёт»'
+        can_assign:
+          type: boolean
+          description: 'ZONE-EXEC-1: сотруднику доступно «Назначить исполнителя»'
       required:
       - assignee
       - can_act

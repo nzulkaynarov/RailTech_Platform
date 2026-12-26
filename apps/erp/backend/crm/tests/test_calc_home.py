@@ -36,7 +36,9 @@ def test_director_with_both_rights_sees_the_free_task_with_both_zones(world):  #
 
 def test_engineer_does_not_get_a_request_without_services(world):  # noqa: F811
     _, services_id = _free_world(world)
-    assert [r["my_zones"] for r in _mine(world["engineer"])] == [[{"zone": "services", "kind": "free"}]]
+    assert [r["my_zones"] for r in _mine(world["engineer"])] == [
+        [{"zone": "services", "kind": "free", "can_take": True}]
+    ]
     QuoteItem.objects.filter(pk=services_id).delete()  # заявка без услуг: зона услуг не нужна
     assert _mine(world["engineer"]) == []
     # держатель права товаров эту же заявку по-прежнему видит

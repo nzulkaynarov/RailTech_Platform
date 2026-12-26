@@ -80,6 +80,8 @@ import type {
   CalcSheet,
   CalcTermsPatch,
   CalcWithdrawIn,
+  CalcZoneCandidateList,
+  CalcZoneExecutorIn,
   CalendarLink,
   CalendarLinkIssued,
   CallNoteView,
@@ -58624,6 +58626,322 @@ export const useRemindCalcWaiting = <
   TContext
 > => {
   return useMutation(getRemindCalcWaitingMutationOptions(options), queryClient);
+};
+
+export const getListCalcZoneCandidatesUrl = (number: string, zone: "goods" | "services") => {
+  return `/api/v1/erp/calc/${number}/zones/${zone}/candidates`;
+};
+
+/**
+ * ERP `GET /calc/{deal_id}/zones/{zone}/candidates/` (ZONE-EXEC-1): действующие держатели права зоны, известные CRM, только имена. Только держателю `deal.assign`; раздел `erp.calc` — чтение.
+ * @summary Расчёт · Кого назначить исполнителем свободной зоны
+ */
+export const listCalcZoneCandidates = async (
+  number: string,
+  zone: "goods" | "services",
+  options?: Parameters<typeof http>[1],
+): Promise<CalcZoneCandidateList> => {
+  return http<CalcZoneCandidateList>(getListCalcZoneCandidatesUrl(number, zone), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCalcZoneCandidatesQueryKey = (number: string, zone: "goods" | "services") => {
+  return [`/api/v1/erp/calc/${number}/zones/${zone}/candidates`] as const;
+};
+
+export const getListCalcZoneCandidatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  zone: "goods" | "services",
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCalcZoneCandidatesQueryKey(number, zone);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCalcZoneCandidates>>> = ({ signal }) =>
+    listCalcZoneCandidates(number, zone, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: number !== null && number !== undefined && zone !== null && zone !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListCalcZoneCandidatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCalcZoneCandidates>>
+>;
+export type ListCalcZoneCandidatesQueryError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+
+export function useListCalcZoneCandidates<
+  TData = Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  zone: "goods" | "services",
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcZoneCandidates>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcZoneCandidates<
+  TData = Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  zone: "goods" | "services",
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+          TError,
+          Awaited<ReturnType<typeof listCalcZoneCandidates>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListCalcZoneCandidates<
+  TData = Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  zone: "goods" | "services",
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Расчёт · Кого назначить исполнителем свободной зоны
+ */
+
+export function useListCalcZoneCandidates<
+  TData = Awaited<ReturnType<typeof listCalcZoneCandidates>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  number: string,
+  zone: "goods" | "services",
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listCalcZoneCandidates>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListCalcZoneCandidatesQueryOptions(number, zone, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSetCalcZoneExecutorUrl = (number: string, zone: "goods" | "services") => {
+  return `/api/v1/erp/calc/${number}/zones/${zone}/executor`;
+};
+
+/**
+ * ERP `POST /calc/{deal_id}/zones/{zone}/executor/` (ZONE-EXEC-1). Без `executor` — взять самому: нужны право и раздел зоны. С `executor` — назначить другого держателя права зоны: нужно `deal.assign`. Повтор того, что уже есть, — 200 без записей. 409 `details.reason`: `zone_taken` (`details.executor` — кто), `zone_already_signed`, `zone_request_closed`, `zone_not_needed`; 422 `zone_candidate_not_eligible`.
+ * @summary Расчёт · «Взять расчёт» и «Назначить исполнителя» свободной зоны
+ */
+export const setCalcZoneExecutor = async (
+  number: string,
+  zone: "goods" | "services",
+  calcZoneExecutorIn: CalcZoneExecutorIn,
+  options?: Parameters<typeof http>[1],
+): Promise<CalcSheet> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<CalcSheet>(getSetCalcZoneExecutorUrl(number, zone), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(calcZoneExecutorIn),
+  });
+};
+
+export const getSetCalcZoneExecutorMutationKey = () => ["setCalcZoneExecutor"] as const;
+
+export const getSetCalcZoneExecutorMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setCalcZoneExecutor>>,
+    TError,
+    SetCalcZoneExecutorMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setCalcZoneExecutor>>,
+  TError,
+  SetCalcZoneExecutorMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetCalcZoneExecutorMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setCalcZoneExecutor>>,
+    SetCalcZoneExecutorMutationVariables
+  > = (props) => {
+    const { number, zone, data } = props ?? {};
+
+    return setCalcZoneExecutor(number, zone, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetCalcZoneExecutorMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setCalcZoneExecutor>>
+>;
+export type SetCalcZoneExecutorMutationBody = CalcZoneExecutorIn;
+export type SetCalcZoneExecutorMutationError = ErrorType<
+  | SessionExpiredResponse
+  | ForbiddenResponse
+  | NotFoundResponse
+  | CalcConflictResponse
+  | ValidationFailedResponse
+  | BackendUnavailableResponse
+>;
+export type SetCalcZoneExecutorMutationVariables = {
+  number: string;
+  zone: "goods" | "services";
+  data: CalcZoneExecutorIn;
+};
+
+/**
+ * @summary Расчёт · «Взять расчёт» и «Назначить исполнителя» свободной зоны
+ */
+export const useSetCalcZoneExecutor = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | NotFoundResponse
+    | CalcConflictResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setCalcZoneExecutor>>,
+      TError,
+      SetCalcZoneExecutorMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setCalcZoneExecutor>>,
+  TError,
+  SetCalcZoneExecutorMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetCalcZoneExecutorMutationOptions(options), queryClient);
 };
 
 export const getListCalcCloseReasonsUrl = () => {

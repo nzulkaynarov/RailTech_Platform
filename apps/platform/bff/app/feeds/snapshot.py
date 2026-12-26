@@ -458,7 +458,7 @@ async def load_snapshot(
 
     async def load_claims() -> None:
         # CLAIM-LATE-1: претензия подаётся и по выполненному проекту, поэтому без фильтра по шагу
-        if not (work and view.wants("problem_project")):
+        if not (work and wants_work(view, "problem_project")):
             return
         params = {"open_claim": "true", "limit": PROJECTS_PAGE_SIZE}
         snap.projects_claim = rows(
