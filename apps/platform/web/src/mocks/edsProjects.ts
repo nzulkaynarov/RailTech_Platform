@@ -1078,7 +1078,10 @@ export const edsProjectsHandlers = [
     const awaiting = body.awaiting ? { mock_awaiting: body.awaiting } : {};
     const deputies = body.deputy_visas ? { mock_deputy_visas: body.deputy_visas } : {};
     const number = body.number ?? p.contract.number;
-    writeProject({ ...p, contract: { ...p.contract, number, visas: body.visas, ...awaiting, ...deputies } });
+    writeProject({
+      ...p,
+      contract: { ...p.contract, number, visas: body.visas, ...awaiting, ...deputies },
+    });
     const approval = body.awaiting?.signing_approval_id;
     if (approval) {
       const visa = body.awaiting?.signing_step === "visa";

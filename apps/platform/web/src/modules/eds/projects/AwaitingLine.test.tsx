@@ -54,7 +54,7 @@ describe("SIGN-NEXT-1: чья подпись", () => {
   });
 
   it("на визе отсутствующего назван заместитель", () => {
-    render(<AwaitingLine what="Ждём: визы" names={["Первый"]} deputies={["Второй"]} />);
+    render(<AwaitingLine what="Ждём: визы" names={["Первый"]} deputies={[{ name: "Второй" }]} />);
     expect(screen.getByTestId("project-awaiting")).toHaveTextContent(
       "Ждём: визы — Первый или заместитель: Второй",
     );

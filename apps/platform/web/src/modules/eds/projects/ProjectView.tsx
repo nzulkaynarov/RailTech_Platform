@@ -754,7 +754,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   // SIGN-NEXT-1: строка говорит о клиенте, а маршрут подписи ещё открыт — чью подпись ждут, видят все, рядом с кнопкой
   const signers = awaiting?.signing_who?.map((person) => person.name) ?? [];
   // SIGN-DEPUTY-1: whoever puts the visa for an absent one is named on the line about the route
-  const deputies = awaiting?.deputies?.map((person) => person.name) ?? [];
+  const deputies = awaiting?.deputies ?? [];
   const signersLine =
     signers.length === 0 ? null : (
       <AwaitingLine
