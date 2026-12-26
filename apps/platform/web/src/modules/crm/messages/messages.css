@@ -415,7 +415,7 @@
 .pf-msg-composer {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   border-top: 1px solid var(--rt-color-surface-split);
   padding-top: 12px;
 }
@@ -456,6 +456,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* На телефоне «Отправить» во всю ширину: помощник письма отделён от неё чертой, а не стоит стопкой разной ширины */
+@media (max-width: 767px) {
+  .pf-msg-composer--rich .pf-msg-composer-foot {
+    border-top: 1px solid var(--rt-color-surface-split);
+    padding-top: 8px;
+  }
 }
 
 .pf-msg-hint {
