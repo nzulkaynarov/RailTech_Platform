@@ -258,7 +258,11 @@ class PlatformRoleService:
             holders = await repo.holders_of_set(session, role_id)
             published_before = await _published_of(session, holders)
             spec_changes = patch.access is not None or patch.restricted_fields is not None
-            rows = await _rows_and_unions(session, holders) if spec_changes else {}
+            rows: Rows = {}
+            if spec_changes:
+                rows = await _rows_and_unions(
+                    session, holders, await repo.set_links_by_user(session)
+                )
             standing = None
             if spec_changes and actor.type == "user" and actor.user_id is not None:
                 # Уровень выдающего и держателей — из базы ДО правки: после `_apply` собственный
@@ -277,7 +281,7 @@ class PlatformRoleService:
                 after["restricted_fields"],
             )
             if access_changed:
-                results = await _rows_after(session, rows)
+                results = _rows_after(rows, await repo.set_links_by_user(session))
                 if standing is not None:
                     # Проверяется то, что получится у каждого держателя, включая правящего, а не
                     # только сам набор: в строку входят и другие наборы человека.
@@ -380,25 +384,30 @@ async def _required(
 Rows = dict[int, tuple[Matrix, Matrix]]
 
 
-async def _rows_and_unions(session: AsyncSession, holders: Sequence[int]) -> Rows:
+async def _rows_and_unions(
+    session: AsyncSession,
+    holders: Sequence[int],
+    sets_by_user: Mapping[int, Sequence[PlatformRole]],
+) -> Rows:
     """Личная строка каждого держателя и объединение его наборов — до правки набора."""
     result: Rows = {}
     for user_id in holders:
         personal = next(iter(await repo.roles_of_user(session, user_id)), None)
         if personal is None:
             continue
-        union = repo.sets_matrix(await repo.set_links_of_user(session, user_id))
+        union = repo.sets_matrix(sets_by_user.get(user_id, ()))
         result[user_id] = ((dict(personal.access), list(personal.restricted_fields)), union)
     return result
 
 
-async def _rows_after(session: AsyncSession, rows: Rows) -> dict[int, Matrix]:
+def _rows_after(
+    rows: Rows, sets_by_user: Mapping[int, Sequence[PlatformRole]]
+) -> dict[int, Matrix]:
     """Какой станет личная строка держателя после правки (набор в сессии уже новый)."""
-    result: dict[int, Matrix] = {}
-    for user_id, (row, base) in rows.items():
-        union = repo.sets_matrix(await repo.set_links_of_user(session, user_id))
-        result[user_id] = keep_narrowed(row, base, union)
-    return result
+    return {
+        user_id: keep_narrowed(row, base, repo.sets_matrix(sets_by_user.get(user_id, ())))
+        for user_id, (row, base) in rows.items()
+    }
 
 
 async def _guard_holders_of_set(

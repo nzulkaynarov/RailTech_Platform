@@ -33,8 +33,8 @@ afterEach(() => {
 const type = (label: string, value: string) => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 };
-// Профиль — всё приложение и несколько запросов: под нагрузкой секунды по умолчанию не хватает.
-const LOADED = { timeout: 5000 };
+// Профиль — всё приложение и несколько запросов: под нагрузкой CI общих 5 с (setup.ts) не хватает.
+const LOADED = { timeout: 15_000 };
 const press = (name: string) => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
