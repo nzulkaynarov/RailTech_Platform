@@ -2170,7 +2170,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Проект: поставка за клиента — «Клиент принял», «Претензия клиента», «Претензия закрыта»
-     * @description ERP `POST /crm/projects/{id}/delivery-client/` (multipart; КЛИЕНТ-ЗА-2). Сотрудник записывает со слов клиента: `accept` — клиент принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`), `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же, повтор приёмки не ошибка. Строка не в том статусе — 409 `delivery_line_not_acceptable` / `delivery_line_not_disputed`. Право ERP `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
+     * @description ERP `POST /crm/projects/{id}/delivery-client/` (multipart; КЛИЕНТ-ЗА-2). Сотрудник записывает со слов клиента: `accept` — клиент принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`), `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`, `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же, повтор тем же сотрудником того же решения по тем же строкам с тем же источником — 200 без новых событий и записей. Иначе 409 с `reason`: `delivery_line_already_accepted` / `delivery_line_already_disputed` / `delivery_line_not_disputed` (кто решил — `by`, `side`), `delivery_line_not_delivered` / `delivery_line_not_shipped` (кто делает следующий шаг — `who_can`), `fulfillment_not_ready`. Право ERP `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
      */
     post: operations["recordEdsProjectDeliveryClient"];
     delete?: never;
@@ -21863,15 +21863,15 @@ export interface components {
       note?: string | null;
     };
     SupplierOrderReadyToShip: {
-      /** @description Номер проекта */
+      /** @description Номер проекта; при wait = quote — номер заявки */
       number: string;
-      /** @description Адрес «Склад» → «Отгрузки» с найденными резервами проекта */
+      /** @description Куда идти: shipment — «Склад» → «Отгрузки» с резервами проекта; contract и invoice — проект; quote — расчёт заявки */
       path: string;
       /**
-       * @description shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт
+       * @description shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет
        * @enum {string}
        */
-      wait: "contract" | "invoice" | "shipment";
+      wait: "contract" | "invoice" | "quote" | "shipment";
       /** @description Читающий может отгрузить */
       can_ship: boolean;
       who: components["schemas"]["RefusalPerson"][];
