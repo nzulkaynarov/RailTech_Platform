@@ -153,6 +153,11 @@ async def failures(sessions: async_sessionmaker[AsyncSession], user_id: int) -> 
         return (await session.scalars(select(User.failed_logins).where(User.id == user_id))).one()
 
 
+async def code_failures(sessions: async_sessionmaker[AsyncSession], user_id: int) -> int:
+    async with sessions() as session:
+        return (await session.scalars(select(User.failed_codes).where(User.id == user_id))).one()
+
+
 def next_code(secret: str) -> str:
     """The next 30 s step: the step that enabled the factor is not accepted again."""
     return pyotp.TOTP(secret).at(datetime.now(UTC).timestamp() + 30)
@@ -170,13 +175,13 @@ async def test_wrong_codes_accumulate_across_password_sign_ins(
     account, _ = await make_user(sessions, "tf5@railtech.uz", ["manager"])
     enable(client, login(client, account.email, PASSWORD))
 
-    assert wrong_password(client, account.email) == 401
     answers: list[int] = []
     for _ in range(3):
         challenge = password_step(client, account.email)["challenge"]
         answers += wrong_codes(client, challenge, 3)
+    answers += wrong_codes(client, password_step(client, account.email)["challenge"], 1)
 
-    assert answers == [401] * 8 + [423]
+    assert answers == [401] * 9 + [423]
     refused = client.post("/api/v1/auth/login", json={"email": account.email, "password": PASSWORD})
     assert refused.status_code == 423
     assert refused.json()["code"] == "account_locked"
@@ -191,12 +196,13 @@ async def test_complete_sign_in_clears_the_count(
     challenge = password_step(client, account.email)["challenge"]
     assert wrong_codes(client, challenge, 2) == [401] * 2
     password_step(client, account.email)
-    assert await failures(sessions, account.id) == 2
+    assert await code_failures(sessions, account.id) == 2
     done = client.post(
         "/api/v1/auth/login/second-factor",
         json={"challenge": challenge, "code": next_code(secret), "remember_device": True},
     )
     assert done.status_code == 200, done.text
+    assert await code_failures(sessions, account.id) == 0
     assert await failures(sessions, account.id) == 0
 
     # a remembered device issues a session by the password alone, so it clears the count too

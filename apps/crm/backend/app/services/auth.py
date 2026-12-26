@@ -207,6 +207,7 @@ class AuthService:
             elif isinstance(outcome, DomainError):
                 failure = SecondFactorCodeError("invalid second factor code")
             else:
+                user.failed_codes = 0
                 user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
                 enrolled = Enrolled(
                     await self._issue(session, user, new_family(), client, now), outcome
@@ -250,9 +251,7 @@ class AuthService:
                 else second_factor.consume_backup_code(user.totp_backup_codes, code)
             )
             if step is None and remaining is None:
-                failure = self._register_failure(user, now)
-                if not isinstance(failure, AccountLockedError):
-                    failure = SecondFactorCodeError("invalid second factor code")
+                failure = self._register_code_failure(user, now)
                 await audit.record(
                     session,
                     Actor(user.id, ip=client.ip),
@@ -272,6 +271,7 @@ class AuthService:
                         "user",
                         user.id,
                     )
+                user.failed_codes = 0
                 user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
                 result = await self._issue(session, user, new_family(), client, now)
                 if remember:
@@ -347,13 +347,21 @@ class AuthService:
             if row is not None:
                 await _revoke_family(session, row.family, datetime.now(UTC))
 
-    def _register_failure(self, user: User, now: datetime) -> AuthError:
-        policy = reauth.LockoutPolicy(
+    @property
+    def _lockout(self) -> reauth.LockoutPolicy:
+        return reauth.LockoutPolicy(
             self._settings.login_max_failures, self._settings.login_lockout_minutes
         )
-        if reauth.register_failure(user, now, policy):
+
+    def _register_failure(self, user: User, now: datetime) -> AuthError:
+        if reauth.register_failure(user, now, self._lockout):
             return reauth.locked_error(user)
         return AuthError("invalid credentials")
+
+    def _register_code_failure(self, user: User, now: datetime) -> AuthError:
+        if reauth.register_code_failure(user, now, self._lockout):
+            return reauth.locked_error(user)
+        return SecondFactorCodeError("invalid second factor code")
 
     async def _issue(
         self, session: AsyncSession, user: User, family: str, client: ClientInfo, now: datetime
