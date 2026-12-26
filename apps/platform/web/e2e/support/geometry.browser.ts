@@ -950,7 +950,8 @@ export function collectGeometry(kit: Kit): Geometry {
   const PRESSED =
     "button, a[href], input, select, textarea, [role='button'], [role='tab'], [role='checkbox'], [role='radio'], " +
     "[role='switch'], .ant-segmented-item, .ant-select";
-  const SIDEWAYS = "table, .ant-table, .ant-tabs-nav, .fc, .ant-carousel";
+  const SIDEWAYS =
+    "table, .ant-table, [role='table'], [role='grid'], .ant-tabs-nav, .fc, .ant-carousel";
   for (const el of shown) {
     if (!el.matches(PRESSED) || el.parentElement?.closest(PRESSED) || el.closest(SIDEWAYS))
       continue;

@@ -77,6 +77,12 @@ const CASES: Case[] = [
       <td style="text-align:right"><a href="#">Open</a></td></tr></tbody></table></div>`,
   },
   {
+    rule: "cut-control",
+    name: "a matrix announced as a table scrolls like one",
+    bad: `<div style="width:120px;overflow-x:auto"><div style="width:400px;text-align:right"><button>Open</button></div></div>`,
+    good: `<div style="width:120px;overflow-x:auto"><div role="table" style="width:400px;text-align:right"><button>Open</button></div></div>`,
+  },
+  {
     rule: "field-center",
     name: "the lens of the search above the centre",
     bad: `<div class="pf-gsearch" style="position:relative;width:300px">
