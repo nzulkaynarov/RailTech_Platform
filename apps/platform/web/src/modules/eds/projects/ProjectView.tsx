@@ -599,6 +599,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
   const { date, qty } = useFormat();
   const f = card.fulfillment;
   const acceptable = card.delivery_lines.filter((line) => line.actions.includes("accept")).length;
+  const claimed = card.delivery_lines.filter((line) => line.actions.includes("settle")).length;
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.execution.title")}</h2>}>
       <Flex vertical gap="middle">
@@ -697,6 +698,7 @@ function Execution({ card, objectId }: { card: ProjectCard; objectId: string }) 
                       objectId={objectId}
                       line={line}
                       acceptAbove={acceptable === 1}
+                      settleAbove={claimed === 1}
                     />
                   </li>
                 ))}

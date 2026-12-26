@@ -43,15 +43,20 @@ export function LineClientActions({
   objectId,
   line,
   acceptAbove = false,
+  settleAbove = false,
 }: {
   objectId: string;
   line: ProjectDeliveryLine;
   /** SHIP-NEXT-1: принять можно только эту строку — «Клиент принял» уже стоит одной кнопкой наверху блока. */
   acceptAbove?: boolean;
+  /** CLAIM-LATE-3: единственная открытая претензия — «Претензия закрыта» уже стоит главной кнопкой наверху блока. */
+  settleAbove?: boolean;
 }) {
   const { t } = useTranslation("projects");
   const [mode, setMode] = useState<Mode | null>(null);
-  const actions = line.actions.filter((action) => !(acceptAbove && action === "accept"));
+  const actions = line.actions.filter(
+    (action) => !(acceptAbove && action === "accept") && !(settleAbove && action === "settle"),
+  );
   // окно переживает перечитанную карточку: после отказа 409 кнопок уже может не быть
   if (actions.length === 0 && !mode) return null;
   return (
@@ -81,15 +86,22 @@ export function LineClientActions({
   );
 }
 
-/** «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки. */
-export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]) {
+/**
+ * «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки.
+ * `primary` — `false`, пока открыта претензия: главное действие блока тогда она.
+ */
+export function useDeliveryAccept(
+  objectId: string,
+  lines: ProjectDeliveryLine[],
+  primary: boolean,
+) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState<number[] | null>(null);
   const waiting = lines.filter((line) => line.actions.includes("accept")).map((l) => l.line_no);
   const button = waiting.length ? (
     <div className="pf-dec-row">
       <Button
-        type="primary"
+        type={primary ? "primary" : "default"}
         onClick={() => {
           setOpen(waiting);
         }}
@@ -107,6 +119,41 @@ export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]
       }}
     />
   ) : null;
+  return { button, dialog };
+}
+
+/**
+ * CLAIM-LATE-3: открытая претензия — главное действие «Исполнения». Кнопка наверху блока, когда претензия одна; при
+ * нескольких каждая закрывается у своей позиции.
+ */
+export function useClaimSettle(objectId: string, lines: ProjectDeliveryLine[]) {
+  const { t } = useTranslation("projects");
+  const [open, setOpen] = useState<number | null>(null);
+  const [claim, ...others] = lines.filter((line) => line.actions.includes("settle"));
+  const button =
+    claim && others.length === 0 ? (
+      <div className="pf-dec-row">
+        <Button
+          type="primary"
+          aria-label={t("card.client.line.settle", { title: claim.title })}
+          onClick={() => {
+            setOpen(claim.line_no);
+          }}
+        >
+          {t("card.client.btn.settle")}
+        </Button>
+      </div>
+    ) : null;
+  const dialog =
+    open !== null ? (
+      <ClientDeliveryDialog
+        objectId={objectId}
+        mode={{ kind: "settle", lines: [open] }}
+        onClose={() => {
+          setOpen(null);
+        }}
+      />
+    ) : null;
   return { button, dialog };
 }
 

@@ -4,9 +4,10 @@ import { type Page, expect, test } from "@playwright/test";
 import { loginAndWait, spaGoto, waitForMotionEnd } from "./support/app";
 import { chooseOption } from "./support/fields";
 
-// CLAIM-LATE-1 на MSW, 1512 / 1920 / 390 px, axe WCAG 2.1 AA: по выполненному проекту сотрудник записывает претензию
+// CLAIM-LATE-1 на MSW, 1440 / 1512 / 1920 / 390 px, axe WCAG 2.1 AA: по выполненному проекту сотрудник записывает претензию
 // клиента; проект остаётся выполненным, претензия — строка «Задач». Снимки — в E2E_SCREENSHOT_DIR, если он задан.
 const SIZES = [
+  { width: 1440, height: 900 },
   { width: 1512, height: 982 },
   { width: 1920, height: 1080 },
   { width: 390, height: 844 },
@@ -65,7 +66,13 @@ test.describe("CLAIM-LATE-1: претензия по выполненному п
       await expect(claim).toHaveCount(0);
 
       await expect(card.getByText("Претензия: Два светофора с трещиной")).toBeVisible();
-      await expect(card.getByRole("button", { name: `Претензия закрыта: ${first}` })).toBeVisible();
+      // CLAIM-LATE-3: the claim is the main action of the block, «Клиент принял» is not
+      await expect(card.getByRole("button", { name: `Претензия закрыта: ${first}` })).toHaveClass(
+        /ant-btn-primary/,
+      );
+      await expect(
+        card.getByRole("button", { name: "Клиент принял", exact: true }),
+      ).not.toHaveClass(/ant-btn-primary/);
       await expect(
         page.getByText("Проект выполнен: акт принят, все счета оплачены."),
       ).toBeVisible();
