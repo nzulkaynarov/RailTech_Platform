@@ -39,7 +39,7 @@
       "value": 765
     },
     "css-lines-outside-shared": {
-      "value": 8599
+      "value": 8605
     },
     "deal-team-broadcasts": {
       "value": 0,
@@ -303,7 +303,7 @@
       }
     },
     "inline-styles": {
-      "value": 538
+      "value": 539
     },
     "mail-template-files": {
       "value": 87,
