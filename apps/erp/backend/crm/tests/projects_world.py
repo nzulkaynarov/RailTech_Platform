@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from integration.models import CrmUserMapping
 from integration.tests import world as w
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -52,6 +53,8 @@ class ProjectWorld:
 def _staff(own, email, owner_role):
     user = CustomUser.objects.create_user(email=email, username=email, password="x", is_active=True)
     CompanyMember.objects.create(user=user, company=own, role=owner_role, is_active=True, is_primary=True)
+    # A Platform employee: CRM provisioned them — only such people are named in «who can» (ZONE-EXEC-2)
+    CrmUserMapping.objects.create(crm_user_id=5000 + user.pk, user=user)
     return user
 
 

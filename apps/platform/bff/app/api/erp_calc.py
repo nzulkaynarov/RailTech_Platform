@@ -101,14 +101,11 @@ _FIELD_OF = {
     "VALID_UNTIL_IN_PAST": "valid_until",
 }
 _MESSAGES = {
-    "ZONE_TAKEN": "Исполнитель уже назначен. Обновите экран.",
-    "ZONE_ALREADY_SIGNED": (
-        "Расчёт по этой зоне уже подтверждён: исполнитель не нужен. Обновите экран."
-    ),
-    "ZONE_REQUEST_CLOSED": (
-        "Заявка закрыта или ушла дальше расчёта: исполнитель не нужен. Обновите экран."
-    ),
-    "ZONE_NOT_NEEDED": "В расчёте нет строк этой зоны: исполнитель не нужен. Обновите экран.",
+    # The screen re-reads the calculation after a zone refusal, so these do not ask to refresh
+    "ZONE_TAKEN": "Исполнитель уже назначен.",
+    "ZONE_ALREADY_SIGNED": "Расчёт по этой зоне уже подтверждён: исполнитель не нужен.",
+    "ZONE_REQUEST_CLOSED": "Заявка закрыта или ушла дальше расчёта: исполнитель не нужен.",
+    "ZONE_NOT_NEEDED": "В расчёте нет строк этой зоны: исполнитель не нужен.",
     "AMOUNT_TOO_LARGE": (
         "Сумма строки по курсу слишком велика: проверьте валюту закупки — "
         "сумма в сумах стоит у строки в другой валюте."
@@ -248,7 +245,7 @@ def calc_error(response: Any) -> PlatformError:
     if response.status_code == 409:
         message = _MESSAGES.get(code, "Действие сейчас недоступно: обновите экран.")
         if code == "ZONE_TAKEN" and "executor" in details:
-            message = f"Исполнитель уже назначен: {details['executor']}. Обновите экран."
+            message = f"Исполнитель уже назначен: {details['executor']}."
         return PlatformError("CONFLICT", message, status_code=409, source="erp", details=details)
     if response.status_code == 429 and isinstance(body, dict):
         retry = body.get("retry_after_seconds")
