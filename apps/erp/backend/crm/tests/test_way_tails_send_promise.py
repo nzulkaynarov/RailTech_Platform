@@ -53,11 +53,12 @@ def test_every_channel_the_window_promises_is_used(world, contacts, settings, dj
             assert PortalNotice.objects.filter(contact__email=address, kind="invoice_issued").exists(), address
 
 
-def test_after_a_repeat_send_the_card_shows_the_last_day(world, contacts, settings, django_capture_on_commit_callbacks):
+def test_a_repeat_send_does_not_replace_the_first_sending_day(world, contacts, settings, django_capture_on_commit_callbacks):
     settings.OWN_COMPANY_ID = world["seller_co"].pk
     accountant = _with_role(world, "acc@repeat.test", "finance.invoice")
     invoice = _invoice(world, "ISSUED", due_date=timezone.localdate())  # первая отправка — давно (`_SENT_ON`)
     url = f"/api/v1/crm/invoices/{invoice.pk}"
+    first_day = invoice.sent_to_client_at
     token = api(accountant).get(f"{url}/send-window/").json()["token"]
 
     with (
@@ -71,4 +72,7 @@ def test_after_a_repeat_send_the_card_shows_the_last_day(world, contacts, settin
         assert api(accountant).post(f"{url}/send/", {"send_token": token}, format="json").status_code == 200
 
     invoice.refresh_from_db()
-    assert invoice_lifecycle.client_sending(invoice) == (True, timezone.localdate())
+    # «Отправлен клиенту» на карточке — первая передача: повтор и напоминание её не переписывают
+    assert invoice.sent_to_client_at == first_day
+    sent, day = invoice_lifecycle.client_sending(invoice)
+    assert sent is True and day != timezone.localdate()
