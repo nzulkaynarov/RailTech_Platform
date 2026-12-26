@@ -8280,6 +8280,7 @@ schemas:
       "last_messages": {"items": {"ref": "LeadMessagePreview"}, "required": true, "type": "array"}
       "client": {"nullable": true, "ref": "ClientShort", "required": true}
       "client_contact": {"description": "Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек", "nullable": true, "required": false, "type": "integer"}
+      "unconfirmed_company": {"description": "Компания, контактом которой лид себя называет (набранные данные), это не подтверждено", "nullable": true, "required": false, "type": "string"}
       "confirmation": {"nullable": true, "ref": "LeadNotice", "required": true}
       "first_response": {"additionalProperties": false, "description": "Срок первого ответа на запрос с сайта (D1-9)", "properties": {"due_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}, "overdue": {"required": true, "type": "boolean"}}, "required": true, "type": "object"}
       "invitation": {"nullable": true, "ref": "ClientInvitation", "required": true}

@@ -15,7 +15,7 @@ def _reason(**lead: Any) -> str:
         due_at=None,
         now=datetime(2026, 12, 2, tzinfo=UTC),
     )
-    return row.item.reason
+    return str(row.item.reason)
 
 
 def test_an_unconfirmed_company_is_named_as_such() -> None:

@@ -22577,6 +22577,8 @@ export interface components {
       client: components["schemas"]["ClientShort"] | null;
       /** @description Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек */
       client_contact?: number | null;
+      /** @description Компания, контактом которой лид себя называет (набранные данные), это не подтверждено */
+      unconfirmed_company?: string | null;
       confirmation: components["schemas"]["LeadNotice"] | null;
       /** @description Срок первого ответа на запрос с сайта (D1-9) */
       first_response: {
