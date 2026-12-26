@@ -207,6 +207,10 @@ function presentQuote(
   maySend = mayDecide,
   mayRevise = maySend,
 ): QuoteApprovalCard {
+  // ERP `send_who_can`: продавцу без заявки кнопок нет, а названо, кто отправляет (ставит e2e: `rt.mock.quote-senders`)
+  const senders =
+    typeof sessionStorage === "undefined" ? null : sessionStorage.getItem("rt.mock.quote-senders");
+  if (senders) maySend = false;
   const view: QuoteApprovalCard = {
     ...card,
     // «Отправить» — у того, кто отправляет КП (раздел «Клиенты» полный, ERP `quote.send`; D17G-2)
@@ -214,6 +218,7 @@ function presentQuote(
       ? {
           ...card.delivery,
           can_hand_over: card.delivery.can_hand_over && maySend,
+          ...(senders ? { send_who_can: [{ name: senders }] } : {}),
           lines: card.delivery.lines.map((l) => ({ ...l, can_send: l.can_send && maySend })),
         }
       : null,
