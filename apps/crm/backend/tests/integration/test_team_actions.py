@@ -30,7 +30,7 @@ def act(
     return client.post(f"/api/v1/leads/{lead_id}/actions/{action}", json=body, headers=headers)
 
 
-async def test_hand_over_to_colleague_keeps_stage_and_tells_the_lead(
+async def test_hand_over_to_colleague_keeps_stage_and_tells_the_lead_nothing(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], sender: FakeSender
 ) -> None:
     lead_id = await escalated_lead(sessions)
@@ -51,15 +51,13 @@ async def test_hand_over_to_colleague_keeps_stage_and_tells_the_lead(
         "human",
         colleague.id,
     )
-    # OUT-A1: the client heard of the first taker only; the hand-over to a colleague adds nothing
-    assert len(sender.sent) == 1
-    assert "aziza" not in sender.sent[-1][1]
+    assert sender.sent == []  # OUT-TIMER-1: neither the take nor the hand-over
     team = client.get("/api/v1/team", headers=me).json()
     assert {m["id"] for m in team} >= {owner.id, colleague.id}
     assert viewer.id not in {m["id"] for m in team}
 
 
-async def test_return_to_bot_tells_the_lead(
+async def test_return_to_bot_tells_the_lead_nothing(
     client: TestClient, sessions: async_sessionmaker[AsyncSession], sender: FakeSender
 ) -> None:
     lead_id = await escalated_lead(sessions)
@@ -67,7 +65,7 @@ async def test_return_to_bot_tells_the_lead(
     me = login(client, owner.email, password)
     act(client, lead_id, "take", me)
     assert act(client, lead_id, "return_to_bot", me).status_code == 200
-    assert "/human" in sender.sent[-1][1]
+    assert sender.sent == []
 
 
 async def test_deactivation_requires_handing_over_active_leads(

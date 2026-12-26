@@ -28,7 +28,7 @@ import type {
   RequestRetriedView,
 } from "../shared/api/generated/model";
 import { failure } from "./adminUsers";
-import { joinedNotice, leadAccessFor } from "./crmLeadActions";
+import { leadAccessFor } from "./crmLeadActions";
 import { teamOf } from "./leadTeam";
 import { parseUploadedFile } from "./edsDocuments";
 import { readCompanyMock } from "./fixtures/company";
@@ -202,13 +202,9 @@ function rowTake(row: LeadRow): boolean {
 
 function withTake(row: LeadRow): LeadRow {
   const take = rowTake(row);
-  const notice =
-    take && row.channel === "telegram" ? joinedNotice(currentActor()?.name ?? "") : null;
   return {
     ...row,
     take,
-    take_notice: notice,
-    take_asks_phone: take && row.channel === "telegram",
     hand_over: row.assigned === null || row.handoff_open,
     create_request: leadAccessFor(row.assigned).create_request === true,
   };

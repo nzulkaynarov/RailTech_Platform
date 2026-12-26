@@ -2557,11 +2557,6 @@ export const getGetQueueResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
-    take_notice: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    take_asks_phone: faker.datatype.boolean(),
   })),
   sources: {
     crm: faker.helpers.arrayElement(Object.values(SourceState)),
@@ -33866,6 +33861,7 @@ export const getGetQuoteDefaultsResponseMock = (
   default_offer_validity_days: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   payment_terms_days: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   remind_overdue_invoices: faker.datatype.boolean(),
+  notify_contract_renewal: faker.datatype.boolean(),
   default_payment_terms: faker.string.alpha({ length: { min: 10, max: 20 } }),
   default_warranty_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   catalog_price_visibility: faker.helpers.arrayElement(["cabinet", "on_request"] as const),
@@ -33961,6 +33957,7 @@ export const getUpdateQuoteDefaultsResponseMock = (
   default_offer_validity_days: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   payment_terms_days: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   remind_overdue_invoices: faker.datatype.boolean(),
+  notify_contract_renewal: faker.datatype.boolean(),
   default_payment_terms: faker.string.alpha({ length: { min: 10, max: 20 } }),
   default_warranty_months: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
   catalog_price_visibility: faker.helpers.arrayElement(["cabinet", "on_request"] as const),
@@ -44833,12 +44830,7 @@ export const getGetCrmConversationResponseLeadAccessMock = (
         initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
       }),
     ),
-    take_notice: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    take_asks_phone: faker.datatype.boolean(),
-    return_notice: faker.helpers.arrayElement([
+    request_phone_notice: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
@@ -59261,11 +59253,6 @@ export const getListCrmLeadsResponseMock = (
     unread: faker.datatype.boolean(),
     handoff_open: faker.datatype.boolean(),
     take: faker.datatype.boolean(),
-    take_notice: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    take_asks_phone: faker.datatype.boolean(),
     hand_over: faker.datatype.boolean(),
     create_request: faker.datatype.boolean(),
     overdue: faker.datatype.boolean(),
@@ -59568,12 +59555,7 @@ export const getGetCrmLeadResponseLeadAccessMock = (
         initials: faker.string.alpha({ length: { min: 3, max: 3 } }),
       }),
     ),
-    take_notice: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
-      null,
-    ]),
-    take_asks_phone: faker.datatype.boolean(),
-    return_notice: faker.helpers.arrayElement([
+    request_phone_notice: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),

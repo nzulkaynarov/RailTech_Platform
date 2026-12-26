@@ -221,4 +221,4 @@ def test_required_codes_flags_default_on_and_accept_only_booleans(admin, company
     body = admin.get(url).json()
     assert body["catalog_require_mxik"] is True and body["catalog_require_hs_imported"] is True
     refused = admin.patch(url, {"catalog_require_mxik": "no"}, format="json")
-    assert refused.status_code == 400 and refused.json() == {"detail": "BAD_BOOLEAN"}
+    assert refused.status_code == 400 and refused.json() == {"detail": "BAD_BOOLEAN:catalog_require_mxik"}

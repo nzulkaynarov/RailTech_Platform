@@ -99,7 +99,11 @@ describe("разделы настроек", () => {
     const keys = Object.keys(SCHEMAS["texts"]?.properties ?? {});
     expect(keys.length).toBeGreaterThan(80);
     const groups = textGroups(keys);
-    expect(groups.flatMap((g) => g.fields).sort()).toEqual([...keys].sort());
+    // тексты, которые никуда не уходят (OUT-TIMER-1), не правятся
+    const hidden = ["manager_joined", "returned_to_bot"];
+    expect(groups.flatMap((g) => g.fields).sort()).toEqual(
+      keys.filter((key) => !hidden.includes(key)).sort(),
+    );
     expect(groups.map((g) => g.key)[0]).toBe("welcome");
     expect(textGroups(["greeting", "brand_new_text"]).map((g) => g.key)).toEqual([
       "welcome",

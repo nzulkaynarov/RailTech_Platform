@@ -77,6 +77,8 @@ EVENT_TEXTS: dict[str, str] = {
     "contract.link_revoked": "Ссылка на договор отозвана",
     "contract.wording_changed": "Формулировка договора изменена",
     "contract.auto_close_failed": "Заявка не закрыта после подписания",
+    "contract.term_renewed": "Договор продлён по сроку",
+    "contract.term_notice_skipped": "Клиенту о продлении договора не сообщалось",
     "invoice.draft_created": "Счёт создан черновиком",
     "invoice.created": "Счёт создан",
     "invoice.created_manual": "Счёт создан вручную",

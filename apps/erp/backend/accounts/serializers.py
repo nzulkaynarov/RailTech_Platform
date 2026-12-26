@@ -47,6 +47,7 @@ class CompanySettingsSerializer(serializers.ModelSerializer):
             "default_offer_validity_days",
             "payment_terms_days",
             "remind_overdue_invoices",
+            "notify_contract_renewal",
             "default_payment_terms",
             "default_warranty_months",
             "min_margin_percent",
@@ -94,6 +95,7 @@ class CompanySettingsUpdateSerializer(serializers.ModelSerializer):
     читаются как `default_cost_currency_code` / `default_delivery_basis_code` (`CompanySettingsSerializer`).
     `payment_terms_days` — срок оплаты счёта в днях (0..32767, `null` — платформенное умолчание).
     `remind_overdue_invoices` — напоминать клиентам о просроченных счетах (по умолчанию выключено; NOTIFY-2).
+    `notify_contract_renewal` — сообщать клиентам о продлении договора по сроку (по умолчанию выключено; OUT-TIMER-1).
     """
 
     default_cost_currency = serializers.CharField(
@@ -116,6 +118,7 @@ class CompanySettingsUpdateSerializer(serializers.ModelSerializer):
             "default_offer_validity_days",
             "payment_terms_days",
             "remind_overdue_invoices",
+            "notify_contract_renewal",
             "default_payment_terms",
             "default_warranty_months",
             "catalog_price_visibility",
