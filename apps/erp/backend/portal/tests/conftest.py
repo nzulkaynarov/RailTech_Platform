@@ -25,6 +25,7 @@ from portal.tests.partner_world import broker, partner_world  # noqa: E402,F401
 from rest_framework.test import APIClient
 
 from accounts.services.bank_accounts import set_uzs_account
+from accounts.testing import as_platform_employee
 from core.tenant import own_company
 
 # Почта в память: письма портала видны в `mail.outbox`, а в `EmailLog` пишутся как обычно. Боевой бэкенд ERP —
@@ -171,7 +172,7 @@ def join_own_company(user, company):
 
     role, _ = WorkspaceRole.objects.get_or_create(code="OWNER", defaults={"name": "Owner", "sort_order": 10})
     CompanyMember.objects.create(user=user, company=company, role=role, is_active=True)
-    return user
+    return as_platform_employee(user)
 
 
 @pytest.fixture

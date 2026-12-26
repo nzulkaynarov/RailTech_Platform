@@ -474,8 +474,10 @@ class ClientRequestSerializer(serializers.Serializer):
 
     def get_manager_name(self, deal) -> Optional[str]:
         """Кто ведёт заявку: ответственный по сделке, иначе менеджер; `None` — ещё не назначен."""
+        from portal.services.client_manager import shown_to_client
+
         for user in (deal.assigned_to, deal.manager):
-            if user is not None and user.is_active:
+            if shown_to_client(user):  # RESP-2: the client never sees a service or disabled record
                 name = (user.get_full_name() or user.email or "").strip()
                 if name:
                     return name

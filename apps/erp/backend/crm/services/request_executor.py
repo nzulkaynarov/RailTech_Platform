@@ -34,7 +34,7 @@ def signature_by(person) -> dict[str, Any]:
     из своих данных сотрудника, на языке письма. Нет сотрудника, он отключён или не сопоставлен с CRM — `executor_id` пуст:
     подпишет компания, без имени."""
     crm_id = None
-    if person is not None and getattr(person, "pk", None) and person.is_active:
+    if person is not None and getattr(person, "pk", None) and person.is_active and not person.is_service:
         mapping = getattr(person, "crm_user_mapping", None)
         crm_id = mapping.crm_user_id if mapping is not None else None
     return {"kind": "document", "executor_id": crm_id}
@@ -52,7 +52,7 @@ def reply_to_for(deal) -> list[str]:
     документа не подставляется (клиенту он не показан, `_quote_manager`). Общий ящик компании добавляет почтовый сервис CRM
     при отправке письма документа. Единственное место правила на стороне ERP — все письма документов зовут это."""
     person = executor_of(deal) if deal is not None else None
-    if person is None or not getattr(person, "is_active", False):
+    if person is None or not getattr(person, "is_active", False) or getattr(person, "is_service", False):
         return []
     address = clean_address(getattr(person, "email", ""))
     return [address] if address else []

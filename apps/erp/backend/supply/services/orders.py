@@ -1539,8 +1539,8 @@ def overdue_orders(user) -> list[dict]:
 def notify_overdue() -> int:
     """Уведомить о просроченных заказах (раз на заказ): создатель заказа и держатели права снабжения. Вызывает задача
     Celery раз в сутки; повторный вызов того же дня ничего не шлёт."""
-    from accounts.models import CustomUser
     from accounts.services.permissions import staff_has_permission
+    from crm.services.zone_access import platform_employees
     from notifications.services import notify_user
 
     sent = 0
@@ -1550,13 +1550,7 @@ def notify_overdue() -> int:
     company_id = _own_company_id()
     holders = []
     if company_id:
-        holders = [
-            u
-            for u in CustomUser.objects.filter(
-                is_active=True, is_service=False, memberships__is_active=True, memberships__company_id=company_id
-            ).distinct()
-            if staff_has_permission(u, "supply.manage")
-        ]
+        holders = [u for u in platform_employees(company_id) if staff_has_permission(u, "supply.manage")]
     for order in qs:
         with transaction.atomic():
             fresh = SupplierOrder.objects.select_for_update().get(pk=order.pk)

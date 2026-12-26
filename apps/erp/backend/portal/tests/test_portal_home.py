@@ -169,8 +169,8 @@ def test_in_progress_and_contact(
         last_name="Тестова",
         phone="+998712000000",
     )
-    join_own_company(manager, seller_company)
     CrmUserMapping.objects.create(crm_user_id=501, user=manager)
+    join_own_company(manager, seller_company)
     CrmClientMapping.objects.update_or_create(
         company=client_company, defaults={"crm_client_id": 71, "owner_crm_user_id": 501}
     )

@@ -50,6 +50,8 @@ def assign_calc(deal, *assignees, letter_id: uuid.UUID | None = None, margin=Non
     for user, crm_user_id, zone in assignees:
         if user is not None:
             grant_zone_rights(user, zone)
+            # a placeholder id of `as_platform_employee` gives way to the one the resolution names
+            CrmUserMapping.objects.filter(user=user, crm_user_id__gte=900_000).update(crm_user_id=crm_user_id)
             CrmUserMapping.objects.get_or_create(user=user, defaults={"crm_user_id": crm_user_id})
     return calc_tasks.apply_resolution(
         deal,

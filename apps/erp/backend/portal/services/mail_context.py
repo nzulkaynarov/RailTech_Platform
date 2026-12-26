@@ -24,6 +24,8 @@ def responsible_manager_email(company_id: Optional[int], actor=None) -> Optional
             return found
     if company_id is None:
         return None
+    from portal.services.client_manager import shown_to_client
+
     deal = (
         Deal.objects.filter(company_id=company_id)
         .exclude(manager__isnull=True, assigned_to__isnull=True)
@@ -33,4 +35,5 @@ def responsible_manager_email(company_id: Optional[int], actor=None) -> Optional
     )
     if deal is None:
         return None
-    return _email_of(deal.manager) or _email_of(deal.assigned_to)
+    # RESP-2: a client's answer never goes to a service or disabled record
+    return next((_email_of(u) for u in (deal.manager, deal.assigned_to) if _email_of(u) and shown_to_client(u)), None)

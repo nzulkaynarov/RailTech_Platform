@@ -21,7 +21,7 @@ from portal.services.requests import create_client_request as create_cabinet_req
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyRole, CustomUser, WorkspaceRole
-from accounts.testing import make_own_company
+from accounts.testing import as_platform_employee, make_own_company
 from crm.models import Deal, DealStage
 from crm.services import register_new_deal
 from notifications import done
@@ -52,7 +52,7 @@ def team(settings):
         if permissions:
             set_ = CompanyRole.objects.create(company=own, name=name, permissions=list(permissions))
             member.company_roles.add(set_)
-        return user
+        return user if name == "lead" else as_platform_employee(user)
 
     people = {"lead": person("lead"), "assigner": person("head", "deal.assign"), "bystander": person("other")}
     CrmUserMapping.objects.create(crm_user_id=LEAD_CRM_ID, user=people["lead"])

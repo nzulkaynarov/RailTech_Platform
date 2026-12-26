@@ -15,7 +15,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from integration.models import CrmClientMapping
 from integration.tests import bus_support
 from portal.models import PortalRequestLine, PortalRequestSummary, PortalUpload
-from portal.tests.conftest import forbidden_json
+from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, component
 
 from crm.models import ActivityLog, Deal
@@ -401,7 +401,7 @@ def test_unknown_fields_do_not_reach_the_deal(portal_client, other_company):
 
 
 @pytest.fixture
-def crm_owner(db):
+def crm_owner(db, seller_company, settings):
     from django.contrib.auth import get_user_model
     from integration.models import CrmUserMapping
 
@@ -409,7 +409,8 @@ def crm_owner(db):
         username="owner@erp.uz", email="owner@erp.uz", password="x", first_name="Дилноза", last_name="Каримова"
     )
     CrmUserMapping.objects.create(crm_user_id=77, user=user)
-    return user
+    settings.OWN_COMPANY_ID = seller_company.pk
+    return join_own_company(user, seller_company)
 
 
 def test_request_is_led_by_the_crm_owner_of_the_client(portal_client, mapped, crm_owner):

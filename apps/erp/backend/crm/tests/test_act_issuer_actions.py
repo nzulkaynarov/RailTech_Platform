@@ -23,6 +23,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.models import (
     Act,
     ActStatus,
@@ -64,7 +65,7 @@ def world(db, grant):
             is_primary=True,
             **caps,
         )
-        return user
+        return as_platform_employee(user)
 
     buyer_co = company("Buyer A4", "B400", "CLIENT")
     buyer_user = member(buyer_co, "buyer@a4.test", can_sell=False)

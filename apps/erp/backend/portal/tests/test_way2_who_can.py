@@ -80,7 +80,7 @@ def test_nobody_holds_the_right_names_the_manager(readonly_portal_client, client
     manager.get_full_name.return_value = "Ilya Manager"
     with (
         mock.patch("portal.services.client_manager.manager_for", return_value=manager),
-        mock.patch("portal.services.client_manager.leader_can_act", return_value=True),
+        mock.patch("portal.services.client_manager.shown_to_client", return_value=True),
     ):
         who = readonly_portal_client.post(ACTIONS[0][1], data={}, format="json").json()["who_can"]
     assert who["holders"] == [] and who["pending"] == []

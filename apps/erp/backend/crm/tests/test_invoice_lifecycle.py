@@ -16,6 +16,7 @@ import pytest
 from django.utils import timezone
 
 from accounts.models import Company, CompanyMember, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.testing import as_platform_employee
 from accounts.tests.requisites import ready_for_invoices
 from crm.models import (
     ActStatus,
@@ -75,7 +76,7 @@ def _member(company, email, *, can_sell=False):
         is_primary=True,
         can_sell=can_sell,
     )
-    return user
+    return as_platform_employee(user)
 
 
 @pytest.fixture

@@ -41,14 +41,13 @@ REVIEW_PERMISSIONS = ("contract.approve_template", DECIDE_PERMISSION)
 
 
 def _holders(permission: str) -> list:
-    from accounts.models import CustomUser as User
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
 
+    from .zone_access import platform_employees
+
     company_id = own_company_id()
-    users = User.objects.filter(
-        is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
-    ).distinct()
+    users = platform_employees(company_id)
     return [u for u in users if member_has_permission(u, company_id, permission)]
 
 
@@ -61,7 +60,11 @@ def reviewers(contract) -> list:
     """Все, кто отвечает за договор: автор КП и держатели прав «Право» и подписи, по одному разу."""
     people, seen = [], set()
     author = getattr(contract.quote, "prepared_by", None) if contract.quote_id else None
-    candidates = ([author] if author is not None and author.is_active and not author.is_service else []) + [
+    from .zone_access import platform_employees
+
+    if author is not None and not platform_employees().filter(pk=author.pk).exists():
+        author = None
+    candidates = ([author] if author is not None else []) + [
         u for permission in REVIEW_PERMISSIONS for u in _holders(permission)
     ]
     for user in candidates:
