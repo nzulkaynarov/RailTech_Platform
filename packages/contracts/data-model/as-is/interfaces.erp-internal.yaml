@@ -4078,6 +4078,7 @@ schemas:
       "not_delivered": {"description": "Последнее сообщение о документе кому-то из получателей не дошло (OUT-D)", "required": false, "type": "boolean"}
       "sent_to_client_on": {"description": "Когда; `null` — не передан или точная дата не записана", "format": "date", "nullable": true, "required": true, "type": "string"}
       "actions": {"description": "DOC-CANCEL: `cancel` — «Отменить счёт», пока по нему нет оплат и есть право `finance.invoice`", "items": {"ref": "DocumentCancelActionEnum"}, "required": false, "type": "array"}
+      "can_send": {"description": "Выставленный счёт этот сотрудник может отправить клиенту (право `finance.invoice`)", "required": true, "type": "boolean"}
       "can_request_signing": {"description": "Состояние документа позволяет «На подпись» (права — отдельно)", "required": false, "type": "boolean"}
       "signing_refusal": {"description": "Почему «На подпись» сейчас откажет — код отказа (`NOT_ISSUED`, `ALREADY_REQUESTED`, `ALREADY_SIGNED`, `DOCUMENT_CLOSED`, `NO_NUMBER`); пусто — не откажет", "required": false, "type": "string"}
   "InvoiceItem":
@@ -5752,7 +5753,7 @@ schemas:
     used_by: {"request": ["crm_quote_charges_create", "crm_quote_charges_partial_update", "crm_quote_charges_update"], "response": ["crm_deals_assign_create", "crm_deals_change_stage_create", "crm_deals_claim_create", "crm_deals_create", "crm_deals_force_change_stage_create", "crm_deals_list", "crm_deals_partial_update", "crm_deals_release_create", "crm_deals_retrieve", "crm_deals_update", "crm_quote_charges_create", "crm_quote_charges_list", "crm_quote_charges_partial_update", "crm_quote_charges_retrieve", "crm_quote_charges_update", "crm_quotes_approval_act_create", "crm_quotes_charges_reorder_create", "crm_quotes_create", "crm_quotes_deliver_create", "crm_quotes_duplicate_create", "crm_quotes_force_approve_create", "crm_quotes_hand_over_create", "crm_quotes_list", "crm_quotes_my_approval_queue_list", "crm_quotes_partial_update", "crm_quotes_recall_create", "crm_quotes_record_client_decision_create", "crm_quotes_retrieve", "crm_quotes_revoke_public_link_create", "crm_quotes_send_to_client_create", "crm_quotes_set_delivery_basis_create", "crm_quotes_submit_for_review_create", "crm_quotes_update"]}
     meta: {"description": "* `batch` - На партию", "enum": ["batch", "unit"], "type": "string"}
   "Person":
-    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
+    used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve", "finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
     meta: {"type": "object"}
     properties:
       "id": {"required": true, "type": "integer"}
@@ -6325,6 +6326,7 @@ schemas:
       "channel_availability": {"allOf": [{"ref": "QuoteChannelAvailability"}], "nullable": true, "readOnly": true, "required": true}
       "mail_documents": {"items": {"ref": "QuoteMailDocument"}, "nullable": true, "readOnly": true, "required": true, "type": "array"}
       "can_send": {"nullable": true, "readOnly": true, "required": true, "type": "boolean"}
+      "send_who_can": {"description": "WAY-TAILS-1: в карточке КП, когда этот сотрудник отправить не может, — кто может (только своим)", "items": {"ref": "RefusalPerson"}, "nullable": true, "readOnly": true, "required": true, "type": "array"}
       "partner_price_until": {"format": "date", "nullable": true, "readOnly": true, "required": true, "type": "string"}
       "client_decision": {"allOf": [{"ref": "QuoteClientDecisionMeta"}], "nullable": true, "readOnly": true, "required": true}
       "can_record_client_decision": {"nullable": true, "readOnly": true, "required": true, "type": "boolean"}
@@ -6694,6 +6696,7 @@ schemas:
     used_by: {"request": [], "response": ["finance_receivables_board"]}
     meta: {"type": "object"}
     properties:
+      "can_confirm": {"description": "Сотрудник вправе подтверждать оплаты (`finance.payment`).", "required": true, "type": "boolean"}
       "tab": {"ref": "TabEnum", "required": true}
       "count": {"description": "Всего счетов на вкладке.", "required": true, "type": "integer"}
       "counts": {"allOf": [{"ref": "ReceivableCounts"}], "description": "Счета на каждой вкладке (вкладки не пересекаются).", "required": true}
@@ -6738,6 +6741,9 @@ schemas:
       "can_confirm": {"description": "Сотрудник вправе подтвердить оплату, счёт открыт и остаток есть.", "required": true, "type": "boolean"}
       "can_attach_proof": {"required": true, "type": "boolean"}
       "can_request_proof": {"required": true, "type": "boolean"}
+      "can_issue": {"description": "Черновик, и сотрудник вправе выставить счёт (`finance.invoice`).", "required": true, "type": "boolean"}
+      "can_send": {"description": "Счёт выставлен, и сотрудник вправе отправить его клиенту.", "required": true, "type": "boolean"}
+      "who_can": {"allOf": [{"ref": "ReceivableWhoCan"}], "description": "Кто может действие, недоступное этому сотруднику.", "required": true}
       "replayed": {"description": "Повтор подтверждения: платёж уже был записан, ничего не добавлено.", "required": true, "type": "boolean"}
       "client_receives": {"allOf": [{"ref": "ClientReceives"}], "description": "OUT-A2: что клиент получит после «Выставить счёт»; `null` — счёт уже выставлен.", "nullable": true, "required": true}
       "seller_bank_details_ready": {"description": "Гейт выпуска пропустит этот счёт: ИНН, юридический адрес и расчётный счёт продавца есть (у выставленного счёта — всегда `true`).", "required": true, "type": "boolean"}
@@ -6821,6 +6827,12 @@ schemas:
       "days_overdue": {"nullable": true, "required": true, "type": "integer"}
       "has_pending_proof": {"description": "Есть платёжка клиента, которую бухгалтер ещё не подтвердил.", "required": true, "type": "boolean"}
       "proof_received_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+  "ReceivableWhoCan":
+    used_by: {"request": [], "response": ["finance_receivables_attach_confirmation", "finance_receivables_card", "finance_receivables_confirm_payment", "finance_receivables_request_payment_doc"]}
+    meta: {"type": "object"}
+    properties:
+      "invoice": {"description": "Кто выставляет и отправляет счёт (`finance.invoice`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
+      "pay": {"description": "Кто подтверждает оплату и работает с платёжками (`finance.payment`)", "items": {"ref": "Person"}, "required": true, "type": "array"}
   "RecentDocument":
     used_by: {"request": [], "response": ["crm_analytics_recent_documents_retrieve"]}
     meta: {"type": "object"}
