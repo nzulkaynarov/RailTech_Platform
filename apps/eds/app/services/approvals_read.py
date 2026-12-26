@@ -261,6 +261,11 @@ async def list_page(
     # SIGN-DEPUTY-1: while a deputy covers the caller, a visa row is the deputy's; the caller may still decide
     covered_today = mine and bool(await access.deputies_of(session, Employee.crm_user_id == employee.crm_user_id))
     tests = await test_companies.marked(session, test, (r.erp_company_id for r in page))
+    acting = {
+        r.id: await _acting_for(session, employee, r, current_steps[(r.id, r.current_step)], directory, covered)
+        for r in page
+        if mine and r.current_step is not None and (r.id, r.current_step) in current_steps
+    }
     items = [
         ApprovalListItem(
             id=r.id,
@@ -272,14 +277,12 @@ async def list_page(
             current_step=step_of(current_steps[(r.id, r.current_step)], directory)
             if r.current_step is not None and (r.id, r.current_step) in current_steps
             else None,
-            acting_for=await _acting_for(
-                session, employee, r, current_steps[(r.id, r.current_step)], directory, covered
-            )
-            if mine and r.current_step is not None and (r.id, r.current_step) in current_steps
-            else None,
+            acting_for=acting.get(r.id),
             created_at=r.created_at,
             is_test=r.erp_company_id in tests,
+            # Only one's OWN visa: a row held for somebody else stays, replacement is not transitive
             handed_to_deputy=covered_today
+            and acting.get(r.id) is None
             and r.current_step is not None
             and (r.id, r.current_step) in current_steps
             and current_steps[(r.id, r.current_step)].assignee_permission in access.VISA_PERMISSIONS,

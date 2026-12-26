@@ -115,6 +115,48 @@ async def test_the_row_returns_to_the_holder_and_leaves_the_deputy(
     assert refused.status_code in (403, 404), refused.text
 
 
+async def test_a_replaced_deputy_keeps_the_visa_of_the_holder(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    holder, deputy, second = staff["accountant"], staff["registrar"], staff["admin"]
+    await cover(container, holder.id, deputy.id)
+    await cover(container, deputy.id, second.id)
+    approval_id = await _open_contract(client, container, staff)
+
+    [row] = await _rows(client, deputy)
+    assert (row["acting_for"]["crm_user_id"], row["handed_to_deputy"]) == (holder.id, False)
+    assert await _rows(client, second) == []
+    assert (await _decide(client, deputy, approval_id)).status_code == 200
+
+
+async def test_two_who_replace_each_other_keep_the_row(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    holder, deputy = staff["accountant"], staff["registrar"]
+    await cover(container, holder.id, deputy.id)
+    await cover(container, deputy.id, holder.id)
+    await _open_contract(client, container, staff)
+
+    [own] = await _rows(client, holder)
+    [acting] = await _rows(client, deputy)
+    assert own["handed_to_deputy"] is True and acting["handed_to_deputy"] is False
+
+
+@pytest.mark.parametrize("who", ["registrar", "lawyer"])  # without and with a right to decide anything
+async def test_a_decision_after_the_replacement_ended_names_the_holder(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person], who: str
+) -> None:
+    holder, deputy = staff["accountant"], staff[who]
+    await cover(container, holder.id, deputy.id)
+    approval_id = await _open_contract(client, container, staff)
+    await cover(container, holder.id, deputy.id, EXPIRED)
+
+    refused = await _decide(client, deputy, approval_id)
+
+    assert refused.status_code == 403, refused.text
+    assert refused.json()["details"] == {"reason": "replacement_ended", "holder": holder.name}
+
+
 async def test_the_signal_goes_to_the_deputy_instead_of_the_absent_holder(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:

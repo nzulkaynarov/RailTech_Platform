@@ -239,6 +239,28 @@ async def test_my_visa_row_is_the_deputys_while_i_am_covered(web: Web, fb: FeedB
     assert [i for i in items if i["kind"] == "sign_document"] == []
 
 
+async def test_a_visa_i_hold_for_a_colleague_stays_though_i_am_covered_too(
+    web: Web, fb: FeedBackends
+) -> None:
+    """Replacement is not transitive: the deputy keeps the holder's row even when replaced himself."""
+    visa = signing_route(
+        current_step={
+            "index": 1,
+            "label": "Виза: финансы",
+            "status": "current",
+            "assignee": {"crm_user_id": None, "permission": "approvals.visa_finance"},
+        },
+        acting_for=MADINA,
+        handed_to_deputy=True,
+    )
+    fb.state["signing"] = page(visa)
+    await web.login(["DIRECTOR"])
+
+    items = (await web.client.get("/api/v1/queue")).json()["items"]
+
+    assert len([i for i in items if i["kind"] == "sign_document"]) == 1
+
+
 async def test_without_covering_the_replaced_steps_are_not_read(web: Web, fb: FeedBackends) -> None:
     fb.state["memos"] = page({**route("СЗ-2026/031"), "acting_for": MADINA})
     await web.login(["MANAGER"])

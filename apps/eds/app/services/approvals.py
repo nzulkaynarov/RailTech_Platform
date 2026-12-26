@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
-from app.errors import conflict, forbidden_reason, not_found
+from app.errors import conflict, forbidden_reason, not_found, replacement_ended
 from app.models import ApprovalRoute, ApprovalStep, Document, Employee
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
 from app.security.permissions import EdsPermission as P
@@ -185,6 +185,8 @@ async def decide(
     `not_your_step`; красная блокирующая строка чек-листа КП (визы, маржа) → 409 `checklist_not_green` (проверка на
     сервере). Красная строка «срок» — предупреждение: одобрение проходит с отметкой `approved_late` (C1-G-1)."""
     route = await get_for_decision(session, route_id)
+    if (holder := await access.ended_replacement(session, employee, route.id)) is not None:
+        raise replacement_ended(holder.full_name)
     if not await access.can_view_route(session, employee, route.id):
         raise not_found("Маршрут не найден.")
     if route.status != RouteStatus.OPEN.value:

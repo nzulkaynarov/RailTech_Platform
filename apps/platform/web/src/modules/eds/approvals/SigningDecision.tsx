@@ -5,12 +5,14 @@ import { useNavigate } from "react-router";
 
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { holderNames } from "../../../features/capabilities/holders";
 
 import {
   useDecideSigningApproval,
   useGetSigningDocument,
   useListSigningApprovals,
 } from "../../../shared/api/generated/platform-bff";
+import { ApiError } from "../../../shared/api/errors";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { isTerminal } from "../decision/errors";
@@ -30,6 +32,14 @@ export function SigningDecision({ id, ...rest }: Props & { id: string | null }) 
   return id === null ? null : <Decision key={id} id={id} {...rest} />;
 }
 
+/** Holder of the visa when the server refused a former deputy (`details.reason = replacement_ended`). */
+function replacedHolder(failure: unknown): string | null {
+  if (!(failure instanceof ApiError) || failure.details["reason"] !== "replacement_ended")
+    return null;
+  const holder = failure.details["holder"];
+  return typeof holder === "string" ? holder : null;
+}
+
 type Props = {
   onClose: () => void;
   /** Held by the project card of this very document: there is nowhere to lead, only close and say it */
@@ -38,6 +48,7 @@ type Props = {
 
 function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   const { t } = useTranslation("approvals");
+  const { t: tc } = useTranslation("capabilities");
   const { message } = App.useApp();
   const navigate = useNavigate();
   const { me } = useAuth();
@@ -68,6 +79,16 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
         // Маршрут закрыт или шаг уже не ваш (коллега успел раньше): то же «Уже решено», что и при открытии
         if (isTerminal(failure)) {
           alreadyDecided();
+          close();
+          void refresh();
+          return;
+        }
+        // SIGN-DEPUTY-1: the substitution ran out under an open window — say who puts the visa now
+        const holder = replacedHolder(failure);
+        if (holder !== null) {
+          void message.info(
+            t("signing.replacementEnded", { name: holderNames(tc, [{ name: holder }]) }),
+          );
           close();
           void refresh();
           return;

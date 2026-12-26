@@ -782,7 +782,7 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
     seen: set[str] = set()
     for route in snap.signing or []:
         # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
-        if route.get("handed_to_deputy") is True:
+        if route.get("handed_to_deputy") is True and _acting(route) is None:
             continue
         if _acting(route) is None and not wants_signing(view):
             continue

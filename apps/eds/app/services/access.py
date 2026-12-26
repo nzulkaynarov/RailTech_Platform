@@ -111,6 +111,32 @@ async def acting_on_behalf(
     return REFUSED
 
 
+async def ended_replacement(
+    session: AsyncSession, employee: Employee, route_id: object, today: date | None = None
+) -> Employee | None:
+    """Держатель визы, которую `employee` ставил бы замещающим, но замещение уже кончилось (SIGN-DEPUTY-1):
+    отказ называет его. Замещение, снятое досрочно, следа не оставляет — `None`."""
+    try:
+        route_uuid = route_id if isinstance(route_id, uuid.UUID) else uuid.UUID(str(route_id))
+    except ValueError:
+        return None
+    permission = await session.scalar(
+        select(ApprovalStep.assignee_permission)
+        .join(ApprovalRoute, ApprovalRoute.id == ApprovalStep.approval_id)
+        .where(ApprovalRoute.id == route_uuid, ApprovalRoute.status == "open", ApprovalStep.status == "current")
+    )
+    if permission is None or permission not in VISA_PERMISSIONS:
+        return None
+    if (await acting_on_behalf(session, employee, permission=permission, template="signing", today=today)).allowed:
+        return None
+    former = await session.execute(
+        select(Employee)
+        .where(Employee.deputy_crm_user_id == employee.crm_user_id, Employee.deputy_to < (today or deputy_today()))
+        .order_by(Employee.deputy_to.desc(), Employee.crm_user_id)
+    )
+    return next((e for e in former.scalars() if permission in known_permissions(e.permissions_eds)), None)
+
+
 async def may_call_decision(session: AsyncSession, employee: Employee) -> bool:
     """Право вызвать решение (зеркало зависимости `Decider`): одно из `DECIDER_PERMISSIONS` или замещение."""
     if {p.value for p in DECIDER_PERMISSIONS} & set(employee.permissions_eds):
@@ -409,6 +435,7 @@ __all__ = [
     "covered_employees",
     "deputies_of",
     "document_visible",
+    "ended_replacement",
     "has",
     "has_deputy_today",
     "holds_step",
