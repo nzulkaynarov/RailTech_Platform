@@ -126,6 +126,7 @@ _BANK_CHANGES_PATH = "/crm/clients?kind=bank_changes"
 _LINK_KINDS: tuple[tuple[str, ObjectKind], ...] = (
     ("/eds/payments", "invoice"),
     ("/eds/projects", "project"),
+    ("/eds/inbox", "letter"),
     ("/eds/drafts", "quote"),
     ("/crm/leads", "lead"),
     ("/crm/clients", "client"),
@@ -239,6 +240,18 @@ def _handled_by(row: dict[str, Any], language: str) -> str | None:
     return f"{label}: {names}"
 
 
+def _entered_by(row: dict[str, Any], language: str) -> str | None:
+    """RESP-3: «Новая заявка по вашему клиенту» says who entered it — a name only."""
+    params = row.get("event_params")
+    if row.get("event_code") != "deal.client_request" or not isinstance(params, dict):
+        return None
+    name = params.get("entered_by")
+    if not name:
+        return None
+    label = {"uz": "kiritdi", "en": "entered by"}.get(language, "внёс")
+    return f"{label}: {name}"
+
+
 def _subtitle(
     row: dict[str, Any], deals: dict[int, dict[str, Any]], language: str = "ru"
 ) -> str | None:
@@ -257,7 +270,14 @@ def _subtitle(
             return text if number in text else join(number, text)
     if deal is not None:
         company = deal.get("company_name")
-        return join(deal_number(deal), str(company) if company else None) or None
+        return (
+            join(
+                deal_number(deal),
+                str(company) if company else None,
+                _entered_by(row, language),
+            )
+            or None
+        )
     message = short(row.get("message"), 110)
     return message if message and message != row.get("title") else None
 

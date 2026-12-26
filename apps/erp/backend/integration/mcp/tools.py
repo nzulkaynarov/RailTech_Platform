@@ -214,6 +214,7 @@ def create_request_tool(context: AgentContext, arguments: Dict[str, Any]) -> Dic
         contact=primary_contact,
         stage=request_stage,
         notes=summary,
+        by_assistant=True,
     )
 
     for idx, item in enumerate(lines_raw):
