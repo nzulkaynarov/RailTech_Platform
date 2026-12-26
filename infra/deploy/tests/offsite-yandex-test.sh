@@ -17,6 +17,11 @@ root="$(cd "$here/../../.." && pwd)"
 script="$root/infra/offsite/offsite-sync.sh"
 image="$(sed -n 's|^[[:space:]]*image:[[:space:]]*\(rclone/rclone:[^[:space:]]*\)[[:space:]]*$|\1|p' "$root/infra/compose/prod.yml" | head -n 1)"
 [[ -n "$image" ]] || { echo "FAIL: нет образа rclone в prod.yml"; exit 1; }
+# Заглушки кладут файлы в общий с контейнером каталог, созданный root контейнера: на Linux без root записать туда нельзя. В CI тест идёт от root.
+if [[ "$(uname -s)" == Linux && "$(id -u)" != 0 ]]; then
+  echo "offsite-yandex-test: ПРОПУЩЕН (нужен root); прогон: sudo bash $0"
+  exit 0
+fi
 tmp="$(mktemp -d)"; trap 'docker run --rm -v "$tmp:/t" --entrypoint sh "$image" -c "rm -rf /t/w" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 w="$tmp/w"; mkdir -p "$w"
