@@ -1092,7 +1092,8 @@ export interface paths {
     put?: never;
     /**
      * Приложить файл основания (скан доверенности, приказа)
-     * @description `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
+     * @description Файл действующего полномочия не заменяется (409 `authority_in_force`): выдаётся новое полномочие.
+     *     `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
      *     хранилище EDS; повторная загрузка добавляет версию, прежние остаются. Скачивает только держатель `signing.manage`.
      */
     post: operations["uploadSigningBasisFile"];
@@ -2080,6 +2081,9 @@ export interface paths {
      * @description `multipart/form-data`: `file` и необязательный `version_of` (id файла — новая версия той же цепочки; прежние версии
      *     остаются). Не больше 25 МБ (413), типы — PDF, изображения, документы Office (415). Файл привязывается к документу
      *     полем `file_ids` при создании или отправке; непривязанный видит только загрузивший.
+     *     Новая версия принимается, пока редактируется объект-владелец (документ — `draft`/`returned`, письмо —
+     *     `awaiting_resolution`/`returned`, поручение — `in_work`); исходный файл импорта и скан основания полномочия так
+     *     не меняются. Иначе 409 `CONFLICT` (`details.reason = invalid_state`). Принятая версия пишется в журнал.
      */
     post: operations["uploadFile"];
     delete?: never;
@@ -7710,6 +7714,7 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
       /** @description `PAYLOAD_TOO_LARGE` */
       413: {
         headers: {
