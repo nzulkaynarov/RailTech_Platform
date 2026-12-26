@@ -74,6 +74,8 @@ def screens_instead_of_costing(deal, user_ids: Iterable[int], *, client_manager:
     grants `deal.assign` only next to it), a client's manager to the client card. Everybody else keeps the usual one."""
     from integration.models import CrmClientMapping
 
+    if deal.is_project:  # the usual link is the project card, not the costing screen
+        return {}
     blind = set(user_ids) - set(permission_holder_user_ids("quote.build"))
     if not blind:
         return {}
