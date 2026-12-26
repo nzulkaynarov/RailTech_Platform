@@ -2713,6 +2713,7 @@ schemas:
       "occurred_on": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "evidence_name": {"required": true, "type": "string"}
       "claim": {"description": "Текст претензии (остаётся и после закрытия)", "required": true, "type": "string"}
+      "claimed_at": {"description": "Когда подана претензия; `kind` пуст при непустой `claim` — подал сам клиент в Кабинете", "format": "date-time", "nullable": true, "required": false, "type": "string"}
       "resolution": {"description": "Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было", "required": true, "type": "string"}
       "resolution_note": {"required": true, "type": "string"}
       "settled_by_name": {"required": true, "type": "string"}

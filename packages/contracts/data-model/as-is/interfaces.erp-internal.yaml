@@ -2055,6 +2055,7 @@ schemas:
       "occurred_on": {"format": "date", "nullable": true, "required": true, "type": "string"}
       "evidence_name": {"required": true, "type": "string"}
       "claim": {"required": true, "type": "string"}
+      "claimed_at": {"description": "CLAIM-LATE-2: когда подана претензия (по журналу); `null` — претензии нет или записи нет", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "resolution": {"required": true, "type": "string"}
       "resolution_note": {"required": true, "type": "string"}
       "settled_by_name": {"required": true, "type": "string"}
@@ -4336,6 +4337,14 @@ schemas:
       "is_read": {"description": "Пользователь прочитал уведомление", "required": false, "type": "boolean"}
       "created_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
       "is_test": {"description": "ТЕСТ-2: уведомление по сделке тестовой компании", "readOnly": true, "required": true, "type": "boolean"}
+      "open_work": {"description": "CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет", "nullable": true, "readOnly": true, "required": true, "type": "boolean"}
+      "handled_by": {"description": "CLAIM-LATE-2: кто сделает, когда получатель не может", "items": {"ref": "NotificationHandler"}, "readOnly": true, "required": true, "type": "array"}
+  "NotificationHandler":
+    used_by: {"request": [], "response": ["notifications_list", "notifications_retrieve"]}
+    meta: {"type": "object"}
+    properties:
+      "name": {"required": true, "type": "string"}
+      "assign": {"description": "Права не держит никто: этот человек может его назначить", "required": true, "type": "boolean"}
   "NotificationMarkedRead":
     used_by: {"request": [], "response": ["notifications_mark_read_partial_update"]}
     meta: {"type": "object"}
