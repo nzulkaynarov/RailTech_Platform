@@ -39,7 +39,7 @@ case "$*" in
   "ps -a --format"*) printf '%s\n' "caddy c1" "crm-api c2" "erp-backend c3" "langfuse-web c4" ;;
   "ps --format"*) if [[ " ${FX_UNHEALTHY:-} " == *" ${@: -1} "* ]]; then echo unhealthy; else echo healthy; fi ;;
   up*caddy) [[ -s "$FX/caddy_id" && -z "${FX_RECREATE:-}" ]] || echo "id-$RANDOM$RANDOM" > "$FX/caddy_id" ;;
-  exec*"caddy reload"*) exit "${FX_RELOAD_RC:-0}" ;;
+  exec*"caddy reload"*) [[ -z "${FX_RELOAD_HANG:-}" ]] || exec sleep 20; exit "${FX_RELOAD_RC:-0}" ;;
 esac
 exit 0
 STUB
@@ -64,7 +64,7 @@ world() { # <имя>: пустой сервер
   export FX="$tmp/fx" RT_ROOT="$tmp/root"
   printf '%s\n' CRM_DOMAIN=crm.example.org ERP_DOMAIN=erp.example.org CABINET_DOMAIN=cab.example.org PLATFORM_DOMAIN=platform.example.org RT_PROFILES= > "$RT_ROOT/.env.prod"
   chmod 600 "$RT_ROOT/.env.prod"
-  unset FX_UNHEALTHY FX_RECREATE FX_RELOAD_RC FX_DOOR_SHUT_S
+  unset FX_UNHEALTHY FX_RECREATE FX_RELOAD_RC FX_RELOAD_HANG FX_DOOR_SHUT_S
 }
 run() { # <скрипт> <тег-релиза> [аргументы...]: rc в RC, вывод в $tmp/out; журнал вызовов - только этого запуска
   : > "$FX/calls"
@@ -121,6 +121,30 @@ assert "прежний Caddyfile возвращён" test "$(applied)" = v1
 unset FX_RELOAD_RC; deploy t2
 assert "повтор делает reload" test "$(count 'caddy reload')" = 1
 
+world reload-hangs; release t1 v1; release t2 v2; deploy t1; export FX_RELOAD_HANG=1 RT_RELOAD_TIMEOUT=1
+s0=$SECONDS; deploy t2
+assert "зависший reload не держит выкладку ($((SECONDS - s0)) с)" test $((SECONDS - s0)) -lt 15
+assert "выкладка не проходит" test "$RC" != 0
+assert "прежний Caddyfile возвращён" test "$(applied)" = v1
+unset RT_RELOAD_TIMEOUT
+
+world prev-survives-retry; release t1 v1; release t2 v2; deploy t1
+# прошлая попытка умерла на последнем шаге: новый файл уже на месте, прежний - в .prev
+printf 'v1\n' > "$RT_ROOT/ops/caddy/Caddyfile.prev"; printf 'v2\n' > "$RT_ROOT/ops/caddy/Caddyfile"; deploy t2
+assert "повтор не теряет прежний файл" test "$(cat "$RT_ROOT/ops/caddy/Caddyfile.prev")" = v1
+
+world rollback-invalid; release t1 v1; release t2 v2; deploy t1; deploy t2
+echo 'INVALID {' > "$RT_ROOT/releases/t1/infra/caddy/Caddyfile.prod"; run rollback.sh t2 t1
+assert "проверка Caddyfile не блокирует откат ($(tail -n3 "$tmp/out"))" test "$RC" = 0
+assert "предупреждение в журнале отката" grep -q 'ВНИМАНИЕ: Caddyfile' "$tmp/out"
+assert "current_tag - откаченный релиз" test "$(cat "$RT_ROOT/state/current_tag")" = t1
+
+world ops-not-writable; release t1 v1; mkdir -p "$RT_ROOT/ops"; : > "$RT_ROOT/ops/caddy"   # каталог занять нельзя (и под root)
+deploy t1
+assert "выкладка остановлена" test "$RC" != 0
+assert "сказано про каталог и права, а не про validate" grep -q 'недоступен для записи' "$tmp/out"
+assert "сервисы не тронуты" test "$(count '^dump$|^up ')" = 0
+
 world rollback-old-release; release t1 v1; release t0 v0 old; release t2 v2
 deploy t1; deploy t2; export FX_RECREATE=1; run rollback.sh t2 t0
 assert "откат на релиз со старым монтированием проходит ($(tail -n3 "$tmp/out"))" test "$RC" = 0
@@ -158,6 +182,36 @@ assert "приложение - без обычных строк до перво�
 assert "секреты и личные данные замаскированы" bash -c "! zcat '$dir/crm-api.log.gz' | grep -qE 'AAFake|abcdefghijklmnop|hunter|someone@|998901234567'"
 assert "langfuse не сохраняется" test ! -e "$dir/langfuse-web.log.gz"
 assert "права без доступа посторонним" test "$(stat -c %a "$dir")" = 750
+
+# маскирование: каждая форма - секрет не должен остаться
+CASE=mask
+mask() { ( source "$root/infra/deploy/lib.sh"; mask_log <<<"$1" ); }
+masked() { # <секрет> <строка>
+  local out; out="$(mask "$2")"
+  [[ "$out" != *"$1"* ]] || fail "не замаскировано: $out"
+}
+tg="$(printf 'A%.0s' {1..35})"
+masked '123 45 67'          'ERROR call +998 90 123 45 67 failed'
+masked '123-45-67'          'ERROR call +998 (90) 123-45-67 failed'
+masked '998901234567'       'ERROR chat 998901234567 not found'
+masked 'abcdefgh12345'      'ERROR authorization: bearer abcdefgh12345'
+masked 'eyJzdWIiOiIxIn0'    'ERROR bad jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl rejected'
+masked 'sess0000value'      'ERROR request sessionid=sess0000value; path=/'
+masked 'csrf0000value'      'ERROR csrftoken=csrf0000value'
+masked 'opaque0000value'    'ERROR Cookie: theme=dark; rt=opaque0000value'
+masked 'opaque1111value'    'ERROR Set-Cookie: rt=opaque1111value; HttpOnly'
+masked 'opaque2222value'    'ERROR headers {"Cookie":["rt=opaque2222value"]}'
+masked 'key0000value'       'ERROR X-Api-Key: key0000value'
+masked 'dj4ngo'             "ERROR SECRET_KEY='dj4ngo)&#x y' rejected"
+masked 'key1111value'       'ERROR FILES_KEY=key1111value'
+masked 'sec2222value'       'ERROR S3_CLIENT_SECRET="sec2222value"'
+masked 'tok3333value'       'ERROR env BOT_TOKEN: tok3333value'
+masked "$tg"                "ERROR token 123456789:$tg unauthorized"
+masked 'magic0000value'     'ERROR GET /auth/magic/magic0000value 500'
+masked 'doc0000value'       'ERROR GET https://cab.example.org/d/doc0000value?x=1'
+masked '31234567890123'     'ERROR duplicate person 31234567890123'
+keep='2026-12-26T10:11:12.123456789Z ERROR at +05:00 took 1798264179370 ms request 6f1c2a9e-0b1d-4c3e-9f10-123456789012 status 502'
+assert "обычные числа и время не тронуты: $(mask "$keep")" test "$(mask "$keep")" = "$keep"
 
 # ротация: по числу и по объёму, последнее сохранение остаётся всегда
 world rotation; mkdir -p "$RT_ROOT/state/logs"

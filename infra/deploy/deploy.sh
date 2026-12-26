@@ -51,7 +51,7 @@ log "проверка базы CPU образов (cpu-baseline-check.sh)"
 "$rel/infra/deploy/cpu-baseline-check.sh" "$rel" "$tag"
 
 log "проверка Caddyfile релиза (до любых изменений)"
-caddy_validate "$rel" || die "Caddyfile релиза $rel не проходит caddy validate: выкладка остановлена, сервисы не тронуты"
+caddy_validate "$rel" || die "Caddyfile релиза $rel не проверен (причина выше): выкладка остановлена, сервисы не тронуты"
 
 door_probe_start
 trap door_probe_stop EXIT

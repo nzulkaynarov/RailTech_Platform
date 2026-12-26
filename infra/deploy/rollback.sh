@@ -39,7 +39,8 @@ fi
 have_eds=0
 if grep -qx eds-api <<<"$services"; then pull_services+=(eds-api); have_eds=1; fi
 retry "pull образов" compose "$rel" pull "${pull_services[@]}" || log "pull не удался — используются локальные образы"
-caddy_validate "$rel" || die "Caddyfile релиза $rel не проходит caddy validate: откат остановлен, сервисы не тронуты"
+# На откате проверка не блокирует: этот релиз уже работал; непринятый файл всё равно отклонит reload.
+caddy_validate "$rel" || log "ВНИМАНИЕ: Caddyfile релиза $rel не проверен (причина выше): откат продолжается"
 door_probe_start
 trap door_probe_stop EXIT
 save_outgoing_logs "$rel" "$cur"

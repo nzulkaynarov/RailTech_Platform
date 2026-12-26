@@ -124,7 +124,10 @@ compose() {
   # Caddyfile - из постоянного каталога (см. caddy_apply).
   export CADDY_CONFIG_DIR
   CADDY_CONFIG_DIR="$(caddy_dir)"
-  docker compose -f "$rel/infra/compose/base.yml" -f "$rel/infra/compose/prod.yml" \
+  # RT_COMPOSE_TIMEOUT=<с> перед вызовом - предел времени (reload, проверка Caddyfile).
+  local bound=()
+  [[ -z "${RT_COMPOSE_TIMEOUT:-}" ]] || bound=(timeout -k 10 "$RT_COMPOSE_TIMEOUT")
+  ${bound[@]+"${bound[@]}"} docker compose -f "$rel/infra/compose/base.yml" -f "$rel/infra/compose/prod.yml" \
     --env-file "$RT_ENV_FILE" ${profiles[@]+"${profiles[@]}"} "$@"
 }
 
@@ -139,13 +142,23 @@ caddy_dir() { echo "$RT_OPS_DIR/caddy"; }
 # Релиз с постоянным путём Caddyfile; релизы до DEPLOY-DOOR-1 (откат на них) монтируют файл из своего каталога.
 caddy_stable() { grep -q 'CADDY_CONFIG_DIR' "$1/infra/compose/prod.yml" 2>/dev/null; }
 
+RT_RELOAD_TIMEOUT="${RT_RELOAD_TIMEOUT:-60}"   # зависший Caddy не должен держать замок выкладки
+
+# Постоянный каталог Caddyfile есть и открыт на запись. Иначе - причина словами: чаще всего его создал root (docker при монтировании).
+caddy_dir_ready() {
+  local dir; dir="$(caddy_dir)"
+  install -d -m 755 "$dir" 2>/dev/null && [[ -w "$dir" ]] && return 0
+  echo "каталог $dir недоступен для записи пользователю $(id -un) (владелец $(stat -c %U "$dir" 2>/dev/null || stat -c %U "$RT_OPS_DIR" 2>/dev/null || echo '?')): проверьте владельца $RT_OPS_DIR" >&2
+  return 1
+}
+
 # Проверка Caddyfile релиза образом и окружением этого релиза - до любых изменений на сервере. Каталог создаётся заранее: иначе
 # Docker создал бы его при монтировании от root, и скрипт не смог бы положить в него файл.
 caddy_validate() {
   local rel="$1"
   caddy_stable "$rel" || return 0
-  install -d -m 755 "$(caddy_dir)" || return 1
-  compose "$rel" run --rm --no-deps -v "$rel/infra/caddy/Caddyfile.prod:/tmp/Caddyfile.next:ro" caddy \
+  caddy_dir_ready || return 1
+  RT_COMPOSE_TIMEOUT=300 compose "$rel" run --rm --no-deps -v "$rel/infra/caddy/Caddyfile.prod:/tmp/Caddyfile.next:ro" caddy \
     caddy validate --config /tmp/Caddyfile.next --adapter caddyfile
 }
 
@@ -155,19 +168,21 @@ caddy_apply() {
   local rel="$1" dir src sum before after
   if ! caddy_stable "$rel"; then compose "$rel" up -d --no-deps caddy; return; fi
   dir="$(caddy_dir)"; src="$rel/infra/caddy/Caddyfile.prod"
-  install -d -m 755 "$dir" || return 1
+  caddy_dir_ready || return 1
   sum="$(sha256sum "$src" | cut -d' ' -f1)"
-  if [[ -f "$dir/Caddyfile" ]]; then cp -f "$dir/Caddyfile" "$dir/Caddyfile.prev" || return 1; fi
+  # .prev - прежний ДРУГОЙ файл: повтор после сбоя не должен затереть его новым.
+  if [[ -f "$dir/Caddyfile" ]] && ! cmp -s "$dir/Caddyfile" "$src"; then cp -f "$dir/Caddyfile" "$dir/Caddyfile.prev" || return 1; fi
   install -m 644 "$src" "$dir/.Caddyfile.new" && mv -f "$dir/.Caddyfile.new" "$dir/Caddyfile" || return 1
   before="$(compose "$rel" ps -q caddy 2>/dev/null || true)"
   compose "$rel" up -d --no-deps caddy || return 1
   after="$(compose "$rel" ps -q caddy 2>/dev/null || true)"
   if [[ -n "$before" && "$before" == "$after" && "$sum" != "$(cat "$dir/.applied" 2>/dev/null || true)" ]]; then
     log "Caddyfile изменился: reload без перезапуска"
-    if ! compose "$rel" exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+    if ! RT_COMPOSE_TIMEOUT="$RT_RELOAD_TIMEOUT" compose "$rel" exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
       # Caddy остался на прежней конфигурации; возвращаем и файл, чтобы перезапуск контейнера не взял непринятый.
       [[ ! -f "$dir/Caddyfile.prev" ]] || mv -f "$dir/Caddyfile.prev" "$dir/Caddyfile"
-      echo "caddy reload не принял новый Caddyfile: оставлен прежний" >&2
+      rm -f "$dir/.applied"   # что сейчас в памяти Caddy, неизвестно: следующая выкладка сделает reload заново
+      echo "caddy reload не принял новый Caddyfile (или не ответил за $RT_RELOAD_TIMEOUT с): оставлен прежний" >&2
       return 1
     fi
   fi
@@ -259,15 +274,25 @@ RT_LOG_KEEP="${RT_LOG_KEEP:-10}"        # сохранений
 RT_LOG_MAX_MB="${RT_LOG_MAX_MB:-200}"   # и не больше стольких МБ на все
 RT_LOG_SKIP="langfuse-web langfuse-worker clickhouse"
 
+# Один проход sed. В правилах: q - кавычка любого вида, v - значение (в кавычках целиком или до разделителя).
 mask_log() {
+  local q="[\"']" v="(\"[^\"]*\"|'[^']*'|[^ ;&\"',}]+)"
   sed -E \
     -e 's#bot[0-9]{6,}:[A-Za-z0-9_-]{20,}#bot***#g' \
-    -e 's#(Bearer|Basic|Token) +[A-Za-z0-9._~+/=-]{8,}#\1 ***#g' \
+    -e 's#[0-9]{8,10}:[A-Za-z0-9_-]{35}#***#g' \
+    -e 's#eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*#***#g' \
+    -e 's#(Bearer) +[A-Za-z0-9._~+/=-]{8,}#\1 ***#gI' \
+    -e 's#(Basic|Token) +[A-Za-z0-9._~+/=-]{8,}#\1 ***#g' \
     -e 's#sk-[A-Za-z0-9_-]{8,}#sk-***#g' \
     -e 's#(://)[^/@ "]*:[^/@ "]+@#\1***@#g' \
-    -e "s#((password|passwd|secret|token|api_?key|access_?key|signature)[\"']?[=:] *[\"']?)[^ &\"',}]+#\1***#gI" \
+    -e "s#((set-)?cookie$q?\]? *[:=,]).*#\1 ***#I" \
+    -e "s#(x-api-key$q?\]? *[:=,] *\[?b?$q?)[^ \"',}]+#\1***#gI" \
+    -e "s#((password|passwd|secret|token|api[-_]?key|access_?key|signature|sessionid|_key)$q?[=:] *)$v#\1***#gI" \
+    -e 's#((/|%2F)(auth(/|%2F)magic|d)(/|%2F))[^/?\# "'\''&]+#\1***#g' \
     -e 's#[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}#***@***#g' \
-    -e 's#(\+|%2B)[0-9]{9,15}#+***#g'
+    -e 's#(\+|%2B)[0-9]([ ()-]{0,2}[0-9]){8,14}#+***#g' \
+    -e 's#\b998([ ()-]{0,2}[0-9]){9}\b#998***#g' \
+    -e 's#\b[0-9]{14}\b#***#g'
 }
 
 # save_outgoing_logs <каталог-релиза> <уходящий тег>: сбой сохранения не останавливает выкладку.

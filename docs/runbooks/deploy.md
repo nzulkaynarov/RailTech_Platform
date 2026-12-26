@@ -373,6 +373,32 @@ ClickHouse (`quiet.xml` из каталога релиза) пересоздаё
 пересоздаёт его один раз, последним. Ручной `docker compose up`/`make up-prod` без `deploy.sh` берёт `Caddyfile` из `/opt/rt/ops/caddy` —
 новый файл туда кладёт только `deploy.sh`/`rollback.sh`.
 
+**Откат** проверку `Caddyfile` не считает препятствием: строка `ВНИМАНИЕ`, и откат идёт дальше — этот релиз уже работал.
+
+**Сбой на последнем шаге** (`reload` отклонён или не ответил за 60 с, Caddy не поднялся, кончился диск). Бэкенды к этому моменту уже новые, а
+`current_tag` — ещё прежний. В `auto-deploy.log` — `"result":"failed-before-switch"` (название шире смысла: не переключён `current_tag`),
+причина — в конце `auto-deploy.deploy.log` (`Caddy не применил конфигурацию релиза`). Тик повторяет ту же версию каждые 10 минут (миграции
+повторно ничего не меняют), на третий раз — `gave-up` и sha в `failed_tags`. Что делать: прочитать причину (`df -h`, `docker compose … logs caddy`),
+устранить и либо дать тику повторить, либо запустить `/opt/rt/releases/<новый sha>/infra/deploy/deploy.sh <новый sha>`; версию с негодным
+`Caddyfile` заменить исправленной.
+
+**Вход не поднялся (80/443 не отвечают).** Сначала пауза: `touch /opt/rt/state/auto-deploy.paused`. Затем `cat /opt/rt/state/current_tag`:
+
+- **уже новый sha** — обычный откат: `/opt/rt/current/infra/deploy/rollback.sh`;
+- **всё ещё прежний sha** — `rollback.sh` без аргумента **нельзя** (откатит на версию раньше работавшей), `deploy.sh` прежнего релиза тоже
+  нельзя. Поднимается только Caddy из релиза, записанного в `current_tag`:
+  ```
+  cd /opt/rt; tag=$(cat state/current_tag)
+  install -m 644 releases/$tag/infra/caddy/Caddyfile.prod ops/caddy/Caddyfile   # вернуть Caddyfile этого релиза
+  RT_IMAGE_TAG=$tag docker compose -f releases/$tag/infra/compose/base.yml -f releases/$tag/infra/compose/prod.yml \
+    --env-file .env.prod up -d --no-deps caddy
+  ```
+
+Когда вход отвечает и причина устранена — `rm /opt/rt/state/auto-deploy.paused`.
+
+**«Каталог … недоступен для записи»** — `/opt/rt/ops` или `ops/caddy` принадлежат не пользователю `deploy` (обычно их создал root, когда
+`docker compose` запускали без `deploy.sh`): выкладка останавливается до изменений; вернуть владельца — `chown -R deploy: /opt/rt/ops` от root.
+
 **Замер.** От проверки `Caddyfile` до конца smoke раз в секунду спрашиваются `127.0.0.1:80` и `:443` (`/__door`, отвечает сам Caddy). Итог —
 строка «вход на 80/443 не отвечал: N с» в журнале выкладки, `state/door_closed_s` и поле `door_closed_s` строки `auto-deploy.log`
 (выкладка и автооткат складываются). Больше 15 с (`RT_DOOR_WARN_S`) — строка `ВНИМАНИЕ`; выкладку это не роняет и не откатывает. Строку
