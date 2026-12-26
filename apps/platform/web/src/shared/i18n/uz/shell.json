@@ -177,6 +177,7 @@
     "logout": "Çiqiş",
     "done": "Parol almaştirildi",
     "errors": {
+      "ACCOUNT_LOCKED": "Notöğri urinişlar juda köp. Hisob vaqtinça bloklandi — keyinroq urinib köring.",
       "WRONG_PASSWORD": "Joriy parol notöğri kiritildi.",
       "VALIDATION_FAILED": "Yangi parol xavfsizlik qoidalariga mos kelmaydi. Boşqasini tanlang.",
       "default": "Parolni almaştirib bölmadi. Qayta urinib köring."

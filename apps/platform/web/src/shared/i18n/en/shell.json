@@ -177,6 +177,7 @@
     "logout": "Sign out",
     "done": "Password changed",
     "errors": {
+      "ACCOUNT_LOCKED": "Too many wrong attempts. The account is temporarily locked — try again later.",
       "WRONG_PASSWORD": "The current password is wrong.",
       "VALIDATION_FAILED": "The new password does not meet the security rules. Choose another one.",
       "default": "Could not change the password. Please try again."

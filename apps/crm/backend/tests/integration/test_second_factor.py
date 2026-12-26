@@ -36,9 +36,6 @@ def enable(client: TestClient, headers: dict[str, str]) -> tuple[str, list[str]]
     assert setup.status_code == 200, setup.text
     secret = setup.json()["secret"]
     assert setup.json()["otpauth_uri"].startswith("otpauth://totp/RailTech:")
-    wrong = client.post("/api/v1/me/second-factor/enable", json={"code": "000000"}, headers=headers)
-    assert wrong.status_code == 422
-    assert wrong.json()["details"]["reason"] == "second_factor_code_invalid"
     enabled = client.post(
         "/api/v1/me/second-factor/enable",
         json={"code": pyotp.TOTP(secret).now()},

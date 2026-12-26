@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.main import create_app
-from app.models.auth import AuditLog
+from app.models.auth import AuditLog, User
 from app.repositories import platform_roles as prepo
 from app.security.audit import Actor
 from app.services.users import UserPatch, UserService
@@ -116,6 +116,8 @@ async def test_enrollment_at_sign_in_then_the_code_is_asked(
     )
     assert wrong.status_code == 401
     assert wrong.json()["code"] == "second_factor_invalid"
+    async with sessions() as session:
+        assert (await session.get_one(User, holder.id)).failed_logins == 1
     # a login challenge cannot be used for enrollment and vice versa
     assert (
         client.post(
