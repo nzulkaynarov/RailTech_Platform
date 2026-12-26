@@ -14,7 +14,6 @@ import type {
   ProjectFulfillment,
 } from "../../../shared/api/generated/model";
 import { useMarkEdsProjectDelivery } from "../../../shared/api/generated/platform-bff";
-import { ApiError } from "../../../shared/api/errors";
 import { ON_BEHALF_CHANNELS } from "../../../shared/lib/onBehalf";
 import { companyDayKey, companyToday } from "../../../shared/lib/dates";
 import { ClientReceives } from "../../../shared/ui/ClientReceives";
@@ -22,8 +21,8 @@ import { DateField } from "../../../shared/ui/DateField";
 import { FileField } from "../../../shared/ui/FileField";
 import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { projectRef } from "./api";
-import { useReasonText } from "./errors";
-import { useApplyCard, useRefreshCard } from "./useProjectMutations";
+import { useStaleRefusal } from "./errors";
+import { useApplyCard } from "./useProjectMutations";
 
 /** Подтверждение доставки: изображение, PDF или документ до 20 МБ — как у вложений ERP (`validate_document_upload`). */
 const PROOF_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -122,12 +121,8 @@ function DeliveryDialog({
   const [waybill, setWaybill] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [touched, setTouched] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const describe = useReasonText();
-  // Отказ 409 — проект уже в другом состоянии: повторное «Сохранить» даст тот же отказ
-  const [refused, setRefused] = useState(false);
-  const [openTarget, setOpenTarget] = useState<string | null>(null);
-  const refresh = useRefreshCard(objectId);
+  const refusal = useStaleRefusal(objectId, t("card.delivery.failed"));
+  const { refused } = refusal;
   const mark = useMarkEdsProjectDelivery({
     mutation: {
       onSuccess: (card) => {
@@ -135,19 +130,7 @@ function DeliveryDialog({
         void message.success(t(`card.delivery.done.${action}`));
         onClose();
       },
-      onError: (error) => {
-        if (error instanceof ApiError && (error.status === 403 || error.status === 409)) {
-          if (error.status === 409) {
-            // состояние уже другое: карточка под окном перечитывается и показывает его
-            setRefused(true);
-            setOpenTarget(error.next?.target ?? null);
-            refresh();
-          }
-          void describe(error, false).then(setFailure);
-          return;
-        }
-        setFailure(error instanceof ApiError ? error.message : t("card.delivery.failed"));
-      },
+      onError: refusal.onError,
     },
   });
   const badDate = !onDate || onDate > today || (shippedOn !== undefined && onDate < shippedOn);
@@ -156,7 +139,7 @@ function DeliveryDialog({
     if (refused) return;
     setTouched(true);
     if (badDate) return;
-    setFailure(null);
+    refusal.clear();
     mark.mutate({
       ref: projectRef(objectId),
       data: {
@@ -272,9 +255,9 @@ function DeliveryDialog({
           </FormField>
         ) : null}
         <ClientReceives info={receives} />
-        <ErrorNote message={failure}>
-          {openTarget ? (
-            <Link className="pf-focusable" to={openTarget} onClick={onClose}>
+        <ErrorNote message={refusal.failure}>
+          {refusal.target ? (
+            <Link className="pf-focusable" to={refusal.target} onClick={onClose}>
               {t("card.delivery.openNext")}
             </Link>
           ) : null}

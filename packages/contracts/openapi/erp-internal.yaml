@@ -17274,7 +17274,9 @@ paths:
       description: 'Сотрудник записывает со слов клиента приёмку поставки (вся или выбранные строки) и претензию по строке
         (текст) с источником: канал, кто со стороны клиента, дата, файл по желанию; тот же сервис, что в кабинете, исполнение
         и сделка закрываются так же. `settle` закрывает претензию: итог (принято / заменено / возврат / снижена цена) и заметка.
-        Повтор приёмки не ошибка. Право `fulfillment.manage`.'
+        Повтор тем же сотрудником того же решения по тем же строкам с тем же источником — 200 без новых событий и записей.
+        Иначе решённая строка — 409 с тем, кто решил (`by`, `side`); недоставленная — с тем, кто делает следующий шаг (`who_can`).
+        Право `fulfillment.manage`.'
       summary: 'Проект: поставка за клиента — принял, претензия, претензия закрыта'
       parameters:
       - in: path
@@ -17320,7 +17322,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDetail'
         '409':
-          description: FULFILLMENT_NOT_READY / DELIVERY_LINE_NOT_ACCEPTABLE / DELIVERY_LINE_NOT_DISPUTED
+          description: FULFILLMENT_NOT_READY / DELIVERY_LINE_ALREADY_ACCEPTED / DELIVERY_LINE_ALREADY_DISPUTED / DELIVERY_LINE_NOT_DELIVERED
+            / DELIVERY_LINE_NOT_SHIPPED / DELIVERY_LINE_NOT_DISPUTED
           content:
             application/json:
               schema:
@@ -40739,6 +40742,29 @@ components:
       - request_price
       - send
       - ship
+    OrderAwaitingContract:
+      type: object
+      description: 'WAY-ACCEPT-1: товар проекта принят и в резерве, но договор не подписан — отгружать ещё нельзя.'
+      properties:
+        number:
+          type: string
+          description: Номер проекта или заявки
+        is_project:
+          type: boolean
+          description: 'Нет — клиент ещё не принял КП: это заявка, проекта нет'
+        can_ship:
+          type: boolean
+          description: Читающий может отгрузить после подписи (`fulfillment.manage`)
+        who:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderShipPerson'
+          description: Кто отмечает договор подписанным; у заявки — пусто
+      required:
+      - can_ship
+      - is_project
+      - number
+      - who
     OrderCancelInRequest:
       type: object
       properties:
@@ -40956,6 +40982,11 @@ components:
           items:
             $ref: '#/components/schemas/OrderReadyToShip'
           description: 'WAY-3: проекты, товар которых ждёт отгрузки'
+        awaiting_contract:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderAwaitingContract'
+          description: Проекты и заявки, отгрузка которых ждёт подписи договора
         received_at:
           type: string
           format: date-time
@@ -46741,6 +46772,10 @@ components:
         reason:
           type: string
           description: Причина или заметка к действию
+        subject:
+          type: string
+          nullable: true
+          description: Позиция поставки, по которой решение клиента; у остальных — пусто
         on_behalf:
           allOf:
           - $ref: '#/components/schemas/OnBehalfNote'
@@ -51313,8 +51348,11 @@ components:
         note:
           type: string
           nullable: true
-          description: Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, созданного
-            автоматически
+          description: Причина переноса, накладная отгрузки, трек отгруженного проекта (когда он один) или номера проектов
+            черновика, созданного автоматически
+        shipment_count:
+          type: integer
+          description: 'ship_project с отметкой: у проекта несколько отгрузок — их число (`note` пуст)'
         status:
           type: string
           description: 'partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система;

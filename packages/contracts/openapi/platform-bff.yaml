@@ -1,12 +1,16 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.157.0
+  version: 0.158.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
+
+    **0.158.0 (WAY-ACCEPT-1) — добавления:** `ProjectJournalEntry.subject` (позиция поставки, по которой решение клиента) и
+    значения `contract` (договор не подписан) и `quote` (КП не принято, проекта нет) у `SupplierOrderReadyToShip.wait`. Отказ по решённой или не доставленной строке
+    поставки несёт в `details` `by` и `side` либо `who_can` — кто решил или кто делает следующий шаг.
 
     **0.157.0 (OUT-C2) — добавление: `ProjectClientReceives.mark_in_transit`** (отдельно от `mark_delivery`, теперь это только «Доставлено»)
     и `StockReservationList.client_receives` — что получит клиент, когда отгрузкой уйдёт весь товар.
@@ -4257,8 +4261,11 @@ paths:
         принял поставку (все доставленные строки или названные в `line_nos`), `claim` — претензия по одной строке (текст в `note`),
         `settle` — претензия закрыта (`outcome` и короткая `note`). Источник для `accept` и `claim`: `channel`, `counterparty_person`,
         `occurred_on` (пусто — сегодня), файл по желанию. Тот же сервис, что в кабинете: строки, исполнение и сделка закрываются так же,
-        повтор приёмки не ошибка. Строка не в том статусе — 409 `delivery_line_not_acceptable` / `delivery_line_not_disputed`. Право ERP
-        `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и multipart не разбирает. Ответ — карточка.
+        повтор тем же сотрудником того же решения по тем же строкам с тем же источником — 200 без новых событий и записей. Иначе 409 с
+        `reason`: `delivery_line_already_accepted` / `delivery_line_already_disputed` / `delivery_line_not_disputed` (кто решил — `by`,
+        `side`), `delivery_line_not_delivered` / `delivery_line_not_shipped` (кто делает следующий шаг — `who_can`),
+        `fulfillment_not_ready`. Право ERP `fulfillment.manage`, раздел `eds.projects` — чтение. BFF читает тело потоком до 20 МБ и
+        multipart не разбирает. Ответ — карточка.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/ProjectRefPath'
@@ -26450,6 +26457,9 @@ components:
         reason:
           description: 'Причина или заметка к действию; пусто, если её не было'
           type: string
+        subject:
+          description: 'Позиция поставки, по которой решение клиента (приёмка, претензия, итог); нет или `null` — запись о другом'
+          type: [string, 'null']
         on_behalf:
           oneOf: [{$ref: '#/components/schemas/OnBehalfNote'}, {type: 'null'}]
           description: 'Действие контрагента записал сотрудник (КП принято или отклонено по подтверждению клиента, редакция договора согласована); нет или `null` — нет'
@@ -36624,9 +36634,9 @@ components:
       additionalProperties: false
       required: [number, path, wait, can_ship, who]
       properties:
-        number: {type: string, description: 'Номер проекта'}
-        path: {type: string, description: 'Адрес «Склад» → «Отгрузки» с найденными резервами проекта'}
-        wait: {type: string, enum: [invoice, shipment], description: 'shipment — пора отгружать; invoice — сначала выставить счёт'}
+        number: {type: string, description: 'Номер проекта; при wait = quote — номер заявки'}
+        path: {type: string, description: 'Куда идти: shipment — «Склад» → «Отгрузки» с резервами проекта; contract и invoice — проект; quote — расчёт заявки'}
+        wait: {type: string, enum: [contract, invoice, quote, shipment], description: 'shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет'}
         can_ship: {type: boolean, description: 'Читающий может отгрузить'}
         who:
           type: array
