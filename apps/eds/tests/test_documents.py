@@ -351,7 +351,7 @@ async def test_outgoing_letter_is_numbered_on_send_and_archived(
     )
     # ЛИД-8 (ADR-0026): кому письмо и на какое входящее отвечает — по ним ERP кладёт письмо в кабинет получателя
     assert registered["data"]["document"]["letter"] == {
-        "recipient": {"name": "ООО «Пример»", "inn": "123456789", "email": None},
+        "recipient": {"name": "ООО «Пример»", "inn": "123456789", "email": None, "erp_company_id": None},
         "in_reply_to": {"eds_letter_id": letter.json()["id"], "number": letter.json()["number"]},
         "has_file": False,
     }
@@ -364,7 +364,7 @@ async def test_outgoing_letter_is_numbered_on_send_and_archived(
     assert (await sign_out(client, staff, second["id"])).json()["number"] == "OUT-002/26"
     second_registered = (await outbox(container, "document.registered"))[-1]["data"]["document"]
     assert second_registered["letter"] == {
-        "recipient": {"name": "Другой", "inn": None, "email": None},
+        "recipient": {"name": "Другой", "inn": None, "email": None, "erp_company_id": None},
         "in_reply_to": None,
         "has_file": False,
     }

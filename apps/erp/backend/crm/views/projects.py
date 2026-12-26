@@ -58,6 +58,14 @@ class ProjectListView(APIView):
             OpenApiParameter(
                 "problems", bool, description="Только с проблемами: договор отклонён, акт возвращён, счёт просрочен"
             ),
+            OpenApiParameter(
+                "open_claim",
+                bool,
+                description=(
+                    "Только проекты с открытой претензией по поставке, которую разбирает этот сотрудник: ответственный "
+                    "сделки, а без него — тот, кто назначает"
+                ),
+            ),
             OpenApiParameter("step", str, enum=["CONTRACT", "PAYMENT", "DONE"], description="Шаг пути заявки"),
             OpenApiParameter("deal_id", int, description="Одна сделка по id"),
             OpenApiParameter("number", str, description="Одна сделка по номеру (год и NNN, префикс не важен)"),
@@ -86,6 +94,7 @@ class ProjectListView(APIView):
             mine=str(params.get("mine", "")).lower() in ("1", "true"),
             problems=str(params.get("problems", "")).lower() in ("1", "true"),
             step=step if step in projects.STEPS else "",
+            open_claim=str(params.get("open_claim", "")).lower() in ("1", "true"),
             deal_id=_int(params.get("deal_id"), 0, low=0, high=2**31 - 1) or None,
             number=params.get("number", "")[:64],
         )

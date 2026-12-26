@@ -4,10 +4,12 @@
 * `uz.railtech.eds.document.registered.v2` с блоком `document.letter` → наше исходящее (`out`); если это ответ на
   входящее той же компании — входящее становится «Отвечено».
 
-Чьё письмо — только по явной связи (ADR-0026 п. 2): сделка ERP → её компания; у входящего — компания ERP, которую
-указал регистратор EDS (`links.erp_company_id`, аудит сущностей С-7); иначе — точное совпадение ИНН отправителя (`in`)
-или получателя (`out`) с ИНН компании ERP. Совпадения нет — письмо в кабинет не попадает (запись в
-журнал, не ошибка: повтор события ничего бы не изменил). Повтор события — та же строка (ключ — id в EDS).
+Чьё письмо решает только его сторона (ADR-0026 п. 2): отправитель входящего, адресат исходящего — ссылка на компанию
+ERP из события (`links.erp_company_id` у входящего, `recipient.erp_company_id` у исходящего), иначе точное совпадение
+ИНН. Сделка владельца не определяет: она сохраняется у строки, только если это сделка той же компании. Стороны нет —
+письма нет ни в чьём кабинете, а прежняя строка убирается (запись в журнал, не ошибка: повтор ничего бы не изменил).
+Письмо по заявке из кабинета несёт компанию заявки в `links.erp_company_id`. Повтор события — та же строка (ключ — id
+в EDS). Уже сохранённые строки перепроверяет команда `portal_letters_recheck`.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any, Optional
 import httpx
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 from parties.models import Company
 from portal.models import LetterDirection, LetterState, PortalLetter
@@ -39,19 +41,52 @@ def _when(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def _owner(
-    deal_id: Optional[int], inn: Optional[str], company_id: Optional[int] = None
-) -> tuple[Optional[Company], Optional[Deal]]:
-    """Компания письма: по сделке, иначе по связи с компанией ERP, иначе по точному ИНН; по названию — никогда."""
-    deal = Deal.objects.select_related("company").filter(pk=deal_id).first() if deal_id else None
-    if deal is not None and deal.company_id:
-        return deal.company, deal
+def party_company(company_id: Optional[int], inn: Optional[str]) -> Optional[Company]:
+    """Компания стороны письма: по ссылке на компанию ERP, иначе по точному ИНН; по названию и по сделке — никогда."""
     linked = Company.objects.filter(pk=company_id).first() if company_id else None
     if linked is not None:
-        return linked, deal
+        return linked
     if inn:
-        return Company.objects.filter(inn=inn).first(), deal
-    return None, deal
+        return Company.objects.filter(inn=inn).first()
+    return None
+
+
+def _deal_of(deal_id: Optional[int], company: Company) -> Optional[Deal]:
+    """Сделка письма, только если это сделка той же компании."""
+    return Deal.objects.filter(pk=deal_id, company=company).first() if deal_id else None
+
+
+def sync_answer(incoming_eds_id: object) -> None:
+    """«Отвечено» у входящего — только пока в кабинете той же компании есть наш ответ на него."""
+    received = PortalLetter.objects.filter(eds_id=incoming_eds_id, direction=LetterDirection.IN).first()
+    if received is None:
+        return
+    reply = (
+        PortalLetter.objects.filter(
+            direction=LetterDirection.OUT, in_reply_to_eds_id=received.eds_id, company_id=received.company_id
+        )
+        .order_by("-registered_at", "-id")
+        .first()
+    )
+    state = LetterState.ANSWERED if reply else LetterState.REGISTERED
+    number = reply.number if reply else ""
+    if (received.state, received.reply_number) != (state, number):
+        PortalLetter.objects.filter(pk=received.pk).update(state=state, reply_number=number, updated_at=timezone.now())
+
+
+def drop_row(row: PortalLetter) -> None:
+    """Убрать письмо из кабинета; если это был ответ — входящее снова ждёт ответа."""
+    answered = row.in_reply_to_eds_id if row.direction == LetterDirection.OUT else None
+    row.delete()
+    if answered:
+        sync_answer(answered)
+
+
+def _no_party(eds_id: str) -> Outcome:
+    stale = PortalLetter.objects.select_for_update().filter(eds_id=eds_id).first()
+    if stale is not None:
+        drop_row(stale)
+    return Outcome(False, "no_company")
 
 
 @transaction.atomic
@@ -60,59 +95,50 @@ def apply_letter_registered(data: dict[str, Any]) -> Outcome:
     letter = data.get("letter") or {}
     links = data.get("links") or {}
     sender = letter.get("sender") or {}
-    company, deal = _owner(
-        links.get("erp_deal_id") or links.get("erp_request_id"), sender.get("inn"), links.get("erp_company_id")
-    )
+    company = party_company(links.get("erp_company_id"), sender.get("inn"))
     if company is None:
-        logger.info(
-            "eds.letter.registered %s: компания не найдена по сделке и ИНН — не в кабинет", letter.get("number")
-        )
-        return Outcome(False, "no_company")
-    registered_at = _when(letter["registered_at"])
+        logger.info("eds.letter.registered %s: отправитель не определён — не в кабинет", letter.get("number"))
+        return _no_party(letter["eds_letter_id"])
+    previous = PortalLetter.objects.select_for_update().filter(eds_id=letter["eds_letter_id"]).first()
+    moved = previous is not None and previous.company_id != company.pk
+    values = {
+        "company": company,
+        "deal": _deal_of(links.get("erp_deal_id") or links.get("erp_request_id"), company),
+        "direction": LetterDirection.IN,
+        "number": letter["number"],
+        "subject": letter["subject"],
+        "date": date.fromisoformat(letter["received_at"]),
+        "registered_at": _when(letter["registered_at"]),
+    }
     _, created = PortalLetter.objects.update_or_create(
         eds_id=letter["eds_letter_id"],
-        defaults={
-            "company": company,
-            "deal": deal,
-            "direction": LetterDirection.IN,
-            "number": letter["number"],
-            "subject": letter["subject"],
-            "date": date.fromisoformat(letter["received_at"]),
-            "registered_at": registered_at,
-        },
-        create_defaults={
-            "company": company,
-            "deal": deal,
-            "direction": LetterDirection.IN,
-            "state": LetterState.REGISTERED,
-            "number": letter["number"],
-            "subject": letter["subject"],
-            "date": date.fromisoformat(letter["received_at"]),
-            "registered_at": registered_at,
-        },
+        defaults=values,
+        create_defaults={**values, "state": LetterState.REGISTERED},
     )
+    if created or moved:
+        sync_answer(letter["eds_letter_id"])
     return Outcome(True, "created" if created else "updated")
 
 
 @transaction.atomic
 def apply_document_registered(data: dict[str, Any]) -> Outcome:
-    """Исходящее письмо отправлено (ИСХ) — в кабинет компании-получателя; ответ закрывает входящее «Отвечено»."""
+    """Исходящее письмо отправлено (ИСХ) — в кабинет компании-адресата; ответ закрывает входящее «Отвечено»."""
     document = data.get("document") or {}
     block = document.get("letter")
     if document.get("kind") != "letter_out" or block is None:
         return Outcome(False, "not_letter_out")
     recipient = block.get("recipient") or {}
-    company, deal = _owner(document.get("erp_deal_id"), recipient.get("inn"))
+    company = party_company(recipient.get("erp_company_id"), recipient.get("inn"))
     if company is None:
-        logger.info(
-            "eds.document.registered %s: компания не найдена по сделке и ИНН — не в кабинет", document.get("number")
-        )
-        return Outcome(False, "no_company")
+        logger.info("eds.document.registered %s: адресат не определён — не в кабинет", document.get("number"))
+        return _no_party(document["eds_document_id"])
+    previous = PortalLetter.objects.select_for_update().filter(eds_id=document["eds_document_id"]).first()
+    previous_reply = previous.in_reply_to_eds_id if previous else None
     registered_at = _when(document["registered_at"])
     reply_to = block.get("in_reply_to") or {}
     values = {
         "company": company,
-        "deal": deal,
+        "deal": _deal_of(document.get("erp_deal_id"), company),
         "direction": LetterDirection.OUT,
         "state": LetterState.SENT,
         "number": document["number"],
@@ -125,11 +151,9 @@ def apply_document_registered(data: dict[str, Any]) -> Outcome:
     if "has_file" in block:  # старее поля — не трогаем: что узнали при скачивании, не затираем догадкой
         values["has_file"] = bool(block["has_file"])
     _, created = PortalLetter.objects.update_or_create(eds_id=document["eds_document_id"], defaults=values)
-    if reply_to.get("eds_letter_id"):
-        # Ответ закрывает входящее только той же компании: чужое письмо по совпадению id не трогаем.
-        PortalLetter.objects.filter(
-            eds_id=reply_to["eds_letter_id"], company=company, direction=LetterDirection.IN
-        ).update(state=LetterState.ANSWERED, reply_number=document["number"])
+    # Ответ закрывает входящее только той же компании; прежнее входящее переехавшего ответа перепроверяется тоже.
+    for incoming_id in {str(i) for i in (previous_reply, reply_to.get("eds_letter_id")) if i}:
+        sync_answer(incoming_id)
     return Outcome(True, "created" if created else "updated")
 
 
@@ -143,6 +167,21 @@ class LetterFileUnavailable(Exception):
     """EDS не отдал файл (нет токена, сеть, 5xx): кабинет получает 503 и повторяет позже."""
 
 
+class LetterPartyRouteMissing(Exception):
+    """У EDS нет пути стороны письма (старая версия или не тот адрес): перепроверять не по чему."""
+
+
+def _cabinet_letters(company: Company) -> QuerySet[PortalLetter]:
+    """Строки кабинета компании. `reply_in_cabinet`: входящее, на которое отвечает письмо, — в кабинете той же компании;
+    только тогда кабинет называет его номер."""
+    answered = PortalLetter.objects.filter(
+        eds_id=OuterRef("in_reply_to_eds_id"), company_id=OuterRef("company_id"), direction=LetterDirection.IN
+    )
+    return (
+        PortalLetter.objects.filter(company=company).select_related("deal").annotate(reply_in_cabinet=Exists(answered))
+    )
+
+
 def company_letters(
     company: Company,
     *,
@@ -153,7 +192,7 @@ def company_letters(
     date_to: Optional[date] = None,
 ) -> QuerySet[PortalLetter]:
     """Письма компании сессии, новые сверху; фильтры — по контракту `GET /letters`."""
-    letters = PortalLetter.objects.filter(company=company).select_related("deal")
+    letters = _cabinet_letters(company)
     if direction:
         letters = letters.filter(direction=direction)
     if deal_id is not None:
@@ -169,7 +208,29 @@ def company_letters(
 
 def find_company_letter(company: Company, pk: int) -> Optional[PortalLetter]:
     """Письмо только своей компании: чужое — как несуществующее (404 без утечки)."""
-    return PortalLetter.objects.filter(company=company, pk=pk).select_related("deal").first()
+    return _cabinet_letters(company).filter(pk=pk).first()
+
+
+def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional[str]]]:
+    """Сторона письма по данным EDS: (компания ERP, ИНН). `None` — EDS такой записи не знает (`found = false`);
+    404 — пути у EDS нет."""
+    token = settings.SERVICE_TOKEN_ERP_TO_EDS
+    if not token:
+        raise LetterFileUnavailable("SERVICE_TOKEN_ERP_TO_EDS is not set")
+    url = f"{settings.EDS_INTERNAL_URL}/api/v1/service/letters/{letter.eds_id}/party"
+    try:
+        response = httpx.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=EDS_TIMEOUT_SECONDS)
+    except httpx.HTTPError as exc:
+        raise LetterFileUnavailable(str(exc)) from exc
+    if response.status_code == 404:
+        raise LetterPartyRouteMissing
+    if response.status_code != 200:
+        raise LetterFileUnavailable(f"HTTP {response.status_code}")
+    try:
+        body = response.json()
+        return (body["erp_company_id"], body["inn"]) if body["found"] else None
+    except (ValueError, KeyError, TypeError) as exc:
+        raise LetterFileUnavailable("unreadable answer") from exc
 
 
 def letter_pdf(letter: PortalLetter) -> Optional[bytes]:

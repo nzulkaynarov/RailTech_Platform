@@ -17328,6 +17328,12 @@ paths:
           type: integer
         description: Сдвиг
       - in: query
+        name: open_claim
+        schema:
+          type: boolean
+        description: 'Только проекты с открытой претензией по поставке, которую разбирает этот сотрудник: ответственный сделки,
+          а без него — тот, кто назначает'
+      - in: query
         name: ordering
         schema:
           type: string

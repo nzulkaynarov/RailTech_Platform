@@ -912,7 +912,17 @@ function seed(): ProjectState[] {
   ];
 }
 
-let projects: ProjectState[] = seed();
+/** CLAIM-LATE-1, снимки: `rt-pf-mock-project-done` = id проекта, акт которого клиент уже принял, — проект выполнен. */
+function accepted(list: ProjectState[]): ProjectState[] {
+  const id = Number(globalThis.localStorage.getItem("rt-pf-mock-project-done"));
+  return list.map((p) =>
+    p.id === id && p.act
+      ? { ...p, act: { ...p.act, status: "signed", signed_at: "2026-10-27T10:00:00+05:00" } }
+      : p,
+  );
+}
+
+let projects: ProjectState[] = accepted(seed());
 export const readProjects = (): ProjectState[] => projects;
 
 /** Ссылки клиента на документы проектов в Кабинете (ДК-3б): адрес замаскирован, как отдаёт ERP. */
@@ -973,7 +983,7 @@ export function ownsDocument(p: ProjectState, kind: MockDocLinkKind, id: number)
 }
 
 export function resetProjects(): void {
-  projects = seed();
+  projects = accepted(seed());
   docLinks = seedDocLinks();
 }
 export function writeProject(next: ProjectState): void {
