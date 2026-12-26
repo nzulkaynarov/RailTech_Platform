@@ -39,6 +39,24 @@ FULFILLMENT_TO_LINE_STATUS = {
 #: Решения клиента: после них ход склада строку не меняет.
 CLIENT_FINAL_STATUSES = (DeliveryLineStatus.ACCEPTED, DeliveryLineStatus.DISPUTED)
 
+#: WAY-ACCEPT-1: почему по строке сейчас нельзя записать решение клиента — код называет причину, а не «другой статус».
+ALREADY_ACCEPTED, ALREADY_DISPUTED = "DELIVERY_LINE_ALREADY_ACCEPTED", "DELIVERY_LINE_ALREADY_DISPUTED"
+NOT_DELIVERED, NOT_SHIPPED = "DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED"
+STATE_REFUSALS = (ALREADY_ACCEPTED, ALREADY_DISPUTED, NOT_DELIVERED, NOT_SHIPPED)
+
+
+def line_state_refusal(statuses: Iterable[str]) -> str:
+    """Причина отказа по статусам строк, ни одна из которых не ждёт решения клиента: уже решено — прежде всего (окно
+    устарело), затем «ещё не доставлено» и «ещё не отгружено»."""
+    found = set(statuses)
+    if DeliveryLineStatus.ACCEPTED in found:
+        return ALREADY_ACCEPTED
+    if DeliveryLineStatus.DISPUTED in found:
+        return ALREADY_DISPUTED
+    if found & {DeliveryLineStatus.SHIPPED, DeliveryLineStatus.IN_TRANSIT}:
+        return NOT_DELIVERED
+    return NOT_SHIPPED
+
 
 def _line_status(fulfillment: Fulfillment) -> str:
     code = fulfillment.status.code if fulfillment.status_id else FulfillmentStatusCode.PENDING
@@ -314,12 +332,18 @@ def _decision_allowed(contact, line: DeliveryLine, on_behalf) -> bool:
 def _decider_log(contact, on_behalf) -> dict:
     """Кто записан в журнал: контакт клиента или сотрудник с источником (`event_params.on_behalf`)."""
     if on_behalf is None:
-        return {"params": {"contact_id": contact.pk}, "who": contact.name, "user": None}
+        return {"params": {"contact_id": contact.pk}, "who": contact.name, "user": None, "contact": contact}
     return {
         "params": {"on_behalf": on_behalf.journal(), "recorded_by": on_behalf.recorded_by.pk},
         "who": f"{on_behalf.counterparty_person}, {on_behalf.words()}",
         "user": on_behalf.recorded_by,
+        "contact": None,
     }
+
+
+def _line_params(line: DeliveryLine) -> dict:
+    """Какая строка — для истории проекта и лент."""
+    return {"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, "title": line.title}
 
 
 def _meta(kind: str, on_behalf) -> dict:
@@ -331,15 +355,17 @@ def _meta(kind: str, on_behalf) -> dict:
 def accept_delivery_line(line_id: int, contact, *, on_behalf=None) -> Tuple[Optional[DeliveryLine], Optional[str]]:
     """Клиент принимает строку: только `delivered` → `accepted`; `on_behalf` — то же со слов клиента, записал сотрудник.
 
-    Строку уже принял сотрудник со слов клиента — повтор в кабинете не ошибка и не действие; свой повтор клиента — 409.
+    Строку уже принял сотрудник со слов клиента — повтор в кабинете не ошибка и не действие; свой повтор клиента и
+    запись сотрудника по уже решённой строке — отказ с причиной (`line_state_refusal`).
     """
     line = DeliveryLine.objects.select_for_update().select_related("deal").get(pk=line_id)
     if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
-    if line.status == DeliveryLineStatus.ACCEPTED and line.decision_meta.get("kind") == "accepted":
+    recorded = line.status == DeliveryLineStatus.ACCEPTED and line.decision_meta.get("kind") == "accepted"
+    if recorded and on_behalf is None:
         return line, None  # приёмку уже записал сотрудник со слов клиента: повтор клиентом в кабинете ничего не меняет
     if line.status != DeliveryLineStatus.DELIVERED:
-        return None, "DELIVERY_LINE_NOT_ACCEPTABLE"
+        return None, line_state_refusal([line.status])
     who = _decider_log(contact, on_behalf)
     line.status = DeliveryLineStatus.ACCEPTED
     line.accepted_at = timezone.now()
@@ -349,8 +375,9 @@ def accept_delivery_line(line_id: int, contact, *, on_behalf=None) -> Tuple[Opti
         action="Поставка принята клиентом",
         detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id} принята: {who['who']}",
         event_code="delivery.line_accepted",
-        event_params={"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, **who["params"]},
+        event_params={**_line_params(line), **who["params"]},
         user=who["user"],
+        contact=who["contact"],
         level="SUCCESS",
         deal=line.deal,
         company_id=line.deal.company_id,
@@ -373,26 +400,21 @@ def dispute_delivery_line(
     if not _decision_allowed(contact, line, on_behalf):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
     if line.status != DeliveryLineStatus.DELIVERED:
-        return None, "DELIVERY_LINE_NOT_ACCEPTABLE"
+        return None, line_state_refusal([line.status])
     who = _decider_log(contact, on_behalf)
     line.status = DeliveryLineStatus.DISPUTED
     line.remark = clean_reason
     line.accepted_at = timezone.now()
     line.decision_meta = _meta("claim", on_behalf)
     line.save(update_fields=["status", "remark", "accepted_at", "decision_meta", "updated_at"])
-    params = {
-        "line_id": line.pk,
-        "line_no": line.line_no,
-        "deal_id": line.deal_id,
-        "reason": clean_reason,
-        **who["params"],
-    }
+    params = {**_line_params(line), "reason": clean_reason, **who["params"]}
     ActivityLog.objects.create(
         action="Поставка оспорена клиентом",
         detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id}: {clean_reason}",
         event_code="delivery.line_disputed",
         event_params=params,
         user=who["user"],
+        contact=who["contact"],
         level="WARNING",
         deal=line.deal,
         company_id=line.deal.company_id,
@@ -441,7 +463,7 @@ def settle_delivery_line(line_id: int, actor, outcome: str, note: str) -> Tuple[
         action="Претензия клиента закрыта",
         detail=f"Строка {line.line_no} «{line.title}» по сделке #{line.deal_id}: {outcome}, {clean}",
         event_code="delivery.line_settled",
-        event_params={"line_id": line.pk, "line_no": line.line_no, "deal_id": line.deal_id, "outcome": outcome},
+        event_params={**_line_params(line), "outcome": outcome, "note": clean},
         user=actor,
         level="SUCCESS",
         deal=line.deal,

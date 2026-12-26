@@ -1,14 +1,16 @@
-"""Langfuse — трейсы LLM, стоимость, датасеты (SPEC §2, §13).
+"""Langfuse — оценки и датасеты CRM (SPEC §2, §13).
+
+Трейсы вызовов моделей CRM не пишет: журнал ведёт шлюз ИИ по паспорту вызова (ADR-0035).
+Здесь только то, чего шлюз не знает: решение человека по подсказке (`score`) и прогоны evals.
 
 Если ключи не заданы — все функции работают как no-op (dev без профиля
 observability). Персональные данные маскируются (`security/pii.py`).
 
 Выключатель «Langfuse» в центре внешних сервисов (ADR-0024): процесс ставит `set_gate()`; пока
-сервис выключен вручную, `client()` отдаёт None и трейсы не пишутся.
+сервис выключен вручную, `client()` отдаёт None и оценки не пишутся.
 """
 
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -49,55 +51,6 @@ def _client() -> Any | None:
         environment=settings.app_env,
         mask=langfuse_mask,
     )
-
-
-@contextmanager
-def trace(name: str, *, lead_id: int, mode: str, stage: str, input: Any) -> Iterator[Any]:
-    lf = client()
-    if lf is None:
-        yield None
-        return
-    from langfuse import propagate_attributes
-
-    with (
-        lf.start_as_current_observation(name=name, as_type="agent", input=input) as span,
-        propagate_attributes(
-            session_id=f"lead-{lead_id}",
-            metadata={"lead_id": str(lead_id), "mode": mode, "stage": stage},
-            tags=[mode, stage],
-        ),
-    ):
-        yield span
-
-
-def current_trace_id() -> str | None:
-    lf = client()
-    if lf is None:
-        return None
-    trace_id: str | None = lf.get_current_trace_id()
-    return trace_id
-
-
-@contextmanager
-def ai_trace(name: str, *, user_id: int, function: str, version: str, input: Any) -> Iterator[Any]:
-    """Трасса вызова ИИ по кнопке сотрудника (W18A-P2): кто вызвал (`user_id`), функция, версия
-    промпта; вход — уже маскированный текст (и ещё раз — mask-функцией клиента)."""
-    lf = client()
-    if lf is None:
-        yield None
-        return
-    from langfuse import propagate_attributes
-
-    with (
-        lf.start_as_current_observation(name=name, as_type="agent", input=input) as span,
-        propagate_attributes(
-            user_id=str(user_id),
-            metadata={"function": function, "prompt_version": version},
-            tags=[function],
-            version=version,
-        ),
-    ):
-        yield span
 
 
 def score(trace_id: str | None, name: str, value: str, comment: str | None = None) -> None:

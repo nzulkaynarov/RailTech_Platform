@@ -215,6 +215,22 @@ def _shortage_rows(user, covered: dict[int, int]) -> list[dict]:
     return rows
 
 
+def _shipments(deals: list) -> dict[int, list[str]]:
+    """Отгрузки проектов: по элементу на складскую отгрузку (её трек или пусто). Отгрузки со склада не было (товар ушёл
+    мимо него) — одна, с накладной исполнения."""
+    from inventory.models import Shipment
+
+    found: dict[int, list[str]] = {deal.pk: [] for deal in deals}
+    rows = Shipment.objects.filter(deal_id__in=list(found)).order_by("shipped_at", "id")
+    for deal_id, tracking in rows.values_list("deal_id", "tracking"):
+        found[deal_id].append(tracking)
+    for deal in deals:
+        own = deal.fulfillment.tracking_number or ""
+        if len(found[deal.pk]) < 2:
+            found[deal.pk] = [next(iter(found[deal.pk]), "") or own]
+    return found
+
+
 def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
     """SHIP-NEXT-1: the goods have left and the next delivery mark is owed — `ship_project` with `status` = the mark
     (`in_transit`, then `delivered`). For whoever shipped (and their deputy); when that person is unknown or may not
@@ -235,6 +251,7 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
     marks = {deal: delivery_wait.next_mark(deal) for deal in _deals_with_execution_facts(queryset)}
     deals = [deal for deal, mark in marks.items() if mark]
     shippers = delivery_progress.shippers(deal.pk for deal in deals)
+    shipments = _shipments(deals)
     audience = _Audience(user, can_manage_fulfillment, {pk: {account} for pk, account in shippers.items()}, covered)
     rows = []
     for deal in deals:
@@ -242,6 +259,8 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
         if not mine:
             continue
         fulfillment = deal.fulfillment
+        # Дело одно на проект, а отгрузок может быть несколько: накладная одной из них вводит в заблуждение
+        sent = shipments[deal.pk]
         rows.append(
             {
                 "kind": "ship_project",
@@ -252,7 +271,8 @@ def _mark_rows(user, covered: dict[int, int]) -> list[dict]:
                 "status": marks[deal],
                 "since": _iso(fulfillment.shipped_at or fulfillment.created_at),
                 "date": _iso(fulfillment.shipped_at and timezone.localtime(fulfillment.shipped_at).date()),
-                "note": fulfillment.tracking_number or None,
+                "note": sent[0] or None if len(sent) == 1 else None,
+                **({"shipment_count": len(sent)} if len(sent) > 1 else {}),
                 **({"shipped_by_viewer": True} if shippers.get(deal.pk) == user else {}),
                 **_acting(acting_for),
             }

@@ -214,6 +214,15 @@ class OrderReadyToShipSerializer(serializers.Serializer):
     )
 
 
+class OrderAwaitingContractSerializer(serializers.Serializer):
+    """WAY-ACCEPT-1: товар проекта принят и в резерве, но договор не подписан — отгружать ещё нельзя."""
+
+    number = serializers.CharField(help_text="Номер проекта или заявки")
+    is_project = serializers.BooleanField(help_text="Нет — клиент ещё не принял КП: это заявка, проекта нет")
+    can_ship = serializers.BooleanField(help_text="Читающий может отгрузить после подписи (`fulfillment.manage`)")
+    who = OrderShipPersonSerializer(many=True, help_text="Кто отмечает договор подписанным; у заявки — пусто")
+
+
 class OrderDetailSerializer(OrderRowSerializer):
     note = serializers.CharField(allow_blank=True, help_text="Внутреннее примечание: партнёру не уходит")
     partner_note = serializers.CharField(
@@ -251,6 +260,9 @@ class OrderDetailSerializer(OrderRowSerializer):
     )
     shipments = OrderShipmentSerializer(many=True, help_text="Отгрузки партнёра: накладные, перевозчик, трек, источник")
     ready_to_ship = OrderReadyToShipSerializer(many=True, help_text="WAY-3: проекты, товар которых ждёт отгрузки")
+    awaiting_contract = OrderAwaitingContractSerializer(
+        many=True, required=False, help_text="Проекты и заявки, отгрузка которых ждёт подписи договора"
+    )
     received_at = serializers.DateTimeField(allow_null=True)
     cancelled_at = serializers.DateTimeField(allow_null=True)
     cancel_reason = serializers.CharField(allow_null=True)
@@ -404,8 +416,12 @@ class SupplyTaskSerializer(serializers.Serializer):
     note = serializers.CharField(
         required=False,
         allow_null=True,
-        help_text="Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, "
-        "созданного автоматически",
+        help_text="Причина переноса, накладная отгрузки, трек отгруженного проекта (когда он один) или номера проектов "
+        "черновика, созданного автоматически",
+    )
+    shipment_count = serializers.IntegerField(
+        required=False,
+        help_text="ship_project с отметкой: у проекта несколько отгрузок — их число (`note` пуст)",
     )
     status = serializers.CharField(
         required=False,

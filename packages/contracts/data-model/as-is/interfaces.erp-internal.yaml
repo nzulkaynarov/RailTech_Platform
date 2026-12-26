@@ -4410,6 +4410,14 @@ schemas:
       "ship": {"description": "ПАРТНЁР-ЗА-2: подтверждённый заказ — записать отгрузку партнёра", "required": true, "type": "boolean"}
       "receive": {"required": true, "type": "boolean"}
       "cancel": {"required": true, "type": "boolean"}
+  "OrderAwaitingContract":
+    used_by: {"request": [], "response": ["stock_order_cancel", "stock_order_confirm", "stock_order_create", "stock_order_detail", "stock_order_from_deal", "stock_order_receive", "stock_order_send", "stock_order_ship", "stock_order_update"]}
+    meta: {"description": "WAY-ACCEPT-1: товар проекта принят и в резерве, но договор не подписан — отгружать ещё нельзя.", "type": "object"}
+    properties:
+      "number": {"description": "Номер проекта или заявки", "required": true, "type": "string"}
+      "is_project": {"description": "Нет — клиент ещё не принял КП: это заявка, проекта нет", "required": true, "type": "boolean"}
+      "can_ship": {"description": "Читающий может отгрузить после подписи (`fulfillment.manage`)", "required": true, "type": "boolean"}
+      "who": {"description": "Кто отмечает договор подписанным; у заявки — пусто", "items": {"ref": "OrderShipPerson"}, "required": true, "type": "array"}
   "OrderCancelInRequest":
     used_by: {"request": ["stock_order_cancel"], "response": []}
     meta: {"type": "object"}
@@ -4476,6 +4484,7 @@ schemas:
       "confirmed_by": {"allOf": [{"ref": "PersonRef"}], "description": "Сотрудник, записавший подтверждение; из Кабинета — null", "nullable": true, "required": true}
       "shipments": {"description": "Отгрузки партнёра: накладные, перевозчик, трек, источник", "items": {"ref": "OrderShipment"}, "required": true, "type": "array"}
       "ready_to_ship": {"description": "WAY-3: проекты, товар которых ждёт отгрузки", "items": {"ref": "OrderReadyToShip"}, "required": true, "type": "array"}
+      "awaiting_contract": {"description": "Проекты и заявки, отгрузка которых ждёт подписи договора", "items": {"ref": "OrderAwaitingContract"}, "required": false, "type": "array"}
       "received_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "cancelled_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "cancel_reason": {"nullable": true, "required": true, "type": "string"}
@@ -6165,6 +6174,7 @@ schemas:
       "document": {"nullable": true, "oneOf": [{"ref": "DocumentEnum"}, {"ref": "NullEnum"}], "required": true}
       "number": {"nullable": true, "required": true, "type": "string"}
       "reason": {"description": "Причина или заметка к действию", "required": true, "type": "string"}
+      "subject": {"description": "Позиция поставки, по которой решение клиента; у остальных — пусто", "nullable": true, "required": false, "type": "string"}
       "on_behalf": {"allOf": [{"ref": "OnBehalfNote"}], "description": "Действие контрагента записал сотрудник (A1, A2 волны 18a): канал и лицо со стороны клиента", "nullable": true, "required": false}
   "ProjectMoney":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_list", "crm_projects_retrieve"]}
@@ -7577,7 +7587,8 @@ schemas:
       "client_name": {"description": "order_shortage, ship_project: клиент проекта", "required": false, "type": "string"}
       "since": {"description": "С какого момента дело ждёт снабженца", "format": "date-time", "nullable": true, "required": true, "type": "string"}
       "date": {"description": "partner_date_change: на какую дату просит партнёр; ship_project с отметкой доставки: день отгрузки", "format": "date", "required": false, "type": "string"}
-      "note": {"description": "Причина переноса, накладная отгрузки, трек отгруженного проекта или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
+      "note": {"description": "Причина переноса, накладная отгрузки, трек отгруженного проекта (когда он один) или номера проектов черновика, созданного автоматически", "nullable": true, "required": false, "type": "string"}
+      "shipment_count": {"description": "ship_project с отметкой: у проекта несколько отгрузок — их число (`note` пуст)", "required": false, "type": "integer"}
       "status": {"description": "partner_application: submitted или candidate_agreed; send_order: auto — черновик создала система; order_shortage: reserve — непокрытое есть на складе, нужно зарезервировать; ship_project: in_transit или delivered — товар уже отгружен, ждёт этой отметки", "required": false, "type": "string"}
       "acting_for": {"description": "Строка замещаемого: CRM-id сотрудника, чьё это дело по проекту; нет поля — своё", "required": false, "type": "integer"}
       "shipped_by_viewer": {"description": "ship_project с отметкой: отгрузил сам смотрящий", "required": false, "type": "boolean"}
