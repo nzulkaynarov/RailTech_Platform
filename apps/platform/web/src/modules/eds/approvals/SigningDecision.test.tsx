@@ -303,4 +303,37 @@ describe("SIGN-NEXT-1: окно не открывается молча", () => {
       expect(invalidate).toHaveBeenCalled();
     },
   );
+
+  it("нет действующего полномочия подписи (409): окно остаётся и называет причину, а не «Уже решено»", async () => {
+    listWith({ action: "sign", step: "Подписать" });
+    documentIs("contract");
+    server.use(
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+        HttpResponse.json(
+          { code: "CONFLICT", message: "x", details: { reason: "no_signing_authority" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onClose = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Подписать" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: /^Подписать / })).getByRole("button", {
+        name: "Подписать",
+      }),
+    );
+    expect(
+      await screen.findByText("Не сохранено: у подписанта нет действующего полномочия подписи"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Уже решено.")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
 });
