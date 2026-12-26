@@ -276,12 +276,25 @@ def line_actions(line, user) -> list:
     return []
 
 
-def line_record(line) -> Optional[dict]:
-    """Кто записал и из какого источника (карточка проекта): `None` — решил сам клиент или решения нет."""
+def claim_times(deal) -> dict:
+    """CLAIM-LATE-2: `{line id: when its claim was filed}`, by the journal — `accepted_at` moves when it is settled."""
+    from sales.models import ActivityLog
+
+    rows = ActivityLog.objects.filter(deal=deal, event_code="delivery.line_disputed").order_by("pk")
+    return {params.get("line_id"): at for params, at in rows.values_list("event_params", "timestamp")}
+
+
+def line_record(line, claimed_at=None) -> Optional[dict]:
+    """Кто записал решение по строке, откуда оно и текст претензии (карточка проекта). `None` — решения нет или клиент
+    сам принял строку. Претензию клиента из кабинета показывают всем, кто видит карточку: `kind` пуст."""
     meta = line.decision_meta if isinstance(line.decision_meta, dict) else {}
     settled = meta.get("settlement") if isinstance(meta.get("settlement"), dict) else {}
-    if not meta.get("channel") and not settled and not line.resolution:
+    from sales.models import DeliveryLineStatus
+
+    open_claim = line.status == DeliveryLineStatus.DISPUTED and bool(line.remark)
+    if not meta.get("channel") and not settled and not line.resolution and not open_claim:
         return None
+    claim = line.remark if meta.get("kind") == "claim" or line.resolution or open_claim else ""
     return {
         "kind": meta.get("kind") or "",
         "recorded_by_name": meta.get("recorded_by_name") or "",
@@ -289,7 +302,8 @@ def line_record(line) -> Optional[dict]:
         "counterparty_person": meta.get("counterparty_person") or "",
         "occurred_on": meta.get("occurred_on"),
         "evidence_name": meta.get("evidence_name") or "",
-        "claim": line.remark if meta.get("kind") == "claim" or line.resolution else "",
+        "claim": claim,
+        "claimed_at": claimed_at if claim else None,
         "resolution": line.resolution or "",
         "resolution_note": line.resolution_note or "",
         "settled_by_name": settled.get("recorded_by_name") or "",

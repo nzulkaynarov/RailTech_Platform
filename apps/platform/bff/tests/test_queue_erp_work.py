@@ -788,6 +788,20 @@ async def test_an_open_claim_is_a_row_of_whoever_erp_names_even_on_a_completed_p
         assert [i["action_label"] for i in items if i["kind"] == "problem_project"] == [label]
 
 
+@pytest.mark.parametrize("role", ["SUPPLY", "ENGINEER", "MANAGER"])
+async def test_the_claim_row_reaches_a_closer_who_only_reads_projects(
+    web: Web, fb: FeedBackends, role: str
+) -> None:
+    """CLAIM-LATE-2: чья строка, решает ERP (право закрыть претензию); разделу проектов хватает
+    чтения — с ним же карточка принимает «Претензия закрыта»."""
+    fb.state["projects"] = {"open_claim": [project(111, step="DONE", client_status="done")]}
+    await web.login([role])
+
+    assert [i["kind"] for i in await queue_of(web) if i["kind"] == "problem_project"] == [
+        "problem_project"
+    ]
+
+
 async def test_a_director_who_leads_the_deal_gets_no_claim_row(web: Web, fb: FeedBackends) -> None:
     """У директора в «Задачах» только решения, в том числе по своей сделке: о претензии ему говорит
     колокольчик (`sales/tests/test_claim_after_completion.py`), ERP о проектах не спрошен."""

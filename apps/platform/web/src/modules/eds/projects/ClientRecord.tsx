@@ -129,6 +129,12 @@ export function LineRecord({ line }: { line: ProjectDeliveryLine }) {
       {r.claim ? (
         <span className="pf-hint">{t("card.client.claimText", { text: r.claim })}</span>
       ) : null}
+      {/* CLAIM-LATE-2: `kind` пуст — претензию подал сам клиент; со слов клиента — строка «отметил …» выше */}
+      {r.claim && !r.kind && r.claimed_at ? (
+        <span className="pf-hint">
+          {t("card.client.claimByClient", { date: date(r.claimed_at, "datetime") })}
+        </span>
+      ) : null}
       {r.resolution ? (
         <span className="pf-hint">
           {t("card.client.resolved", {

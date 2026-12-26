@@ -645,6 +645,7 @@ const BLANK_RECORD: ProjectDeliveryLineRecord = {
   occurred_on: null,
   evidence_name: "",
   claim: "",
+  claimed_at: null,
   resolution: "",
   resolution_note: "",
   settled_by_name: "",

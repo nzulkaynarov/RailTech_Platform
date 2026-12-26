@@ -545,6 +545,8 @@ class ProjectDeliveryLineRecord(BaseModel):
     occurred_on: dt.date | None
     evidence_name: str
     claim: str
+    #: CLAIM-LATE-2: когда подана претензия; `kind` пуст — подал сам клиент в Кабинете.
+    claimed_at: dt.datetime | None = None
     resolution: str
     resolution_note: str
     settled_by_name: str

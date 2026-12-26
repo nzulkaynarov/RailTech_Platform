@@ -210,10 +210,35 @@ def _many_handed_over(row: dict[str, Any], language: str) -> bool:
     )
 
 
+_HANDLERS_SHOWN = 3
+
+
+def _handled_by(row: dict[str, Any], language: str) -> str | None:
+    """CLAIM-LATE-2: получатель сам сделать не может — кто это делает (`handled_by` от ERP)."""
+    people = [p for p in row.get("handled_by") or [] if isinstance(p, dict) and p.get("name")]
+    if not people:
+        return None
+    names = ", ".join(str(p["name"]) for p in people[:_HANDLERS_SHOWN])
+    rest = len(people) - _HANDLERS_SHOWN
+    if rest > 0:
+        names += {"uz": f" va yana {rest}", "en": f" and {rest} more"}.get(
+            language, f" и ещё {rest}"
+        )
+    if all(p.get("assign") for p in people):
+        forms = ("назначить может", "tayinlay oladi", "can be assigned by")
+    else:
+        forms = ("претензию закрывают", "eʼtirozni yopadi", "the claim is closed by")
+    label = {"uz": forms[1], "en": forms[2]}.get(language, forms[0])
+    return f"{label}: {names}"
+
+
 def _subtitle(
     row: dict[str, Any], deals: dict[int, dict[str, Any]], language: str = "ru"
 ) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
+    handlers = _handled_by(row, language)
+    if handlers:
+        return join(deal_number(deal) if deal is not None else None, handlers)
     said = row.get("event_code") in _MESSAGE_EVENTS or _many_handed_over(row, language)
     if said:
         text = short(row.get("message"), 160)
@@ -232,7 +257,11 @@ def _subtitle(
 
 def _closed(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> bool:
     """КОЛОКОЛ-1: решение по выполненному или закрытому проекту действия не ждёт (письмо с актом,
-    платёжка): строка считается прочитанной и из «Требуют действия» уходит."""
+    платёжка): строка считается прочитанной и из «Требуют действия» уходит. CLAIM-LATE-2: событие со
+    своим правилом «сделано» (ERP `open_work`) закрывает только это правило (`is_read`), шаг проекта
+    его не трогает: претензию подают и по выполненному."""
+    if row.get("open_work") is not None:
+        return False
     deal_id = row.get("deal")
     deal = deals.get(deal_id) if isinstance(deal_id, int) else None
     return (
@@ -263,7 +292,9 @@ def map_erp(
         object=obj,
         created_at=created,
         read=bool(row.get("is_read")) or closed,
-        needs_action=tab_of(str(row.get("event_code") or "")) == "decisions" and not closed,
+        needs_action=tab_of(str(row.get("event_code") or "")) == "decisions"
+        and not closed
+        and row.get("open_work") is not False,
         is_test=bool(row.get("is_test")),
     )
 
