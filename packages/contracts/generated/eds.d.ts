@@ -1632,6 +1632,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/service/letters/{record_id}/party": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Отправитель или адресат письма — ERP перепроверяет, в чьём кабинете стоит строка (ADR-0026)
+     * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>`.
+     *     `record_id` — id входящего письма (`direction = in`, отправитель) или документа `letter_out`
+     *     (`direction = out`, адресат). Неизвестный id или другой вид документа — 404.
+     */
+    get: operations["getLetterPartyForErp"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/service/files/{file_id}": {
     parameters: {
       query?: never;
@@ -2911,6 +2933,14 @@ export interface components {
       /** @description `null` — письмо зарегистрировано по заявке ERP без названия компании, клиент — по `links.crm_client_id` */
       name: string | null;
       inn?: string | null;
+    };
+    LetterParty: {
+      /** @enum {string} */
+      direction: "in" | "out";
+      /** @description Компания ERP, указанная в письме (отправитель у `in`, адресат у `out`) */
+      erp_company_id: number | null;
+      /** @description ИНН этой стороны из письма */
+      inn: string | null;
     };
     /**
      * @description Адресат исходящего письма (ADR-0028 п. 5, СУЩ-2.6): ссылка на компанию ERP и человека; название и ИНН — снимок
@@ -7106,6 +7136,30 @@ export interface operations {
         };
         content: {
           "application/pdf": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  getLetterPartyForErp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Сторона письма */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LetterParty"];
         };
       };
       401: components["responses"]["Unauthorized"];

@@ -4,6 +4,8 @@
 `GET /api/v1/service/imports/{import_id}/file` — исходный файл зарегистрированного импорта для разбора в ERP (ИМП-1б,
 ADR-0034 §4 п. 2): только файл, которым владеет запись реестра импортов, только чтение.
 `GET /api/v1/service/letters/{document_id}/pdf` — итоговый PDF отправленного исходящего письма для кабинета контрагента.
+`GET /api/v1/service/letters/{record_id}/party` — отправитель входящего или адресат исходящего письма (ссылка на
+компанию ERP и ИНН): по нему ERP перепроверяет, в чьём кабинете стоит строка письма.
 Зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух токенов при ротации). Кому письмо и
 видит ли его компания, решает ERP по своей проекции; EDS отдаёт только то, что уже ушло адресату: `letter_out` в статусе
 `sent`, с номером ИСХ и файлом: итоговым PDF из текста письма или, у письма без текста, приложенным PDF. Файла нет —
@@ -25,8 +27,9 @@ from sqlalchemy import select
 
 from app.api.deps import get_container, get_storage
 from app.errors import conflict, invalid_fields, not_found, unauthorized
-from app.models import Document, DocumentRender, Employee, FileVersion, StoredFile
+from app.models import Document, DocumentRender, Employee, FileVersion, Letter, StoredFile
 from app.schemas.common import Amount, Currency
+from app.schemas.letters import LetterParty
 from app.schemas.signing import KindCode, PaperSignerCheck, PaperSignerCheckIn, PaperSignerOptions
 from app.services import files, renders, signing_paper, signing_registry
 from app.services.storage import ObjectStorage
@@ -46,6 +49,26 @@ def erp_service(
     presented = credentials.credentials.encode()
     if not any(hmac.compare_digest(presented, token.encode()) for token in tokens):
         raise unauthorized("invalid")
+
+
+@router.get(
+    "/letters/{record_id}/party",
+    response_model=LetterParty,
+    operation_id="getLetterPartyForErp",
+    dependencies=[Depends(erp_service)],
+)
+async def get_letter_party(record_id: uuid.UUID, request: Request) -> LetterParty:
+    """Входящее письмо по id или исходящее `letter_out` по id документа; другое — 404."""
+    async with get_container(request).session_factory() as session:
+        letter = await session.get(Letter, record_id)
+        if letter is not None:
+            return LetterParty(direction="in", erp_company_id=letter.erp_company_id, inn=letter.sender_inn or None)
+        document = await session.get(Document, record_id)
+        if document is None or document.kind != "letter_out":
+            raise not_found("Письмо не найдено.")
+        return LetterParty(
+            direction="out", erp_company_id=document.recipient_company_id, inn=document.recipient_inn or None
+        )
 
 
 @router.get(
