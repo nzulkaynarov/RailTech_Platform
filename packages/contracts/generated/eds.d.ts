@@ -1521,6 +1521,8 @@ export interface paths {
      *     и `send = true` запускается отправка адресату.
      *     Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
      *     в реестре; иначе 403 `no_permission` или `no_authority`.
+     *     Подпись относится к тому содержимому, которое видел подписант: `content_mark` карточки обязателен; если
+     *     содержимое с тех пор изменилось — 409 `CONFLICT` (`details.reason = content_changed`), ничего не подписано.
      */
     post: operations["signDocument"];
     delete?: never;
@@ -3981,6 +3983,8 @@ export interface components {
       /** Format: date-time */
       requested_at: string;
       acting_for: components["schemas"]["PersonRef"] | null;
+      /** @description Когда автор последний раз изменил письмо после передачи на подпись */
+      changed_at?: string | null;
     };
     LetterTasks: {
       /**
@@ -4304,6 +4308,8 @@ export interface components {
     DispatchMethod: "email" | "paper" | "courier" | "edo" | "other";
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     DocumentSignIn: {
+      /** @description `Document.content_mark` карточки, которую видел подписант */
+      content_mark: string;
       /**
        * @description Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система
        *     автоматически подбирает действующее полномочие текущего пользователя по виду документа и сумме.
@@ -4484,6 +4490,16 @@ export interface components {
        *     Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
        */
       awaiting_signature?: boolean;
+      /**
+       * @description Отметка содержимого: всё, что видит подписант и что уходит адресату (текст, тема, получатель, сумма,
+       *     подписант, вложения с номерами последних версий). `POST …/sign` требует её обратно.
+       */
+      content_mark: string;
+      /**
+       * Format: date-time
+       * @description Когда автор последний раз изменил письмо на подписи; иначе `null`
+       */
+      content_changed_at?: string | null;
     };
     DocumentSigning: {
       can_sign: boolean;
@@ -6984,7 +7000,7 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
         "application/json": components["schemas"]["DocumentSignIn"];
       };
