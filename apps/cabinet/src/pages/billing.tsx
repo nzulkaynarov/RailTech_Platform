@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { ResponsiveList } from '@/components/ResponsiveList';
-import { StatusBadge } from '@/components/StatusBadge';
+import { ContractStatusBadge, StatusBadge } from '@/components/StatusBadge';
 import { TimeLeft } from '@/components/TimeLeft';
 import { ManagerMenuItem } from '@/components/TelegramLinkButton';
 import { CompactList } from '@/components/list/CompactList';
@@ -35,7 +35,7 @@ import { useNow } from '@/hooks/useNow';
 import { EMPTY_VALUE, businessToday, currencyLabel, formatDate, formatDateTime, formatTime, formatMoney, sumByCurrency } from '@/lib/format';
 import { invoiceOpen, invoiceView, parseAmount, PROOF_COMMENT_MAX } from '@/lib/invoice';
 import { dealContext } from '@/lib/messages';
-import { contractAwaitsClient } from '@/lib/status';
+import { contractAwaitsAcceptance } from '@/lib/status';
 import { editionProblem, scanProblem, type UploadProblem } from '@/lib/upload';
 import { CanAct, GatedAction } from '@/session/CanAct';
 
@@ -96,7 +96,7 @@ export function ContractsPage() {
   const [target, setTarget] = useState<Contract | null>(null);
   const [remarking, setRemarking] = useState<Contract | null>(null);
   const [declining, setDeclining] = useState<Contract | null>(null);
-  const awaiting = (contracts.data ?? []).filter((item) => contractAwaitsClient(item.status)).length;
+  const awaiting = (contracts.data ?? []).filter(contractAwaitsAcceptance).length;
   const toSign = (contracts.data ?? []).filter((item) => item.awaits_client_signature).length;
 
   const close = () => {
@@ -144,7 +144,7 @@ export function ContractsPage() {
                 whole: wide,
                 cell: (row) => (
                   <div className="flex flex-col items-start gap-1">
-                    <StatusBadge entity="contract" code={row.status} nowrap={wide} />
+                    <ContractStatusBadge contract={row} nowrap={wide} />
                     {row.remark ? (
                       <span className="max-w-56 text-xs whitespace-normal text-muted-foreground">
                         {row.remark.state === 'review'
@@ -172,14 +172,14 @@ export function ContractsPage() {
               cell: (row) => (
                 <>
                   {/* the main action first: in the row and in the phone column */}
-                  {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
+                  {contractAwaitsAcceptance(row) ? (
                     <GatedAction>
                       <Button size="sm" onClick={() => setTarget(row)} aria-label={t('pages.contracts.signNamed', { number: row.number })}>
                         {t('pages.contracts.sign')}
                       </Button>
                     </GatedAction>
                   ) : null}
-                  {contractAwaitsClient(row.status) && row.remark?.state !== 'review' ? (
+                  {contractAwaitsAcceptance(row) ? (
                     <GatedAction>
                       <Button size="sm" variant="outline" onClick={() => setRemarking(row)} aria-label={t('pages.contracts.remarks.openNamed', { number: row.number })}>
                         {t('pages.contracts.remarks.open')}
@@ -191,7 +191,7 @@ export function ContractsPage() {
                       documentId={row.document_id}
                       fileName={`${row.number}.pdf`}
                       label={row.number}
-                      variant={row.awaits_client_signature ? 'default' : contractAwaitsClient(row.status) ? 'ghost' : 'outline'}
+                      variant={row.awaits_client_signature ? 'default' : contractAwaitsAcceptance(row) ? 'ghost' : 'outline'}
                       text={row.awaits_client_signature ? t('pages.contracts.downloadToSign') : undefined}
                     />
                   ) : null}

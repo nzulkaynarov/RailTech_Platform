@@ -8,10 +8,13 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.cache import cache
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from portal.models import PortalDocumentVerification
+from rest_framework.test import APIClient
 
+from accounts.models import CompanyRole
 from crm.models import Contract, ContractStatus
 from crm.tests.test_permission_guards import (  # noqa: F401 — фикстуры
     _make_member,
@@ -274,3 +277,205 @@ def test_signed_projection_date_is_the_company_day_not_utc(lookups, deal, seller
     with patch("crm.services.contracts._render_contract_pdf"):
         apply_signing_decided({**_signed("contract", contract, "NIGHT12345"), "signed_at": "2026-11-05T21:30:00Z"})
     assert str(PortalDocumentVerification.objects.get(code="NIGHT12345").date) == "2026-11-06"
+
+
+@pytest.mark.django_db
+def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
+    lookups, deal, seller_company  # noqa: F811
+):
+    from crm.services.contracts import render_signing_pdf, signing_pdf_key
+    from crm.views.billing import _stream_signing_pdf
+
+    seller = _seller(seller_company, "window@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    _pending("contract", contract, seller)
+    with patch("crm.tasks.render_document_pdf.delay") as queued:
+        assert _stream_signing_pdf(contract).status_code == 202
+    queued.assert_called_once_with("contract_signing", contract.pk)
+    with (
+        patch("crm.services.documents.rt_documents.enabled", return_value=True),
+        patch("crm.services.documents.rt_documents.contract_pdf", return_value=b"%PDF signing") as render,
+    ):
+        render_signing_pdf(contract)
+    assert _stream_signing_pdf(contract).content == b"%PDF signing"
+    assert render.call_args.kwargs["draft"] is False
+    assert render.call_args.kwargs["signing"] is True
+    assert cache.get(signing_pdf_key(contract)) == b"%PDF signing"
+    contract.refresh_from_db()
+    assert not contract.pdf_file
+    before = signing_pdf_key(contract)
+    contract.notes = "another edition"
+    assert signing_pdf_key(contract) != before
+
+
+SIGNING_LINE = "На подписании · не подписан"
+
+
+@pytest.mark.django_db
+def test_only_the_signing_view_says_the_contract_is_not_signed_yet(lookups, deal, seller_company):  # noqa: F811
+    from crm.services.contracts import _render_contract_pdf, render_signing_pdf
+
+    seller = _seller(seller_company, "line@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    _pending("contract", contract, seller)
+    pages: list[str] = []
+
+    class Page:
+        def __init__(self, string, **_kwargs):
+            pages.append(string)
+
+        def write_pdf(self, target):
+            target.write(b"%PDF page")
+
+    with patch("crm.services.documents.rt_documents.enabled", return_value=False), patch("weasyprint.HTML", Page):
+        render_signing_pdf(contract)
+        # Signed: the stored file is rendered through the ordinary path.
+        contract.verification_code = "SIGNED-CODE"
+        contract.save(update_fields=["verification_code"])
+        _render_contract_pdf(contract)
+
+    view, final = pages
+    assert SIGNING_LINE in view
+    assert SIGNING_LINE not in final
+
+
+def _status_line_and_the_rest(page_box):
+    """Rectangles of the status line (as seen after its quarter turn) and of all other text and images of the page."""
+    from weasyprint.formatting_structure import boxes
+
+    skip, status = set(), []
+    for box in page_box.descendants():
+        element = getattr(box, "element", None)
+        names = (element.get("class", "") if element is not None else "").split()
+        if "doc-status" in names and not isinstance(box, (boxes.TextBox, boxes.LineBox)):
+            cx = box.border_box_x() + box.border_width() / 2
+            cy = box.border_box_y() + box.border_height() / 2
+            for child in box.descendants():
+                skip.add(id(child))
+                if isinstance(child, boxes.TextBox):
+                    x0, y0 = child.position_x, child.position_y
+                    x1, y1 = x0 + child.margin_width(), y0 + child.margin_height()
+                    status.append((cx + y0 - cy, cy - (x1 - cx), cx + y1 - cy, cy - (x0 - cx)))
+        elif "draft-watermark" in names:
+            skip.update(id(child) for child in box.descendants())
+    others = [
+        (b.position_x, b.position_y, b.position_x + b.margin_width(), b.position_y + b.margin_height())
+        for b in page_box.descendants()
+        if id(b) not in skip and isinstance(b, (boxes.TextBox, boxes.ReplacedBox))
+    ]
+    return status, others
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("draft", [True, False])
+def test_status_line_of_the_old_template_touches_nothing_on_any_page(
+    lookups, deal, seller_company, draft  # noqa: F811
+):
+    from weasyprint import HTML
+
+    from crm.services.contracts import _render_contract_pdf, render_signing_pdf
+
+    seller = _seller(seller_company, "place@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    contract.notes = "Дополнительное условие поставки.\n" * 120
+    contract.save(update_fields=["notes"])
+    pages: list[str] = []
+
+    class Page:
+        def __init__(self, string, **_kwargs):
+            pages.append(string)
+
+        def write_pdf(self, target):
+            target.write(b"%PDF page")
+
+    with patch("crm.services.documents.rt_documents.enabled", return_value=False), patch("weasyprint.HTML", Page):
+        if draft:
+            _render_contract_pdf(contract)
+        else:
+            render_signing_pdf(contract)
+
+    document = HTML(string=pages[0]).render()
+    assert len(document.pages) >= 2
+    for page in document.pages:
+        status, others = _status_line_and_the_rest(page._page_box)
+        assert len(status) == 1
+        x0, y0, x1, y1 = status[0]
+        assert x0 >= 0 and y0 >= 0 and x1 <= page.width and y1 <= page.height
+        assert [r for r in others if r[0] < x1 and x0 < r[2] and r[1] < y1 and y0 < r[3]] == []
+
+
+def _signing_view(user, contract):
+    """GET signing-pdf as `user`: the status and the kinds of render it queued."""
+    client = APIClient()
+    client.force_authenticate(user)
+    with patch("crm.tasks.render_document_pdf.delay") as queued:
+        response = client.get(f"/api/v1/crm/contracts/{contract.pk}/signing-pdf/")
+    return response.status_code, [call.args[0] for call in queued.call_args_list]
+
+
+def _staff(seller_company, email, *permissions):  # noqa: F811
+    user = _make_user(email)
+    role = CompanyRole.objects.create(company=seller_company, name=email, permissions=list(permissions))
+    _make_member(user, seller_company, roles=[role], is_primary=True)
+    return user
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("permission", ["deal.read", "contract.manage", "contract.sign"])
+def test_reader_of_the_contract_gets_the_clean_view_while_the_request_is_open(
+    lookups, deal, seller_company, permission  # noqa: F811
+):
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    assert _signing_view(_staff(seller_company, "reader@seller.test", permission), contract) == (
+        202,
+        ["contract_signing"],
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [None, Request.Status.REJECTED, Request.Status.STALE, Request.Status.SIGNED])
+def test_without_an_open_request_the_usual_draft_is_given(lookups, deal, seller_company, status):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    if status:
+        request = _pending("contract", contract)
+        request.status = status
+        request.save(update_fields=["status"])
+    _, queued = _signing_view(_staff(seller_company, "usual@seller.test", "contract.manage"), contract)
+    assert queued == ["contract"]
+
+
+@pytest.mark.django_db
+def test_request_of_another_edition_does_not_open_the_clean_view(lookups, deal, seller_company):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    request = _pending("contract", contract)
+    Request.objects.filter(pk=request.pk).update(fingerprint="another edition")
+    _, queued = _signing_view(_staff(seller_company, "edition@seller.test", "contract.sign"), contract)
+    assert queued == ["contract"]
+
+
+@pytest.mark.django_db
+def test_clean_view_is_refused_to_staff_without_the_right_and_to_the_client(
+    lookups, deal, seller_company, buyer_company  # noqa: F811
+):
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    supply = _staff(seller_company, "supply@seller.test", "supply.manage")
+    client_account = _make_user("account@buyer.test")
+    _make_member(client_account, buyer_company, is_primary=True)
+    assert _signing_view(supply, contract) == (403, [])
+    assert _signing_view(client_account, contract) == (403, [])
+
+
+@pytest.mark.django_db
+def test_clean_view_refuses_when_the_cache_is_down(lookups, deal, seller_company, monkeypatch):  # noqa: F811
+    from core import cache as rt_cache
+
+    # The failure below trips the breaker for some seconds: put it back, or the next tests of this worker see no cache.
+    for key in ("down_until", "down"):
+        monkeypatch.setitem(rt_cache._state, key, rt_cache._state[key])
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    user = _staff(seller_company, "down@seller.test", "contract.sign")
+    with patch("django.core.cache.backends.redis.RedisCache.get", side_effect=OSError("down")):
+        assert _signing_view(user, contract) == (503, [])

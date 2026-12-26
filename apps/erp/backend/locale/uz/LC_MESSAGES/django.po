@@ -805,3 +805,7 @@ msgstr "%(number)s şartnomasi bizning tomonimizdan imzolandi va imzoingizni kut
 #, python-format
 msgid "Договор %(number)s подписан обеими сторонами."
 msgstr "%(number)s şartnomasi ikkala tomondan imzolandi."
+
+#: crm/templates/crm/_document_base.html:80
+msgid "На подписании · не подписан"
+msgstr "Imzolaşda · imzolanmagan"

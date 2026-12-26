@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 
 import type {
+  ProjectAwaiting,
   ClientOnBehalfSource,
   OutboxWindow,
   ProjectActActionIn,
@@ -12,6 +13,7 @@ import type {
   ProjectRow,
   ProjectStage,
 } from "../shared/api/generated/model";
+import { addMockSigningStep } from "./edsSigning";
 import {
   type MockDocLinkKind,
   type MockLine,
@@ -1064,8 +1066,36 @@ export const edsProjectsHandlers = [
   http.post("*/eds/projects/:ref/mock/signing-step", async ({ request }) => {
     const p = findProject(refOf(request));
     if (!p?.contract) return notFound();
-    const body = (await request.json()) as { visas: "pending" | "collected" | "signed" };
-    writeProject({ ...p, contract: { ...p.contract, visas: body.visas } });
+    const body = (await request.json()) as {
+      visas: "pending" | "collected" | "signed";
+      awaiting?: ProjectAwaiting;
+      /** Latin number for the demo PDF (its font draws no Cyrillic) */
+      number?: string;
+    };
+    const awaiting = body.awaiting ? { mock_awaiting: body.awaiting } : {};
+    const number = body.number ?? p.contract.number;
+    writeProject({ ...p, contract: { ...p.contract, number, visas: body.visas, ...awaiting } });
+    const approval = body.awaiting?.signing_approval_id;
+    if (approval) {
+      const visa = body.awaiting?.signing_step === "visa";
+      addMockSigningStep({
+        id: approval,
+        kind: "contract",
+        action: visa ? "visa" : "sign",
+        step: visa ? "Виза бухгалтера" : "Подписать",
+        number,
+        title: `Договор поставки · ${p.client}`,
+        amount: p.contract.total.amount,
+        currency: p.contract.total.currency,
+        created_at: p.contract.created_at,
+        deal_number: `ПР-${String(p.year)}-${String(p.id)}`,
+        lines: [
+          `Contract No. ${number} dated 20.11.2026`,
+          "Demo Trade LLC",
+          `Total ${p.contract.total.amount} UZS`,
+        ],
+      });
+    }
     return HttpResponse.json({ ok: true });
   }),
 

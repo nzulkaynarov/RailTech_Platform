@@ -3,6 +3,7 @@
     "title": "Platforma"
   },
   "actionError": {
+    "already_decided": "Allaqaçon hal qilingan.",
     "failed": "Bajarilmadi: {{reason}}",
     "unknown": "Bajarilmadi. Qayta uriniş.",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta uriniş.",

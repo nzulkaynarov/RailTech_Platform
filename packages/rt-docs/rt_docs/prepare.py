@@ -36,6 +36,7 @@ class Prepared:
     warnings: tuple[str, ...]
     highlight_missing: bool
     draft: bool = False  # проект: знак «ПРОЕКТ», без номера и даты, подпись без печати (ADR-0024 п. 4)
+    signing: bool = False  # маршрут подписи открыт: в колонтитуле «на подписании · не подписан»
 
     def setup(self, tuning: Tuning | None = None) -> PageSetup:
         return page_setup(self.layout, self.orientation, self.density, tuning if tuning is not None else self.tuning)
@@ -92,6 +93,7 @@ def prepare(
     highlight_missing: bool = True,
     contracts_dir: str | None = None,
     draft: bool = False,
+    signing: bool = False,
 ) -> Prepared:
     clean_body, clean_blocks, catalog = checked_input(body, blocks, catalog, contracts_dir)
     given: Mapping[str, Value] = values or {}
@@ -151,6 +153,7 @@ def prepare(
         warnings=tuple(warnings),
         highlight_missing=highlight_missing,
         draft=draft,
+        signing=signing,
     )
 
 
@@ -171,6 +174,9 @@ def document_html(
         meta=prepared.meta,
         setup=setup,
         options=HtmlOptions(
-            page_numbers=page_numbers, highlight_missing=prepared.highlight_missing, draft=prepared.draft
+            page_numbers=page_numbers,
+            highlight_missing=prepared.highlight_missing,
+            draft=prepared.draft,
+            signing=prepared.signing,
         ),
     )

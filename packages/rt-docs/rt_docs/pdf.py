@@ -84,8 +84,15 @@ def page_stats(document: Any) -> PageStats:
     height = page_box.height
     root = page_box.children[0]
     bottom = top
+    # Fixed boxes (status line, draft mark) repeat on every page and are no content: their text does not fill the page.
+    fixed = {
+        id(child)
+        for box in root.descendants()
+        if not isinstance(box, boxes.TextBox) and box.style["position"] == "fixed"
+        for child in box.descendants()
+    }
     for box in root.descendants():
-        if box is root or getattr(box, "element_tag", None) in ("html", "body", "main"):
+        if id(box) in fixed or box is root or getattr(box, "element_tag", None) in ("html", "body", "main"):
             continue
         if isinstance(box, boxes.MarginBox) or box.style["position"] not in ("static", "relative"):
             continue
@@ -224,6 +231,7 @@ def render_pdf(
     highlight_missing: bool = True,
     contracts_dir: str | None = None,
     draft: bool = False,
+    signing: bool = False,
     timeout_s: float | None = DEFAULT_TIMEOUT_S,
 ) -> RenderResult:
     """Тело документа (контракт documents/body.schema.json) → PDF на бланке со статистикой страниц.
@@ -231,6 +239,8 @@ def render_pdf(
     `draft=True` — проект (ADR-0024 п. 4): диагональный знак «ПРОЕКТ» (uz «LOYIHA», en «DRAFT») на каждой странице,
     вместо номера и даты «без номера», подпись без «М. П.», в колонтитуле «Проект — не является официальным документом».
     Любой документ на бланке, не подписанный и не выпущенный, рендерится только так.
+
+    `signing=True` — вид на подписании: текст как будет подписан, в колонтитуле «на подписании · не подписан».
 
     `timeout_s` — предел всего рендера; превышен — `RenderTimeoutError` (вызывающий показывает понятную ошибку).
     """
@@ -245,6 +255,7 @@ def render_pdf(
         highlight_missing=highlight_missing,
         contracts_dir=contracts_dir,
         draft=draft,
+        signing=signing,
     )
     return render_prepared(prepared, tuning, timeout_s=timeout_s)
 

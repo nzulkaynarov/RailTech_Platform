@@ -237,6 +237,7 @@ def expire_stale_quotes(self) -> dict:
 # по `crm` и для каждого вида молча падал в язык платформы с предупреждением (FIX-55, m2 D-6).
 _DOCUMENT_LANGUAGE_MODELS = {
     "contract": ("sales", "Contract", lambda obj: obj.deal),
+    "contract_signing": ("sales", "Contract", lambda obj: obj.deal),
     "invoice": ("finance", "Invoice", lambda obj: obj.deal),
     "act": ("finance", "Act", lambda obj: obj.deal),
     "receipt": ("finance", "Payment", lambda obj: obj.invoice.deal),
@@ -276,6 +277,10 @@ def _render_pdf_for(doc_type: str, doc_id: int) -> None:
         from .services.contracts import _render_contract_pdf
 
         _render_contract_pdf(Contract.objects.get(pk=doc_id))
+    elif doc_type == "contract_signing":
+        from .services.contracts import render_signing_pdf
+
+        render_signing_pdf(Contract.objects.get(pk=doc_id))
     elif doc_type == "invoice":
         from .services.billing import _render_invoice_pdf
 

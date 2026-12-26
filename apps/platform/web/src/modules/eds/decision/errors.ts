@@ -34,7 +34,10 @@ export function documentsFailure(
   return code === "DOCUMENTS_TOO_MANY" || code === "DOCUMENTS_TOO_LARGE" ? "documents_limit" : null;
 }
 
-/** Подкод EDS (`details.reason`), иначе причина по статусу ответа; сеть оборвалась до ответа — «недоступно». */
+/**
+ * Подкод EDS (`details.reason`), иначе причина по статусу ответа; сеть оборвалась до ответа — «недоступно». Незнакомый
+ * 409 — не «уже решено»: так говорит только подкод `route_closed`.
+ */
 export function decisionReason(error: unknown): DecisionReason {
   if (error instanceof ApiError) {
     const documents = documentsFailure(error);
@@ -43,8 +46,7 @@ export function decisionReason(error: unknown): DecisionReason {
     if (typeof reason === "string" && KNOWN.has(reason)) return reason as DecisionReason;
   }
   const status = statusReason(error);
-  if (status === "conflict") return "route_closed";
-  return status === "not_found" ? "unknown" : status;
+  return status === "conflict" || status === "not_found" ? "unknown" : status;
 }
 
 /** Коды красных блокирующих строк чек-листа из 409 `checklist_not_green` (`details.failed`). */
@@ -54,7 +56,7 @@ export function failedCodes(error: unknown): string[] {
   return Array.isArray(failed) ? failed.filter((c): c is string => typeof c === "string") : [];
 }
 
-/** Решение уже принято или не принимается (409, 403 «не ваш шаг»): введённое больше не нужно, карточку надо обновить. */
+/** Решение уже принято или шаг не ваш — только подкоды `route_closed` и `not_your_step`: введённое больше не нужно. */
 export function isTerminal(error: unknown): boolean {
   const reason = decisionReason(error);
   return reason === "route_closed" || reason === "not_your_step";

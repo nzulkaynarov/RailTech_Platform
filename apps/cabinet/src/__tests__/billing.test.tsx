@@ -79,7 +79,7 @@ describe('Договоры', () => {
     const agreed = card('Договоры', 'D-2026-0029');
     expect(within(agreed).getByText('Согласован')).toBeInTheDocument();
     expect(
-      within(agreed).getByText('С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его вашему менеджеру (Илья Смирнов).'),
+      within(agreed).getByText('С нашей стороны договор подписан. Подпишите свой экземпляр и передайте его вашему менеджеру (Дилноза Каримова).'),
     ).toBeInTheDocument();
     expect(await screen.findByText('1 договор ждёт вашей подписи')).toBeInTheDocument();
     expect(within(agreed).queryByText('Подписан')).not.toBeInTheDocument();
@@ -99,6 +99,7 @@ describe('Договоры', () => {
             status: 'signed_by_client',
             signed_by_client_at: '2026-10-09T10:00:00+05:00',
             signed_by_company_at: '2026-10-09T17:10:00+05:00',
+            awaits_client_acceptance: false,
             awaits_client_signature: true,
             handover_contact: null,
           },
@@ -111,6 +112,31 @@ describe('Договоры', () => {
     const download = within(row).getByRole('button', { name: 'Скачать на подпись: D-2026-0048' });
     expect(download).toHaveTextContent('Скачать на подпись');
     expect(within(row).getByText(/передайте его вашему менеджеру/)).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
+  it('замечания у нас: не «ждёт вашего согласования» ни в строке, ни в счётчике, и принять нечего (SIGN-NEXT-1)', async () => {
+    signedIn();
+    window.localStorage.setItem('cabinet.language', 'ru');
+    const [first] = contracts;
+    portalServer.use(
+      http.get('*/contracts', () =>
+        HttpResponse.json([
+          {
+            ...first,
+            awaits_client_acceptance: false,
+            remark: { state: 'review', comment: 'Срок', response: null, file_name: null, created_at: '2026-10-09T10:00:00+05:00', answered_at: null },
+          },
+        ]),
+      ),
+    );
+    renderApp('/contracts');
+    await screen.findByRole('list', { name: 'Договоры' });
+    const row = card('Договоры', 'D-2026-0048');
+    expect(within(row).getByText('Замечания у нас')).toBeInTheDocument();
+    expect(screen.queryByText('Ждёт вашего согласования')).not.toBeInTheDocument();
+    expect(screen.queryByText(/договор ждёт вашего согласования/)).not.toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: /Принять редакцию/ })).not.toBeInTheDocument();
     await expectNoAxeViolations();
   });

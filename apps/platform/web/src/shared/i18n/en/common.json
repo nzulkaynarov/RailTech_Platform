@@ -3,6 +3,7 @@
     "title": "Platform"
   },
   "actionError": {
+    "already_decided": "Already decided.",
     "failed": "Failed: {{reason}}",
     "unknown": "Failed. Try again.",
     "unavailable": "Data did not load. Try again later.",

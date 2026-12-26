@@ -7,15 +7,18 @@ from rest_framework import mixins
 from rest_framework import serializers as drf_serializers
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.cache import fail_closed
 from core.file_streaming import stream_file_field
 from core.optimistic_locking import OptimisticLockingMixin
 from core.permissions import (
     ADMIN_ONLY,
     READ_FINANCE,
+    ROLE_NOT_PERMITTED,
     SELF_SERVICE,
     IsCompanyMemberOrPlatformAdmin,
     IsPlatformAdmin,
@@ -84,6 +87,42 @@ def _stream_or_render_pdf(obj):
 
         return pdf_generating_response(_PDF_DOC_TYPE[type(obj).__name__], obj.id)
     return stream_file_field(obj.pdf_file)
+
+
+#: SIGN-NEXT-1: who reads the contract as staff. The people of a signing route are among them: a visa gives `deal.read`
+#: (the legal one `contract.approve_template` too), the signature `contract.sign`.
+_SIGNING_VIEW_READERS = (
+    "deal.read",
+    "contract.manage",
+    "contract.sign",
+    "contract.approve_template",
+    "finance.view",
+    "finance.invoice",
+    "finance.payment",
+)
+
+
+def _stream_signing_pdf(contract):
+    """SIGN-NEXT-1: while a signing request of this edition is open, the contract is shown with its number and date.
+    Otherwise (no request, rejected, outdated, already signed or issued) it is the usual file."""
+    from django.core.cache import cache
+    from django.http import HttpResponse
+
+    from crm.services import contract_visas
+    from crm.services.contracts import signing_pdf_key
+    from crm.services.documents import contract_is_draft
+
+    on_route = contract_visas.signing_state(contract) in ("visas", "on_signature")
+    if not (on_route and contract_is_draft(contract) and contract.number):
+        return _stream_or_render_pdf(contract)
+    # The view lives in the cache only: without it the window would wait for ever, so refuse (503) instead.
+    with fail_closed():
+        content = cache.get(signing_pdf_key(contract))
+    if content is None:
+        from crm.views._pdf import pdf_generating_response
+
+        return pdf_generating_response("contract_signing", contract.pk)
+    return HttpResponse(content, content_type="application/pdf")
 
 
 def _pdf_is_stale(obj) -> bool:
@@ -239,7 +278,7 @@ class ContractViewSet(
     """Contracts -- generated from approved quotes, double-signed."""
 
     # OBL-1: список уполномоченных — чтение, но не для всех сотрудников: его видит тот, кто вправе внести оригинал
-    required_read_permissions = {"paper_signers": "contract.sign"}
+    required_read_permissions = {"paper_signers": "contract.sign", "signing_pdf": _SIGNING_VIEW_READERS}
     required_permissions = {
         "create": "contract.manage",
         "update": "contract.manage",
@@ -313,6 +352,17 @@ class ContractViewSet(
     @action(detail=True, methods=["get"], url_path="download-pdf")
     def download_pdf(self, request, pk=None):
         return _stream_or_render_pdf(self.get_object())
+
+    @extend_schema(
+        summary="PDF of the contract as it will be signed, for the visa and signature window (202 while it is built)",
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY, 202: OpenApiResponse(description="Generating")},
+        tags=["CRM"],
+    )
+    @action(detail=True, methods=["get"], url_path="signing-pdf")
+    def signing_pdf(self, request, pk=None):
+        if not _sees_all_billing(request.user):  # never a client's account
+            raise PermissionDenied(ROLE_NOT_PERMITTED)
+        return _stream_signing_pdf(self.get_object())
 
     @action(detail=True, methods=["get"], url_path="download-signed")
     def download_signed(self, request, pk=None):
