@@ -3,12 +3,13 @@
 {% if client_manager %}{% translate "Новая заявка по вашему клиенту" %}
 
 {% translate "Клиент:" %} {{ buyer_name }}. {% translate "Заявка:" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %}.{% if entered_by %}
-{% translate "Заявку внёс:" %} {{ entered_by }}{% elif by_assistant %}
+{% translate "Заявку внёс:" %} {{ entered_by }}{% elif by_colleague %}
+{% translate "Заявку внёс сотрудник компании." %}{% elif by_assistant %}
 {% translate "Заявку внёс помощник." %}{% endif %}{% else %}{% if buyer_name %}{% blocktranslate %}Компания «{{ buyer_name }}» направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %} {% translate "заявку" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %} {% translate "— она ожидает вашего коммерческого предложения." %}{% endif %}
 {% if assigned %}
 {% translate "Заявка назначена лично вам." %}
 {% endif %}
-{% translate "Открыть заявку:" %}
+{% if target == "inbox" %}{% translate "Открыть входящие:" %}{% elif target == "client" %}{% translate "Открыть карточку клиента:" %}{% else %}{% translate "Открыть заявку:" %}{% endif %}
 
 {{ deal_url }}
 

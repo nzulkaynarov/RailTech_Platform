@@ -53,7 +53,10 @@ def notify_new_rfq_by_email(
 
         for email, user_id in emails:
             try:
-                own = {**context, "deal_url": platform_url(screens[user_id])} if user_id in screens else context
+                own = context
+                if user_id in screens:  # RESP-3: the button names what it opens
+                    target = "inbox" if screens[user_id] == "/eds/inbox" else "client"
+                    own = {**context, "deal_url": platform_url(screens[user_id]), "target": target}
                 send_transactional_email.delay(
                     "new_rfq_seller", own, to=[email], channel="transactional", user_id=user_id
                 )
@@ -65,12 +68,20 @@ def notify_new_rfq_by_email(
 
 def notify_client_manager(deal, *, actor_id: int | None = None, by_assistant: bool = False) -> int | None:
     """«Новая заявка по вашему клиенту» (RESP-3): one bell row and mail to the client's manager who neither leads the
-    request nor entered it. One open row per request: nothing is added while the previous one is unread.
+    request nor entered it. One open row per request: nothing is added while the previous one is unread. A record of
+    the past (historical import, closed request, finished project) is nothing to tell about.
 
     Returns the person it belongs to, so that the same request does not reach them twice.
     """
+    from crm.constants import DealStageCode
     from crm.services.deal_recipients import other_client_manager_id, screens_instead_of_costing
+    from crm.services.projects import project_is_done
 
+    closed = (DealStageCode.CLOSED_WON, DealStageCode.CLOSED_LOST)
+    if (deal.origin_ref or {}).get("historical"):
+        return None
+    if deal.stage_id is not None and (deal.stage.code in closed or project_is_done(deal)):
+        return None
     manager_id = other_client_manager_id(deal, actor_id)
     if manager_id is None:
         return None
@@ -79,14 +90,16 @@ def notify_client_manager(deal, *, actor_id: int | None = None, by_assistant: bo
     from accounts.models import CustomUser
 
     actor = CustomUser.objects.filter(pk=actor_id).first() if actor_id else None
-    entered_by = (actor.get_full_name() or "").strip() or actor.email if actor else ""
+    entered_by = (actor.get_full_name() or "").strip() if actor else ""  # a name only, never an address
     company_name = deal.company.name
     said = f"Заявка {request_ref(deal)} от «{company_name}»"
     if entered_by:
         said += f". Внёс: {entered_by}"
+    elif actor:
+        said += ". Внёс коллега"
     elif by_assistant:
         said += ". Внёс помощник"
-    screens = screens_instead_of_costing(deal, [manager_id], client_manager=True)
+    screens = screens_instead_of_costing(deal, [manager_id])
     notif = Notification.objects.create(
         user_id=manager_id,
         type=NotificationType.objects.filter(code="INFO").first(),
@@ -102,9 +115,20 @@ def notify_client_manager(deal, *, actor_id: int | None = None, by_assistant: bo
         deal,
         [manager_id],
         screens=screens,
-        extra={"client_manager": True, "entered_by": entered_by, "by_assistant": by_assistant},
+        extra={
+            "client_manager": True,
+            "entered_by": entered_by,
+            "by_colleague": actor is not None and not entered_by,
+            "by_assistant": by_assistant,
+        },
     )
     return manager_id
+
+
+def close_client_manager_rows(deal) -> None:
+    """RESP-3: the deal got another client — the row told the previous client's manager is no longer about their
+    client."""
+    Notification.objects.filter(deal=deal, event_code=CLIENT_REQUEST, is_read=False).update(is_read=True)
 
 
 def notify_new_request(deal, *, actor_id: int | None = None, by_assistant: bool = False) -> None:

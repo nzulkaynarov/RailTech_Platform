@@ -123,8 +123,8 @@ def test_a_cabinet_request(team, buyer, mail, django_capture_on_commit_callbacks
     assert context["request_number"] == deal.number and deal.number.startswith("RQ-")
     assert context["buyer_name"] == "ООО «Покупатель»"
     screen = f"/erp/requests?request={deal.number}&panel=open&tab=task"
-    if expected == "assigner":  # RESP-3: he has no costing, so the link is one he can open
-        screen = "/eds/inbox"
+    # RESP-3: nobody here has costing, so the link is one they can open: «Входящие» or the client card
+    screen = "/eds/inbox" if expected == "assigner" else "/crm/clients?client=55&panel=open&tab=card"
     assert context["deal_url"] == f"https://platform.example{screen}"
     assert deal.number in Notification.objects.get(event_code="rfq.new").message
 

@@ -880,3 +880,23 @@ msgstr "Arizani oçiş"
 #: templates/emails/new_rfq_seller.html
 msgid "Открыть заявку:"
 msgstr "Arizani oçiş:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть входящие"
+msgstr "Kiruvçi xatlarni oçiş"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть входящие:"
+msgstr "Kiruvçi xatlarni oçiş:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть карточку клиента"
+msgstr "Mijoz kartoçkasini oçiş"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть карточку клиента:"
+msgstr "Mijoz kartoçkasini oçiş:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс сотрудник компании."
+msgstr "Arizani kompaniya xodimi kiritdi."

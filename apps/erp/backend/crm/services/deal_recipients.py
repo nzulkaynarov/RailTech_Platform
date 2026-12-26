@@ -68,10 +68,11 @@ def other_client_manager_id(deal, actor_id: Optional[int]) -> Optional[int]:
     return manager.pk
 
 
-def screens_instead_of_costing(deal, user_ids: Iterable[int], *, client_manager: bool = False) -> dict[int, str]:
-    """RESP-3: a signal carries a link its recipient can open. Person -> the screen that replaces the request's
-    costing screen, only for those who have no costing (`quote.build`): an appointer goes to «Входящие» (the Platform
-    grants `deal.assign` only next to it), a client's manager to the client card. Everybody else keeps the usual one."""
+def screens_instead_of_costing(deal, user_ids: Iterable[int]) -> dict[int, str]:
+    """RESP-3: a signal about a request carries a link its recipient can open. Person -> the screen that replaces the
+    request's costing screen, only for those who have no costing (`quote.build`): an appointer goes to «Входящие» (the
+    Platform grants `deal.assign` only next to it), anybody else — the lead, the client's manager — to the client card.
+    Everybody else keeps the usual link. Every request signal asks here."""
     from integration.models import CrmClientMapping
 
     if deal.is_project:  # the usual link is the project card, not the costing screen
@@ -80,12 +81,11 @@ def screens_instead_of_costing(deal, user_ids: Iterable[int], *, client_manager:
     if not blind:
         return {}
     screens = {uid: "/eds/inbox" for uid in blind & set(permission_holder_user_ids("deal.assign"))}
-    if client_manager:
-        crm_id = CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True)
-        client = crm_id.first()
-        if client is not None:
-            for uid in blind - set(screens):
-                screens[uid] = f"/crm/clients?client={client}&panel=open&tab=card"
+    crm_id = CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True)
+    client = crm_id.first()
+    if client is not None:
+        for uid in blind - set(screens):
+            screens[uid] = f"/crm/clients?client={client}&panel=open&tab=card"
     return screens
 
 

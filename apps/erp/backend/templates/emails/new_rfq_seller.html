@@ -11,7 +11,7 @@
   <p style="margin:0 0 16px 0;">
     {% translate "Клиент:" %} <strong>{{ buyer_name }}</strong>. {% translate "Заявка:" %} {{ request_number }}{% if deal_title %} {% blocktranslate %}«{{ deal_title }}»{% endblocktranslate %}{% endif %}.
   </p>
-  {% if entered_by %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс:" %} {{ entered_by }}</p>{% elif by_assistant %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс помощник." %}</p>{% endif %}
+  {% if entered_by %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс:" %} {{ entered_by }}</p>{% elif by_colleague %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс сотрудник компании." %}</p>{% elif by_assistant %}<p style="margin:0 0 16px 0;">{% translate "Заявку внёс помощник." %}</p>{% endif %}
   {% else %}
   <p style="margin:0 0 16px 0;">
     {% if buyer_name %}{% blocktranslate %}Компания <strong>{{ buyer_name }}</strong> направила{% endblocktranslate %}{% else %}{% translate "Поступила" %}{% endif %}
@@ -23,7 +23,7 @@
   {% endif %}
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;">
     <tr><td style="border-radius:8px; background-color:#0F172A;">
-      <a href="{{ deal_url }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% translate "Открыть заявку" %}</a>
+      <a href="{{ deal_url }}" style="display:inline-block; padding:10px 20px; font-size:14px; font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{% if target == "inbox" %}{% translate "Открыть входящие" %}{% elif target == "client" %}{% translate "Открыть карточку клиента" %}{% else %}{% translate "Открыть заявку" %}{% endif %}</a>
     </td></tr>
   </table>
   <p style="margin:16px 0 0 0; font-size:13px; color:#6b7280;">

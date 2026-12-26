@@ -146,13 +146,15 @@ class DealViewSet(
 
     def perform_update(self, serializer):
         """A PATCH that gives a calculator draft (or a deal) a client is told to the client's manager (RESP-3)."""
-        from notifications.signals import notify_client_manager
+        from notifications.signals import close_client_manager_rows, notify_client_manager
 
         company_before = serializer.instance.company_id
         with transaction.atomic():
             deal = serializer.save()
-            if deal.company_id and deal.company_id != company_before:
-                notify_client_manager(deal, actor_id=self.request.user.pk)
+            if deal.company_id != company_before:
+                close_client_manager_rows(deal)
+                if deal.company_id:
+                    notify_client_manager(deal, actor_id=self.request.user.pk)
 
     def perform_create(self, serializer):
         from rest_framework.exceptions import PermissionDenied, ValidationError
