@@ -327,3 +327,46 @@ async def test_without_the_encryption_key_nobody_is_locked_out(
     await give_role(sessions, holder.id, "DIRECTOR")
     with TestClient(create_app(live_settings)) as keyless:
         assert password_login(keyless, holder.email).status_code == 200
+
+
+async def test_wrong_enrollment_codes_accumulate_across_password_sign_ins(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    holder, _ = await make_user(sessions, "acc2@railtech.uz", ["viewer"])
+    await give_role(sessions, holder.id, "tpl:ACCOUNTANT")
+
+    answers: list[int] = []
+    for _ in range(4):
+        first = password_login(client, holder.email)
+        assert first.status_code == 202, first.text
+        challenge = first.json()["challenge"]
+        setup = client.post(
+            "/api/v1/auth/login/enroll/setup", json={"challenge": challenge, "issuer": "RT"}
+        )
+        assert setup.status_code == 200, setup.text
+        for _ in range(3):
+            response = client.post(
+                "/api/v1/auth/login/enroll", json={"challenge": challenge, "code": "000000"}
+            )
+            answers.append(response.status_code)
+        if answers[-1] == 423:
+            break
+
+    # 10 wrong codes lock the account, however many password sign-ins they are spread over
+    assert answers[:10] == [401] * 9 + [423]
+    assert password_login(client, holder.email).status_code == 423
+
+
+async def test_enrollment_challenge_is_accepted_only_as_issued(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    holder, _ = await make_user(sessions, "acc3@railtech.uz", ["viewer"])
+    await give_role(sessions, holder.id, "tpl:ACCOUNTANT")
+    challenge = password_login(client, holder.email).json()["challenge"]
+
+    for spelling in (challenge + "=", challenge + " "):
+        response = client.post(
+            "/api/v1/auth/login/enroll/setup", json={"challenge": spelling, "issuer": "RT"}
+        )
+        assert response.status_code == 401
+        assert response.json()["code"] == "auth_failed"

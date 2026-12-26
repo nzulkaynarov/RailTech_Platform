@@ -1,5 +1,6 @@
 """ДВ-4: код приложения (TOTP), резервные коды и токены второго фактора — без базы."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pyotp
@@ -59,3 +60,37 @@ def test_otpauth_uri_names_issuer_and_account() -> None:
     uri = sf.otpauth_uri("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", "a@railtech.uz", "RailTech")
     assert uri.startswith("otpauth://totp/RailTech:a%40railtech.uz?")
     assert "issuer=RailTech" in uri
+
+
+@pytest.mark.parametrize(
+    "spelling",
+    [
+        lambda t: t + "=",
+        lambda t: t + "==",
+        lambda t: t + " ",
+        lambda t: " " + t,
+        lambda t: t + "\n",
+        lambda t: t[:-1] + " " + t[-1],
+        lambda t: t.swapcase(),
+    ],
+)
+def test_token_is_accepted_only_as_issued(spelling: Callable[[str], str]) -> None:
+    challenge = sf.issue_challenge(KEY, sf.FactorClaims(7, 100), datetime.now(UTC))
+    enroll = sf.issue_enroll(KEY, sf.FactorClaims(7, 100), datetime.now(UTC))
+    with pytest.raises(TokenError):
+        sf.decode_challenge(KEY, spelling(challenge))
+    with pytest.raises(TokenError):
+        sf.decode_enroll(KEY, spelling(enroll))
+
+
+def test_only_one_last_character_of_a_signature_is_accepted() -> None:
+    challenge = sf.issue_challenge(KEY, sf.FactorClaims(7, 100), datetime.now(UTC))
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    accepted = []
+    for char in alphabet:
+        try:
+            sf.decode_challenge(KEY, challenge[:-1] + char)
+        except TokenError:
+            continue
+        accepted.append(char)
+    assert accepted == [challenge[-1]]

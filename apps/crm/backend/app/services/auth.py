@@ -109,7 +109,10 @@ class AuthService:
     ) -> Session | SecondFactorRequired | EnrollmentRequired:
         """Пароль; у сотрудника со вторым фактором — `SecondFactorRequired`, если устройство не
         запомнено (ДВ-4). Сессию тогда выдаёт `second_factor`. Фактор обязателен по разделам
-        доступа, но не настроен — `EnrollmentRequired` (ДВ-4б): входа без фактора нет."""
+        доступа, но не настроен — `EnrollmentRequired` (ДВ-4б): входа без фактора нет.
+
+        The count of failed attempts covers the whole sign-in: only an issued session clears it,
+        a right password with a second step still pending leaves it as it is (SEC-CRM-1)."""
         now = datetime.now(UTC)
         failure: AuthError | None = None
         result: Session | SecondFactorRequired | EnrollmentRequired
@@ -129,7 +132,6 @@ class AuthService:
             else:
                 if needs_rehash(user.password_hash):
                     user.password_hash = hash_password(password)
-                user.failed_logins, user.locked_until = 0, None
                 if user.totp_enabled_at is not None and not self._trusted_device(
                     user, device_token
                 ):
@@ -150,7 +152,7 @@ class AuthService:
                         user.id,
                     )
                 else:
-                    user.last_login_at = now
+                    user.failed_logins, user.locked_until, user.last_login_at = 0, None, now
                     result = await self._issue(session, user, new_family(), client, now)
                     await audit.record(
                         session, Actor(user.id, ip=client.ip), "auth.login", "user", user.id
