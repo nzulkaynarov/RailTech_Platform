@@ -194,8 +194,6 @@ from crm.views.calc import (
     CalcPreviousView,
     CalcReadyView,
     CalcRemindView,
-    CalcZoneCandidatesView,
-    CalcZoneExecutorView,
     CalcRequestCardView,
     CalcReviseView,
     CalcSheetView,
@@ -203,6 +201,8 @@ from crm.views.calc import (
     CalcTaskListView,
     CalcTermsView,
     CalcWithdrawView,
+    CalcZoneCandidatesView,
+    CalcZoneExecutorView,
     RequestIntakeView,
 )
 from master_data.dictionary_views import (

@@ -52,7 +52,7 @@ test.describe("Сейчас ждём", () => {
       await block.getByRole("button", { name: "Напомнить" }).click();
       await expect(block.getByText(/Напоминали/)).toBeVisible();
       await expect(block.getByRole("button", { name: "Напомнить" })).toBeDisabled();
-      await expect(block.getByText(/Снова можно с/)).toBeVisible();
+      await expect(block.getByText(/Снова можно в \d\d:\d\d/)).toBeVisible();
       await expectNoViolations(page, `напомнили ${String(width)}`);
       await shot(page, "waiting-reminded");
     });

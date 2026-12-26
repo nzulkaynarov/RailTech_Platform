@@ -346,23 +346,23 @@
     "due": "Costing due",
     "margin": "Margin at least",
     "visas": "Request sign-offs",
-    "assigned": "assigned by the resolution: {{names}}",
-    "nobodyAssigned": "nobody assigned by the resolution",
+    "assigned": "assigned: {{names}}",
+    "nobodyAssigned": "no one is assigned yet",
     "notInErp": "the employee has not signed in yet",
     "signedBy": "signed off: {{names}}",
     "counts": "{{signed}} of {{total}}",
     "state": {
       "done": "Done",
       "waiting": "Waiting",
-      "none": "Not needed"
+      "none": "Not needed",
+      "noLines": "No lines yet"
     },
     "memo": "A purchase outside the quote — a memo for approval.",
     "memoAction": "Write a memo",
     "open": "Open costing",
     "requestFiles": "Request files",
     "noResolution": "No resolution was needed — the calculation went straight to the responsible person.",
-    "calcHeading": "Calculation",
-    "assignedDirect": "assigned: {{names}}"
+    "calcHeading": "Calculation"
   },
   "contact": {
     "label": "Request contact",
@@ -541,7 +541,7 @@
     "since": "{{age}}, since {{date}}",
     "noExecutor": "No assignee: {{zones}}",
     "lastReminded": "Reminded {{when}}",
-    "nextAt": "Can remind again from {{time}}",
+    "nextAt": "Can remind again at {{time}}",
     "remindLabel": "Remind: {{name}}"
   },
   "zoneExecutor": {

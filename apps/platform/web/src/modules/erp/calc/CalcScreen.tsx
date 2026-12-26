@@ -147,6 +147,9 @@ function Banner({ sheet }: { sheet: CalcSheet }) {
     );
   }
   if (!sheet.rights.goods && !sheet.rights.services) {
+    // Кто ведёт заявку, тот действует в расчёте и без права зоны (условия, «Расчёт готов»): «Только просмотр» о нём
+    // неправда, а кто заполняет строки, называет «Сейчас ждём»
+    if (sheet.rights.build && (sheet.waiting || !namedZones(sheet).length)) return null;
     // «Сейчас ждём» уже называет людей — второй раз их имена не повторяем
     return (
       <Alert
@@ -173,13 +176,15 @@ function ReadOnlyText() {
   return <>{t("sheet.readOnly")}</>;
 }
 
+/** Зоны, закрытые сотруднику, которые подсказка называет сама: свободные называет «Сейчас ждём» с их действием. */
+function namedZones(sheet: CalcSheet) {
+  return (sheet.task.zones ?? []).filter((zone) => !zone.can_act && zone.awaits_executor !== true);
+}
+
 /** RESP-CALC: вместо «Только просмотр.» — кто делает строки и визу по зоне, куда у сотрудника доступа нет. */
 function ZoneWho({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
-  // Свободные зоны называет блок «Сейчас ждём» с их действием — здесь не повторяем
-  const zones = (sheet.task.zones ?? []).filter(
-    (zone) => !zone.can_act && zone.awaits_executor !== true,
-  );
+  const zones = namedZones(sheet);
   if (!zones.length)
     return (
       <>

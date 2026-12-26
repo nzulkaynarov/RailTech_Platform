@@ -171,16 +171,29 @@ def test_signed_notice_is_a_message_not_an_action() -> None:
 
 
 @pytest.mark.parametrize("known", [True, False])
-def test_a_missing_executor_row_shows_who_can_take_the_zone(known: bool) -> None:
+def test_a_missing_executor_row_keeps_the_request_and_the_names(known: bool) -> None:
     message = (
-        "Ещё заявок, где нужен исполнитель: 4 — среди переданных заявок. "
-        "Услуги — взять могут: Инженер Первый, Инженер Второй. "
-        "Расчёт по заявке PRJ-2026-007 до 30.11.2026: исполнитель не назначен."
+        "Ещё заявок: 4 (в переданных). PRJ-2026-007: нет исполнителя: услуги. "
+        "Взять могут: Инженер Первый, Инженер Второй."
     )
     row = _erp(110, "deal.calc_executor_missing", "Расчёту нужен исполнитель", message, {}, 12)
     item = map_erp(row, DEALS if known else {})
     assert item is not None
-    assert item.subtitle is not None
-    head = "PRJ-2026-007 · ООО Пример Логистик · " if known else ""
-    assert item.subtitle.startswith(f"{head}Ещё заявок, где нужен исполнитель: 4")
-    assert "взять могут: Инженер Первый" in item.subtitle
+    # The text is the whole subtitle: nothing is put before it and nothing is cut off
+    assert item.subtitle == message
+
+
+def test_a_missing_executor_row_without_the_number_gets_the_deal_line() -> None:
+    message = "Услуги — взять могут: Инженер Первый."
+    row = _erp(111, "deal.calc_executor_missing", "Расчёту нужен исполнитель", message, {}, 12)
+    item = map_erp(row, DEALS)
+    assert item is not None
+    assert item.subtitle == f"PRJ-2026-007 · {message}"
+
+
+def test_a_hand_over_row_says_how_many_requests_and_from_whom() -> None:
+    message = "Заявок и проектов: 3. Передал(а) Менеджер Первый."
+    row = _erp(112, "calc.request_handed_over", "Вам передали заявки", message, {}, 12)
+    item = map_erp(row, DEALS)
+    assert item is not None
+    assert item.subtitle == message

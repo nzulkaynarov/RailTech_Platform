@@ -465,9 +465,7 @@ class CalcZoneExecutorView(RoleGatedViewMixin, APIView):
             return _invalid(serializer)
         try:
             return Response(
-                calc_zone_executor.name_executor(
-                    deal_id, zone, request.user, serializer.validated_data.get("executor")
-                )
+                calc_zone_executor.name_executor(deal_id, zone, request.user, serializer.validated_data.get("executor"))
             )
         except CalcError as exc:
             return _fail(exc)

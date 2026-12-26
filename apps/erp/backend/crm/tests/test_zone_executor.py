@@ -13,7 +13,8 @@ import pytest
 from crm.models import ActivityLog, CalcTaskAssignee, DealStage
 from crm.services import calc_tasks, calc_zone_executor
 from crm.tests.test_calc import _api, _priced, _staff, _url, world  # noqa: F401 — фикстура world
-from crm.tests.test_calc_signal import (
+from crm.tests.test_calc_signal import crowd  # noqa: F401 — фикстура
+from crm.tests.test_calc_signal import (  # noqa: F401 — фикстура crowd
     ASSIGNED,
     ENGINEER_RIGHTS,
     MISSING,
@@ -21,7 +22,6 @@ from crm.tests.test_calc_signal import (
     _resolve,
     _resolved,
     _rows,
-    crowd,  # noqa: F401 — фикстура
 )
 from notifications import done
 from notifications.models import Notification
@@ -233,7 +233,7 @@ def test_the_request_for_an_executor_keeps_only_the_zones_still_waiting(world, f
     row.refresh_from_db()
     assert Notification.objects.filter(deal=deal, event_code=MISSING).count() == 1
     assert row.is_read is False and row.event_params["zones"] == ["goods"]
-    assert row.message.startswith("Товары — взять могут: Supply, Supply2. ") and "Услуги" not in row.message
+    assert "нет исполнителя: товары. Взять могут: Supply, Supply2." in row.message and "услуги" not in row.message
     assert done.reconcile(free["lead"]) == 0
     assert _name(world, deal, free["boss"], zone="goods", executor=_person("supply@demo.test")).status_code == 200
     row.refresh_from_db()

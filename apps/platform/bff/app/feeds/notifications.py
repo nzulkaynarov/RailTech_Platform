@@ -192,18 +192,24 @@ def _object(
     return deal_ref(deal)
 
 
-#: The ERP text of these events is the news itself, so it is shown next to the deal too.
-_MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing"})
+#: The ERP text of these events is the news itself: «нужен исполнитель» starts with the request and fits the limit
+#: (ZONE-EXEC-1), a hand-over says how many requests and from whom. The deal line is added only to a text without it.
+_MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing", "calc.request_handed_over"})
 
 
 def _subtitle(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
     said = row.get("event_code") in _MESSAGE_EVENTS
+    if said:
+        text = short(row.get("message"), 160)
+        if text:
+            # A row written before the text carried the request number keeps the deal line in front of it
+            named = deal is None or row.get("event_code") != "deal.calc_executor_missing"
+            return text if named or deal_number(deal) in text else join(deal_number(deal), text)
     if deal is not None:
         company = deal.get("company_name")
-        head = join(deal_number(deal), str(company) if company else None)
-        return join(head, short(row.get("message"), 160) if said else None) or None
-    message = short(row.get("message"), 160 if said else 110)
+        return join(deal_number(deal), str(company) if company else None) or None
+    message = short(row.get("message"), 110)
     return message if message and message != row.get("title") else None
 
 

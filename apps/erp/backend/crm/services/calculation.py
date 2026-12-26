@@ -1152,9 +1152,9 @@ def sheet(deal_id: int, user) -> dict:
 
 
 def _sheet(deal: Deal, task: CalcTask, user) -> dict:
+    from .calc_zone_executor import zone_states
     from .draft_quote import deal_request_files, deal_request_items, deal_request_lines_count, deal_request_text
     from .quotes.editable import quote_edit_lock_code
-    from .calc_zone_executor import zone_states
     from .quotes.pricing import compute_quote_deal_margin
 
     quote = calc_quote(deal)

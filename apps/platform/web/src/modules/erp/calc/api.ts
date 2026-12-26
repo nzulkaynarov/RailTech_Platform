@@ -93,6 +93,14 @@ export function readyHintKey(sheet: Pick<CalcSheet, "ready" | "quote">): string 
 }
 
 /** Зоны, которые ждут исполнителя: так говорит сервер, своего правила у экрана нет (ZONE-EXEC-1). */
+/**
+ * Зона, чьё «Взять расчёт» — главная кнопка экрана; главная одна. Пока расчёт не начат, главная — «Начать расчёт».
+ */
+export function takeFirstZone(sheet: CalcSheet) {
+  if (sheet.quote === null && sheet.rights.build) return undefined;
+  return freeZones(sheet).find((zone) => zone.can_take)?.zone;
+}
+
 export function freeZones(sheet: CalcSheet): CalcZoneState[] {
   return (sheet.task.zones ?? []).filter((zone) => zone.awaits_executor === true);
 }

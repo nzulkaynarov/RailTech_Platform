@@ -15,8 +15,9 @@ from accounts.constants import Permission
 from accounts.services.permissions import holds_by_role, is_seller
 
 from ..models import CalcTask, CalcTaskAssignee, Deal, Quote
-from . import calc_tasks, zone_access
+from . import calc_tasks
 from . import calculation as calc
+from . import zone_access
 
 EVENT = "calc.zone_executor_set"
 _ZONE_NAMES = {"goods": "товары", "services": "услуги"}

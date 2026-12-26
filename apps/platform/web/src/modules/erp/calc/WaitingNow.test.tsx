@@ -32,7 +32,7 @@ describe("Расчёт · «Сейчас ждём» (REQ-WAITING)", () => {
     });
     // час не прошёл: кнопка неактивна и названо, когда можно снова
     expect(within(card).getByRole("button", { name: "Напомнить" })).toBeDisabled();
-    expect(within(card).getByText(/Снова можно с/)).toBeVisible();
+    expect(within(card).getByText(/Снова можно в \d\d:\d\d/)).toBeVisible();
   });
 
   it("не ответственному заявки напоминать нельзя: кнопки нет, блок остаётся", async () => {

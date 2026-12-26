@@ -177,7 +177,7 @@ def _users_by_crm_id(crm_user_ids: Iterable[int]) -> dict[int, int]:
 ASSIGNED = "deal.calc_assigned"
 EXECUTOR_MISSING = "deal.calc_executor_missing"
 
-_ZONE_WORDS = {Zone.GOODS: "Товары", Zone.SERVICES: "Услуги"}
+_ZONE_WORDS = {Zone.GOODS: "товары", Zone.SERVICES: "услуги"}
 
 
 def _notify(user_id: int, deal: Deal, task: CalcTask, *, title: str, message: str, code: str, **params) -> int:
@@ -198,18 +198,48 @@ def _notify(user_id: int, deal: Deal, task: CalcTask, *, title: str, message: st
     return notification.pk
 
 
-def _who_takes(zone: str, gone: Optional[int] = None) -> str:
-    """One zone of the «nobody is named» text: the names of those who can take it, or of those who grant the right.
-    `gone` — a person being disabled right now, not named."""
-    perm = zone_permission(zone)
-    holders = [user for user in holders_of(perm) if user.pk != gone]
-    people = people_of(holders) or people_of([user for user in assigners() if user.pk != gone], assign=True)
-    names = ", ".join(p["name"] for p in people)
+#: The Platform bell cuts a row at this length, so the «нужен исполнитель» text is built to fit it.
+BELL_TEXT = 160
+
+
+def _names(names: list[str], shown: int) -> str:
+    """Two names at most and «и ещё N»: the full list of who can take a zone is on the screen the row leads to."""
+    rest = len(names) - shown
+    return ", ".join(names[:shown]) + (f" и ещё {rest}" if rest > 0 else "")
+
+
+def _takers(zones: list[str], gone: Optional[int], shown: int) -> str:
+    """Who can take the zones, or who grants the right when nobody holds it. `gone` — a person being disabled right
+    now, not named."""
+    names: dict[str, None] = {}
+    bare = []
+    for zone in zones:
+        holders = people_of([user for user in holders_of(zone_permission(zone)) if user.pk != gone])
+        if not holders:
+            bare.append(_ZONE_WORDS[zone])
+        names.update(dict.fromkeys(person["name"] for person in holders))
     if not names:
-        return f"{_ZONE_WORDS[zone]}: права ни у кого нет."
-    if all(p.get("assign") for p in people):
-        return f"{_ZONE_WORDS[zone]}: права ни у кого нет, выдать может {names}."
-    return f"{_ZONE_WORDS[zone]} — взять могут: {names}."
+        grant = [p["name"] for p in people_of([u for u in assigners() if u.pk != gone], assign=True)]
+        return f"Права ни у кого нет, выдать может: {_names(grant, shown)}." if grant else "Права ни у кого нет."
+    text = f"Взять могут: {_names(list(names), shown)}."
+    return f"{text} На {' и '.join(bare)} права ни у кого нет." if bare else text
+
+
+def _executor_text(deal: Deal, task: CalcTask, zones: list[str], *, gone: Optional[int] = None, first: str = "") -> str:
+    """What matters comes first and the whole fits `BELL_TEXT`: the request and the client, the zones with nobody, the
+    names. The second name is dropped before the client is shortened; the deadline is added only when there is room."""
+    head = f"{first}{request_ref(deal)}"
+    lack = f": нет исполнителя: {', '.join(_ZONE_WORDS[zone] for zone in zones)}. "
+    takers = _takers(zones, gone, 2)
+    if len(head + lack + takers) > BELL_TEXT:
+        takers = _takers(zones, gone, 1)
+    room = BELL_TEXT - len(head + lack + takers) - 2
+    client = deal.company.name if deal.company_id else ""
+    if client and room >= min(len(client), 8):
+        head = f"{head}, {client if len(client) <= room else client[: room - 1].rstrip() + '…'}"
+    text = head + lack + takers
+    due = f" Срок {text_date(task.due)}."
+    return text + due if len(text + due) <= BELL_TEXT else text
 
 
 def _signal(
@@ -232,10 +262,7 @@ def _signal(
     if audience.lead:
         _close_executor_rows(deal)
         lead = next(iter(responsible_seller_ids(deal)), None)
-        ids += [
-            _ask_for_executor(user_id, deal, task, audience.unnamed, lead=lead, resolution=resolution)
-            for user_id in audience.lead
-        ]
+        ids += [_ask_for_executor(user_id, deal, task, audience.unnamed, lead=lead) for user_id in audience.lead]
     for user_id, own in audience.doers.items():
         if all((zone, user_id) in already_told for zone in own):
             continue
@@ -256,21 +283,20 @@ def _ask_for_executor(
     zones: list[str],
     *,
     lead: Optional[int],
-    resolution: bool,
     gone: Optional[int] = None,
     first: str = "",
 ) -> int:
-    """The Platform bell cuts the text, so what matters comes first: `first`, then the zone and who can take it."""
-    takers = " ".join(_who_takes(zone, gone) for zone in zones)
+    """`first` — «Ещё заявок…» of a cut hand-over, kept in the row so that a later rewrite does not lose it."""
     return _notify(
         user_id,
         deal,
         task,
         title="Расчёту нужен исполнитель",
-        message=f"{first}{takers} {_subject(deal, task, resolution)}: исполнитель не назначен.",
+        message=_executor_text(deal, task, zones, gone=gone, first=first),
         code=EXECUTOR_MISSING,
         zones=zones,
         lead=lead,
+        more=first,
     )
 
 
@@ -321,11 +347,7 @@ def _narrow_executor_rows(deal: Deal, task: CalcTask) -> None:
             row.is_read = True
             row.save(update_fields=["is_read"])
             continue
-        starts = [row.message.find(f"{_ZONE_WORDS[zone]}{mark}") for zone in zones for mark in (" —", ":")]
-        first = row.message[: min((at for at in starts if at >= 0), default=0)]
-        takers = " ".join(_who_takes(zone) for zone in left)
-        subject = _subject(deal, task, bool(task.letter_number))
-        row.message = f"{first}{takers} {subject}: исполнитель не назначен."
+        row.message = _executor_text(deal, task, left, first=(row.event_params or {}).get("more") or "")
         row.event_params = {**row.event_params, "zones": left}
         row.save(update_fields=["message", "event_params"])
 
@@ -370,10 +392,7 @@ def tell_new_lead(deal: Deal, *, actor_id: Optional[int] = None, gone: Optional[
     if not zones:
         return
     recipients = [lead] if lead else executor_askers(deal, zones, [], actor_id, gone=gone)
-    resolution = bool(task.letter_number)
-    rows = [
-        _ask_for_executor(uid, deal, task, zones, lead=lead, resolution=resolution, gone=gone) for uid in recipients
-    ]
+    rows = [_ask_for_executor(uid, deal, task, zones, lead=lead, gone=gone) for uid in recipients]
     _stamp_calc_open(rows, deal)
 
 
@@ -431,13 +450,12 @@ def ask_after_hand_over(deal_ids: list[int], *, gone: int) -> None:
     cut = waiting[UNATTENDED_CAP:]
     more = ""
     if cut:
-        where = {"среди переданных заявок" if lead else "в списке «Без ответственного»" for *_, lead in cut}
-        more = f"Ещё заявок, где нужен исполнитель: {len(cut)} — {' и '.join(sorted(where))}. "
+        where = {"в переданных" if lead else "в «Без ответственного»" for *_, lead in cut}
+        more = f"Ещё заявок: {len(cut)} ({' и '.join(sorted(where))}). "
     for deal, task, open_zones, lead in waiting[:UNATTENDED_CAP]:
         _close_executor_rows(deal)
-        resolution = bool(task.letter_number)
         rows = [
-            _ask_for_executor(uid, deal, task, open_zones, lead=lead, resolution=resolution, gone=gone, first=more)
+            _ask_for_executor(uid, deal, task, open_zones, lead=lead, gone=gone, first=more)
             for uid in executor_askers(deal, open_zones, [lead] if lead else [], None, gone=gone)
         ]
         _stamp_calc_open(rows, deal)

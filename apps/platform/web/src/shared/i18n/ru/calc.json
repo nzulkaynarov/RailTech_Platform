@@ -346,23 +346,23 @@
     "due": "Срок расчёта",
     "margin": "Маржа не ниже",
     "visas": "Визы по заявке",
-    "assigned": "назначено резолюцией: {{names}}",
-    "nobodyAssigned": "по резолюции не назначен никто",
+    "assigned": "назначено: {{names}}",
+    "nobodyAssigned": "исполнитель не назначен",
     "notInErp": "сотрудник ещё не вошёл в систему",
     "signedBy": "подтверждено: {{names}}",
     "counts": "{{signed}} из {{total}}",
     "state": {
       "done": "Готово",
       "waiting": "Ждёт",
-      "none": "Не нужна"
+      "none": "Не нужна",
+      "noLines": "Строк пока нет"
     },
     "memo": "Закупка вне КП — служебной запиской на согласование.",
     "memoAction": "Сделать записку",
     "open": "Открыть расчёт",
     "requestFiles": "Файлы заявки",
     "noResolution": "Резолюция не требовалась — расчёт поставлен ответственному сразу.",
-    "calcHeading": "Расчёт",
-    "assignedDirect": "назначено: {{names}}"
+    "calcHeading": "Расчёт"
   },
   "contact": {
     "label": "Контакт заявки",
@@ -541,7 +541,7 @@
     "since": "{{age}}, с {{date}}",
     "noExecutor": "Не назначен исполнитель: {{zones}}",
     "lastReminded": "Напоминали {{when}}",
-    "nextAt": "Снова можно с {{time}}",
+    "nextAt": "Снова можно в {{time}}",
     "remindLabel": "Напомнить: {{name}}"
   },
   "zoneExecutor": {

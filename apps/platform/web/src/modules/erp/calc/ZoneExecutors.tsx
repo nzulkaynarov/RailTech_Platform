@@ -12,7 +12,7 @@ import {
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { ActionRow, ErrorNote } from "../../../shared/ui/FormParts";
-import { calcRef, freeZones, useApplySheet, useRefreshCalc } from "./api";
+import { calcRef, freeZones, takeFirstZone, useApplySheet, useRefreshCalc } from "./api";
 
 export type Zone = CalcZoneState["zone"];
 
@@ -145,11 +145,8 @@ export function FreeZones({
   sheet: CalcSheet;
   onAssign: (zone: Zone) => void;
 }) {
-  const zones = freeZones(sheet);
-  // Пока расчёт не начат, главная кнопка экрана — «Начать расчёт»
-  const startFirst = sheet.quote === null && sheet.rights.build;
-  const first = startFirst ? undefined : zones.find((z) => z.can_take)?.zone;
-  return zones.map((state) => (
+  const first = takeFirstZone(sheet);
+  return freeZones(sheet).map((state) => (
     <FreeZone
       key={state.zone}
       sheet={sheet}
@@ -158,6 +155,39 @@ export function FreeZones({
       onAssign={onAssign}
     />
   ));
+}
+
+/**
+ * Свободные зоны в окне «Задание» заявки (туда ведёт строка колокольчика «нужен исполнитель»): те же строки и действия,
+ * выбор исполнителя — здесь же, вместо них.
+ */
+export function ZonesToName({ sheet }: { sheet: CalcSheet }) {
+  const { t } = useTranslation("calc");
+  const titleId = useId();
+  const [zone, setZone] = useState<Zone | null>(null);
+  const free = freeZones(sheet);
+  if (!free.length) return null;
+  // Зону уже кто-то взял — выбирать некого: форма закрывается вместе с действием
+  if (zone && free.some((z) => z.zone === zone && z.can_assign)) {
+    return (
+      <AssignExecutorForm
+        key={zone}
+        sheet={sheet}
+        zone={zone}
+        onClose={() => {
+          setZone(null);
+        }}
+      />
+    );
+  }
+  return (
+    <section aria-labelledby={titleId}>
+      <h3 id={titleId} className="pf-calc-task-title">
+        {t("zoneExecutor.title")}
+      </h3>
+      <FreeZones sheet={sheet} onAssign={setZone} />
+    </section>
+  );
 }
 
 /** Выбор исполнителя из тех, кого называет сервер (действующие держатели права зоны), — в боковом окне расчёта. */

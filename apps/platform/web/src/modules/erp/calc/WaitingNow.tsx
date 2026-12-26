@@ -105,7 +105,7 @@ export function WaitingNow({
               ? t("waiting.lastReminded", { when: format.rowTime(waiting.last_reminded_at) })
               : null,
             waiting.remind_available_at && !canNudge
-              ? t("waiting.nextAt", { time: format.rowTime(waiting.remind_available_at) })
+              ? t("waiting.nextAt", { time: format.date(waiting.remind_available_at, "time") })
               : null,
           ]
             .filter(Boolean)

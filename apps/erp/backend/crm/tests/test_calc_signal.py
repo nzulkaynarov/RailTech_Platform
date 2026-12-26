@@ -12,14 +12,16 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from integration.services.provision import revoke_crm_user_sessions
+from parties.models import Company
 
-from accounts.models import CompanyRole
+from accounts.models import CompanyRole, CustomUser
 from crm.models import CalcTaskAssignee, Deal, DealStage
 from crm.services import assignment, calc_tasks
 from crm.services.deal_recipients import calc_task_audience
 from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
 from notifications import done
 from notifications.models import Notification
+from notifications.text_format import request_ref
 
 pytestmark = pytest.mark.django_db
 
@@ -99,8 +101,8 @@ def test_free_zone_with_several_holders_tells_only_the_responsible(world, crowd)
     assert _rows(deal) == [("lead@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
     row = Notification.objects.get(deal=deal, event_code=MISSING)
     assert row.user_id == crowd.pk and row.event_params["zones"] == ["services"]
-    assert row.message.startswith("Услуги — взять могут: Engineer, Engineer2, Engineer3. ")
-    assert row.message.endswith(": исполнитель не назначен.")
+    assert row.message.startswith(f"{request_ref(deal)}, ")
+    assert ": нет исполнителя: услуги. Взять могут: Engineer, Engineer2 и ещё 1." in row.message
     assert row.link == f"#deal/{deal.pk}"
 
 
@@ -385,8 +387,9 @@ def test_a_bulk_hand_over_asks_the_successor_up_to_the_cap(world, crowd, count):
     assert _unread() == ["next@demo.test"] * calc_tasks.UNATTENDED_CAP
     summary = Notification.objects.get(event_code="calc.request_handed_over").message
     assert summary.startswith(f"Заявок и проектов: {count}.") and "сполнител" not in summary
-    first = f"Ещё заявок, где нужен исполнитель: {count - 3} — среди переданных заявок. Услуги — взять могут: "
-    assert all(m.startswith(first) for m in _executor_messages()), _executor_messages()
+    first = f"Ещё заявок: {count - 3} (в переданных). "
+    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
 
 
 @pytest.mark.parametrize("count", [5, 10])
@@ -397,8 +400,9 @@ def test_requests_freed_in_bulk_get_at_most_the_cap_of_rows(world, crowd, count)
         assert revoke_crm_user_sessions(40)
     print(f"QUERIES freed {count}: {len(queries)}")
     assert _unread() == ["head@demo.test"] * calc_tasks.UNATTENDED_CAP
-    first = f"Ещё заявок, где нужен исполнитель: {count - 3} — в списке «Без ответственного». Услуги — взять могут: "
-    assert all(m.startswith(first) for m in _executor_messages()), _executor_messages()
+    first = f"Ещё заявок: {count - 3} (в «Без ответственного»). "
+    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
 
 
 def test_the_cut_number_counts_only_requests_that_need_an_executor(world, crowd):  # noqa: F811
@@ -408,7 +412,7 @@ def test_the_cut_number_counts_only_requests_that_need_an_executor(world, crowd)
         CalcTaskAssignee.objects.create(task=task, crm_user_id=42, zone="services")
     assert revoke_crm_user_sessions(40)
     assert len(_executor_messages()) == 3
-    assert all("Ещё заявок, где нужен исполнитель: 2 —" in m for m in _executor_messages())
+    assert all("Ещё заявок: 2 (" in m for m in _executor_messages())
 
 
 @pytest.mark.parametrize("named", ["free", "named who cannot act"])
@@ -419,7 +423,7 @@ def test_the_successor_learns_of_a_free_zone_next_to_a_named_one(world, crowd, n
     assert revoke_crm_user_sessions(40, transfer_to=61)
     assert _unread(deal) == ["next@demo.test"]
     message = Notification.objects.get(event_code=MISSING, is_read=False).message
-    assert message.startswith("Услуги — взять могут: ") and "Товары" not in message
+    assert "нет исполнителя: услуги. Взять могут: " in message and "товары" not in message
 
 
 @pytest.mark.parametrize("successor", [61, None])
@@ -444,3 +448,21 @@ def test_the_rows_of_a_disabled_appointer_are_asked_again(world, crowd, lead_is)
     assert _unread(deal) == ["head@demo.test"]
     assert revoke_crm_user_sessions(50)
     assert _unread(deal) == ["lead@demo.test"]
+
+
+LONG_NAME = "Абдурахмонходжаев-Мирзаалиев Шахзодбек Нуриддинови"  # 50 characters
+
+
+def test_the_request_for_an_executor_fits_the_bell_with_long_names_and_two_zones(world, crowd):  # noqa: F811
+    assert len(LONG_NAME) == 50
+    CustomUser.objects.filter(email__in=["engineer@demo.test", "engineer2@demo.test"]).update(
+        first_name="", last_name=LONG_NAME
+    )
+    Company.objects.filter(pk=world["deal"].company_id).update(name="Общество с очень длинным названием " * 3)
+    _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 44)
+    deal, _ = _direct(world, crowd, 40)
+    message = Notification.objects.get(deal=deal, event_code=MISSING).message
+    assert len(message) <= calc_tasks.BELL_TEXT, message
+    assert message.startswith(f"{request_ref(deal)}, Общество")
+    assert ": нет исполнителя: товары, услуги. Взять могут: " in message
+    assert "и ещё " in message

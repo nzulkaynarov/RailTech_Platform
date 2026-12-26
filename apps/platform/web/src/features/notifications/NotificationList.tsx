@@ -54,6 +54,8 @@ export function NotificationList({ items, onOpen, label }: NotificationListProps
       ? `${t(`notifications.kindName.${item.object?.kind ?? "request"}`)} ${item.object?.number ?? ""}`
       : item.title;
     const hint = many ? item.title : item.subtitle;
+    // Что именно от сотрудника ждут, читается без «Показать события»
+    const waitsFor = many && !item.read && item.needs_action === true ? item.subtitle : null;
     const body: ReactNode = (
       <>
         {head ? <NotificationChip item={item} /> : null}
@@ -71,6 +73,11 @@ export function NotificationList({ items, onOpen, label }: NotificationListProps
           {hint ? (
             <span className="pf-hint" style={{ display: "block" }}>
               {hint}
+            </span>
+          ) : null}
+          {waitsFor ? (
+            <span className="pf-hint" style={{ display: "block" }}>
+              {waitsFor}
             </span>
           ) : null}
         </span>

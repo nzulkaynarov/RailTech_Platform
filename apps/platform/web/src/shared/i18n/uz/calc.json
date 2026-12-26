@@ -346,23 +346,23 @@
     "due": "Hisob-kitob muddati",
     "margin": "Marja kamida",
     "visas": "Ariza böyiça vizalar",
-    "assigned": "rezolyutsiya bilan tayinlangan: {{names}}",
-    "nobodyAssigned": "rezolyutsiya bilan heç kim tayinlanmagan",
+    "assigned": "tayinlangan: {{names}}",
+    "nobodyAssigned": "ijroçi tayinlanmagan",
     "notInErp": "xodim hali tizimga kirmagan",
     "signedBy": "tasdiqlagan: {{names}}",
     "counts": "{{total}} tadan {{signed}}",
     "state": {
       "done": "Tayyor",
       "waiting": "Kutmoqda",
-      "none": "Kerak emas"
+      "none": "Kerak emas",
+      "noLines": "Hozirça qatorlar yöq"
     },
     "memo": "TTdan taşqari xarid — kelişuv uçun xizmat xati bilan.",
     "memoAction": "Xizmat xati yoziş",
     "open": "Hisob-kitobni oçiş",
     "requestFiles": "Ariza fayllari",
     "noResolution": "Rezolyusiya kerak bölmadi — hisob-kitob darhol masʼul xodimga topşirildi.",
-    "calcHeading": "Hisob-kitob",
-    "assignedDirect": "tayinlangan: {{names}}"
+    "calcHeading": "Hisob-kitob"
   },
   "contact": {
     "label": "Ariza kontakti",
@@ -541,7 +541,7 @@
     "since": "{{age}}, {{date}} dan",
     "noExecutor": "Ijroçi tayinlanmagan: {{zones}}",
     "lastReminded": "Eslatilgan: {{when}}",
-    "nextAt": "Qayta eslatiş mumkin: {{time}} dan",
+    "nextAt": "Soat {{time}} dan qayta eslatiş mumkin",
     "remindLabel": "Eslatiş: {{name}}"
   },
   "zoneExecutor": {

@@ -89,4 +89,20 @@ for (const width of WIDTHS) {
     await expect(page).toHaveURL(/\/erp\/calc\//);
     await expect(page.getByText("Расчёт ваш", { exact: true })).toBeVisible();
   });
+
+  test(`окно «Задание»: свободная зона названа и берётся там же, ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.addInitScript(`window.localStorage.setItem("rt-pf-mock-free-services", "1");`);
+    await loginAndWait(page, "engineer@demo.example");
+    await spaGoto(page, `/erp/requests?request=${encodeURIComponent(NUMBER)}&panel=open&tab=task`);
+    const take = page.getByRole("button", { name: "Взять расчёт: Услуги" });
+    await expect(take).toBeVisible();
+    await shot(page, "panel-take", width);
+    await expectNoViolations(page, "задание заявки: свободная зона");
+    await take.click();
+    await expect(page.getByText("Расчёт ваш: Услуги.")).toBeVisible();
+    await expect(take).toHaveCount(0);
+  });
 }
