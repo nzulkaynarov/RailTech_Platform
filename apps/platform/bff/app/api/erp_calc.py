@@ -59,6 +59,9 @@ from app.schemas_erp_calc import (
     CalcSheet,
     CalcTermsPatch,
     CalcWithdrawIn,
+    CalcZoneCandidate,
+    CalcZoneCandidateList,
+    CalcZoneExecutorIn,
     to_mismatches,
     to_request_card,
     to_row,
@@ -85,6 +88,7 @@ _FIELD_OF = {
     "REASON_REQUIRED": "reason",
     "REASON_UNKNOWN": "reason",
     "EXECUTOR_NOT_ELIGIBLE": "executor",
+    "ZONE_CANDIDATE_NOT_ELIGIBLE": "executor",
     "COMMENT_REQUIRED": "comment",
     "SERVICE_COST_FROM_CREW": "purchase_price",
     "GOODS_HAVE_NO_CREW": "crew_rate",
@@ -97,6 +101,14 @@ _FIELD_OF = {
     "VALID_UNTIL_IN_PAST": "valid_until",
 }
 _MESSAGES = {
+    "ZONE_TAKEN": "Исполнитель уже назначен. Обновите экран.",
+    "ZONE_ALREADY_SIGNED": (
+        "Расчёт по этой зоне уже подтверждён: исполнитель не нужен. Обновите экран."
+    ),
+    "ZONE_REQUEST_CLOSED": (
+        "Заявка закрыта или ушла дальше расчёта: исполнитель не нужен. Обновите экран."
+    ),
+    "ZONE_NOT_NEEDED": "В расчёте нет строк этой зоны: исполнитель не нужен. Обновите экран.",
     "AMOUNT_TOO_LARGE": (
         "Сумма строки по курсу слишком велика: проверьте валюту закупки — "
         "сумма в сумах стоит у строки в другой валюте."
@@ -214,6 +226,8 @@ def calc_error(response: Any) -> PlatformError:
     }
     if isinstance(body, dict) and isinstance(body.get("missing"), int):
         details["missing"] = body["missing"]
+    if isinstance(body, dict) and isinstance(body.get("executor"), str):
+        details["executor"] = body["executor"]  # ZONE-EXEC-1: кто уже ведёт зону
     if response.status_code == 400:
         fields = (
             [_FIELD_OF[code]] if code in _FIELD_OF else sorted(k for k in body if k != "detail")
@@ -233,6 +247,8 @@ def calc_error(response: Any) -> PlatformError:
         )
     if response.status_code == 409:
         message = _MESSAGES.get(code, "Действие сейчас недоступно: обновите экран.")
+        if code == "ZONE_TAKEN" and "executor" in details:
+            message = f"Исполнитель уже назначен: {details['executor']}. Обновите экран."
         return PlatformError("CONFLICT", message, status_code=409, source="erp", details=details)
     if response.status_code == 429 and isinstance(body, dict):
         retry = body.get("retry_after_seconds")
@@ -638,6 +654,41 @@ async def remind_waiting(authed: Reader, number: Number) -> Reminded:
     deal_id = await erp.deal_id(number)
     raw = await erp.call_calc("POST", f"{deal_id}/remind/")
     return Reminded.model_validate(raw)
+
+
+Zone = Literal["goods", "services"]
+
+
+@router.get(
+    "/calc/{number}/zones/{zone}/candidates",
+    response_model=CalcZoneCandidateList,
+    operation_id="listCalcZoneCandidates",
+)
+async def list_zone_candidates(authed: Reader, number: Number, zone: Zone) -> CalcZoneCandidateList:
+    """Кого можно назначить на свободную зону (ZONE-EXEC-1); кто вправе спрашивать, решает ERP."""
+    erp = _erp(authed)
+    data = await erp.call_calc("GET", f"{await erp.deal_id(number)}/zones/{zone}/candidates/")
+    return CalcZoneCandidateList(
+        items=[CalcZoneCandidate(**row) for row in data.get("results") or []]
+    )
+
+
+@router.post(
+    "/calc/{number}/zones/{zone}/executor",
+    response_model=CalcSheet,
+    response_model_exclude_unset=True,
+    operation_id="setCalcZoneExecutor",
+)
+async def set_zone_executor(
+    authed: Reader, number: Number, zone: Zone, body: CalcZoneExecutorIn
+) -> CalcSheet:
+    """«Взять расчёт» и «Назначить исполнителя»: право решает ERP. Взять самому без раздела зоны
+    нельзя — расчёт этой зоны сотрудник всё равно не открыл бы на правку."""
+    if body.executor is None and zone not in zones_of(authed.access):
+        raise await forbidden_for(authed.call, f"erp.calc.{zone}", "full")
+    return await _sheet(
+        authed, number, "POST", f"zones/{zone}/executor/", body.model_dump(exclude_none=True)
+    )
 
 
 @router.post(

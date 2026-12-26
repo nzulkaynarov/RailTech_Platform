@@ -143,14 +143,16 @@
         "partner_date_change": "Hal qiliş",
         "receive_goods": "Qabul qiliş",
         "partner_application": "Körib çiqiş",
-        "order_shortage": "Buyurtma beriş"
+        "order_shortage": "Buyurtma beriş",
+        "take_calc": "Hisob-kitobni oliş"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Barça vazifalar körsatilmadi: manba faqat bir qismini berdi. Qolgani bölimlarda.",
       "quick": {
         "acknowledged": "Belgilandi",
         "taken": "Lid sizniki",
-        "failed": "Bajarilmadi"
+        "failed": "Bajarilmadi",
+        "takenCalc": "Hisob-kitob sizniki"
       },
       "waiting": {
         "title": "Siz boşqalarni kutyapsiz",

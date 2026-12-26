@@ -22,7 +22,8 @@
 #   7. релиз (только нужные пути этого sha: infra/, casbin CRM, mcp-tools.json, maintenance-notice.sh) скачивается по файлам с проверкой git-хеша
 #      blob'ов (при сбое - прежний тарбол, одна попытка), проверяется, что это коммит main; deploy.sh (дамп, миграции, up, smoke);
 #      сбой после переключения - rollback.sh и sha в failed_tags; три сбоя до переключения - sha в failed_tags; баннер снимается всегда.
-# Журнал: state/auto-deploy.log (одна JSON-строка на тик: ts, sha, decision, result, duration_s), состояние: state/auto-deploy.status.json.
+# Журнал: state/auto-deploy.log (одна JSON-строка на тик: ts, sha, decision, result, duration_s, fetch, door_closed_s - сколько секунд 80/443 не
+# отвечали за выкладку и откат, null - не замерялось), состояние: state/auto-deploy.status.json.
 # GITHUB_TOKEN обязателен (без него тик пишет no-token и ничего не делает): анонимный лимит 60 запросов/час не покрывает даже штатный день.
 # Файл $AUTO_DEPLOY_ENV (GITHUB_TOKEN, при приватных пакетах ещё GHCR_USER, GHCR_TOKEN), chmod 600.
 # Файл читается как source и содержит только присваивания. Скрипт можно подключить через source (тесты переопределяют сетевые функции).
@@ -45,7 +46,7 @@ AD_SCAN_LIMIT=8   # сколько незелёных коммитов main пр
 AD_CHAIN_LIMIT=30 # на сколько своих коммитов main (first-parent) уходить назад за тик
 AD_PAGE_LIMIT=3   # страниц списка по 100 коммитов за тик: список содержит и коммиты влитых веток; обычно хватает первой
 
-AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"
+AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"; AD_DOOR=null
 
 now_epoch() { echo "${AD_NOW:-$(date +%s)}"; }
 
@@ -63,8 +64,8 @@ journal() {
   local now ts
   now="$(now_epoch)"; ts="$(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ)"
   mkdir -p "$RT_STATE"; rotate_log
-  printf '{"ts":"%s","sha":"%s","decision":"%s","result":"%s","duration_s":%s,"fetch":"%s"}\n' \
-    "$ts" "$AD_SHA" "$AD_DECISION" "$AD_RESULT" "$((now - AD_T0))" "$AD_FETCH" >> "$AD_LOG"
+  printf '{"ts":"%s","sha":"%s","decision":"%s","result":"%s","duration_s":%s,"fetch":"%s","door_closed_s":%s}\n' \
+    "$ts" "$AD_SHA" "$AD_DECISION" "$AD_RESULT" "$((now - AD_T0))" "$AD_FETCH" "$AD_DOOR" >> "$AD_LOG"
   local paused=false tmp="$RT_STATE/.auto-deploy.status.$$"
   [[ -e "$RT_STATE/auto-deploy.paused" ]] && paused=true
   printf '{"ts":"%s","paused":%s,"current_tag":"%s","previous_tag":"%s","last_sha":"%s","last_decision":"%s","last_result":"%s","last_deploy_ts":"%s"}\n' \
@@ -356,6 +357,16 @@ attempts_get() {
 }
 attempts_set() { printf '%s %s\n' "$1" "$2" > "$RT_STATE/auto-deploy.attempts"; }
 
+# Забирает замер deploy.sh / rollback.sh (state/door_closed_s) и прибавляет к AD_DOOR.
+door_take() {
+  local s
+  s="$(cat "$RT_STATE/door_closed_s" 2>/dev/null || true)"
+  rm -f "$RT_STATE/door_closed_s"
+  [[ "$s" =~ ^[0-9]+$ ]] || return 0
+  [[ "$AD_DOOR" != null ]] || AD_DOOR=0
+  AD_DOOR=$((AD_DOOR + s))
+}
+
 # ---------- один тик ----------
 run_tick() {
   local cur cand now activity=0 banner=- banner_end=- bw decision at mig=1 start
@@ -456,7 +467,11 @@ do_deploy() {
   if [[ -n "${GHCR_USER:-}" && -n "${GHCR_TOKEN:-}" ]]; then
     printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null 2>&1 || log "docker login ghcr.io не удался"
   fi
-  if run_deploy "$sha"; then
+  rm -f "$RT_STATE/door_closed_s"
+  local ran=0
+  run_deploy "$sha" || ran=$?
+  door_take
+  if [[ $ran -eq 0 ]]; then
     AD_RESULT=ok; rm -f "$RT_STATE/auto-deploy.attempts"
     date -u -d "@$(now_epoch)" +%Y-%m-%dT%H:%M:%SZ > "$RT_STATE/auto-deploy.last_deploy"
   else
@@ -464,6 +479,7 @@ do_deploy() {
     if [[ "$after" == "$sha" && -n "$prev" && "$prev" != "$sha" ]]; then
       mark_failed_tag "$sha"
       if run_rollback; then AD_RESULT="rolled-back"; else AD_RESULT="rollback-failed"; fi
+      door_take
       date -u -d "@$(now_epoch)" +%Y-%m-%dT%H:%M:%SZ > "$RT_STATE/auto-deploy.last_deploy"
     else
       n=$(( $(attempts_get "$sha") + 1 )); attempts_set "$sha" "$n"

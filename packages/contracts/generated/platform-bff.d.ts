@@ -8289,6 +8289,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/erp/calc/{number}/zones/{zone}/candidates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Расчёт · Кого назначить исполнителем свободной зоны
+     * @description ERP `GET /calc/{deal_id}/zones/{zone}/candidates/` (ZONE-EXEC-1): действующие держатели права зоны, известные CRM, только имена. Только держателю `deal.assign`; раздел `erp.calc` — чтение.
+     */
+    get: operations["listCalcZoneCandidates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/erp/calc/{number}/zones/{zone}/executor": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Расчёт · «Взять расчёт» и «Назначить исполнителя» свободной зоны
+     * @description ERP `POST /calc/{deal_id}/zones/{zone}/executor/` (ZONE-EXEC-1). Без `executor` — взять самому: нужны право и раздел зоны. С `executor` — назначить другого держателя права зоны: нужно `deal.assign`. Повтор того, что уже есть, — 200 без записей. 409 `details.reason`: `zone_taken` (`details.executor` — кто), `zone_already_signed`, `zone_request_closed`, `zone_not_needed`; 422 `zone_candidate_not_eligible`.
+     */
+    post: operations["setCalcZoneExecutor"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/erp/calc-close-reasons": {
     parameters: {
       query?: never;
@@ -14279,6 +14319,8 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
+      /** @description ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
+      take_zones?: ("goods" | "services")[];
     };
     /**
      * @description ГЛ-1: группа списка «Что ждёт вас» — только из срока строки: просрочено, сегодня, «позже» (всё остальное, в том числе строки без срока: «сегодня» без срока не выдумывается)
@@ -20711,6 +20753,17 @@ export interface components {
       /** @description WAY-1b: true — не держит право, а может его назначить (права не держит никто) */
       assign?: boolean | null;
     };
+    CalcZoneExecutorIn: {
+      /** @description Кого назначить; без поля — взять самому */
+      executor?: number | null;
+    };
+    CalcZoneCandidate: {
+      id: number;
+      name: string;
+    };
+    CalcZoneCandidateList: {
+      items: components["schemas"]["CalcZoneCandidate"][];
+    };
     CalcZoneState: {
       /** @enum {string} */
       zone: "goods" | "services";
@@ -20721,6 +20774,21 @@ export interface components {
       /** @description Сотрудник может править строки и ставить визу в зоне */
       can_act: boolean;
       who_can: components["schemas"]["CalcPerson"][];
+      /**
+       * @description ZONE-EXEC-1: зона нужна, исполнителя, который может действовать, нет, расчёт зоны не подтверждён
+       * @default false
+       */
+      awaits_executor: boolean;
+      /**
+       * @description ZONE-EXEC-1: доступно «Взять расчёт»
+       * @default false
+       */
+      can_take: boolean;
+      /**
+       * @description ZONE-EXEC-1: доступно «Назначить исполнителя»
+       * @default false
+       */
+      can_assign: boolean;
     };
     CalcRequestItem: {
       /** @description Строка заявки как написана */
@@ -39853,6 +39921,72 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["CalcConflict"];
       429: components["responses"]["TooManyRequests"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  listCalcZoneCandidates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+        zone: "goods" | "services";
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Кого можно назначить */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcZoneCandidateList"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      422: components["responses"]["ValidationFailed"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  setCalcZoneExecutor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Значение cookie `rt_pf_csrf` */
+        "X-CSRF-Token": components["parameters"]["CsrfToken"];
+      };
+      path: {
+        /** @description Номер заявки `ЗВ-ГГГГ-NNN` (как в списке «Заявки в расчёте») */
+        number: components["parameters"]["CalcNumberPath"];
+        zone: "goods" | "services";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CalcZoneExecutorIn"];
+      };
+    };
+    responses: {
+      /** @description Расчёт после назначения */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CalcSheet"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["CalcConflict"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };
