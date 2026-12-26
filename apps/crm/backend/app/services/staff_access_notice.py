@@ -15,11 +15,12 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.domain.errors import ConflictError
-from app.domain.staff_access_notice import NoticeKind, notice_texts
+from app.domain.staff_access_notice import NoticeKind, notice_letter, notice_texts
 from app.models.auth import User
 from app.repositories import users as repo
 from app.services import staff_notifications as bell
 from app.services.mail import MailService
+from app.services.mail_templates import RenderedEmail, resolve_language
 from app.services.staff_notifier import Sender, StaffNotifier
 
 logger = structlog.get_logger(__name__)
@@ -84,12 +85,10 @@ class StaffAccessNotice:
             await self._mail.ensure_configured()
         except ConflictError:
             return
-        await self._mail.send(
-            TEMPLATE,
-            user.email,
-            {"full_name": user.full_name, "title": title, "message": sentence},
-            lang=user.language,
-            user_id=user.id,
+        lang = resolve_language(user.language)
+        body = notice_letter(lang, name=user.full_name, sentence=sentence)
+        await self._mail.send_rendered(
+            TEMPLATE, user.email, RenderedEmail(title, body, lang), user_id=user.id
         )
 
 

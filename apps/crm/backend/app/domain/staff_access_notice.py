@@ -93,6 +93,23 @@ _TEXTS: Final[dict[str, dict[NoticeKind, tuple[str, str]]]] = {
 }
 
 
+# Приветствие и окончание письма: сам текст — то же предложение, что в колокольчике и Telegram.
+_LETTER: Final[dict[str, tuple[str, str]]] = {
+    "ru": ("Здравствуйте, {name}!", "Если вы этого не ожидали, свяжитесь с администратором."),
+    "uz": (
+        "Assalomu alaykum, {name}!",
+        "Agar buni kutmagan bölsangiz, administrator bilan boğlaning.",
+    ),
+    "en": ("Hello, {name}!", "If you did not expect this, contact your administrator."),
+}
+
+
+def notice_letter(language: str, *, name: str, sentence: str) -> str:
+    """Тело письма на языке сотрудника (нет языка — русский)."""
+    hello, tail = _LETTER.get(language, _LETTER["ru"])
+    return f"{hello.format(name=name)}\n\n{sentence}\n\n{tail}\n"
+
+
 def notice_texts(language: str, kind: NoticeKind, *, admin: str, when: str) -> tuple[str, str]:
     """Заголовок и предложение на языке сотрудника (нет языка — русский)."""
     title, sentence = _TEXTS.get(language, _TEXTS["ru"])[kind]
