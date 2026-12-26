@@ -146,7 +146,7 @@
 .pf-dt-table .pf-cell-person .pf-entity {
   display: flex;
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: calc(var(--rt-density-spacing-unit) * 1);
 }
 .pf-dt-table .pf-cell-person .pf-entity__text {
   flex: 1 1 min-content;
