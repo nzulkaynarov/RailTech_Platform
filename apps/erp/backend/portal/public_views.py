@@ -199,7 +199,6 @@ class PublicQuoteRequestCodeView(_DecisionInCabinetBase):
     @extend_schema(
         summary="Request КП acceptance code (moved to the Cabinet)",
         tags=["Portal"],
-        deprecated=True,
         request=None,
         responses={
             200: inline_serializer("PublicCodeSent", fields={"detail": drf_serializers.CharField()}),
@@ -218,7 +217,6 @@ class PublicQuoteAcceptView(_DecisionInCabinetBase):
     @extend_schema(
         summary="Accept КП with email code (moved to the Cabinet)",
         tags=["Portal"],
-        deprecated=True,
         request=inline_serializer("PublicQuoteAcceptRequest", fields={"code": drf_serializers.CharField()}),
         responses={
             200: inline_serializer(
@@ -241,7 +239,6 @@ class PublicQuoteRejectView(_DecisionInCabinetBase):
     @extend_schema(
         summary="Reject КП with reason (moved to the Cabinet)",
         tags=["Portal"],
-        deprecated=True,
         request=inline_serializer("PublicQuoteRejectRequest", fields={"reason": drf_serializers.CharField()}),
         responses={
             200: inline_serializer("PublicQuoteRejected", fields={"detail": drf_serializers.CharField()}),

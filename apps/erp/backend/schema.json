@@ -41259,7 +41259,6 @@
                 "security": [
                     {}
                 ],
-                "deprecated": true,
                 "responses": {
                     "200": {
                         "content": {
@@ -41345,7 +41344,6 @@
                 "security": [
                     {}
                 ],
-                "deprecated": true,
                 "responses": {
                     "200": {
                         "content": {
@@ -41411,7 +41409,6 @@
                 "security": [
                     {}
                 ],
-                "deprecated": true,
                 "responses": {
                     "200": {
                         "content": {

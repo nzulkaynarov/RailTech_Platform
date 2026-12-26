@@ -23736,7 +23736,6 @@ paths:
         required: true
       security:
       - {}
-      deprecated: true
       responses:
         '200':
           content:
@@ -23790,7 +23789,6 @@ paths:
         required: true
       security:
       - {}
-      deprecated: true
       responses:
         '200':
           content:
@@ -23832,7 +23830,6 @@ paths:
       - Portal
       security:
       - {}
-      deprecated: true
       responses:
         '200':
           content:
