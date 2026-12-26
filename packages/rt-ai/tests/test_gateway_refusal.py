@@ -7,6 +7,7 @@
 import asyncio
 import json
 import sys
+import time
 import types
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ import pytest
 
 from rt_ai.chat import ChatGateway
 from rt_ai.client import GatewayClient, GatewayConfig
+from rt_ai.masking import mask_business, mask_text
 from rt_ai.passport import Author, Passport, PromptRef, RecordRef, System
 
 GATEWAY = Path(__file__).resolve().parents[3] / "infra" / "ai" / "litellm"
@@ -262,25 +264,113 @@ def test_a_failing_mask_drops_the_body_instead_of_journalling_it(monkeypatch: py
 
 
 def test_routes_that_skip_the_passport_hook_are_closed_ahead_of_the_proxy_ones(monkeypatch: pytest.MonkeyPatch) -> None:
-    route = types.SimpleNamespace(APIRoute=lambda path, endpoint, methods: (path, endpoint, tuple(methods)))
+    route = types.SimpleNamespace(APIRoute=lambda path, endpoint, methods: (path, endpoint, set(methods)))
     monkeypatch.setitem(sys.modules, "fastapi.routing", route)
     app = types.SimpleNamespace(router=types.SimpleNamespace(routes=["a route of the proxy"]))
     routes.close(app)
     *closed, proxy_route = app.router.routes
     assert proxy_route == "a route of the proxy"
     assert [path for path, _, _ in closed] == list(routes.CLOSED_PATHS)
-    assert {"/v1/responses/input_tokens", "/v1/messages/count_tokens", "/v1/rag/query", "/v1/threads"} <= set(
-        routes.CLOSED_PATHS
-    )
+    assert all({"GET", "POST", "DELETE"} <= methods for _, _, methods in closed)
     with pytest.raises(RefusedError) as caught:
         asyncio.run(closed[0][1]())
     assert caught.value.status_code == 403
+
+
+def test_closed_routes_exist_in_the_recorded_route_table_and_leave_no_assistants_open() -> None:
+    snapshot = GATEWAY.parents[1] / "deploy" / "tests" / "ai-routes.snapshot.txt"
+    table = [
+        line.split(" ", 1) for line in snapshot.read_text(encoding="utf-8").splitlines() if not line.startswith("#")
+    ]
+    known = {path for _, path in table}
+    assert set(routes.CLOSED_PATHS) <= known, sorted(set(routes.CLOSED_PATHS) - known)
+    for method, path in table:
+        bare = path.removeprefix("/v1")
+        if bare.startswith(("/assistants", "/threads", "/rag/", "/queue/")):
+            assert path in routes.CLOSED_PATHS, f"{method} {path}"
+            assert method in routes.CLOSED_METHODS, f"{method} {path}"
+    assert {"/usage/ai/chat", "/policy/templates/suggest", "/policy/templates/enrich"} <= set(routes.CLOSED_PATHS)
 
 
 def test_compose_starts_the_gateway_with_the_route_closure() -> None:
     compose = (GATEWAY.parents[1] / "compose" / "base.yml").read_text(encoding="utf-8")
     hook = f"{routes.__name__}:{routes.close_routes_around_the_passport.__name__}"
     assert f"LITELLM_WORKER_STARTUP_HOOKS: {hook}\n" in compose
+
+
+def huge_refused_call() -> dict[str, Any]:
+    digits = "1" * 200_000
+    return {
+        NO_UPSTREAM_CALL: True,
+        "call_type": "acompletion",
+        "model": digits,
+        "messages": [{"role": "user", "content": digits}, {"role": "user", "content": TEXT}],
+        "litellm_params": {"proxy_server_request": {"headers": {"x-litellm-tags": digits}}},
+    }
+
+
+def test_a_huge_string_in_a_refused_call_is_replaced_without_being_parsed() -> None:
+    details = huge_refused_call()
+    started = time.perf_counter()
+    RtAiHandler({}).log_pre_api_call("dialog-model", details["messages"], details)
+    assert time.perf_counter() - started < 1
+    journal = json.dumps(details, ensure_ascii=False)
+    assert "1111111" not in journal
+    assert PHONE not in journal
+    assert details["model"] == "[too large]"
+    assert details["call_type"] == "acompletion"
+    assert details["messages"][1]["content"] == "call [number] or write [email]"
+
+
+def test_a_deep_and_wide_refused_body_is_cut_to_a_bounded_journal_record() -> None:
+    wide = [[("x" * 50 + " " + PHONE) * 10] * 1000 for _ in range(1000)]
+    details = huge_refused_call()
+    details["optional_params"] = {
+        "wide": wide,
+        "deep": nested(5000),
+        "keys": {f"{EMAIL}{i}": i for i in range(100_000)},
+    }
+    started = time.perf_counter()
+    RtAiHandler({}).log_pre_api_call("dialog-model", details["messages"], details)
+    assert time.perf_counter() - started < 2
+    journal = json.dumps(details, ensure_ascii=False)
+    assert len(journal) < 200_000
+    assert PHONE not in journal
+    assert EMAIL not in journal
+    assert "[too large]" in journal
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1" * 200_000,
+        "a" * 200_000,
+        "1 " * 100_000 + "1a",
+        "dob" + " " * 200_000,
+        "AA" + " " * 200_000,
+        "a@" + "b" * 200_000,
+    ],
+    ids=["digits", "letters", "spaced-digits", "birth-label-and-spaces", "passport-and-spaces", "at-without-domain"],
+)
+def test_masking_time_grows_linearly_with_a_long_run(text: str) -> None:
+    """Принятый вызов тоже маскируется синхронно: квадратичное правило на такой строке идёт минутами."""
+    started = time.perf_counter()
+    mask_text(text)
+    mask_business(text)
+    assert time.perf_counter() - started < 3
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("a@b.com+x@y.io end", "[email][email] end"),
+        ("see a@b@c.com", "see a@[email]"),
+        ("АА   №   1234567", "[passport]"),
+        ("дата рождения  :  01.02.2000", "дата рождения  :  [date]"),
+    ],
+)
+def test_linear_patterns_still_find_what_the_old_ones_found(text: str, masked: str) -> None:
+    assert mask_text(text) == masked
 
 
 def refused_call_details() -> dict[str, Any]:

@@ -85,6 +85,14 @@ REVERSIBLE_CALLS = frozenset({"completion", "acompletion", "text_completion", "a
 MASK_DEPTH = 32
 TOO_DEEP = "[too deep]"
 UNAVAILABLE = "[unavailable]"
+TOO_LARGE = "[too large]"
+# Отказанный вызов маскируется синхронно в процессе шлюза, а прислать его может кто угодно изнутри сети (ключ не нужен):
+# размер того, что идёт в маску и журнал отказа, ограничен. 8 000 знаков на строку — длиннее наших системных промптов и
+# обычного письма; всего 64 000 знаков и 5 000 значений — тело для разбора причины отказа, маска которого занимает
+# десятки миллисекунд.
+REFUSED_STRING_LIMIT = 8_000
+REFUSED_TOTAL_LIMIT = 64_000
+REFUSED_VALUE_LIMIT = 5_000
 _ID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}", re.IGNORECASE)
 TOKEN_TTL_SECONDS = 900.0
 TOKEN_MAPS_LIMIT = 10_000
@@ -188,26 +196,61 @@ def restore_response(response: Any, tokens: Mapping[str, str]) -> None:
             _restore_in(function, ("arguments",), tokens)
 
 
-def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0) -> Any:
+class _Budget:
+    """Сколько знаков и значений отказанного вызова ещё идёт в маску; сверх этого — `TOO_LARGE`."""
+
+    def __init__(self) -> None:
+        self.chars = REFUSED_TOTAL_LIMIT
+        self.values = REFUSED_VALUE_LIMIT
+
+    def take(self, value: Any) -> bool:
+        self.values -= 1
+        size = len(value) if isinstance(value, str) else 0
+        if self.values < 0 or size > min(REFUSED_STRING_LIMIT, self.chars):
+            return False
+        self.chars -= size
+        return True
+
+
+def mask_value(value: Any, *, keep_ids: bool = False, depth: int = 0, budget: _Budget | None = None) -> Any:
     """Строгая маска всех строк структуры, включая ключи; бинарное содержимое (data:-URL) в журнал не идёт.
 
     Глубже `MASK_DEPTH` структура заменяется заглушкой: вложенность задаёт клиент, а маска не должна падать от неё.
     `keep_ids` — не портить идентификаторы вида UUID (группы цифр в них похожи на телефон).
+    `budget` — только для отказанного вызова: что не помещается, заменяется заглушкой без разбора. Принятый вызов
+    пишется целиком.
     """
-    if isinstance(value, str):
-        if value.startswith("data:"):
-            return "[binary]"
-        return value if keep_ids and _ID.fullmatch(value) else mask_text(value)
-    if not isinstance(value, Mapping | list | tuple):
+    if isinstance(value, str) and value.startswith("data:"):
+        return "[binary]"
+    if not isinstance(value, str | Mapping | list | tuple):
         return value
+    if budget is not None and not budget.take(value):
+        return TOO_LARGE
+    if isinstance(value, str):
+        return value if keep_ids and _ID.fullmatch(value) else mask_text(value)
     if depth >= MASK_DEPTH:
         return TOO_DEEP
+
+    def inner(item: Any) -> Any:
+        return mask_value(item, keep_ids=keep_ids, depth=depth + 1, budget=budget)
+
     if isinstance(value, Mapping):
-        return {
-            mask_text(k) if isinstance(k, str) else k: mask_value(v, keep_ids=keep_ids, depth=depth + 1)
-            for k, v in value.items()
-        }
-    return [mask_value(v, keep_ids=keep_ids, depth=depth + 1) for v in value]
+        masked: dict[Any, Any] = {}
+        for key, item in value.items():
+            if budget is not None and budget.values <= 0:
+                masked[TOO_LARGE] = TOO_LARGE
+                break
+            if isinstance(key, str):
+                key = TOO_LARGE if budget is not None and not budget.take(key) else mask_text(key)
+            masked[key] = inner(item)
+        return masked
+    items: list[Any] = []
+    for item in value:
+        if budget is not None and budget.values <= 0:
+            items.append(TOO_LARGE)
+            break
+        items.append(inner(item))
+    return items
 
 
 def _placeholder(key: str, value: Any) -> Any:
@@ -225,7 +268,11 @@ def mask_refused_call(details: dict) -> None:
     здесь прокси проглотил бы и записал всё как есть, поэтому при любом сбое маски присланное заменяется заглушкой.
     """
     try:
-        masked = {key: mask_value(value, keep_ids=True) for key, value in details.items()}
+        budget = _Budget()
+        masked = {
+            key: value if key == "call_type" else mask_value(value, keep_ids=True, budget=budget)
+            for key, value in details.items()
+        }
     except Exception as error:  # noqa: BLE001 — см. выше: наружу исключение выпускать нельзя
         log.warning("ai journal mask failed (%s): the body of a refused call is dropped", type(error).__name__)
         masked = {key: _placeholder(key, value) for key, value in details.items()}
@@ -361,7 +408,11 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
             and call_id not in self._token_maps  # повтор чужого id клиентом: без обратимости, но с маской
         ):
             # Метки, уже стоящие где угодно в запросе (клиент маскирует первым), заново не выдаются.
-            tokens = TokenMap(literal_tokens([data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]))
+            tokens = TokenMap(
+                literal_tokens(
+                    [data.get(k) for k in ("messages", "input", "prompt", "tools", "functions", "response_format")]
+                )
+            )
         for key in REQUEST_TEXT_FIELDS:
             if data.get(key) is not None:
                 data[key] = mask_request(data[key], policy, tokens)
@@ -389,8 +440,8 @@ class RtAiHandler(CustomLogger):  # type: ignore[misc]
         tags = metadata.get("tags") if isinstance(metadata, Mapping) else None
         log.warning(
             "ai passport violation: model=%s tags=%s fields=%s",
-            mask_value(data.get("model")),
-            mask_value(tags),
+            mask_value(data.get("model"), budget=_Budget()),
+            mask_value(tags, budget=_Budget()),
             problems,
         )
 
