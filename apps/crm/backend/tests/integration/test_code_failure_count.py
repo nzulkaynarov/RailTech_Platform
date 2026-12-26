@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import Settings
 from app.main import create_app
 from app.models.auth import AuditLog, User
+from app.repositories import platform_roles as prepo
+from app.security.audit import Actor
+from app.services.users import UserPatch, UserService
 from tests.integration.crm_helpers import PASSWORD, login, make_user
 
 pytestmark = pytest.mark.integration
@@ -242,3 +245,28 @@ async def test_reset_by_an_administrator_clears_the_count_of_codes(
     )
     assert reset.status_code == 204, reset.text
     assert await counts(sessions, user_id) == (0, 0)
+
+
+async def test_wrong_codes_at_enrollment_are_written_to_the_journal(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    account, _ = await make_user(sessions, "cc-enroll@railtech.uz", ["viewer"])
+    async with sessions() as session:
+        roles = [r.id for r in await prepo.by_codes(session, ["DIRECTOR"])]
+    await UserService(sessions).update(
+        Actor.system(), account.id, UserPatch(platform_role_ids=roles)
+    )
+    first = client.post(SIGN_IN, json={"email": account.email, "password": PASSWORD})
+    assert first.status_code == 202, first.text
+    challenge = first.json()["challenge"]
+    setup = client.post(f"{SIGN_IN}/enroll/setup", json={"challenge": challenge})
+    assert setup.status_code == 200, setup.text
+
+    answers = [
+        client.post(f"{SIGN_IN}/enroll", json={"challenge": challenge, "code": WRONG}).status_code
+        for _ in range(11)
+    ]
+
+    assert answers == [401] * 9 + [423] * 2
+    # the attempt that locks is written; one answered by the lock compares nothing
+    assert await audited(sessions, "auth.second_factor_failed", account.id) == 10

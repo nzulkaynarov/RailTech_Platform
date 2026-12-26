@@ -202,6 +202,8 @@ class AuthService:
             actor = Actor(user.id, ip=client.ip)
             # The lock check and the count of a wrong code are inside `enable_locked`.
             outcome = await service.enable_locked(session, actor, user, code, now)
+            if isinstance(outcome, DomainError):
+                await audit.record(session, actor, "auth.second_factor_failed", "user", user.id)
             if isinstance(outcome, AccountLockedError):
                 failure = outcome
             elif isinstance(outcome, DomainError):
