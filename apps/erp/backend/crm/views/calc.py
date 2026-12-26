@@ -42,9 +42,11 @@ from ..serializers.calc import (
     CalcTaskListSerializer,
     CalcTermsPatchSerializer,
     CalcWithdrawInSerializer,
+    CalcZoneCandidateListSerializer,
+    CalcZoneExecutorInSerializer,
     RequestIntakeSerializer,
 )
-from ..services import calc_waiting
+from ..services import calc_waiting, calc_zone_executor
 from ..services import calculation as calc
 from ..services.calculation import CalcError, LineInput
 from ..services.request_executor import executor_options, hand_over
@@ -417,6 +419,56 @@ class CalcWithdrawView(RoleGatedViewMixin, APIView):
         data = serializer.validated_data
         try:
             return Response(calc.withdraw_and_revise(deal_id, request.user, data["reason"], data["quote_id"]))
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcZoneCandidatesView(APIView):
+    """GET /api/v1/calc/<deal_id>/zones/<zone>/candidates/ — кого можно назначить на свободную зону (ZONE-EXEC-1)."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id="calc_zone_candidates",
+        summary="Кого можно назначить исполнителем зоны расчёта",
+        description="Только держателю `deal.assign`. Действующие держатели права зоны по роли, известные CRM.",
+        tags=TAGS,
+        responses={200: CalcZoneCandidateListSerializer, **READ_ERRORS},
+    )
+    def get(self, request, deal_id: int, zone: str):
+        try:
+            return Response({"results": calc_zone_executor.list_candidates(deal_id, zone, request.user)})
+        except CalcError as exc:
+            return _fail(exc)
+
+
+class CalcZoneExecutorView(RoleGatedViewMixin, APIView):
+    """POST /api/v1/calc/<deal_id>/zones/<zone>/executor/ — «Взять расчёт» и «Назначить исполнителя» (ZONE-EXEC-1)."""
+
+    permission_classes = [IsAuthenticated]
+    # Берёт держатель права зоны, называет другого держатель `deal.assign` — решает сервис, не одно право.
+    required_permissions = {"POST": SELF_SERVICE}
+
+    @extend_schema(
+        operation_id="calc_zone_executor_set",
+        summary="Взять расчёт свободной зоны или назначить её исполнителя",
+        description="Без `executor` (или свой id) — взять самому: нужно право зоны. Чужой id — нужно `deal.assign`, а у "
+        "названного право зоны. Повтор того, что уже есть, — 200 без записей. Отказы: 409 `ZONE_TAKEN` (`executor`), "
+        "`ZONE_ALREADY_SIGNED`, `ZONE_REQUEST_CLOSED`, `ZONE_NOT_NEEDED`; 400 `ZONE_CANDIDATE_NOT_ELIGIBLE`.",
+        tags=TAGS,
+        request=CalcZoneExecutorInSerializer,
+        responses={200: CalcSheetSerializer, **ERRORS},
+    )
+    def post(self, request, deal_id: int, zone: str):
+        serializer = CalcZoneExecutorInSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        try:
+            return Response(
+                calc_zone_executor.name_executor(
+                    deal_id, zone, request.user, serializer.validated_data.get("executor")
+                )
+            )
         except CalcError as exc:
             return _fail(exc)
 

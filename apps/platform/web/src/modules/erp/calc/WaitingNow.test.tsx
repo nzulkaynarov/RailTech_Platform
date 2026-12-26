@@ -41,11 +41,13 @@ describe("Расчёт · «Сейчас ждём» (REQ-WAITING)", () => {
     expect(within(card).queryByRole("button", { name: "Напомнить" })).toBeNull();
   });
 
-  it("зона без исполнителя названа одной строкой, кнопки нет", async () => {
+  it("зона без исполнителя названа одной строкой с теми, кто может взять", async () => {
     patchCalcMock(NUMBER, { assignees: [{ zone: "goods", name: "Демо Снабженцев" }] });
     await open("manager@demo.example");
     const card = await block();
-    expect(within(card).getByText("Не назначен исполнитель: услуги")).toBeVisible();
+    expect(
+      within(card).getByText("Услуги: исполнитель не назначен. Взять могут: Демо Инженеров."),
+    ).toBeVisible();
     expect(within(card).getByText("Демо Снабженцев · товары")).toBeVisible();
   });
 

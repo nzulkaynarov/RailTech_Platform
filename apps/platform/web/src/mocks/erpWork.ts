@@ -130,6 +130,7 @@ function calcItems(view: readonly MockRole[]): QueueItem[] {
         role_id: role.id,
         kind: "calc_task",
         reason: calcReason(row),
+        take_zones: row.myZones.flatMap((z) => (z.can_take ? [z.zone] : [])),
         title: `${action} ${row.number}`,
         subtitle: join(
           row.state === "rejected"

@@ -102,6 +102,27 @@ class CalcZoneState(BaseModel):
     free: bool
     can_act: bool
     who_can: list[CalcPerson]
+    #: ZONE-EXEC-1: зона ждёт исполнителя; что с этим может сделать сотрудник — решает ERP
+    awaits_executor: bool = False
+    can_take: bool = False
+    can_assign: bool = False
+
+
+class CalcZoneExecutorIn(BaseModel):
+    """«Взять расчёт» (без `executor`) или «Назначить исполнителя»."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    executor: Annotated[int | None, Field(ge=1, le=2**31 - 1)] = None
+
+
+class CalcZoneCandidate(BaseModel):
+    id: int
+    name: str
+
+
+class CalcZoneCandidateList(BaseModel):
+    items: list[CalcZoneCandidate]
 
 
 class CalcTask(BaseModel):
@@ -802,6 +823,14 @@ def to_mismatches(raw: Any) -> list[CalcMismatch]:
     return [CalcMismatch(**row) for row in raw or [] if isinstance(row, dict)]
 
 
+def _zone_states(raw: list[Any], mine: Collection[str]) -> list[CalcZoneState]:
+    """«Взять расчёт» — только при разделе зоны Платформы, как и правка её строк."""
+    states = [CalcZoneState.model_validate(z) for z in raw]
+    for state in states:
+        state.can_take = state.can_take and state.zone in mine
+    return states
+
+
 def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, str]) -> CalcSheet:
     """Расчёт ERP -> ответ Платформы; поля с ограничением — только тем, кто их видит. Итоги
     себестоимости и наценки — только `cost_margin`; «только итоги» (`totals_only`, бухгалтер) — цены
@@ -820,7 +849,7 @@ def to_sheet(raw: dict[str, Any], fields: Collection[str], access: Mapping[str, 
         decided_by=task.get("decided_by_name"),
         due=task["due"],
         assignees=_assignees(task.get("assignees") or []),
-        zones=[CalcZoneState.model_validate(z) for z in task.get("zones") or []],
+        zones=_zone_states(task.get("zones") or [], zones),
     )
     if cost:
         task_model.min_margin_pct = task.get("min_margin_pct")

@@ -839,7 +839,10 @@ def _crm_client_id(deal: Deal) -> Optional[int]:
 
 
 def _task_row(
-    task: CalcTask, assignees: Optional[list[dict]] = None, my_zones: Optional[dict[str, str]] = None
+    task: CalcTask,
+    assignees: Optional[list[dict]] = None,
+    my_zones: Optional[dict[str, str]] = None,
+    can_be_named: bool = False,
 ) -> dict:
     deal = task.deal
     quote = calc_quote(deal)
@@ -860,7 +863,18 @@ def _task_row(
     }
     if my_zones is not None:
         # RESP-CALC-HOME: зоны сотрудника — то же правило, что отбирает «Мои»; «Главная» берёт их отсюда, а не по роли
-        row["my_zones"] = [{"zone": zone, "kind": kind} for zone, kind in sorted(my_zones.items())]
+        from .calc_zone_executor import signed_zones
+
+        signed = signed_zones(items)
+        row["my_zones"] = [
+            {
+                "zone": zone,
+                "kind": kind,
+                # ZONE-EXEC-1: «Взять расчёт» в очереди — тот же отбор, что у самого действия
+                "can_take": kind == "free" and can_be_named and not deal.is_project and zone not in signed,
+            }
+            for zone, kind in sorted(my_zones.items())
+        ]
     return row
 
 
@@ -1054,10 +1068,11 @@ def list_tasks_page(
     if mine:
         rest = [t for pk, t in task_by_id.items() if pk not in zones_by_task]
         zones_by_task.update(zone_access.my_zones_many(rest, user.pk))
+    can_be_named = mine and bool(_mapped_crm_ids(user))
     rows = []
     for _, kind, pk in page:
         if kind == "task":
-            row = _task_row(task_by_id[pk], acting[pk], zones_by_task.get(pk) if mine else None)
+            row = _task_row(task_by_id[pk], acting[pk], zones_by_task.get(pk) if mine else None, can_be_named)
             company_id = task_by_id[pk].deal.company_id
         else:
             row = _waiting_row(deal_by_id[pk], crm_waits.get(pk))
@@ -1139,6 +1154,7 @@ def sheet(deal_id: int, user) -> dict:
 def _sheet(deal: Deal, task: CalcTask, user) -> dict:
     from .draft_quote import deal_request_files, deal_request_items, deal_request_lines_count, deal_request_text
     from .quotes.editable import quote_edit_lock_code
+    from .calc_zone_executor import zone_states
     from .quotes.pricing import compute_quote_deal_margin
 
     quote = calc_quote(deal)
@@ -1193,7 +1209,7 @@ def _sheet(deal: Deal, task: CalcTask, user) -> dict:
         "task": {
             **_task_brief(task, show_cost=show_cost),
             "assignees": _assignees(task),
-            "zones": zone_access.zone_states(task, user),
+            "zones": zone_states(deal, task, quote, user),
         },
         "request": {
             "text": deal_request_text(deal),

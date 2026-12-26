@@ -24,7 +24,7 @@ import { Sheet } from "../../../shared/ui/Sheet";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
 import { AddLineForm } from "./AddLineForm";
-import { calcRef, copyPath, readyHintKey, useApplySheet, useStateLabels } from "./api";
+import { calcRef, copyPath, freeZones, readyHintKey, useApplySheet, useStateLabels } from "./api";
 import { LinesTable } from "./LinesTable";
 import { ParseModal } from "./ParseModal";
 import { PreviousModal } from "./PreviousModal";
@@ -37,6 +37,7 @@ import { CloseRequestButton, ClosedNote } from "./CloseRequest";
 import { Executor } from "./Executor";
 import { holderNames, useHolders } from "../../../features/capabilities/holders";
 import { WaitingNow } from "./WaitingNow";
+import { AssignExecutorForm, PeopleSentence, type Zone } from "./ZoneExecutors";
 import { TaskSlot } from "./TaskPanel";
 import { TermsCard, TermsForm } from "./Terms";
 import { PageFrame } from "../../../shared/ui/PageFrame";
@@ -175,8 +176,17 @@ function ReadOnlyText() {
 /** RESP-CALC: вместо «Только просмотр.» — кто делает строки и визу по зоне, куда у сотрудника доступа нет. */
 function ZoneWho({ sheet }: { sheet: CalcSheet }) {
   const { t } = useTranslation("calc");
-  const zones = (sheet.task.zones ?? []).filter((zone) => !zone.can_act);
-  if (!zones.length) return <>{t("sheet.readOnly")}</>;
+  // Свободные зоны называет блок «Сейчас ждём» с их действием — здесь не повторяем
+  const zones = (sheet.task.zones ?? []).filter(
+    (zone) => !zone.can_act && zone.awaits_executor !== true,
+  );
+  if (!zones.length)
+    return (
+      <>
+        {t("sheet.readOnly")}
+        <GrantWho sheet={sheet} />
+      </>
+    );
   return (
     <>
       {zones.map((zone) => {
@@ -198,26 +208,17 @@ function ZoneLine({
   people: readonly { name: string; position?: string | null; assign?: boolean | null }[];
 }) {
   const { t } = useTranslation("calc");
-  const [open, setOpen] = useState(false);
   if (!people.length) return <div>{t("sheet.zoneNobody", { zone: label })}</div>;
-  const rest = people.length - 3;
-  const names = holderNames(t, people, open ? "all" : "shown");
   if (people.every((p) => p.assign === true))
-    return <div>{t("sheet.zoneAssign", { zone: label, names })}</div>;
+    return (
+      <div>{t("sheet.zoneAssign", { zone: label, names: holderNames(t, people, "shown") })}</div>
+    );
   return (
     <div>
-      {t("sheet.zoneWho", { zone: label, names })}
-      {rest > 0 && !open ? (
-        <Button
-          type="link"
-          size="small"
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          {t("sheet.zoneMore", { count: rest })}
-        </Button>
-      ) : null}
+      <PeopleSentence
+        people={people}
+        sentence={(names) => t("sheet.zoneWho", { zone: label, names })}
+      />
     </div>
   );
 }
@@ -412,11 +413,17 @@ function Content({ sheet }: { sheet: CalcSheet }) {
   // План 1.1: «Создать → Расчёт» открывает расчёт сразу с разбором файла заявки (`?parse=1`)
   // Разбор открывается только там, где строки ещё правятся: у КП на одобрении и в закрытом расчёте он кончился бы ошибкой (Б-6)
   const parseOpen = ["not_started", "in_progress", "returned"].includes(stateOf(sheet));
-  const [dialog, setDialog] = useState<"add" | "parse" | "previous" | "price" | "terms" | null>(
-    () => (params.get("parse") === "1" && sheet.rights.build && parseOpen ? "parse" : null),
-  );
+  const [dialog, setDialog] = useState<
+    "add" | "parse" | "previous" | "price" | "terms" | "assign" | null
+  >(() => (params.get("parse") === "1" && sheet.rights.build && parseOpen ? "parse" : null));
+  const [assignZone, setAssignZone] = useState<Zone | null>(null);
+  // Зону уже кто-то взял — выбирать некого: форма закрывается вместе с действием
+  const assigning =
+    dialog === "assign" && freeZones(sheet).some((z) => z.zone === assignZone && z.can_assign)
+      ? assignZone
+      : null;
   // Строка вручную и запрос цены — короткие формы о расчёте: в боковом окне на вкладке «Задача» (§4.1a)
-  const openForm = (kind: "add" | "price" | "terms") => {
+  const openForm = (kind: "add" | "price" | "terms" | "assign") => {
     setDialog(kind);
     if (mobile) return;
     setParams(
@@ -507,7 +514,17 @@ function Content({ sheet }: { sheet: CalcSheet }) {
         </section>
         <ClosedNote close={sheet.close} />
         <Banner sheet={sheet} />
-        <WaitingNow number={sheet.number} waiting={sheet.waiting} />
+        <WaitingNow
+          number={sheet.number}
+          waiting={sheet.waiting}
+          calc={{
+            sheet,
+            onAssign: (zone) => {
+              setAssignZone(zone);
+              openForm("assign");
+            },
+          }}
+        />
         {sheet.quote === null ? (
           <NotStarted sheet={sheet} />
         ) : (
@@ -589,6 +606,20 @@ function Content({ sheet }: { sheet: CalcSheet }) {
             <TermsForm sheet={sheet} onClose={closeForm} />
           </Sheet>
         ) : null}
+        {assigning ? (
+          <Sheet
+            tab="task"
+            label={t("zoneExecutor.formTitle", { zone: t(`zoneExecutor.zone.${assigning}`) })}
+            onClose={closeForm}
+          >
+            <AssignExecutorForm
+              key={assigning}
+              sheet={sheet}
+              zone={assigning}
+              onClose={closeForm}
+            />
+          </Sheet>
+        ) : null}
         {dialog === "parse" ? (
           <ParseModal
             sheet={sheet}
@@ -615,7 +646,7 @@ function Content({ sheet }: { sheet: CalcSheet }) {
             }}
           />
         ) : null}
-        {dialog === "add" || dialog === "price" || dialog === "terms" ? null : (
+        {dialog === "add" || dialog === "price" || dialog === "terms" || assigning ? null : (
           <TaskSlot number={sheet.number} />
         )}
       </div>

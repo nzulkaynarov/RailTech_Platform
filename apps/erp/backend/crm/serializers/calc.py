@@ -74,6 +74,15 @@ class CalcZoneStateSerializer(serializers.Serializer):
     free = serializers.BooleanField(help_text="Зона без исполнителя: строки и визу даёт любой держатель права зоны")
     can_act = serializers.BooleanField(help_text="Сотрудник может править строки и ставить визу в зоне")
     who_can = CalcPersonSerializer(many=True)
+    awaits_executor = serializers.BooleanField(
+        required=False,
+        help_text="ZONE-EXEC-1: заявка в расчёте, зона нужна, исполнителя, который может действовать, нет, расчёт зоны не "
+        "подтверждён",
+    )
+    can_take = serializers.BooleanField(required=False, help_text="ZONE-EXEC-1: сотруднику доступно «Взять расчёт»")
+    can_assign = serializers.BooleanField(
+        required=False, help_text="ZONE-EXEC-1: сотруднику доступно «Назначить исполнителя»"
+    )
 
 
 class CalcVisaStatesSerializer(serializers.Serializer):
@@ -88,6 +97,11 @@ class CalcMyZoneSerializer(serializers.Serializer):
         choices=("assigned", "free"),
         help_text="assigned — зона поручена сотруднику, и он может в ней действовать; free — заявка в расчёте, зона нужна "
         "и свободна, право зоны у него по роли",
+    )
+    can_take = serializers.BooleanField(
+        required=False,
+        help_text="ZONE-EXEC-1: свободную зону можно взять действием «Взять расчёт» (расчёт зоны не подтверждён, сотрудник "
+        "известен CRM)",
     )
 
 
@@ -531,6 +545,24 @@ class CalcWaitingSerializer(serializers.Serializer):
     remindable = serializers.BooleanField(
         help_text="Кнопка «Напомнить» есть: сотрудник — ответственный заявки и есть кому напоминать; час после прошлого — по `remind_available_at`"
     )
+
+
+class CalcZoneExecutorInSerializer(serializers.Serializer):
+    executor = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="Кого назначить (`deal.assign`); пусто — «Взять расчёт» самому",
+    )
+
+
+class CalcZoneCandidateSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class CalcZoneCandidateListSerializer(serializers.Serializer):
+    results = CalcZoneCandidateSerializer(many=True)
 
 
 class CalcRemindedSerializer(serializers.Serializer):

@@ -409,7 +409,12 @@
     "offer_not_available": "The partner price is no longer valid: pick another or request a price.",
     "margin_out_of_range": "Margin is outside 0–95 %.",
     "price_mode_unknown": "Unknown pricing mode.",
-    "one_price_input": "Give one thing: a price or a margin."
+    "one_price_input": "Give one thing: a price or a margin.",
+    "zone_taken": "{{name}} already handles the costing of this zone. Refresh the screen.",
+    "zone_already_signed": "The costing of this zone is already signed off: no assignee is needed. Refresh the screen.",
+    "zone_request_closed": "The request is closed or has moved past costing: no assignee is needed. Refresh the screen.",
+    "zone_not_needed": "The costing has no lines of this zone: no assignee is needed. Refresh the screen.",
+    "zone_candidate_not_eligible": "This employee cannot be assigned: they have no right to cost this zone. Choose someone else."
   },
   "load": {
     "retry": "Retry",
@@ -538,5 +543,26 @@
     "lastReminded": "Reminded {{when}}",
     "nextAt": "Can remind again from {{time}}",
     "remindLabel": "Remind: {{name}}"
+  },
+  "zoneExecutor": {
+    "title": "Costing assignee",
+    "free": "{{zone}}: no assignee.",
+    "zone": {
+      "goods": "Goods",
+      "services": "Services"
+    },
+    "takers": "Can take it: {{names}}.",
+    "take": "Take the costing",
+    "takeZone": "Take the costing: {{zone}}",
+    "taken": "The costing is yours: {{zone}}.",
+    "assign": "Assign",
+    "assignZone": "Assign: {{zone}}",
+    "formTitle": "Costing assignee: {{zone}}",
+    "person": "Employee",
+    "personRequired": "Choose an employee",
+    "placeholder": "Choose an employee",
+    "empty": "Nobody to choose",
+    "submit": "Assign",
+    "assigned": "Assigned: {{name}}."
   }
 }

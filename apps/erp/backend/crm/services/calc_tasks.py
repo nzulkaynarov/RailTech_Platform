@@ -291,6 +291,45 @@ def _close_executor_rows(deal: Deal) -> None:
     Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False).update(is_read=True)
 
 
+def tell_named(deal: Deal, task: CalcTask, zone: str, user_id: int, *, actor_id: int) -> None:
+    """ZONE-EXEC-1: an executor was named by hand. The named person gets one row (none when he took the zone himself,
+    none when an unread one for this zone is already there); the request for an executor of the zone is closed."""
+    ids = _signal(
+        deal,
+        task,
+        [zone],
+        [(zone, user_id)],
+        actor_id=actor_id,
+        resolution=False,
+        already_told=_still_told(deal, task.letter_number),
+    )
+    _stamp_calc_open(ids, deal)
+    _narrow_executor_rows(deal, task)
+
+
+def _narrow_executor_rows(deal: Deal, task: CalcTask) -> None:
+    """The unread «нужен исполнитель» rows keep only the zones still waiting; with none left they are read. The row is
+    rewritten in place, so nobody is rung twice and «Ещё заявок…» in front of it stays."""
+    from notifications.models import Notification
+
+    for row in Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False):
+        zones = (row.event_params or {}).get("zones") or []
+        left = open_executor_zones(deal, task, zones)
+        if left == sorted(zones):
+            continue
+        if not left:
+            row.is_read = True
+            row.save(update_fields=["is_read"])
+            continue
+        starts = [row.message.find(f"{_ZONE_WORDS[zone]}{mark}") for zone in zones for mark in (" —", ":")]
+        first = row.message[: min((at for at in starts if at >= 0), default=0)]
+        takers = " ".join(_who_takes(zone) for zone in left)
+        subject = _subject(deal, task, bool(task.letter_number))
+        row.message = f"{first}{takers} {subject}: исполнитель не назначен."
+        row.event_params = {**row.event_params, "zones": left}
+        row.save(update_fields=["message", "event_params"])
+
+
 def open_executor_zones(deal: Deal, task: CalcTask, zones: Iterable[str]) -> list[str]:
     """Of `zones`, those still waiting for an executor: nobody named who can act, and the calculation needs the zone."""
     from .calculation import calc_quote

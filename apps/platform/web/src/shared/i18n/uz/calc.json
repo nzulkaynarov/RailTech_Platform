@@ -409,7 +409,12 @@
     "offer_not_available": "Hamkor narxi endi amal qilmaydi: boşqasini tanlang yoki narx sörang.",
     "margin_out_of_range": "Marja 0–95 % çegarasidan taşqarida.",
     "price_mode_unknown": "Narx usuli tanilmadi.",
-    "one_price_input": "Bitta narsani kiriting: narx yoki marja."
+    "one_price_input": "Bitta narsani kiriting: narx yoki marja.",
+    "zone_taken": "Bu zona hisob-kitobini {{name}} olib bormoqda. Ekranni yangilang.",
+    "zone_already_signed": "Bu zona böyiça hisob-kitob tasdiqlangan: ijroçi kerak emas. Ekranni yangilang.",
+    "zone_request_closed": "Ariza yopilgan yoki hisob-kitobdan ötib ketgan: ijroçi kerak emas. Ekranni yangilang.",
+    "zone_not_needed": "Hisob-kitobda bu zona qatorlari yöq: ijroçi kerak emas. Ekranni yangilang.",
+    "zone_candidate_not_eligible": "Bu xodimni tayinlab bölmaydi: unda zona hisob-kitobiga huquq yöq. Boşqasini tanlang."
   },
   "load": {
     "retry": "Qayta uriniş",
@@ -538,5 +543,26 @@
     "lastReminded": "Eslatilgan: {{when}}",
     "nextAt": "Qayta eslatiş mumkin: {{time}} dan",
     "remindLabel": "Eslatiş: {{name}}"
+  },
+  "zoneExecutor": {
+    "title": "Hisob-kitob ijroçisi",
+    "free": "{{zone}}: ijroçi tayinlanmagan.",
+    "zone": {
+      "goods": "Tovarlar",
+      "services": "Xizmatlar"
+    },
+    "takers": "Olişi mumkin: {{names}}.",
+    "take": "Hisob-kitobni oliş",
+    "takeZone": "Hisob-kitobni oliş: {{zone}}",
+    "taken": "Hisob-kitob sizniki: {{zone}}.",
+    "assign": "Ijroçi tayinlaş",
+    "assignZone": "Ijroçi tayinlaş: {{zone}}",
+    "formTitle": "Hisob-kitob ijroçisi: {{zone}}",
+    "person": "Xodim",
+    "personRequired": "Xodimni tanlang",
+    "placeholder": "Xodimni tanlang",
+    "empty": "Tanlaydigan xodim yöq",
+    "submit": "Tayinlaş",
+    "assigned": "Ijroçi tayinlandi: {{name}}."
   }
 }
