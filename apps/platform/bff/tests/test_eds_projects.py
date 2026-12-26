@@ -221,6 +221,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
         "who": shown,
         "signing_approval_id": None,
         "signing_step": None,
+        "signing_who": [],
     }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
@@ -1841,6 +1842,8 @@ async def test_the_card_offers_the_signer_the_signing_window(web: Web, erp: Proj
         ("send_to_client", "visas", "visa", "visas", "Person"),
         # the deal waits for the client; the signer gets his button, the line stays about the client
         ("client", "on_signature", "sign", "client", "Holder"),
+        ("mark_signed", "on_signature", "sign", "mark_signed", "Holder"),
+        ("deviation", "on_signature", "sign", "deviation", "Holder"),
     ],
 )
 async def test_the_open_signing_route_decides_the_step(
@@ -1866,3 +1869,5 @@ async def test_the_open_signing_route_decides_the_step(
     assert (awaiting["waits_for"], awaiting["signing_step"]) == (shown, step)
     assert [p["name"] for p in awaiting["who"]] == [named]
     assert awaiting["signing_approval_id"] == "a-1"
+    # the line about somebody else: the route's people are named beside it
+    assert [p["name"] for p in awaiting["signing_who"]] == ([] if named == "Person" else ["Person"])

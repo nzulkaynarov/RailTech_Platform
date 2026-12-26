@@ -584,6 +584,8 @@ class ProjectAwaiting(BaseModel):
     signing_approval_id: str | None = None
     #: SIGN-NEXT-1: what the open signing route waits for (by EDS): a visa or the signature.
     signing_step: Literal["visa", "sign"] | None = None
+    #: SIGN-NEXT-1: the route's people while `who` and the line are about somebody else.
+    signing_who: list[ProjectPerson] = Field(default_factory=list)
 
 
 class ProjectWhoCan(BaseModel):

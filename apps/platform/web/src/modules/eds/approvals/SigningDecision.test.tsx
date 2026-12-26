@@ -48,7 +48,7 @@ function documentIs(kind: string) {
 }
 
 describe("Решение по подписи и визе из строки очереди (ADR-0025, ГЛ-1)", () => {
-  it("виза: «Согласовать» и «Вернуть с замечанием» с замечанием, а не «Подписать»", async () => {
+  it("виза: «Завизировать» и «Вернуть с замечанием» с замечанием, а не «Подписать»", async () => {
     let sent: unknown = null;
     listWith({ action: "visa", step: "Виза бухгалтера" });
     server.use(
@@ -91,7 +91,7 @@ describe("Решение по подписи и визе из строки оч�
     expect(await within(window).findByText(/604\s800\s000\sсум/)).toBeInTheDocument();
   });
 
-  it("«Согласовать» — один клик: решение уходит сразу, второго окна «Согласовать?» нет", async () => {
+  it("«Завизировать» — один клик: решение уходит сразу, второго окна «Завизировать?» нет", async () => {
     let sent: unknown = null;
     let asked = 0;
     listWith({ action: "visa", step: "Виза юриста" });
@@ -104,7 +104,7 @@ describe("Решение по подписи и визе из строки оч�
     );
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
-    fireEvent.click(within(window).getByRole("button", { name: "Согласовать" }));
+    fireEvent.click(within(window).getByRole("button", { name: "Завизировать" }));
     expect(screen.queryByRole("dialog", { name: /\?$/ })).toBeNull();
     await screen.findByText("Решение сохранено");
     expect(sent).toEqual({ decision: "approve" });
@@ -205,7 +205,7 @@ describe("Решение по подписи и визе из строки оч�
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
     expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
-    expect(within(window).getByRole("button", { name: "Согласовать" })).toBeEnabled();
+    expect(within(window).getByRole("button", { name: "Завизировать" })).toBeEnabled();
   });
 });
 
@@ -223,5 +223,55 @@ describe("SIGN-NEXT-1: окно и список из кэша", () => {
     );
     expect(await screen.findByRole("dialog", { name: "Договор Д-501" })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("SIGN-NEXT-1: окно не открывается молча", () => {
+  const list = "*/api/v1/eds/signing-approvals";
+
+  it("шаг уже решил другой — «Уже решено», карточка перечитывается, окно закрывается", async () => {
+    server.use(http.get(list, () => HttpResponse.json({ items: [] })));
+    const onClose = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it("пока список читается — окно уже открыто и показывает загрузку", async () => {
+    server.use(http.get(list, () => new Promise<never>(() => undefined)));
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    const window = await screen.findByRole("dialog", { name: "Визы и подписи" });
+    expect(window.querySelector(".ant-skeleton")).not.toBeNull();
+  });
+
+  it("список не прочитался — речь об открытии, а не о сохранении, и есть «Повторить»", async () => {
+    let down = true;
+    server.use(
+      http.get(list, () => {
+        return down
+          ? HttpResponse.json(
+              { error: { code: "BACKEND_UNAVAILABLE", message: "x", details: {} } },
+              { status: 503 },
+            )
+          : HttpResponse.json({ items: [{ ...ROW, action: "sign", step: "Подписать" }] });
+      }),
+    );
+    documentIs("contract");
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
+    const window = await screen.findByRole("dialog", { name: "Визы и подписи" });
+    expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
+    expect(screen.queryByText(/Не сохранено/)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    down = false;
+    fireEvent.click(within(window).getByRole("button", { name: "Повторить" }));
+    expect(await screen.findByRole("button", { name: "Подписать" })).toBeEnabled();
   });
 });

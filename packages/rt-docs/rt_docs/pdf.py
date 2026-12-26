@@ -224,6 +224,7 @@ def render_pdf(
     highlight_missing: bool = True,
     contracts_dir: str | None = None,
     draft: bool = False,
+    signing: bool = False,
     timeout_s: float | None = DEFAULT_TIMEOUT_S,
 ) -> RenderResult:
     """Тело документа (контракт documents/body.schema.json) → PDF на бланке со статистикой страниц.
@@ -231,6 +232,8 @@ def render_pdf(
     `draft=True` — проект (ADR-0024 п. 4): диагональный знак «ПРОЕКТ» (uz «LOYIHA», en «DRAFT») на каждой странице,
     вместо номера и даты «без номера», подпись без «М. П.», в колонтитуле «Проект — не является официальным документом».
     Любой документ на бланке, не подписанный и не выпущенный, рендерится только так.
+
+    `signing=True` — вид на подписании: текст как будет подписан, в колонтитуле «на подписании · не подписан».
 
     `timeout_s` — предел всего рендера; превышен — `RenderTimeoutError` (вызывающий показывает понятную ошибку).
     """
@@ -245,6 +248,7 @@ def render_pdf(
         highlight_missing=highlight_missing,
         contracts_dir=contracts_dir,
         draft=draft,
+        signing=signing,
     )
     return render_prepared(prepared, tuning, timeout_s=timeout_s)
 

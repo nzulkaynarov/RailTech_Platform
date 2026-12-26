@@ -10,6 +10,7 @@ export function AwaitingLine({
   names,
   signing = false,
   action,
+  testId = "project-awaiting",
 }: {
   what: string;
   names: string[];
@@ -17,6 +18,7 @@ export function AwaitingLine({
   signing?: boolean;
   /** Что может сделать этот сотрудник: кнопка, открывающая окно подписи или визы */
   action?: ReactNode;
+  testId?: string;
 }) {
   const { t } = useTranslation("projects");
   const [open, setOpen] = useState(false);
@@ -31,7 +33,7 @@ export function AwaitingLine({
     );
   if (names.length === 0) {
     return row(
-      <p className="pf-dec-note pf-proj-awaiting" data-testid="project-awaiting">
+      <p className="pf-dec-note pf-proj-awaiting" data-testid={testId}>
         {what}
       </p>,
     );
@@ -41,7 +43,7 @@ export function AwaitingLine({
   return row(
     <p
       className="pf-dec-note pf-proj-awaiting"
-      data-testid="project-awaiting"
+      data-testid={testId}
       title={long ? names.join(", ") : undefined}
     >
       {signing

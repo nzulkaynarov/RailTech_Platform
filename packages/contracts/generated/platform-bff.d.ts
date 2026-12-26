@@ -14518,6 +14518,8 @@ export interface components {
        * @enum {string|null}
        */
       signing_step?: "visa" | "sign" | null;
+      /** @description SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания, отклонение) и в `who` их нет; иначе пусто */
+      signing_who?: components["schemas"]["ProjectPerson"][];
     };
     ProjectWhoCan: {
       /** @description Кто отправляет договор на визы */

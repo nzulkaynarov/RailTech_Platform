@@ -65,3 +65,26 @@ def test_draft_replaces_document_number_and_date_variables() -> None:
     assert "ИСХ-015/26" in final and "октября 2026" in final
     draft = html(body, Layout.LETTER, draft=True, values=values)
     assert "ИСХ-015/26" not in draft and "октября" not in draft and "без номера" in draft
+
+
+SIGNING = {
+    "ru": "На подписании · не подписан",
+    "uz": "Imzolaşda · imzolanmagan",
+    "en": "Awaiting signature · not signed",
+}
+
+
+@pytest.mark.parametrize("lang", ["ru", "uz", "en"])
+def test_the_signing_view_says_so_in_the_page_header_and_nothing_else_changes(lang: Lang) -> None:
+    body = samples.body([samples.para("Поставка по договору")], lang=lang)
+
+    def page(signing: bool) -> str:
+        prepared = prepare(body, letterhead=samples.LETTERHEAD, layout=Layout.COMMERCIAL, meta=META, signing=signing)
+        return document_html(prepared, page_numbers=False)
+
+    plain, signing = page(False), page(True)
+    assert f'@top-left {{ content: "{SIGNING[lang]}"' in signing
+    assert SIGNING[lang] not in plain
+    assert MARK[lang] not in signing and 'class="rt-draft-mark"' not in signing
+    # Number and date stay: the text reads as it will be signed.
+    assert META.number is not None and META.number in signing

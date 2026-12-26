@@ -320,6 +320,8 @@ def _render_contract_pdf(contract, *, store=None) -> None:
 
     # SIGN-1: договор в DRAFT — проект («ПРОЕКТ», без номера и даты); с отправкой клиенту — документ как прежде.
     is_draft = contract_is_draft(contract) and not (store is not None and contract.number)
+    # The signing view reads as the document will be signed, so the page header says it is not signed yet.
+    signing = store is not None and not is_draft
 
     def keep(filename: str, content: ContentFile) -> None:
         if store is not None:
@@ -366,6 +368,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
             draft=is_draft,
             body_html=frozen_body or (contract_template.body_html if contract_template is not None else CONTRACT_BODY),
             template=contract.template,
+            signing=signing,
         )
         keep(f"Contract_{contract.number}.pdf", ContentFile(pdf))
         return
@@ -387,7 +390,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
                     draft=is_draft,
                 ),
                 **brand_context_for_pdf(brand),
-                **draft_context(is_draft),
+                **draft_context(is_draft, signing=signing),
             },
         )
         buf = BytesIO()
@@ -409,7 +412,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
             # rows would misstate what the buyer contracted to pay. billable() = the single filter.
             "items": items,
             **brand_context_for_pdf(brand),
-            **draft_context(is_draft),
+            **draft_context(is_draft, signing=signing),
             # Формулировки договора: компании либо платформенные (spec-documents-editable).
             **document_wording_context(brand.get("seller_profile")),
         },

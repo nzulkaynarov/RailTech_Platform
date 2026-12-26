@@ -198,7 +198,7 @@
   "signing": {
     "title": "Visas and signatures",
     "sign": "Sign",
-    "approve": "Approve",
+    "approve": "Give the visa",
     "reject": "Refuse",
     "return": "Return with a remark",
     "rejectTitle": "Reason for refusal",

@@ -28,6 +28,16 @@ test.describe("SIGN-NEXT-1", () => {
       line: "Ждём: визы по договору — Демо Бухгалтеров",
       button: "Завизировать",
     },
+    {
+      name: "the line is about the client, the signature is still awaited",
+      shot: "project-client",
+      user: "director@demo.example",
+      visas: "collected",
+      awaiting: { waits_for: "client", signing_step: "sign", who: null },
+      signers: "Демо Директоров",
+      line: "Ждём: согласие клиента по договору",
+      button: "Подписать",
+    },
   ] as const;
 
   for (const state of STATES) {
@@ -48,13 +58,19 @@ test.describe("SIGN-NEXT-1", () => {
             number: "CT-2026-111",
             awaiting: {
               ...state.awaiting,
-              who: [{ id: 3, name: state.awaiting.who }],
+              who: state.awaiting.who === null ? [] : [{ id: 3, name: state.awaiting.who }],
+              signing_who: "signers" in state ? [{ id: 3, name: state.signers }] : [],
               signing_approval_id: APPROVAL,
             },
           }),
         );
         await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
         await expect(page.getByTestId("project-awaiting")).toHaveText(state.line);
+        if ("signers" in state) {
+          await expect(page.getByTestId("project-signers")).toHaveText(
+            `Ждём подпись: ${state.signers}`,
+          );
+        }
         await expect(page.locator(".ant-btn-primary:visible")).toHaveText([state.button]);
         await expectNoViolations(page, `${state.shot} ${String(width)}`);
         await settledScreenshot(page, state.shot);

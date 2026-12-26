@@ -1750,7 +1750,10 @@ describe("SIGN-NEXT-1: подписать из карточки", () => {
     // одна главная кнопка на экран: действие договора рядом с чужой очередью не спорит с «Подписать»
     expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Подписать" }));
-    expect(await screen.findByRole("dialog")).toHaveTextContent("Договор поставки");
+    // сначала окно показывает загрузку списка шагов, затем документ
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toHaveTextContent("Договор поставки");
+    });
   });
 
   it("чужой шаг — без кнопки", async () => {
@@ -1804,5 +1807,41 @@ describe("SIGN-NEXT-1: шаг решает сервер", () => {
     );
     expect(await screen.findByRole("button", { name: "Подписать" })).toBeInTheDocument();
     expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
+  });
+
+  it("на шаге клиента у кнопки названо, чью подпись ждут, а строка о клиенте остаётся", async () => {
+    open105(
+      {
+        waits_for: "client",
+        signing_step: "sign",
+        signing_approval_id: approval,
+        who: [],
+        signing_who: [{ id: 1, name: "Демо Директоров" }],
+      },
+      "director@demo.example",
+    );
+    const signers = await screen.findByTestId("project-signers");
+    expect(signers).toHaveTextContent("Ждём подпись: Демо Директоров");
+    expect(signers.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Подписать" }),
+    );
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent("клиент");
+  });
+
+  it("чью подпись ждут, видит и тот, кому решать нечего", async () => {
+    open105(
+      {
+        waits_for: "client",
+        signing_step: "sign",
+        signing_approval_id: null,
+        who: [],
+        signing_who: [{ id: 1, name: "Демо Директоров" }],
+      },
+      "accountant@demo.example",
+    );
+    expect(await screen.findByTestId("project-signers")).toHaveTextContent(
+      "Ждём подпись: Демо Директоров",
+    );
+    expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
   });
 });

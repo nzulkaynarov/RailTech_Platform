@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .labels import DRAFT_FOOTER, PAGE_OF
+from .labels import DRAFT_FOOTER, PAGE_OF, SIGNING_NOTE
 from .model import Density, Lang, Layout, Letterhead, Orientation, Tuning
 
 #: Плотность: кегль основного текста (pt) и межстрочный (исследование §3.2).
@@ -54,6 +54,7 @@ FAMILY = {"sans": "RT Doc Sans", "serif": "RT Doc Serif", "mono": "RT Doc Mono"}
 MONO_STACK = '"RT Doc Mono", "RT Doc Sans"'
 #: Цвет знака «ПРОЕКТ» и надписи в колонтитуле проекта (не из бланка: знак должен читаться на любом бланке).
 DRAFT_COLOR = "#b42318"
+SIGNING_COLOR = "#475569"
 
 
 @dataclass(frozen=True)
@@ -103,6 +104,7 @@ def stylesheet(
     *,
     page_numbers: bool,
     draft: bool = False,
+    signing: bool = False,
     grid: bool = False,
 ) -> str:
     top, right, bottom, left = setup.margins_mm
@@ -118,12 +120,15 @@ def stylesheet(
         Layout.INTERNAL: "content: element(rtexec);",
         Layout.COMMERCIAL: "content: element(rtfooter);",
     }[setup.layout]
+    note = (DRAFT_FOOTER[lang], DRAFT_COLOR) if draft else (SIGNING_NOTE[lang], SIGNING_COLOR) if signing else None
+    # The signing line sits at the top edge: under it the grid sheet prints its running head from page 2.
+    place = "vertical-align: bottom; padding-bottom: 3mm" if draft else "vertical-align: top; padding-top: 3mm"
     draft_note = (
-        f"""  @top-left {{ content: "{DRAFT_FOOTER[lang]}"; vertical-align: bottom; padding-bottom: 3mm;
-               font-family: "{family}"; font-size: 7.5pt; font-weight: 700; color: {DRAFT_COLOR};
+        f"""  @top-left {{ content: "{note[0]}"; {place};
+               font-family: "{family}"; font-size: 7.5pt; font-weight: 700; color: {note[1]};
                white-space: nowrap; }}
 """
-        if draft
+        if note
         else ""
     )
     if grid:

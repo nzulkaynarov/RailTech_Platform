@@ -299,12 +299,44 @@ def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
         render_signing_pdf(contract)
     assert _stream_signing_pdf(contract).content == b"%PDF signing"
     assert render.call_args.kwargs["draft"] is False
+    assert render.call_args.kwargs["signing"] is True
     assert cache.get(signing_pdf_key(contract)) == b"%PDF signing"
     contract.refresh_from_db()
     assert not contract.pdf_file
     before = signing_pdf_key(contract)
     contract.notes = "another edition"
     assert signing_pdf_key(contract) != before
+
+
+SIGNING_LINE = "На подписании · не подписан"
+
+
+@pytest.mark.django_db
+def test_only_the_signing_view_says_the_contract_is_not_signed_yet(lookups, deal, seller_company):  # noqa: F811
+    from crm.services.contracts import _render_contract_pdf, render_signing_pdf
+
+    seller = _seller(seller_company, "line@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    _pending("contract", contract, seller)
+    pages: list[str] = []
+
+    class Page:
+        def __init__(self, string, **_kwargs):
+            pages.append(string)
+
+        def write_pdf(self, target):
+            target.write(b"%PDF page")
+
+    with patch("crm.services.documents.rt_documents.enabled", return_value=False), patch("weasyprint.HTML", Page):
+        render_signing_pdf(contract)
+        # Signed: the stored file is rendered through the ordinary path.
+        contract.verification_code = "SIGNED-CODE"
+        contract.save(update_fields=["verification_code"])
+        _render_contract_pdf(contract)
+
+    view, final = pages
+    assert SIGNING_LINE in view
+    assert SIGNING_LINE not in final
 
 
 def _signing_view(user, contract):

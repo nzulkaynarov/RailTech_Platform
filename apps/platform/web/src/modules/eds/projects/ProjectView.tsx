@@ -705,24 +705,36 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   }, []);
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет
   // (у закрытой кнопки причину и имена называет её собственная строка).
+  const myAction =
+    myStep === null ? undefined : (
+      <Button
+        type="primary"
+        onClick={() => {
+          setSigningId(myStep);
+        }}
+      >
+        {t(awaiting?.signing_step === "visa" ? "card.awaiting.visa" : "card.awaiting.sign")}
+      </Button>
+    );
+  // SIGN-NEXT-1: строка говорит о клиенте, а маршрут подписи ещё открыт — чью подпись ждут, видят все, рядом с кнопкой
+  const signers = awaiting?.signing_who?.map((person) => person.name) ?? [];
+  const signersLine =
+    signers.length === 0 ? null : (
+      <AwaitingLine
+        what={t("card.awaiting.step.visas")}
+        names={signers}
+        signing={awaiting?.signing_step === "sign"}
+        action={myAction}
+        testId="project-signers"
+      />
+    );
   const awaitingLine =
     awaiting === null || (!writer && myStep === null) ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((person) => person.name)}
         signing={awaiting.waits_for === "sign" || awaiting.waits_for === "sign_ours"}
-        action={
-          myStep === null ? undefined : (
-            <Button
-              type="primary"
-              onClick={() => {
-                setSigningId(myStep);
-              }}
-            >
-              {t(awaiting.signing_step === "visa" ? "card.awaiting.visa" : "card.awaiting.sign")}
-            </Button>
-          )
-        }
+        action={signersLine === null ? myAction : undefined}
       />
     );
   const note: ReactNode =
@@ -761,6 +773,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
           <RequestSteps stage={card.step} number={card.request_number} />
         </section>
         {awaitingLine}
+        {signersLine}
         {note}
         <Documents card={card} objectId={objectId} />
         <Execution card={card} objectId={objectId} />

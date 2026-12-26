@@ -1,4 +1,4 @@
-import { App, Button, Input } from "antd";
+import { Alert, App, Button, Input, Skeleton } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +6,7 @@ import {
   useDecideSigningApproval,
   useListSigningApprovals,
 } from "../../../shared/api/generated/platform-bff";
+import { ApiError } from "../../../shared/api/errors";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FormSheet } from "../../../shared/ui/FormSheet";
 import { reasonText } from "../documents/errors";
@@ -47,19 +48,50 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
       },
       onError: (failure) => {
         void message.error(t("signing.failedReason", { reason: reasonText(t, failure) }));
+        // 409 — шаг уже не тот: окно закрываем и перечитываем то, откуда его открыли
+        if (failure instanceof ApiError && failure.status === 409) {
+          close();
+          void refresh();
+        }
       },
     },
   });
   // Шаг уже решён: свежий ответ списка пришёл, а нашего маршрута в нём нет. По ответу из кэша этого не скажешь.
   const answered = list.isFetchedAfterMount && !list.isFetching && row === undefined;
-  const failed = answered && list.isError;
-  const unread = failed ? list.error : null;
+  const gone = answered && !list.isError && (decide.isIdle || decide.isError);
   useEffect(() => {
-    if (!answered) return;
-    if (unread) void message.error(t("signing.failedReason", { reason: reasonText(t, unread) }));
+    if (!gone) return;
+    void message.info(t("common:actionError.already_decided"));
+    void refresh();
     onClose();
-  }, [answered, unread, message, t, onClose]);
-  if (row === undefined) return null;
+  }, [gone, message, t, refresh, onClose]);
+  if (row === undefined) {
+    // Список ещё читается или не прочитался: окно уже открыто и говорит, что происходит
+    return gone ? null : (
+      <FormSheet layer="drawer" wide readOnly title={t("signing.title")} onCancel={close}>
+        {answered && list.isError ? (
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            message={t("signing.fileFailed")}
+            description={reasonText(t, list.error)}
+            action={
+              <Button
+                onClick={() => {
+                  void list.refetch();
+                }}
+              >
+                {t("state.retry")}
+              </Button>
+            }
+          />
+        ) : (
+          <Skeleton active />
+        )}
+      </FormSheet>
+    );
+  }
   const visa = row.action === "visa";
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");

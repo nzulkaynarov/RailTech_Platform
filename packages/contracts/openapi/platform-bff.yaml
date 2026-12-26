@@ -26221,6 +26221,13 @@ components:
             SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет
           type: [string, 'null']
           enum: [visa, sign, null]
+        signing_who:
+          description: >-
+            SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания,
+            отклонение) и в `who` их нет; иначе пусто
+          items:
+            $ref: '#/components/schemas/ProjectPerson'
+          type: array
       required: [waits_for, who]
       additionalProperties: false
     ProjectWhoCan:

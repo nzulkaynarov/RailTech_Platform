@@ -77,6 +77,17 @@
     }
   }
   @page:first { @top-right { content: none; } }
+  {% if document_signing %}
+  @page {
+    @top-left {
+      content: "{% translate 'На подписании · не подписан' %}";
+      font-family: 'Helvetica', 'Arial', sans-serif;
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      color: #475569;
+    }
+  }
+  {% endif %}
   {% if document_draft %}
   @page {
     @top-left {

@@ -70,6 +70,7 @@ class HtmlOptions:
     page_numbers: bool
     highlight_missing: bool = True
     draft: bool = False  # проект (ADR-0024 п. 4): знак, «без номера», подпись без печати
+    signing: bool = False  # маршрут подписи открыт: строка в колонтитуле (знака поперёк текста нет)
 
 
 class _Writer:
@@ -584,6 +585,7 @@ def build_html(
         lang,
         page_numbers=options.page_numbers,
         draft=options.draft,
+        signing=options.signing,
         grid=identity_grid(meta, layout),
     )
     w.w(f"<style>{css}")

@@ -367,7 +367,9 @@ class ErpProjects:
             elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):
                 waiting.waits_for = "sign"
             if waiting.waits_for in ("visas", "sign", "sign_ours"):
-                waiting.who = people  # at other steps the line is about someone else
+                waiting.who = people
+            else:  # the line is about someone else: whose signature is awaited is said beside it
+                waiting.signing_who = people
         except (PlatformError, ValueError, KeyError, TypeError):
             log.warning("project_signers_unavailable", contract=contract.id)
 
