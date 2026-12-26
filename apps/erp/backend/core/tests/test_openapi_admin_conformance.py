@@ -181,15 +181,17 @@ def test_email_template_preview_without_a_file_uses_the_database_row(admin, comp
     body = {
         "key": "d2_0_custom_only_in_db",
         "language": "",
-        "subject": "Тема для {{ name }}",
-        "html_body": "<p>Привет, {{ name }}</p>",
-        "text_body": "Привет, {{ name }}",
-        "available_variables": "name",
+        "subject": "Тема для {{ first_name }}",
+        "html_body": "<p>Привет, {{ first_name }}</p>",
+        "text_body": "Привет, {{ first_name }}",
+        "available_variables": "first_name",
         "is_active": True,
     }
     created = admin.post(listing, body, format="json")
     conforms(created, listing, "post", status=201)
-    preview = admin.post(f"{listing}{created.json()['id']}/preview/", {"context": {"name": "Анна"}}, format="json")
+    preview = admin.post(
+        f"{listing}{created.json()['id']}/preview/", {"context": {"first_name": "Анна"}}, format="json"
+    )
     conforms(preview, f"{listing}{{id}}/preview/", "post", status=200)
     assert preview.json()["subject"] == "Тема для Анна"
     assert "Привет, Анна" in preview.json()["text_body"]
@@ -200,10 +202,10 @@ def test_email_template_preview_of_inactive_row_without_a_file_uses_the_row(admi
     from notifications.models import EmailTemplate
 
     template = EmailTemplate.objects.create(
-        key="d2_0_inactive", subject="Т {{ x }}", text_body="Т {{ x }}", is_active=False
+        key="d2_0_inactive", subject="Т {{ first_name }}", text_body="Т {{ first_name }}", is_active=False
     )
     response = admin.post(
-        f"{API}settings/email-templates/{template.id}/preview/", {"context": {"x": "1"}}, format="json"
+        f"{API}settings/email-templates/{template.id}/preview/", {"context": {"first_name": "1"}}, format="json"
     )
     conforms(response, f"{API}settings/email-templates/{{id}}/preview/", "post", status=200)
     assert response.json()["subject"] == "Т 1"

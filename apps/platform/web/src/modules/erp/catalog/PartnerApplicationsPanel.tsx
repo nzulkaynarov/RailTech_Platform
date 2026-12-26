@@ -493,6 +493,11 @@ function companyDecision(item: PartnerApplicationItem, choice: CompanyChoice | u
     : { company_id: item.matching_company_id ?? undefined };
 }
 
+/** No letter goes to the applicant: the company that stays chosen gives access to its people itself. */
+function noLetterToApplicant(item: PartnerApplicationItem, choice: CompanyChoice | undefined) {
+  return item.company_gives_access && choice !== "new";
+}
+
 /**
  * Вопрос о найденной организации: ИНН и рег. номер в анкете никем не проверены, совпадение — предложение, а не привязка
  * (DECISIONS 2026-11-04). Занятый ИНН завести заново нельзя: другая компания с таким ИНН — это опечатка, заявка отклоняется.
@@ -785,6 +790,7 @@ function SendContractModal({
     item.company_match_pending === "inn" ? "match" : undefined,
   );
   const needsChoice = Boolean(item.company_match_pending);
+  const noLetter = noLetterToApplicant(item, companyChoice);
 
   const sendContract = useSendContractPartnerApplication({
     mutation: {
@@ -807,11 +813,16 @@ function SendContractModal({
       }}
       onCancel={onClose}
     >
-      <p>{t("partnerApplications.sendContractModal.hint", { email: item.email })}</p>
+      <p>
+        {noLetter
+          ? t("partnerApplications.sendContractModal.hintNoLetter")
+          : t("partnerApplications.sendContractModal.hint", { email: item.email })}
+      </p>
+      {noLetter ? <p>{t("partnerApplications.companyGivesAccess")}</p> : null}
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />
       ) : null}
-      {item.email.trim() === "" ? (
+      {!noLetter && item.email.trim() === "" ? (
         <Alert
           type="warning"
           showIcon
@@ -986,6 +997,7 @@ function ApproveModal({
   const [signedNote, setSignedNote] = useState("");
   const [scan, setScan] = useState<File | null>(null);
   const needsChoice = Boolean(item.company_match_pending);
+  const noLetter = noLetterToApplicant(item, companyChoice);
   const withoutAgreement = item.status === "contract_sent";
   // Договор подготовлен в системе: «подписан» подтверждается сканом ИЛИ заметкой (скан не обязателен)
   const needsProof = item.contract_source !== "" && !item.has_signed_scan;
@@ -1050,9 +1062,12 @@ function ApproveModal({
         {t(
           withoutAgreement
             ? "partnerApplications.approveModal.hintOverride"
-            : "partnerApplications.approveModal.hint",
+            : noLetter
+              ? "partnerApplications.approveModal.hintNoLetter"
+              : "partnerApplications.approveModal.hint",
         )}
       </p>
+      {noLetter ? <p>{t("partnerApplications.companyGivesAccess")}</p> : null}
 
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />

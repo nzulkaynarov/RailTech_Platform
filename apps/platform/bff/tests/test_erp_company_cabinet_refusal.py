@@ -3,6 +3,7 @@
 import httpx
 
 from app.clients.erp_company import erp_error
+from app.schemas_partner_applications import to_partner_application
 
 
 def test_company_has_cabinet_names_who_gives_access() -> None:
@@ -14,3 +15,18 @@ def test_company_has_cabinet_names_who_gives_access() -> None:
     assert error.body.details is not None
     assert error.body.details["reason"] == "company_has_cabinet"
     assert error.body.who_can == [{"name": "Anna Admin"}]
+
+
+def test_access_by_card_reaches_the_screen_as_its_own_reason() -> None:
+    error = erp_error(httpx.Response(400, json={"detail": "COMPANY_ACCESS_BY_CARD"}))
+
+    assert error.status_code == 422
+    assert error.body.details is not None
+    assert error.body.details["reason"] == "company_access_by_card"
+    assert error.body.who_can is None
+
+
+def test_card_carries_that_the_company_gives_access() -> None:
+    assert (
+        to_partner_application({"id": 1, "company_gives_access": True}).company_gives_access is True
+    )

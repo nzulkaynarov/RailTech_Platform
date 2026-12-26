@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import date, time
+from decimal import Decimal
 from typing import Iterable, Optional
 
 from django.conf import settings
@@ -36,6 +38,7 @@ from django.db import DatabaseError, transaction
 from django.template import Context, Template, TemplateDoesNotExist
 from django.template.loader import get_template, render_to_string
 from django.utils import translation
+from django.utils.functional import Promise
 
 from .bus_backend import (
     HEADER_LANGUAGE,
@@ -99,20 +102,65 @@ PROTECTED_MAIL_TEMPLATES = frozenset(
     }
 )
 
-#: The only `*_url` values a stored template may render: plain pages that sign nobody in. A new name is closed until
-#: it is listed here.
-_PLAIN_URLS = frozenset(
-    {"card_url", "deal_url", "frontend_url", "open_url", "settings_url", "telegram_notifications_url"}
+
+def _names(line: str) -> frozenset[str]:
+    return frozenset(line.split())
+
+
+#: What a stored (editable) template may see: closed unless listed. A new context name is added here on purpose.
+_COMMON_LETTER_NAMES = _names(
+    "platform_name brand_name brand_accent brand_contrast seller_name support_email frontend_url staff_mail "
+    "telegram_notifications_url signed signature_open signature_close first_name contact_name company_name "
+    "recipient_name"
 )
+_LETTER_NAMES = {
+    "document_link_sent": _names("kind reminder number total due_date balance_due public_link"),
+    "generated_document": _names("document_title document_number public_link"),
+    "new_rfq_seller": _names("request_number buyer_name deal_title deal_url assigned"),
+    "partner_card_published": _names("product_name name card_url"),
+    "partner_card_returned": _names("product_name name card_url reason"),
+    "partner_document_sent": _names("kind buyer_name platform number total expected_date public_link"),
+    "payment_received": _names(
+        "invoice_number deal_title buyer_name amount paid_total total is_fully_paid opens_invoice open_url"
+    ),
+    "portal_notice": _names(
+        "kind company number amount due_date deal stage eta previous_eta reason reminder name device until count "
+        "open_url settings_url"
+    ),
+    "price_request": _names("reference sender_name sender_email note answer_in_cabinet"),
+    "quote_accepted_contact": _names("quote_number contract_number manager_name manager_email public_link in_cabinet"),
+    "quote_sent": _names(
+        "deal_id quote_number quote_version replaces_version previous valid_until total_incl_vat public_link"
+    ),
+    "supplier_order": _names(
+        "number expected_date note sender_name with_prices currency confirm_in_cabinet cabinet_link"
+    ),
+}
+#: Lists of rows: only the listed plain fields of each row.
+_LETTER_ROWS = {
+    "partner_card_returned": {"issues": _names("label comment")},
+    "price_request": {"lines": _names("name article quantity unit")},
+    "supplier_order": {"lines": _names("name article quantity unit unit_price")},
+}
+_PLAIN_VALUES = (str, int, float, Decimal, date, time, Promise, type(None))
 
 
-def _stored_template_context(context: dict) -> dict:
-    """The context a stored (editable) template sees: no codes, no tokens, no one-time links."""
-    return {
-        name: value
-        for name, value in context.items()
-        if "code" not in name and "token" not in name and (not name.endswith("_url") or name in _PLAIN_URLS)
-    }
+def _stored_template_context(key: str, context: dict) -> dict:
+    """The part of the context a stored template of this letter sees: listed names with plain values, listed rows."""
+    listed = _COMMON_LETTER_NAMES | _LETTER_NAMES.get(key, frozenset())
+    rows = _LETTER_ROWS.get(key, {})
+    seen: dict = {}
+    for name, value in context.items():
+        lower = name.lower()
+        if lower in rows and isinstance(value, (list, tuple)):
+            seen[name] = [
+                {f: v for f, v in row.items() if f in rows[lower] and isinstance(v, _PLAIN_VALUES)}
+                for row in value
+                if isinstance(row, dict)
+            ]
+        elif lower in listed and isinstance(value, _PLAIN_VALUES):
+            seen[name] = value
+    return seen
 
 
 def _db_template(template_name: str):
@@ -139,7 +187,7 @@ def _db_template(template_name: str):
 
 def render_bodies_from_row(db_template, context: dict) -> tuple[str, str, str]:
     """Тема, текст и HTML письма из строки `EmailTemplate` (активность и язык строки здесь не проверяются)."""
-    context = _stored_template_context(context)
+    context = _stored_template_context(db_template.key, context)
     subject = _render_string_plaintext(db_template.subject, context).strip()
     text_body = _render_string_plaintext(db_template.text_body, context)
     html_body = _render_string_html(db_template.html_body, context) if db_template.html_body else ""

@@ -8,7 +8,11 @@ import datetime
 
 import pytest
 from django.core import mail
-from parties.models import Company, Contact, PartnerApplication, PartnerApplicationStatus
+from django.utils import timezone
+from documents.models import DocumentTemplate, DocumentTemplateKind, GeneratedDocument, GeneratedDocumentStatus
+from integration.services.request_deal import create_request_deal
+from integration.services.stages import initial_fsm_stage
+from parties.models import Company, CompanyType, Contact, PartnerApplication, PartnerApplicationStatus
 from portal.tests.conftest import LOCMEM_BACKEND
 from portal.tests.test_partner_application_gate import DESK, agreed_app, make_app, post
 
@@ -123,6 +127,31 @@ class TestMatchedCompanyWithPeople:
         assert Contact.objects.filter(company=working).count() == 1
 
 
+class TestCardSaysWhoGivesAccess:
+    """The send and approve windows promise a letter only when one goes out."""
+
+    def flag(self, supply, app):
+        return supply.get(f"{DESK}/{app.pk}/").json()["company_gives_access"]
+
+    def test_matched_company_with_people(self, supply, working):
+        app = make_app(inn=working.inn, email="new@applicant.example")
+
+        assert self.flag(supply, app) is True
+        assert post(supply, app, "send-contract", {"company_id": working.pk}).status_code == 200
+        assert self.flag(supply, app) is True
+        assert [item["company_gives_access"] for item in supply.get(f"{DESK}/").json()["items"]] == [True]
+
+    def test_person_of_the_company(self, supply, working):
+        assert self.flag(supply, make_app(inn=working.inn, email="admin@working.example")) is False
+
+    def test_new_company(self, supply):
+        app = make_app()
+
+        assert self.flag(supply, app) is False
+        assert post(supply, app, "send-contract").status_code == 200
+        assert self.flag(supply, app) is False
+
+
 class TestOnboardingKeepsWorking:
     def test_new_partner_company_gets_its_first_administrator(self, supply):
         app = make_app()
@@ -154,4 +183,104 @@ class TestOnboardingKeepsWorking:
         response = post(supply, app, "approve", {"contract_number": "D-1", "company_id": company.pk})
 
         assert response.status_code == 200, response.content
+        assert Contact.objects.get(company=company).is_admin
+
+
+class TestSignedInApplicant:
+    """An applicant who already signed in is the company's own person."""
+
+    def onboarded(self, supply):
+        app = make_app()
+        assert post(supply, app, "send-contract").status_code == 200
+        app.refresh_from_db()
+        Contact.objects.filter(pk=app.applicant_contact_id).update(last_login_at=timezone.now())
+        mail.outbox.clear()
+        return app
+
+    def test_address_is_not_changed(self, supply):
+        app = self.onboarded(supply)
+
+        response = post(supply, app, "invite", {"email": "other@applicant.example"})
+
+        assert response.status_code == 400, response.content
+        assert response.json()["detail"] == "COMPANY_HAS_CABINET"
+        assert Contact.objects.get(pk=app.applicant_contact_id).email == "candidate@applicant.example"
+        assert mail.outbox == []
+
+    def test_same_address_is_invited_again(self, supply):
+        app = self.onboarded(supply)
+
+        assert post(supply, app, "invite", {"email": "candidate@applicant.example"}).status_code == 200
+        assert [m.to for m in mail.outbox] == [["candidate@applicant.example"]]
+
+
+def client_with_history(history, inn="7700000004"):
+    """A client company with records of its own and nobody who works in it."""
+    company = Company.objects.create(name="ООО С историей", inn=inn, is_active=True)
+    deal = create_request_deal(
+        company=company, summary="Прежняя заявка", contact=None, manager=None, stage=initial_fsm_stage()
+    )
+    if history == "document":
+        status, _ = GeneratedDocumentStatus.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
+        kind, _ = DocumentTemplateKind.objects.get_or_create(code="contract", defaults={"name": "Договор"})
+        template = DocumentTemplate.objects.create(name="Договор", kind=kind)
+        GeneratedDocument.objects.create(company=company, template=template, status=status, number="D-OLD-1")
+        deal.delete()
+    elif history == "archived_person":
+        Contact.objects.create(
+            company=company,
+            name="Бывший",
+            email="former@working.example",
+            is_admin=True,
+            archived_at=timezone.now(),
+        )
+    return company
+
+
+def assert_needs_card(response, company, people=0):
+    assert response.status_code == 400, response.content
+    assert response.json() == {"detail": "COMPANY_ACCESS_BY_CARD"}
+    assert Contact.objects.filter(company=company).count() == people
+    assert mail.outbox == []
+
+
+class TestWorkingCompanyWithNobody:
+    @pytest.mark.parametrize(("history", "people"), [("request", 0), ("document", 0), ("archived_person", 1)])
+    def test_chosen_company_is_not_opened(self, supply, history, people):
+        company = client_with_history(history)
+
+        response = post(supply, make_app(), "send-contract", {"company_id": company.pk})
+
+        assert_needs_card(response, company, people)
+
+    def test_matched_company_is_not_opened(self, supply):
+        company = client_with_history("request")
+        app = make_app(inn=company.inn)
+
+        assert_needs_card(post(supply, app, "send-contract", {"company_id": company.pk}), company)
+
+        app.refresh_from_db()
+        assert app.company_id is None
+
+    def test_approve(self, supply):
+        company = client_with_history("request")
+        app = make_app(status=PartnerApplicationStatus.CONTRACT_SENT)
+        body = {"company_id": company.pk, "contract_number": "D-1", "override_reason": "signed on paper"}
+
+        assert_needs_card(post(supply, app, "approve", body), company)
+
+    def test_nobody_who_can_sign_in_is_not_named(self, supply):
+        company = Company.objects.create(name="ООО Без входа", is_active=True)
+        Contact.objects.create(company=company, name="Только телефон", phone="+998900000000", is_admin=True)
+
+        response = post(supply, make_app(), "send-contract", {"company_id": company.pk})
+
+        assert_needs_card(response, company, people=1)
+
+    def test_client_without_records_is_onboarded(self, supply):
+        company = Company.objects.create(name="ООО Новый клиент", is_active=True)
+        client_type, _ = CompanyType.objects.get_or_create(code="CLIENT", defaults={"name": "Клиент"})
+        company.types.add(client_type)
+
+        assert post(supply, make_app(), "send-contract", {"company_id": company.pk}).status_code == 200
         assert Contact.objects.get(company=company).is_admin

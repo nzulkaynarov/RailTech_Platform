@@ -185,6 +185,7 @@ async def test_candidate_agreed_is_shown_as_is(web: Web, be: Any, check: Contrac
     filtered = await call(web, "GET", f"{BASE}?status=candidate_agreed")
     assert filtered.status_code == 200
     assert item["company_match_pending"] == "inn"
+    assert item["company_gives_access"] is False
     assert item["invite_delivery"] == "failed"
 
 

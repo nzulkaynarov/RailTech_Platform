@@ -61,4 +61,17 @@ describe("catalogErrorText: компания уже в Кабинете (SEC-ERP
     );
     expect(catalogErrorText(i18n.t, refusal([]))).toBe(`${head}.`);
   });
+
+  it("когда дать доступ в компании некому, называет карточку компании", async () => {
+    await i18n.changeLanguage("ru");
+    const error = toApiError(422, {
+      code: "VALIDATION_FAILED",
+      message: "m",
+      source: "erp",
+      details: { reason: "company_access_by_card" },
+    });
+    expect(catalogErrorText(i18n.t, error)).toBe(
+      "В этой компании некому дать доступ из Кабинета — человека добавляет наш сотрудник в карточке компании.",
+    );
+  });
 });

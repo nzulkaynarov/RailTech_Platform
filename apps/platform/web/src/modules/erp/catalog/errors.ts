@@ -84,6 +84,7 @@ const REASONS = new Set([
   "company_match_confirmation_required",
   "company_mismatch",
   "company_inn_taken",
+  "company_access_by_card",
   "candidate_agreement_required",
   "partner_suspended",
   "inn_too_long",

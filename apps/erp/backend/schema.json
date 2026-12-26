@@ -58110,6 +58110,11 @@
                             }
                         ]
                     },
+                    "company_gives_access": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется."
+                    },
                     "invite_delivery": {
                         "nullable": true,
                         "description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было.\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed",
@@ -58464,6 +58469,11 @@
                                 "$ref": "#/components/schemas/NullEnum"
                             }
                         ]
+                    },
+                    "company_gives_access": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется."
                     },
                     "invite_delivery": {
                         "nullable": true,

@@ -24207,6 +24207,8 @@ export interface components {
        * @enum {string|null}
        */
       company_match_pending: "inn" | "registration_number" | null;
+      /** @description У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется */
+      company_gives_access?: boolean;
       /**
        * @description Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)
        * @enum {string|null}

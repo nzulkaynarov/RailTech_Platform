@@ -39367,6 +39367,7 @@ components:
           type: [string, 'null']
           enum: [inn, registration_number, null]
           description: 'По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null (FX-1)'
+        company_gives_access: {type: boolean, description: 'У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется'}
         invite_delivery:
           type: [string, 'null']
           enum: [queued, sent, failed, null]

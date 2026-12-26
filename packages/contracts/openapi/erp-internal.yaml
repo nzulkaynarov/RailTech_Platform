@@ -36120,6 +36120,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/CompanyMatchPendingEnum'
           - $ref: '#/components/schemas/NullEnum'
+        company_gives_access:
+          type: boolean
+          default: false
+          description: 'У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется.'
         invite_delivery:
           nullable: true
           description: |-
@@ -36396,6 +36400,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/CompanyMatchPendingEnum'
           - $ref: '#/components/schemas/NullEnum'
+        company_gives_access:
+          type: boolean
+          default: false
+          description: 'У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется.'
         invite_delivery:
           nullable: true
           description: |-

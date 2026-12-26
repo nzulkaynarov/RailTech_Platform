@@ -395,6 +395,11 @@ class DeskPartnerApplicationListItem(DeskPartnerContractFacts):
         allow_null=True,
         help_text="По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null.",
     )
+    company_gives_access = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется.",
+    )
     invite_delivery = serializers.ChoiceField(
         choices=["queued", "sent", "failed"],
         allow_null=True,

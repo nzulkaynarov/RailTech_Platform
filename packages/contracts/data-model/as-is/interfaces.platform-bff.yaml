@@ -9516,6 +9516,7 @@ schemas:
       "matching_company_id": {"nullable": true, "required": true, "type": "string"}
       "matching_company_name": {"nullable": true, "required": true, "type": "string"}
       "company_match_pending": {"description": "По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null (FX-1)", "enum": ["inn", "registration_number", null], "nullable": true, "required": true, "type": "string"}
+      "company_gives_access": {"description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется", "required": false, "type": "boolean"}
       "invite_delivery": {"description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)", "enum": ["queued", "sent", "failed", null], "nullable": true, "required": true, "type": "string"}
       "contract_source": {"description": "Откуда договор: шаблон библиотеки или свой файл; пусто — не подготовлен (ПД-1)", "enum": ["", "template", "upload"], "required": true, "type": "string"}
       "contract_template_id": {"nullable": true, "required": true, "type": "string"}

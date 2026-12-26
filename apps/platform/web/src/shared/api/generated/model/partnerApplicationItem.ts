@@ -46,6 +46,8 @@ export interface PartnerApplicationItem {
    * @nullable
    */
   company_match_pending: PartnerApplicationItemCompanyMatchPending;
+  /** У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется */
+  company_gives_access?: boolean;
   /**
    * Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)
    * @nullable

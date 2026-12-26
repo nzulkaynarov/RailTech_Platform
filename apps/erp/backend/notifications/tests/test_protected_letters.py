@@ -110,3 +110,35 @@ def test_ordinary_row_gets_no_one_time_values():
     assert SECRET not in subject + text_body + html_body
     assert "Hello Алиса" in text_body
     assert "https://cabinet.example.com/d/doc https://app.example.com" in text_body
+
+
+NEW_NAMES = ("brand_new_value", "login_link", "password", "otp", "LOGIN_URL")
+
+
+def test_a_context_name_that_is_not_listed_is_closed():
+    names = "".join(f"{{{{ {name} }}}}" for name in NEW_NAMES)
+    body = names + "{{ nested.login_url }}{{ public_link.login_url }}|{{ public_link }}|{{ recipient_name }}"
+    row("quote_sent", subject="S " + names, text_body=body, html_body=body)
+    context = {name: SECRET for name in NEW_NAMES} | {
+        "nested": {"login_url": SECRET},
+        "public_link": "https://cabinet.example.com/d/doc",
+        "recipient_name": {"login_url": SECRET},
+    }
+
+    subject, text_body, html_body = _render_bodies("quote_sent", context)
+
+    assert SECRET not in subject + text_body + html_body
+    assert "|https://cabinet.example.com/d/doc|" in text_body
+
+
+def test_list_rows_keep_only_their_listed_fields():
+    row(
+        "price_request",
+        text_body="{% for line in lines %}{{ line.name }} {{ line.quantity }} {{ line.token }}{% endfor %}",
+    )
+    context = {"lines": [{"name": "Колесо", "quantity": "4", "token": SECRET}, SECRET]}
+
+    _, text_body, _ = _render_bodies("price_request", context)
+
+    assert "Колесо 4" in text_body
+    assert SECRET not in text_body

@@ -183,7 +183,8 @@
       "no_package_roles": "Kompaniya sozlamalarida hamkorlar uçun hujjatlar tanlanmagan.",
       "package_no_deviation": "Asosiy hujjatlar paketi çetga çiqişsiz va öz faylisiz beriladi.",
       "product_already_archived": "Kartoçka allaqaçon arxivda. Sahifani yangilang.",
-      "product_not_archived": "Kartoçka endi arxivda emas. Sahifani yangilang."
+      "product_not_archived": "Kartoçka endi arxivda emas. Sahifani yangilang.",
+      "company_access_by_card": "Bu kompaniyada Kabinetdan ruxsat beradigan odam yöq — odamni bizning xodimimiz kompaniya kartasida qöşadi."
     }
   },
   "items": {
@@ -1158,7 +1159,8 @@
         "Nomzod hamkorlik şartnomasi loyihasini oladi",
         "Nomzod kabinetga kiriş xatini oladi"
       ],
-      "noEmail": "Nomzodda e-mail yöq: şartnoma yuboriladi, kabinetga taklifnomani e-mail paydo bölgandan söng yuboriş mumkin."
+      "noEmail": "Nomzodda e-mail yöq: şartnoma yuboriladi, kabinetga taklifnomani e-mail paydo bölgandan söng yuboriş mumkin.",
+      "hintNoLetter": "Ariza «Şartnoma yuborildi» holatiga ötadi."
     },
     "approveModal": {
       "title": "Şartnoma imzolandi: {{name}}",
@@ -1180,7 +1182,8 @@
         "Şartnoma raqami va sanasi hamkor kartasida qayd etiladi",
         "Aloqaçi şaxs kiriş kodi bilan taklifnoma oladi",
         "Kontragent mijozlar qatorida paydo böladi"
-      ]
+      ],
+      "hintNoLetter": "Imzolangan şartnoma skanini ilova qiling yoki eslatma qoldiring — skan majburiy emas. Şartnoma muddati hozir hisoblanadi, kompaniya hamkor kabinetini oladi."
     },
     "inviteModal": {
       "title": "Kabinetga taklif: {{name}}",
@@ -1298,7 +1301,8 @@
       "ownDate": "Öz sanasi (boşqa bölsa)",
       "scan": "Skan",
       "scanHint": "Ixtiyoriy: PDF yoki 20 MB gaça rasm"
-    }
+    },
+    "companyGivesAccess": "Arizaçiga xat yuborilmaydi: bu kompaniyada öz xodimlari bor, Kabinetga ruxsatni kompaniyaning özi beradi."
   },
   "provenance": {
     "tabsLabel": "Kartoçka bölimlari",

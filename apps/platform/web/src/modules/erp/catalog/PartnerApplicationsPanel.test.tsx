@@ -9,6 +9,7 @@ import {
   setupCatalogTests,
   signIn,
 } from "../../../test/catalogKit";
+import { findPartnerApplication } from "../../../mocks/erpPartnerApplications";
 import { server } from "../../../test/server";
 import { clickRowAction } from "./rowActionTest";
 
@@ -238,6 +239,21 @@ describe("Очередь заявок кандидатов в партнёры (
     await modalClosed(/Отправка договора/);
 
     expect(await screen.findAllByText("Ждём ответа кандидата")).not.toHaveLength(0);
+  });
+
+  it("у компании есть свои люди: окно не обещает заявителю письмо", async () => {
+    const item = findPartnerApplication("101");
+    if (!item) throw new Error("Seed application not found");
+    item.company_gives_access = true;
+    await openApplications("supply@demo.example");
+
+    const row = screen.getByText("ООО «Сталь-Транс»").closest("tr");
+    if (!row) throw new Error("Row not found");
+    await clickRowAction(row, "Отправить договор");
+    const modal = await findModal(/Отправка договора/);
+
+    expect(within(modal).getByText(/Письмо заявителю не отправится/)).toBeVisible();
+    expect(within(modal).queryByText(/письмо со входом в кабинет/)).toBeNull();
   });
 
   it("согласованную кандидатом заявку одобряют без причины", async () => {
