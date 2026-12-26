@@ -93,7 +93,7 @@ export function codeText(t: TFunction, error: unknown): string | null {
   for (const code of codesOf(error)) {
     const key = `common:actionError.${code}`;
     if (t(key, { defaultValue: "" }) === "") continue;
-    const text = t(key, numbers(error.details));
+    const text = t(key, values(error.details));
     const who = whoCanSentence(t, error);
     return who === null ? text : `${text} ${who}`;
   }
