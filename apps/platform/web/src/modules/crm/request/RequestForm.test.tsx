@@ -262,7 +262,7 @@ describe("«Создать заявку» из лида и из клиента (
     expect(within(panel).queryByText(/станет входом этого человека/)).toBeNull();
     fireEvent.click(tick);
     expect(
-      within(panel).getByText("Telegram этого лида станет входом этого человека в кабинет."),
+      within(panel).getByText("Мессенджер этого лида станет входом этого человека в кабинет."),
     ).toBeVisible();
     open(panel, "Запрос");
     expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Насосы Н65, 40 т");

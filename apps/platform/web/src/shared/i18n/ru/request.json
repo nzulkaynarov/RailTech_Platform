@@ -25,8 +25,8 @@
     "telegram": "Telegram лида ({{username}})",
     "channelsHint": "Нужен хотя бы один канал: Telegram, телефон или почта",
     "person": "Человек из карточки компании",
-    "telegramConfirm": "Telegram этого лида станет входом этого человека в кабинет.",
-    "telegramNoName": "Telegram лида"
+    "telegramConfirm": "Мессенджер этого лида станет входом этого человека в кабинет.",
+    "telegramNoName": "Мессенджер лида"
   },
   "summary": {
     "label": "Суть запроса",

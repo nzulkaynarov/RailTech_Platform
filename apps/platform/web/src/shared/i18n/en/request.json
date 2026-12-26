@@ -25,8 +25,8 @@
     "telegram": "Lead's Telegram ({{username}})",
     "channelsHint": "At least one channel is required: Telegram, phone or email",
     "person": "Person from the company card",
-    "telegramConfirm": "This lead's Telegram will become this person's sign-in to the Cabinet.",
-    "telegramNoName": "The lead's Telegram"
+    "telegramConfirm": "This lead's messenger will become this person's sign-in to their account.",
+    "telegramNoName": "The lead's messenger"
   },
   "summary": {
     "label": "Request summary",

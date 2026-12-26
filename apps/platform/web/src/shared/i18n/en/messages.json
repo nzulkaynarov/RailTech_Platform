@@ -250,7 +250,7 @@
     "smtp_not_configured": "E-mail is not connected — the letter will not reach the client",
     "no_email_consent": "There is an e-mail but no processing basis — record it to reply by letter",
     "email_undeliverable": "Letters to this address do not arrive",
-    "company_lead_no_link": "A company's request is not connected by a bot link — the contact connects Telegram from the Cabinet",
+    "company_lead_no_link": "A company's request is not connected by a bot link — the contact connects a messenger from their account",
     "no_bot_channel": "The client never wrote to the bot — the lead cannot be returned to it",
     "take_first": "Take the lead first",
     "no_consent": "The client has not consented to data processing — writing is not allowed",
