@@ -90,7 +90,7 @@ async def setup(
     who = Principal(user_id=account.id, full_name="Менеджер", roles=("manager",))
     service = LeadService(sessions, SettingsService(sessions), LeadMessenger(sessions, sender))
     gate, fail, hang = sender.release.is_set(), sender.fail, sender.hang
-    # «Забрать» само пишет лиду («менеджер подключился») — этот ответ проходит без задержек
+    # подготовка: «Забрать» клиенту ничего не пишет, задержки отправки включаются после неё
     sender.release.set()
     sender.fail = sender.hang = False
     await service.take(who, lead_id)
@@ -103,7 +103,7 @@ async def setup(
 
 
 async def keyed_rows(sessions: async_sessionmaker[AsyncSession]) -> list[Message]:
-    """Ответы менеджера с ключом повтора (без сообщения «менеджер подключился» от «Забрать»)."""
+    """Ответы менеджера с ключом повтора (по ключу повтора)."""
     async with sessions() as session:
         rows = await session.scalars(
             select(Message).where(

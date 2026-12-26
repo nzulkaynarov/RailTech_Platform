@@ -116,9 +116,9 @@ test.describe("UI-LAYOUT-4 · вёрстка", () => {
     const page = await phone(browser, DIRECTOR);
     await open(page, "/crm/leads?lead=L-2041&panel=open&tab=lead");
     const bar = page.getByTestId("lead-actions");
-    // что получит клиент — первым в содержимом, до нажатия «Взять»
-    await expect(page.getByTestId("client-gets-take")).toBeVisible();
-    await expect(bar.getByTestId("client-gets-take")).toHaveCount(0);
+    // что получит клиент по «Запросить номер» — первым в содержимом, вне полосы действий
+    await expect(page.getByTestId("client-gets-phone")).toBeVisible();
+    await expect(bar.getByTestId("client-gets-phone")).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Взять" })).toBeVisible();
     await expect(bar.getByRole("button")).toHaveCount(2);
     const box = await bar.boundingBox();

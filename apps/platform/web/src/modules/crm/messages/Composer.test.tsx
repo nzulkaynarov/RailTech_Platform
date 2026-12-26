@@ -113,23 +113,6 @@ describe("Поле ответа лиду: чужой лид (LEAD-OWNER-1)", () 
     expect(screen.getByLabelText("Сообщение клиенту")).toBeDisabled();
   });
 
-  it("OUT-A1: первый ответ берёт лид — над «Отправить» строка «Клиенту уйдёт», как её считает сервер", () => {
-    show({
-      ...cardOf("L-2050"),
-      owner_mode: "paused",
-      assigned: null,
-      my: { take: true, reply: true, take_notice: "Менеджер подключился: Тимур" },
-    } as unknown as ConversationCard);
-    expect(screen.getByTestId("client-gets-reply")).toHaveTextContent(
-      "Клиенту уйдёт: «Менеджер подключился: Тимур»",
-    );
-  });
-
-  it("без take_notice строки нет (почта, спам, лид у человека)", () => {
-    show(cardOf("L-2050"));
-    expect(screen.queryByTestId("client-gets-reply")).toBeNull();
-  });
-
   it("свободный лид: ответ открыт по «reply», отдельного «Взять» не требует", () => {
     show({
       ...cardOf("L-2050"),

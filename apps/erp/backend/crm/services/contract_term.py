@@ -6,7 +6,8 @@
   переопределить (`DocumentTemplate.term_rule|renewal_mode|notice_days`); арифметика дат — `core/contract_term.py`;
 * срок считается в момент подписания (скан приложен, статус «Подписан»), хранится на договоре вместе с редакцией шаблона;
   дату окончания и «последний день отказа» вручную не вводят;
-* ночная задача (`crm.run_contract_terms`): продлевает договор с типом «сам» (журнал + уведомление контрагенту в Кабинете),
+* ночная задача (`crm.run_contract_terms`): продлевает договор с типом «сам» (журнал; контрагенту сообщает только при
+  включённой настройке `notify_contract_renewal`, по умолчанию выключена, — сотруднику тогда говорит, что письма не было),
   напоминает ответственному за N дней до последнего дня отказа (по одному разу на метку), иностранному контрагенту —
   за `foreign_remind_days` до конца срока вместо автопродления (продление — доп. соглашением, действие `renew`);
 * после окончания срока блокируются только НОВЫЕ КП и сделки с контрагентом (или предупреждают — настройка);
@@ -28,6 +29,9 @@ from ..constants import ContractStatusCode
 from ..models import ActivityLog, Contract
 
 logger = logging.getLogger(__name__)
+
+#: Отметки «о продлении решено»: клиенту сообщено или нет.
+_NOTICE_MARKS = ("contract.term_notice_sent", "contract.term_notice_skipped")
 
 EXPIRED_CODE = "COUNTERPARTY_CONTRACT_EXPIRED"
 
@@ -502,7 +506,11 @@ NOTICE_RETRY_DAYS = 30
 
 
 def _send_pending_notices(today: dt.date) -> int:
-    """Отправить уведомления о продлении, которых ещё нет: одно на компанию и новую дату окончания. Возвращает число сбоев."""
+    """Разобрать продления, по которым решение о сообщении ещё не принято. Возвращает число сбоев.
+
+    Настройка продавца «сообщать клиентам о продлении» включена — одно уведомление контрагенту на компанию и новую дату
+    окончания. Выключена — письма нет, а продление помечается пропущенным: включение настройки позже не высылает письма о
+    прошлых продлениях. В обоих случаях ответственный по заявке узнаёт, сообщено ли клиенту."""
     since = timezone.now() - dt.timedelta(days=NOTICE_RETRY_DAYS)
     logs = list(
         ActivityLog.objects.filter(event_code="contract.term_renewed", entity_type="contract", timestamp__gte=since)
@@ -511,34 +519,89 @@ def _send_pending_notices(today: dt.date) -> int:
     )
     if not logs:
         return 0
-    sent = set(
-        ActivityLog.objects.filter(event_code="contract.term_notice_sent", timestamp__gte=since).values_list(
+    handled = set(
+        ActivityLog.objects.filter(event_code__in=_NOTICE_MARKS, timestamp__gte=since).values_list(
             "event_params__renewal_log", flat=True
         )
     )
+    failed = 0
     groups: dict = {}
     for row in logs:
-        if row["pk"] in sent:
+        if row["pk"] in handled:
             continue
-        contract = Contract.objects.select_related("deal").filter(pk=row["entity_id"]).first()
+        contract = Contract.objects.select_related("deal", "template").filter(pk=row["entity_id"]).first()
         if contract is None:
             continue
-        key = (contract.deal.company_id, str(row["event_params"].get("valid_until") or ""))
-        groups.setdefault(key, []).append((row["pk"], contract.pk))
-    failed = 0
-    for (company_id, until), items in groups.items():
+        until = str(row["event_params"].get("valid_until") or "")
         try:
-            with transaction.atomic():
-                _notify_renewed(company_id, [cid for _, cid in items], until)
-                for log_id, cid in items:
-                    contract = Contract.objects.select_related("deal").get(pk=cid)
-                    _journal(
-                        contract, "contract.term_notice_sent", "Контрагенту сообщено о продлении", renewal_log=log_id
-                    )
+            key = (contract.deal.company_id, until, renewal_letters_on(contract))
         except Exception:  # noqa: BLE001 — повторим при следующем запуске
             failed += 1
-            logger.exception("run_contract_terms: уведомление компании #%s о продлении не отправлено", company_id)
+            logger.exception("run_contract_terms: продление договора #%s не разобрано", contract.pk)
+            continue
+        groups.setdefault(key, []).append((row["pk"], contract.pk))
+    for (company_id, until, letters_on), items in groups.items():
+        try:
+            _settle_renewal_notice(company_id, items, until, letters_on)
+        except Exception:  # noqa: BLE001 — повторим при следующем запуске
+            failed += 1
+            logger.exception("run_contract_terms: продление договоров компании #%s не разобрано", company_id)
     return failed
+
+
+def renewal_letters_on(contract) -> bool:
+    """Продавец договора включил «Сообщать клиентам о продлении договора» (по умолчанию выключено)."""
+    from parties.models.company_settings import CompanySettings
+
+    seller = _seller(contract)
+    return seller is not None and CompanySettings.objects.filter(company=seller, notify_contract_renewal=True).exists()
+
+
+@transaction.atomic
+def _settle_renewal_notice(company_id: int, items: list, until: str, letters_on: bool) -> None:
+    """Письмо клиенту (если включено), отметка в журнале и сигнал ответственному — один раз на продление: строки
+    договоров заблокированы, поэтому второй запуск увидит отметку первого."""
+    contracts = {pk: _locked(pk) for pk in sorted({cid for _, cid in items})}
+    marked = set(
+        ActivityLog.objects.filter(
+            event_code__in=_NOTICE_MARKS, event_params__renewal_log__in=[log_id for log_id, _ in items]
+        ).values_list("event_params__renewal_log", flat=True)
+    )
+    items = [(log_id, cid) for log_id, cid in items if log_id not in marked and contracts[cid] is not None]
+    if not items:
+        return
+    told = letters_on and bool(_notify_renewed(company_id, [cid for _, cid in items], until))
+    for log_id, cid in items:
+        contract = contracts[cid]
+        if told:
+            _journal(contract, "contract.term_notice_sent", "Контрагенту сообщено о продлении", renewal_log=log_id)
+        else:
+            _journal(
+                contract,
+                "contract.term_notice_skipped",
+                "Контрагенту о продлении не сообщалось",
+                renewal_log=log_id,
+            )
+        _tell_responsible(contract, until, told)
+
+
+def _tell_responsible(contract, until: str, told: bool) -> None:
+    from .deal_notifications import notify_deal_users
+    from .deal_recipients import deal_event_recipients
+
+    code = "contract.renewed_client_told" if told else "contract.renewed_client_not_told"
+    valid_until = dt.date.fromisoformat(until) if until else contract.valid_until
+    said = "клиенту отправлено уведомление" if told else "клиенту не сообщалось"
+    notify_deal_users(
+        deal_event_recipients(contract.deal, event=code),
+        deal=contract.deal,
+        title=f"Договор {contract.number} продлён: {said}",
+        message=f"Договор {contract.number} продлён сам до {valid_until:%d.%m.%Y}: {said}.",
+        link="/crm/deals",
+        type_code="INFO" if told else "WARNING",
+        event_code=code,
+        event_params={"number": contract.number, "valid_until": str(valid_until), "deal_id": contract.deal_id},
+    )
 
 
 @transaction.atomic
@@ -652,7 +715,8 @@ def _remind_staff(contract, days: int, anchor: dt.date, by_agreement: bool) -> N
 # ── Уведомления контрагенту (Кабинет, письмо) ──────────────────────────────────────────────────────────────────────
 
 
-def _notify_renewed(company_id: int, contract_ids: list, until: str) -> None:
+def _notify_renewed(company_id: int, contract_ids: list, until: str) -> list:
+    """Уведомления контактам клиента о продлении; пусто — сообщить некому."""
     from portal.services import notice_sources
 
     from accounts.models import Company
@@ -660,8 +724,8 @@ def _notify_renewed(company_id: int, contract_ids: list, until: str) -> None:
     company = Company.objects.filter(pk=company_id).first()
     contracts = list(Contract.objects.select_related("template").filter(pk__in=contract_ids).order_by("pk"))
     if company is None or not contracts:
-        return
-    notice_sources.contract_renewed(contracts, company, until=until)
+        return []
+    return notice_sources.contract_renewed(contracts, company, until=until)
 
 
 def _notify_renewed_safely(company_id: int, contract_ids: list, until: str) -> None:
