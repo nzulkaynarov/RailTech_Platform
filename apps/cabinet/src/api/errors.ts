@@ -1,9 +1,10 @@
 import i18n from '@/i18n';
 import type { TFunction } from 'i18next';
 
+import { formatDateTime } from '@/lib/format';
 import { noRightText } from '@/lib/noRight';
 
-import { isPortalApiError } from './portal';
+import { isPortalApiError, type DeliveryDecision } from './portal';
 
 /**
  * Ошибка портала → ключ i18n (CONVENTIONS.md §5): код из `{"detail": CODE}`, для которого есть текст
@@ -30,6 +31,19 @@ export function apiErrorKey(error: unknown): string {
   return byStatus ? `apiErrors.${byStatus}` : 'apiErrors.UNKNOWN';
 }
 
+/** Отказ по строке поставки: что с ней сейчас и кто и когда это записал (`delivery_decision`, WAY-ACCEPT-2). */
+function decisionText({ state, side, by, at }: DeliveryDecision, t: TFunction): string {
+  const reason = t(`deliveryRefusal.${state}`);
+  if (!side || !at) return reason;
+  const who = side === 'you' || !by ? t(`deliveryRefusal.who.${side}`) : t(`deliveryRefusal.who.${side}Named`, { name: by });
+  return `${reason} ${t('deliveryRefusal.recorded', { who, at: formatDateTime(at) })}`;
+}
+
+/** Отказ «решение по строке уже не принять»: окно решения устарело — повторная отправка ничего не даст. */
+export function isStaleLine(error: unknown): boolean {
+  return isPortalApiError(error, 409) && error.code === 'DELIVERY_LINE_NOT_ACCEPTABLE';
+}
+
 /**
  * Единственный переводчик отказа действию клиента (WAY-OUT): текст по коду `apiErrors.<CODE>`, а отказ «нет права
  * действовать» (403 `FORBIDDEN` с `who_can`) называет коллегу, который может, или того, кто выдаст право. Экран свой разбор
@@ -37,6 +51,7 @@ export function apiErrorKey(error: unknown): string {
  */
 export function refusalText(error: unknown, t: TFunction): string {
   if (isPortalApiError(error, 403) && error.code === 'FORBIDDEN' && error.whoCan) return noRightText(error.whoCan, t);
+  if (isPortalApiError(error) && error.deliveryDecision) return decisionText(error.deliveryDecision, t);
   return t(apiErrorKey(error));
 }
 

@@ -892,6 +892,12 @@
       "disputeReason": "Remark reason",
       "disputePlaceholder": "For example: labeling defect or transport damage",
       "disputeConfirm": "Send remark",
+      "acceptTitle": "Accept the item?",
+      "acceptText": "Project {{number}}: “{{name}}”, {{quantity}}",
+      "acceptConfirm": "Accept",
+      "acceptFinal": "Acceptance cannot be undone. If something is wrong, do not accept — choose “Report an issue”: after acceptance a remark on the item cannot be filed.",
+      "acceptLater": "If something turns up later, write to your manager.",
+      "showCurrent": "Show the item",
       "disputeSentToast": "Remark sent to the manager",
       "acceptedAt": "Accepted {{date}}",
       "disputedAt": "Remark left {{date}}",
@@ -1525,6 +1531,21 @@
         "received": "Fully received",
         "cancelled": "Cancelled"
       }
+    }
+  },
+  "deliveryRefusal": {
+    "accepted": "This item is already accepted.",
+    "disputed": "A remark on this item is already recorded.",
+    "settled": "The remark on this item is already closed.",
+    "not_delivered": "The item is not delivered yet: you can accept it or leave a remark after delivery.",
+    "not_shipped": "The item is not shipped yet: you can accept it or leave a remark after delivery.",
+    "recorded": "Recorded by {{who}}, {{at}}.",
+    "who": {
+      "you": "you",
+      "colleague": "your colleague",
+      "colleagueNamed": "your colleague {{name}}",
+      "staff": "our employee",
+      "staffNamed": "our employee {{name}}"
     }
   },
   "apiErrors": {

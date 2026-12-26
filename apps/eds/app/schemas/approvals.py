@@ -144,6 +144,8 @@ class ApprovalListItem(BaseModel):
     current_step: ApprovalStep | None
     # СЦ-9 P11: шаг замещаемого — «за <имя>»; пусто, если шаг свой
     acting_for: PersonRef | None = None
+    # SIGN-DEPUTY-1: своя виза, пока вызывающего замещают: строка работы — у заместителя, решить можно и самому
+    handed_to_deputy: bool = False
     created_at: dt.datetime
     #: ТЕСТ-2: маршрут тестовой компании; `true` только при `?test=all` (метка «Тестовая»)
     is_test: bool = False

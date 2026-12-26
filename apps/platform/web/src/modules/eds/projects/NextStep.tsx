@@ -11,7 +11,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { invoiceCardPath } from "../../objectLinks";
-import { useDeliveryAccept } from "./ClientRecord";
+import { useClaimSettle, useDeliveryAccept } from "./ClientRecord";
 import { useDeliveryMarks } from "./DeliveryMarks";
 import { partlyShipped } from "./model";
 import { names, people } from "./people";
@@ -23,13 +23,19 @@ import { names, people } from "./people";
  */
 export function NextStep({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const marks = useDeliveryMarks(objectId, card);
-  const accept = useDeliveryAccept(objectId, card.delivery_lines);
+  // открытая претензия видна и по действию строки: у снова отгруженного проекта `delivery_closing` пуст
+  const claim =
+    card.delivery_closing === "claim" ||
+    card.delivery_lines.some((line) => line.actions.includes("settle"));
+  const accept = useDeliveryAccept(objectId, card.delivery_lines, !claim);
+  const settle = useClaimSettle(objectId, card.delivery_lines);
   // окна стоят после шага, на одном месте: смена шага после отказа 409 их не закрывает
   return (
     <>
-      <Step card={card} marks={marks.buttons} accept={accept.button} />
+      <Step card={card} marks={marks.buttons} accept={accept.button} settle={settle.button} />
       {marks.dialog}
       {accept.dialog}
+      {settle.dialog}
     </>
   );
 }
@@ -38,15 +44,19 @@ function Step({
   card,
   marks,
   accept,
+  settle,
 }: {
   card: ProjectCard;
   marks: React.ReactNode;
   accept: React.ReactNode;
+  settle: React.ReactNode;
 }) {
   const wait = card.delivery_wait ?? null;
   const closing = card.delivery_closing ?? null;
   if (closing !== null) {
-    return <DeliveredStep card={card} closing={closing} marks={marks} accept={accept} />;
+    return (
+      <DeliveredStep card={card} closing={closing} marks={marks} accept={accept} settle={settle} />
+    );
   }
   if (wait === null) {
     // ждать нечего: кнопки, которые сервер всё ещё даёт, остаются, следующий шаг не называется
@@ -78,11 +88,13 @@ function DeliveredStep({
   closing,
   marks,
   accept,
+  settle,
 }: {
   card: ProjectCard;
   closing: NonNullable<ProjectCard["delivery_closing"]>;
   marks: React.ReactNode;
   accept: React.ReactNode;
+  settle: React.ReactNode;
 }) {
   const { t } = useTranslation("projects");
   const claim = closing === "claim";
@@ -97,7 +109,11 @@ function DeliveredStep({
     >
       <div>{t(claim ? "card.execution.next.claim" : "card.execution.next.accept")}</div>
       {marks}
-      {accept}
+      {/* CLAIM-LATE-3: the claim first, acceptance of the other lines beside it — one row */}
+      <Flex wrap gap="small">
+        {settle}
+        {accept}
+      </Flex>
       <p className="pf-hint" data-testid="project-waits-client">
         {t("card.execution.next.waiting", {
           names: t(claim ? "card.execution.next.ourSide" : "card.execution.next.client"),

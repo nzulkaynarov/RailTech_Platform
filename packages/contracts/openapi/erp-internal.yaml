@@ -40676,7 +40676,7 @@ components:
           nullable: true
           readOnly: true
           description: 'CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему
-            к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет'
+            к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет или строка уже прочитана'
         handled_by:
           type: array
           items:
@@ -40992,6 +40992,10 @@ components:
           items:
             $ref: '#/components/schemas/OrderShipPerson'
           description: Кто отмечает договор подписанным; у заявки — пусто
+        part:
+          allOf:
+          - $ref: '#/components/schemas/OrderReservedPart'
+          description: Нет поля — в резерве весь товар
       required:
       - can_ship
       - is_project
@@ -41611,6 +41615,10 @@ components:
           items:
             $ref: '#/components/schemas/OrderShipPerson'
           description: '`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт'
+        part:
+          allOf:
+          - $ref: '#/components/schemas/OrderReservedPart'
+          description: Нет поля — в резерве весь товар
       required:
       - can_ship
       - number
@@ -41650,6 +41658,23 @@ components:
       - received_by
       - received_by_name
       - supplier_doc
+    OrderReservedPart:
+      type: object
+      description: 'WAY-ACCEPT-2: в резерве только часть товара проекта — сколько из скольки.'
+      properties:
+        reserved:
+          type: string
+          description: Сколько в резерве
+        total:
+          type: string
+          description: Сколько ещё не отгружено
+        unit:
+          type: string
+          description: Единица; пусто — единицы разные, числа считают позиции, удержанные целиком
+      required:
+      - reserved
+      - total
+      - unit
     OrderRights:
       type: object
       properties:

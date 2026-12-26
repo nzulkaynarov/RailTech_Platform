@@ -12,6 +12,7 @@ import type { components, paths } from './portal.d';
 export type Schemas = components['schemas'];
 export type Me = Schemas['Me'];
 export type WhoCan = Schemas['WhoCan'];
+export type DeliveryDecision = Schemas['DeliveryDecision'];
 export type PortalPath = keyof paths;
 
 export const PORTAL_BASE_PATH = '/api/portal/v1';
@@ -24,14 +25,23 @@ export class PortalApiError extends Error {
   readonly retryAfter: number | null;
   /** 403 `FORBIDDEN` без права «действовать» (WAY-OUT): коллеги, у которых оно есть, и кто его выдаст; иначе `null`. */
   readonly whoCan: WhoCan | null;
+  /** 409 по строке поставки (WAY-ACCEPT-2): что с ней сейчас и кто это записал; иначе `null`. */
+  readonly deliveryDecision: DeliveryDecision | null;
 
-  constructor(status: number, code: string, retryAfter: number | null = null, whoCan: WhoCan | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    retryAfter: number | null = null,
+    whoCan: WhoCan | null = null,
+    deliveryDecision: DeliveryDecision | null = null,
+  ) {
     super(`portal ${status} ${code}`);
     this.name = 'PortalApiError';
     this.status = status;
     this.code = code;
     this.retryAfter = retryAfter;
     this.whoCan = whoCan;
+    this.deliveryDecision = deliveryDecision;
   }
 }
 
@@ -61,6 +71,13 @@ function newIdempotencyKey(): string {
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function readDecision(body: object): DeliveryDecision | null {
+  if (!('delivery_decision' in body)) return null;
+  const raw = body.delivery_decision as Partial<DeliveryDecision> | null;
+  if (!raw || typeof raw.state !== 'string') return null;
+  return { state: raw.state, side: raw.side ?? null, by: raw.by ?? null, at: raw.at ?? null };
+}
+
 function readWhoCan(body: object): WhoCan | null {
   if (!('who_can' in body)) return null;
   const raw = body.who_can as Partial<WhoCan> | null;
@@ -74,7 +91,7 @@ async function readError(response: Response): Promise<PortalApiError> {
   try {
     const body: unknown = await response.json();
     if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') {
-      return new PortalApiError(response.status, body.detail, retryAfter, readWhoCan(body));
+      return new PortalApiError(response.status, body.detail, retryAfter, readWhoCan(body), readDecision(body));
     }
   } catch {
     // Тело не JSON (прокси, 502) — код по статусу ниже.

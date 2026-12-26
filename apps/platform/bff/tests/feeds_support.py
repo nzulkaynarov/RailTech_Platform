@@ -97,6 +97,7 @@ class FeedBackends:
             "memos": {"items": [], "next_cursor": None},
             # EDS (СЦ-9): открытые шаги подписи договора, счёта, акта на мне (`template=signing`)
             "signing": {"items": [], "next_cursor": None},
+            "signing_decided": {"items": [], "next_cursor": None},
             "registry": {"items": [], "next_cursor": None},
             # EDS (P8b): мои поручения, переносы на решение и ознакомления
             "letter_tasks": {
@@ -209,7 +210,8 @@ class FeedBackends:
     def _approvals(self, request: httpx.Request) -> httpx.Response:
         """EDS `GET /approvals`: КП (`template=quote`) — из `state["approvals"]`, иначе служебки."""
         if "signing" in request.url.params.get_list("template"):
-            return self._respond("signing", self.eds_down)
+            decided = request.url.params.get("decided") == "true"
+            return self._respond("signing_decided" if decided else "signing", self.eds_down)
         if "quote" not in request.url.params.get_list("template"):
             return self._respond("memos", self.eds_down)
         if self.eds_down is not None:

@@ -215,17 +215,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     content: {
       ru: [
         'Раздел «Поставки» содержит подробную информацию обо всех отгрузках по вашим проектам.',
-        'Для каждой поставки отображаются текущий статус, ориентировочная дата прибытия и список позиций.',
+        'Для каждой поставки отображаются текущий статус, ориентировочная дата прибытия и список позиций. Кнопка «Принять» у позиции сначала открывает окно подтверждения: приёмку отменить нельзя, и замечание после неё по позиции не подать — сначала проверьте товар.',
         'При изменении статуса поставки (отправлено, прибыло) вам поступит уведомление в выбранные каналы связи. Замечание по полученной позиции — кнопка «Есть замечания» у неё; оставить его можно и после завершения проекта.',
       ],
       uz: [
         '«Yetkazib beriş» bölimida barça jönatmalar böyiça töliq maʼlumot mavjud.',
-        'Har bir yetkazib beriş uçun joriy holat, yetib keliş sanasi va tovarlar röyxati körsatiladi.',
+        'Har bir yetkazib beriş uçun joriy holat, yetib keliş sanasi va tovarlar röyxati körsatiladi. Pozitsiyadagi «Qabul qiliş» tugmasi avval tasdiqlaş oynasini oçadi: qabulni bekor qilib bölmaydi, keyin eʼtiroz ham bildirib bölmaydi — avval tovarni tekşiring.',
         'Holat özgarganda (jönatildi, yetib keldi) belgilangan aloqa kanallariga xabar yuboriladi. Yetkazilgan pozitsiya böyiça eʼtiroz — uning yonidagi «Eʼtirozim bor» tugmasi; loyiha yakunlangandan keyin ham qoldiriş mumkin.',
       ],
       en: [
         'The "Deliveries" section displays all shipments associated with your projects.',
-        'Each delivery specifies current status, estimated arrival, and line items.',
+        'Each delivery specifies current status, estimated arrival, and line items. «Accept» on an item opens a confirmation first: acceptance cannot be undone and no remark can be filed after it, so check the goods first.',
         'Status transitions trigger notifications to your configured channels. To raise a remark on a delivered item, use its «Report an issue» button; you can do so after the project is completed, too.',
       ],
     },

@@ -9,6 +9,7 @@ never recipients; superusers are not added for being superusers, only when the d
 
 import logging
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Callable, Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -17,6 +18,12 @@ logger = logging.getLogger(__name__)
 def permission_holder_user_ids(permission: str) -> List[int]:
     """Активные сотрудники своей компании с правом `permission` в ролях (СОТР-1): кому адресовано действие, а не
     «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его."""
+    from .zone_access import cached
+
+    return list(cached(("role", permission), lambda: _role_holder_ids(permission)))
+
+
+def _role_holder_ids(permission: str) -> List[int]:
     from accounts.models import CompanyMember
     from core.tenant import own_company_id
 
@@ -50,10 +57,68 @@ def responsible_seller_ids(deal) -> List[int]:
     return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
+def other_client_manager_id(deal, actor_id: Optional[int]) -> Optional[int]:
+    """RESP-3: the client's manager who does not lead this request and did not cause it — else nobody.
+
+    A manager who cannot act (service or disabled record) counts as none: the client is free (the «free object» rule),
+    and the request's own signal already covers whoever leads it or appoints a lead.
+    """
+    from portal.services.client_manager import client_responsible  # local: portal pulls integration
+
+    from .assignment import leader_can_act
+
+    if deal.company_id is None:
+        return None
+    manager = client_responsible(deal.company)
+    if not leader_can_act(manager) or manager.pk == actor_id or manager.pk in responsible_seller_ids(deal):
+        return None
+    return manager.pk
+
+
+def screens_instead_of_costing(deal, user_ids: Iterable[int]) -> dict[int, str]:
+    """RESP-3: a signal about a request carries a link its recipient can open. Person -> the screen that replaces the
+    request's costing screen, only for those who have no costing (`quote.build`): an appointer goes to «Входящие» (the
+    Platform grants `deal.assign` only next to it), anybody else — the lead, the client's manager — to the client card.
+    Everybody else keeps the usual link. Every request signal asks here."""
+    from integration.models import CrmClientMapping
+
+    if deal.is_project:  # the usual link is the project card, not the costing screen
+        return {}
+    blind = set(user_ids) - set(permission_holder_user_ids("quote.build"))
+    if not blind:
+        return {}
+    screens = {uid: "/eds/inbox" for uid in blind & set(permission_holder_user_ids("deal.assign"))}
+    crm_id = CrmClientMapping.objects.filter(company_id=deal.company_id).values_list("crm_client_id", flat=True)
+    client = crm_id.first()
+    if client is not None:
+        for uid in blind - set(screens):
+            screens[uid] = f"/crm/clients?client={client}&panel=open&tab=card"
+    return screens
+
+
 def calc_lead_ids(deal, *, gone: Optional[int] = None) -> List[int]:
     """The lead a costing signal can reach: as `responsible_seller_ids`, but only a Platform employee — an account that
     cannot sign in to the Platform would be the only one told (ZONE-EXEC-2). Other bells are not changed."""
-    return _platform(uid for uid in acting_user_ids([deal.assigned_to_id, deal.manager_id]) if uid != gone)[:1]
+    return calc_reachable_ids(uid for uid in (deal.assigned_to_id, deal.manager_id) if uid != gone)[:1]
+
+
+def calc_reachable_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
+    """Those of `user_ids` a costing signal can reach: can act and is a Platform employee."""
+    return _platform(acting_user_ids(user_ids))
+
+
+def executor_row_holders(deal, waiting: list[str], lead: Optional[int], *, gone: Optional[int] = None) -> set[int]:
+    """Whose «нужен исполнитель» row still counts: the lead, whoever appoints one, else whoever the chain of
+    `executor_askers` ends on."""
+    from .zone_access import holder_ids
+
+    found = {*permission_holder_user_ids("deal.assign"), *holder_ids("deal.assign")}
+    if lead is None:
+        found |= set(permission_holder_user_ids("deal.manage"))
+    found = set(_platform(sorted(found)))
+    if waiting:
+        found |= set(executor_askers(deal, waiting, [lead] if lead else [], None, gone=gone))
+    return found - {gone}
 
 
 def _platform(user_ids: Iterable[int]) -> List[int]:
@@ -122,15 +187,39 @@ def deal_event_recipients(
     return recipients
 
 
-def may_close_claim_of(deal, user) -> bool:
-    """CLAIM-LATE-2: a work row goes only to a person who can do the action. Who has the claim of this deal as a task:
-    a recipient of the claim event (`delivery.line_disputed`) who may close it — the «Разобрать» row of «Задачи» and
-    the bell's «требует действия» both ask here. The lead without that right only hears about the claim."""
-    from sales.services.delivery_progress import may_mark
+class ClaimClosers:
+    """CLAIM-LATE-2: a work row goes only to a person who can do the action. Who has the claim of a deal as a task: a
+    recipient of the claim event (`delivery.line_disputed`) who may close it — the «Разобрать» row of «Задачи» and the
+    bell's «требует действия» both ask here. The lead without that right only hears about the claim.
 
-    return may_mark(user) and user.pk in deal_event_recipients(
-        deal, "fulfillment.manage", event="delivery.line_disputed"
-    )
+    CLAIM-LATE-3: one object per answer about one person, so what does not depend on the deal is read once."""
+
+    def __init__(self, user):
+        self.user = user
+
+    @cached_property
+    def _may_mark(self) -> bool:
+        from sales.services.delivery_progress import may_mark
+
+        return may_mark(self.user)
+
+    @cached_property
+    def _holders(self) -> set[int]:
+        return set(permission_holder_user_ids("fulfillment.manage"))
+
+    @cached_property
+    def _without_lead(self) -> set[int]:
+        return set(_unassigned_deal_user_ids(None))
+
+    def __call__(self, deal) -> bool:
+        if not self._may_mark:
+            return False
+        if self.user.pk in self._holders:
+            return True  # a holder of the right is a recipient of every claim
+        # an administrator outside the holders: only a deal that is theirs or one that may have no lead can reach them
+        if self.user.pk not in {deal.assigned_to_id, deal.manager_id} and self.user.pk not in self._without_lead:
+            return False
+        return self.user.pk in deal_event_recipients(deal, "fulfillment.manage", event="delivery.line_disputed")
 
 
 @dataclass(frozen=True)
@@ -150,8 +239,9 @@ def calc_task_audience(
     `zones` — the zones of the task; `named` — (zone, person) of the named executors who can act. A named zone goes to
     its executor; a free zone to the only holder of its right, or to the only one left once the actor and the lead are
     not counted; otherwise nobody in that zone is told and the lead is asked for an executor instead. `actor_id` caused
-    the signal and gets no «Задание на расчёт», even for a zone of their own; the lead keeps their own task next to the
-    request for an executor.
+    the signal and gets no «Задание на расчёт», even for a zone of their own; a free zone only they can take goes to
+    whoever answers for the request, unless that is they. The lead keeps their own task next to the request for an
+    executor.
     """
     from .calculation import ZONE_PERMISSION
     from .zone_access import taker_ids
@@ -165,7 +255,11 @@ def calc_task_audience(
         if not people and zone in ZONE_PERMISSION:
             holders = taker_ids(ZONE_PERMISSION[zone]) - {gone}
             others = holders - {actor_id, *responsible}
-            if len(holders) == 1:
+            if holders == {actor_id}:
+                # not told of his own action: the zone goes to whoever answers, unless that is he himself
+                if executor_askers(deal, [zone], responsible, None, gone=gone) != [actor_id]:
+                    unnamed.append(zone)
+            elif len(holders) == 1:
                 people = list(holders)
             elif len(others) == 1:
                 people = list(others)
