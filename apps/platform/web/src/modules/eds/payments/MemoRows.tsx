@@ -142,8 +142,7 @@ export function MemoRows({
       id: "author",
       header: t("memo.columns.author"),
       width: COLS.author,
-      cellClassName: "pf-ell",
-      cellTitle: (row) => row.author.full_name,
+      person: true,
       cell: (row) => (
         <PersonRefCell
           person={{ id: String(row.author.crm_user_id), name: row.author.full_name }}

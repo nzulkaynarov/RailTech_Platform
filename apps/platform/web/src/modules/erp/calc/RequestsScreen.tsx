@@ -263,8 +263,7 @@ function Rows({ items, selected }: { items: readonly CalcRequestRow[]; selected:
       id: "responsible",
       header: t("list.columns.responsible"),
       width: COLS.responsible,
-      cellClassName: "pf-ell",
-      cellTitle: (row) => row.responsible ?? undefined,
+      person: true,
       cell: (row) => row.responsible ?? "—",
     },
     {

@@ -213,7 +213,13 @@ function ImportsArchive() {
           ? `${t(`source.${row.source}`)} · ${sourceRefText(row.source_ref, t) ?? row.source_ref}`
           : t(`source.${row.source}`),
     },
-    { id: "author", header: t("columns.author"), width: 200, cell: (row) => <Who row={row} /> },
+    {
+      id: "author",
+      header: t("columns.author"),
+      width: 200,
+      person: true,
+      cell: (row) => <Who row={row} />,
+    },
     { id: "state", header: t("columns.state"), width: 200, cell: (row) => <StateCell row={row} /> },
     {
       id: "created",

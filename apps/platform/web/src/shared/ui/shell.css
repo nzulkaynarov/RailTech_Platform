@@ -277,10 +277,11 @@
   color: var(--rt-color-primary-text);
 }
 
-/* Крошки — гибкая область шапки: длинные обрезаются многоточием и не сдвигают поиск, «?» и колокольчик (UX-1b, S5) */
+/* Крошки — гибкая область шапки не уже 240 px: длинные обрезаются многоточием и не сдвигают «?» и колокольчик (UX-1b, S5) */
 .pf-crumbs-nav {
   flex: 1 1 0;
-  min-width: 0;
+  /* a tablet header: the search yields, so the sections above the screen stay readable and pressable */
+  min-width: calc(var(--rt-density-spacing-unit) * 60);
 }
 .pf-crumbs {
   margin: 0;

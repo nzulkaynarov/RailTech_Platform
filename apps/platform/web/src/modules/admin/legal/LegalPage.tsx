@@ -486,11 +486,10 @@ function AcceptanceLog({ editions }: { editions: readonly LegalEditionRow[] }) {
           ) : undefined
         }
       >
-        <FilterField id={`${base}-edition`} label={t("log.edition")}>
+        <FilterField id={`${base}-edition`} label={t("log.edition")} width={220}>
           <Select<string>
             id={`${base}-edition`}
             allowClear
-            style={{ minWidth: 220 }}
             placeholder={t("log.allEditions")}
             value={edition}
             options={editions.map((e) => ({

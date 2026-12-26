@@ -8,7 +8,7 @@ export interface SectionTab {
 /**
  * Вкладки настроек: роль `tablist` с «блуждающим» `tabindex` (стрелки, Home, End), панель — `tabpanel`. Свои, а не `Tabs`
  * antd: на узком экране antd прячет лишние вкладки в меню «ещё» внутрь `tablist`, и разметка перестаёт быть списком вкладок
- * (axe `aria-required-children`). Лента вкладок прокручивается по горизонтали; в ней всегда есть фокусируемые кнопки.
+ * (axe `aria-required-children`). Вкладки, не вошедшие в строку, переносятся на следующую: вкладку за краем не находят.
  */
 export function SectionTabs({
   label,

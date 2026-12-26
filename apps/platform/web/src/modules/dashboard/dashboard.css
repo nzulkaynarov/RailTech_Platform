@@ -53,12 +53,7 @@
 }
 @media (max-width: 560px) {
   .pf-queue-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     padding: 12px 16px;
-  }
-  .pf-queue-chip {
-    flex: 0 0 auto;
   }
   .pf-queue-group-title {
     padding: 12px 16px 4px;
