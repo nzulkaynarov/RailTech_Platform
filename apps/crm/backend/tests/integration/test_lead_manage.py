@@ -455,14 +455,14 @@ async def test_spam_in_closed_view_has_kind_and_no_reason(
     assert [(i["id"], i["discarded_kind"]) for i in listed["items"]] == [(lead_id, "spam")]
 
 
-@pytest.mark.parametrize(("kind", "joined"), [("spam", 0), ("duplicate", 0), (None, 1)])
-async def test_reopen_tells_the_client_only_if_it_was_a_real_lead(
+@pytest.mark.parametrize("kind", ["spam", "duplicate", None])
+async def test_reopen_sends_the_client_nothing(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     sender: FakeSender,
     kind: str | None,
-    joined: int,
 ) -> None:
+    """Taking a closed lead back is an internal decision (OUT-TIMER-1)."""
     lead_id = await escalated_lead(sessions)
     other = await escalated_lead(sessions, 5002)
     manager, password = await make_user(sessions, f"reopen{kind}@railtech.uz", ["manager"])
@@ -476,7 +476,7 @@ async def test_reopen_tells_the_client_only_if_it_was_a_real_lead(
     assert done.status_code == 200, done.text
     sender.sent.clear()
     assert client.post(url(lead_id, "actions/take"), headers=headers).status_code == 200
-    assert len(sender.sent) == joined
+    assert sender.sent == []
     assert (await lead_row(sessions, lead_id)).discarded_kind is None
 
 

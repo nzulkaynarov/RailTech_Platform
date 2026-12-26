@@ -96,17 +96,6 @@ DENIED: Final = Decision(False, reason="not_lead_owner")
 SILENT_REOPEN: Final = frozenset({"spam", "test", "duplicate"})
 
 
-def manager_joined_goes(owner_mode: str, channel: str | None, discarded_kind: str | None) -> bool:
-    """OUT-A1: the client hears «менеджер подключился» only when a person first takes a CHAT lead
-    (Telegram, cabinet) from the bot; a mail lead, a colleague taking over and spam never do.
-    One rule for the take and for the line shown before it."""
-    return (
-        owner_mode != "human"
-        and channel in ("telegram", "cabinet")
-        and discarded_kind not in SILENT_REOPEN
-    )
-
-
 def decide(facts: Facts, action: Action) -> Decision:
     """The one answer to «may `facts.user_id` do `action` to this lead»."""
     f = facts

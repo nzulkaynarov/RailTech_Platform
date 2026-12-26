@@ -234,8 +234,6 @@ def _lead_row(
         due_label=due_label(due_at, now),
         due_at=due_at,
         object=lead_ref(lead_id, name, conversation=True, is_test=bool(lead.get("is_test"))),
-        take_notice=(lead.get("take_notice") or None) if kind == "take_lead" else None,
-        take_asks_phone=bool(lead.get("take_asks_phone")) if kind == "take_lead" else False,
     )
     return Row(item, waiting)
 

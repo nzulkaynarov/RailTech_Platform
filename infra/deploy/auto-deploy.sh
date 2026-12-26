@@ -4,7 +4,8 @@
 # За один запуск (тик):
 #   1. замок state/deploy.lock (тот же берёт ручной deploy.yml: гонки нет); занят - тик пустой;
 #   2. state/auto-deploy.paused - пауза, ничего не делаем;
-#   3. новейший коммит main с зелёной «CI ok» И статусом коммита `stand-ok` = success (его ставит архитектор через scripts/stand-ok.sh после
+#   3. новейший СОБСТВЕННЫЙ коммит main (first-parent: слияния PR и прямые коммиты; коммиты влитых веток не кандидаты, не ждут стенда и не тратят
+#      лимит проверок) с зелёной «CI ok» И статусом коммита `stand-ok` = success (его ставит архитектор через scripts/stand-ok.sh после
 #      приёмки ровно этого sha на тестовом стенде; «на прод ничего не идёт, пока не проверено на стенде»; нет статуса - тик пишет
 #      «ждёт проверки на стенде» и ничего не делает). stand-ok не кэшируется: читается заново на каждом тике, после проверки образов (до
 #      баннера) и перед самой выкладкой, поэтому снятие действует и в окне между приёмкой и выкладкой. GitHub API с обязательным
@@ -39,8 +40,10 @@ AD_CACHE="${AUTO_DEPLOY_CACHE:-$RT_STATE/auto-deploy.cache}"
 AD_LOG="$RT_STATE/auto-deploy.log"
 AD_MAX_ATTEMPTS="${AUTO_DEPLOY_MAX_ATTEMPTS:-3}"
 AD_BANNER_LEAD=180   # баннер для людей - за 3 минуты до выкладки (минуты в файле предупреждения - те же 3: текст «работа прервётся на 2-3 минуты»)
-AD_SCAN_LIMIT=8   # сколько незелёных коммитов проверять за тик. Худший тик с токеном: 1 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
-                  # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево) + 1 tarball (откат после них) = 45 запросов; 6 тиков в час = 270 из 5000 (304 с токеном лимит не тратит)
+AD_SCAN_LIMIT=8   # сколько незелёных коммитов main проверять за тик. Худший тик с токеном: 3 commits + 8 check-runs + до 30 statuses + 1 stand-ok перед баннером
+                  # + 1 compare + 1 stand-ok перед выкладкой + 2 (коммит и дерево) + 1 tarball (откат после них) = 47 запросов; 6 тиков в час = 282 из 5000 (304 с токеном лимит не тратит)
+AD_CHAIN_LIMIT=30 # на сколько своих коммитов main (first-parent) уходить назад за тик
+AD_PAGE_LIMIT=3   # страниц списка по 100 коммитов за тик: список содержит и коммиты влитых веток; обычно хватает первой
 
 AD_SHA="-"; AD_DECISION="-"; AD_RESULT="-"; AD_T0=0; CAND=""; REL=""; AD_FETCH="-"
 
@@ -248,9 +251,9 @@ banner_clear() { rm -f "$RT_MAINTENANCE_DIR/maintenance.json" "$RT_STATE/auto-de
 own_banner_clear() { [[ -f "$RT_STATE/auto-deploy.banner" ]] && banner_clear; return 0; }
 
 # ---------- разбор данных ----------
-# stdout: sha коммитов main, новые сверху
-commit_shas() { python3 -I -c 'import sys,json
-for c in json.load(sys.stdin): print(c["sha"])' 2>/dev/null; }
+# stdin: список коммитов API (все достижимые из main, новые сверху); stdout: «sha первый-родитель» ('-' - родителя нет), в том же порядке
+commit_links() { python3 -I -c 'import sys,json
+for c in json.load(sys.stdin): p=c.get("parents") or []; print(c["sha"], p[0]["sha"] if p else "-")' 2>/dev/null; }
 # stdin: check-runs «CI ok»; печатает true, если самый свежий прогон completed/success
 ci_green() { python3 -I -c 'import sys,json
 r=sorted(json.load(sys.stdin).get("check_runs",[]),key=lambda x:x.get("started_at") or "")
@@ -307,22 +310,34 @@ backoff_fail() {
 
 # Кандидат: новейший коммит main с зелёной «CI ok» и статусом stand-ok; дойдя до current_tag, возвращает его (новее годного нет). 0 - есть CAND
 # (пусто - нет годного), 1 - сбой API. WAIT_STAND - новейший коммит с зелёной «CI ok», но без stand-ok (ждёт проверки на стенде).
+# Идём только по first-parent от головы main: у API списка такого режима нет, поэтому цепочка собирается по parents[0]. Следующий её коммит не на
+# прочитанных страницах - берётся следующая страница (не больше AD_PAGE_LIMIT; кэш - по файлу на номер страницы). Если main сдвинулся между
+# страницами, они перекрываются, а не расходятся: в main коммиты только добавляются.
 find_candidate() {
-  local cur="$1" list c json checked=0
+  local cur="$1" page=0 steps=0 links sha p c="" json checked=0
+  local -A parent=()
   CAND=""; WAIT_STAND=""
-  list="$(api_get "commits?sha=main&per_page=30" | commit_shas)" && [[ -n "$list" ]] || return 1
-  for c in $list; do
-    if [[ "$c" == "$cur" ]]; then CAND="$cur"; return 0; fi
-    if [[ ! -f "$AD_CACHE/green.$c" ]]; then
+  while (( steps < AD_CHAIN_LIMIT )) && [[ "$c" != - ]]; do   # «-» - корень истории
+    if [[ -n "$c" && "$c" == "$cur" ]]; then CAND="$cur"; return 0; fi
+    if [[ -z "$c" || -z "${parent[$c]:-}" ]]; then
+      (( page < AD_PAGE_LIMIT )) || break
+      page=$((page + 1))
+      links="$(api_get "commits?sha=main&per_page=100&page=$page" | commit_links)" || return 1
+      if [[ -z "$links" ]]; then (( page > 1 )) && break; return 1; fi
+      while read -r sha p; do parent[$sha]="$p"; [[ -n "$c" ]] || c="$sha"; done <<<"$links"
+      continue
+    fi
+    sha="$c"; c="${parent[$sha]}"; steps=$((steps + 1))
+    if [[ ! -f "$AD_CACHE/green.$sha" ]]; then
       (( checked >= AD_SCAN_LIMIT )) && break
       checked=$((checked + 1))
-      json="$(api_get "commits/$c/check-runs?check_name=CI%20ok&filter=latest&per_page=100")" || return 1
-      if [[ "$(ci_green <<<"$json")" == true ]]; then mkdir -p "$AD_CACHE"; : > "$AD_CACHE/green.$c"; else continue; fi
+      json="$(api_get "commits/$sha/check-runs?check_name=CI%20ok&filter=latest&per_page=100")" || return 1
+      if [[ "$(ci_green <<<"$json")" == true ]]; then mkdir -p "$AD_CACHE"; : > "$AD_CACHE/green.$sha"; else continue; fi
     fi
     # stand-ok не кэшируется: снятие (failure позже success) должно действовать сразу
-    json="$(api_get "commits/$c/statuses?per_page=100")" || return 1
-    if [[ "$(stand_ok <<<"$json")" != true ]]; then [[ -n "$WAIT_STAND" ]] || WAIT_STAND="$c"; continue; fi
-    CAND="$c"; return 0
+    json="$(api_get "commits/$sha/statuses?per_page=100")" || return 1
+    if [[ "$(stand_ok <<<"$json")" == true ]]; then CAND="$sha"; return 0; fi
+    [[ -n "$WAIT_STAND" ]] || WAIT_STAND="$sha"
   done
   return 0
 }

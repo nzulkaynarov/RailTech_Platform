@@ -101,6 +101,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Email with order {number} was not delivered",
         "uz": "{number} buyurtmasi bilan xat yetkazilmadi",
     },
+    "contract.renewed_client_told": {
+        "en": "Contract {number} renewed, the client was notified",
+        "uz": "{number} şartnomasi uzaytirildi, mijozga xabar yuborildi",
+    },
+    "contract.renewed_client_not_told": {
+        "en": "Contract {number} renewed, the client was not told",
+        "uz": "{number} şartnomasi uzaytirildi, mijozga xabar berilmadi",
+    },
     "contract.signed_client": {
         "ru": "Клиент согласовал договор {number}",
         "en": "The client agreed to contract {number}",
