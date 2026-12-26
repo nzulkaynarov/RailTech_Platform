@@ -86,6 +86,9 @@ describe("PARTNER-GUARD: мастер заявки из лида", () => {
     const panel = await openWizard("L-2041");
     expect(within(panel).queryByText(WARNING)).toBeNull();
     expect(within(panel).getByRole("radio", { name: "Клиент" })).toBeChecked();
+    // у лида только Telegram: приглашению есть куда уйти после отметки сотрудника
+    open(panel, "Контакт");
+    fireEvent.click(within(panel).getByRole("checkbox", { name: /^Telegram лида/ }));
     open(panel, "Проверка");
     const invite = await within(panel).findByRole("switch", { name: "Пригласить в кабинет" });
     expect(invite).toBeChecked();

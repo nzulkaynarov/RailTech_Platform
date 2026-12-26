@@ -52,13 +52,13 @@ from app.security.principal import Principal
 from app.services import deals as deals_service
 from app.services import lead_acting, lead_parts, stages
 from app.services.clients import _bind_identities, _require_consent
+from app.services.erp_acceptance_code import contact_telegram
 from app.services.lead_consent import LeadConsentService, apply_manual_consent
 from app.services.leads import ChatsChanged, notify_chats
 from app.services.portal_invites import (
     primary_contact,
     reach_of,
     requested_channel,
-    telegram_of_contact,
 )
 from app.services.request_contacts import _email, _phone
 from app.services.request_contacts import request_contact as _contact
@@ -675,9 +675,7 @@ async def _invite_target(session: AsyncSession, client: Client) -> InviteTargetO
     primary = await primary_contact(session, client.id)
     reach = await reach_of(session, client, primary)
     channel = requested_channel(primary, reach) if reach.email or reach.telegram else None
-    tg_user_id = (
-        await telegram_of_contact(session, client, primary) if primary is not None else None
-    )
+    tg_user_id = await contact_telegram(session, primary) if primary is not None else None
     username = (
         await session.scalar(
             select(TelegramIdentity.tg_username).where(TelegramIdentity.tg_user_id == tg_user_id)

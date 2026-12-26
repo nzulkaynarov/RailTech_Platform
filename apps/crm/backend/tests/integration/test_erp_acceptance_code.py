@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from aiogram.exceptions import TelegramNetworkError
 from aiogram.methods import SendMessage
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus.erp_event import CODE_TYPE
@@ -83,8 +83,18 @@ async def code_envelope(
             lead.language = language
     if contact == "own":
         contact_id = await add_contact(harness, client_id, "Иван Петров", tg_user_id=TG_CONTACT)
-    elif contact == "primary":
+    elif contact in ("primary", "linked_only"):
         contact_id = await add_contact(harness, client_id, "Иван Петров", primary=True)
+        async with harness.sessions() as session, session.begin():
+            row = await session.get(ClientContact, contact_id)
+            identity = await session.scalar(
+                select(TelegramIdentity).where(TelegramIdentity.tg_user_id == TG_PRIMARY)
+            )
+            assert row is not None
+            assert identity is not None
+            row.phone_e164 = "+998900000555"
+            if contact == "primary":  # the number Telegram itself gave is the contact's
+                identity.phone_e164 = row.phone_e164
     else:
         contact_id = await add_contact(harness, client_id, "Иван Петров")
     envelope["data"]["payload"].update(
@@ -171,12 +181,20 @@ async def test_the_code_goes_to_the_contact_in_telegram_and_nowhere_else(
     assert client_id
 
 
-async def test_an_unlinked_primary_contact_gets_the_code_on_the_client_telegram(
+async def test_an_unlinked_primary_contact_gets_the_code_on_the_telegram_with_his_number(
     harness: Harness,
 ) -> None:
     envelope, _, _ = await code_envelope(harness, contact="primary")
     await send_code(harness, envelope)
     assert [chat for chat, _ in harness.bot.sent] == [TG_PRIMARY]
+
+
+async def test_a_telegram_of_the_company_is_not_the_primary_contacts_by_itself(
+    harness: Harness,
+) -> None:
+    envelope, _, _ = await code_envelope(harness, contact="linked_only")
+    await send_code(harness, envelope)
+    assert harness.bot.sent == []
 
 
 @pytest.mark.parametrize(

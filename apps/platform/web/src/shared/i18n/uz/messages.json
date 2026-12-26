@@ -250,6 +250,7 @@
     "smtp_not_configured": "Poçta ulanmagan — xat mijozga bormaydi",
     "no_email_consent": "Poçta bor, lekin qayta işlaş asosi yöq — xat bilan javob berişuçun belgilang",
     "email_undeliverable": "Bu manzilga xatlar yetib bormaydi",
+    "company_lead_no_link": "Kompaniya arizasi botga havola orqali ulanmaydi — kontakt Telegramni kabinetdan ulaydi",
     "no_bot_channel": "Mijoz botga yozmagan — lidni botga qaytarib bölmaydi",
     "take_first": "Avval lidni oling",
     "no_consent": "Mijoz maʼlumotlarni qayta işlaşga rozilik bermagan — yoziş mumkin emas",

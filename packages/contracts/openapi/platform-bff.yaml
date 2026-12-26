@@ -38074,7 +38074,7 @@ components:
         position: {type: [string, 'null'], maxLength: 255}
         phone: {type: [string, 'null'], maxLength: 32}
         email: {type: [string, 'null'], maxLength: 255}
-        use_lead_telegram: {type: boolean, default: false, description: 'Telegram лида — канал нового контакта'}
+        use_lead_telegram: {type: boolean, default: false, description: 'Сотрудник отметил, что Telegram лида принадлежит этому контакту (новому или выбранному)'}
         new_person: {type: boolean, default: false, description: 'Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)'}
 
     InviteTargetIn:

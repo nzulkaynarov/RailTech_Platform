@@ -92,7 +92,6 @@ function initialState(
   state.fullName = lead.name;
   state.phone = lead.contacts.phone ?? "";
   state.email = lead.contacts.email ?? "";
-  state.useLeadTelegram = lead.channel === "telegram" && Boolean(lead.contacts.telegram);
   // Лид из письма: суть — текст письма (его можно править), тема остаётся лишь в карточке лида
   state.summary = letterText ? letterText.slice(0, SUMMARY_MAX) : (lead.need ?? "");
   return state;
@@ -423,7 +422,8 @@ export function RequestForm({
   const baseCtx: RequestContext = {
     lead: lead?.lead ?? null,
     leadChannel: lead?.channel ?? null,
-    leadTelegram: lead?.channel === "telegram" ? (lead.contacts.telegram ?? null) : null,
+    // "" — Telegram у лида есть, а @имени нет; отметить «это его Telegram» можно и тогда
+    leadTelegram: lead?.contacts.telegram ?? (lead?.channel === "telegram" ? "" : null),
     // Без лида согласия нет у новой компании без карточки клиента: отметку ставит сотрудник (D-8), CRM её не выдумывает
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
@@ -486,7 +486,7 @@ export function RequestForm({
   const callerName = caller ? caller.name : state.fullName.trim();
   // «Клиент получит» — только если есть куда: e-mail или Telegram (БЕЗ-КАНАЛА-1).
   const clientReachable = caller
-    ? caller.channels.some((c) => c === "telegram" || c === "email")
+    ? state.useLeadTelegram || caller.channels.some((c) => c === "telegram" || c === "email")
     : Boolean(state.email.trim()) || state.useLeadTelegram;
   // Результат сборки применяется, только пока записка ещё «в работе»: файл, который сотрудник выбрал сам, или
   // продолженный черновик во время сборки готовая записка (или ошибка) не затирает.
@@ -581,9 +581,10 @@ export function RequestForm({
   const err = (field: keyof RequestErrors) =>
     errors[field] ? t(`request:errors.${errors[field]}`) : undefined;
   const set = (change: Partial<RequestFormState>) => {
-    // Совпадение контакта относилось к прежним данным: сменили канал или компанию — сервер спросит заново.
+    // Совпадение контакта относилось к прежним данным: сменили канал или компанию — сервер спросит заново. Галочка
+    // Telegram у выбранного контакта компании (`contactId` в той же правке) совпадение не сбрасывает.
     const stale = ["phone", "email", "useLeadTelegram", "clientId", "company"].some(
-      (k) => k in change,
+      (k) => k in change && !(k === "useLeadTelegram" && "contactId" in change),
     );
     setState((prev) => ({
       ...prev,
@@ -663,6 +664,35 @@ export function RequestForm({
   };
 
   const leadTelegram = ctx.leadTelegram;
+  // Выключена, пока сотрудник сам не скажет «это Telegram этого человека»: по нему человек войдёт в кабинет.
+  const telegramTick =
+    leadTelegram !== null ? (
+      <div>
+        <Checkbox
+          checked={state.useLeadTelegram}
+          onChange={(event) => {
+            const useLeadTelegram = event.target.checked;
+            if (form.contactId === null) set({ useLeadTelegram });
+            else {
+              setContactTouched(true);
+              set({ useLeadTelegram, contactId: form.contactId });
+            }
+          }}
+        >
+          {leadTelegram
+            ? t("request:contact.telegram", { username: `@${leadTelegram}` })
+            : t("request:contact.telegramNoName")}
+        </Checkbox>
+        {state.useLeadTelegram ? (
+          <p className="pf-hint">{t("request:contact.telegramConfirm")}</p>
+        ) : null}
+      </div>
+    ) : null;
+  // Компанию человек назвал сам: сотрудник видит это там, где выбирает компанию и контакт.
+  const claimed = lead !== null && lead.client == null ? lead.unconfirmed_company : null;
+  const claimedNote = claimed ? (
+    <Alert type="info" showIcon message={t("request:client.unconfirmed", { company: claimed })} />
+  ) : null;
 
   // Отметка согласия сотрудника (D-8): способ и комментарий; для лида без согласия и для новой компании без карточки клиента.
   const markFields = (
@@ -782,6 +812,7 @@ export function RequestForm({
             showRequirements: left.has("client"),
             content: (
               <div className="pf-fp-stack">
+                {claimedNote}
                 {partnerHint && !hintShown ? (
                   <Alert
                     type="info"
@@ -826,6 +857,7 @@ export function RequestForm({
                         setContactTouched(false);
                         setPersonId("");
                         set({
+                          useLeadTelegram: false,
                           company,
                           clientId: company?.crmClientId ?? null,
                           clientName: company?.crmClientId != null ? company.name : null,
@@ -849,6 +881,7 @@ export function RequestForm({
             showRequirements: left.has("contact"),
             content: (
               <div className="pf-fp-stack">
+                {claimedNote}
                 {state.clientId !== null && client.isPending ? (
                   <Skeleton active paragraph={{ rows: 1 }} title={false} />
                 ) : null}
@@ -866,8 +899,8 @@ export function RequestForm({
                         setContactTouched(true);
                         set(
                           event.target.value === "same"
-                            ? { contactId: matched.id, newPerson: false }
-                            : { contactId: null, newPerson: true },
+                            ? { contactId: matched.id, newPerson: false, useLeadTelegram: false }
+                            : { contactId: null, newPerson: true, useLeadTelegram: false },
                         );
                       }}
                     >
@@ -891,11 +924,15 @@ export function RequestForm({
                       ]}
                       onChange={(value: number) => {
                         setContactTouched(true);
-                        set({ contactId: value === 0 ? null : value });
+                        // Отметка «это его Telegram» относится к одному человеку: сменили контакт — ставят заново
+                        set({ contactId: value === 0 ? null : value, useLeadTelegram: false });
                       }}
                     />
                   </FormField>
                 ) : null}
+                {form.contactId !== null && caller && !caller.channels.includes("telegram")
+                  ? telegramTick
+                  : null}
                 {form.contactId === null ? (
                   <>
                     {state.company && state.clientId === null ? (
@@ -944,16 +981,7 @@ export function RequestForm({
                     <p className="pf-hint" id={`${id("channel")}-hint`}>
                       {t("request:contact.channelsHint")}
                     </p>
-                    {leadTelegram ? (
-                      <Checkbox
-                        checked={state.useLeadTelegram}
-                        onChange={(event) => {
-                          set({ useLeadTelegram: event.target.checked });
-                        }}
-                      >
-                        {t("request:contact.telegram", { username: `@${leadTelegram}` })}
-                      </Checkbox>
-                    ) : null}
+                    {telegramTick}
                     <FormField id={id("phone")} label={t("request:contact.phone")}>
                       <Input
                         id={id("phone")}

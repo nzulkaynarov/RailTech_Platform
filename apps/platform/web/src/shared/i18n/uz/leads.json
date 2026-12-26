@@ -172,7 +172,8 @@
       "telegramNotOpened": "Mijoz botni tanladi, lekin hali oçmadi — javob {{via}} ketadi",
       "other": "Mijoz {{chosen}} tanladi, lekin javob {{via}} ketadi",
       "none": "Mijoz {{chosen}} tanladi, lekin hozir javob berişga joy yöq"
-    }
+    },
+    "typed": "{{company}} · öz aytishicha"
   },
   "newLead": {
     "title": "Yangi lid",

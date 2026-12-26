@@ -9,6 +9,7 @@
 import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select, text
@@ -364,14 +365,17 @@ async def _rows(sessions: async_sessionmaker[AsyncSession]) -> tuple[int, int]:
 async def test_telegram_lead_without_username_and_an_email_gets_both_and_no_409(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
-    """OUTBOX-INVITE-2, раунд 2: у Telegram-лида нет @имени, форма шлёт `use_lead_telegram=false` и
-    почту. Окно (то же правило, что у создания) показывает оба канала, подтверждённый `both`
-    проходит, передача берёт оба. Раньше окно говорило «почта», а нажатие давало 409."""
+    """OUTBOX-INVITE-2, раунд 2: у Telegram-лида нет @имени; сотрудник отметил «это его Telegram» и
+    ввёл почту. Окно (то же правило, что у создания) показывает оба канала, подтверждённый `both`
+    проходит, передача берёт оба. Без отметки лид контакту Telegram не отдаёт."""
     who = await _manager(sessions)
     lead_id = await _lead(sessions)
     queue = Queue()
     service = _service(sessions, queue)
-    contact = {"full_name": "Алишер Каримов", "email": "alisher@example.com"}
+    contact: dict[str, Any] = {"full_name": "Алишер Каримов", "email": "alisher@example.com"}
+    unticked = await service.invite_target(who, _target(lead_id=lead_id, contact=contact))
+    assert unticked.channel == "email"
+    contact["use_lead_telegram"] = True
 
     shown = await service.invite_target(who, _target(lead_id=lead_id, contact=contact))
 
@@ -401,13 +405,17 @@ async def test_telegram_lead_without_username_and_an_email_gets_both_and_no_409(
 async def test_telegram_lead_with_a_phone_only_is_offered_telegram_and_the_invite_goes(
     sessions: async_sessionmaker[AsyncSession],
 ) -> None:
-    """Контакт только с телефоном, но лид пишет из Telegram: приглашение предлагается в Telegram
-    (как раньше слала передача), а не «нет адреса»."""
+    """Контакт только с телефоном, а сотрудник отметил «это его Telegram»: приглашение
+    предлагается в Telegram, а не «нет адреса»."""
     who = await _manager(sessions)
     lead_id = await _lead(sessions)
     queue = Queue()
     service = _service(sessions, queue)
-    contact = {"full_name": "Алишер Каримов", "phone": "+998901234567"}
+    contact = {
+        "full_name": "Алишер Каримов",
+        "phone": "+998901234567",
+        "use_lead_telegram": True,
+    }
 
     shown = await service.invite_target(who, _target(lead_id=lead_id, contact=contact))
 

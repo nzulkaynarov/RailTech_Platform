@@ -22973,7 +22973,7 @@ export interface components {
       phone?: string | null;
       email?: string | null;
       /**
-       * @description Telegram лида — канал нового контакта
+       * @description Сотрудник отметил, что Telegram лида принадлежит этому контакту (новому или выбранному)
        * @default false
        */
       use_lead_telegram: boolean;

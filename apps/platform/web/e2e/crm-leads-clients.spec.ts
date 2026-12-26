@@ -73,6 +73,9 @@ test.describe("Лиды → «Создать заявку» → карточка
     await expectNoViolations(page, "форма «Создать заявку»");
 
     // Двойной клик: одна заявка (кнопка занята, ключ формы тот же)
+    // у лида только Telegram: сотрудник отмечает «это его Telegram»
+    await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+    await form.getByRole("checkbox", { name: /^Telegram лида/ }).check();
     await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
     await form.getByRole("button", { name: /Создать заявку/ }).dblclick();
     await expect(panel.getByText("Заявка создана")).toBeVisible();
@@ -164,6 +167,9 @@ test(
     if (await request.isVisible()) await request.click();
     await pickFiles(sheet.getByLabel("Письмо или файл запроса"), LETTER);
     await expect(sheet.getByText(`Загружено: ${LETTER.name}`)).toBeVisible();
+    // у лида только Telegram: сотрудник отмечает «это его Telegram»
+    await sheet.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+    await sheet.getByRole("checkbox", { name: /^Telegram лида/ }).check();
     await sheet.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
     const submit = sheet.getByRole("button", { name: /Создать заявку/ });
     await expect(submit).toBeVisible();

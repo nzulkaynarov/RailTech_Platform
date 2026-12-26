@@ -7,7 +7,8 @@
     "picked": "Mijoz: {{name}}",
     "name": "Kompaniya nomi",
     "noInnNote": "Kompaniyada STIR yöq: ariza şu nom bilan mijoz oçadi.",
-    "noCardNote": "Kompaniyada hali mijoz kartoçkasi yöq: u ariza bilan birga oçiladi va kompaniya mijoz böladi."
+    "noCardNote": "Kompaniyada hali mijoz kartoçkasi yöq: u ariza bilan birga oçiladi va kompaniya mijoz böladi.",
+    "unconfirmed": "Inson «{{company}}» kompaniyasini özi aytgan, bu tasdiqlanmagan. Shu kompaniya bilan ariza yaratib, siz buni tasdiqlaysiz: kompaniya xabarlari shu lidning chatiga keladi."
   },
   "contact": {
     "legend": "Kontakt",
@@ -23,7 +24,9 @@
     "email": "Poçta",
     "telegram": "Lid Telegrami ({{username}})",
     "channelsHint": "Kamida bitta kanal kerak: Telegram, telefon yoki poçta",
-    "person": "Kompaniya kartasidagi odam"
+    "person": "Kompaniya kartasidagi odam",
+    "telegramConfirm": "Shu lidning Telegrami bu insonning kabinetga kirish vositasi böladi.",
+    "telegramNoName": "Lid Telegrami"
   },
   "summary": {
     "label": "Sörov mazmuni",

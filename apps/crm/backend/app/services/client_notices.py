@@ -35,7 +35,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.domain import client_texts
-from app.domain.company_conversation import company_matched
 from app.domain.errors import ConflictError, Reason
 from app.domain.notice_errors import error_text
 from app.domain.start_link import issue_lead_link
@@ -158,12 +157,13 @@ class ClientNoticeService:
         self, lead_id: int, request_id: int | None = None, now: datetime | None = None
     ) -> str | None:
         """The one rule of who gets the link: the submitter of the request that created the lead,
-        when no company is matched to it. `request_id` — a later request into an existing card."""
+        while no company is attached to it. `request_id` — a later request into an existing card.
+        A company the submitter only named changes nothing in what goes outside."""
         if request_id is not None:
             return None
         async with self._sessions() as session:
             lead = await session.get(Lead, lead_id)
-        if lead is None or company_matched(lead.client_id, lead.qualification):
+        if lead is None or lead.client_id is not None:
             return None
         return await self.bot_link(lead_id, now)
 

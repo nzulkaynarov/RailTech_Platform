@@ -16,13 +16,14 @@ from typing import Literal
 import structlog
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus.erp_event import ErpEvent
 from app.config import Settings
 from app.models.clients import Client, ClientContact
-from app.models.leads import Lead, TelegramIdentity
+from app.models.leads import Lead
+from app.services.contact_identity import contact_identity
 from app.services.erp_bot_messages import acceptance_code_message, pick_language
 from app.services.erp_event_handlers import aware
 from app.services.settings import SettingsService
@@ -80,7 +81,7 @@ class AcceptanceCodeDelivery:
             contact = await session.get(ClientContact, payload.crm_contact_id)
             if contact is None or contact.client_id != client.id:
                 return "failed", f"Contact #{payload.crm_contact_id} not found"
-            tg_user_id = await contact_telegram(session, client, contact)
+            tg_user_id = await contact_telegram(session, contact)
             if tg_user_id is None:
                 return "failed", "contact has no telegram"
             lead = await session.scalar(
@@ -104,25 +105,10 @@ class AcceptanceCodeDelivery:
         return "delivered", None
 
 
-async def contact_telegram(
-    session: AsyncSession, client: Client, contact: ClientContact
-) -> int | None:
-    """Telegram контакта: его собственная привязка; у основного контакта — ещё и клиента (как при
-    передаче в ERP, `erp_handoff._telegram_of`). Заблокировавший бота аккаунт не подходит.
-    """
-    conditions: list[ColumnElement[bool]] = [
-        TelegramIdentity.is_blocked.is_(False),
-        TelegramIdentity.notifications_off_at.is_(None),  # отключил в кабинете (NOTIFY-1)
-    ]
-    if contact.telegram_identity_id is not None:
-        conditions.append(TelegramIdentity.id == contact.telegram_identity_id)
-    elif contact.is_primary:
-        conditions.append(TelegramIdentity.client_id == client.id)
-    else:
+async def contact_telegram(session: AsyncSession, contact: ClientContact) -> int | None:
+    """Where the contact can be written to (`contact_identity`); a blocked bot or an account
+    switched off in the cabinet does not fit."""
+    identity = await contact_identity(session, contact)
+    if identity is None or identity.is_blocked or identity.notifications_off_at is not None:
         return None
-    return await session.scalar(
-        select(TelegramIdentity.tg_user_id)
-        .where(*conditions)
-        .order_by(TelegramIdentity.id)
-        .limit(1)
-    )
+    return identity.tg_user_id

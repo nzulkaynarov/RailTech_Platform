@@ -67,6 +67,12 @@ function open(panel: HTMLElement, title: string): void {
   if (head) fireEvent.click(head);
 }
 
+/** Отметка «это Telegram этого человека» выключена по умолчанию: сотрудник ставит её сам. */
+function tickTelegram(panel: HTMLElement): void {
+  open(panel, "Контакт");
+  fireEvent.click(within(panel).getByRole("checkbox", { name: /^Telegram лида/ }));
+}
+
 /** «Создать заявку» — в последней секции «Проверка и отправка». */
 async function submitButton(panel: HTMLElement): Promise<HTMLElement> {
   open(panel, "Проверка и отправка");
@@ -251,9 +257,13 @@ describe("«Создать заявку» из лида и из клиента (
     );
     open(panel, "Контакт");
     expect(within(panel).getByLabelText("Имя")).toHaveValue("Азиз Демо");
+    const tick = within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" });
+    expect(tick).not.toBeChecked();
+    expect(within(panel).queryByText(/станет входом этого человека/)).toBeNull();
+    fireEvent.click(tick);
     expect(
-      within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" }),
-    ).toBeChecked();
+      within(panel).getByText("Telegram этого лида станет входом этого человека в кабинет."),
+    ).toBeVisible();
     open(panel, "Запрос");
     expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Насосы Н65, 40 т");
 
@@ -306,6 +316,7 @@ describe("«Создать заявку» из лида и из клиента (
 
   it("на проверке не обещано, чего не будет: нет ни Telegram, ни e-mail — «Клиенту ничего не уйдёт» (БЕЗ-КАНАЛА-1)", async () => {
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    tickTelegram(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText(/^Клиент получит:/)).toBeVisible();
 
@@ -326,6 +337,7 @@ describe("«Создать заявку» из лида и из клиента (
       state.quote.request_resolution = "never";
     });
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    tickTelegram(panel);
     open(panel, "Запрос");
     await attach(panel);
     fireEvent.click(await submitButton(panel));
@@ -338,6 +350,7 @@ describe("«Создать заявку» из лида и из клиента (
   it("учёт недоступен: номера нет, вместо «Ждёт резолюции» — «Не передана в учёт» (Б-7)", async () => {
     window.localStorage.setItem(MOCK_ERP_DOWN_KEY, "1");
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    tickTelegram(panel);
     open(panel, "Запрос");
     await attach(panel);
     fireEvent.click(await submitButton(panel));
@@ -364,6 +377,7 @@ describe("«Создать заявку» из лида и из клиента (
       }),
     );
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    tickTelegram(panel);
     open(panel, "Запрос");
     await attach(panel);
     fireEvent.click(await submitButton(panel));
@@ -1009,6 +1023,7 @@ describe("письмо директору: из переписки и при с�
     const panel = await panelEl();
     await within(panel).findByRole("form", { name: "Создать заявку" });
     await addCompany(within(panel).getByLabelText("Название компании"), "ООО Демо-Логистик");
+    tickTelegram(panel);
     open(panel, "Запрос");
     expect(await within(panel).findByText("Загружено: письмо-директору.pdf")).toBeVisible();
     fireEvent.click(await submitButton(panel));
@@ -1023,6 +1038,7 @@ describe("письмо директору: из переписки и при с�
       if (request.url.includes("/crm/request-files/from-message")) copies += 1;
     });
     const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card");
+    tickTelegram(panel);
     open(panel, "Запрос");
     expect(await within(panel).findByText("Загружено: письмо-директору.pdf")).toBeVisible();
     expect(copies).toBe(1);
@@ -1610,6 +1626,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     crmAnswers(() => target({ channel: "telegram" }));
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
@@ -1632,6 +1649,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     crmAnswers(() => target({ email: "contact@demo.example", telegram: null, channel: "both" }));
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText(/contact@demo\.example, Мессенджер/)).toBeVisible();
@@ -1648,6 +1666,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     crmAnswers(() => target({ email: null, telegram: "@demo_user", channel: "telegram" }));
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("@demo_user")).toBeVisible();
@@ -1666,6 +1685,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     crmAnswers(() => target());
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
@@ -1695,6 +1715,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     );
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
 
@@ -1718,6 +1739,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     );
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("Проверяем, куда уйдёт приглашение…")).toBeVisible();
@@ -1743,6 +1765,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     );
     const sent = captureRequests();
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
 
@@ -1776,6 +1799,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
       ),
     );
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     fireEvent.click(await within(panel).findByRole("button", { name: "Повторить" }));
@@ -1822,6 +1846,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
       }),
     );
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("@demo_user")).toBeVisible();
@@ -1860,6 +1885,7 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
       }),
     );
     const panel = await openForm(LEAD);
+    tickTelegram(panel);
     await attach(panel);
     open(panel, "Проверка");
     expect(await within(panel).findByText("Демо Контакт")).toBeVisible();
@@ -1890,5 +1916,50 @@ describe("OUTBOX-INVITE-2: шаг «Проверка» — окно пригла
     expect(within(panel).queryByText("Что уйдёт")).toBeNull();
     expect(within(panel).getByRole("button", { name: /^Создать заявку$/ })).toBeVisible();
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("Telegram лида и названная им компания", () => {
+  const base = {
+    ...emptyRequestForm(),
+    clientId: 4,
+    contactId: 41,
+    summary: "Кабели",
+    letter: { name: "pismo.pdf", status: "done" as const, id: "f-1" },
+  };
+  const ctx: RequestContext = {
+    lead: "L-2041",
+    leadChannel: "telegram",
+    leadTelegram: "",
+    consentGiven: true,
+    contacts: [],
+  };
+  const sent = (useLeadTelegram: boolean) =>
+    toRequestPayload({ ...base, useLeadTelegram }, ctx, "11111111-1111-4111-8111-111111111111")
+      .contact;
+
+  it("выбранный контакт компании получает Telegram лида только по отметке, и без @имени тоже", () => {
+    expect(sent(false)).toEqual({ contact_id: 41 });
+    expect(sent(true)).toEqual({ contact_id: 41, use_lead_telegram: true });
+  });
+
+  it("сотрудник видит, что компанию человек назвал сам: на шагах формы и в «Контактах»", async () => {
+    const state = readLeads();
+    const lead = state.leads.find((l) => l.row.lead === "L-2077");
+    if (!lead) throw new Error("нет L-2077");
+    lead.card.unconfirmed_company = "ООО Насос-Сервис Демо";
+    lead.card.contacts.company = "Насос-Сервис";
+    writeLeads(state);
+
+    const panel = await openForm("/crm/leads?lead=L-2077&create=1&panel=open&tab=card", false);
+    const note = /Человек сам назвал компанию «ООО Насос-Сервис Демо», это не подтверждено/;
+    expect(within(panel).getAllByText(note)[0]).toBeVisible();
+    open(panel, "Контакт");
+    expect(within(panel).getAllByText(note).at(-1)).toBeVisible();
+
+    cleanup();
+    signIn("manager@demo.example");
+    renderAt("/crm/leads?lead=L-2077&panel=open&tab=card");
+    expect(await screen.findByText("Насос-Сервис · со слов")).toBeVisible();
   });
 });

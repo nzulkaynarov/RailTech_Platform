@@ -8557,7 +8557,7 @@ schemas:
       "position": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
       "phone": {"max_length": 32, "nullable": true, "required": false, "type": "string"}
       "email": {"max_length": 255, "nullable": true, "required": false, "type": "string"}
-      "use_lead_telegram": {"default": false, "description": "Telegram лида — канал нового контакта", "required": false, "type": "boolean"}
+      "use_lead_telegram": {"default": false, "description": "Сотрудник отметил, что Telegram лида принадлежит этому контакту (новому или выбранному)", "required": false, "type": "boolean"}
       "new_person": {"default": false, "description": "Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)", "required": false, "type": "boolean"}
   "InviteTargetIn":
     used_by: {"request": ["getCrmRequestInviteTarget"], "response": []}

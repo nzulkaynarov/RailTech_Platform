@@ -10,8 +10,6 @@
 from collections.abc import Mapping
 from typing import Any, Final
 
-from app.domain.lead_repeat import DUPLICATES_KEY
-
 MARK_KEY: Final = "known_contact"
 # SEC-CRM-4: набранные данные совпали с контактом компании — подсказка, не привязка.
 CLAIM_KEY: Final = "claimed_company"
@@ -23,12 +21,6 @@ def claimed_company(client_id: int | None, qualification: Mapping[str, Any] | No
     if client_id is not None or not isinstance(claim, Mapping):
         return None
     return str(claim.get("name") or "") or None
-
-
-def company_matched(client_id: int | None, qualification: Mapping[str, Any] | None) -> bool:
-    """Лид хоть как-то связан с компанией: привязан, называет себя её контактом, совпал с ним."""
-    facts = qualification or {}
-    return client_id is not None or CLAIM_KEY in facts or DUPLICATES_KEY in facts
 
 
 def is_company_conversation(

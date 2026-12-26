@@ -16,13 +16,20 @@ async function openCard(page: Page): Promise<void> {
       const response = await original(request);
       if (request.method !== "GET" || !/\\/crm\\/leads\\/L-\\d+(\\?|$)/.test(request.url)) return response;
       const card = await response.json();
-      const patched = { ...card, client: null, unconfirmed_company: "ООО Ровно-Сервис Демо" };
+      // заявка с сайта: компанию человек назвал сам, клиента у лида нет
+      const patched = {
+        ...card,
+        channel: "web",
+        client: null,
+        contacts: { ...card.contacts, company: "Ровно-Сервис", telegram: "dilshod_demo" },
+        unconfirmed_company: "ООО Ровно-Сервис Демо",
+      };
       return new Response(JSON.stringify(patched), { status: response.status, headers: response.headers });
     };
   })()`);
   await loginAndWait(page, "manager@demo.example");
   await spaGoto(page, "/crm/leads?view=all");
-  await page.getByRole("link", { name: "Открыть карточку Бобур Снабженцев" }).first().click();
+  await page.getByRole("link", { name: "Открыть карточку Дилшод Демо" }).first().click();
   await page.getByRole("tab", { name: "О лиде" }).click();
 }
 
@@ -37,16 +44,35 @@ test.describe("SEC-CRM-4: неподтверждённая компания", ()
       await page.setViewportSize({ width, height });
       await openCard(page);
       await expect(page.locator("#pf-context-panel").getByText(TEXT)).toBeVisible();
-      await settledScreenshot(page, `lead-card-${String(width)}`);
+      await settledScreenshot(page, "lead-card");
       await expectNoViolations(page, `карточка ${String(width)}`);
     });
   }
+});
+
+test("1280: форма заявки — пометка «не подтверждено» и отметка Telegram снята", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "десктоп");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openCard(page);
+  await spaGoto(page, "/crm/leads?lead=L-2046&create=1&panel=open&tab=card");
+  const form = page.getByRole("form", { name: "Создать заявку" });
+  await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+  await expect(form.getByText(/это не подтверждено/).last()).toBeVisible();
+  const tick = form.getByRole("checkbox", { name: /^Telegram лида/ });
+  await expect(tick).not.toBeChecked();
+  await tick.check();
+  await expect(form.getByText(/станет входом этого человека/)).toBeVisible();
+  await settledScreenshot(page, "request-contact");
+  await expectNoViolations(page, "форма заявки 1280");
 });
 
 test("390: строка «Компания», axe 0", { tag: "@mobile" }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "узкий экран — проект mobile");
   await openCard(page);
   await expect(page.getByRole("dialog").getByText(TEXT)).toBeVisible();
-  await settledScreenshot(page, "lead-card-390");
+  await settledScreenshot(page, "lead-card");
   await expectNoViolations(page, "карточка 390");
 });

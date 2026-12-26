@@ -120,6 +120,10 @@ async def preview(
     return None
 
 
+# `details.reason` outside `Reason`, like `contact_matches_existing`: the response enum stays.
+COMPANY_LEAD_NO_LINK = "company_lead_no_link"
+
+
 class PhoneRequestService:
     def __init__(
         self,
@@ -172,7 +176,7 @@ class PhoneRequestService:
             lead = await _lead(session, lead_id)
         if lead.client_id is not None:  # `start_links` would answer «stale»: no dead link
             raise ConflictError(
-                "a company's request is not joined by a link", reason=Reason.NO_BOT_CHANNEL
+                "a company's request is not joined by a link", reason=COMPANY_LEAD_NO_LINK
             )
         url = await self._notices.bot_link(lead_id)
         if url is None:

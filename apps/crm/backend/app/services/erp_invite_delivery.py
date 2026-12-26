@@ -27,7 +27,8 @@ from app.config import Settings
 from app.domain import client_texts
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead
-from app.services.portal_invites import PortalInviteService, telegram_of_contact
+from app.services.erp_acceptance_code import contact_telegram
+from app.services.portal_invites import PortalInviteService
 from app.services.settings import SettingsService
 
 logger = structlog.get_logger(__name__)
@@ -83,7 +84,7 @@ class InviteDelivery:
             contact = await session.get(ClientContact, contact_id)
             if client is None or contact is None or contact.client_id != client.id:
                 return "no_telegram"
-            tg_user_id = await telegram_of_contact(session, client, contact)
+            tg_user_id = await contact_telegram(session, contact)
             lead = await session.scalar(
                 select(Lead).where(Lead.client_id == client.id).order_by(Lead.id.desc()).limit(1)
             )
