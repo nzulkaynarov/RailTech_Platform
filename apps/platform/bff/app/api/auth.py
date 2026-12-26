@@ -97,6 +97,7 @@ async def login(
         raise
     await limiter.succeeded(attempt)
     if isinstance(result, SecondFactorChallenge):
+        await limiter.bind_challenge(result.challenge, attempt.email_digest)
         log.info("login_second_factor_required", email_hash=attempt.email_digest[:12])
         return JSONResponse(
             SecondFactorChallengeOut(
@@ -124,7 +125,7 @@ async def login_second_factor(
     """Код приложения-аутентификатора или резервный код после пароля (ДВ-4). Неверные коды
     считает и блокирует CRM; здесь — тот же лимит попыток по IP, что у входа."""
     ip: str = request.state.client_ip
-    attempt = await limiter.check(ip, "second-factor")
+    attempt = await limiter.check_factor(ip, body.challenge)
     try:
         sid, data, device = await service.second_factor(
             body.challenge, body.code, body.remember_device, None if ip == UNKNOWN else ip
@@ -163,7 +164,7 @@ async def login_enroll_setup(
     """Секрет и адрес QR при входе, когда фактор обязателен по разделам доступа, но не настроен
     (ДВ-4б): `challenge` из 202 на `/auth/login` с `enrollment_required`."""
     ip: str = request.state.client_ip
-    attempt = await limiter.check(ip, "second-factor")
+    attempt = await limiter.check_factor(ip, body.challenge)
     try:
         try:
             issuer = (await crm_setup.fetch_state(request.app.state.crm)).company_name or ""
@@ -175,7 +176,8 @@ async def login_enroll_setup(
     except BaseException:
         await limiter.refund(attempt)
         raise
-    await limiter.succeeded(attempt)
+    # Коды здесь не проверяются: счёт неверных кодов учётной записи не сбрасывается.
+    await limiter.refund(attempt)
     return SecondFactorSetup.model_validate(setup)
 
 
@@ -192,7 +194,7 @@ async def login_enroll(
     (ДВ-4б). Неверный код — 401 `SECOND_FACTOR_INVALID` (в счёт блокировки CRM), время вышло —
     401 `SECOND_FACTOR_EXPIRED`."""
     ip: str = request.state.client_ip
-    attempt = await limiter.check(ip, "second-factor")
+    attempt = await limiter.check_factor(ip, body.challenge)
     try:
         sid, data, codes = await service.enroll(
             body.challenge, body.code, None if ip == UNKNOWN else ip

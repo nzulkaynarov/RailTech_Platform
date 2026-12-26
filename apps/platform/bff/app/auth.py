@@ -57,6 +57,8 @@ PROFILE_TTL_SECONDS = 60
 # Не переподключать ERP чаще, если он не ответил.
 ERP_RETRY_SECONDS = 15
 RATE_WINDOW_SECONDS = 60
+# Дольше самой долгой `challenge` CRM (15 минут на настройку фактора).
+CHALLENGE_BINDING_SECONDS = 20 * 60
 # Статусы, после которых refresh-токен считается мёртвым (сотрудник отключён, токен отозван);
 # остальные ответы (400, 404, 422, 429, 5xx) — сбой бэкенда, сессия остаётся.
 _DEAD_TOKEN_STATUSES = frozenset({401, 403})
@@ -120,7 +122,7 @@ class SecondFactorChallenge:
 
 @dataclass(frozen=True)
 class LoginAttempt:
-    """Попытка входа, учтённая в лимите: ключи счётчиков IP и e-mail."""
+    """Попытка входа, учтённая в лимите: ключи счётчиков IP и учётной записи."""
 
     ip_key: str
     email_key: str
@@ -129,6 +131,10 @@ class LoginAttempt:
 
 class LoginLimiter:
     """Не больше N неудачных попыток входа в минуту: отдельно на IP и на e-mail (фикс. окно).
+
+    Второй шаг (код приложения) считается отдельно для каждой учётной записи: при выдаче `challenge`
+    BFF запоминает, чья она (`bind_challenge`), поэтому новый вход паролем счёт не начинает заново.
+    Незнакомая `challenge` считается сама по себе — общего счётчика на всех нет.
 
     Попытка записывается в счётчик до обращения к CRM (параллельные запросы не обходят лимит), а
     потом возвращается, если вход не провалился из-за учётных данных: успешный вход (офис за одним
@@ -157,8 +163,24 @@ class LoginLimiter:
 
     async def check(self, ip: str, email: str) -> LoginAttempt:
         """Записать попытку; сверх лимита — 429 (в CRM она не уходит, счётчик не возвращается)."""
-        digest = hashlib.sha256(email.strip().lower().encode()).hexdigest()[:32]
-        attempt = LoginAttempt(f"rl:login:ip:{ip}", f"rl:login:email:{digest}", digest)
+        digest = _digest(email.strip().lower())
+        return await self._count(
+            LoginAttempt(f"rl:login:ip:{ip}", f"rl:login:email:{digest}", digest)
+        )
+
+    async def bind_challenge(self, challenge: str, email_digest: str) -> None:
+        """Чья это `challenge`: по ней второй шаг считается на учётную запись."""
+        await self.redis.set(_challenge_key(challenge), email_digest, ex=CHALLENGE_BINDING_SECONDS)
+
+    async def check_factor(self, ip: str, challenge: str) -> LoginAttempt:
+        """Как `check`, для второго шага: счётчик учётной записи, выдавшей `challenge`."""
+        bound = await self.redis.get(_challenge_key(challenge))
+        digest = str(bound) if bound else _digest(challenge)
+        return await self._count(
+            LoginAttempt(f"rl:login:ip:{ip}", f"rl:login:factor:{digest}", digest)
+        )
+
+    async def _count(self, attempt: LoginAttempt) -> LoginAttempt:
         retry_after = 0
         for key in (attempt.ip_key, attempt.email_key):
             count, ttl = await self._hit(key)
@@ -182,6 +204,14 @@ class LoginLimiter:
         """Успешный вход: IP-счётчик не расходуется, счётчик e-mail сбрасывается."""
         await self._release(attempt.ip_key)
         await self.redis.delete(attempt.email_key)
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()[:32]
+
+
+def _challenge_key(challenge: str) -> str:
+    return f"rl:challenge:{_digest(challenge)}"
 
 
 def _expect(resp: httpx.Response, source: Backend, *, ok: int = 200) -> httpx.Response:

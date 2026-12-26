@@ -19,7 +19,14 @@ from parties.models import Contact, active_contact_q
 from portal.exceptions import PortalGone, PortalTooManyRequests
 from portal.models import MagicLinkToken, PortalSession
 from portal.services.access import cabinet_company_q, company_has_cabinet_access
-from portal.services.login_code import LOGIN_LINK_TTL, issue_login, reset_address_failures
+from portal.services.login_code import (
+    LOGIN_LINK_TTL,
+    day_key,
+    issue_login,
+    reset_address_failures,
+    retire_login_letters,
+    take_today,
+)
 from portal.services.mail_context import responsible_manager_email
 from portal.services.tokens import hash_token, issue_portal_session, token_prefix
 from portal.tasks import send_magic_link, send_magic_link_to_address
@@ -46,7 +53,7 @@ def build_login_url(raw_token: str) -> str:
 
 
 def _check_address_rate_limit(clean_email: str) -> None:
-    """Не больше ``PORTAL_MAGIC_LINK_MAX_PER_HOUR`` запросов в час на адрес.
+    """Не больше ``PORTAL_MAGIC_LINK_MAX_PER_HOUR`` запросов в час и ``PORTAL_MAGIC_LINK_MAX_PER_DAY`` в день на адрес.
 
     Считаются все запросы, а не только отправленные письма: иначе 429 выдавал бы, что адрес есть в базе.
     """
@@ -61,6 +68,10 @@ def _check_address_rate_limit(clean_email: str) -> None:
     if count > limit:
         logger.info("Magic link rate limit exceeded (address hash %s)", key[-6:])
         raise PortalTooManyRequests("TOO_MANY_REQUESTS")
+    # Дневной счёт — только прошедшие часовой лимит: это и есть отправляемые письма (SEC-CODE-1).
+    if take_today(day_key("magic-link", clean_email)) > getattr(settings, "PORTAL_MAGIC_LINK_MAX_PER_DAY", 10):
+        logger.info("Magic link daily limit exceeded (address hash %s)", key[-6:])
+        raise PortalTooManyRequests("LOGIN_LINK_DAY_LIMIT")
 
 
 def find_login_contact(clean_email: str) -> Optional[Contact]:
@@ -139,7 +150,7 @@ def deliver_login_link(contact_id: int) -> bool:
         logger.info("Magic link not sent: contact %s is gone, archived or has no e-mail", contact_id)
         return False
 
-    # Гасим только прежние ссылки и коды входа: приглашение из ERP (24 часа) остаётся рабочим.
+    # Гасим только прежние коды входа (ссылки живут до своего срока): приглашение из ERP (24 часа) остаётся рабочим.
     issued = issue_login(contact, MagicLinkToken.PURPOSE_LOGIN, LOGIN_LINK_TTL)
     reply_to = responsible_manager_email(contact.company_id)
 
@@ -194,4 +205,5 @@ def exchange_magic_link(
 
         token_obj.used_at = timezone.now()
         token_obj.save(update_fields=["used_at"])
+        retire_login_letters(token_obj.contact)
         return issue_portal_session(token_obj.contact, "magic_link", ip_address=ip_address, user_agent=user_agent)

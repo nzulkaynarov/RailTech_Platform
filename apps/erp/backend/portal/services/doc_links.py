@@ -8,6 +8,8 @@
   старой (состояние `superseded` выводится из фактов, а не хранится);
 * код — шесть цифр, `CODE_TTL`, пять попыток на код и на ссылку, повтор не раньше `CODE_RESEND_SECONDS`, не больше
   `CODE_MAX_PER_HOUR` в час на ссылку; в базе — HMAC кода, как у входа по письму (`login_code`);
+* неверных кодов за всю жизнь ссылки — не больше `CODE_MAX_WRONG_PER_LINK` (новый код счёт не сбрасывает, SEC-CODE-1):
+  дальше ссылка отзывается, отправитель видит это в карточке и в истории и отправляет документ заново;
 * код — это вход: после него открыта сессия контакта-получателя, права — те, что сотрудник задал контакту;
 * неизвестный токен — один и тот же ответ (404), у отозванной и просроченной ссылки — только причина.
 """
@@ -48,6 +50,10 @@ CODE_TTL = timedelta(minutes=10)
 CODE_RESEND_SECONDS = 45
 CODE_MAX_ATTEMPTS = 5
 CODE_MAX_PER_HOUR = 6
+#: Неверных кодов за всю жизнь ссылки (по журналу `CODE_FAILED`); последняя из них отзывает ссылку.
+CODE_MAX_WRONG_PER_LINK = 20
+#: Пометка события `revoked`: ссылку отозвал не сотрудник, а счёт неверных кодов.
+CLOSED_BY_WRONG_CODES = "wrong_codes"
 #: Что можно сделать по ссылке; `open` — «открыть остальной кабинет» (только код, без действия над документом).
 #: Какие из них доступны у вида документа — `doc_link_kinds.KindSpec.actions`.
 ACTIONS = ("accept", "reject", "question", "open")
@@ -214,12 +220,16 @@ def deal_recipients(deal) -> list[tuple[str, str]]:
 
 
 def document_links_of_deal(deal):
-    from django.db.models import Q
+    from django.db.models import Exists, OuterRef, Q
 
-    # Только не отозванные: отозванная ссылка — «письмо ушло не тому», такой адрес получателем сделки не становится
+    # Только не отозванные: отозванная сотрудником ссылка — «письмо ушло не тому», такой адрес получателем сделки не
+    # становится. Отзыв по счёту неверных кодов об адресе ничего не говорит: получатель остаётся
+    closed = DocumentLinkEvent.objects.filter(
+        link=OuterRef("pk"), event=DocumentLinkEvent.Event.REVOKED, action=CLOSED_BY_WRONG_CODES
+    )
     return DocumentLink.objects.filter(
         Q(quote__deal=deal) | Q(contract__deal=deal) | Q(invoice__deal=deal) | Q(act__deal=deal),
-        revoked_at__isnull=True,
+        Q(revoked_at__isnull=True) | Exists(closed),
     )
 
 
@@ -660,7 +670,8 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
     """Погасить код ссылки и открыть сессию контакта-получателя; `(сессия, сырой токен)`.
 
     Неверный, просроченный или чужой (от другой ссылки) код — 422 `LOGIN_CODE_INVALID`; после пяти неверных подряд — 429
-    `LOGIN_CODE_LOCKED`, пока не выпущен новый код.
+    `LOGIN_CODE_LOCKED`, пока не выпущен новый код. `CODE_MAX_WRONG_PER_LINK`-й неверный за всю жизнь ссылки отзывает
+    её — 410 `DOC_LINK_REVOKED`. Строка ссылки заперта на время проверки: параллельные вводы идут по одному.
     """
     from portal.exceptions import PortalTooManyRequests as TooMany
 
@@ -671,7 +682,11 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
         raise PermissionDenied("FORBIDDEN")
     supplied = hash_login_code(contact.pk, (code or "").strip())
     now = timezone.now()
+    closed = False
     with transaction.atomic():
+        locked = DocumentLink.objects.select_for_update().get(pk=link.pk)
+        if locked.revoked_at is not None:  # отозвана, пока этот ввод ждал своей очереди
+            raise PortalGone(LINK_GONE_CODES["revoked"])
         candidates = list(
             MagicLinkToken.objects.select_for_update(of=("self",))
             .filter(document_link=link, used_at__isnull=True, expires_at__gt=now, code_attempts__lt=CODE_MAX_ATTEMPTS)
@@ -687,6 +702,11 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
                     code_attempts=F("code_attempts") + 1
                 )
             result = None
+            record_event(link, DocumentLinkEvent.Event.CODE_FAILED, ip=ip, user_agent=user_agent)
+            wrong_in_total = DocumentLinkEvent.objects.filter(link=link, event=DocumentLinkEvent.Event.CODE_FAILED)
+            if wrong_in_total.count() >= CODE_MAX_WRONG_PER_LINK:
+                _close_after_wrong_codes(link)
+                closed = True
         else:
             if not _can_receive_code(link):
                 raise PermissionDenied("FORBIDDEN")
@@ -714,13 +734,25 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
     except ValueError:
         cache.set(key, 1, int(CODE_TTL.total_seconds()))
         failures = 1
-    record_event(link, DocumentLinkEvent.Event.CODE_FAILED, ip=ip, user_agent=user_agent)
+    if closed:
+        raise PortalGone(LINK_GONE_CODES["revoked"])
     if failures >= CODE_MAX_ATTEMPTS:
         raise TooMany("LOGIN_CODE_LOCKED")
     raise PortalValidationError("LOGIN_CODE_INVALID")
 
 
 # ── Отзыв ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _close_after_wrong_codes(link: DocumentLink) -> None:
+    """Отозвать ссылку, по которой вышел счёт неверных кодов: событие ссылки и строка в истории — для отправителя."""
+    DocumentLink.objects.filter(pk=link.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
+    record_event(link, DocumentLinkEvent.Event.REVOKED, action=CLOSED_BY_WRONG_CODES)
+    _timeline(
+        link,
+        f"Ссылка на {_WORDS[link.kind]} отозвана: много неверных кодов. Отправьте документ заново",
+        "quote.link_closed",
+    )
 
 
 def revoke_quote_links(quote, actor) -> int:

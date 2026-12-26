@@ -9,6 +9,10 @@
 (второй параллельный ввод того же кода получает отказ); не больше `LOGIN_CODE_MAX_ATTEMPTS` неверных попыток на
 письмо (`code_attempts`) и на адрес (счётчик в кэше: неизвестный адрес блокируется так же, как известный, — ответ не
 выдаёт, есть ли адрес). Новый запрос письма (`request_magic_link`) сбрасывает счётчик адреса и гасит прежний код.
+
+Сверх того (SEC-CODE-1) — не больше `LOGIN_CODE_MAX_WRONG_PER_DAY` неверных кодов на адрес за день: этот счётчик новое
+письмо не сбрасывает. Закрывается только вход кодом — ссылка из письма работает. Ссылку прежнего письма входа новый
+запрос не гасит (гасится только его код); после входа остальные неиспользованные письма входа контакта гаснут.
 """
 
 from __future__ import annotations
@@ -42,6 +46,8 @@ INVITE_LINK_TTL = timedelta(hours=24)
 LOGIN_CODE_DIGITS = 6
 #: Неверных кодов подряд до блокировки (на письмо и на адрес); дальше — только новый код.
 LOGIN_CODE_MAX_ATTEMPTS = 5
+#: Неверных кодов на адрес за календарный день; новое письмо этот счёт не сбрасывает (SEC-CODE-1).
+LOGIN_CODE_MAX_WRONG_PER_DAY = 10
 
 
 @dataclass(frozen=True)
@@ -64,11 +70,17 @@ def hash_login_code(contact_id: int, code: str) -> str:
 
 
 def issue_login(contact: Contact, purpose: str, ttl: timedelta) -> IssuedLogin:
-    """Новая запись входа (ссылка + код) для письма; прежние записи того же назначения гасятся.
+    """Новая запись входа (ссылка + код) для письма; код работает только у самой новой.
 
-    Вход гасит только прежние входы, приглашение — только прежние приглашения: одно не отнимает другое.
+    Приглашение гасит прежние приглашения целиком (сотрудник мог слать не туда). У входа по запросу прежняя ссылка живёт
+    до своего срока — клиент мог как раз открывать то письмо, — гаснет только прежний код. Одно назначение другое не
+    отнимает.
     """
-    MagicLinkToken.objects.filter(contact=contact, purpose=purpose, used_at__isnull=True).update(used_at=timezone.now())
+    previous = MagicLinkToken.objects.filter(contact=contact, purpose=purpose, used_at__isnull=True)
+    if purpose == MagicLinkToken.PURPOSE_LOGIN:
+        previous.update(code_hash="")
+    else:
+        previous.update(used_at=timezone.now())
     issued = IssuedLogin(raw_token=generate_token(), code=generate_login_code())
     MagicLinkToken.objects.create(
         token_hash=hash_token(issued.raw_token),
@@ -107,6 +119,38 @@ def reset_address_failures(clean_email: str) -> None:
     cache.delete(_failures_key(clean_email))
 
 
+# ── Дневные счётчики на адрес (кэш) ──────────────────────────────────────────────────────────────────────────────
+
+_DAY_KEY_TTL_SECONDS = 2 * 24 * 3600
+
+
+def day_key(scope: str, clean_email: str) -> str:
+    """Ключ счётчика на календарный день: завтра счёт начинается заново, срок ключа только убирает его из кэша."""
+    digest = hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:32]
+    return f"portal:{scope}-day:{timezone.localdate().isoformat()}:{digest}"
+
+
+def count_today(key: str) -> int:
+    return int(cache.get(key) or 0)
+
+
+def take_today(key: str) -> int:
+    """Занять одно место в дневном счётчике и вернуть его номер (атомарно: параллельные запросы получают разные)."""
+    cache.add(key, 0, _DAY_KEY_TTL_SECONDS)
+    try:
+        return int(cache.incr(key))
+    except ValueError:  # ключ вытеснен между add и incr
+        cache.set(key, 1, _DAY_KEY_TTL_SECONDS)
+        return 1
+
+
+def give_back_today(key: str) -> None:
+    try:
+        cache.decr(key)
+    except ValueError:  # ключ вытеснен
+        pass
+
+
 # ── Обмен кода на сессию ──────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -129,6 +173,17 @@ def _locked_candidates(contact: Contact) -> List[MagicLinkToken]:
     )
 
 
+def retire_login_letters(contact: Contact) -> None:
+    """Вход состоялся: прочие неиспользованные письма входа контакта больше не действуют.
+
+    `skip_locked`: запись, которую прямо сейчас гасит параллельный вход, не ждём — иначе два входа ждали бы друг друга.
+    """
+    stale = MagicLinkToken.objects.select_for_update(skip_locked=True).filter(
+        contact=contact, purpose=MagicLinkToken.PURPOSE_LOGIN, used_at__isnull=True
+    )
+    MagicLinkToken.objects.filter(pk__in=[row.pk for row in stale]).update(used_at=timezone.now())
+
+
 def _redeem(contact: Contact, code: str, ip_address: Optional[str], user_agent: str) -> Optional[Tuple]:
     """Одна транзакция: найти запись по коду, погасить её и выдать сессию; `None` — код не подошёл (попытка учтена)."""
     supplied = hash_login_code(contact.pk, code)
@@ -149,6 +204,7 @@ def _redeem(contact: Contact, code: str, ip_address: Optional[str], user_agent: 
             raise PermissionDenied("FORBIDDEN")
         match.used_at = timezone.now()
         match.save(update_fields=["used_at"])
+        retire_login_letters(contact)
         return issue_portal_session(contact, "magic_link", ip_address=ip_address, user_agent=user_agent)
 
 
@@ -158,23 +214,38 @@ def exchange_login_code(
     """`POST /auth/code`: код из письма → сессия портала.
 
     Неверный, просроченный, использованный код и неизвестный адрес — 422 `LOGIN_CODE_INVALID` (один ответ);
-    `LOGIN_CODE_MAX_ATTEMPTS`-я неверная попытка и дальше — 429 `LOGIN_CODE_LOCKED`, пока адрес не запросит новый код.
+    `LOGIN_CODE_MAX_ATTEMPTS`-я неверная попытка и дальше — 429 `LOGIN_CODE_LOCKED`, пока адрес не запросит новый код;
+    `LOGIN_CODE_MAX_WRONG_PER_DAY`-я за день и дальше — 429 `LOGIN_CODE_DAY_LIMIT` до завтра (вход по ссылке работает).
+    Место в дневном счётчике занимается до сравнения кода и возвращается, если попытка не оказалась неверной.
     """
     from portal.services.magic_link import find_login_contact
 
     clean_email = email.strip().lower()
+    today = day_key("login-code", clean_email)
+    if count_today(today) >= LOGIN_CODE_MAX_WRONG_PER_DAY:
+        raise PortalTooManyRequests("LOGIN_CODE_DAY_LIMIT")
     if address_failures(clean_email) >= LOGIN_CODE_MAX_ATTEMPTS:
         raise PortalTooManyRequests("LOGIN_CODE_LOCKED")
+    taken = take_today(today)
+    if taken > LOGIN_CODE_MAX_WRONG_PER_DAY:
+        raise PortalTooManyRequests("LOGIN_CODE_DAY_LIMIT")
 
     contact = find_login_contact(clean_email)
     # Неизвестный адрес проходит тот же `_redeem` с несуществующим контактом: блокировка и хеш кода те же (B-FX3-1)
-    result = _redeem(contact if contact is not None else Contact(pk=0), code, ip_address, user_agent)
+    try:
+        result = _redeem(contact if contact is not None else Contact(pk=0), code, ip_address, user_agent)
+    except Exception:
+        give_back_today(today)  # отказ не из-за кода (нет доступа, сбой) попыткой не считается
+        raise
     if result is not None:
+        give_back_today(today)
         reset_address_failures(clean_email)
         return result
 
     failures = _register_failure(clean_email)
     logger.info("Login code rejected (attempt %s for the address)", failures)
+    if taken >= LOGIN_CODE_MAX_WRONG_PER_DAY:
+        raise PortalTooManyRequests("LOGIN_CODE_DAY_LIMIT")
     if failures >= LOGIN_CODE_MAX_ATTEMPTS:
         raise PortalTooManyRequests("LOGIN_CODE_LOCKED")
     raise PortalValidationError("LOGIN_CODE_INVALID")
