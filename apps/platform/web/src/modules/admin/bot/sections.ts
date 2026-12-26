@@ -109,8 +109,6 @@ const TEXT_GROUPS: Record<string, readonly string[]> = {
     "sla_promise",
     "off_hours",
     "waiting_for_manager",
-    "manager_joined",
-    "returned_to_bot",
     "handoff_offer_yes",
     "handoff_offer_no",
     "handoff_offer_declined",
@@ -185,7 +183,8 @@ const TEXT_GROUPS: Record<string, readonly string[]> = {
 const ADVANCED_TEXTS = ["consent_version"];
 
 /** Ключи `texts.*` по смысловым группам; новые ключи CRM — в «other», не теряются. */
-export function textGroups(keys: readonly string[]): { key: string; fields: string[] }[] {
+export function textGroups(all: readonly string[]): { key: string; fields: string[] }[] {
+  const keys = all.filter((key) => !HIDDEN_FIELDS["texts"]?.includes(key));
   const known = new Set([...Object.values(TEXT_GROUPS).flat(), ...ADVANCED_TEXTS]);
   const groups = Object.entries(TEXT_GROUPS).map(([key, fields]) => ({
     key,
@@ -272,6 +271,8 @@ export const oneLine = (text: unknown): string =>
 /** Поля, которые правятся на другом экране («Внешние интеграции») и здесь не показываются. */
 // `repeat_minutes` — устаревшее поле «оповещений о сбоях»: хранится в настройках, но не используется и не показывается.
 export const HIDDEN_FIELDS: Record<string, readonly string[]> = {
+  // OUT-TIMER-1: «Взять» и «Вернуть боту» клиенту ничего не шлют, тексты хранятся, но не правятся
+  texts: ["manager_joined", "returned_to_bot"],
   notifications: ["channel_id"],
   service_alerts: ["repeat_minutes"],
 };

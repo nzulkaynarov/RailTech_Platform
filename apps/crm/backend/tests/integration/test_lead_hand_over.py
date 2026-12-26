@@ -162,7 +162,7 @@ async def test_registrar_hands_the_lead_over_and_the_manager_takes_it(
     assert taken.status_code == 409
     assert taken.json()["details"]["reason"] == "lead_taken"
     assert client.post(f"{base}/actions/take", headers=seller).status_code == 200
-    assert len(sender.sent) == 1  # «к вам подключился менеджер» — после «Забрать»
+    assert sender.sent == []  # OUT-TIMER-1: «Забрать» клиенту ничего не шлёт
 
     # Лида ведёт менеджер — первая линия его не перехватывает.
     again = client.post(

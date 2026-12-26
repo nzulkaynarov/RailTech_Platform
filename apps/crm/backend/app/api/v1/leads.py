@@ -5,7 +5,6 @@
 с объектной проверкой диалога (B-D18-1, `app/api/dialog_access.py`).
 """
 
-import asyncio
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated
@@ -17,16 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import ContainerDep, require
 from app.api.dialog_access import dialog
-from app.container import Container
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
 from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
 from app.domain.company_conversation import is_company_conversation
 from app.domain.errors import NotFoundError
-from app.domain.lead_acting import manager_joined_goes
 from app.domain.reply_channel import ReplyVia
 from app.domain.stages import lead_number
-from app.domain.text import staff_name
 from app.models.clients import Client
 from app.models.leads import Lead, Message
 from app.models.qualification import Escalation
@@ -63,7 +59,6 @@ from app.schemas.leads import (
     LeadContactsPatch,
     LeadDetail,
     LeadLetterOut,
-    LeadMyAccess,
     LeadOriginOut,
     LeadOut,
     LeadPage,
@@ -93,7 +88,6 @@ from app.services import deals as deals_service
 from app.services import team as team_service
 from app.services.bounces import undeliverable_out
 from app.services.lead_thread import page as lead_page
-from app.services.leads import LANGUAGES
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["leads"])
@@ -199,8 +193,6 @@ def lead_out(
     can_take: bool = False,
     can_hand_over: bool = False,
     can_create_request: bool = False,
-    take_notice: str | None = None,
-    take_asks_phone: bool = False,
 ) -> LeadOut:
     owner = lead.assigned_user_id
     tg = identities or crm.IdentityFlags()
@@ -240,41 +232,7 @@ def lead_out(
         can_take=can_take,
         can_hand_over=can_hand_over,
         can_create_request=can_create_request,
-        take_notice=take_notice,
-        take_asks_phone=take_asks_phone,
     )
-
-
-async def _take_effects(
-    container: ContainerDep,
-    session: AsyncSession,
-    rows: Sequence[Lead],
-    can_take: set[int],
-    who: Principal,
-) -> dict[int, tuple[str | None, bool]]:
-    """OUT-A1: what the client gets after a row's «Взять» — the line «Клиенту уйдёт: …» and the
-    automatic phone request — by the rules of the take itself (`manager_joined_goes`,
-    `phone_request.auto_ask_expected`); the screen only shows them."""
-    takeable = [lead for lead in rows if lead.id in can_take]
-    if not takeable:
-        return {}
-    cfg = await container.settings_service.get()
-    bot_ready = await container.telegram_bot() is not None
-    vias = await cabinet_repo.reply_vias(session, takeable)
-    effects: dict[int, tuple[str | None, bool]] = {}
-    for lead in takeable:
-        channel = vias[lead.id].channel
-        notice: str | None = None
-        if manager_joined_goes(lead.owner_mode, channel, lead.discarded_kind):
-            language = LANGUAGES.get(lead.language, "ru")
-            notice = cfg.texts.manager_joined.get(
-                language, manager=staff_name(who.full_name, language)
-            )
-        asks = await phone_request.auto_ask_expected(
-            session, lead, channel, cfg.bot.phone_auto_requests, bot_ready=bot_ready
-        )
-        effects[lead.id] = (notice, asks)
-    return effects
 
 
 async def _existing_lead(session: AsyncSession, lead_id: int) -> Lead:
@@ -404,7 +362,6 @@ async def list_leads(
         lost = await deals_service.lead_lost_reasons(session, rows)
         access = await lead_acting.row_access(session, rows, who, escalations)
         can_take = {i for i, a in access.items() if a.take}
-        effects = await _take_effects(container, session, rows, can_take, who)
     reasons = await container.close_reasons.get() if lost else []
     return LeadPage(
         items=[
@@ -420,8 +377,6 @@ async def list_leads(
                 can_take=r.id in can_take,
                 can_hand_over=access[r.id].hand_over,
                 can_create_request=access[r.id].create_request,
-                take_notice=effects.get(r.id, (None, False))[0],
-                take_asks_phone=effects.get(r.id, (None, False))[1],
             )
             for r in rows
         ],
@@ -491,9 +446,6 @@ async def inbox(
             session, [*escalated, *mine, *unassigned], who, escalations
         )
         can_take = {i for i, a in access.items() if a.take}
-        effects = await _take_effects(
-            container, session, [*escalated, *mine, *unassigned], can_take, who
-        )
 
     def out(rows: list[Lead]) -> list[LeadOut]:
         return [
@@ -509,8 +461,6 @@ async def inbox(
                 can_take=r.id in can_take,
                 can_hand_over=access[r.id].hand_over,
                 can_create_request=access[r.id].create_request,
-                take_notice=effects.get(r.id, (None, False))[0],
-                take_asks_phone=effects.get(r.id, (None, False))[1],
             ).model_copy(update={"handoff_note": notes.get(r.id)})
             for r in rows
         ]
@@ -543,34 +493,14 @@ async def close_options(_: Worker, container: ContainerDep) -> CloseOptions:
     )
 
 
-async def _client_notices(
-    container: ContainerDep,
-    session: AsyncSession,
-    lead: Lead,
-    who: Principal,
-    via: ReplyVia,
-    access: LeadMyAccess,
-) -> None:
-    """OUT-A1: what the client receives after «Взять» and «Вернуть боту», shown before the click."""
+async def _phone_notice(
+    container: ContainerDep, session: AsyncSession, lead: Lead, channel: str | None
+) -> str | None:
+    """OUT-TIMER-1: what «Запросить номер» would send to the client, shown before the click."""
     cfg = await container.settings_service.get()
-    language = LANGUAGES.get(lead.language, "ru")
-    chat = via.channel in ("telegram", "cabinet")
-    # The same rule as the take itself; the first reply takes a free lead too, so it shows the line.
-    if (access.take or access.reply) and manager_joined_goes(
-        lead.owner_mode, via.channel, lead.discarded_kind
-    ):
-        name = staff_name(who.full_name, language)
-        access.take_notice = cfg.texts.manager_joined.get(language, manager=name)
-    if access.take and await phone_request.auto_ask_expected(
-        session,
-        lead,
-        via.channel,
-        cfg.bot.phone_auto_requests,
-        bot_ready=await container.telegram_bot() is not None,
-    ):
-        access.take_asks_phone = True
-    if lead.owner_mode == "human" and chat:
-        access.return_notice = cfg.texts.returned_to_bot.get(language, company=cfg.operator.name)
+    return await phone_request.preview(
+        session, lead, channel, cfg, bot_ready=await container.telegram_bot() is not None
+    )
 
 
 @router.get("/leads/{lead_id}", response_model=LeadDetail)
@@ -615,7 +545,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         flags = await crm.identity_flags(session, [lead_id])
         tests = await crm.test_client_ids(session, [lead])
         access = await lead_acting.my_access(session, lead, who)
-        await _client_notices(container, session, lead, who, via, access)
+        access.request_phone_notice = await _phone_notice(container, session, lead, via.channel)
         lost = (await deals_service.lead_lost_reasons(session, [lead])).get(lead_id)
         letter = await inbound_mail_repo.letter_of_lead(session, lead_id)
         phone_asked_at = await phone_request.requested_at(session, lead_id)
@@ -713,8 +643,6 @@ async def reply(
         cc=body.cc,
         via=body.via,
         signature_set=body.signature_set,
-        # the reply that takes a free lead asks for the phone as «Взять» does (one rule)
-        on_taken=lambda: _ask_phone_in_background(container, who, lead_id),
     )
     return ActionResult(id=message_id)
 
@@ -745,38 +673,9 @@ async def lead_notes(lead_id: int, _: DialogReader, container: ContainerDep) -> 
     ]
 
 
-_BACKGROUND: set[asyncio.Task[None]] = set()
-
-
-async def _ask_phone(container: Container, who: Principal, lead_id: int) -> None:
-    try:
-        await container.phone_request_service.request_phone(who, lead_id, automatic=True)
-    except Exception as exc:  # noqa: BLE001 - просьба о номере никого не блокирует: нет канала — молча дальше
-        logger.info("take_phone_request_skipped", lead_id=lead_id, error=type(exc).__name__)
-
-
-async def drain_background() -> None:
-    """Дождаться фоновых просьб о номере своего цикла: останов идёт до `engine.dispose()`.
-
-    Иначе задача берёт сессию из уже убранного пула, и соединение остаётся открытым до сборщика
-    мусора (ResourceWarning в случайном соседнем тесте)."""
-    loop = asyncio.get_running_loop()
-    own = [task for task in _BACKGROUND if task.get_loop() is loop]
-    if own:
-        await asyncio.gather(*own, return_exceptions=True)
-
-
-def _ask_phone_in_background(container: Container, who: Principal, lead_id: int) -> None:
-    """«Взять» без номера просит его само (КАН-4), но ответ «Взять» не ждёт ни бота, ни почты."""
-    task = asyncio.create_task(_ask_phone(container, who, lead_id))
-    _BACKGROUND.add(task)
-    task.add_done_callback(_BACKGROUND.discard)
-
-
 @router.post("/leads/{lead_id}/actions/take", response_model=ActionResult)
 async def take(lead_id: int, who: Taker, container: ContainerDep) -> ActionResult:
     await container.lead_service.take(who, lead_id)
-    _ask_phone_in_background(container, who, lead_id)
     return ActionResult()
 
 
@@ -785,10 +684,7 @@ async def request_phone(lead_id: int, who: Worker, container: ContainerDep) -> P
     """«Запросить номер» (КАН-4): просьба тем каналом, что выбрал клиент (бот или письмо). Номер уже
     есть или просили недавно — `sent=false` с причиной; просить некуда — 409 `no_reply_channel`."""
     result = await container.phone_request_service.request_phone(who, lead_id)
-    reason = (
-        None if result.reason in ("limit", "automatic_email") else result.reason
-    )  # только у «Взять»
-    return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=reason)
+    return PhoneRequestOut(sent=result.sent, channel=result.channel, reason=result.reason)
 
 
 @router.post("/leads/{lead_id}/bot_link", response_model=BotLinkOut)

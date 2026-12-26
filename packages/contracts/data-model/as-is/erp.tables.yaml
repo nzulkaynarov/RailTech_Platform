@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2336, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2337, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2120,6 +2120,7 @@ tables:
       - {"name": "default_offer_validity_days", "type": "int", "native": "integer", "null": true}
       - {"name": "payment_terms_days", "type": "int", "native": "smallint", "null": true}
       - {"name": "remind_overdue_invoices", "type": "bool", "native": "boolean", "null": false, "default": false}
+      - {"name": "notify_contract_renewal", "type": "bool", "native": "boolean", "null": false, "default": false}
       - {"name": "default_payment_terms", "type": "string(255)", "native": "varchar(255)", "null": false}
       - {"name": "default_warranty_months", "type": "int", "native": "smallint", "null": true}
       - {"name": "min_margin_percent", "type": "decimal(5,2)", "native": "numeric(5, 2)", "null": false, "default": 15}

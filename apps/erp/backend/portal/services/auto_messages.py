@@ -229,11 +229,13 @@ REGISTRY: dict[str, AutoMessage] = {
         ),
         AutoMessage(
             "contract_renewed",
-            "Договор продлён сам по сроку (ежедневно 06:00) или кнопкой «Продлить по соглашению»",
+            "Договор продлён сам по сроку (ежедневно 06:00, по настройке) или кнопкой «Продлить по соглашению»",
             TRIGGER_TIMER,
             _BUYER,
             _EMAIL_CABINET,
             _NOTICE + "contract_renewed",
+            default_on=False,
+            setting="notify_contract_renewal",
             extra_triggers=(TRIGGER_ACTION,),
         ),
         AutoMessage(

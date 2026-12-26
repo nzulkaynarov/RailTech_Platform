@@ -7,11 +7,15 @@ PR): `apply_at_signing` в `contract_flow.apply_transition`, проверка `v
 """
 
 import datetime as dt
+import threading
 
 import pytest
+from django.db import connections
 from django.utils import timezone
 from documents.models.documents import DocumentTemplate, DocumentTemplateKind, TemplateApproval
+from parties.models import Contact
 from parties.models.company_settings import CompanySettings
+from portal.models import PortalNotice
 
 from core.models import Country
 from crm.constants import ContractStatusCode as S
@@ -19,6 +23,7 @@ from crm.models import ActivityLog, Contract
 from crm.services import contract_term as svc
 from crm.services import draft_quote
 from crm.tests.projects_world import api, contract_in, pw, scan  # noqa: F401
+from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
 
@@ -432,6 +437,7 @@ def test_one_failing_contract_does_not_stop_the_others(pw, monkeypatch):  # noqa
 
 
 def test_renewal_notice_is_retried_until_it_is_sent_and_then_not_repeated(pw, monkeypatch):  # noqa: F811
+    rules(pw, notify_contract_renewal=True)
     contract = signed(pw, D(2025, 3, 10))
     calls = []
     state = {"fail": True}
@@ -449,6 +455,81 @@ def test_renewal_notice_is_retried_until_it_is_sent_and_then_not_repeated(pw, mo
     assert second["failed"] == 0 and calls == [(pw.client.pk, (contract.pk,), "2026-12-31")]
     svc.run_daily(D(2026, 1, 7))
     assert len(calls) == 1  # метка «уведомление отправлено» стоит — повторов нет
+
+
+def test_with_the_switch_off_the_client_gets_nothing_and_the_employee_is_told(pw):  # noqa: F811
+    """OUT-TIMER-1: письмо о продлении по таймеру выключено по умолчанию; сотрудник узнаёт о продлении всегда."""
+    contract = signed(pw, D(2025, 3, 10))
+    assert svc.run_daily(D(2026, 1, 5)) == {"renewed": 1, "reminded": 0, "failed": 0}
+    assert not PortalNotice.objects.filter(kind="contract_renewed").exists()
+    told = Notification.objects.filter(event_code="contract.renewed_client_not_told")
+    assert [n.user_id for n in told] == [pw.manager.pk]
+    assert contract.number in told[0].title and "не сообщалось" in told[0].title
+    svc.run_daily(D(2026, 1, 6))
+    assert told.count() == 1  # один раз
+    rules(pw, notify_contract_renewal=True)
+    svc.run_daily(D(2026, 1, 7))
+    assert not PortalNotice.objects.filter(kind="contract_renewed").exists()  # включение не высылает прошлое
+
+
+def test_with_the_switch_on_the_letter_goes_once(pw):  # noqa: F811
+    rules(pw, notify_contract_renewal=True)
+    Contact.objects.create(
+        company=pw.client, name="Contact", email="contact@client.test", invited_at=timezone.now(), can_act=True
+    )
+    signed(pw, D(2025, 3, 10))
+    svc.run_daily(D(2026, 1, 5))
+    sent = PortalNotice.objects.filter(kind="contract_renewed").count()
+    assert sent >= 1
+    told = Notification.objects.filter(event_code="contract.renewed_client_told")
+    assert [n.user_id for n in told] == [pw.manager.pk]
+    svc.run_daily(D(2026, 1, 6))
+    assert PortalNotice.objects.filter(kind="contract_renewed").count() == sent
+    assert told.count() == 1
+    assert not Notification.objects.filter(event_code="contract.renewed_client_not_told").exists()
+
+
+def test_with_the_switch_on_and_nobody_to_write_to_the_employee_is_told_so(pw):  # noqa: F811
+    rules(pw, notify_contract_renewal=True)
+    Contact.objects.filter(company=pw.client).delete()
+    signed(pw, D(2025, 3, 10))
+    svc.run_daily(D(2026, 1, 5))
+    assert not PortalNotice.objects.filter(kind="contract_renewed").exists()
+    assert Notification.objects.filter(event_code="contract.renewed_client_not_told").count() == 1
+    assert not Notification.objects.filter(event_code="contract.renewed_client_told").exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_runs_at_once_tell_the_employee_once(pw, monkeypatch):  # noqa: F811
+    signed(pw, D(2025, 3, 10))
+    settle = svc._send_pending_notices
+    monkeypatch.setattr(svc, "_send_pending_notices", lambda today: 0)
+    assert svc.run_daily(D(2026, 1, 5))["renewed"] == 1
+    both_read_the_journal = threading.Barrier(2, timeout=10)
+    letters_on = svc.renewal_letters_on
+
+    def wait_for_the_other(contract):
+        both_read_the_journal.wait()
+        return letters_on(contract)
+
+    monkeypatch.setattr(svc, "renewal_letters_on", wait_for_the_other)
+    failed: list = []
+
+    def run():
+        try:
+            failed.append(settle(D(2026, 1, 5)))
+        finally:
+            connections.close_all()
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+
+    assert failed == [0, 0]
+    assert Notification.objects.filter(event_code="contract.renewed_client_not_told").count() == 1
+    assert ActivityLog.objects.filter(event_code="contract.term_notice_skipped").count() == 1
 
 
 def test_renewing_twice_in_a_day_adds_one_term(pw):  # noqa: F811

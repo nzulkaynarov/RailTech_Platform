@@ -110,6 +110,11 @@
     flex: 1 1 0;
     min-width: 0;
   }
+  /* «Отправить» во всю ширину: помощник письма отделён от неё чертой, а не стоит стопкой разной ширины */
+  .pf-msg-composer--rich .pf-msg-composer-foot {
+    border-block-start: var(--ant-line-width) solid var(--rt-color-surface-split);
+    padding-block-start: var(--ant-margin-xs);
+  }
   /* Переключатель из многих значений: по два в ряд, все видны, а не обрезаны краем */
   .pf-seg-wrap.ant-segmented,
   .pf-filter-bar > .pf-seg-wrap.ant-segmented {

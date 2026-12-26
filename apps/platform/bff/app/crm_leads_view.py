@@ -121,8 +121,6 @@ def lead_row(
         unread=bool(lead.unread),
         handoff_open=_handoff_open(lead.escalation),
         take=bool(lead.can_take),
-        take_notice=lead.take_notice,
-        take_asks_phone=bool(lead.take_asks_phone),
         hand_over=bool(lead.can_hand_over),
         create_request=bool(lead.can_create_request),
         overdue=_overdue(lead.escalation, now) or (late is not None and lead.id in late),

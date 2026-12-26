@@ -108,10 +108,8 @@ class LeadAccess(BaseModel):
     led_by: PersonRef | None = None
     # Кто может то, чего нельзя вам: владелец лида и держатели возможности (имена для подсказки).
     who_can: list[PersonRef] = []
-    # OUT-A1: «Клиент получит»: что уйдёт клиенту после «Взять» (null — ничего) и «Вернуть боту».
-    take_notice: str | None = None
-    take_asks_phone: bool = False
-    return_notice: str | None = None
+    # «Клиент получит»: что уйдёт клиенту по кнопке «Запросить номер»; null — ничего.
+    request_phone_notice: str | None = None
 
 
 class LeadLetter(BaseModel):

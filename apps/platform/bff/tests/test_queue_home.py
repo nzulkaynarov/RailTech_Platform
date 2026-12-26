@@ -446,35 +446,21 @@ async def test_queue_rows_and_cards_follow_the_interface_language(
     assert not any("Лиды" in label for label in labels)
 
 
-async def test_take_row_carries_the_line_and_the_phone_request_of_crm_and_hides_a_forbidden_take(
+async def test_a_lead_crm_does_not_let_this_person_take_gives_no_take_row(
     web: Web, fb: FeedBackends
 ) -> None:
-    """RESP-1/OUT-A1: the row shows what CRM says «Взять» sends (the line and the phone request,
-    each on its own); a lead CRM does not let this person take gives no «Взять» row."""
+    """RESP-1: «Взять» of the queue is the answer of CRM, the BFF does not decide it."""
     fb.state["inbox"] = {
         "escalations": [],
         "mine": [],
         "unassigned": [
-            {
-                **lead(5, "Со строкой"),
-                "can_take": True,
-                "take_notice": "Здравствуйте",
-                "take_asks_phone": False,
-            },
-            {
-                **lead(6, "Только номер"),
-                "can_take": True,
-                "take_notice": None,
-                "take_asks_phone": True,
-            },
-            {**lead(7, "Чужой"), "can_take": False, "take_notice": None, "take_asks_phone": True},
+            {**lead(5, "Свободный"), "can_take": True},
+            {**lead(7, "Чужой"), "can_take": False},
         ],
     }
     await web.login(["MANAGER"])
 
     items = await rows(web)
 
-    first, second = items["lead:5:take_lead"], items["lead:6:take_lead"]
-    assert (first["take_notice"], first["take_asks_phone"]) == ("Здравствуйте", False)
-    assert (second.get("take_notice"), second["take_asks_phone"]) == (None, True)
+    assert "lead:5:take_lead" in items
     assert "lead:7:take_lead" not in items

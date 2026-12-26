@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { canEdit } from "../../../app/access";
-import { takeLineText } from "../common/TakeLine";
 import { useAuth } from "../../../app/auth/useAuth";
 import { useMediaQuery } from "../../../app/shell/useViewport";
 import type { ConversationCard, LeadCard } from "../../../shared/api/generated/model";
@@ -27,7 +26,8 @@ import { LeadPhoneBar, type PhoneAction } from "./LeadPhoneBar";
 import { canCopyBotLink, canRequestPhone, useReplyChannel } from "./replyChannel";
 import type { LeadTabKey } from "./leadTabs";
 
-/** Что получит клиент, если взять лида или вернуть его боту, — человек видит это до нажатия. */
+/** Что получит клиент по «Запросить номер», — человек видит это до нажатия. «Взять», ответ и «Вернуть боту» клиенту сами
+ * ничего не шлют (OUT-TIMER-1). */
 export function LeadNotes({
   card,
   conversation,
@@ -35,28 +35,16 @@ export function LeadNotes({
   card: LeadCard;
   conversation: ConversationCard | undefined;
 }) {
-  const { t } = useTranslation(["leads", "messages"]);
+  const { t } = useTranslation("leads");
   const { me } = useAuth();
   const closed = isClosedLead(card.status);
   const my = conversation?.my ?? card.my ?? null;
-  const takeLine = takeLineText(t, my?.take_notice, my?.take_asks_phone);
-  return (
-    <>
-      {canTakeLead(me, my, closed) && takeLine ? (
-        <p className="pf-hint pf-crm-close-note" data-testid="client-gets-take">
-          {takeLine}
-        </p>
-      ) : null}
-      {conversation?.can_return_to_bot &&
-      my?.return_to_bot === true &&
-      !closed &&
-      my.return_notice ? (
-        <p className="pf-hint pf-crm-close-note" data-testid="client-gets-return">
-          {t("leads:actions.clientGets", { text: my.return_notice })}
-        </p>
-      ) : null}
-    </>
-  );
+  const notice = my?.request_phone_notice;
+  return notice && leadActionRules(me, card.status, my).edit && canRequestPhone(card, closed) ? (
+    <p className="pf-hint pf-crm-close-note" data-testid="client-gets-phone">
+      {t("actions.clientGetsByPhoneRequest", { text: notice })}
+    </p>
+  ) : null;
 }
 
 /**

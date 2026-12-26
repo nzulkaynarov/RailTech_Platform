@@ -28,13 +28,12 @@ from app.domain.errors import (
 )
 from app.domain.escalation import HANDED_OVER, HANDOFF_FROM
 from app.domain.lead_access import may_acknowledge
-from app.domain.lead_acting import Action, Decision, manager_joined_goes
+from app.domain.lead_acting import Action, Decision
 from app.domain.lead_sources import normalize_phone_e164
 from app.domain.mail_body import MailBodyError, render_mail_body
 from app.domain.signature_sets import SigSet
 from app.domain.stage_machine import stage_before_handoff
 from app.domain.stages import OwnerMode, Stage, TransitionSource
-from app.domain.text import staff_name
 from app.models.leads import Lead
 from app.models.qualification import Escalation
 from app.repositories import cabinet_chat as cabinet_repo
@@ -133,7 +132,7 @@ class LeadService:
         self._forget_agent = forget_agent
 
     async def take(self, who: Principal, lead_id: int) -> None:
-        cfg = await self._settings.get()
+        """Internal decision: the client is told nothing (OUT-TIMER-1; DECISIONS 2026-12-16)."""
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             if lead.owner_mode == OwnerMode.HUMAN and lead.assigned_user_id == who.user_id:
@@ -152,11 +151,6 @@ class LeadService:
             on_behalf = decision.on_behalf_of
             escalation = await _active_escalation(session, lead_id)
             before = lead_parts.snapshot(lead)
-            # OUT-A1: the client hears «менеджер подключился» only when a person first takes a CHAT
-            # lead (Telegram, cabinet) from the bot; a colleague, deputy or override taker, a mail
-            # lead and a hand-over are internal decisions.
-            via = (await cabinet_repo.reply_vias(session, [lead]))[lead_id]
-            say_joined = manager_joined_goes(lead.owner_mode, via.channel, lead.discarded_kind)
             # Из «Отказа» — снова в работу (ADR-0015); клиента и «Сделку» берут без смены стадии.
             if lead.stage not in (Stage.IN_PROGRESS, Stage.WON, Stage.CUSTOMER):
                 await _move(session, lead, Stage.IN_PROGRESS, who, "taken by manager")
@@ -177,12 +171,6 @@ class LeadService:
             changed = await self._finish(
                 session, who, lead, "lead.take", before, escalation, on_behalf_of=on_behalf
             )
-            language = LANGUAGES.get(lead.language, "ru")
-        if say_joined:
-            text = cfg.texts.manager_joined.get(
-                language, manager=staff_name(who.full_name, language)
-            )
-            await self._messenger.send(lead_id, text, {"notice": "manager_joined"})
         await self._notify(changed)
 
     async def return_to_bot(self, who: Principal, lead_id: int, note: str | None) -> None:
@@ -218,10 +206,6 @@ class LeadService:
             changed = await self._finish(
                 session, who, lead, "lead.return_to_bot", before, escalation, on_behalf_of=on_behalf
             )
-            language = LANGUAGES.get(lead.language, "ru")
-        cfg = await self._settings.get()
-        text = cfg.texts.returned_to_bot.get(language, company=cfg.operator.name)
-        await self._messenger.send(lead_id, text, {"notice": "returned_to_bot"})
         await self._notify(changed)
 
     async def hand_over(
@@ -716,13 +700,10 @@ class LeadService:
         body: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         via: str | None = None,
-        on_taken: Callable[[], None] | None = None,
         signature_set: SigSet | None = None,
     ) -> int:
-        """`on_taken` — вызывается сразу после того, как этот ответ взял свободного лида (RESP-1):
-        «взял лида — бот просит номер» одно правило и для «Взять», и для первого ответа."""
         message_id, fresh, on_behalf = await self._reply(
-            who, lead_id, text, client_message_id, body, cc, via, on_taken, signature_set
+            who, lead_id, text, client_message_id, body, cc, via, signature_set
         )
         if fresh:
             # Аудит — после успешной отправки: отказ канала записью «ответил» не становится.
@@ -746,7 +727,6 @@ class LeadService:
         structured: dict[str, Any] | None = None,
         cc: list[str] | None = None,
         shown_via: str | None = None,
-        on_taken: Callable[[], None] | None = None,
         signature_set: SigSet | None = None,
     ) -> tuple[int, bool, int | None]:
         """Ответ лиду: (id сообщения, отправлено этим вызовом, за кого ответил заместитель).
@@ -798,8 +778,6 @@ class LeadService:
             needs_take = lead.owner_mode != OwnerMode.HUMAN or decision.via == "free"
         if needs_take:
             await self.take(who, lead_id)  # RESP-1: the first reply takes a free or paused lead
-            if on_taken is not None:
-                on_taken()
         async with self._sessions() as session, session.begin():
             lead = await _lead(session, lead_id)
             if lead.owner_mode != OwnerMode.HUMAN:
