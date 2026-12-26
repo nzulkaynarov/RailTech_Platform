@@ -7863,6 +7863,14 @@ schemas:
       "wait": {"description": "shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет", "enum": ["contract", "invoice", "quote", "shipment"], "required": true, "type": "string"}
       "can_ship": {"description": "Читающий может отгрузить", "required": true, "type": "boolean"}
       "who": {"items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
+      "part": {"description": "Нет или null — в резерве весь товар", "nullable": true, "ref": "SupplierOrderReservedPart", "required": false}
+  "SupplierOrderReservedPart":
+    used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "reserved": {"description": "Сколько в резерве", "required": true, "type": "string"}
+      "total": {"description": "Сколько ещё не отгружено", "required": true, "type": "string"}
+      "unit": {"description": "Единица; пусто — единицы разные, числа считают позиции, удержанные целиком", "required": false, "type": "string"}
   "SupplierOrderShipment":
     used_by: {"request": [], "response": ["cancelSupplierOrder", "confirmSupplierOrder", "createSupplierOrder", "createSupplierOrderFromRequest", "getSupplierOrder", "receiveSupplierOrder", "sendSupplierOrder", "shipSupplierOrder", "updateSupplierOrder"]}
     meta: {"additionalProperties": false, "type": "object"}

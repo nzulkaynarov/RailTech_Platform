@@ -329,9 +329,18 @@ async def test_client_record_refusals_are_translated(
 @pytest.mark.parametrize(
     ("body", "details", "who"),
     [
-        ({"by": "Каримов А.", "side": "client"}, {"by": "Каримов А.", "side": "client"}, None),
-        ({"by": "Каримов А.", "side": "you"}, {"by": "Каримов А.", "side": "you"}, None),
-        ({"by": "kassa@demo.test", "side": "staff"}, {}, None),
+        (
+            {"by": "Каримов А.", "side": "client", "at": "2026-09-27T10:15:00+05:00"},
+            {"by": "Каримов А.", "side": "client", "at": "2026-09-27T10:15:00+05:00"},
+            None,
+        ),
+        (
+            {"by": "Каримов А.", "side": "you", "at": "2026-09-27T10:15:00+05:00"},
+            {"by": "Каримов А.", "side": "you", "at": "2026-09-27T10:15:00+05:00"},
+            None,
+        ),
+        ({"by": "Каримов А.", "side": "you"}, {}, None),
+        ({"by": "kassa@demo.test", "side": "staff", "at": "2026-09-27T10:15:00+05:00"}, {}, None),
         (
             {"who_can": [{"name": "Демо Складов", "position": "Кладовщик", "id": 7}]},
             {},
@@ -363,7 +372,7 @@ async def test_a_refused_line_says_who_decided_or_who_moves_it(
     assert response.status_code == 409
     check(response, "/eds/projects/{ref}/delivery/client", "post")
     error = response.json()
-    assert {k: v for k, v in error["details"].items() if k in ("by", "side")} == details
+    assert {k: v for k, v in error["details"].items() if k in ("by", "side", "at")} == details
     assert error.get("who_can") == who
 
 

@@ -201,6 +201,16 @@ class OrderShipPersonSerializer(serializers.Serializer):
     )
 
 
+class OrderReservedPartSerializer(serializers.Serializer):
+    """WAY-ACCEPT-2: в резерве только часть товара проекта — сколько из скольки."""
+
+    reserved = serializers.CharField(help_text="Сколько в резерве")
+    total = serializers.CharField(help_text="Сколько ещё не отгружено")
+    unit = serializers.CharField(
+        allow_blank=True, help_text="Единица; пусто — единицы разные, числа считают позиции, удержанные целиком"
+    )
+
+
 class OrderReadyToShipSerializer(serializers.Serializer):
     """WAY-3: проект принятого заказа, товар которого лежит в резерве и ждёт отгрузки."""
 
@@ -212,6 +222,7 @@ class OrderReadyToShipSerializer(serializers.Serializer):
     who = OrderShipPersonSerializer(
         many=True, help_text="`shipment` — кому идёт задача «Отгрузить товар»; `invoice` — кто выставляет счёт"
     )
+    part = OrderReservedPartSerializer(required=False, help_text="Нет поля — в резерве весь товар")
 
 
 class OrderAwaitingContractSerializer(serializers.Serializer):
@@ -221,6 +232,7 @@ class OrderAwaitingContractSerializer(serializers.Serializer):
     is_project = serializers.BooleanField(help_text="Нет — клиент ещё не принял КП: это заявка, проекта нет")
     can_ship = serializers.BooleanField(help_text="Читающий может отгрузить после подписи (`fulfillment.manage`)")
     who = OrderShipPersonSerializer(many=True, help_text="Кто отмечает договор подписанным; у заявки — пусто")
+    part = OrderReservedPartSerializer(required=False, help_text="Нет поля — в резерве весь товар")
 
 
 class OrderDetailSerializer(OrderRowSerializer):
