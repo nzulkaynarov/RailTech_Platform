@@ -8,37 +8,64 @@ import { expectNoViolations } from "./support/axe";
 test.describe("SIGN-NEXT-1", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
-  for (const width of [1440, 390] as const) {
-    test(`подписать из карточки проекта, ${String(width)}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-      await loginAndWait(page, "director@demo.example");
-      // Только мок: визы собраны, наша подпись ждёт этого директора
-      await page.evaluate(() =>
-        fetch("/api/v1/eds/projects/111/mock/signing-step", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            visas: "collected",
+  const APPROVAL = "d1a00000-0000-4000-8000-000000000111";
+  const STATES = [
+    {
+      name: "visas collected, sending allowed",
+      shot: "project-sign",
+      user: "director@demo.example",
+      visas: "collected",
+      awaiting: { waits_for: "sign", signing_step: "sign", who: "Демо Директоров" },
+      line: "Ждём подпись: Демо Директоров",
+      button: "Подписать",
+    },
+    {
+      name: "visas are being collected",
+      shot: "project-visa",
+      user: "accountant@demo.example",
+      visas: "pending",
+      awaiting: { waits_for: "visas", signing_step: "visa", who: "Демо Бухгалтеров" },
+      line: "Ждём: визы по договору — Демо Бухгалтеров",
+      button: "Завизировать",
+    },
+  ] as const;
+
+  for (const state of STATES) {
+    for (const width of [1440, 390] as const) {
+      test(`${state.name}, ${String(width)}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+        await loginAndWait(page, state.user);
+        // Только мок: состояние маршрута подписи по договору проекта
+        await page.evaluate(
+          (body) =>
+            fetch("/api/v1/eds/projects/111/mock/signing-step", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body,
+            }),
+          JSON.stringify({
+            visas: state.visas,
+            number: "CT-2026-111",
             awaiting: {
-              waits_for: "sign_ours",
-              who: [{ id: 3, name: "Демо Директоров" }],
-              signing_approval_id: "d1a00000-0000-4000-8000-000000000001",
+              ...state.awaiting,
+              who: [{ id: 3, name: state.awaiting.who }],
+              signing_approval_id: APPROVAL,
             },
           }),
-        }),
-      );
-      await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
-      await expect(page.getByTestId("project-awaiting")).toHaveText(
-        "Ждём подпись: Демо Директоров",
-      );
-      await expectNoViolations(page, `project card ${String(width)}`);
-      await settledScreenshot(page, "project-sign");
+        );
+        await spaGoto(page, `/eds/projects/${encodeURIComponent("ПР-2026-111")}`);
+        await expect(page.getByTestId("project-awaiting")).toHaveText(state.line);
+        await expect(page.locator(".ant-btn-primary:visible")).toHaveText([state.button]);
+        await expectNoViolations(page, `${state.shot} ${String(width)}`);
+        await settledScreenshot(page, state.shot);
 
-      await page.getByRole("button", { name: "Подписать", exact: true }).click();
-      const window = page.getByRole("dialog");
-      await expect(window.locator("canvas").first()).toBeVisible();
-      await expectNoViolations(page, `sign window ${String(width)}`);
-      await settledScreenshot(page, "project-sign-window");
-    });
+        await page.getByRole("button", { name: state.button, exact: true }).click();
+        const window = page.getByRole("dialog");
+        await expect(window.locator("canvas").first()).toBeVisible();
+        await expect(window).toContainText("CT-2026-111");
+        await expectNoViolations(page, `${state.shot} window ${String(width)}`);
+        await settledScreenshot(page, `${state.shot}-window`);
+      });
+    }
   }
 });

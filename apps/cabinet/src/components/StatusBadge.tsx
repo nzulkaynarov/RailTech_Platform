@@ -37,9 +37,10 @@ export function StatusBadge<E extends StatusEntity>({ entity, code, nowrap }: { 
 }
 
 /** Contract status: while the client's remarks wait for our answer it does not say «awaits your agreement». */
-export function ContractStatusBadge({ contract, nowrap }: { contract: Pick<Contract, 'status' | 'remark'>; nowrap?: boolean }) {
+export function ContractStatusBadge({ contract, nowrap }: { contract: Pick<Contract, 'status' | 'awaits_client_acceptance'>; nowrap?: boolean }) {
   const { t } = useTranslation();
-  if (contractAwaitsClient(contract.status) && contract.remark?.state === 'review') {
+  // The server's fact (`contract_awaits_client_acceptance`): with the client by status, yet our move.
+  if (contractAwaitsClient(contract.status) && contract.awaits_client_acceptance === false) {
     return (
       <ToneBadge tone="info" nowrap={nowrap}>
         {t('pages.contracts.remarks.badge')}

@@ -1198,6 +1198,7 @@ export const handlers = [
               ...fixtures.dealOf(quote.deal.id),
               number: `D-2026-${String(quote.deal.id).padStart(4, '0')}`,
               status: 'sent',
+              awaits_client_acceptance: true,
               signed_by_client_at: null,
               signed_by_company_at: null,
               document_id: null,

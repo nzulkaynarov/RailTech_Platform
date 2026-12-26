@@ -719,7 +719,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
                 setSigningId(myStep);
               }}
             >
-              {t(awaiting.waits_for === "visas" ? "card.awaiting.visa" : "card.awaiting.sign")}
+              {t(awaiting.signing_step === "visa" ? "card.awaiting.visa" : "card.awaiting.sign")}
             </Button>
           )
         }

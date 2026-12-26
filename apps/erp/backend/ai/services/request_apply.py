@@ -323,7 +323,7 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
     from integration.services.stages import initial_fsm_stage
     from parties.models import Company
     from portal.models import PortalRequestLine
-    from portal.services.requests import _client_manager
+    from portal.services.client_manager import client_owner
 
     from core.units import unit_resolver
     from crm.models import ActivityLog
@@ -352,7 +352,7 @@ def apply(import_id: uuid.UUID, user, draft: ImportDraft, rows: list[ImportDraft
             company=company,
             summary=summary,
             contact=contact,
-            manager=_client_manager(company) or user,
+            manager=client_owner(company) or user,
             actor_id=user.pk,
             stage=initial_fsm_stage(),
             notes=f"Заявка создана из импорта {draft.number}",

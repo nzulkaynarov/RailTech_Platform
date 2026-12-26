@@ -14513,6 +14513,11 @@ export interface components {
       who: components["schemas"]["ProjectPerson"][];
       /** @description SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи); `null` — шаг не его */
       signing_approval_id?: string | null;
+      /**
+       * @description SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет
+       * @enum {string|null}
+       */
+      signing_step?: "visa" | "sign" | null;
     };
     ProjectWhoCan: {
       /** @description Кто отправляет договор на визы */

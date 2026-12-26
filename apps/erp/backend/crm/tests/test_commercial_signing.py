@@ -12,7 +12,9 @@ from django.core.cache import cache
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from portal.models import PortalDocumentVerification
+from rest_framework.test import APIClient
 
+from accounts.models import CompanyRole
 from crm.models import Contract, ContractStatus
 from crm.tests.test_permission_guards import (  # noqa: F401 — фикстуры
     _make_member,
@@ -286,6 +288,7 @@ def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
 
     seller = _seller(seller_company, "window@seller.test")
     contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    _pending("contract", contract, seller)
     with patch("crm.tasks.render_document_pdf.delay") as queued:
         assert _stream_signing_pdf(contract).status_code == 202
     queued.assert_called_once_with("contract_signing", contract.pk)
@@ -302,3 +305,75 @@ def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
     before = signing_pdf_key(contract)
     contract.notes = "another edition"
     assert signing_pdf_key(contract) != before
+
+
+def _signing_view(user, contract):
+    """GET signing-pdf as `user`: the status and the kinds of render it queued."""
+    client = APIClient()
+    client.force_authenticate(user)
+    with patch("crm.tasks.render_document_pdf.delay") as queued:
+        response = client.get(f"/api/v1/crm/contracts/{contract.pk}/signing-pdf/")
+    return response.status_code, [call.args[0] for call in queued.call_args_list]
+
+
+def _staff(seller_company, email, *permissions):  # noqa: F811
+    user = _make_user(email)
+    role = CompanyRole.objects.create(company=seller_company, name=email, permissions=list(permissions))
+    _make_member(user, seller_company, roles=[role], is_primary=True)
+    return user
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("permission", ["deal.read", "contract.manage", "contract.sign"])
+def test_reader_of_the_contract_gets_the_clean_view_while_the_request_is_open(
+    lookups, deal, seller_company, permission  # noqa: F811
+):
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    assert _signing_view(_staff(seller_company, "reader@seller.test", permission), contract) == (
+        202,
+        ["contract_signing"],
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [None, Request.Status.REJECTED, Request.Status.STALE, Request.Status.SIGNED])
+def test_without_an_open_request_the_usual_draft_is_given(lookups, deal, seller_company, status):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    if status:
+        request = _pending("contract", contract)
+        request.status = status
+        request.save(update_fields=["status"])
+    _, queued = _signing_view(_staff(seller_company, "usual@seller.test", "contract.manage"), contract)
+    assert queued == ["contract"]
+
+
+@pytest.mark.django_db
+def test_request_of_another_edition_does_not_open_the_clean_view(lookups, deal, seller_company):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    request = _pending("contract", contract)
+    Request.objects.filter(pk=request.pk).update(fingerprint="another edition")
+    _, queued = _signing_view(_staff(seller_company, "edition@seller.test", "contract.sign"), contract)
+    assert queued == ["contract"]
+
+
+@pytest.mark.django_db
+def test_clean_view_is_refused_to_staff_without_the_right_and_to_the_client(
+    lookups, deal, seller_company, buyer_company  # noqa: F811
+):
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    supply = _staff(seller_company, "supply@seller.test", "supply.manage")
+    client_account = _make_user("account@buyer.test")
+    _make_member(client_account, buyer_company, is_primary=True)
+    assert _signing_view(supply, contract) == (403, [])
+    assert _signing_view(client_account, contract) == (403, [])
+
+
+@pytest.mark.django_db
+def test_clean_view_refuses_when_the_cache_is_down(lookups, deal, seller_company):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    _pending("contract", contract)
+    user = _staff(seller_company, "down@seller.test", "contract.sign")
+    with patch("django.core.cache.backends.redis.RedisCache.get", side_effect=OSError("down")):
+        assert _signing_view(user, contract) == (503, [])

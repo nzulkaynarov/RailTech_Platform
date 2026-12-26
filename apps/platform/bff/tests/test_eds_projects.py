@@ -220,6 +220,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
         "waits_for": "request_signing",
         "who": shown,
         "signing_approval_id": None,
+        "signing_step": None,
     }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
@@ -1828,3 +1829,40 @@ async def test_the_card_offers_the_signer_the_signing_window(web: Web, erp: Proj
     awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
     assert [p["name"] for p in awaiting["who"]] == ["Holder"], "no open route: the names stay"
     assert awaiting["signing_approval_id"] is None
+
+
+@pytest.mark.parametrize(
+    ("waits_for", "signing_state", "step", "shown", "named"),
+    [
+        # visas are being collected although ERP says «our signature before sending»
+        ("sign_ours", "visas", "visa", "visas", "Person"),
+        # visas collected, sending already allowed: the signer is still asked
+        ("send_to_client", "on_signature", "sign", "sign", "Person"),
+        ("send_to_client", "visas", "visa", "visas", "Person"),
+        # the deal waits for the client; the signer gets his button, the line stays about the client
+        ("client", "on_signature", "sign", "client", "Holder"),
+    ],
+)
+async def test_the_open_signing_route_decides_the_step(
+    web: Web,
+    erp: ProjectsFake,
+    waits_for: str,
+    signing_state: str,
+    step: str,
+    shown: str,
+    named: str,
+) -> None:
+    await _as(web, "DIRECTOR")
+    built = card(
+        contract=contract_card(signing_state=signing_state),
+        awaiting={"waits_for": waits_for, "who": [{"id": 9, "name": "Holder"}]},
+    )
+    erp.cards[DEAL] = built
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    people = [{"crm_user_id": 5, "full_name": "Person"}]
+    route.respond(200, json={"step": step, "people": people, "approval_id": "a-1"})
+    awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
+    assert (awaiting["waits_for"], awaiting["signing_step"]) == (shown, step)
+    assert [p["name"] for p in awaiting["who"]] == [named]
+    assert awaiting["signing_approval_id"] == "a-1"

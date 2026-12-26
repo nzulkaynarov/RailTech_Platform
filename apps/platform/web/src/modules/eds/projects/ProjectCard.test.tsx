@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ProjectAwaiting } from "../../../shared/api/generated/model";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -1768,5 +1769,40 @@ describe("SIGN-NEXT-1: подписать из карточки", () => {
       "Ждём подпись: Демо Директоров",
     );
     expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+  });
+});
+
+describe("SIGN-NEXT-1: шаг решает сервер", () => {
+  function open105(mock_awaiting: ProjectAwaiting, email: string) {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    writeProject({ ...project, contract: { ...project.contract, mock_awaiting } });
+    signIn(email);
+    renderAt(PR(105));
+  }
+  const approval = "d1a00000-0000-4000-8000-000000000001";
+
+  it("пока собираются визы — «Завизировать», а не «Подписать»", async () => {
+    open105(
+      {
+        waits_for: "visas",
+        signing_step: "visa",
+        signing_approval_id: approval,
+        who: [{ id: 2, name: "Демо Бухгалтеров" }],
+      },
+      "accountant@demo.example",
+    );
+    expect(await screen.findByRole("button", { name: "Завизировать" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent("Ждём: визы по договору");
+  });
+
+  it("подписанту кнопка есть и тогда, когда строка говорит о клиенте", async () => {
+    open105(
+      { waits_for: "client", signing_step: "sign", signing_approval_id: approval, who: [] },
+      "director@demo.example",
+    );
+    expect(await screen.findByRole("button", { name: "Подписать" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".ant-btn-primary")).toHaveLength(1);
   });
 });

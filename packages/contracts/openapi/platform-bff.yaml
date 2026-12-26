@@ -26216,6 +26216,11 @@ components:
             SIGN-NEXT-1: маршрут подписи, по которому этот сотрудник вправе решить сейчас (открывает окно подписи);
             `null` — шаг не его
           type: [string, 'null']
+        signing_step:
+          description: >-
+            SIGN-NEXT-1: чего ждёт открытый маршрут подписи по словам EDS — `visa` или `sign`; `null` — маршрута нет
+          type: [string, 'null']
+          enum: [visa, sign, null]
       required: [waits_for, who]
       additionalProperties: false
     ProjectWhoCan:

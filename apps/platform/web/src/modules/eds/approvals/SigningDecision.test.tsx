@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { getListSigningApprovalsQueryKey } from "../../../shared/api/generated/platform-bff";
 import { server } from "../../../test/server";
 import { renderUi } from "../../../test/renderUi";
 import { SigningDecision } from "./SigningDecision";
@@ -204,5 +206,22 @@ describe("Решение по подписи и визе из строки оч�
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
     expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
     expect(within(window).getByRole("button", { name: "Согласовать" })).toBeEnabled();
+  });
+});
+
+describe("SIGN-NEXT-1: окно и список из кэша", () => {
+  it("шага ещё нет в кэше — окно ждёт свежий список и открывается, а не закрывается молча", async () => {
+    documentIs("act");
+    listWith({ kind: "act", action: "sign", step: "Подписать" });
+    const client = new QueryClient();
+    client.setQueryData(getListSigningApprovalsQueryKey(), { items: [] }); // read before the step appeared
+    const onClose = vi.fn();
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("dialog", { name: "Договор Д-501" })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

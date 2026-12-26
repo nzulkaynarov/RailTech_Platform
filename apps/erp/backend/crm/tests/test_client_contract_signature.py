@@ -15,6 +15,7 @@ from portal.models import NoticeChannel, PortalNotice
 from portal.serializers import ContractSerializer
 from portal.services import notices
 from portal.services.home import build_home
+from portal.tests.conftest import join_own_company
 from sales.models import ContractRemark
 
 from crm.constants import ContractStatusCode as S
@@ -131,11 +132,19 @@ def test_signed_by_both_rings_the_bell_and_ends_the_actions(pw, contact):  # noq
     assert ("contract_sign", contract.pk) not in actions(pw, contact)
 
 
+def _owns_the_client(pw, user):  # noqa: F811
+    CrmUserMapping.objects.create(crm_user_id=user.pk + 9000, user=user)
+    CrmClientMapping.objects.update_or_create(
+        company=pw.client, defaults={"crm_client_id": 77, "owner_crm_user_id": user.pk + 9000}
+    )
+
+
 def test_contract_card_names_the_wait_and_the_person_to_hand_it_to(pw, contact):  # noqa: F811
     from portal.serializers import ContractSerializer
 
     pw.manager.first_name, pw.manager.last_name = "Lead", "Manager"
     pw.manager.save(update_fields=["first_name", "last_name"])
+    _owns_the_client(pw, pw.manager)
     contract = contract_in(pw, S.PENDING_MANAGER, client_signed_at=timezone.now())
     data = ContractSerializer(contract).data
     assert (data["awaits_client_signature"], data["handover_contact"]) == (False, None)
@@ -175,9 +184,7 @@ def test_your_manager_is_one_person_on_the_home_page_and_in_the_contract_row(pw,
     owner = _make_user("owner@seller.test")
     owner.first_name, owner.last_name = "Olim", "Owner"
     owner.save(update_fields=["first_name", "last_name"])
-    CrmUserMapping.objects.create(crm_user_id=9001, user=owner)
-    CrmClientMapping.objects.update_or_create(
-        company=pw.client, defaults={"crm_client_id": 77, "owner_crm_user_id": 9001}
-    )
+    join_own_company(owner, pw.own)
+    _owns_the_client(pw, owner)
     row = ContractSerializer(contract, context={"can_act": True}).data
     assert home(pw, contact)["contact"]["name"] == row["handover_contact"]["name"] == "Olim Owner"
