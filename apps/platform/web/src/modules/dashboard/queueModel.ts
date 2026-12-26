@@ -64,15 +64,17 @@ export function groupsOf(items: readonly QueueItem[]): GroupBlock[] {
 }
 
 /** Быстрое действие в самой строке — только простое (ГЛ-1 п. 3); остальное открывает объект. */
-export type QuickAction = "acknowledge" | "take";
+export type QuickAction = "acknowledge" | "take" | "take_calc";
 
 export function quickActionOf(
-  item: Pick<QueueItem, "kind" | "on_behalf_of" | "id">,
+  item: Pick<QueueItem, "kind" | "on_behalf_of" | "id" | "take_zones">,
 ): QuickAction | null {
   // Строка «за {имя}»: ознакомление и «Взять» от чужого имени не делаем — открываем объект
   if (item.on_behalf_of) return null;
   if (item.kind === "acquaint") return "acknowledge";
   if (item.kind === "take_lead") return "take";
+  // Свободную зону расчёта строка даёт взять: какие — говорит сервер (ZONE-EXEC-1)
+  if (item.kind === "calc_task" && item.take_zones?.length) return "take_calc";
   return null;
 }
 

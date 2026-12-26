@@ -143,14 +143,16 @@
         "partner_date_change": "Решить",
         "receive_goods": "Принять",
         "partner_application": "Рассмотреть",
-        "order_shortage": "Заказать"
+        "order_shortage": "Заказать",
+        "take_calc": "Взять расчёт"
       },
       "openLabel": "{{action}}: {{title}}",
       "truncated": "Показаны не все задачи: источник отдал только часть. Остальное — в разделах.",
       "quick": {
         "acknowledged": "Отмечено",
         "taken": "Лид ваш",
-        "failed": "Не удалось"
+        "failed": "Не удалось",
+        "takenCalc": "Расчёт ваш"
       },
       "waiting": {
         "title": "Вы ждёте других",

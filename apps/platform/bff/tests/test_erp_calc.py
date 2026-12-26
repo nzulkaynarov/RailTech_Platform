@@ -2110,3 +2110,108 @@ def test_every_calc_refusal_code_has_a_text_on_the_screen(lang: str) -> None:
     keys = json.loads(path.read_text(encoding="utf-8"))["errors"]
 
     assert [code for code in _MESSAGES if code.lower() not in keys] == []
+
+
+def _zone_sheet(**flags: Any) -> dict[str, Any]:
+    body = sheet()
+    body["task"]["zones"] = [
+        {
+            "zone": "services",
+            "assignee": None,
+            "free": True,
+            "can_act": True,
+            "who_can": [{"name": "Демо Инженеров", "position": None}],
+            **flags,
+        }
+    ]
+    return body
+
+
+async def test_take_is_proxied_and_the_sheet_says_what_the_viewer_may_do(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    """ZONE-EXEC-1: «Взять расчёт» — пустое тело; «можно взять» — только при разделе зоны."""
+    await web.login(["ENGINEER"])
+    erp.get(f"{CALC}/104/").mock(
+        return_value=httpx.Response(
+            200, json=_zone_sheet(awaits_executor=True, can_take=True, can_assign=False)
+        )
+    )
+    route = erp.post(f"{CALC}/104/zones/services/executor/").mock(
+        return_value=httpx.Response(200, json=_zone_sheet(awaits_executor=False))
+    )
+    before = await web.client.get(f"/api/v1/erp/calc/{ENCODED}")
+    zone = before.json()["task"]["zones"][0]
+    assert (zone["awaits_executor"], zone["can_take"], zone["can_assign"]) == (True, True, False)
+
+    taken = await call(web, "POST", f"/erp/calc/{ENCODED}/zones/services/executor", body={})
+    assert taken.status_code == 200, taken.text
+    check(taken, "/erp/calc/{number}/zones/{zone}/executor", "post")
+    assert json.loads(route.calls.last.request.content) == {}
+
+
+async def test_taking_a_zone_without_its_section_is_403_before_erp(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["ACCOUNTANT"])
+    route = erp.post(f"{CALC}/104/zones/services/executor/")
+    erp.get(f"{CALC}/104/").mock(
+        return_value=httpx.Response(200, json=_zone_sheet(awaits_executor=True, can_take=True))
+    )
+    refused = await call(web, "POST", f"/erp/calc/{ENCODED}/zones/services/executor", body={})
+    assert refused.status_code == 403
+    assert not route.called
+
+
+async def test_assign_sends_the_person_and_lists_candidates_by_name(
+    web: Web, erp: respx.MockRouter, check: ContractChecker
+) -> None:
+    await web.login(["MANAGER_ALL"])
+    erp.get(f"{CALC}/104/zones/services/candidates/").mock(
+        return_value=httpx.Response(200, json={"results": [{"id": 9, "name": "Демо Инженеров"}]})
+    )
+    route = erp.post(f"{CALC}/104/zones/services/executor/").mock(
+        return_value=httpx.Response(200, json=_zone_sheet())
+    )
+    listed = await web.client.get(f"/api/v1/erp/calc/{ENCODED}/zones/services/candidates")
+    assert listed.status_code == 200, listed.text
+    check(listed, "/erp/calc/{number}/zones/{zone}/candidates", "get")
+    assert listed.json() == {"items": [{"id": 9, "name": "Демо Инженеров"}]}
+
+    named = await call(
+        web, "POST", f"/erp/calc/{ENCODED}/zones/services/executor", body={"executor": 9}
+    )
+    assert named.status_code == 200, named.text
+    assert json.loads(route.calls.last.request.content) == {"executor": 9}
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected", "reason"),
+    [
+        (409, {"detail": "ZONE_TAKEN", "executor": "Демо Коллегов"}, 409, "zone_taken"),
+        (409, {"detail": "ZONE_ALREADY_SIGNED"}, 409, "zone_already_signed"),
+        (409, {"detail": "ZONE_REQUEST_CLOSED"}, 409, "zone_request_closed"),
+        (409, {"detail": "ZONE_NOT_NEEDED"}, 409, "zone_not_needed"),
+        (400, {"detail": "ZONE_CANDIDATE_NOT_ELIGIBLE"}, 422, "zone_candidate_not_eligible"),
+    ],
+)
+async def test_zone_refusals_keep_their_reason_and_name_the_executor(
+    web: Web,
+    erp: respx.MockRouter,
+    check: ContractChecker,
+    status: int,
+    body: dict[str, Any],
+    expected: int,
+    reason: str,
+) -> None:
+    await web.login(["ENGINEER"])
+    erp.post(f"{CALC}/104/zones/services/executor/").mock(
+        return_value=httpx.Response(status, json=body)
+    )
+    answer = await call(web, "POST", f"/erp/calc/{ENCODED}/zones/services/executor", body={})
+    assert answer.status_code == expected, answer.text
+    check(answer, "/erp/calc/{number}/zones/{zone}/executor", "post")
+    assert answer.json()["details"]["reason"] == reason
+    if "executor" in body:
+        assert answer.json()["details"]["executor"] == "Демо Коллегов"
+        assert "Демо Коллегов" in answer.json()["message"]

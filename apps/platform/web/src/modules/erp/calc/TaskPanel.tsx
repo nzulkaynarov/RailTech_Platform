@@ -13,9 +13,10 @@ import { RequestFiles } from "./RequestFiles";
 import { QueryState } from "../../../shared/ui/FormParts";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { calcPath, calcRef, useStateLabels } from "./api";
+import { calcPath, calcRef, takeFirstZone, useStateLabels } from "./api";
 import { CloseRequestButton } from "./CloseRequest";
 import { RequestCard } from "./RequestCard";
+import { ZonesToName } from "./ZoneExecutors";
 
 const GROUPS = ["stock", "supply", "engineer"] as const;
 /** Зона резолюции, исполнители которой визируют группу строк: склад и снабжение — товары, гл. инженер — услуги. */
@@ -25,13 +26,13 @@ function VisaRow({
   group,
   data,
   assigned,
-  direct = false,
+  noLines = false,
 }: {
   group: (typeof GROUPS)[number];
   data: CalcVisaGroup;
   assigned: string[];
-  /** Расчёт поставлен без резолюции (РЕЗ-1): исполнителя назначила не резолюция */
-  direct?: boolean;
+  /** В расчёте ещё нет ни одной строки: «Не нужна» о визе было бы неправдой */
+  noLines?: boolean;
 }) {
   const { t } = useTranslation("calc");
   return (
@@ -39,7 +40,7 @@ function VisaRow({
       <div className="pf-calc-task-visa-head">
         <strong>{t(`groups.${group}`)}</strong>
         <StatusTag kind="visa" status={data.state}>
-          {t(`task.state.${data.state}`)}
+          {t(noLines && data.state === "none" ? "task.state.noLines" : `task.state.${data.state}`)}
           {data.total ? ` · ${t("task.counts", { signed: data.signed, total: data.total })}` : ""}
         </StatusTag>
       </div>
@@ -47,8 +48,9 @@ function VisaRow({
         <p className="pf-hint">{t("task.signedBy", { names: data.by.join(", ") })}</p>
       ) : null}
       <p className="pf-hint">
+        {/* Исполнителя называют резолюция, «Взять расчёт» и «Назначить исполнителя» — кем назначен, не говорим */}
         {assigned.length
-          ? t(direct ? "task.assignedDirect" : "task.assigned", { names: assigned.join(", ") })
+          ? t("task.assigned", { names: assigned.join(", ") })
           : t("task.nobodyAssigned")}
       </p>
     </li>
@@ -72,13 +74,19 @@ export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: b
           <h3 className="pf-calc-task-title">{sheet.request_number ?? sheet.number}</h3>
           <p className="pf-hint">{[sheet.client, sheet.title].filter(Boolean).join(" · ")}</p>
           <div className="pf-calc-row">
-            <LinkButton type="primary" to={calcPath(sheet.number)}>
+            {/* Главная кнопка окна одна: при свободной зоне, которую можно взять, это «Взять расчёт» */}
+            <LinkButton
+              type={takeFirstZone(sheet) ? "default" : "primary"}
+              to={calcPath(sheet.number)}
+            >
               {t("task.open")}
             </LinkButton>
             <CloseRequestButton target={sheet} />
           </div>
         </div>
       ) : null}
+      {/* На экране расчёта свободные зоны называет «Сейчас ждём», здесь — только из «Заявок» */}
+      {brief ? <ZonesToName sheet={sheet} /> : null}
       {task.letter_number ? (
         <section aria-labelledby="pf-calc-task-resolution">
           <h3 id="pf-calc-task-resolution" className="pf-calc-task-title">
@@ -137,7 +145,7 @@ export function TaskBody({ sheet, brief = false }: { sheet: CalcSheet; brief?: b
               group={group}
               data={sheet.visas[group]}
               assigned={assignedFor(group)}
-              direct={!task.letter_number}
+              noLines={sheet.lines.length === 0}
             />
           ))}
         </ul>

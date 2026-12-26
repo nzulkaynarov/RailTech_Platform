@@ -161,7 +161,9 @@ echo "$*" >> "$RT_TEST_DOCKER_LOG"
 case " $* " in
   *" config --services "*) printf '%s\n' $RT_TEST_SERVICES; exit 0 ;;
   *" --no-deps platform-bff "*) [[ -z "${RT_TEST_FAIL_PLATFORM:-}" ]] || { echo "exec: no such file" >&2; exit 1; } ;;
-  *" --scale "*) [[ -z "${RT_TEST_FAIL_CORE:-}" ]] || exit 1 ;;
+  *" up -d --remove-orphans "*) [[ -z "${RT_TEST_FAIL_CORE:-}" ]] || exit 1 ;;
+  *" up -d --no-deps caddy "*) [[ -z "${RT_TEST_FAIL_CADDY:-}" ]] || exit 1 ;;
+  *" ps --format "*) echo healthy ;;
 esac
 exit 0
 STUB
@@ -170,21 +172,25 @@ cp "$tmp/env.prod" "$tmp/env5"; chmod 600 "$tmp/env5"
 up5() { # переменные RT_TEST_* — из окружения вызова; результат — код возврата up_stack
   # Отдельный bash: set -e действует, как в deploy.sh/rollback.sh, даже если up5 вызвана в условии (if/||).
   : > "$tmp/docker5.log"
-  PATH="$tmp/bin5:$PATH" RT_ENV_FILE="$tmp/env5" RT_TEST_DOCKER_LOG="$tmp/docker5.log" \
+  PATH="$tmp/bin5:$PATH" RT_ROOT="$tmp/root5" RT_ENV_FILE="$tmp/env5" RT_TEST_DOCKER_LOG="$tmp/docker5.log" \
     bash -c 'set -euo pipefail; source "$1/infra/deploy/lib.sh"; up_stack "$2"' _ "$root" "$tmp/rel" >"$tmp/up5.log" 2>&1
 }
+up_line() { grep ' up ' "$tmp/docker5.log" | sed -n "$1p"; }
+ups() { grep -c ' up ' "$tmp/docker5.log"; }
 export RT_TEST_SERVICES="crm-api caddy platform-bff platform-web"
 up5 || { cat "$tmp/up5.log"; fail "up_stack: штатный запуск с Платформой упал"; }
-[[ "$(grep -c ' up ' "$tmp/docker5.log")" == 2 ]] || fail "up_stack: ожидалось два up (стек без Платформы, затем Платформа)"
-grep ' up ' "$tmp/docker5.log" | sed -n 1p | grep -q -- '--scale platform-bff=0 --scale platform-web=0' || fail "up_stack: первый up не выключает Платформу (--scale …=0)"
-! grep ' up ' "$tmp/docker5.log" | sed -n 1p | grep -q -- '--no-deps' || fail "up_stack: первый up с --no-deps (потеряется порядок запуска)"
-grep ' up ' "$tmp/docker5.log" | sed -n 2p | grep -q -- 'up -d --no-deps platform-bff platform-web' || fail "up_stack: второй up не поднимает только Платформу"
+[[ "$(ups)" == 3 ]] || fail "up_stack: ожидалось три up (стек без Платформы и Caddy, Платформа, Caddy — DEPLOY-DOOR-1)"
+up_line 1 | grep -q -- 'up -d --remove-orphans crm-api$' || fail "up_stack: первый up должен быть без Платформы и Caddy"
+! up_line 1 | grep -q -- '--no-deps' || fail "up_stack: первый up с --no-deps (потеряется порядок запуска)"
+up_line 2 | grep -q -- 'up -d --no-deps platform-bff platform-web$' || fail "up_stack: второй up не поднимает только Платформу"
+up_line 3 | grep -q -- 'up -d --no-deps caddy$' || fail "up_stack: Caddy должен подниматься последним"
 RT_TEST_FAIL_PLATFORM=1 up5 || { cat "$tmp/up5.log"; fail "up_stack: сбой запуска Платформы не должен ронять деплой/откат"; }
 grep -q 'Платформа не поднялась' "$tmp/up5.log" || fail "up_stack: сбой Платформы не отмечен в журнале"
-if RT_TEST_FAIL_CORE=1 up5; then fail "up_stack: сбой запуска CRM/ERP/Cabinet/Caddy должен ронять деплой"; fi
+up_line 3 | grep -q -- 'up -d --no-deps caddy$' || fail "up_stack: при сбое Платформы Caddy всё равно поднимается"
+if RT_TEST_FAIL_CORE=1 up5; then fail "up_stack: сбой запуска CRM/ERP/Cabinet должен ронять деплой"; fi
+if RT_TEST_FAIL_CADDY=1 up5; then fail "up_stack: сбой запуска Caddy должен ронять деплой"; fi
 RT_TEST_SERVICES="crm-api caddy" up5 || fail "up_stack: релиз без Платформы упал"
-[[ "$(grep -c ' up ' "$tmp/docker5.log")" == 1 ]] && ! grep -q -- '--scale' "$tmp/docker5.log" || fail "up_stack: релиз без Платформы — ожидался один обычный up"
-grep -q 'up -d --remove-orphans' "$tmp/docker5.log" || fail "up_stack: релиз без Платформы — нет up -d --remove-orphans"
+[[ "$(ups)" == 2 ]] && ! grep -q 'platform' <<<"$(grep ' up ' "$tmp/docker5.log")" || fail "up_stack: релиз без Платформы — ожидались два up: стек и Caddy"
 grep -q 'up_stack "\$rel"' "$root/infra/deploy/deploy.sh" || fail "deploy.sh не использует up_stack"
 grep -q 'up_stack "\$rel"' "$root/infra/deploy/rollback.sh" || fail "rollback.sh не использует up_stack"
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Деплой на VPS 1 (запускается на сервере из каталога релиза; deploy.yml кладёт его туда и вызывает по SSH,
 # вручную — так же: /opt/rt/releases/<тег>/infra/deploy/deploy.sh <тег>).
-# Порядок: проверка env → pull образов → проверка базы CPU образов → pg_dump-гейт баз crm, erp и eds → миграции CRM, ERP и EDS → up → state → smoke.
+# Порядок: проверка env → pull образов → проверка базы CPU образов → проверка Caddyfile → pg_dump-гейт баз crm, erp и eds → миграции CRM, ERP и EDS →
+# журналы уходящей версии в state/logs → up (Caddy - последним, DEPLOY-DOOR-1) → state → smoke. Всё это время замеряется, отвечают ли 80/443.
 # Нет дампа — нет миграций: при сбое pg_dump скрипт останавливается до первой миграции, сервисы не трогаются.
 # Откат кода — rollback.sh; откат данных — восстановление из дампа (docs/runbooks/deploy.md), автоматически не делается.
 set -euo pipefail
@@ -49,6 +50,12 @@ retry "pull образов" compose "$rel" pull crm-api erp-backend cabinet-web 
 log "проверка базы CPU образов (cpu-baseline-check.sh)"
 "$rel/infra/deploy/cpu-baseline-check.sh" "$rel" "$tag"
 
+log "проверка Caddyfile релиза (до любых изменений)"
+caddy_validate "$rel" || die "Caddyfile релиза $rel не проверен (причина выше): выкладка остановлена, сервисы не тронуты"
+
+door_probe_start
+trap door_probe_stop EXIT
+
 log "pg_dump-гейт (crm, erp, eds)"
 "$rel/infra/deploy/predeploy-dump.sh" "$tag"
 
@@ -61,13 +68,15 @@ compose "$rel" run --rm --no-deps erp-backend python manage.py publish_letterhea
 # EDS (волна 12): база `eds` и роль eds_app на VPS 2 создаются db-up.sh (docs/runbooks/deploy.md, «EDS на проде»); миграции — Alembic.
 compose "$rel" run --rm --no-deps eds-migrate
 
+save_outgoing_logs "$rel" "$prev"
+
 # Политики доступа S3 применяются КАЖДЫЙ деплой, а не только при первой инициализации: хранилище на проде уже инициализировано, а
 # CRM для «Состояния системы» читает бакет `wal` (W15-H8b) — без этого шага новая политика на живой RustFS не доехала бы.
 # `run` без --no-deps сам поднимает rustfs и ждёт его здоровья; init.sh идемпотентен (политики и пользователи пересоздаются).
 log "s3-init: бакеты, пользователи и политики доступа (идемпотентно)"
 compose "$rel" run --rm s3-init
 
-log "up (сначала CRM, ERP, EDS, Cabinet и Caddy, затем Платформа: её сбой не должен останавливать остальное — INF-P1-0)"
+log "up (CRM, ERP, EDS, Cabinet; затем Платформа: её сбой не должен останавливать остальное — INF-P1-0; Caddy — последним)"
 up_stack "$rel"
 
 if [[ "$prev" != "$tag" ]]; then

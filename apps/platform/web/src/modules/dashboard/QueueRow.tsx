@@ -1,10 +1,15 @@
-import { App, Button } from "antd";
+import { App, Button, Flex } from "antd";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import type { QueueItem } from "../../shared/api/generated/model";
-import { useAcknowledgeLetter, useTakeCrmLead } from "../../shared/api/generated/platform-bff";
+import {
+  useAcknowledgeLetter,
+  useSetCalcZoneExecutor,
+  useTakeCrmLead,
+} from "../../shared/api/generated/platform-bff";
+import { useReasonOf } from "../../shared/api/actionError";
 import { useFormat } from "../../shared/lib/useFormat";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { StatusTag } from "../../shared/ui/StatusTag";
@@ -27,6 +32,7 @@ function useRefreshQueue(): () => void {
           head.startsWith("/api/v1/queue") ||
           head.startsWith("/api/v1/menu-counters") ||
           head.startsWith("/api/v1/eds/letters") ||
+          head.startsWith("/api/v1/erp/calc") ||
           head.startsWith("/api/v1/crm/")
         );
       },
@@ -48,6 +54,8 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
   const navigate = useNavigate();
   const acknowledge = useAcknowledgeLetter();
   const take = useTakeCrmLead();
+  const takeCalc = useSetCalcZoneExecutor();
+  const calcReason = useReasonOf("calc");
   const { me } = useAuth();
   // Объект, чей раздел сотруднику закрыт (клиент без «Клиентов»), не предлагаем открыть: кнопка вела бы на «Нет доступа» (G4)
   const target = routeTarget(item.object.path);
@@ -74,6 +82,24 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
   const onError = () => {
     void message.error(t("modules:dashboard.queue.quick.failed"));
   };
+  // Обе свободные зоны берутся по очереди тем же вызовом, что и в расчёте; отказ — словами, строки перечитываются
+  const takeZones = async () => {
+    try {
+      for (const zone of item.take_zones ?? []) {
+        await takeCalc.mutateAsync({
+          number: encodeURIComponent(item.object.number),
+          zone,
+          data: {},
+        });
+      }
+    } catch (error) {
+      void message.error(calcReason(error));
+      refresh();
+      return;
+    }
+    onSuccess(t("modules:dashboard.queue.quick.takenCalc"))();
+    void navigate(objectLink(item.object));
+  };
   // Без `reason` (старый ответ BFF) строка «за {имя}» остаётся помеченной, как раньше
   const caption =
     !item.reason && item.on_behalf_of
@@ -95,7 +121,35 @@ export function QueueRow({ item, primary = false }: { item: QueueItem; primary?:
         ) : null}
         {caption ? <div className="pf-hint">{caption}</div> : null}
       </div>
-      {quick === "acknowledge" ? (
+      {quick === "take_calc" ? (
+        <Flex wrap gap="small">
+          <Button
+            type={primary && isUrgent(item) ? "primary" : "default"}
+            aria-label={t("modules:dashboard.queue.openLabel", {
+              action: t("modules:dashboard.queue.actions.take_calc"),
+              title: item.title,
+            })}
+            loading={takeCalc.isPending}
+            onClick={() => {
+              void takeZones();
+            }}
+          >
+            {t("modules:dashboard.queue.actions.take_calc")}
+          </Button>
+          {/* «Рассчитать» рядом с «Взять расчёт» читается как то же действие: здесь ссылка только открывает */}
+          {openable ? (
+            <LinkButton
+              to={objectLink(item.object)}
+              aria-label={t("modules:dashboard.queue.openLabel", {
+                action: t("ui:open"),
+                title: item.title,
+              })}
+            >
+              {t("ui:open")}
+            </LinkButton>
+          ) : null}
+        </Flex>
+      ) : quick === "acknowledge" ? (
         <Button
           aria-label={label}
           loading={acknowledge.isPending}

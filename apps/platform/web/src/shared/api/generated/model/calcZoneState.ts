@@ -17,4 +17,10 @@ export interface CalcZoneState {
   /** Сотрудник может править строки и ставить визу в зоне */
   can_act: boolean;
   who_can: CalcPerson[];
+  /** ZONE-EXEC-1: зона нужна, исполнителя, который может действовать, нет, расчёт зоны не подтверждён */
+  awaits_executor?: boolean;
+  /** ZONE-EXEC-1: доступно «Взять расчёт» */
+  can_take?: boolean;
+  /** ZONE-EXEC-1: доступно «Назначить исполнителя» */
+  can_assign?: boolean;
 }
