@@ -127,7 +127,7 @@ describe("тексты кодов отказа", () => {
       reason: "email_taken",
     });
     expect(codeText(t, taken)).toBeNull();
-    const modules = i18n.getFixedT("ru") as unknown as typeof t;
+    const modules = i18n.getFixedT("ru");
     for (const text of [
       employeeErrorText(modules, taken),
       busErrorText(modules, taken),
