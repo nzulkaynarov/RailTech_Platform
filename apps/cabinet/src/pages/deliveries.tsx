@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Download, FolderOpen, Loader2, Truck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, FolderOpen, Truck } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
-import { refusalText } from '@/api/errors';
+import { isStaleLine } from '@/api/errors';
 import { itemThumbnailUrl, type DeliveryLine, type DocumentKind, type PortalDocument } from '@/api/portal';
 import { useAcceptDelivery, useDeliveries, useDisputeDelivery, useDocuments, useRequests } from '@/api/queries';
+import { ActionDialog } from '@/components/ActionDialog';
 import { DateField } from '@/components/DateField';
 import { DealLink } from '@/components/Details';
 import { DocumentButton } from '@/components/DocumentButton';
@@ -60,21 +61,34 @@ export function DeliveriesPage() {
   const requests = useRequests();
   const doneDealIds = doneDealIdsOf(requests.data);
   const [disputeTarget, setDisputeTarget] = useState<DeliveryLine | null>(null);
-  const [acceptingId, setAcceptingId] = useState<number | null>(null);
+  // приёмка необратима: сначала окно с тем, что именно принимают (WAY-ACCEPT-2)
+  const [acceptTarget, setAcceptTarget] = useState<DeliveryLine | null>(null);
+  const [, setParams] = useSearchParams();
 
-  const acceptLine = (line: DeliveryLine) => {
-    setAcceptingId(line.id);
-    accept.mutate(line.id, {
-      onSuccess: () => toast.success(t('pages.deliveries.lineAcceptedToast', { name: line.title })),
-      onError: (error) => toast.error(refusalText(error, t)),
-      onSettled: () => setAcceptingId(null),
-    });
+  const closeAccept = () => {
+    setAcceptTarget(null);
+    accept.reset();
   };
 
   const closeDispute = () => {
     setDisputeTarget(null);
     dispute.reset();
   };
+
+  // состояние строки уже другое: список перечитывается, а из окна ведёт одна дорога — к самой позиции
+  const onRefused = (error: unknown) => {
+    if (isStaleLine(error)) void deliveries.refetch();
+  };
+  const wayOut = (line: DeliveryLine | null, error: unknown, close: () => void) =>
+    line && isStaleLine(error)
+      ? {
+          label: t('pages.deliveries.showCurrent'),
+          onClick: () => {
+            close();
+            setParams({ focus: String(line.id) }, { replace: true });
+          },
+        }
+      : null;
 
   return (
     <>
@@ -176,11 +190,10 @@ export function DeliveriesPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  disabled={acceptingId === line.id}
-                                  onClick={() => acceptLine(line)}
+                                  onClick={() => setAcceptTarget(line)}
                                   aria-label={t('pages.deliveries.acceptLineNamed', { name: line.title })}
                                 >
-                                  {acceptingId === line.id ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+                                  <CheckCircle2 aria-hidden="true" />
                                   {t('pages.deliveries.acceptLine')}
                                 </Button>
                               </GatedAction>
@@ -190,7 +203,6 @@ export function DeliveriesPage() {
                                 size="sm"
                                 // alone (completed project) it is outlined: a bare ghost button reads as misaligned text
                                 variant={doneDealIds.has(group.deal.id) ? 'outline' : 'ghost'}
-                                disabled={acceptingId === line.id}
                                 onClick={() => setDisputeTarget(line)}
                                 aria-label={t('pages.deliveries.disputeLineNamed', { name: line.title })}
                               >
@@ -220,6 +232,7 @@ export function DeliveriesPage() {
         confirmLabel={t('pages.deliveries.disputeConfirm')}
         pending={dispute.isPending}
         error={dispute.error}
+        wayOut={wayOut(disputeTarget, dispute.error, closeDispute)}
         onConfirm={(reason) =>
           disputeTarget &&
           dispute.mutate(
@@ -229,10 +242,44 @@ export function DeliveriesPage() {
                 toast.success(t('pages.deliveries.disputeSentToast'));
                 closeDispute();
               },
+              onError: onRefused,
             },
           )
         }
       />
+      <ActionDialog
+        open={Boolean(acceptTarget)}
+        onOpenChange={(open) => !open && closeAccept()}
+        title={t('pages.deliveries.acceptTitle')}
+        description={t('pages.deliveries.acceptText', {
+          number: acceptTarget?.deal.number ?? '',
+          name: acceptTarget?.title ?? '',
+          // a number and its unit stay on one line
+          quantity: acceptTarget ? formatQuantity(acceptTarget.quantity, acceptTarget.unit).split(' ').join('\u00a0') : '',
+        })}
+        confirmLabel={t('pages.deliveries.acceptConfirm')}
+        pending={accept.isPending}
+        error={accept.error}
+        wayOut={wayOut(acceptTarget, accept.error, closeAccept)}
+        onSubmit={() =>
+          acceptTarget &&
+          accept.mutate(acceptTarget.id, {
+            onSuccess: () => {
+              toast.success(t('pages.deliveries.lineAcceptedToast', { name: acceptTarget.title }));
+              closeAccept();
+            },
+            onError: onRefused,
+          })
+        }
+      >
+        {/* a stale window says why nothing can be accepted — the advice about accepting no longer applies */}
+        {isStaleLine(accept.error) ? null : (
+          <>
+            <p className="text-sm text-muted-foreground">{t('pages.deliveries.acceptFinal')}</p>
+            <p className="text-sm text-muted-foreground">{t('pages.deliveries.acceptLater')}</p>
+          </>
+        )}
+      </ActionDialog>
     </>
   );
 }

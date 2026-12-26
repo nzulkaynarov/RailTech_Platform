@@ -286,3 +286,31 @@ def test_the_client_sees_how_much_has_left_and_every_waybill(world):
         ("4", "TRK-1", None),
         ("6", "TRK-2", None),
     ]
+
+
+@pytest.mark.parametrize(("held", "expected"), [(10, None), (4, {"reserved": "4", "total": "10"})])
+def test_received_order_names_the_part_that_is_in_reserve(world, held, expected):
+    """WAY-ACCEPT-2: «waits in reserve» is not said about the whole project when only a part of it is held."""
+    deal, _quote, (rail,) = _approved(world, [(world["rail"], 10)])
+    _draft_invoice(deal)
+    _received_order(world, deal, rail)
+    Reservation.objects.filter(deal=deal).update(quantity=held)
+
+    from supply.services.orders import _shipping_hints
+
+    (hint,) = _shipping_hints([deal], world["supply"])["ready_to_ship"]
+
+    part = hint.get("part")
+    assert (part and {"reserved": part["reserved"], "total": part["total"]}) == expected
+
+
+def test_lines_in_different_units_count_positions_held_whole(world):
+    deal, _quote, (rail, bolt) = _approved(world, [(world["rail"], 10), (world["bolt"], 5)])
+    _draft_invoice(deal)
+    _received_order(world, deal, rail)
+    type(rail).objects.filter(pk=rail.pk).update(unit="м")
+    type(bolt).objects.filter(pk=bolt.pk).update(unit="шт")
+
+    from supply.services.orders import _reserved_part
+
+    assert _reserved_part(deal) == {"reserved": "1", "total": "2", "unit": ""}

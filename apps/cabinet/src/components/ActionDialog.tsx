@@ -32,6 +32,7 @@ export function ActionDialog({
   pending,
   error,
   message,
+  wayOut,
   onSubmit,
   children,
 }: {
@@ -50,6 +51,8 @@ export function ActionDialog({
   error?: unknown;
   /** Своё сообщение вместо ответа ERP (проверка формы до отправки). */
   message?: string | null;
+  /** Отказ, который повтором не исправить (состояние уже другое): вместо подтверждения — дорога к нему. */
+  wayOut?: { label: string; onClick: () => void } | null;
   onSubmit: () => void;
   children?: ReactNode;
 }) {
@@ -58,7 +61,7 @@ export function ActionDialog({
     event.preventDefault();
     // Портал диалога всплывает по дереву React: без этого отправка диалога внутри формы (бар «Компании») отправила бы и её.
     event.stopPropagation();
-    if (!pending) onSubmit();
+    if (!pending && !wayOut) onSubmit();
   };
   const problem = message || (error ? refusalText(error, t) : null);
   return (
@@ -67,7 +70,8 @@ export function ActionDialog({
         <form onSubmit={submit} className="flex min-h-0 flex-col" noValidate>
           {/* the text and the fields scroll; the buttons (and the refusal next to them) never leave the screen */}
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 pb-4">
-            <DialogHeader className="px-4 sm:pr-8 sm:pl-0">
+            {/* one left edge with the fields below at every width; the right padding keeps the close button clear */}
+            <DialogHeader className="pr-8 text-left">
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>{description}</DialogDescription>
             </DialogHeader>
@@ -86,10 +90,16 @@ export function ActionDialog({
                   {cancelLabel ?? t('common.cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
-                {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
-                {confirmLabel}
-              </Button>
+              {wayOut ? (
+                <Button type="button" onClick={wayOut.onClick}>
+                  {wayOut.label}
+                </Button>
+              ) : (
+                <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
+                  {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
+                  {confirmLabel}
+                </Button>
+              )}
             </DialogFooter>
           </div>
         </form>

@@ -65,7 +65,7 @@ test.describe("CLAIM-LATE-1: претензия по выполненному п
       await expect(claim).toHaveCount(0);
 
       await expect(card.getByText("Претензия: Два светофора с трещиной")).toBeVisible();
-      await expect(card.getByRole("button", { name: `Претензия закрыта: ${first}` })).toBeVisible();
+      await expect(card.getByRole("button", { name: `Закрыть претензию: ${first}` })).toBeVisible();
       await expect(
         page.getByText("Проект выполнен: акт принят, все счета оплачены."),
       ).toBeVisible();
