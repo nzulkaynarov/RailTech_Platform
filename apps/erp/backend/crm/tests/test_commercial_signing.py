@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from portal.models import PortalDocumentVerification
@@ -16,6 +17,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import CompanyRole
 from crm.models import Contract, ContractStatus
+from crm.services.contracts import signing_pdf_key
 from crm.tests.test_permission_guards import (  # noqa: F401 — фикстуры
     _make_member,
     _make_user,
@@ -283,7 +285,7 @@ def test_signed_projection_date_is_the_company_day_not_utc(lookups, deal, seller
 def test_signing_window_shows_the_numbered_contract_and_keeps_the_stored_draft(
     lookups, deal, seller_company  # noqa: F811
 ):
-    from crm.services.contracts import render_signing_pdf, signing_pdf_key
+    from crm.services.contracts import render_signing_pdf
     from crm.views.billing import _stream_signing_pdf
 
     seller = _seller(seller_company, "window@seller.test")
@@ -479,3 +481,69 @@ def test_clean_view_refuses_when_the_cache_is_down(lookups, deal, seller_company
     user = _staff(seller_company, "down@seller.test", "contract.sign")
     with patch("django.core.cache.backends.redis.RedisCache.get", side_effect=OSError("down")):
         assert _signing_view(user, contract) == (503, [])
+
+
+def _file_of(user, contract, address="download-pdf"):
+    """GET the contract file as `user`: status, body and the kinds of render it queued."""
+    client = APIClient()
+    client.force_authenticate(user)
+    with patch("crm.tasks.render_document_pdf.delay") as queued:
+        response = client.get(f"/api/v1/crm/contracts/{contract.pk}/{address}/")
+    body = b""
+    if response.status_code == 200:
+        body = b"".join(response.streaming_content) if response.streaming else response.content
+    return response.status_code, body, [call.args[0] for call in queued.call_args_list]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("visas_given", [False, True])
+@pytest.mark.parametrize("permission", ["contract.sign", "finance.view", "deal.read"])
+def test_an_employee_downloads_the_same_file_as_the_window_shows(
+    lookups, deal, seller_company, permission, visas_given  # noqa: F811
+):
+    """SIGN-NEXT-2: one file by status. On visas and on signing the card button gives the numbered contract with the
+    status line, not the stored «ПРОЕКТ» draft."""
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    contract.pdf_file.save("draft.pdf", ContentFile(b"%PDF draft"), save=True)
+    request = _pending("contract", contract)
+    if visas_given:
+        request.visas = [{"permission": "approvals.visa_legal", "label": "x", "role": "x", "status": "approved"}]
+        request.save(update_fields=["visas"])
+    user = _staff(seller_company, "card@seller.test", permission)
+
+    assert _file_of(user, contract) == (202, b"", ["contract_signing"])
+    cache.set(signing_pdf_key(contract), b"%PDF signing", 60)
+    assert _file_of(user, contract) == (200, b"%PDF signing", [])
+
+
+@pytest.mark.django_db
+def test_the_client_downloads_the_stored_file_while_the_contract_is_on_route(
+    lookups, deal, seller_company, buyer_company  # noqa: F811
+):
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    contract.pdf_file.save("draft.pdf", ContentFile(b"%PDF draft"), save=True)
+    _pending("contract", contract)
+    cache.set(signing_pdf_key(contract), b"%PDF signing", 60)
+    account = _make_user("account@buyer.test")
+    _make_member(account, buyer_company, is_primary=True)
+    with patch("crm.views.billing._pdf_is_stale", return_value=False):
+        status, body, _ = _file_of(account, contract)
+    assert (status, body) == (200, b"%PDF draft")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("status", [None, Request.Status.REJECTED, Request.Status.SIGNED])
+def test_without_an_open_request_the_card_gives_the_stored_file(lookups, deal, seller_company, status):  # noqa: F811
+    contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
+    contract.pdf_file.save("stored.pdf", ContentFile(b"%PDF stored"), save=True)
+    if status:
+        request = _pending("contract", contract)
+        request.status = status
+        request.save(update_fields=["status"])
+    cache.set(signing_pdf_key(contract), b"%PDF signing", 60)
+    with patch("crm.views.billing._pdf_is_stale", return_value=False):
+        assert _file_of(_staff(seller_company, "stored@seller.test", "contract.manage"), contract) == (
+            200,
+            b"%PDF stored",
+            [],
+        )

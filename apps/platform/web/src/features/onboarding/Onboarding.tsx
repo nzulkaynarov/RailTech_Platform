@@ -11,6 +11,8 @@ import { isNewer } from "../help/changelog";
 import { useWhatsNew } from "../help/whatsNew";
 
 import "../help/help.css";
+import { useViewport } from "../../app/shell/useViewport";
+import { phoneOrder } from "../../shared/ui/footerOrder";
 
 const SKIP_KEY = "rt-pf-onboarding-skipped";
 const STEPS = ["rail", "menu", "bell", "help"] as const;
@@ -212,6 +214,7 @@ function TourCard({
  */
 export function Onboarding() {
   const { t } = useTranslation("help");
+  const { mobile } = useViewport();
   const { me } = useAuth();
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(() => skippedThisSession(me.id));
@@ -252,23 +255,26 @@ export function Onboarding() {
       maskClosable={false}
       title={t("welcome.title", { name: me.name })}
       closeIcon={null}
-      footer={[
-        <Button key="never" type="text" onClick={never}>
-          {t("welcome.never")}
-        </Button>,
-        <Button key="skip" onClick={skip}>
-          {t("welcome.skip")}
-        </Button>,
-        <Button
-          key="tour"
-          type="primary"
-          onClick={() => {
-            setPhase("tour");
-          }}
-        >
-          {t("welcome.tour")}
-        </Button>,
-      ]}
+      footer={phoneOrder(
+        [
+          <Button key="never" type="text" onClick={never}>
+            {t("welcome.never")}
+          </Button>,
+          <Button key="skip" onClick={skip}>
+            {t("welcome.skip")}
+          </Button>,
+          <Button
+            key="tour"
+            type="primary"
+            onClick={() => {
+              setPhase("tour");
+            }}
+          >
+            {t("welcome.tour")}
+          </Button>,
+        ],
+        mobile,
+      )}
     >
       <p style={{ margin: 0 }}>{t("welcome.lead")}</p>
       <ol className="pf-welcome-steps">

@@ -1,6 +1,7 @@
 import { App } from "antd";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { confirmFooter } from "./footerOrder";
 
 export interface ConfirmActionOptions {
   /** Глагол действия, как на кнопке: «Подписать» */
@@ -28,6 +29,7 @@ export function useConfirmAction(): (options: ConfirmActionOptions) => void {
     if (open.current) return;
     open.current = true;
     modal.confirm({
+      footer: confirmFooter,
       afterClose: () => {
         open.current = false;
       },

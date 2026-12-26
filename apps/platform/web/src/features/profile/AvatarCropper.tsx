@@ -12,6 +12,8 @@ import {
   clampZoom,
   sourceRect,
 } from "./cropMath";
+import { useViewport } from "../../app/shell/useViewport";
+import { phoneOrder } from "../../shared/ui/footerOrder";
 
 const VIEW = 240;
 const KEY_STEP = 12;
@@ -43,6 +45,7 @@ export function AvatarCropper({
   onSave: (blob: Blob) => void;
 }) {
   const { t } = useTranslation("profile");
+  const { mobile } = useViewport();
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -120,20 +123,23 @@ export function AvatarCropper({
       onCancel={onCancel}
       destroyOnHidden
       width={340}
-      footer={[
-        <Button key="cancel" onClick={onCancel}>
-          {t("photo.cancel")}
-        </Button>,
-        <Button
-          key="apply"
-          type="primary"
-          loading={saving}
-          disabled={!size || failed}
-          onClick={save}
-        >
-          {applyLabel ?? t("photo.apply")}
-        </Button>,
-      ]}
+      footer={phoneOrder(
+        [
+          <Button key="cancel" onClick={onCancel}>
+            {t("photo.cancel")}
+          </Button>,
+          <Button
+            key="apply"
+            type="primary"
+            loading={saving}
+            disabled={!size || failed}
+            onClick={save}
+          >
+            {applyLabel ?? t("photo.apply")}
+          </Button>,
+        ],
+        mobile,
+      )}
     >
       <p className="pf-hint" style={{ margin: "0 0 12px" }}>
         {hint ?? t("photo.cropHint")}

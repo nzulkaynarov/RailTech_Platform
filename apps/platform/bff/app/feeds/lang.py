@@ -60,3 +60,18 @@ class LanguageMiddleware:
             await self.app(scope, receive, send)
         finally:
             lang_var.reset(token)
+
+
+#: Signable ERP documents, as they are named inside a sentence (ru, uz, en).
+SIGNING_NOUN: dict[str, tuple[str, str, str]] = {
+    "quote": ("КП", "TT", "quote"),
+    "contract": ("договор", "şartnoma", "contract"),
+    "invoice": ("счёт", "hisob", "invoice"),
+    "act": ("акт", "akt", "act"),
+}
+
+
+def signing_title(kind: str, number: str) -> str:
+    """«Договор CT-…» in the language of the request (EDS keeps the route title in Russian)."""
+    noun = tr(*SIGNING_NOUN[kind])
+    return f"{noun[0].upper()}{noun[1:]} {number}"

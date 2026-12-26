@@ -2,6 +2,9 @@ import { Button, Modal } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useViewport } from "../../app/shell/useViewport";
+import { phoneOrder } from "./footerOrder";
+
 /** Ширина окна по центру (стандарт интерфейса §6): вопрос подтверждения или 1–3 поля, без прокрутки. */
 export const DIALOG_WIDTH = 448;
 
@@ -42,6 +45,7 @@ export function Dialog({
   children?: ReactNode;
 }) {
   const { t } = useTranslation("ui");
+  const { mobile } = useViewport();
   const buttons =
     footer !== undefined ? (
       footer
@@ -70,7 +74,7 @@ export function Dialog({
       destroyOnHidden
       maskClosable={false}
       classNames={{ header: "pf-dialog-header", body: "pf-dialog-body" }}
-      footer={buttons}
+      footer={phoneOrder(buttons, mobile)}
     >
       {children}
     </Modal>
