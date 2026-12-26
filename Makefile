@@ -25,6 +25,11 @@ check: docs-links check-crm check-erp check-cabinet check-platform check-eds che
 docs-links: ## Ссылки на документацию целы и ведут в docs/, «Курс» ≤ 45 строк, второй очереди нет (scripts/check-doc-links.sh, ORCHESTRATOR §3 п. 17)
 	scripts/check-doc-links.sh
 
+.PHONY: reference-screens
+reference-screens: ## Переснять эталонные экраны Платформы и Cabinet в docs/screens/reference (docs/architecture/ui-reference-screens.md)
+	cd $(PLATFORM)/web && pnpm reference-screens
+	cd $(CABINET) && npm run reference-screens
+
 .PHONY: check-crm
 check-crm: ## CRM: ruff, mypy, pytest (apps/crm/Makefile)
 	$(MAKE) -C $(CRM) check
