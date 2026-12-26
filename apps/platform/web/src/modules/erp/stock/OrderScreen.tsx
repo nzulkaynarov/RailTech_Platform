@@ -105,10 +105,9 @@ function ReadyToShip({ order }: { order: SupplierOrderDetail }) {
             {item.part
               ? t(`order.readyToShip.${item.wait}Part`, {
                   number: item.number,
-                  part: t(
-                    `order.readyToShip.${item.part.unit ? "partQty" : "partLines"}`,
-                    item.part,
-                  ),
+                  part: t(`order.readyToShip.${item.part.unit ? "partQty" : "partLines"}`, {
+                    ...item.part,
+                  }),
                 })
               : t(`order.readyToShip.${item.wait}`, { number: item.number })}
           </span>
