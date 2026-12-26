@@ -11,20 +11,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus import events as bus_events
 from app.domain.lead_repeat import REPEAT_KEY, append_fact
 from app.domain.lead_sources import LeadFacts, MergePlan, merge_plan
 from app.domain.stages import TransitionSource
-from app.models.clients import ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.models.qualification import Escalation, StageTransition
 from app.repositories import events
 from app.repositories import lead_intake as repo
 from app.repositories import leads as leads_repo
 from app.security import audit
+from app.services.contact_identity import company_has_number
 
 logger = structlog.get_logger(__name__)
 
@@ -143,15 +143,13 @@ async def merge_by_phone(
     other = await leads_repo.get_lead(session, other.id, for_update=True)
     if other is None or other.erased_at is not None:
         return None
-    if other.client_id is not None and other.client_id != mine.client_id:
-        # A company's request takes a Telegram only by the number of that company's contact.
-        known = await session.scalar(
-            select(ClientContact.id)
-            .where(ClientContact.client_id == other.client_id, ClientContact.phone_e164 == phone)
-            .limit(1)
-        )
-        if known is None:
-            return None
+    # A company's request takes a Telegram only by the number of that company's contact.
+    if (
+        other.client_id is not None
+        and other.client_id != mine.client_id
+        and not await company_has_number(session, other.client_id, phone)
+    ):
+        return None
     return await merge_leads(session, mine, other)
 
 

@@ -22,6 +22,14 @@ async def bound_elsewhere(session: AsyncSession, identity_id: int, contact_id: i
     return await session.scalar(query.limit(1)) is not None
 
 
+async def company_has_number(session: AsyncSession, client_id: int, phone: str) -> bool:
+    """A contact of this company has this phone."""
+    found = select(ClientContact.id).where(
+        ClientContact.client_id == client_id, ClientContact.phone_e164 == phone
+    )
+    return await session.scalar(found.limit(1)) is not None
+
+
 async def contact_identity(
     session: AsyncSession, contact: ClientContact
 ) -> TelegramIdentity | None:
