@@ -117,7 +117,7 @@ async def test_enrollment_at_sign_in_then_the_code_is_asked(
     assert wrong.status_code == 401
     assert wrong.json()["code"] == "second_factor_invalid"
     async with sessions() as session:
-        assert (await session.get_one(User, holder.id)).failed_logins == 1
+        assert (await session.get_one(User, holder.id)).failed_codes == 1
     # a login challenge cannot be used for enrollment and vice versa
     assert (
         client.post(

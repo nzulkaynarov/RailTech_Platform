@@ -71,6 +71,8 @@ class User(TimestampMixin, Base):
     ui_mode: Mapped[str] = mapped_column(String(8), server_default=sql("'manager'"))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failed_logins: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
+    # Wrong second factor codes, counted apart from wrong passwords (SEC-CRM-3).
+    failed_codes: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Личные уведомления от бота (Q-010): системные алерты (админы) и сообщения своих лидов.
     notify_system: Mapped[bool] = mapped_column(Boolean, server_default=sql("true"))
