@@ -229,26 +229,28 @@ def _any_holder(zones: list[str], gone: Optional[int]) -> bool:
     return any(user.pk != gone for zone in zones for user in holders_of(zone_permission(zone)))
 
 
-def _executor_text(deal: Deal, task: CalcTask, zones: list[str], *, gone: Optional[int] = None, first: str = "") -> str:
+def _executor_text(deal: Deal, task: CalcTask, zones: list[str], *, gone: Optional[int] = None, more: str = "") -> str:
     """What matters comes first and the whole fits `BELL_TEXT`: the request and the client, the zones with nobody, the
     names. The second name is dropped before the client is shortened, then the names give way to «в заявке»; the
-    deadline is added only when there is room."""
-    head = f"{first}{request_ref(deal)}"
+    deadline is added only when there is room. `more` — «Ещё заявок…», closes the row and has its room kept."""
+    tail = f" {more}" if more else ""
+    limit = BELL_TEXT - len(tail)
+    head = request_ref(deal)
     lack = f": нет исполнителя: {', '.join(_ZONE_WORDS[zone] for zone in zones)}. "
     takers = _takers(zones, gone, 2)
-    if len(head + lack + takers) > BELL_TEXT:
+    if len(head + lack + takers) > limit:
         takers = _takers(zones, gone, 1)
-    if len(head + lack + takers) > BELL_TEXT:  # the screen the row leads to names everybody
+    if len(head + lack + takers) > limit:  # the screen the row leads to names everybody
         takers = "Кто может взять — в заявке." if _any_holder(zones, gone) else "Права нет — кто выдаст, в заявке."
-    room = BELL_TEXT - len(head + lack + takers) - 2
+    room = limit - len(head + lack + takers) - 2
     client = deal.company.name if deal.company_id else ""
     if client and room >= min(len(client), 8):
         head = f"{head}, {client if len(client) <= room else client[: room - 1].rstrip() + '…'}"
     text = head + lack + takers
-    if len(text) > BELL_TEXT:  # a very long request number or prefix: cut between words, never inside one
-        text = text[:BELL_TEXT].rsplit(" ", 1)[0].rstrip(" ,.:—") + "…"
+    if len(text) > limit:  # a very long request number or prefix: cut between words, never inside one
+        text = text[:limit].rsplit(" ", 1)[0].rstrip(" ,.:—") + "…"
     due = f" Срок {text_date(task.due)}."
-    return text + due if len(text + due) <= BELL_TEXT else text
+    return (text + due if len(text + due) <= limit else text) + tail
 
 
 def _subject(deal: Deal, task: CalcTask, resolution: bool) -> str:
@@ -264,20 +266,20 @@ def _ask_for_executor(
     *,
     lead: Optional[int],
     gone: Optional[int],
-    first: str,
+    more: str,
     state: dict[str, str],
 ) -> int:
-    """`first` — «Ещё заявок…» of a cut hand-over, kept in the row so that a later rewrite does not lose it."""
+    """`more` — «Ещё заявок…» of a cut hand-over, kept in the row so that a later rewrite does not lose it."""
     return _notify(
         user_id,
         deal,
         task,
         title="Расчёту нужен исполнитель",
-        message=_executor_text(deal, task, zones, gone=gone, first=first),
+        message=_executor_text(deal, task, zones, gone=gone, more=more),
         code=EXECUTOR_MISSING,
         zones=zones,
         lead=lead,
-        more=first,
+        more=more,
         state=state,
     )
 
@@ -358,6 +360,7 @@ def _plan(
     told: frozenset[tuple[str, int]],
     dropped: frozenset[tuple[str, int]],
     only: Optional[frozenset[str]],
+    freed: frozenset[str],
 ) -> _Plan:
     """Brings the existing rows of the request up to date (closes and narrows them) and says what is still owed."""
     from notifications.models import Notification
@@ -407,7 +410,8 @@ def _plan(
             sole = {z for z in mine if z in waiting and takers[z] == {row.user_id}}
             if written is None:  # also the one who was alone until this change gave the right to another
                 alone = _takers_state({row.user_id})
-                state = {z: alone for z in mine if z in waiting and takers[z] - {newcomer} == {row.user_id}}
+                lost = freed if row.is_read else frozenset()
+                state = {z: alone for z in mine if z in waiting - lost and takers[z] - {newcomer} == {row.user_id}}
             # written about a free zone and still true, or unread at the only one who can (he was its executor)
             covers = {z for z in mine if z in state} | (sole if not row.is_read else set())
             by_task |= covers
@@ -420,7 +424,8 @@ def _plan(
                 params["state"] = state
             else:
                 if written is None or not row.is_read:
-                    state = {z: situation[z] for z in zones if z in waiting}
+                    lost = freed if row.is_read else frozenset()
+                    state = {z: situation[z] for z in zones if z in waiting - lost}
                 covers = {z for z in zones if z in state}
                 in_row |= covers
                 (read if row.is_read else unread).append(row)
@@ -461,7 +466,7 @@ def _cap_tasks(plans: list[_Plan]) -> None:
             continue
         for plan in cut:
             del plan.doers[uid]
-        owed[UNATTENDED_CAP - 1].notes[uid] = f"Ещё заявок: {len(cut)} (ждут расчёта в «Задачах»). "
+        owed[UNATTENDED_CAP - 1].notes[uid] = f"Ещё заявок: {len(cut)} (ждут расчёта в «Задачах»)."
 
 
 def _drop_old_notes(deal_ids: list[int], sent: list[int]) -> None:
@@ -472,13 +477,17 @@ def _drop_old_notes(deal_ids: list[int], sent: list[int]) -> None:
         deal_id__in=deal_ids, event_code=ASSIGNED, is_read=False, event_params__more__startswith="Ещё"
     ).exclude(pk__in=sent)
     for row in rows:
-        row.message = row.message.removeprefix(row.event_params["more"])
+        words = row.event_params["more"]  # a row sent before them moved to the end still starts with them
+        row.message = row.message.removeprefix(words).removesuffix(f" {words}")
         row.event_params = {**row.event_params, "more": ""}
         row.save(update_fields=["message", "event_params"])
 
 
-def _cap(plans: list[_Plan], *, gone: Optional[int], handed: frozenset[int], receiver: Optional[int]) -> dict[int, str]:
-    """Takes recipients off the requests over `UNATTENDED_CAP`; returns their words «Ещё заявок…». A request a person
+def _cap(
+    plans: list[_Plan], *, gone: Optional[int], handed: frozenset[int], receiver: Optional[int]
+) -> dict[int, tuple[int, str]]:
+    """Takes recipients off the requests over `UNATTENDED_CAP`; returns their words «Ещё заявок…» and the request whose
+    row says them — the last one sent. A request a person
     already holds an unread row for is rewritten, not added, and not counted."""
     from .deal_recipients import calc_lead_ids
 
@@ -500,7 +509,7 @@ def _cap(plans: list[_Plan], *, gone: Optional[int], handed: frozenset[int], rec
                 where.add("в «Без ответственного»")
             else:
                 where.add("в переданных" if uid == receiver and plan.deal.pk in handed else "в «Заявках»")
-        said[uid] = f"Ещё заявок: {len(cut)} ({' и '.join(sorted(where))}). "
+        said[uid] = (mine[UNATTENDED_CAP - 1].deal.pk, f"Ещё заявок: {len(cut)} ({' и '.join(sorted(where))}).")
     return said
 
 
@@ -511,9 +520,18 @@ def _strike(row, zones: set[str]) -> None:
     row.save(update_fields=["event_params", "is_read"])
 
 
-def _apply(plan: _Plan, said: dict[int, str], *, gone: Optional[int], batch: bool, resolution: bool) -> list[int]:
+def _apply(
+    plan: _Plan, said: dict[int, tuple[int, str]], *, gone: Optional[int], batch: bool, resolution: bool
+) -> list[int]:
     deal, task = plan.deal, plan.task
-    holding = {row.user_id: (row.event_params or {}).get("more") or "" for row in plan.rows}
+    holding = {row.user_id: ((row.event_params or {}).get("more") or "").strip() for row in plan.rows}
+
+    def words(uid: int) -> str:
+        last, text = said.get(uid, (None, ""))
+        if last == deal.pk:
+            return text
+        return "" if batch else holding.get(uid, "")
+
     state = {zone: plan.situation[zone] for zone in plan.zones}
     covered = plan.covered | {zone for own in plan.doers.values() for zone in own}
     ids: list[int] = []
@@ -526,26 +544,33 @@ def _apply(plan: _Plan, said: dict[int, str], *, gone: Optional[int], batch: boo
             _strike(row, set(row.event_params["zones"]))
             continue
         _strike(row, covered)
-        first = said.get(row.user_id, "" if batch else holding[row.user_id])
-        message = _executor_text(deal, task, zones, gone=gone, first=first)
+        more = words(row.user_id)
+        message = _executor_text(deal, task, zones, gone=gone, more=more)
         if message != row.message:  # rewritten in place: nobody is rung twice
             row.message = message
-            row.event_params = {**row.event_params, "zones": zones, "more": first}
+            row.event_params = {**row.event_params, "zones": zones, "more": more}
             row.save(update_fields=["message", "event_params"])
     for uid in plan.asked:
-        first = said.get(uid, "" if batch else holding.get(uid, ""))
-        ids.append(_ask_for_executor(uid, deal, task, plan.zones, lead=plan.lead, gone=gone, first=first, state=state))
+        more = words(uid)
+        ids.append(_ask_for_executor(uid, deal, task, plan.zones, lead=plan.lead, gone=gone, more=more, state=state))
     subject = f"{_subject(deal, task, resolution)}."
     for uid, own in plan.doers.items():
         seen = {zone: plan.situation[zone] for zone in own if zone in plan.situation}
         more = plan.notes.get(uid, "")
+        message = subject
+        if more:  # the request first; the number must not fall off the end of a long bell row
+            tail = f" {more}"
+            if len(subject) + len(tail) > BELL_TEXT:
+                subject_room = BELL_TEXT - len(tail) - 1
+                message = subject[:subject_room].rsplit(" ", 1)[0].rstrip(" ,.:—") + "…"
+            message += tail
         ids.append(
             _notify(
                 uid,
                 deal,
                 task,
                 title="Задание на расчёт",
-                message=more + subject,
+                message=message,
                 code=ASSIGNED,
                 zones=own,
                 state=seen,
@@ -570,6 +595,7 @@ def reconcile_zone_signals(
     receiver: Optional[int] = None,
     dropped: frozenset[tuple[str, int]] = frozenset(),
     only: Optional[frozenset[str]] = None,
+    freed: Optional[dict[int, set[str]]] = None,
 ) -> list[int]:
     """The one place that decides who is told about a costing task. Called after every change that can alter it.
 
@@ -589,6 +615,8 @@ def reconcile_zone_signals(
     `named` — per deal, (zone, executor) just named: they get their «Задание» unless `told` or an unread row has it.
     `dropped` — (zone, person) a resolution removed; `only` — signal free zones among these alone (the request is past
     the calculation). One change sends a person `UNATTENDED_CAP` rows of each kind at most.
+    `freed` — per deal, the zones this change took an executor from: they were not waiting all along, so a read row
+    without `state` (sent before the marker) is no notice of them.
     `gone` — a person being disabled right now; `newcomer` — one who has just got a zone right or a Platform account;
     `batch` — the call covers every open request, so the cap and «Ещё заявок…» are counted over them (`handed`,
     `receiver` — the requests a hand-over moved, and to whom). Returns the ids of the rows sent.
@@ -605,6 +633,7 @@ def reconcile_zone_signals(
                 told=told,
                 dropped=dropped,
                 only=only,
+                freed=frozenset((freed or {}).get(deal.pk, ())),
             )
             for deal, task in requests
         ]
@@ -699,6 +728,21 @@ def costing_standing(user_id: int) -> frozenset[str]:
     return frozenset({"employee", *(right for right in rights if user_id in holder_ids(right))})
 
 
+def zones_executed_by(user_id: int, crm_user_id: int, rights: frozenset[str]) -> dict[int, set[str]]:
+    """Per open request, the zones this person was executor of by the rights he has just lost."""
+    from .calculation import OPEN_STAGES, ZONE_PERMISSION
+
+    zones = [zone for zone, permission in ZONE_PERMISSION.items() if permission in rights]
+    rows = CalcTaskAssignee.objects.filter(
+        Q(user_id=user_id) | Q(crm_user_id=crm_user_id), zone__in=zones, task__deal__stage__code__in=OPEN_STAGES
+    ).values_list("task__deal_id", "task_id", "zone")
+    found: dict[int, set[str]] = {}
+    for deal_id, task_id, zone in rows:
+        if task_id == latest_task(deal_id).pk:
+            found.setdefault(deal_id, set()).add(zone)
+    return found
+
+
 def stamp_calc_open(notification_ids: Iterable[int], deal: Deal) -> None:
     """КОЛОКОЛ-3: записывает в строки задания, стоит ли сделка в «Расчёте» после резолюции (`calc_open`).
     Нет — расчёт ждёт человека при любой стадии сделки, и уход сделки со стадии строку не снимает."""
@@ -779,6 +823,7 @@ def apply_resolution(
         )
         return ResolutionOutcome(task=task, created=False, changed=False)
 
+    freed = {zone for _c, zone, _u in visa_assignees(latest_task(deal.pk), persist=False, acting_only=True)}
     fields = {
         "deal": deal,
         "letter_number": letter_number,
@@ -861,6 +906,7 @@ def apply_resolution(
         told=told_before,
         resolution=True,
         dropped=dropped,
+        freed={deal.pk: freed},
         # past the calculation, or lost: nothing new about zones the resolution does not speak of
         only=None if calculating else frozenset(zone for _c, zone in named),
     )

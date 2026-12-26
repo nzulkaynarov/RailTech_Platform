@@ -125,6 +125,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     taken_over = []
     current: dict[int, int] = {}  # deal -> its task in force: rows of earlier letters are moved, not announced
     executed: set[int] = set()
+    freed_zones: dict[int, set[str]] = {}  # zones left with nobody by this hand-over
     for row in rows:
         deal_id = row.task.deal_id
         executed.add(deal_id)
@@ -147,6 +148,8 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
                 taken_over.append((row.task, row.zone))
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
+            if row.task_id == current[deal_id]:
+                freed_zones.setdefault(deal_id, set()).add(row.zone)
             zones_freed += 1
     # after the zones moved. One summary for the receiver (RESP-3b); requests waiting for an executor are asked about apart
     if moved_deals and receiver is not None:
@@ -163,6 +166,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         always=frozenset(summarised) | frozenset(executed),
         gone=leaving.pk,
         named=named,
+        freed=freed_zones,
         handed=frozenset(summarised),
         receiver=receiver.pk if receiver else None,
     )

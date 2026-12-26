@@ -327,9 +327,9 @@ def test_a_recipient_over_the_cap_is_not_told_the_requests_were_handed_over(worl
         _take(deal, _person("engineer2@demo.test"))
     Notification.objects.all().delete()
     assert revoke_crm_user_sessions(42)
-    messages = [n.message for n in Notification.objects.filter(event_code=MISSING)]
+    messages = [n.message for n in Notification.objects.filter(event_code=MISSING).order_by("pk")]
     assert len(messages) == calc_tasks.UNATTENDED_CAP
-    assert all(m.startswith("Ещё заявок: 2 (в «Заявках»). ") for m in messages)
+    assert [m.endswith(" Ещё заявок: 2 (в «Заявках»).") for m in messages] == [False, False, True]
 
 
 def test_the_executor_request_passes_over_an_account_outside_the_platform(world, crowd):  # noqa: F811
@@ -599,6 +599,41 @@ def test_one_change_sends_a_person_three_tasks_at_most(world, crowd):  # noqa: F
     rows = Notification.objects.filter(event_code=ASSIGNED, is_read=False, user=world["engineer"]).order_by("pk")
     services = sum(1 for deal in deals if calc_tasks.zones_without_executor(deal, calc_tasks.latest_task(deal.pk)))
     assert len(rows) == calc_tasks.UNATTENDED_CAP
-    assert [row.message.startswith("Ещё заявок") for row in rows] == [False, False, True]
+    assert ["Ещё заявок" in row.message for row in rows] == [False, False, True]
     cut = services - calc_tasks.UNATTENDED_CAP
-    assert rows[2].message.startswith(f"Ещё заявок: {cut} (ждут расчёта в «Задачах»). Расчёт по заявке ")
+    assert rows[2].message.startswith("Расчёт по заявке ")
+    assert rows[2].message.endswith(f" Ещё заявок: {cut} (ждут расчёта в «Задачах»).")
+
+
+def _sent_before_the_rollout():
+    """Rows as they are on the day of the rollout: read, without the `state` marker."""
+    for row in Notification.objects.filter(event_code__in=(ASSIGNED, MISSING)):
+        row.event_params = {k: v for k, v in row.event_params.items() if k != "state"}
+        row.is_read = True
+        row.save(update_fields=["event_params", "is_read"])
+
+
+@pytest.mark.parametrize("takers", ["one", "several"])
+@pytest.mark.parametrize("how", ["disabled", "right", "resolution", "new letter"])
+def test_an_old_read_row_is_no_notice_of_a_zone_taken_since(world, crowd, takers, how):  # noqa: F811
+    """The zone waited when the row was sent, then had an executor, and this change takes him away."""
+    if takers == "one":
+        revoke_crm_user_sessions(42)
+        revoke_crm_user_sessions(43)
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(11, "goods")], letter=letter)
+    provision_crm_user(_synced())
+    _take(deal, _person("synced@demo.test"))
+    _sent_before_the_rollout()
+    if how == "disabled":
+        revoke_crm_user_sessions(77)
+    elif how == "right":
+        provision_crm_user({**_synced(), "permissions": ["quote.build"]})
+    elif how == "resolution":
+        _resolve(deal, [(11, "goods")], director=3, letter=letter, minutes=9)
+    else:
+        _resolve(deal, [(11, "goods")], director=3, letter=uuid.uuid4(), minutes=9)
+    told = Notification.objects.filter(deal=deal, is_read=False, event_code__in=(ASSIGNED, MISSING))
+    # a resolution removes him from the zone but not his right: then two can take it
+    kind = ASSIGNED if takers == "one" and how in ("disabled", "right") else MISSING
+    assert [row.event_code for row in told if "services" in row.event_params["zones"]] == [kind]

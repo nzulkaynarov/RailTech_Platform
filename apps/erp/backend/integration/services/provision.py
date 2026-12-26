@@ -302,7 +302,10 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
     if standing != stood:
         granted = (standing - stood) & set(ZONE_PERMISSION.values())
         calc_tasks.reconcile_open_requests(
-            changed=user.pk, rights=standing ^ stood, newcomer=user.pk if granted else None
+            changed=user.pk,
+            rights=standing ^ stood,
+            newcomer=user.pk if granted else None,
+            freed=calc_tasks.zones_executed_by(user.pk, crm_user_id, stood - standing),
         )
 
     return {

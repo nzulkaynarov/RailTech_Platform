@@ -394,9 +394,18 @@ def test_a_bulk_hand_over_asks_the_successor_up_to_the_cap(world, crowd, count):
     assert _unread() == ["next@demo.test"] * calc_tasks.UNATTENDED_CAP
     summary = Notification.objects.get(event_code="calc.request_handed_over").message
     assert summary.startswith(f"Заявок и проектов: {count}.") and "сполнител" not in summary
-    first = f"Ещё заявок: {count - 3} (в переданных). "
-    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    last = f"Ещё заявок: {count - 3} (в переданных)."
+    _assert_only_the_last_row_says(last)
+    assert all("нет исполнителя: услуги" in m for m in _executor_messages())
     assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
+
+
+def _assert_only_the_last_row_says(words):
+    """After the request and the zones, and in one row of the set: the one sent last."""
+    rows = Notification.objects.filter(event_code=MISSING, is_read=False).order_by("pk")
+    messages = [row.message for row in rows]
+    assert [words in message for message in messages] == [False, False, True]
+    assert messages[-1].endswith(f" {words}") and messages[-1].index("нет исполнителя") < messages[-1].index(words)
 
 
 @pytest.mark.parametrize("count", [5, 10])
@@ -407,8 +416,9 @@ def test_requests_freed_in_bulk_get_at_most_the_cap_of_rows(world, crowd, count)
         assert revoke_crm_user_sessions(40)
     print(f"QUERIES freed {count}: {len(queries)}")
     assert _unread() == ["head@demo.test"] * calc_tasks.UNATTENDED_CAP
-    first = f"Ещё заявок: {count - 3} (в «Без ответственного»). "
-    assert all(m.startswith(first) and "нет исполнителя: услуги" in m for m in _executor_messages())
+    last = f"Ещё заявок: {count - 3} (в «Без ответственного»)."
+    _assert_only_the_last_row_says(last)
+    assert all("нет исполнителя: услуги" in m for m in _executor_messages())
     assert all(len(m) <= calc_tasks.BELL_TEXT for m in _executor_messages())
 
 
@@ -419,7 +429,8 @@ def test_the_cut_number_counts_only_requests_that_need_an_executor(world, crowd)
         CalcTaskAssignee.objects.create(task=task, crm_user_id=42, zone="services")
     assert revoke_crm_user_sessions(40)
     assert len(_executor_messages()) == 3
-    assert all("Ещё заявок: 2 (" in m for m in _executor_messages())
+    rows = Notification.objects.filter(event_code=MISSING, is_read=False).order_by("pk")
+    assert ["Ещё заявок: 2 (" in row.message for row in rows] == [False, False, True]
 
 
 @pytest.mark.parametrize("named", ["free", "named who cannot act"])
@@ -483,9 +494,10 @@ def test_the_longest_request_for_an_executor_is_cut_between_words(world, crowd, 
     task = calc_tasks.latest_task(deal.pk)
     if gone_zone_has_nobody:
         CompanyRole.objects.filter(permissions__contains=["quote.visa_goods"]).update(permissions=["quote.build"])
-    prefix = "Ещё заявок: 125 (в переданных и в «Без ответственного»). "
-    text = calc_tasks._executor_text(deal, task, ["goods", "services"], first=prefix)
+    words = "Ещё заявок: 125 (в переданных и в «Без ответственного»)."
+    text = calc_tasks._executor_text(deal, task, ["goods", "services"], more=words)
     assert len(text) <= calc_tasks.BELL_TEXT, (len(text), text)
-    assert text.startswith(f"{prefix}{request_ref(deal)}")
+    assert text.startswith(request_ref(deal)) and text.endswith(f" {words}")
+    text = text.removesuffix(f" {words}")
     assert "нет исполнителя: товары, услуги." in text
     assert text.endswith(("в заявке.", "прав нет.", "ни у кого нет."))

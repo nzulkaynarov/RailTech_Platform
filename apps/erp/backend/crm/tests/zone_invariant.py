@@ -17,7 +17,7 @@ from crm.services.calculation import OPEN_STAGES, ZONE_PERMISSION
 from crm.services.deal_recipients import calc_lead_ids, executor_askers, executor_row_holders
 from notifications.models import Notification
 
-_CUT = re.compile(r"^Ещё заявок: (\d+) ")
+_CUT = re.compile(r"Ещё заявок: (\d+) ")
 _LAST_ACTOR: dict[int, int | None] = {}  # deal -> who made the change its signals were last reconciled after
 
 
@@ -95,7 +95,7 @@ def assert_every_waiting_zone_is_told(*only, without=()):
                 uncovered.setdefault((uid, calc_tasks.EXECUTOR_MISSING), set()).add(deal.pk)
     for (uid, code), requests in uncovered.items():
         unread = Notification.objects.filter(user_id=uid, event_code=code, is_read=False)
-        said = {int(found[1]) for found in (_CUT.match(row.message) for row in unread) if found}
+        said = {int(found[1]) for found in (_CUT.search(row.message) for row in unread) if found}
         dump = [
             (n.deal_id, n.user.email, n.event_code, n.is_read, n.event_params.get("zones"), n.event_params.get("state"))
             for n in Notification.objects.filter(deal_id__in=requests).select_related("user").order_by("pk")
