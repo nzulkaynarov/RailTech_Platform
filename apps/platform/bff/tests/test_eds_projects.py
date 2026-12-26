@@ -222,6 +222,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
         "signing_approval_id": None,
         "signing_step": None,
         "signing_who": [],
+        "deputies": [],
     }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
@@ -1830,6 +1831,45 @@ async def test_the_card_offers_the_signer_the_signing_window(web: Web, erp: Proj
     awaiting = (await web.client.get(f"{BASE}/{NUMBER}")).json()["awaiting"]
     assert [p["name"] for p in awaiting["who"]] == ["Holder"], "no open route: the names stay"
     assert awaiting["signing_approval_id"] is None
+
+
+async def test_the_card_names_the_deputy_and_who_put_a_visa_for_whom(
+    web: Web, erp: ProjectsFake, check: ContractChecker
+) -> None:
+    """SIGN-DEPUTY-1: «… или заместитель: <имя>» and «виза: <deputy> за <holder>»."""
+    await _as(web, "DIRECTOR")
+    built = card(awaiting={"waits_for": "visas", "who": []})
+    built["contract"]["signing_state"] = "visas"
+    erp.cards[DEAL] = built
+    route = web.be.router.get(url__regex=r".*/api/v1/signing/waiting.*")
+    EdsFake(web.be)  # the EDS token exchange
+    visa = {
+        "permission": "approvals.visa_finance",
+        "by": {"crm_user_id": 8, "full_name": "Deputy"},
+        "on_behalf_of": {"crm_user_id": 4, "full_name": "Holder"},
+    }
+    route.respond(
+        200,
+        json={
+            "step": "visa",
+            "people": [{"crm_user_id": 5, "full_name": "Person"}],
+            "deputies": [{"crm_user_id": 6, "full_name": "Stand-in"}],
+            "visas": [visa],
+            "approval_id": None,
+        },
+    )
+
+    response = await web.client.get(f"{BASE}/{NUMBER}")
+
+    check(response, "/eds/projects/{ref}", "get")
+    body = response.json()
+    assert [p["name"] for p in body["awaiting"]["deputies"]] == ["Stand-in"]
+    [put] = body["deputy_visas"]
+    assert (put["visa"], put["by"]["name"], put["on_behalf_of"]["name"]) == (
+        "finance",
+        "Deputy",
+        "Holder",
+    )
 
 
 @pytest.mark.parametrize(

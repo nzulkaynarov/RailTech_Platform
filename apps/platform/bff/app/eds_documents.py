@@ -90,7 +90,7 @@ def eds_error(response: httpx.Response) -> PlatformError:
     raw = body.get("details")
     details: dict[str, Any] = {"backend_status": status}
     if isinstance(raw, dict):
-        for key in ("reason", "permission", "max_bytes", "status"):
+        for key in ("reason", "permission", "max_bytes", "status", "holder"):
             value = raw.get(key)
             if isinstance(value, (str, int)) and not isinstance(value, bool):
                 details[key] = value

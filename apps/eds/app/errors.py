@@ -79,6 +79,16 @@ def forbidden(permissions: tuple[str, ...]) -> EdsError:
     )
 
 
+def replacement_ended(holder: str) -> EdsError:
+    """403: замещение кончилось, визу ставит сам держатель (SIGN-DEPUTY-1); `details.holder` — его имя."""
+    return EdsError(
+        "FORBIDDEN",
+        f"Замещение закончилось — визу ставит {holder}.",
+        status_code=status.HTTP_403_FORBIDDEN,
+        details={"reason": "replacement_ended", "holder": holder},
+    )
+
+
 def _response(status_code: int, body: ErrorBody, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(body.model_dump(exclude_none=True), status_code=status_code, headers=headers)
 
