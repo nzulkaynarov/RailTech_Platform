@@ -47,7 +47,7 @@ compose). Задание `packages · contracts` идёт на любую пра
 | `apps/crm/**` | CRM: lint, unit, integration\*, build\*, аудит зависимостей\* |
 | `apps/erp/**` | ERP: lint, миграции и схема, pytest\* |
 | `apps/cabinet/**` | Cabinet |
-| `apps/platform/**` | Platform: lint, types, pytest bff, vitest (3 шарда), контракты и генерация; e2e\* (8 шардов) |
+| `apps/platform/**` | Platform: lint, types, pytest bff, vitest (3 шарда), контракты и генерация; e2e\* (10 шардов) |
 | `apps/platform/web/src/modules/*/module.ts`, `…/modules/*/settingsRegistry.ts` | + CRM (реестр маршрутов и настроек Платформы читает `test_platform_links`) |
 | `apps/eds/**` | EDS |
 | `packages/rt-bus/**` | rt-bus, contracts, CRM, ERP, EDS, Platform (библиотека вшита в образы) |

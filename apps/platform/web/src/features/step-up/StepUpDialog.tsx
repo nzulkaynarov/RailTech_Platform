@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input } from "antd";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 
 import { ApiError } from "../../shared/api/errors";
 import { useStepUpSecondFactor } from "../../shared/api/generated/platform-bff";
@@ -24,6 +24,7 @@ export function StepUpDialog({
   const { t } = useTranslation("profile");
   const codeId = useId();
   const [code, setCode] = useState("");
+  const navigate = useNavigate();
   const verify = useStepUpSecondFactor({
     mutation: {
       onSuccess: (issued) => {
@@ -42,9 +43,15 @@ export function StepUpDialog({
         footer={
           <>
             <Button onClick={onClose}>{t("stepUp.close")}</Button>
-            <Link to="/me" onClick={onClose}>
-              <Button type="primary">{t("stepUp.toProfile")}</Button>
-            </Link>
+            <Button
+              type="primary"
+              onClick={() => {
+                onClose();
+                void navigate("/me");
+              }}
+            >
+              {t("stepUp.toProfile")}
+            </Button>
           </>
         }
       >

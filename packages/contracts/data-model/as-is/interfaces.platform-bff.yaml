@@ -2255,7 +2255,7 @@ schemas:
       "object": {"ref": "ObjectRef", "required": false}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "read": {"required": true, "type": "boolean"}
-      "needs_action": {"description": "Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1).", "required": false, "type": "boolean"}
+      "needs_action": {"description": "Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1). У прочитанной строки (в том числе прочитанной источником, когда дело решено) — false.", "required": false, "type": "boolean"}
   "NotificationPage":
     used_by: {"request": [], "response": ["listNotifications"]}
     meta: {"additionalProperties": false, "type": "object"}

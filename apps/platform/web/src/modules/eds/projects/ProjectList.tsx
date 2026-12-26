@@ -188,6 +188,7 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
       header: t("list.columns.client"),
       sortKey: "client",
       width: null,
+      wrap: true,
       cell: (row) => (
         <>
           <CompanyCell
@@ -240,8 +241,7 @@ function Rows({ items }: { items: readonly ProjectRow[] }) {
       header: t("list.columns.responsible"),
       sortKey: "responsible",
       width: COLS.responsible,
-      cellClassName: "pf-ell",
-      cellTitle: (row) => row.responsible?.name ?? undefined,
+      person: true,
       cell: (row) =>
         row.responsible ? (
           <PersonRefCell

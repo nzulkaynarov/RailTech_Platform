@@ -307,7 +307,7 @@ export function PeoplePage() {
       header: t("modules:chats.people.columns.owner"),
       width: COLS.owner,
       priority: 3,
-      truncate: true,
+      person: true,
       cell: (row) => (row.owner ? <PersonRefCell person={row.owner} caption={null} /> : "—"),
     },
     {

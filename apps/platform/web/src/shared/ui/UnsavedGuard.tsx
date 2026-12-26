@@ -2,6 +2,7 @@ import { App } from "antd";
 import { useContext, useEffect, useId, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { UNSAFE_DataRouterContext, useBlocker } from "react-router";
+import { confirmFooter } from "./footerOrder";
 
 /**
  * Очередь несохранённых форм на экране. React Router держит один блокировщик перехода на роутер (второй — с
@@ -109,6 +110,7 @@ function Blocker({
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     modal.confirm({
+      footer: confirmFooter,
       title: t("unsavedGuard.title"),
       content: t("unsavedGuard.text"),
       okText: t("unsavedGuard.leave"),
