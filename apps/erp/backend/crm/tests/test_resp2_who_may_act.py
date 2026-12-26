@@ -7,9 +7,11 @@ import datetime
 import pytest
 from django.utils import timezone
 from integration.models import CrmClientMapping, CrmUserMapping
+from integration.services import partner_client
 from parties.models import CompanyRelationship, RelationshipRole
 from portal.services.client_manager import working_owner
 from portal.services.partner_products import notify_submitted
+from portal.services.requests import _notify_unrouted_partner_request
 from supply.models import SupplierOrder
 from supply.services import orders
 
@@ -109,6 +111,21 @@ def test_partner_cards_of_such_a_responsible_go_to_the_reviewers(world, kind):  
     assert list(
         Notification.objects.filter(event_code="portal.partner_products_submitted").values_list("user", flat=True)
     ) == [reviewer.pk]
+
+
+@pytest.mark.parametrize("kind", [*KINDS, "normal"])
+def test_partner_request_notices_go_to_a_working_responsible_else_to_the_administrators(world, kind):  # noqa: F811
+    company = world["deal"].company
+    responsible = _record(world["seller"], kind)
+    CompanyRelationship.objects.create(company=company, role=RelationshipRole.PARTNER, responsible=responsible)
+    _notify_unrouted_partner_request(company, world["deal"], "Bearings")
+    partner_client._notify_conflict(company, 5, None)
+    partner_client._notify_unverified(company, 5)
+    rows = Notification.objects.filter(
+        event_code__in=["portal.partner_request_unrouted", "partner.crm_conflict", "partner.crm_unverified"]
+    )
+    expected = responsible.pk if kind == "normal" else None
+    assert list(rows.values_list("user", flat=True)) == [expected] * 3
 
 
 @pytest.mark.parametrize("kind", ["service", "erponly"])

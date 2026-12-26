@@ -346,6 +346,7 @@ def _notify_request_conflict(company: Company, crm_client_id: int) -> None:
 def _notify_conflict(company: Company, crm_client_id: int, other_company_id: Optional[int]) -> None:
     """Ответственному за партнёра (иначе администраторам): клиент CRM уже сопоставлен другой компанией ERP. Компания не
     партнёр (заявка из импорта) — внёсшему заявку, без партнёрских формулировок."""
+    from crm.services.assignment import leader_can_act
     from notifications.services import notify_platform_admins, notify_user
 
     if not is_partner(company):
@@ -365,7 +366,7 @@ def _notify_conflict(company: Company, crm_client_id: int, other_company_id: Opt
     )
     params = {"company": company.name, "crm_client_id": crm_client_id}
     code = "partner.crm_conflict"
-    if relationship is not None and relationship.responsible_id:
+    if relationship is not None and leader_can_act(relationship.responsible):
         notify_user(
             user=relationship.responsible,
             title=title,
@@ -380,6 +381,7 @@ def _notify_conflict(company: Company, crm_client_id: int, other_company_id: Opt
 
 def _notify_unverified(company: Company, crm_client_id: int) -> None:
     """Ответственному за партнёра (иначе администраторам): компанию связали с клиентом CRM по ИНН, заявки удержаны."""
+    from crm.services.assignment import leader_can_act
     from notifications.services import notify_platform_admins, notify_user
 
     relationship = (
@@ -396,7 +398,7 @@ def _notify_unverified(company: Company, crm_client_id: int) -> None:
     )
     params = {"company": company.name, "crm_client_id": crm_client_id}
     code = "partner.crm_unverified"
-    if relationship is not None and relationship.responsible_id:
+    if relationship is not None and leader_can_act(relationship.responsible):
         notify_user(
             user=relationship.responsible,
             title=title,

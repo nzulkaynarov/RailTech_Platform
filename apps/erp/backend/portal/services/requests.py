@@ -24,6 +24,7 @@ from portal.services.client_manager import working_owner
 
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Deal, DealStage
+from crm.services.assignment import leader_can_act
 from sourcing.models import Attachment
 
 REQUEST_SOURCE = "cabinet"
@@ -129,7 +130,7 @@ def _notify_unrouted_partner_request(company, deal: Deal, summary: str) -> None:
         "только в ERP: как только CRM заведёт клиента, заявка уйдёт менеджеру сама. Не дождались — откройте карточку "
         "поставщика, блок «Доступ в кабинет»: там видно, заведён ли клиент в CRM или есть конфликт."
     )
-    if relationship.responsible_id:
+    if leader_can_act(relationship.responsible):
         notify_user(
             user=relationship.responsible,
             title=title,
