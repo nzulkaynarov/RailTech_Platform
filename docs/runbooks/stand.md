@@ -23,6 +23,19 @@ make smoke        # /health доменов CRM, ERP, Cabinet и /api/v1/health +
 | `http://langfuse.localhost` | Langfuse (только `make up-obs`) |
 | `http://s3.localhost` | консоль RustFS |
 
+**Сценарии и QA-обходы, ходящие в API** (SEC-AUTH-1: внутренний API CRM и ERP на `crm.localhost`/`erp.localhost` — 404):
+
+| Было | Стало |
+|---|---|
+| вход `crm.localhost/api/v1/auth/login`, `erp.localhost/api/v1/auth/token/` | `platform.localhost/api/v1/auth/login` (второй фактор — `…/auth/login/second-factor`): сессия в cookie, для изменяющих запросов заголовок `X-CSRF-Token` из cookie `rt_pf_csrf` |
+| `crm.localhost/api/v1/…` от лица сотрудника | `platform.localhost/api/v1/crm/…`, настройки и сотрудники — `…/api/v1/admin/…` |
+| `erp.localhost/api/v1/…` от лица сотрудника | `platform.localhost/api/v1/erp/…`, документы и согласования — `…/api/v1/eds/…` |
+| `erp.localhost/api/portal/v1/…` | `cabinet.localhost/api/portal/v1/…` — пути те же |
+| форма заявки, вебхук Telegram, публичные ссылки, `/media`, `/health`, `/ready` | без изменений |
+
+Пути Платформы не повторяют пути CRM и ERP один в один (контракт — `packages/contracts/openapi/platform-bff.yaml`). Чего в нём нет,
+вызывается изнутри сети compose: `http://crm-api:8000`, `http://erp-backend:8000`.
+
 Браузеры резолвят `*.localhost` в 127.0.0.1 сами. Для `curl` на macOS — `--resolve crm.localhost:80:127.0.0.1`
 (так делает `make smoke`) или строки в `/etc/hosts`.
 

@@ -145,8 +145,8 @@ def _awaits_first_password(user: CustomUser) -> bool:
 def verify_and_setup_password(uidb64: str, token: str, password: str) -> Tuple[Optional[CustomUser], Optional[str]]:
     """Set the first password of an invited (never-activated) user and activate the account.
 
-    The link comes from a team invitation (`invite_workspace_member`), an account created by an
-    administrator (`create_platform_user`) or the Unfold company wizard. Self-registration is gone
+    The link comes from a team invitation (`invite_workspace_member`) or an account created by an
+    administrator (`create_platform_user`). Self-registration is gone
     (M1-ERP-02 wave 1c): employees are provisioned by CRM (ADR-0003) or invited.
     """
     try:

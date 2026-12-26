@@ -8,16 +8,10 @@ Steps:
   4. Members: add owner (existing user or create new)
 """
 
-import logging
-
 from django import forms
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.tokens import default_token_generator
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 from formtools.wizard.views import SessionWizardView
 
@@ -25,9 +19,6 @@ from core.storage import get_temp_storage
 from master_data.models import Country
 
 from .models import Company, CompanyMember, CompanyType, CustomUser, WorkspaceRole
-
-logger = logging.getLogger(__name__)
-
 
 # ────────────────────────────────────────────
 # Step forms
@@ -131,7 +122,8 @@ class Step4MembersForm(forms.Form):
     owner_email = forms.EmailField(
         label=_("Email владельца"),
         help_text=_(
-            "Если пользователь с таким email уже есть — он будет привязан. " "Если нет — будет создан новый аккаунт."
+            "Если пользователь с таким email уже есть — он будет привязан. Если нет — будет создана запись без "
+            "входа, письмо не отправляется: сотрудника сначала пригласите в Платформе."
         ),
     )
     owner_first_name = forms.CharField(
@@ -254,29 +246,9 @@ class CompanyWizardView(SessionWizardView):
             },
         )
         if created:
+            # No letter (SEC-AUTH-1): ERP has no screen for a set-up link; the operator is told what to do below.
             user.set_unusable_password()
             user.save()
-            # Send setup-password email (same flow as a team invitation)
-            token = default_token_generator.make_token(user)
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            base_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173")
-            setup_url = f"{base_url}/setup-password?uid={uid}&token={token}"
-            try:
-                from notifications.emails import send_templated_email
-
-                send_templated_email(
-                    "setup_password",
-                    {
-                        "first_name": data.get("owner_first_name", ""),
-                        "setup_url": setup_url,
-                    },
-                    to=[owner_email],
-                    channel="transactional",
-                    user=user,
-                    fail_silently=True,
-                )
-            except Exception:  # noqa: BLE001 — fault barrier: best-effort email must not break company creation
-                logger.exception(f"Failed to send setup email to {owner_email}")
 
         # Create membership
         owner_role = WorkspaceRole.objects.filter(code="OWNER").first()
@@ -299,6 +271,16 @@ class CompanyWizardView(SessionWizardView):
                 "email": owner_email,
             },
         )
+        if created:
+            messages.warning(
+                self.request,
+                _(
+                    "Письмо владельцу %(email)s не отправлено: эта запись создана без входа. Чтобы сотрудник входил, "
+                    "удалите её в разделе «Пользователи» и пригласите его в Платформе кнопкой «Пригласить сотрудника». "
+                    "Клиента приглашают кнопкой «Пригласить в Кабинет» из его карточки."
+                )
+                % {"email": owner_email},
+            )
 
         # Дверь в мастер открывает `accounts.add_company` (гейт в `dispatch`), а страница
         # компании требует `view_company`/`change_company`. У актора ровно с правом «заводить»
