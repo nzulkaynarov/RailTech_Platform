@@ -84,8 +84,8 @@ def zone_states(deal: Deal, task: CalcTask, quote: Optional[Quote], user) -> lis
 
 def list_candidates(deal_id: int, zone: str, user) -> list[dict[str, Any]]:
     calc._require_staff(user)
-    # Чтение: тот же общий шлюз, что у остальных списков (матрица прав чтения), — назначение проверяется по роли
-    if not calc.has_perm(user, Permission.DEAL_ASSIGN.value):
+    # То же правило, что у самого назначения: кто не может назначить, тот и списка не получает
+    if not holds_by_role(user, Permission.DEAL_ASSIGN.value):
         raise _assigners_only()
     _require_zone(zone)
     deal = calc._deal_or_404(deal_id)

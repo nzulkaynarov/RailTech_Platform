@@ -48119,6 +48119,10 @@
                     "zone": {
                         "type": "string"
                     },
+                    "executor": {
+                        "type": "string",
+                        "description": "409 `ZONE_TAKEN`: имя исполнителя зоны"
+                    },
                     "reason": {
                         "type": "string",
                         "description": "RESP-CALC: код отказа словами для экрана (нижний регистр)"

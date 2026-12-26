@@ -54,10 +54,12 @@ export function PeopleSentence({
   return (
     <>
       {sentence(holderNames(t, people, open ? "all" : "shown"))}
+      {rest > 0 && !open ? " " : null}
       {rest > 0 && !open ? (
         <Button
           type="link"
           size="small"
+          className="pf-inline-more"
           onClick={() => {
             setOpen(true);
           }}
@@ -146,15 +148,22 @@ export function FreeZones({
   onAssign: (zone: Zone) => void;
 }) {
   const first = takeFirstZone(sheet);
-  return freeZones(sheet).map((state) => (
-    <FreeZone
-      key={state.zone}
-      sheet={sheet}
-      state={state}
-      primary={state.zone === first}
-      onAssign={onAssign}
-    />
-  ));
+  const zones = freeZones(sheet);
+  if (!zones.length) return null;
+  // Между зонами больше, чем внутри зоны: кнопки одной не должны читаться вместе с фразой другой
+  return (
+    <Flex vertical gap="middle">
+      {zones.map((state) => (
+        <FreeZone
+          key={state.zone}
+          sheet={sheet}
+          state={state}
+          primary={state.zone === first}
+          onAssign={onAssign}
+        />
+      ))}
+    </Flex>
+  );
 }
 
 /**

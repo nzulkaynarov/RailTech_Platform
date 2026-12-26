@@ -783,6 +783,7 @@ class CalcErrorSerializer(serializers.Serializer):
     detail = serializers.CharField()
     missing = serializers.IntegerField(required=False)
     zone = serializers.CharField(required=False)
+    executor = serializers.CharField(required=False, help_text="409 `ZONE_TAKEN`: имя исполнителя зоны")
     reason = serializers.CharField(
         required=False, help_text="RESP-CALC: код отказа словами для экрана (нижний регистр)"
     )

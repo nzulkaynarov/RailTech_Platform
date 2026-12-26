@@ -227,17 +227,22 @@ def _takers(zones: list[str], gone: Optional[int], shown: int) -> str:
 
 def _executor_text(deal: Deal, task: CalcTask, zones: list[str], *, gone: Optional[int] = None, first: str = "") -> str:
     """What matters comes first and the whole fits `BELL_TEXT`: the request and the client, the zones with nobody, the
-    names. The second name is dropped before the client is shortened; the deadline is added only when there is room."""
+    names. The second name is dropped before the client is shortened, then the names give way to «в заявке»; the
+    deadline is added only when there is room."""
     head = f"{first}{request_ref(deal)}"
     lack = f": нет исполнителя: {', '.join(_ZONE_WORDS[zone] for zone in zones)}. "
     takers = _takers(zones, gone, 2)
     if len(head + lack + takers) > BELL_TEXT:
         takers = _takers(zones, gone, 1)
+    if len(head + lack + takers) > BELL_TEXT:
+        takers = "Кто может взять — в заявке."  # the screen the row leads to names everybody
     room = BELL_TEXT - len(head + lack + takers) - 2
     client = deal.company.name if deal.company_id else ""
     if client and room >= min(len(client), 8):
         head = f"{head}, {client if len(client) <= room else client[: room - 1].rstrip() + '…'}"
     text = head + lack + takers
+    if len(text) > BELL_TEXT:  # a very long request number or prefix: cut between words, never inside one
+        text = text[:BELL_TEXT].rsplit(" ", 1)[0].rstrip(" ,.:—") + "…"
     due = f" Срок {text_date(task.due)}."
     return text + due if len(text + due) <= BELL_TEXT else text
 

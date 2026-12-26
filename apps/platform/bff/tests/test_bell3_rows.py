@@ -191,9 +191,25 @@ def test_a_missing_executor_row_without_the_number_gets_the_deal_line() -> None:
     assert item.subtitle == f"PRJ-2026-007 · {message}"
 
 
-def test_a_hand_over_row_says_how_many_requests_and_from_whom() -> None:
-    message = "Заявок и проектов: 3. Передал(а) Менеджер Первый."
-    row = _erp(112, "calc.request_handed_over", "Вам передали заявки", message, {}, 12)
-    item = map_erp(row, DEALS)
+HANDED = "Заявок и проектов: 3. Передал(а) Менеджер Первый."
+DEAL_LINE = "PRJ-2026-007 · ООО Пример Логистик"
+
+
+@pytest.mark.parametrize(
+    ("count", "language", "subtitle"),
+    [
+        (3, "ru", HANDED),
+        (1, "ru", DEAL_LINE),
+        (None, "ru", DEAL_LINE),
+        (3, "uz", DEAL_LINE),
+        (3, "en", DEAL_LINE),
+    ],
+)
+def test_a_hand_over_row_names_one_request_or_counts_several(
+    count: int | None, language: str, subtitle: str
+) -> None:
+    params = {} if count is None else {"count": count}
+    row = _erp(112, "calc.request_handed_over", "Вам передали заявки", HANDED, params, 12)
+    item = map_erp(row, DEALS, language)
     assert item is not None
-    assert item.subtitle == message
+    assert item.subtitle == subtitle

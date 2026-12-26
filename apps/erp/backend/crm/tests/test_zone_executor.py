@@ -283,3 +283,53 @@ def test_a_disabled_executor_leaves_the_zone_to_be_taken_again(world, free):  # 
     engineer2.save(update_fields=["is_active"])
     assert _name(world, deal, _person("engineer3@demo.test")).status_code == 200
     assert _executors(deal) == ["engineer3@demo.test"]
+
+
+def test_the_row_of_a_colleague_closes_once_somebody_else_takes_the_zone(world, free):  # noqa: F811
+    deal, supply = free["deal"], _person("supply@demo.test")
+    other = _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 51)
+    assert done.reconcile(supply) == 0
+    assert _name(world, deal, other, zone="goods").status_code == 200
+    assert done.reconcile(supply) == 1
+    assert Notification.objects.get(deal=deal, user=supply, event_code=ASSIGNED).is_read is True
+
+
+def test_the_row_of_the_named_person_closes_when_a_resolution_names_another(world, crowd):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(11, "goods")], letter=letter)
+    engineer2 = _person("engineer2@demo.test")
+    assert (
+        _name(world, deal, _staff(world["seller"], "boss@demo.test", ASSIGNER, 50), executor=engineer2).status_code
+        == 200
+    )
+    assert done.reconcile(engineer2) == 0
+    _resolve(deal, [(11, "goods"), (43, "services")], director=3, letter=letter, minutes=5)
+    assert done.reconcile(engineer2) == 1
+    assert done.reconcile(_person("engineer3@demo.test")) == 0
+
+
+def test_a_row_of_two_zones_stays_while_one_of_them_is_still_the_persons(world, free):  # noqa: F811
+    deal, supply = free["deal"], _person("supply@demo.test")
+    row = Notification.objects.get(deal=deal, user=supply, event_code=ASSIGNED)
+    row.event_params = {**row.event_params, "zones": ["goods", "services"]}
+    row.save(update_fields=["event_params"])
+    assert _name(world, deal, free["engineer2"]).status_code == 200
+    assert done.reconcile(supply) == 0  # goods is still nobody's
+    other = _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 51)
+    assert _name(world, deal, other, zone="goods").status_code == 200
+    assert done.reconcile(supply) == 1
+
+
+@pytest.mark.parametrize("flag", ["superuser", "service"])
+def test_who_cannot_name_gets_no_candidates(world, free, flag):  # noqa: F811
+    from accounts.models import CustomUser
+
+    if flag == "superuser":
+        user = CustomUser.objects.create_superuser(email="root@erp.example", username="root", password=None)
+    else:
+        user = free["boss"]
+        CustomUser.objects.filter(pk=user.pk).update(is_service=True)
+        user.refresh_from_db()
+    base = f"/api/v1/calc/{free['deal'].pk}/zones/services/"
+    assert _api(user).get(base + "candidates/").status_code == 403
+    assert _api(user).post(base + "executor/", {"executor": free["engineer2"].pk}, format="json").status_code == 403

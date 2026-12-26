@@ -466,3 +466,18 @@ def test_the_request_for_an_executor_fits_the_bell_with_long_names_and_two_zones
     assert message.startswith(f"{request_ref(deal)}, Общество")
     assert ": нет исполнителя: товары, услуги. Взять могут: " in message
     assert "и ещё " in message
+
+
+@pytest.mark.parametrize("gone_zone_has_nobody", [False, True])
+def test_the_longest_request_for_an_executor_is_cut_between_words(world, crowd, gone_zone_has_nobody):  # noqa: F811
+    CustomUser.objects.exclude(email="manager@demo.test").update(first_name="", last_name=LONG_NAME)
+    deal, _ = _direct(world, crowd, 40)
+    task = calc_tasks.latest_task(deal.pk)
+    if gone_zone_has_nobody:
+        CompanyRole.objects.filter(permissions__contains=["quote.visa_goods"]).update(permissions=["quote.build"])
+    prefix = "Ещё заявок: 125 (в переданных и в «Без ответственного»). "
+    text = calc_tasks._executor_text(deal, task, ["goods", "services"], first=prefix)
+    assert len(text) <= calc_tasks.BELL_TEXT, (len(text), text)
+    assert text.startswith(f"{prefix}{request_ref(deal)}")
+    assert "нет исполнителя: товары, услуги." in text
+    assert text.endswith(("в заявке.", "прав нет.", "ни у кого нет."))

@@ -192,15 +192,29 @@ def _object(
     return deal_ref(deal)
 
 
-#: The ERP text of these events is the news itself: «нужен исполнитель» starts with the request and
-#: fits the limit (ZONE-EXEC-1), a hand-over says how many requests and from whom. The deal line is
-#: added only to a text without the request number.
-_MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing", "calc.request_handed_over"})
+#: The ERP text of this event is the news itself: «нужен исполнитель» starts with the request and
+#: fits the limit (ZONE-EXEC-1). The deal line is added only to a text without the request number.
+_MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing"})
 
 
-def _subtitle(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> str | None:
+def _many_handed_over(row: dict[str, Any], language: str) -> bool:
+    """A hand-over of several requests: the ERP text says how many and from whom. It is Russian, so
+    uz and en keep the deal line; one request is named by its number and client in any language."""
+    params = row.get("event_params")
+    count = params.get("count") if isinstance(params, dict) else None
+    return (
+        row.get("event_code") == "calc.request_handed_over"
+        and language == "ru"
+        and isinstance(count, int)
+        and count > 1
+    )
+
+
+def _subtitle(
+    row: dict[str, Any], deals: dict[int, dict[str, Any]], language: str = "ru"
+) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
-    said = row.get("event_code") in _MESSAGE_EVENTS
+    said = row.get("event_code") in _MESSAGE_EVENTS or _many_handed_over(row, language)
     if said:
         text = short(row.get("message"), 160)
         if text:
@@ -245,7 +259,7 @@ def map_erp(
         title=localized_title(str(row.get("event_code") or ""), row.get("event_params"), language)
         or short(row.get("title"), 160)
         or "Уведомление",
-        subtitle=_subtitle(row, deals),
+        subtitle=_subtitle(row, deals, language),
         object=obj,
         created_at=created,
         read=bool(row.get("is_read")) or closed,

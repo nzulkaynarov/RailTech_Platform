@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.permissions import SELF_SERVICE, RoleGatedViewMixin
+from core.permissions import READ_OPEN, SELF_SERVICE, RoleGatedViewMixin
 
 from ..serializers.calc import (
     CalcCatalogSerializer,
@@ -427,6 +427,8 @@ class CalcZoneCandidatesView(APIView):
     """GET /api/v1/calc/<deal_id>/zones/<zone>/candidates/ — кого можно назначить на свободную зону (ZONE-EXEC-1)."""
 
     permission_classes = [IsAuthenticated]
+    # Читается не по праву области, а по роли `deal.assign` (как само назначение) — решает сервис
+    read_area = READ_OPEN
 
     @extend_schema(
         operation_id="calc_zone_candidates",

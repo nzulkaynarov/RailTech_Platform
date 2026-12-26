@@ -516,6 +516,7 @@ schemas:
       "detail": {"required": true, "type": "string"}
       "missing": {"required": false, "type": "integer"}
       "zone": {"required": false, "type": "string"}
+      "executor": {"description": "409 `ZONE_TAKEN`: имя исполнителя зоны", "required": false, "type": "string"}
       "reason": {"description": "RESP-CALC: код отказа словами для экрана (нижний регистр)", "required": false, "type": "string"}
       "who_can": {"description": "403: кто может это сделать — имя и должность", "items": {"ref": "CalcPerson"}, "required": false, "type": "array"}
       "stage": {"required": false, "type": "string"}
