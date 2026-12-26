@@ -87,7 +87,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
         const holder = replacedHolder(failure);
         if (holder !== null) {
           void message.info(
-            t("signing.replacementEnded", { name: holderNames(tc, [{ name: holder }]) }),
+            t("signing.replacement_ended", { name: holderNames(tc, [{ name: holder }]) }),
           );
           close();
           void refresh();

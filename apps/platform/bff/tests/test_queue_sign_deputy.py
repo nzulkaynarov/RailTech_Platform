@@ -242,7 +242,7 @@ async def test_my_visa_row_is_the_deputys_while_i_am_covered(web: Web, fb: FeedB
 async def test_a_visa_i_hold_for_a_colleague_stays_though_i_am_covered_too(
     web: Web, fb: FeedBackends
 ) -> None:
-    """Replacement is not transitive: the deputy keeps the holder's row even when replaced himself."""
+    """Replacement is not transitive: the deputy keeps the row even when replaced himself."""
     visa = signing_route(
         current_step={
             "index": 1,
