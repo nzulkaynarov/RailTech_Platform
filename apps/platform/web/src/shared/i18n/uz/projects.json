@@ -294,6 +294,7 @@
       "dateInvalid": "Sana bugundan keç bölmasin",
       "claimLabel": "Nima notöğri",
       "claimText": "Daʼvo: {{text}}",
+      "claimByClient": "Mijoz kabinetda yubordi · {{date}}",
       "noteLabel": "Izoh",
       "noteRequired": "Maydonni tölduring",
       "basisRequired": "Izoh yoki skan kerak",

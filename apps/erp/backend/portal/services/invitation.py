@@ -25,7 +25,7 @@ from parties.models import Contact, active_contact_q
 from portal.exceptions import PortalDeliveryFailed, PortalValidationError
 from portal.models import MagicLinkToken, PortalSession
 from portal.services.access import company_has_cabinet_access, company_in_circulation, company_roles
-from portal.services.login_code import INVITE_LINK_TTL, issue_login, reset_address_failures
+from portal.services.login_code import INVITE_LINK_TTL, canonical_address, issue_login, reset_address_failures
 from portal.services.magic_link import build_login_url
 from portal.services.mail_context import responsible_manager_email
 from rest_framework.exceptions import PermissionDenied
@@ -88,7 +88,7 @@ def _send_email(
     # Гасим только прежние приглашения: ссылка входа, запрошенная клиентом, остаётся рабочей.
     # Ссылка и код приглашения действительны 24 часа; в базе — только хеши (B-MAIL-1).
     issued = issue_login(contact, MagicLinkToken.PURPOSE_INVITE, INVITE_LINK_TTL)
-    reset_address_failures(clean_email)
+    reset_address_failures(canonical_address(clean_email))
     login_url = build_login_url(issued.raw_token)
     reply_to = responsible_manager_email(contact.company_id, actor)
 

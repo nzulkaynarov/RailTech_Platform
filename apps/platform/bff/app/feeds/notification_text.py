@@ -93,6 +93,30 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "The link to act {number} was not delivered",
         "uz": "{number} dalolatnomasiga havola yetkazilmadi",
     },
+    "quote.link_closed": {
+        "en": "The link to quote {number} was revoked: too many wrong codes",
+        "uz": "{number} tijorat taklifiga havola bekor qilindi: notöğri kodlar köp",
+    },
+    "contract.link_closed": {
+        "en": "The link to contract {number} was revoked: too many wrong codes",
+        "uz": "{number} şartnomasiga havola bekor qilindi: notöğri kodlar köp",
+    },
+    "invoice.link_closed": {
+        "en": "The link to invoice {number} was revoked: too many wrong codes",
+        "uz": "{number} hisobiga havola bekor qilindi: notöğri kodlar köp",
+    },
+    "act.link_closed": {
+        "en": "The link to act {number} was revoked: too many wrong codes",
+        "uz": "{number} dalolatnomasiga havola bekor qilindi: notöğri kodlar köp",
+    },
+    "price_request.link_closed": {
+        "en": "The link to price request {number} was revoked: too many wrong codes",
+        "uz": "{number} narx söroviga havola bekor qilindi: notöğri kodlar köp",
+    },
+    "supplier_order.link_closed": {
+        "en": "The link to order {number} was revoked: too many wrong codes",
+        "uz": "{number} buyurtmasiga havola bekor qilindi: notöğri kodlar köp",
+    },
     "invitation.email_failed": {
         "en": "Account invitation was not sent: {number}",
         "uz": "Kabinetga taklif yuborilmadi: {number}",

@@ -319,3 +319,23 @@ def test_who_has_signed_is_not_asked_when_the_contract_goes_to_the_client(
     ):
         _notify_contract_pending(contract)
     assert Notification.objects.filter(user=user, event_code="contract.signature_required").count() == asked
+
+
+@pytest.mark.parametrize("code", ["invoice.draft_created", "deal.calc_assigned"])
+def test_a_lost_deal_closes_the_rows_the_project_step_no_longer_closes(
+    lookups, deal, seller_company, code  # noqa: F811
+):
+    """CLAIM-LATE-2: the BFF leaves a row with a done-rule open on any project step, so the rule closes it here."""
+    user = _seller(seller_company, "lost@seller.test")
+    row = _row(user, deal, code, deal_id=deal.pk, number="INV-NONE")
+    assert done.reconcile(user) == 0 and _unread(row)
+    assert done.open_work(row) is True
+    deal.stage = DealStage.objects.get(code="CLOSED_LOST")
+    deal.save(update_fields=["stage"])
+    assert done.reconcile(user) == 1 and not _unread(row)
+
+
+def test_a_row_without_a_rule_of_its_own_says_so(lookups, deal, seller_company):  # noqa: F811
+    user = _seller(seller_company, "mail@seller.test")
+    assert done.open_work(_row(user, deal, "act.email_failed")) is None
+    assert done.open_work(_row(user, deal, "fulfillment.status_changed", status_code="DELIVERED")) is None

@@ -15116,6 +15116,11 @@ export interface components {
       evidence_name: string;
       /** @description Текст претензии (остаётся и после закрытия) */
       claim: string;
+      /**
+       * Format: date-time
+       * @description Когда подана претензия; `kind` пуст при непустой `claim` — подал сам клиент в Кабинете
+       */
+      claimed_at?: string | null;
       /** @description Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было */
       resolution: string;
       resolution_note: string;
