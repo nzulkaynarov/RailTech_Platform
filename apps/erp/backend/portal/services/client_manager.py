@@ -28,6 +28,22 @@ def working_owner(company):
     return owner if leader_can_act(owner) else None
 
 
+def client_responsible(company):
+    """The client's manager: the CRM owner, else the responsible person of the partner relation (RESP-3).
+
+    Whoever it is may be unable to act (`leader_can_act`): the caller decides what that means.
+    """
+    owner = client_owner(company)
+    if owner is not None:
+        return owner
+    relation = (
+        CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
+        .select_related("responsible")
+        .first()
+    )
+    return relation.responsible if relation is not None else None
+
+
 def _card(user) -> Optional[dict]:
     """A colleague as the client sees them: name and work phone (`None` without one), never an e-mail."""
     if not leader_can_act(user):
@@ -41,12 +57,4 @@ def _card(user) -> Optional[dict]:
 def client_manager_card(company) -> Optional[dict]:
     if company is None:
         return None
-    owner = client_owner(company)
-    if owner is not None:
-        return _card(owner)
-    relation = (
-        CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
-        .select_related("responsible")
-        .first()
-    )
-    return _card(relation.responsible) if relation is not None else None
+    return _card(client_responsible(company))

@@ -3,6 +3,8 @@
 POST /api/integration/v1/clients/handoff: контракты, идемпотентность, обработка кодов и ошибок.
 """
 
+from dataclasses import replace
+
 import httpx
 import pytest
 import respx
@@ -88,6 +90,13 @@ def test_handoff_payload_to_dict_matches_contract() -> None:
     assert data["consent"]["version"] == "1.0"
     assert data["create_request"] is True
     assert data["invite"]["channels"] == ["telegram", "email"]
+    assert "actor_crm_user_id" not in data  # the bot passes nobody
+
+
+def test_handoff_payload_names_the_employee_who_pressed_it() -> None:
+    data = handoff_payload_to_dict(replace(_sample_payload(), actor_crm_user_id=7))
+
+    assert data["actor_crm_user_id"] == 7
 
 
 @pytest.mark.asyncio

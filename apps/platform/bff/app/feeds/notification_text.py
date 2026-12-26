@@ -13,6 +13,10 @@ from typing import Any
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 CATALOG: dict[str, dict[str, str]] = {
+    "deal.client_request": {
+        "en": "New request for your client",
+        "uz": "Mijozingiz böyiça yangi ariza",
+    },
     "calc.request_handed_over": {
         "en": "A request was handed over to you",
         "uz": "Sizga ariza topşirildi",

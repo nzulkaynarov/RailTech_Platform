@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { SecondFactorSection } from "../../features/profile/SecondFactorSection";
 import { StepUpDialog } from "../../features/step-up/StepUpDialog";
 import { DEMO_LOCKED_CODE, DEMO_LOCKED_PASSWORD, lockedAnswer } from "../../mocks/locked";
 import { endSession } from "../../mocks/mockSession";
@@ -85,7 +86,8 @@ describe("текст блокировки говорит, когда повто�
   it("выключение входа с кодом в профиле", async () => {
     window.localStorage.setItem("rt-pf-mock-2fa", FACTOR_ON);
     signInAs("manager@demo.example");
-    renderApp("/me");
+    // Блок профиля без остального приложения: текст отказа живёт в нём, а целая страница под нагрузкой грузится дольше ожидания.
+    renderUi(<SecondFactorSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Отключить" }, LOADED));
     type("Код из приложения или резервный код", DEMO_LOCKED_CODE);
     const buttons = screen.getAllByRole("button", { name: "Отключить" });
@@ -95,7 +97,7 @@ describe("текст блокировки говорит, когда повто�
 
   it("включение входа с кодом в профиле", async () => {
     signInAs("manager@demo.example");
-    renderApp("/me");
+    renderUi(<SecondFactorSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Включить" }, LOADED));
     await screen.findByLabelText("Код из приложения");
     type("Код из приложения", DEMO_LOCKED_CODE);

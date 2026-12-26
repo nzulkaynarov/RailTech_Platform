@@ -162,13 +162,16 @@ def _notify_assignee(deal: Deal, assignee: CustomUser) -> None:
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
+    from .deal_recipients import screens_instead_of_costing
+
     info = NotificationType.objects.filter(code="INFO").first()
+    screens = screens_instead_of_costing(deal, [assignee.pk])  # RESP-3: a link the assignee can open
     notif = Notification.objects.create(
         user=assignee,
         type=info,
         title="Вам назначена заявка",
         message=f"Заявка {request_ref(deal)} назначена вам — нужен КП",
-        link=f"/crm/deals/{deal.pk}",
+        link=screens.get(assignee.pk, f"/crm/deals/{deal.pk}"),
         deal=deal,
         event_code="deal.assigned",
         event_params={"deal_id": deal.pk},
@@ -180,7 +183,7 @@ def _notify_assignee(deal: Deal, assignee: CustomUser) -> None:
     # offline, and «вам назначена заявка» is exactly the message that must not wait for a login.
     from notifications.signals import notify_new_rfq_by_email
 
-    notify_new_rfq_by_email(deal, [assignee.pk], assigned=True)
+    notify_new_rfq_by_email(deal, [assignee.pk], assigned=True, screens=screens)
 
 
 def _log(

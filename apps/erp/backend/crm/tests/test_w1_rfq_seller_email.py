@@ -68,7 +68,7 @@ def test_a_new_request_emails_each_staff_member_separately(world, django_capture
         assert call.args[0] == "new_rfq_seller"
         context = call.args[1]
         assert context["buyer_name"] == "ООО «Покупатель»"
-        assert context["deal_url"].endswith(f"/erp/requests?request={deal.number}&panel=open&tab=task")
+        assert context["deal_url"].endswith("/eds/inbox")  # RESP-3: no costing — a screen he can open
         assert len(call.kwargs["to"]) == 1
 
 

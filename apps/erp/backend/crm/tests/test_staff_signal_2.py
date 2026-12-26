@@ -96,7 +96,11 @@ def _bells(team):
 
 def _letters(team, mail):
     by_email = {user.email: name for name, user in team.items()}
-    return sorted(by_email[c.kwargs["to"][0]] for c in mail.delay.call_args_list if c.args[0] == "new_rfq_seller")
+    return sorted(
+        by_email[c.kwargs["to"][0]]
+        for c in mail.delay.call_args_list
+        if c.args[0] == "new_rfq_seller" and not c.args[1].get("client_manager")  # RESP-3: its own signal
+    )
 
 
 def _assert_signalled(team, mail, *names):
@@ -118,7 +122,10 @@ def test_a_cabinet_request(team, buyer, mail, django_capture_on_commit_callbacks
     context = mail.delay.call_args.args[1]
     assert context["request_number"] == deal.number and deal.number.startswith("RQ-")
     assert context["buyer_name"] == "ООО «Покупатель»"
-    assert context["deal_url"] == f"https://platform.example/erp/requests?request={deal.number}&panel=open&tab=task"
+    screen = f"/erp/requests?request={deal.number}&panel=open&tab=task"
+    # RESP-3: nobody here has costing, so the link is one they can open: «Входящие» or the client card
+    screen = "/eds/inbox" if expected == "assigner" else "/crm/clients?client=55&panel=open&tab=card"
+    assert context["deal_url"] == f"https://platform.example{screen}"
     assert deal.number in Notification.objects.get(event_code="rfq.new").message
 
 
@@ -177,6 +184,9 @@ def test_a_request_created_in_crm_by_an_employee(
         create_crm_request(55, data)
         create_crm_request(55, data)
     _assert_signalled(team, mail, *expected)
+    # RESP-3: somebody else entered it — the client's manager hears of it once, under its own title
+    told = Notification.objects.filter(event_code="deal.client_request", user=team["lead"])
+    assert told.count() == (1 if expected else 0)
 
 
 def test_a_request_made_by_the_assistant(team, buyer, mail, django_capture_on_commit_callbacks):
