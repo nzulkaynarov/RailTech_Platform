@@ -84,20 +84,27 @@ def zone_states(deal: Deal, task: CalcTask, quote: Optional[Quote], user) -> lis
 
 def list_candidates(deal_id: int, zone: str, user) -> list[dict[str, Any]]:
     calc._require_staff(user)
+    # Чтение: тот же общий шлюз, что у остальных списков (матрица прав чтения), — назначение проверяется по роли
+    if not calc.has_perm(user, Permission.DEAL_ASSIGN.value):
+        raise _assigners_only()
+    _require_zone(zone)
     deal = calc._deal_or_404(deal_id)
     calc._task_or_404(deal)
-    _require_assigner(user)
     return [{"id": person.pk, "name": calc.person_name(person)} for person in candidates(zone)]
 
 
-def _require_assigner(user) -> None:
-    if not holds_by_role(user, Permission.DEAL_ASSIGN.value):
-        raise calc.CalcError(
-            "ROLE_NOT_PERMITTED",
-            403,
-            reason="role_not_permitted",
-            who_can=zone_access.who_can(Permission.DEAL_ASSIGN.value),
-        )
+def _require_zone(zone: str) -> None:
+    if zone not in calc.ZONE_PERMISSION:
+        raise calc.CalcError("NOT_FOUND", 404)
+
+
+def _assigners_only() -> "calc.CalcError":
+    return calc.CalcError(
+        "ROLE_NOT_PERMITTED",
+        403,
+        reason="role_not_permitted",
+        who_can=zone_access.who_can(Permission.DEAL_ASSIGN.value),
+    )
 
 
 @transaction.atomic
@@ -105,12 +112,14 @@ def name_executor(deal_id: int, zone: str, user, executor_id: Optional[int] = No
     """«Взять расчёт» (`executor_id` empty or the person himself) and «Назначить исполнителя». The request row is
     locked, so of two windows one names and the other is told who did. Asking for what already is — no change."""
     calc._require_staff(user)
+    _require_zone(zone)
     calc._locked_deal_or_404(deal_id)
     deal = Deal.objects.select_related("company", "stage", "manager", "assigned_to").get(pk=deal_id)
     task = calc._task_or_404(deal)
     target_id = executor_id or user.pk
     if target_id != user.pk:
-        _require_assigner(user)
+        if not holds_by_role(user, Permission.DEAL_ASSIGN.value):
+            raise _assigners_only()
     elif not zone_access.holds_zone(user.pk, zone):
         permission = zone_access.zone_permission(zone)
         raise calc.CalcError(

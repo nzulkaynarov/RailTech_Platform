@@ -13100,8 +13100,7 @@
                         "in": "path",
                         "name": "deal_id",
                         "schema": {
-                            "type": "string",
-                            "pattern": "^[0-9]+$"
+                            "type": "integer"
                         },
                         "required": true
                     },
@@ -13109,8 +13108,7 @@
                         "in": "path",
                         "name": "zone",
                         "schema": {
-                            "type": "string",
-                            "pattern": "^goods|services$"
+                            "type": "string"
                         },
                         "required": true
                     }
@@ -13170,8 +13168,7 @@
                         "in": "path",
                         "name": "deal_id",
                         "schema": {
-                            "type": "string",
-                            "pattern": "^[0-9]+$"
+                            "type": "integer"
                         },
                         "required": true
                     },
@@ -13179,8 +13176,7 @@
                         "in": "path",
                         "name": "zone",
                         "schema": {
-                            "type": "string",
-                            "pattern": "^goods|services$"
+                            "type": "string"
                         },
                         "required": true
                     }

@@ -448,13 +448,13 @@ urlpatterns = (
         path("api/v1/calc/<int:deal_id>/withdraw/", CalcWithdrawView.as_view(), name="calc-withdraw"),
         path("api/v1/calc/<int:deal_id>/revise/", CalcReviseView.as_view(), name="calc-revise"),
         path("api/v1/calc/<int:deal_id>/remind/", CalcRemindView.as_view(), name="calc-remind"),
-        re_path(
-            r"^api/v1/calc/(?P<deal_id>[0-9]+)/zones/(?P<zone>goods|services)/candidates/$",
+        path(
+            "api/v1/calc/<int:deal_id>/zones/<str:zone>/candidates/",
             CalcZoneCandidatesView.as_view(),
             name="calc-zone-candidates",
         ),
-        re_path(
-            r"^api/v1/calc/(?P<deal_id>[0-9]+)/zones/(?P<zone>goods|services)/executor/$",
+        path(
+            "api/v1/calc/<int:deal_id>/zones/<str:zone>/executor/",
             CalcZoneExecutorView.as_view(),
             name="calc-zone-executor",
         ),
