@@ -24,7 +24,7 @@ BOT_REASONS: dict[str, tuple[str, str, str]] = {
         "the requested document was found",
     ),
     "document_lookup_erp": (
-        "документ ищется по заказам клиента",
+        "документ ищется по данным клиента",
         "hujjat mijozning buyurtmalaridan qidirilmoqda",
         "looking the document up in the client's orders",
     ),

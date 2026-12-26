@@ -75,7 +75,7 @@
     "decision": {
       "answer": "bilimlar bazasi böyiça javob",
       "fallback": "bilimlar bazasida javob yöq",
-      "handoff": "menejerga uzatiş",
+      "handoff": "xodimga uzatiş",
       "deliver_document": "hujjat yuboriş",
       "choose_document": "hujjatni tugmalar bilan tanlaş",
       "silent": "javobsiz",

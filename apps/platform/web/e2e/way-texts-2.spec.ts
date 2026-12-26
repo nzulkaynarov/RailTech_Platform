@@ -31,7 +31,7 @@ test.describe("Метки бота словами", () => {
       await page.getByRole("button", { name: "Отправить боту" }).click();
       const log = page.getByRole("log", { name: "Диалог с ботом" });
       await log.getByText("Почему бот ответил так").click();
-      await expect(log.getByText("передача менеджеру")).toBeVisible();
+      await expect(log.getByText("передача человеку")).toBeVisible();
       await expect(log.getByText("клиент просит человека")).toBeVisible();
       await expect(log.getByText("human_requested")).toHaveCount(0);
       await expectNoViolations(page, `sandbox ${String(width)}`);

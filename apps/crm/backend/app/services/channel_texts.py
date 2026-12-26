@@ -45,7 +45,7 @@ BOT_REASONS: Final[dict[str, str]] = {
     "human_requested": "клиент просит человека",
     "stop_word": "в сообщении стоп-слово",
     "document_match": "найден нужный документ",
-    "document_lookup_erp": "документ ищется по заказам клиента",
+    "document_lookup_erp": "документ ищется по данным клиента",
     "document_not_found": "нужного документа нет",
     "documents_ambiguous": "подходит несколько документов",
     "ack": "клиент ответил коротким подтверждением",

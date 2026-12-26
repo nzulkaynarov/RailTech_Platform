@@ -75,7 +75,7 @@
     "decision": {
       "answer": "answer from the knowledge base",
       "fallback": "no answer in the knowledge base",
-      "handoff": "handoff to a manager",
+      "handoff": "handoff to a person",
       "deliver_document": "sending a document",
       "choose_document": "choosing a document with buttons",
       "silent": "no reply",
