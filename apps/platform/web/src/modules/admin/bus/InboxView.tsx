@@ -25,6 +25,7 @@ import {
   shortType,
   subscriberName,
   troubledSources,
+  handlerErrorText,
 } from "./format";
 import { BusSourcesNote, FilterSelect } from "./parts";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -154,7 +155,9 @@ export function InboxView({ selectedKey, onOpen }: InboxViewProps) {
                     attempts: number(e.attempts),
                   })}
                 </span>
-                {e.error ? <span className="pf-bus-error">{e.error}</span> : null}
+                {e.error ? (
+                  <span className="pf-bus-error">{handlerErrorText(t, e.error)}</span>
+                ) : null}
               </li>
             );
           })}
@@ -241,7 +244,9 @@ export function InboxView({ selectedKey, onOpen }: InboxViewProps) {
               id: "error",
               header: t("inboxView.columns.error"),
               width: null,
-              cell: (e) => <span className="pf-bus-error">{e.error ?? "—"}</span>,
+              cell: (e) => (
+                <span className="pf-bus-error">{e.error ? handlerErrorText(t, e.error) : "—"}</span>
+              ),
             },
           ]}
         />

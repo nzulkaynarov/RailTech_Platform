@@ -390,6 +390,9 @@
     "title": "Sarlavha",
     "status": "Holati",
     "body_length": "Matn uzunligi",
-    "pii_policy": "SI uçun maʼlumotlar himoyasi siyosati"
+    "pii_policy": "SI uçun maʼlumotlar himoyasi siyosati",
+    "decision": "Qaror",
+    "reason": "Sabab",
+    "reason_text": "Sabab"
   }
 }

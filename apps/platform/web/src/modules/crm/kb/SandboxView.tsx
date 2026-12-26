@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Language, SandboxTurn } from "../../../shared/api/generated/model";
 import { useResetSandbox, useSendSandboxMessage } from "../../../shared/api/generated/platform-bff";
+import { botDecisionLabel, botReasonLabel } from "../../../shared/lib/botLabels";
 import { ActionToggle, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { kbErrorText } from "./errors";
 
@@ -13,9 +14,9 @@ type Entry =
   { id: number; role: "lead"; text: string } | { id: number; role: "bot"; turn: SandboxTurn };
 
 function Why({ turn }: { turn: SandboxTurn }) {
-  const { t } = useTranslation("kb");
+  const { t } = useTranslation(["kb", "dictionary"]);
   const why = turn.why;
-  const decision = t(`sandbox.decisions.${why.decision}`, { defaultValue: why.decision });
+  const decision = botDecisionLabel(t, why.decision);
   return (
     <details className="pf-kb-why">
       <summary>{t("sandbox.why.title")}</summary>
@@ -25,7 +26,7 @@ function Why({ turn }: { turn: SandboxTurn }) {
         {why.reason ? (
           <>
             <dt>{t("sandbox.why.reason")}</dt>
-            <dd>{why.reason}</dd>
+            <dd>{botReasonLabel(t, why.reason)}</dd>
           </>
         ) : null}
         {why.best_score !== null ? (

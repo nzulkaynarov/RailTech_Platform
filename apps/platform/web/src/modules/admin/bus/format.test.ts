@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeSources } from "./format";
+import { handlerFailure, mergeSources } from "./format";
 
 describe("mergeSources", () => {
   it("домен без данных на любой странице остаётся «не ответил» на следующих", () => {
@@ -10,5 +10,17 @@ describe("mergeSources", () => {
     ]);
     expect(merged).toEqual({ crm: "ok", erp: "unavailable", eds: "forbidden" });
     expect(mergeSources([])).toBeUndefined();
+  });
+});
+
+describe("handlerFailure", () => {
+  it.each([
+    ["HTTP 503: maintenance", "server"],
+    ["HTTP 403: forbidden", "denied"],
+    ["HTTP 422: payload.amount is not a string", "rejected"],
+    ["ConnectTimeout", "unreachable"],
+    ["KeyError: 'amount'", "other"],
+  ])("%s is %s", (raw, kind) => {
+    expect(handlerFailure(raw)).toBe(kind);
   });
 });

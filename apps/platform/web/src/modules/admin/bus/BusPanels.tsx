@@ -24,7 +24,9 @@ import {
   inboxWord,
   subscriberName,
   useRefreshBus,
+  handlerErrorText,
 } from "./format";
+import { TechnicalDetails } from "../integrations/HealthParts";
 
 import "./bus.css";
 
@@ -85,7 +87,11 @@ export function DeliveryPanel({ delivery }: { delivery: BusDelivery }) {
           {
             label: t("panel.fields.error"),
             value: delivery.last_error ? (
-              <span className="pf-bus-break">{delivery.last_error}</span>
+              <HandlerError
+                raw={delivery.last_error}
+                receiver={delivery.subscriber}
+                since={delivery.last_attempt_at ? date(delivery.last_attempt_at, "datetime") : ""}
+              />
             ) : null,
           },
           { label: t("panel.fields.created"), value: date(delivery.created_at, "datetime") },
@@ -119,6 +125,21 @@ export function DeliveryPanel({ delivery }: { delivery: BusDelivery }) {
   );
 }
 
+/** The failure in words; the raw handler text (for the administrator and support) is one click away. */
+function HandlerError({ raw, receiver, since }: { raw: string; receiver: string; since: string }) {
+  const { t } = useTranslation("bus");
+  const name = subscriberName(t, receiver);
+  return (
+    <div>
+      {handlerErrorText(t, raw)}
+      <TechnicalDetails
+        lines={[raw]}
+        context={{ services: name, state: handlerErrorText(t, raw), since }}
+      />
+    </div>
+  );
+}
+
 /** Принятое событие в боковом окне: метаданные и «Повторить обработку» (для `failed` и `skipped`). */
 export function InboxPanel({ entry }: { entry: BusInboxEntry }) {
   const { t } = useTranslation("bus");
@@ -145,7 +166,13 @@ export function InboxPanel({ entry }: { entry: BusInboxEntry }) {
           { label: t("panel.fields.attempts"), value: number(entry.attempts) },
           {
             label: t("panel.fields.error"),
-            value: entry.error ? <span className="pf-bus-break">{entry.error}</span> : null,
+            value: entry.error ? (
+              <HandlerError
+                raw={entry.error}
+                receiver={entry.domain}
+                since={date(entry.received_at, "datetime")}
+              />
+            ) : null,
           },
           { label: t("panel.fields.received"), value: date(entry.received_at, "datetime") },
           {

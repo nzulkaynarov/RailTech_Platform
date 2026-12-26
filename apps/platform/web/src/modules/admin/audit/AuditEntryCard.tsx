@@ -5,6 +5,7 @@ import { actionLabel } from "../../../entities/audit/labels";
 import { auditChanges, scalarText } from "../../../entities/audit/changes";
 import { RoleChangeSummary } from "../../../entities/role/RoleChangeSummary";
 import type { AuditEntry, RoleChange, RoleSnapshot } from "../../../shared/api/generated/model";
+import { botDecisionLabel, botReasonLabel, isBotReason } from "../../../shared/lib/botLabels";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList } from "../../../shared/ui/DefinitionList";
 import { actorText, entityHref, entityText } from "./describe";
@@ -24,9 +25,18 @@ function roleChangeOf(entry: AuditEntry): Pick<RoleChange, "action" | "before" |
 }
 
 function FieldChanges({ entry }: { entry: AuditEntry }) {
-  const { t } = useTranslation("audit");
-  const text = (value: unknown) => {
+  const { t } = useTranslation(["audit", "dictionary"]);
+  const text = (path: string, value: unknown) => {
     if (typeof value === "boolean") return t(value ? "values.yes" : "values.no");
+    if (typeof value === "string") {
+      // bot codes the CRM writes into the journal are shown in words
+      if (path === "decision" && entry.action.startsWith("sandbox.")) {
+        return botDecisionLabel(t, value);
+      }
+      if ((path === "reason" || path === "reason_text") && isBotReason(value)) {
+        return botReasonLabel(t, value);
+      }
+    }
     return scalarText(value) ?? t("values.none");
   };
   const label = (path: string) => {
@@ -50,13 +60,13 @@ function FieldChanges({ entry }: { entry: AuditEntry }) {
           {"before" in change ? (
             <span>
               <span className="pf-hint">{t("card.from")}: </span>
-              {text(change.before)}
+              {text(change.path, change.before)}
             </span>
           ) : null}
           {"after" in change ? (
             <span>
               <span className="pf-hint">{t("card.to")}: </span>
-              {text(change.after)}
+              {text(change.path, change.after)}
             </span>
           ) : null}
         </div>

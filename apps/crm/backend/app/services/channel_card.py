@@ -94,6 +94,11 @@ def why(codes: Sequence[str], text: str | None, card: CardData | None = None) ->
     streak = card.kb_gap_streak if card is not None else 2
     result = "; ".join(tx.reason(code, streak) for code in codes if code in tx.REASONS)
     if text:
+        code = tx.bot_code(text)
+        if code is not None:
+            # Причина, уже названная кодом передачи, второй раз не пишется.
+            text = "" if code in codes else tx.BOT_REASONS.get(code, tx.BOT_REASONS["other"])
+    if text:
         result = f"{result}; {text}" if result else text
     return result
 

@@ -390,6 +390,9 @@
     "title": "Title",
     "status": "Status",
     "body_length": "Text length",
-    "pii_policy": "AI data protection policy"
+    "pii_policy": "AI data protection policy",
+    "decision": "Decision",
+    "reason": "Reason",
+    "reason_text": "Reason"
   }
 }

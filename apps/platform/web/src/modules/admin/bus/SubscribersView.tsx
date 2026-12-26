@@ -9,7 +9,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { ageText, domainName, subscriberName } from "./format";
+import { ageText, domainName, handlerErrorText, subscriberName } from "./format";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
 
 export interface SubscribersViewProps {
@@ -42,11 +42,11 @@ function ErrorCell({ subscriber }: { subscriber: BusSubscriber }) {
     return <span className="pf-hint">{t("subscribers.noErrors")}</span>;
   }
   return (
-    <span className="pf-bus-error" title={subscriber.last_error}>
+    <span className="pf-bus-error">
       {subscriber.consecutive_failures > 0
         ? `${t("subscribers.inARow", { n: subscriber.consecutive_failures })} · `
         : ""}
-      {subscriber.last_error}
+      {handlerErrorText(t, subscriber.last_error)}
     </span>
   );
 }

@@ -194,11 +194,18 @@ export function useDescribeAction(
       if (!grantors || !(error instanceof ApiError) || error.status !== 403) {
         return actionReason(t, error, ns, conflict);
       }
-      const key = [`${ns}:errors.${inSentence ? "forbiddenPart" : "forbidden"}`]
-        .concat(`common:actionError.${inSentence ? "forbiddenPart" : "forbidden"}`)
+      // the refusal's own reason goes first, then who can; the generic "no access" only when the code has no text
+      const own = codesOf(error)
+        .flatMap((code) => [`${ns}:errors.${code}`, `common:actionError.${code}`])
         .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
-      const first = key ? t(key) : t("common:actionError.unknown");
-      const head = inSentence ? `${first}.` : first;
+      const generic = inSentence ? "forbiddenPart" : "forbidden";
+      const key =
+        own ??
+        [`${ns}:errors.${generic}`, `common:actionError.${generic}`].find(
+          (candidate) => t(candidate, { defaultValue: "" }) !== "",
+        );
+      const first = key ? t(key, values(error.details)) : t("common:actionError.unknown");
+      const head = inSentence && !own ? `${first}.` : first;
       const named = whoCanSentence(t, error);
       if (named !== null) return `${head} ${named}`;
       const resource = error.details["resource"];

@@ -30,6 +30,7 @@ import {
   shortType,
   subscriberName,
   troubledSources,
+  handlerErrorText,
 } from "./format";
 import { BusSourcesNote, FilterSelect } from "./parts";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -204,7 +205,9 @@ export function DeliveriesView({ mode, subscribers, selectedKey, onOpen }: Deliv
                     attempts: number(d.attempts),
                   })}
                 </span>
-                {d.last_error ? <span className="pf-bus-error">{d.last_error}</span> : null}
+                {d.last_error ? (
+                  <span className="pf-bus-error">{handlerErrorText(t, d.last_error)}</span>
+                ) : null}
               </li>
             );
           })}
@@ -291,7 +294,11 @@ export function DeliveriesView({ mode, subscribers, selectedKey, onOpen }: Deliv
               id: "answer",
               header: t("deliveries.columns.answer"),
               width: null,
-              cell: (d) => <span className="pf-bus-error">{d.last_error ?? "—"}</span>,
+              cell: (d) => (
+                <span className="pf-bus-error">
+                  {d.last_error ? handlerErrorText(t, d.last_error) : "—"}
+                </span>
+              ),
             },
           ]}
         />

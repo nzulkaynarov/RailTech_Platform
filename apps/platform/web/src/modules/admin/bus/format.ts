@@ -115,3 +115,21 @@ export function busErrorText(t: TFunction, error: unknown): string {
   }
   return t("bus:errors.DEFAULT");
 }
+
+export type HandlerFailure = "server" | "denied" | "rejected" | "unreachable" | "other";
+
+/** What kind of failure the raw `last_error` / `error` of the journal stands for (`HTTP 503: …`, an exception). */
+export function handlerFailure(raw: string): HandlerFailure {
+  const status = /^HTTP (\d{3})\b/.exec(raw)?.[1];
+  if (status) {
+    if (status === "401" || status === "403") return "denied";
+    return status.startsWith("5") ? "server" : "rejected";
+  }
+  return /timeout|timed out|connect|refused|unreachable|network/i.test(raw)
+    ? "unreachable"
+    : "other";
+}
+
+export function handlerErrorText(t: TFunction, raw: string): string {
+  return t(`bus:handlerError.${handlerFailure(raw)}`);
+}

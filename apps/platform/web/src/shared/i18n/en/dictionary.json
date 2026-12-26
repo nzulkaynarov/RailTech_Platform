@@ -70,5 +70,35 @@
       "lost": "Lost",
       "handed_partner": "Handed to partner"
     }
+  },
+  "bot": {
+    "decision": {
+      "answer": "answer from the knowledge base",
+      "fallback": "no answer in the knowledge base",
+      "handoff": "handoff to a manager",
+      "deliver_document": "sending a document",
+      "choose_document": "choosing a document with buttons",
+      "silent": "no reply",
+      "system": "service reply",
+      "other": "another bot decision"
+    },
+    "reason": {
+      "human_requested": "the client asks for a person",
+      "stop_word": "the message has a stop word",
+      "document_match": "the requested document was found",
+      "document_lookup_erp": "looking the document up in the client's orders",
+      "document_not_found": "the requested document is missing",
+      "documents_ambiguous": "several documents match",
+      "ack": "the client sent a short confirmation",
+      "kb_unavailable": "knowledge base search did not respond",
+      "customer_service": "a request from an existing client",
+      "smalltalk": "a chat without a question",
+      "kb": "the answer was found in the knowledge base",
+      "agent_unavailable": "the bot could not reply",
+      "low_score": "the knowledge base has no confident answer",
+      "owner_mode": "the bot does not lead this conversation",
+      "not_the_clients_request": "the request belongs to another client",
+      "other": "another reason"
+    }
   }
 }
