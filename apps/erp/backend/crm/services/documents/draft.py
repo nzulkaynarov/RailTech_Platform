@@ -22,11 +22,10 @@ def draft_context(is_draft: bool, *, offer: bool = False, signing: bool = False)
 
     `offer=True` (КП) — под знаком «не является офертой»: прежняя формулировка плашки «ЧЕРНОВИК · не является офертой».
     """
-    return {
-        "document_draft": bool(is_draft),
-        "document_draft_offer": bool(is_draft and offer),
-        "document_signing": bool(signing),
-    }
+    context = {"document_draft": bool(is_draft), "document_draft_offer": bool(is_draft and offer)}
+    if signing:
+        context["document_signing"] = True
+    return context
 
 
 def quote_is_draft(quote) -> bool:

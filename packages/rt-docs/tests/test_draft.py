@@ -35,7 +35,7 @@ def test_draft_has_mark_footer_and_no_number(layout: Layout, lang: Lang) -> None
     body = samples.body([samples.para("Текст."), samples.signature({"role": "Директор"})], lang=lang)
     out = html(body, layout, draft=True)
     assert f'<div class="rt-draft-mark">{MARK[lang]}</div>' in out
-    assert FOOTER[lang] in out  # колонтитул @top-left каждой страницы
+    assert FOOTER[lang] in out  # строка статуса на правом поле каждой страницы
     assert "ИСХ-015/26" not in out and "28.10.2026" not in out and "2026-10-28" not in out
     if layout is not Layout.INTERNAL:  # у служебки нет номера в шапке (бланк без реквизитов документа)
         assert NO_NUMBER[lang] in out
@@ -83,7 +83,7 @@ def test_the_signing_view_says_so_in_the_page_header_and_nothing_else_changes(la
         return document_html(prepared, page_numbers=False)
 
     plain, signing = page(False), page(True)
-    assert f'@top-left {{ content: "{SIGNING[lang]}"' in signing
+    assert f'<div class="rt-status">{SIGNING[lang]}</div>' in signing
     assert SIGNING[lang] not in plain
     assert MARK[lang] not in signing and 'class="rt-draft-mark"' not in signing
     # Number and date stay: the text reads as it will be signed.

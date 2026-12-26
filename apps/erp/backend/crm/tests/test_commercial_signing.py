@@ -339,6 +339,71 @@ def test_only_the_signing_view_says_the_contract_is_not_signed_yet(lookups, deal
     assert SIGNING_LINE not in final
 
 
+def _status_line_and_the_rest(page_box):
+    """Rectangles of the status line (as seen after its quarter turn) and of all other text and images of the page."""
+    from weasyprint.formatting_structure import boxes
+
+    skip, status = set(), []
+    for box in page_box.descendants():
+        element = getattr(box, "element", None)
+        names = (element.get("class", "") if element is not None else "").split()
+        if "doc-status" in names and not isinstance(box, (boxes.TextBox, boxes.LineBox)):
+            cx = box.border_box_x() + box.border_width() / 2
+            cy = box.border_box_y() + box.border_height() / 2
+            for child in box.descendants():
+                skip.add(id(child))
+                if isinstance(child, boxes.TextBox):
+                    x0, y0 = child.position_x, child.position_y
+                    x1, y1 = x0 + child.margin_width(), y0 + child.margin_height()
+                    status.append((cx + y0 - cy, cy - (x1 - cx), cx + y1 - cy, cy - (x0 - cx)))
+        elif "draft-watermark" in names:
+            skip.update(id(child) for child in box.descendants())
+    others = [
+        (b.position_x, b.position_y, b.position_x + b.margin_width(), b.position_y + b.margin_height())
+        for b in page_box.descendants()
+        if id(b) not in skip and isinstance(b, (boxes.TextBox, boxes.ReplacedBox))
+    ]
+    return status, others
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("draft", [True, False])
+def test_status_line_of_the_old_template_touches_nothing_on_any_page(
+    lookups, deal, seller_company, draft  # noqa: F811
+):
+    from weasyprint import HTML
+
+    from crm.services.contracts import _render_contract_pdf, render_signing_pdf
+
+    seller = _seller(seller_company, "place@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=seller))
+    contract.notes = "Дополнительное условие поставки.\n" * 120
+    contract.save(update_fields=["notes"])
+    pages: list[str] = []
+
+    class Page:
+        def __init__(self, string, **_kwargs):
+            pages.append(string)
+
+        def write_pdf(self, target):
+            target.write(b"%PDF page")
+
+    with patch("crm.services.documents.rt_documents.enabled", return_value=False), patch("weasyprint.HTML", Page):
+        if draft:
+            _render_contract_pdf(contract)
+        else:
+            render_signing_pdf(contract)
+
+    document = HTML(string=pages[0]).render()
+    assert len(document.pages) >= 2
+    for page in document.pages:
+        status, others = _status_line_and_the_rest(page._page_box)
+        assert len(status) == 1
+        x0, y0, x1, y1 = status[0]
+        assert x0 >= 0 and y0 >= 0 and x1 <= page.width and y1 <= page.height
+        assert [r for r in others if r[0] < x1 and x0 < r[2] and r[1] < y1 and y0 < r[3]] == []
+
+
 def _signing_view(user, contract):
     """GET signing-pdf as `user`: the status and the kinds of render it queued."""
     client = APIClient()

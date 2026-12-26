@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .labels import DRAFT_FOOTER, PAGE_OF, SIGNING_NOTE
+from .labels import PAGE_OF
 from .model import Density, Lang, Layout, Letterhead, Orientation, Tuning
 
 #: Плотность: кегль основного текста (pt) и межстрочный (исследование §3.2).
@@ -103,8 +103,6 @@ def stylesheet(
     lang: Lang,
     *,
     page_numbers: bool,
-    draft: bool = False,
-    signing: bool = False,
     grid: bool = False,
 ) -> str:
     top, right, bottom, left = setup.margins_mm
@@ -120,19 +118,9 @@ def stylesheet(
         Layout.INTERNAL: "content: element(rtexec);",
         Layout.COMMERCIAL: "content: element(rtfooter);",
     }[setup.layout]
-    note = (DRAFT_FOOTER[lang], DRAFT_COLOR) if draft else (SIGNING_NOTE[lang], SIGNING_COLOR) if signing else None
-    # The signing line sits at the top edge: under it the grid sheet prints its running head from page 2.
-    place = "vertical-align: bottom; padding-bottom: 3mm" if draft else "vertical-align: top; padding-top: 3mm"
-    draft_note = (
-        f"""  @top-left {{ content: "{note[0]}"; {place};
-               font-family: "{family}"; font-size: 7.5pt; font-weight: 700; color: {note[1]};
-               white-space: nowrap; }}
-"""
-        if note
-        else ""
-    )
+    status = _status_css(setup, FAMILY[letterhead.font])
     if grid:
-        return _grid_stylesheet(setup, letterhead, lang, page_numbers=page_numbers, draft_note=draft_note)
+        return _grid_stylesheet(setup, letterhead, lang, page_numbers=page_numbers) + status
     return f"""
 {_font_faces()}
 @page {{
@@ -143,7 +131,7 @@ def stylesheet(
                    color: #7a828f; white-space: nowrap; }}
   @top-right {{ content: string(rtdocref); vertical-align: bottom; padding-bottom: 3mm; font-family: "{family}";
                 font-size: 7.5pt; color: #7a828f; }}
-{draft_note}}}
+}}
 @page :first {{ @top-right {{ content: none; }} }}
 {BASE_CSS}
 html {{ font-family: "{family}"; font-size: {setup.font_pt:g}pt; line-height: {setup.line_height:g}; }}
@@ -152,12 +140,34 @@ html {{ font-family: "{family}"; font-size: {setup.font_pt:g}pt; line-height: {s
 table.rt-grid th {{ border-bottom: 1.2pt solid {accent}; }}
 table.rt-totals tr.rt-em td {{ border-top: 1pt solid {accent}; color: {accent}; }}
 main.rt-body {{ padding-top: {setup.lead_mm}mm; }}
+{status}"""
+
+
+#: Status line (draft, on signing): its centre from the right edge of the sheet and its length before rotation, mm.
+_STATUS_EDGE_MM = 7.0
+_STATUS_LENGTH_MM = 150.0
+_STATUS_HEIGHT_MM = 4.0
+
+
+def _status_css(setup: PageSetup, family: str) -> str:
+    """The one reserved place of the status line: the right margin, read bottom-up, on every page.
+
+    Headers, running heads and footers are as wide as the text area, so none of them ever reaches that strip; the line
+    is out of flow and moves nothing. `position: fixed` is measured from the text area, hence the arithmetic."""
+    top, right, bottom, left = setup.margins_mm
+    landscape = setup.orientation is Orientation.LANDSCAPE
+    width = (297 if landscape else 210) - left - right
+    height = (210 if landscape else 297) - top - bottom
+    x = width + right - _STATUS_EDGE_MM - _STATUS_LENGTH_MM / 2
+    y = (height - _STATUS_HEIGHT_MM) / 2
+    return f""".rt-status {{ position: fixed; left: {x:g}mm; top: {y:g}mm; width: {_STATUS_LENGTH_MM:g}mm;
+  height: {_STATUS_HEIGHT_MM:g}mm; line-height: {_STATUS_HEIGHT_MM:g}mm; text-align: center; white-space: nowrap;
+  transform: rotate(-90deg); font-family: "{family}"; font-size: 7.5pt; font-weight: 700; color: {SIGNING_COLOR}; }}
+.rt-status-draft {{ color: {DRAFT_COLOR}; }}
 """
 
 
-def _grid_stylesheet(
-    setup: PageSetup, letterhead: Letterhead, lang: Lang, *, page_numbers: bool, draft_note: str
-) -> str:
+def _grid_stylesheet(setup: PageSetup, letterhead: Letterhead, lang: Lang, *, page_numbers: bool) -> str:
     """Сетка документа (стандарт документов §4): шапка со 2-й страницы и подвал из колонок — бегущие элементы."""
     top, right, bottom, left = setup.margins_mm
     size = "A4 landscape" if setup.orientation is Orientation.LANDSCAPE else "A4"
@@ -172,7 +182,7 @@ def _grid_stylesheet(
   margin: {top}mm {right}mm {bottom}mm {left}mm;
   @top-center {{ content: element(rtrunhead); vertical-align: bottom; padding-bottom: 3mm; width: {width}mm; }}
   @bottom-center {{ content: element(rtidfoot); vertical-align: top; padding-top: 1mm; width: {width}mm; }}
-{draft_note}}}
+}}
 @page :first {{ @top-center {{ content: none; }} }}
 {BASE_CSS}
 {GRID_CSS}

@@ -22,12 +22,14 @@ from .contracts import clean_text
 from .css import PageSetup, stylesheet
 from .formatters import format_date
 from .labels import (
+    DRAFT_FOOTER,
     DRAFT_MARK,
     EXECUTOR,
     MISSING_BLOCK,
     NO_NUMBER,
     REPLY_TO,
     SIGN,
+    SIGNING_NOTE,
     STAMP,
     VERIFY_CODE,
     VERIFY_QR_NOTE,
@@ -584,8 +586,6 @@ def build_html(
         letterhead,
         lang,
         page_numbers=options.page_numbers,
-        draft=options.draft,
-        signing=options.signing,
         grid=identity_grid(meta, layout),
     )
     w.w(f"<style>{css}")
@@ -594,6 +594,9 @@ def build_html(
     if options.draft:
         # position: fixed — WeasyPrint повторяет знак на каждой странице.
         w.w(f'<div class="rt-draft-mark">{e(DRAFT_MARK[lang])}</div>')
+        w.w(f'<div class="rt-status rt-status-draft">{e(DRAFT_FOOTER[lang])}</div>')
+    elif options.signing:
+        w.w(f'<div class="rt-status">{e(SIGNING_NOTE[lang])}</div>')
     grid = identity_grid(meta, layout)
     if grid:
         # Бегущие элементы — в начале потока: действуют с первой страницы (шапка — со второй, правило @page :first).

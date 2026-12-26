@@ -84,8 +84,15 @@ def page_stats(document: Any) -> PageStats:
     height = page_box.height
     root = page_box.children[0]
     bottom = top
+    # Fixed boxes (status line, draft mark) repeat on every page and are no content: their text does not fill the page.
+    fixed = {
+        id(child)
+        for box in root.descendants()
+        if not isinstance(box, boxes.TextBox) and box.style["position"] == "fixed"
+        for child in box.descendants()
+    }
     for box in root.descendants():
-        if box is root or getattr(box, "element_tag", None) in ("html", "body", "main"):
+        if id(box) in fixed or box is root or getattr(box, "element_tag", None) in ("html", "body", "main"):
             continue
         if isinstance(box, boxes.MarginBox) or box.style["position"] not in ("static", "relative"):
             continue
