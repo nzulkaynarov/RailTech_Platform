@@ -8,7 +8,8 @@ never recipients; superusers are not added for being superusers, only when the d
 """
 
 import logging
-from typing import Iterable, List, Optional
+from dataclasses import dataclass
+from typing import Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -49,14 +50,24 @@ def responsible_seller_ids(deal) -> List[int]:
     return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
-def _unassigned_deal_user_ids(actor_id: Optional[int]) -> List[int]:
+def _appointer_ids(*excluded: Optional[int]) -> List[int]:
+    """Holders of `deal.assign` (an owner holding it through an own role set only when there is no other)."""
+    from .zone_access import holder_ids
+
+    def others(user_ids) -> List[int]:
+        return [uid for uid in user_ids if uid not in excluded]
+
+    return others(permission_holder_user_ids("deal.assign")) or others(sorted(holder_ids("deal.assign")))
+
+
+def _unassigned_deal_user_ids(actor_id: Optional[int], gone: Optional[int] = None) -> List[int]:
     """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
 
     The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
     from .zone_access import holder_ids
 
     def others(user_ids) -> List[int]:
-        return [uid for uid in user_ids if uid != actor_id]
+        return [uid for uid in user_ids if uid not in (actor_id, gone)]
 
     return (
         others(permission_holder_user_ids("deal.assign"))
@@ -92,6 +103,75 @@ def deal_event_recipients(
     if not recipients and (actor_id is None or not audience(None)):
         logger.warning("deal event %s of deal %s has no staff recipient", event, deal.pk)
     return recipients
+
+
+@dataclass(frozen=True)
+class CalcAudience:
+    """Who hears about a costing task (CALC-SIGNAL-1)."""
+
+    doers: dict[int, list[str]]  # person -> the zones that are theirs to cost
+    unnamed: list[str]  # free zones with no single person: nobody or several hold the right
+    lead: List[int]  # who is asked to find an executor for `unnamed`; their own zones are in `doers`
+
+
+def calc_task_audience(
+    deal, zones: Iterable[str], named: Iterable[Tuple[str, int]], *, actor_id: Optional[int]
+) -> CalcAudience:
+    """Recipients of the costing task signals, never every holder of a zone right.
+
+    `zones` — the zones of the task; `named` — (zone, person) of the named executors who can act. A named zone goes to
+    its executor; a free zone to the only holder of its right, or to the only one left once the actor and the lead are
+    not counted; otherwise nobody in that zone is told and the lead is asked for an executor instead. `actor_id` caused
+    the signal and gets no «Задание на расчёт», even for a zone of their own; the lead keeps their own task next to the
+    request for an executor.
+    """
+    from .calculation import ZONE_PERMISSION
+    from .zone_access import holder_ids
+
+    named = list(named)
+    responsible = responsible_seller_ids(deal)
+    doers: dict[int, list[str]] = {}
+    unnamed: list[str] = []
+    for zone in sorted(set(zones)):
+        people = [user_id for named_zone, user_id in named if named_zone == zone]
+        if not people and zone in ZONE_PERMISSION:
+            holders = holder_ids(ZONE_PERMISSION[zone])
+            others = holders - {actor_id, *responsible}
+            if len(holders) == 1:
+                people = list(holders)
+            elif len(others) == 1:
+                people = list(others)
+            else:
+                unnamed.append(zone)
+        for user_id in people:
+            if user_id != actor_id:  # never told about their own action: the work list shows it to them
+                doers.setdefault(user_id, []).append(zone)
+    lead = executor_askers(deal, unnamed, responsible, actor_id) if unnamed else []
+    return CalcAudience(doers=doers, unnamed=unnamed, lead=lead)
+
+
+def executor_askers(
+    deal, unnamed: list[str], responsible: List[int], actor_id: Optional[int], *, gone: Optional[int] = None
+) -> List[int]:
+    """Who is asked to find an executor. With a lead: the lead, else those who appoint one, else the lead even as the
+    actor (their next step, not news of their own action) — one broader right (`deal.manage`) is never asked past a
+    living lead. Without a lead: those who appoint one, then those who run requests, then whoever is left.
+    `gone` is a person being disabled right now: still active in the database, never a recipient."""
+    from .calculation import ZONE_PERMISSION
+    from .zone_access import assigners, holder_ids
+
+    if responsible:
+        return [uid for uid in responsible if uid != actor_id] or _appointer_ids(actor_id, gone) or responsible
+    found = (
+        _unassigned_deal_user_ids(actor_id, gone)
+        or _unassigned_deal_user_ids(None, gone)
+        or acting_user_ids([actor_id])
+        or [user.pk for user in assigners() if user.pk != gone]
+        or sorted({uid for zone in unnamed for uid in holder_ids(ZONE_PERMISSION[zone]) if uid != gone})
+    )
+    if not found:  # no lead, nobody who appoints one or holds the zones: there is no person to write to
+        logger.error("costing task of deal %s: nobody to tell about a zone without an executor", deal.pk)
+    return found
 
 
 def invoice_issuer_id(invoice) -> Optional[int]:

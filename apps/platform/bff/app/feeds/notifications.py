@@ -60,6 +60,7 @@ _DECISIONS = frozenset(
         # КОЛОКОЛ-3: расчёт, черновик счёта и отгрузка партнёра — действия сотрудника; когда причина
         # снята, ERP (`notifications/done.py`) помечает её прочитанной, и она уходит из «Требуют».
         "deal.calc_assigned",
+        "deal.calc_executor_missing",
         "invoice.draft_created",
         "supplier_order.partner_shipped",
         # УВ-2: почта не приняла письмо (договор, счёт, акт, приглашение, заказ поставщику) —
@@ -191,12 +192,18 @@ def _object(
     return deal_ref(deal)
 
 
+#: The ERP text of these events is the news itself, so it is shown next to the deal too.
+_MESSAGE_EVENTS = frozenset({"deal.calc_executor_missing"})
+
+
 def _subtitle(row: dict[str, Any], deals: dict[int, dict[str, Any]]) -> str | None:
     deal = deals.get(row["deal"]) if isinstance(row.get("deal"), int) else None
+    said = row.get("event_code") in _MESSAGE_EVENTS
     if deal is not None:
         company = deal.get("company_name")
-        return join(deal_number(deal), str(company) if company else None) or None
-    message = short(row.get("message"), 110)
+        head = join(deal_number(deal), str(company) if company else None)
+        return join(head, short(row.get("message"), 160) if said else None) or None
+    message = short(row.get("message"), 160 if said else 110)
     return message if message and message != row.get("title") else None
 
 

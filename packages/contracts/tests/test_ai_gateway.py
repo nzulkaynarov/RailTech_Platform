@@ -148,9 +148,11 @@ def test_incomplete_passport_is_warned_in_warn_mode_and_rejected_in_reject_mode(
     assert pre_call(strict, {"metadata": {"passport": passport()}})["metadata"]["trace_id"] == "trace-17"
 
 
-def test_other_call_types_are_not_checked() -> None:
-    data: dict[str, Any] = {}
-    assert pre_call(RtAiHandler({"RT_AI_PASSPORT_MODE": "reject"}), data, "moderation") is data
+def test_only_calls_with_no_model_behind_them_go_without_a_passport() -> None:
+    strict = RtAiHandler({"RT_AI_PASSPORT_MODE": "reject"})
+    for call_type in ("list_mcp_tools", "call_mcp_tool"):  # инструменты MCP: модель не зовётся
+        data: dict[str, Any] = {}
+        assert pre_call(strict, data, call_type) is data and data == {}
 
 
 def test_request_text_is_masked_by_policy_and_the_call_is_not_refused() -> None:

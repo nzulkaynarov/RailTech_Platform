@@ -16,6 +16,7 @@ from accounts.models import CustomUser
 from accounts.services.staff_position import position_of
 from crm.services import calculation as calc
 from crm.services import zone_access
+from crm.services.calc_tasks import tell_new_lead
 from notifications.mail_address import clean_address
 
 CHANGE_EVENT = "request.executor_changed"
@@ -131,6 +132,7 @@ def hand_over(deal_id: int, user, executor_id: int) -> dict:
         )
         if target.pk != user.pk:
             _notify_new_executor(deal, target, user)
+        tell_new_lead(deal)
     deal.refresh_from_db()
     return calc._request_card(deal, calc.latest_task(deal.id), user)
 

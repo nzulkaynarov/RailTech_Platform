@@ -134,6 +134,7 @@ def create_client_request(crm_client_id: int, data: Dict[str, Any]) -> Tuple[Dic
             actor=events.build_actor(actor_type="staff", name=owner.get("name")),
             crm_client_id=crm_client_id,
             manager_crm_user_id=owner.get("crm_user_id"),
+            actor_user_id=manager.pk if manager else None,  # CRM names as owner the one who pressed «Создать заявку»
             letter_file_id=str(letter_file_id) if letter_file_id else None,
             crm_request_id=data["crm_request_id"],
         )

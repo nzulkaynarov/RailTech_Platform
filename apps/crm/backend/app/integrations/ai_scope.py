@@ -15,7 +15,6 @@ from uuid import uuid4
 
 from rt_ai.passport import Author, Passport, PiiPolicyName, PromptRef, RecordRef
 
-from app.integrations import langfuse as lf
 from app.integrations.llm_usage import current_lead_id
 
 # Функции, которые запускает сообщение самого клиента: автор — внешний отправитель.
@@ -60,6 +59,12 @@ def ai_scope(
         _scope.reset(token)
 
 
+def current_trace_id() -> str | None:
+    """Трейс текущей области: под ним шлюз пишет в журнал все вызовы хода, запуска или нажатия."""
+    scope = _scope.get()
+    return scope.trace_id if scope else None
+
+
 def employee(user_id: int) -> Author:
     return Author("employee", id=str(user_id))
 
@@ -83,7 +88,7 @@ def build_passport(function: str, alias: str) -> Passport:
         model_alias=alias,
         prompt=scope.prompt or PromptRef(function, BUILTIN_VERSION),
         session_id=f"{record.kind}-{record.id}",
-        trace_id=lf.current_trace_id() or scope.trace_id or uuid4().hex,
+        trace_id=scope.trace_id or uuid4().hex,
         author=author,
         record=record,
         pii_policy=scope.pii_policy or "business",

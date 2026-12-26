@@ -131,7 +131,7 @@ class Container:
     def __post_init__(self) -> None:
         from app.integrations import langfuse
 
-        # Выключатель «Langfuse» (ADR-0024): трейсы не пишутся, пока сервис выключен вручную.
+        # Выключатель «Langfuse» (ADR-0024): оценки не пишутся, пока сервис выключен вручную.
         langfuse.set_gate(lambda: self.switch_board.peek("langfuse"))
 
     @cached_property

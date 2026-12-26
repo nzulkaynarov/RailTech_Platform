@@ -20,8 +20,7 @@ from app.agents.llm import ChatCompleter
 from app.agents.mcp_client import ToolCaller
 from app.domain.dialog_policy import Action
 from app.domain.pricing import price_quoted
-from app.integrations import langfuse as lf
-from app.integrations.ai_scope import ai_scope
+from app.integrations.ai_scope import ai_scope, current_trace_id
 from app.schemas.settings import AppSettings
 from app.security.erp_agent_context import ErpScope
 
@@ -115,12 +114,9 @@ class DialogAgent:
         }
         config = {"configurable": {"thread_id": _thread_id(lead_id)}}
         prompt = prompt_for(mode)
-        with (
-            ai_scope(prompt=PromptRef(prompt, prompts.version(prompt))),
-            lf.trace("dialog.turn", lead_id=lead_id, mode=mode, stage=stage, input=text),
-        ):
+        with ai_scope(prompt=PromptRef(prompt, prompts.version(prompt))):
             state = await graph.ainvoke(initial, config=config)
-            trace_id = lf.current_trace_id()
+            trace_id = current_trace_id()
         return _result(state, trace_id)
 
 

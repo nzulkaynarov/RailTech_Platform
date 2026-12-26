@@ -132,10 +132,14 @@ def test_calc_assignment_notice_follows_the_gate(world, monkeypatch):
     task = CalcTask.objects.create(
         deal=deal, resolution_text="Рассчитать", due=timezone.now().date(), decided_at=timezone.now()
     )
-    calc_tasks._notify_assignee(world["supply"].pk, deal, task)
+
+    def tell():
+        calc_tasks._signal(deal, task, ["goods"], [("goods", world["supply"].pk)], actor_id=None, resolution=True)
+
+    tell()
     assert layer.groups == [] and Notification.objects.count() == 0
     _show_test(world["supply"])
-    calc_tasks._notify_assignee(world["supply"].pk, deal, task)
+    tell()
     assert layer.groups == [f"notifications_{world['supply'].pk}"]
 
 
