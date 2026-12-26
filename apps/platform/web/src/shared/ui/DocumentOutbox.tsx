@@ -2,14 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Spin } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 
-import { partnerPath } from "../../modules/crm/common/params";
 import { statusReason, useReasonOf } from "../api/actionError";
 import { isDocumentChanged } from "../api/documentChanged";
 import { ApiError } from "../api/errors";
 import type { OutboxWindow as OutboxWindowData } from "../api/generated/model";
 import { useFormat } from "../lib/useFormat";
+import { AddPersonLink } from "./AddPersonLink";
 import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
@@ -165,13 +164,12 @@ export function DocumentOutbox({
               {data.company_id != null ? (
                 <>
                   {" "}
-                  <Link
-                    className="pf-focusable"
-                    to={partnerPath(data.company_id)}
+                  <AddPersonLink
+                    companyId={data.company_id}
+                    label={t("outbox.addPerson")}
                     onClick={onCancel}
-                  >
-                    {t("outbox.addPerson")}
-                  </Link>
+                    after={t("outbox.returnAfterAdding")}
+                  />
                 </>
               ) : null}
             </>

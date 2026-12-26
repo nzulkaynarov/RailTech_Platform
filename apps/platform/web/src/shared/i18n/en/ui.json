@@ -370,6 +370,10 @@
     "leadIfChanged": "If the delivery term changes, the client gets: “{{title}}” — {{who}}.",
     "leadWhenShipped": "Once all goods are shipped, the client gets: “{{title}}” — {{who}}."
   },
+  "addPerson": {
+    "by": "These people can add a counterparty contact: {{names}}.",
+    "someone": "Whoever keeps the contacts can add a counterparty contact."
+  },
   "outbox": {
     "to": "To",
     "how": "How",
@@ -382,6 +386,7 @@
     "fromCompany": "the company",
     "replyMailbox": "the company inbox",
     "addPerson": "Add a counterparty contact",
+    "returnAfterAdding": "After adding, go back and open this window again.",
     "askHolder": "Ask one of them to send the document.",
     "noRecipients": "No recipients: there is nobody to send to.",
     "issueOnly": "Issue only",

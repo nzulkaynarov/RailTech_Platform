@@ -1,8 +1,11 @@
 import { screen } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { AuthContext } from "../../app/auth/useAuth";
 import { renderUi } from "../../test/renderUi";
-import type { OutboxWindow } from "../api/generated/model";
+import { server } from "../../test/server";
+import type { Me, OutboxWindow } from "../api/generated/model";
 import { ApiError } from "../api/errors";
 import { DocumentOutbox } from "./DocumentOutbox";
 
@@ -24,16 +27,20 @@ const window = (): OutboxWindow => ({
   token: "token-123",
 });
 
-const open = (load: () => Promise<OutboxWindow>) =>
+const me = (level: "read" | "full") => ({ resources: { "crm.clients": level } }) as unknown as Me;
+
+const open = (load: () => Promise<OutboxWindow>, level: "read" | "full" = "full") =>
   renderUi(
-    <DocumentOutbox
-      queryKey={["way-bill-1", Math.random()]}
-      load={load}
-      title={() => "Окно"}
-      pdf={null}
-      onOk={() => undefined}
-      onCancel={() => undefined}
-    />,
+    <AuthContext.Provider value={{ me: me(level), mustChangePassword: false }}>
+      <DocumentOutbox
+        queryKey={["way-bill-1", Math.random()]}
+        load={load}
+        title={() => "Окно"}
+        pdf={null}
+        onOk={() => undefined}
+        onCancel={() => undefined}
+      />
+    </AuthContext.Provider>,
   );
 
 describe("окно «Отправка»: отказы с выходом", () => {
@@ -53,6 +60,19 @@ describe("окно «Отправка»: отказы с выходом", () => 
   it("получателей нет — ссылка в карточку контрагента", async () => {
     open(() => Promise.resolve(window()));
     const link = await screen.findByRole("link", { name: "Добавить человека контрагента" });
-    expect(link).toHaveAttribute("href", "/crm/clients?partner=7&panel=open&tab=card");
+    expect(link).toHaveAttribute("href", "/crm/clients?partner=7&part=client&panel=open&tab=card");
+  });
+
+  it("кому добавлять не положено — имена вместо ссылки", async () => {
+    server.use(
+      http.get("*/me/capability-holders", () =>
+        HttpResponse.json({ known: true, items: [{ id: "1", name: "Демо Менеджеров" }] }),
+      ),
+    );
+    open(() => Promise.resolve(window()), "read");
+    expect(
+      await screen.findByText("Добавить человека контрагента могут: Демо Менеджеров."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

@@ -370,6 +370,10 @@
     "leadIfChanged": "Yetkazib beriş muddati özgarsa, mijoz oladi: «{{title}}» — {{who}}.",
     "leadWhenShipped": "Barça tovar jönatilgaç, mijoz oladi: «{{title}}» — {{who}}."
   },
+  "addPerson": {
+    "by": "Kontragent xodimini quyidagilar qöşa oladi: {{names}}.",
+    "someone": "Kontragent xodimini kontaktlarni yurituvçi xodim qöşa oladi."
+  },
   "outbox": {
     "to": "Kimga",
     "how": "Qanday",
@@ -382,7 +386,8 @@
     "fromCompany": "kompaniya",
     "replyMailbox": "kompaniyaning kiruvçi qutisi",
     "addPerson": "Kontragent xodimini qöşiş",
-    "askHolder": "Ulardan biridan hujjatni yuboriğni söräñ.",
+    "returnAfterAdding": "Qöşgandan keyin orqaga qayting va bu oynani qayta oçing.",
+    "askHolder": "Ulardan biridan hujjatni yuborişni sörang.",
     "noRecipients": "Qabul qiluvçi yöq: yuboradigan kimsa yöq.",
     "issueOnly": "Faqat çiqariş",
     "releaseOnly": "Faqat çiqariş",
