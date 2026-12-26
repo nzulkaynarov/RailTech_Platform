@@ -3,7 +3,7 @@
 # не тот rc, которым s3-init проверяет себя сам. Не входит в `make deploy-check` (нужен поднятый стенд).
 #   infra/deploy/tests/s3-keys-live-test.sh <проект compose> <env-файл>
 # Условия: в проекте работают rustfs и s3-init (`docker compose -p <проект> … up -d rustfs s3-init`), env-файл тот же, что у стенда.
-# Проверяется: ключом ERP нельзя читать wal и бакеты CRM, ключом CRM — бакеты ERP и wal, у CRM backups только на чтение,
+# Проверяется: ключом ERP нельзя читать wal и бакеты CRM, ключом CRM — бакеты ERP и wal, у CRM в wal и backups — список, из объектов backups только SHA256SUMS,
 # WAL-G видит только wal, бэкап — только backups, анонимный доступ закрыт; свои бакеты читаются и пишутся. Секреты не печатаются.
 set -euo pipefail
 project="${1:?usage: s3-keys-live-test.sh <проект compose> <env-файл>}"
@@ -35,8 +35,13 @@ expect ok "ERP пишет и удаляет в erp-private" "$(code ERP PUT erp-
 expect deny "ERP не пишет в wal" "$(code ERP PUT wal/.live-probe x)"
 for b in kb-sources client-documents tg-attachments; do expect ok "CRM читает $b" "$(list CRM $b)"; done
 expect ok "CRM пишет и удаляет в kb-sources" "$(code CRM PUT kb-sources/.live-probe x)"; code CRM DELETE kb-sources/.live-probe >/dev/null
-for b in erp-private erp-public erp-temp wal langfuse; do expect deny "CRM не читает $b" "$(list CRM $b)"; done
-expect ok "CRM читает backups" "$(list CRM backups)"
+for b in erp-private erp-public erp-temp langfuse; do expect deny "CRM не читает $b" "$(list CRM $b)"; done
+expect ok "CRM видит список wal" "$(list CRM wal)"
+expect ok "CRM видит список backups" "$(list CRM backups)"
+code BACKUP PUT backups/.live-probe/crm.dump x >/dev/null; code BACKUP PUT backups/.live-probe/SHA256SUMS x >/dev/null
+expect ok "CRM читает перечень баз SHA256SUMS" "$(code CRM GET backups/.live-probe/SHA256SUMS)"
+expect deny "CRM не читает дамп" "$(code CRM GET backups/.live-probe/crm.dump)"
+code BACKUP DELETE backups/.live-probe/crm.dump >/dev/null; code BACKUP DELETE backups/.live-probe/SHA256SUMS >/dev/null
 expect deny "CRM не пишет в backups" "$(code CRM PUT backups/.live-probe x)"
 expect ok "WAL-G читает и пишет wal" "$(list WAL wal)"; expect ok "WAL-G пишет в wal" "$(code WAL PUT wal/.live-probe x)"; code WAL DELETE wal/.live-probe >/dev/null
 for b in erp-private backups langfuse kb-sources; do expect deny "WAL-G не читает $b" "$(list WAL $b)"; done
