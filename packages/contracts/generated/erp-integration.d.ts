@@ -654,6 +654,11 @@ export interface components {
         crm_user_id: number;
         name: string;
       };
+      /**
+       * Format: int64
+       * @description Кто из сотрудников CRM запустил передачу (не обязательно ответственный `owner`): ERP не сигналит ему о его же действии. Нет поля — передал бот или система (RESP-3).
+       */
+      actor_crm_user_id?: number | null;
       consent: {
         /** Format: date-time */
         given_at: string;

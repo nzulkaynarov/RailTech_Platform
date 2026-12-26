@@ -284,7 +284,13 @@ class ErpEventsService:
             recipients = await _cabinet_request_recipients(
                 session, client, env.payload.manager_crm_user_id
             )
-            text = f"Заявка клиента {client.name} из кабинета · ждёт резолюции директора"
+            # RESP-3: резолюция выключена настройкой компании — письма директору нет и ждать нечего.
+            tail = (
+                "расчёт без резолюции директора"
+                if env.payload.resolution_required is False
+                else "ждёт резолюции директора"
+            )
+            text = f"Заявка клиента {client.name} из кабинета · {tail}"
             notices.extend(
                 await test_delivery.deliver_staff(
                     session, recipients, test=client.is_test, text=text

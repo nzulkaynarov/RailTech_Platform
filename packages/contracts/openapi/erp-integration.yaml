@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Integration API (CRM → ERP)
-  version: 0.10.0
+  version: 0.11.0
   summary: Пространство `/api/integration/v1/` — вызывает только CRM под сервисным токеном.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §0 и §2. Версия 0 (M0-INF-02): форма запросов и ответов, по которой
@@ -61,6 +61,9 @@ info:
 
     DM-POSITIONS-1 (аддитивно, без подъёма версии): `GET /dictionaries/staff-positions` — справочник должностей
     сотрудников (PTY-15, DIC-staff_position), только чтение; CRM хранит код должности у сотрудника.
+
+    0.11.0 (RESP-3; аддитивно): `HandoffRequest.actor_crm_user_id` — кто из сотрудников CRM запустил передачу; ERP не
+    сигналит ему о его же действии. Необязательное: бот и старый клиент поле не передают.
   contact:
     name: RailTech Platform — docs/architecture/CONTRACTS.md
 servers:
@@ -1261,6 +1264,13 @@ components:
             name:
               type: string
           additionalProperties: false
+        actor_crm_user_id:
+          type: [integer, 'null']
+          format: int64
+          minimum: 1
+          description: >-
+            Кто из сотрудников CRM запустил передачу (не обязательно ответственный `owner`): ERP не сигналит ему о его же
+            действии. Нет поля — передал бот или система (RESP-3).
         consent:
           type: object
           required: [given_at, version]

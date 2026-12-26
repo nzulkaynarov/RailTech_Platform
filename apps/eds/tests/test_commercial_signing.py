@@ -599,6 +599,8 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
         "step": "sign",
         "people": [{"crm_user_id": staff["director"].id, "full_name": staff["director"].name}],
         "approval_id": approval_id,
+        "deputies": [],
+        "visas": [],
     }
     assert (await waiting("accountant"))["approval_id"] is None
     nothing = await client.get(
@@ -606,7 +608,7 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
         params={"kind": "contract", "object_id": 999},
         headers=staff["director"].headers,
     )
-    assert nothing.json() == {"step": None, "people": [], "approval_id": None}
+    assert nothing.json() == {"step": None, "people": [], "approval_id": None, "deputies": [], "visas": []}
 
 
 async def test_signing_route_is_closed_to_a_registry_reader_outside_it(

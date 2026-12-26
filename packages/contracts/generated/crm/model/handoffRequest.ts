@@ -18,6 +18,12 @@ export interface HandoffRequest {
   need: HandoffRequestNeed;
   /** Ответственный фронт-офиса */
   owner: HandoffRequestOwner;
+  /**
+   * Кто из сотрудников CRM запустил передачу (не обязательно ответственный `owner`): ERP не сигналит ему о его же действии. Нет поля — передал бот или система (RESP-3).
+   * @minimum 1
+   * @nullable
+   */
+  actor_crm_user_id?: number | null;
   consent: HandoffRequestConsent;
   /** Создать заявку из резюме потребности (false — кабинет по приглашению без запроса, ARCHITECTURE §17) */
   create_request: boolean;

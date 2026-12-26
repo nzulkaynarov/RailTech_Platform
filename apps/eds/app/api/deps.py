@@ -16,7 +16,7 @@ from rt_bus.sqlalchemy import AsyncBus
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.container import Container
-from app.errors import EdsError, forbidden, unauthorized
+from app.errors import EdsError, forbidden, replacement_ended, unauthorized
 from app.models import Employee
 from app.security.access_token import AccessTokenError, verify_access_token
 from app.security.permissions import EdsPermission
@@ -90,6 +90,9 @@ def require_permission(
                 async with get_container(request).session_factory() as session:
                     if await access.is_step_addressee(session, employee, request.path_params.get(addressee_of)):
                         return employee
+                    holder = await access.ended_replacement(session, employee, request.path_params.get(addressee_of))
+                    if holder is not None:
+                        raise replacement_ended(holder.full_name)
             raise forbidden(wanted)
         return employee
 
