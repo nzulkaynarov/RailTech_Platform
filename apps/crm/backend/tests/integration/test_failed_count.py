@@ -1,7 +1,8 @@
-"""The count of failed attempts inside an open session (SEC-CRM-2).
+"""The counts of failed attempts inside an open session (SEC-CRM-2, SEC-CRM-3).
 
-A right proof given by an already signed-in employee leaves the count as it is, every wrong
-code adds to it, and only a password change that really happened starts it over.
+A right password given by an already signed-in employee leaves the count of wrong passwords as it
+is; only a password change that really happened starts it over. Every wrong code adds to the count
+of wrong codes, and a right code starts that one over.
 """
 
 from collections.abc import Iterator
@@ -73,8 +74,14 @@ def change_password(client: TestClient, headers: dict[str, str], current: str, n
 
 
 async def count(sessions: async_sessionmaker[AsyncSession], user_id: int) -> int:
+    """Wrong passwords."""
     async with sessions() as session:
         return (await session.get_one(User, user_id)).failed_logins
+
+
+async def code_count(sessions: async_sessionmaker[AsyncSession], user_id: int) -> int:
+    async with sessions() as session:
+        return (await session.get_one(User, user_id)).failed_codes
 
 
 async def test_right_password_in_session_keeps_the_count(
@@ -85,9 +92,9 @@ async def test_right_password_in_session_keeps_the_count(
     assert send(client, headers, "step-up", WRONG, 3) == [422] * 3
 
     assert change_password(client, headers, PASSWORD, PASSWORD) == 422  # same password
-    assert await count(sessions, user_id) == 3
+    assert await code_count(sessions, user_id) == 3
     assert change_password(client, headers, PASSWORD, "short") == 422  # weak password
-    assert await count(sessions, user_id) == 3
+    assert await code_count(sessions, user_id) == 3
 
     assert send(client, headers, "step-up", WRONG, 7) == [422] * 6 + [423]
 
@@ -102,15 +109,15 @@ async def test_real_password_change_clears_the_count(
     assert await count(sessions, user_id) == 0
 
 
-async def test_right_step_up_code_keeps_the_count(
+async def test_right_step_up_code_clears_the_count_of_codes(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     user_id, headers = await signed_in(client, sessions, "fc3@railtech.uz")
     backup = enable_factor(client, headers)
     assert send(client, headers, "step-up", WRONG, 6) == [422] * 6
     assert send(client, headers, "step-up", backup[0]) == [200]
-    assert await count(sessions, user_id) == 6
-    assert send(client, headers, "step-up", WRONG, 4) == [422] * 3 + [423]
+    assert await code_count(sessions, user_id) == 0
+    assert send(client, headers, "step-up", WRONG, 10) == [422] * 9 + [423]
 
 
 async def test_switching_off_counts_wrong_codes(
@@ -121,7 +128,7 @@ async def test_switching_off_counts_wrong_codes(
     user_id, headers = await signed_in(client, sessions, "fc4@railtech.uz")
     backup = enable_factor(client, headers)
     assert send(client, headers, "disable", WRONG, 2) == [422] * 2
-    assert await count(sessions, user_id) == 2
+    assert await code_count(sessions, user_id) == 2
     assert send(client, headers, "disable", WRONG, 8) == [422] * 7 + [423]
 
     def compared(*_: object) -> None:
@@ -136,14 +143,14 @@ async def test_switching_off_counts_wrong_codes(
     assert client.get(FACTOR, headers=headers).json()["enabled"] is True
 
 
-async def test_right_code_switches_off_an_unlocked_account_and_keeps_the_count(
+async def test_right_code_switches_off_an_unlocked_account_and_clears_the_count(
     client: TestClient, sessions: async_sessionmaker[AsyncSession]
 ) -> None:
     user_id, headers = await signed_in(client, sessions, "fc5@railtech.uz")
     backup = enable_factor(client, headers)
     assert send(client, headers, "disable", WRONG, 2) == [422] * 2
     assert send(client, headers, "disable", backup[0]) == [204]
-    assert await count(sessions, user_id) == 2
+    assert await code_count(sessions, user_id) == 0
 
 
 async def test_switching_on_counts_wrong_codes(
@@ -154,7 +161,7 @@ async def test_switching_on_counts_wrong_codes(
     user_id, headers = await signed_in(client, sessions, "fc6@railtech.uz")
     secret = start_factor(client, headers)
     assert send(client, headers, "enable", WRONG) == [422]
-    assert await count(sessions, user_id) == 1
+    assert await code_count(sessions, user_id) == 1
     assert send(client, headers, "enable", WRONG, 9) == [422] * 8 + [423]
 
     def compared(*_: object) -> None:

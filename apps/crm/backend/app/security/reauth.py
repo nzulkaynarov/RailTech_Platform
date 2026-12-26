@@ -1,12 +1,14 @@
-"""Повторный ввод пароля (re-auth) с тем же счётчиком неудач, что и у входа (SPEC §11, ADR-0005).
+"""Повторный ввод пароля (re-auth) и счётчики неудач входа (SPEC §11, ADR-0005).
 
 Без счётчика re-auth — обход lockout: укравший сессию перебирает пароль через «Сменить пароль»
-или «Токен бота». Здесь одно правило для входа и для re-auth: `failed_logins`/`locked_until`
-пользователя, тот же порог и длительность блокировки (`Settings.login_*`).
+или «Токен бота». Здесь одно правило для входа и для re-auth: тот же порог и длительность
+блокировки (`Settings.login_*`), общая отметка `locked_until`.
 
-A right proof given inside an open session never clears the count: it is cleared only where a
-session is issued, by an administrator, or by a password change or reset that really happened
-(SEC-CRM-2).
+Wrong passwords (`failed_logins`) and wrong second factor codes (`failed_codes`) are counted
+apart, each up to the same threshold, and a proof clears only failures of its own kind
+(SEC-CRM-3). `failed_logins` is cleared where a session is issued, by an administrator, or by a
+password change or reset that really happened (SEC-CRM-2). `failed_codes` is cleared by a right
+code, by an administrator's factor reset, and by the lock it fires.
 
 Функции меняют счётчики объекта `User`; вызывающий коммитит транзакцию и только потом
 бросает возвращённую ошибку (иначе счётчик откатится вместе с ошибкой).
@@ -40,14 +42,28 @@ def locked_error(user: User) -> AccountLockedError:
 
 
 def register_failure(user: User, now: datetime, policy: LockoutPolicy) -> bool:
-    """Учесть неудачу; True — порог достигнут и аккаунт заблокирован."""
+    """Учесть неверный пароль; True — порог достигнут и аккаунт заблокирован."""
     user.failed_logins += 1
     if user.failed_logins < policy.max_failures:
         return False
-    user.locked_until = now + timedelta(minutes=policy.lockout_minutes)
     user.failed_logins = 0
-    logger.warning("account_locked", user_id=user.id)
+    _lock(user, now, policy)
     return True
+
+
+def register_code_failure(user: User, now: datetime, policy: LockoutPolicy) -> bool:
+    """Count a wrong second factor code; True: the threshold is reached, the account is locked."""
+    user.failed_codes += 1
+    if user.failed_codes < policy.max_failures:
+        return False
+    user.failed_codes = 0
+    _lock(user, now, policy)
+    return True
+
+
+def _lock(user: User, now: datetime, policy: LockoutPolicy) -> None:
+    user.locked_until = now + timedelta(minutes=policy.lockout_minutes)
+    logger.warning("account_locked", user_id=user.id)
 
 
 def check(
