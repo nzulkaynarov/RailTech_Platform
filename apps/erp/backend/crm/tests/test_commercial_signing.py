@@ -468,7 +468,12 @@ def test_clean_view_is_refused_to_staff_without_the_right_and_to_the_client(
 
 
 @pytest.mark.django_db
-def test_clean_view_refuses_when_the_cache_is_down(lookups, deal, seller_company):  # noqa: F811
+def test_clean_view_refuses_when_the_cache_is_down(lookups, deal, seller_company, monkeypatch):  # noqa: F811
+    from core import cache as rt_cache
+
+    # The failure below trips the breaker for some seconds: put it back, or the next tests of this worker see no cache.
+    for key in ("down_until", "down"):
+        monkeypatch.setitem(rt_cache._state, key, rt_cache._state[key])
     contract = _contract(deal, _sent_quote(deal, prepared_by=_make_user("prepared@seller.test")))
     _pending("contract", contract)
     user = _staff(seller_company, "down@seller.test", "contract.sign")
