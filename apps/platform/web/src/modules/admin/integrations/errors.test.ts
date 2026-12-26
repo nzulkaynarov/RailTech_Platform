@@ -17,6 +17,15 @@ function error(status: number, code: string, details: Record<string, unknown> = 
 }
 
 describe("integrationErrorText", () => {
+  it("блокировка называет, через сколько повторить; без времени — прежний текст", () => {
+    expect(integrationErrorText(t, error(423, "ACCOUNT_LOCKED", { retry_after: 61 }))).toContain(
+      "повторите через 2 мин.",
+    );
+    expect(integrationErrorText(t, error(423, "ACCOUNT_LOCKED"))).toBe(
+      "Учётная запись временно заблокирована после неверных паролей. Повторите позже.",
+    );
+  });
+
   it("подкод CRM важнее кода BFF: видно, почему проверка не прошла", () => {
     expect(
       integrationErrorText(t, error(502, "INTEGRATION_FAILED", { reason: "smtp_auth_failed" })),

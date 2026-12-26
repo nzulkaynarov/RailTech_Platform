@@ -1,4 +1,5 @@
 {
+  "accountLockedRetryIn": "Too many wrong attempts. The account is temporarily locked — try again in {{minutes}} min.",
   "app": {
     "title": "Platform"
   },

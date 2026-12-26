@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 
 import { ApiError } from "../../shared/api/errors";
 import { useStepUpSecondFactor } from "../../shared/api/generated/platform-bff";
+import { lockedRetryText } from "../../shared/api/locked";
 import { rememberStepUp } from "../../shared/api/stepUp";
 import { Dialog } from "../../shared/ui/Dialog";
 
@@ -99,14 +100,17 @@ export function StepUpDialog({
               ? t("stepUp.hint")
               : undefined
           }
-          message={t(
-            verify.error instanceof ApiError &&
-              verify.error.details["reason"] === "second_factor_code_invalid"
-              ? "stepUp.wrong"
-              : verify.error instanceof ApiError && verify.error.code === "ACCOUNT_LOCKED"
-                ? "stepUp.locked"
-                : "stepUp.default",
-          )}
+          message={
+            lockedRetryText(t, verify.error) ??
+            t(
+              verify.error instanceof ApiError &&
+                verify.error.details["reason"] === "second_factor_code_invalid"
+                ? "stepUp.wrong"
+                : verify.error instanceof ApiError && verify.error.code === "ACCOUNT_LOCKED"
+                  ? "stepUp.locked"
+                  : "stepUp.default",
+            )
+          }
         />
       ) : null}
     </Dialog>

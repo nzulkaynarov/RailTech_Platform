@@ -23,6 +23,7 @@ from app.domain.errors import (
     SECOND_FACTOR_REQUIRED,
     SECOND_FACTOR_SELF_RESET,
     ConflictError,
+    DomainError,
     NotFoundError,
     Reason,
     SecondFactorSetupError,
@@ -135,19 +136,35 @@ class SecondFactorService:
         await audit.record(session, actor, "auth.second_factor_setup", "user", user.id)
         return FactorSetup(secret, second_factor.otpauth_uri(secret, user.email, issuer))
 
+    def _count_wrong_code(self, user: User, now: datetime) -> DomainError:
+        """A wrong code counts to the lockout like at sign-in. The error is returned, not raised:
+        the caller raises it after its transaction, so the count is committed."""
+        lockout = reauth.LockoutPolicy(
+            self._settings.login_max_failures, self._settings.login_lockout_minutes
+        )
+        if reauth.register_failure(user, now, lockout):
+            return reauth.locked_error(user)
+        return SecondFactorSetupError("invalid code", reason=Reason.SECOND_FACTOR_CODE_INVALID)
+
     async def enable(self, actor: Actor, user_id: int, code: str) -> list[str]:
         now = datetime.now(UTC)
         async with self._sessions() as session, session.begin():
             user = await repo.get(session, user_id, for_update=True)
             if user is None:
                 raise NotFoundError("user not found")
-            return await self.enable_locked(session, actor, user, code, now)
+            outcome = await self.enable_locked(session, actor, user, code, now)
+        if isinstance(outcome, DomainError):
+            raise outcome
+        return outcome
 
     async def enable_locked(
         self, session: AsyncSession, actor: Actor, user: User, code: str, now: datetime
-    ) -> list[str]:
+    ) -> list[str] | DomainError:
         """Confirm the pending secret with a code and switch the factor on (user row is locked by
-        the caller; also used by the enrollment at sign-in, in one transaction with the session)."""
+        the caller; also used by the enrollment at sign-in, in one transaction with the session).
+        Backup codes, or the error of a counted wrong code to raise after the commit."""
+        if reauth.is_locked(user, now):
+            raise reauth.locked_error(user)
         if user.totp_enabled_at is not None:
             raise SecondFactorSetupError(
                 "already enabled", reason=Reason.SECOND_FACTOR_ALREADY_ENABLED
@@ -159,7 +176,7 @@ class SecondFactorService:
         secret = self._decrypt(user.totp_pending_secret)
         step = second_factor.accept_code(secret, code, None, now)
         if step is None:
-            raise SecondFactorSetupError("invalid code", reason=Reason.SECOND_FACTOR_CODE_INVALID)
+            return self._count_wrong_code(user, now)
         codes, hashes = second_factor.new_backup_codes()
         user.totp_secret, user.totp_pending_secret = user.totp_pending_secret, None
         user.totp_enabled_at, user.totp_last_step = now, step
@@ -169,6 +186,7 @@ class SecondFactorService:
 
     async def disable(self, actor: Actor, user_id: int, code: str) -> None:
         now = datetime.now(UTC)
+        failure: DomainError | None = None
         async with self._sessions() as session, session.begin():
             user = await repo.get(session, user_id, for_update=True)
             if user is None:
@@ -182,19 +200,22 @@ class SecondFactorService:
                     "the second factor is required for this access",
                     reason=SECOND_FACTOR_REQUIRED,
                 )
+            if reauth.is_locked(user, now):
+                raise reauth.locked_error(user)
             secret = self._decrypt(user.totp_secret)
             accepted = second_factor.accept_code(secret, code, user.totp_last_step, now)
             if (
                 accepted is None
                 and second_factor.consume_backup_code(user.totp_backup_codes, code) is None
             ):
-                raise SecondFactorSetupError(
-                    "invalid code", reason=Reason.SECOND_FACTOR_CODE_INVALID
-                )
-            user.totp_secret = user.totp_pending_secret = None
-            user.totp_enabled_at = user.totp_last_step = None
-            user.totp_backup_codes = []
-            await audit.record(session, actor, "auth.second_factor_disabled", "user", user.id)
+                failure = self._count_wrong_code(user, now)
+            else:
+                user.totp_secret = user.totp_pending_secret = None
+                user.totp_enabled_at = user.totp_last_step = None
+                user.totp_backup_codes = []
+                await audit.record(session, actor, "auth.second_factor_disabled", "user", user.id)
+        if failure is not None:
+            raise failure
 
     async def reset(self, actor: Actor, user_id: int, reason: str) -> None:
         """Admin resets the factor of an employee (lost phone): journal entry with the reason, the
@@ -243,7 +264,7 @@ class SecondFactorService:
         """A fresh code (app or backup) -> a token valid 5 minutes for sensitive actions. A wrong
         code counts to the lockout like at sign-in."""
         now = datetime.now(UTC)
-        failure: Exception | None = None
+        failure: DomainError | None = None
         token = ""
         async with self._sessions() as session, session.begin():
             user = await repo.get(session, user_id, for_update=True)
@@ -264,24 +285,13 @@ class SecondFactorService:
                 else second_factor.consume_backup_code(user.totp_backup_codes, code)
             )
             if step is None and remaining is None:
-                policy_ = reauth.LockoutPolicy(
-                    self._settings.login_max_failures, self._settings.login_lockout_minutes
-                )
-                locked = reauth.register_failure(user, now, policy_)
-                failure = (
-                    reauth.locked_error(user)
-                    if locked
-                    else SecondFactorSetupError(
-                        "invalid code", reason=Reason.SECOND_FACTOR_CODE_INVALID
-                    )
-                )
+                failure = self._count_wrong_code(user, now)
                 await audit.record(session, actor, "auth.step_up_failed", "user", user.id)
             else:
                 if step is not None:
                     user.totp_last_step = step
                 else:
                     user.totp_backup_codes = remaining or []
-                user.failed_logins = 0
                 token = second_factor.issue_step_up(self._key, self._claims(user), now)
                 await audit.record(session, actor, "auth.step_up", "user", user.id)
         if failure is not None:

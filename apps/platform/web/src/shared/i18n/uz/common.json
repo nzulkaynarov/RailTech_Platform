@@ -1,4 +1,5 @@
 {
+  "accountLockedRetryIn": "Notöğri urinişlar juda köp. Hisob vaqtinça bloklandi — {{minutes}} daqiqadan keyin urinib köring.",
   "app": {
     "title": "Platforma"
   },
