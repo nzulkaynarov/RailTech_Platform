@@ -431,7 +431,7 @@
       "value": 2584
     },
     "refusal-codes-without-text": {
-      "value": 182,
+      "value": 185,
       "items": {
         "bff:access_not_derivable": 1,
         "bff:access_not_materialized": 1,
@@ -488,6 +488,7 @@
         "erp:CONTRACT_NOT_SENT": 1,
         "erp:CONTRACT_NUMBER_REQUIRED": 1,
         "erp:DEAL_ACCESS_DENIED": 1,
+        "erp:DESCRIPTION_REQUIRED": 1,
         "erp:DOCUMENT_CANCELLED": 1,
         "erp:DOCUMENT_LINK_EXPIRED": 1,
         "erp:DUPLICATE_ID_REQUIRED": 1,
@@ -529,6 +530,7 @@
         "erp:NAME_TOO_LONG": 1,
         "erp:NEW_PROVENANCE_RECORD_REQUIRED": 1,
         "erp:NOTHING_TO_VERIFY": 1,
+        "erp:NOT_AUTHORIZED": 1,
         "erp:NOT_A_SELLER_MEMBER": 1,
         "erp:NOT_COMPANY_OWNER": 1,
         "erp:NO_ACCESS_TO_COMPANY": 1,
@@ -565,6 +567,7 @@
         "erp:PREFERENCES_TOO_LARGE": 1,
         "erp:PREFERENCES_UNKNOWN_KEY": 1,
         "erp:PRODUCT_IDS_REQUIRED": 1,
+        "erp:QUOTE_OR_CONTRACT_REQUIRED": 1,
         "erp:REFERENCE_NOT_FOUND": 1,
         "erp:REJECTED_REASON_REQUIRED": 1,
         "erp:REQUEST_TOO_LARGE": 1,
