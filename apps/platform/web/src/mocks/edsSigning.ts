@@ -15,6 +15,9 @@ const SIGNER = "u-demo-director";
 
 interface Step extends SigningApprovalRow {
   signer: string;
+  /** Project number and the text of the demo PDF; the seed steps share the defaults */
+  deal_number?: string;
+  lines?: string[];
 }
 
 const SEED: Step[] = [
@@ -61,6 +64,12 @@ let steps: Step[] = SEED.map((s) => ({ ...s }));
 
 export function resetEdsSigningMock(): void {
   steps = SEED.map((s) => ({ ...s }));
+}
+
+/** A step of one project's contract for the signed-in employee (the card scenarios of SIGN-NEXT-1). */
+export function addMockSigningStep(step: Omit<Step, "signer">): void {
+  const signer = readSession()?.userId ?? SIGNER;
+  steps = [...steps.filter((s) => s.id !== step.id), { ...step, signer }];
 }
 
 const NOUN = { quote: "КП", contract: "договор", invoice: "счёт", act: "акт" } as const;
@@ -136,14 +145,15 @@ export const edsSigningHandlers = [
       kind: step.kind,
       number: step.number,
       client_name: "ООО «Демо-Трейд»",
-      deal_number: "ПР-2026/014",
+      deal_number: step.deal_number ?? "ПР-2026/014",
     };
     return HttpResponse.json(card);
   }),
   http.get("*/eds/signing-approvals/:id/file", ({ params }) => {
     const step = mine().find((s) => s.id === params["id"]);
     if (!step) return HttpResponse.json({ code: "NOT_FOUND" }, { status: 404 });
-    return new HttpResponse(demoPdf([`Demo document ${step.number}`, "Demo Trade LLC"]), {
+    const lines = step.lines ?? [`Demo document ${step.number}`, "Demo Trade LLC"];
+    return new HttpResponse(demoPdf(lines), {
       headers: { "content-type": "application/pdf" },
     });
   }),

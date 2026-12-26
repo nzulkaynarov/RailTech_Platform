@@ -146,6 +146,24 @@ def _request_taken(row: Notification) -> bool:
     return deal.stage_id is not None and deal.stage.code not in waiting
 
 
+def _contract_signature_given(row: Notification) -> bool:
+    """SIGN-NEXT-1: «Требуется ваша подпись» leaves once this side has signed, or nobody is waited for any more."""
+    from crm.constants import ContractStatusCode
+    from crm.models import Contract
+    from crm.services.contract_flow import signed_by_us
+
+    contract = (
+        Contract.objects.filter(deal_id=row.deal_id, number=str(_param(row, "number"))).select_related("status").first()
+    )
+    if contract is None:
+        return False
+    if contract.status_code in (ContractStatusCode.SIGNED, ContractStatusCode.CANCELLED):
+        return True
+    if row.deal is not None and row.user_id == row.deal.client_id:
+        return contract.client_signed_at is not None
+    return signed_by_us(contract)
+
+
 def _param(row: Notification, key: str):
     params = row.event_params if isinstance(row.event_params, dict) else {}
     return params.get(key)
@@ -159,6 +177,7 @@ _GONE: dict[str, Callable[[Notification], bool]] = {
     "supplier_order.partner_shipped": _order_received,
     "delivery.line_disputed": _dispute_settled,
     "fulfillment.status_changed": _shipment_no_longer_disputed,
+    "contract.signature_required": _contract_signature_given,
 }
 
 

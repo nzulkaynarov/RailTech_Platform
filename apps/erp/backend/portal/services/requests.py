@@ -16,12 +16,11 @@ import uuid
 
 from django.core.files import File
 from django.db import transaction
-from integration.models import CrmClientMapping
 from integration.services import events, partner_client
-from integration.services.client_requests import manager_for
 from integration.services.request_deal import create_request_deal, short_title  # noqa: F401
 from portal.exceptions import PortalValidationError
 from portal.models import PortalRequestLine, PortalUpload
+from portal.services.client_manager import client_owner
 
 from crm.constants import DealStageCode
 from crm.models import ActivityLog, Deal, DealStage
@@ -59,12 +58,6 @@ def _attach(deal: Deal, upload: PortalUpload) -> None:
         )
 
 
-def _client_manager(company):
-    """Сотрудник ERP — ответственный за клиента в CRM по сопоставлению провижининга; нет — `None`."""
-    owner_id = CrmClientMapping.objects.filter(company=company).values_list("owner_crm_user_id", flat=True).first()
-    return manager_for(owner_id)
-
-
 def create_client_request(company, contact, *, summary: str, lines: list[dict], attachments: list[dict]) -> Deal:
     """Создаёт запрос клиента; вернуть сделку. Данные уже прошли `ClientRequestCreateSerializer`."""
     draft_stage = DealStage.objects.filter(code=DealStageCode.DRAFT).first()
@@ -78,7 +71,7 @@ def create_client_request(company, contact, *, summary: str, lines: list[dict], 
             summary=summary,
             contact=contact,
             # «Его менеджер» — ответственный за клиента в CRM (решение владельца 2026-11-21 (4)); нет сопоставления — пусто.
-            manager=_client_manager(company),
+            manager=client_owner(company),
             stage=draft_stage,
             notes="Запрос создан клиентом из Cabinet",
         )

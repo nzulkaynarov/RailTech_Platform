@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 
 /**
@@ -13,6 +14,8 @@ export function reasonError(t: TFunction, prefix: string, error: unknown): strin
       const text = t(`${prefix}.${reason}`, { defaultValue: "" });
       if (text) return text;
     }
+    const known = codeText(t, error);
+    if (known) return known;
     const byCode = t(`${prefix}.${error.code}`, { defaultValue: "" });
     if (byCode) return byCode;
   }

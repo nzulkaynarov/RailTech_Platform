@@ -566,11 +566,11 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
     envelope = signing_requested(kind="contract", object_id=77, number="CT-77", signer_crm_user_id=staff["director"].id)
     assert await deliver_erp(client, container, envelope) == "processed"
 
-    async def waiting() -> dict[str, Any]:
+    async def waiting(who: str = "director") -> dict[str, Any]:
         resp = await client.get(
             "/api/v1/signing/waiting",
             params={"kind": "contract", "object_id": 77},
-            headers=staff["director"].headers,
+            headers=staff[who].headers,
         )
         assert resp.status_code == 200, resp.text
         body: dict[str, Any] = resp.json()
@@ -582,6 +582,9 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
     assert staff["director"].id not in {p["crm_user_id"] for p in first["people"]}
 
     approval_id = (await _open_ids(client, staff))[0]
+    # SIGN-NEXT-1: the viewer is told whether the step is theirs, by the rule the decision endpoint uses.
+    assert first["approval_id"] is None
+    assert (await waiting("accountant"))["approval_id"] == approval_id
     listed = await client.get(f"/api/v1/approvals/{approval_id}", headers=staff["accountant"].headers)
     assert listed.json()["object"]["signing_object_id"] == 77
     for who in ("accountant", "lawyer"):
@@ -593,13 +596,15 @@ async def test_waiting_names_the_visa_holders_then_the_signer(
     assert await waiting() == {
         "step": "sign",
         "people": [{"crm_user_id": staff["director"].id, "full_name": staff["director"].name}],
+        "approval_id": approval_id,
     }
+    assert (await waiting("accountant"))["approval_id"] is None
     nothing = await client.get(
         "/api/v1/signing/waiting",
         params={"kind": "contract", "object_id": 999},
         headers=staff["director"].headers,
     )
-    assert nothing.json() == {"step": None, "people": []}
+    assert nothing.json() == {"step": None, "people": [], "approval_id": None}
 
 
 async def test_signing_route_is_closed_to_a_registry_reader_outside_it(

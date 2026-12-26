@@ -365,26 +365,45 @@ class ErpProjects:
 
     async def _name_signers(self, card: ProjectCard) -> None:
         """CONTRACT-SIGN-1: «на визе» и «ждёт подписи» называют людей; маршрут и имена — у EDS.
-        EDS молчит или не отвечает — карточка остаётся без имён, а не ломается."""
+        SIGN-NEXT-1: EDS спрашиваем, пока открыт маршрут подписания (и когда сделка уже ждёт
+        другого шага, например отправки клиенту): его шаг решает, виза это или подпись,
+        а `approval_id` — вправе ли зритель решить его сейчас. EDS молчит — карточка как есть."""
         waiting = card.awaiting
-        if waiting is None or waiting.waits_for not in ("visas", "sign") or card.contract is None:
+        contract = card.contract
+        if waiting is None or contract is None:
+            return
+        route_open = contract.signing_state in ("visas", "on_signature")
+        if not route_open and waiting.waits_for not in ("visas", "sign", "sign_ours"):
             return
         try:
             response = await self._call(
                 "eds",
                 "GET",
                 "/api/v1/signing/waiting",
-                params={"kind": "contract", "object_id": card.contract.id},
+                params={"kind": "contract", "object_id": contract.id},
             )
             if response.status_code != 200:
                 return
-            people = response.json()["people"]
-            waiting.who = [
+            body = response.json()
+            people = [
                 ProjectPerson(id=person["crm_user_id"], name=person["full_name"])
-                for person in people
+                for person in body["people"]
             ]
+            step = body["step"]
+            if not people or step not in ("visa", "sign"):  # no open route: ERP's words stay
+                return
+            waiting.signing_step = step
+            waiting.signing_approval_id = body.get("approval_id")
+            if step == "visa" and waiting.waits_for in ("sign", "sign_ours", "send_to_client"):
+                waiting.waits_for = "visas"
+            elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):
+                waiting.waits_for = "sign"
+            if waiting.waits_for in ("visas", "sign", "sign_ours"):
+                waiting.who = people
+            else:  # the line is about someone else: whose signature is awaited is said beside it
+                waiting.signing_who = people
         except (PlatformError, ValueError, KeyError, TypeError):
-            log.warning("project_signers_unavailable", contract=card.contract.id)
+            log.warning("project_signers_unavailable", contract=contract.id)
 
     async def _with_logo(self, card: ProjectCard) -> ProjectCard:
         """Логотип клиента — в каждой карточке, и после действия: SPA кладёт ответ в кэш."""

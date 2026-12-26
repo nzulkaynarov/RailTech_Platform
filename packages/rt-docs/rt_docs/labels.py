@@ -28,6 +28,12 @@ DRAFT_FOOTER: dict[Lang, str] = {
     "uz": "Loyiha — rasmiy hujjat emas",
     "en": "Draft — not an official document",
 }
+#: The signing view while the route is open: the text reads as it will be signed, the header says it is not.
+SIGNING_NOTE: dict[Lang, str] = {
+    "ru": "На подписании · не подписан",
+    "uz": "Imzolaşda · imzolanmagan",
+    "en": "Awaiting signature · not signed",
+}
 NO_NUMBER: dict[Lang, str] = {"ru": "без номера", "uz": "raqamsiz", "en": "no number"}
 NO_DATE = "—"
 

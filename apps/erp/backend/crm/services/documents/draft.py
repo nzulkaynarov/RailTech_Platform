@@ -17,12 +17,15 @@ from typing import Any
 from crm.constants import ActStatusCode, ContractStatusCode, GeneratedDocumentStatusCode, InvoiceStatusCode
 
 
-def draft_context(is_draft: bool, *, offer: bool = False) -> dict[str, Any]:
+def draft_context(is_draft: bool, *, offer: bool = False, signing: bool = False) -> dict[str, Any]:
     """Поля контекста шаблона `_document_base.html`; для выпущенного документа — без знака.
 
     `offer=True` (КП) — под знаком «не является офертой»: прежняя формулировка плашки «ЧЕРНОВИК · не является офертой».
     """
-    return {"document_draft": bool(is_draft), "document_draft_offer": bool(is_draft and offer)}
+    context = {"document_draft": bool(is_draft), "document_draft_offer": bool(is_draft and offer)}
+    if signing:
+        context["document_signing"] = True
+    return context
 
 
 def quote_is_draft(quote) -> bool:

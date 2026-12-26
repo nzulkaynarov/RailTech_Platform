@@ -4,11 +4,13 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 from integration.models import CommercialSigningRequest as Request
 from rest_framework.test import APIClient
 from sales.models import DeliveryLine, DeliveryLineStatus
 
 from crm.models import Deal, DealStage, Invoice, InvoiceStatus, QuoteItem
+from crm.services import outbox
 from crm.tests.test_calc import _api, _priced, _url, world  # noqa: F401
 from crm.tests.test_commercial_signing import _contract, _pending, _seller, _signed
 from crm.tests.test_permission_guards import _sent_quote, buyer_company, deal, lookups, seller_company  # noqa: F401
@@ -287,3 +289,33 @@ def test_calc_row_leaves_on_ready_when_the_executor_zone_has_no_lines(world):  #
     assert done.reconcile(world["supply"]) == 0 and _unread(rows["supply"]), "расчёт не готов — ждёт"
     assert api_e.post(_url(world, "ready/")).status_code == 200
     assert done.reconcile(world["supply"]) >= 1 and not _unread(rows["supply"])
+
+
+def test_signature_request_leaves_once_our_side_has_signed(lookups, deal, seller_company):  # noqa: F811
+    user = _seller(seller_company, "director@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=user))
+    row = _row(user, deal, "contract.signature_required", number=contract.number)
+    assert done.reconcile(user) == 0 and _unread(row), "our signature is still awaited"
+    contract.manager_signed_at = timezone.now()
+    contract.save(update_fields=["manager_signed_at"])
+    assert done.reconcile(user) == 1 and not _unread(row)
+
+
+@pytest.mark.parametrize(("signed", "asked"), [(True, 0), (False, 1)])
+def test_who_has_signed_is_not_asked_when_the_contract_goes_to_the_client(
+    lookups, deal, seller_company, signed, asked  # noqa: F811
+):
+    from crm.services.contracts import _notify_contract_pending
+
+    user = _seller(seller_company, "director2@seller.test")
+    contract = _contract(deal, _sent_quote(deal, prepared_by=user))
+    if signed:
+        contract.manager_signed_at = timezone.now()
+        contract.save(update_fields=["manager_signed_at"])
+    with (
+        outbox.permit("contract", contract.pk),
+        patch("portal.services.notice_sources.contract_sent"),
+        patch("crm.services.document_letters.email_document"),
+    ):
+        _notify_contract_pending(contract)
+    assert Notification.objects.filter(user=user, event_code="contract.signature_required").count() == asked

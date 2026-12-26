@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 
 /** Причины (`details.reason`) контракта BFF 0.26.0 с собственным текстом (`catalog:errors.reason.*`). */
@@ -127,6 +128,8 @@ export function catalogErrorText(t: TFunction, error: unknown): string {
   if (!(error instanceof ApiError)) return t(`${base}DEFAULT`);
   const reason = error.details["reason"];
   if (typeof reason === "string" && REASONS.has(reason)) return t(`${base}reason.${reason}`);
+  const known = codeText(t, error);
+  if (known) return known;
   if (error.code === "PAYLOAD_TOO_LARGE") return t(`${base}reason.file_too_large`);
   if (error.code === "FORBIDDEN") {
     const backend = error.details["backend_code"];

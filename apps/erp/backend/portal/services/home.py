@@ -27,6 +27,7 @@ from parties.models import (
 from portal import projections
 from portal.services import partner_orders as orders
 from portal.services import partner_products
+from portal.services.client_manager import client_manager_card
 from portal.services.messages import unread_count
 from sales.models import ContractRemark, DeliveryLine
 from sales.models.delivery import DeliveryLineStatus
@@ -159,16 +160,17 @@ def _contract_actions(company) -> tuple[list[dict], list[dict]]:
     from portal.views import _client_contracts
 
     visible = list(_client_contracts(company).select_related("deal__portal_summary"))
+    open_remarks = set(
+        ContractRemark.objects.filter(contract_id__in=[c.pk for c in visible], resolution="").values_list(
+            "contract_id", flat=True
+        )
+    )
+    # Agreed neither by the client nor waiting for them: the same fact as the list and its counter.
     contracts = [
         contract
         for contract in visible
         if projections.contract_status(contract) in ("sent", "signed_by_company") and not contract.client_signed_at
     ]
-    open_remarks = set(
-        ContractRemark.objects.filter(contract_id__in=[c.pk for c in contracts], resolution="").values_list(
-            "contract_id", flat=True
-        )
-    )
     actions, waiting = [], []
     for contract in visible:
         if projections.contract_awaits_client_signature(contract):
@@ -182,7 +184,7 @@ def _contract_actions(company) -> tuple[list[dict], list[dict]]:
                 )
             )
     for contract in contracts:
-        if contract.pk in open_remarks:
+        if not projections.contract_awaits_client_acceptance(contract, remarks_open=contract.pk in open_remarks):
             waiting.append(
                 {
                     "kind": "contract",
@@ -414,45 +416,6 @@ def _partner_actions(company) -> list[dict]:
     return result
 
 
-def _manager_card(user) -> Optional[dict]:
-    """Карточка сотрудника для клиента: живая учётная запись, не служебная; имя и рабочий телефон из данных (`None`, если нет)."""
-    if user is None or not user.is_active or user.is_service:
-        return None
-    name = (user.get_full_name() or user.email or "").strip()
-    if not name:
-        return None
-    return {"name": name, "phone": (user.phone or "").strip() or None}
-
-
-def deal_contact(deal) -> Optional[dict]:
-    """Ведущий сделки для клиента: ответственный (`assigned_to`), затем менеджер; служебные и отключённые не в счёт."""
-    for user in (deal.assigned_to, deal.manager):
-        card = _manager_card(user)
-        if card:
-            return card
-    return None
-
-
-def _contact(company, deals: list) -> Optional[dict]:
-    """Ответственный: по отношению с партнёром, иначе ведущий последней сделки компании — в том же порядке, что на карточке
-    запроса: ответственный по сделке (`assigned_to`), затем менеджер. Служебные и отключённые сотрудники не показываются.
-    """
-    relation = (
-        CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
-        .select_related("responsible")
-        .first()
-    )
-    if relation is not None:
-        card = _manager_card(relation.responsible)
-        if card:
-            return card
-    for deal in sorted(deals, key=lambda d: (d.created_at, d.pk), reverse=True):
-        card = deal_contact(deal)
-        if card:
-            return card
-    return None
-
-
 def _client_in_progress(company, deals: list, skip_deal_ids: set[int]) -> list[dict]:
     open_deals = [
         deal
@@ -589,11 +552,10 @@ def build_home(company, contact, modules: list[str]) -> dict:
         work += _partner_in_progress(company)
     work.sort(key=lambda w: (w["next_date"] is None, w["next_date"] or datetime.date.max, -w["_created"].timestamp()))
 
-    contact_deals = list(Deal.objects.filter(company=company).select_related("manager", "assigned_to"))
     return {
         "can_act": can_act,
         "unread": unread,
         "actions": [_public(a) for a in actions],
         "in_progress": [_public(w) for w in work[:IN_PROGRESS_LIMIT]],
-        "contact": _contact(company, contact_deals),
+        "contact": client_manager_card(company),
     }

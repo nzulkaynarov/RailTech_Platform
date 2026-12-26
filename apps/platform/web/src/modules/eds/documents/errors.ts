@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
 import { missingSectionName } from "../../../shared/lib/permissionSection";
 
@@ -75,6 +76,8 @@ export function reasonText(t: TFunction, error: unknown): string {
     const text = t(`${NS}${reason}`, { defaultValue: "" });
     if (text) return text;
   }
+  const known = codeText(t, error);
+  if (known) return known;
   const section = error.code === "FORBIDDEN" ? missingSectionName(error) : null;
   if (section) return t(`${NS}FORBIDDEN_SECTION`, { section });
   const fields = serverFields(error);

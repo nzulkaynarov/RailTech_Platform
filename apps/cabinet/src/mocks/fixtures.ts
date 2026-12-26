@@ -586,6 +586,7 @@ export const contracts: Schemas["Contract"][] = [
     signed_by_company_at: null,
     document_id: 905,
     can_download_docx: true,
+    awaits_client_acceptance: true,
   },
   {
     id: 403,
@@ -595,6 +596,7 @@ export const contracts: Schemas["Contract"][] = [
     signed_by_client_at: null,
     signed_by_company_at: "2026-10-09T17:10:00+05:00",
     document_id: null,
+    awaits_client_acceptance: true,
   },
   {
     id: 401,
