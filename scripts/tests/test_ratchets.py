@@ -130,6 +130,25 @@ class GrowthTurnsRed(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 count(exclusions, code_text)
 
+    def test_refusal_exclusion_covers_only_the_files_it_names(self) -> None:
+        listed = "apps/erp/backend/accounts/views/company_team.py"
+        other = "apps/erp/backend/catalog/desk/items.py"
+        entry = f"erp:MEMBER_NOT_FOUND | {listed} | no screen"
+        counter = next(c for c in C.COUNTERS if c.name == "refusal-codes-without-text")
+
+        def count(exclusions: str, probe: str) -> None:
+            read = {C._REFUSAL_EXCLUSIONS: exclusions, other: REAL_READ(other) + probe}
+            with mock.patch.object(C, "read", lambda p: read[p] if p in read else REAL_READ(p)):
+                counter.compute()
+
+        count(entry, "")
+        raised = 'raise ItemError("MEMBER_NOT_FOUND")\n'
+        with self.assertRaisesRegex(ValueError, f"does not name, judge it: {other}"):
+            count(entry, raised)
+        count(f"erp:MEMBER_NOT_FOUND | {listed}, {other} | no screen", raised)
+        with self.assertRaisesRegex(ValueError, f"{other} no longer raises it"):
+            count(f"erp:MEMBER_NOT_FOUND | {listed}, {other} | no screen", "")
+
     def test_every_form_of_a_refusal_copy_is_red(self) -> None:
         web = "apps/platform/web/src/modules/zz_probe/Probe.tsx"
         bff = "apps/platform/bff/app/zz_probe.py"

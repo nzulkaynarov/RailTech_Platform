@@ -3,6 +3,10 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { employeeErrorText } from "../../entities/employee/errors";
+import { busErrorText } from "../../modules/admin/bus/format";
+import { integrationErrorText } from "../../modules/admin/integrations/errors";
+import { reasonText } from "../../modules/eds/documents/errors";
 import { catalogErrorText } from "../../modules/erp/catalog/errors";
 import { companyErrorText } from "../../modules/admin/company/errors";
 import i18n from "../i18n";
@@ -88,7 +92,7 @@ describe("тексты кодов отказа", () => {
           const shown = actionReason(t, new ApiError(409, "CONFLICT", "x", "erp", details), "ui");
           expect(shown, code).not.toBe("");
           expect(shown.toLowerCase(), code).not.toContain(code);
-          expect(shown, code).toBe(codeText(t, new ApiError(409, "X", "x", "erp", details)));
+          expect(shown, code).toBe(codeText(t, new ApiError(409, "CONFLICT", "x", "erp", details)));
         }
       }
     });
@@ -112,5 +116,34 @@ describe("тексты кодов отказа", () => {
     expect(companyErrorText(t, refused)).toBe(ru.actionError.settings_edit_required);
     const taken = new ApiError(409, "CONFLICT", "x", "erp", { backend_code: "COMPANY_EXISTS" });
     expect(catalogErrorText(t, taken)).toBe(ru.actionError.company_exists);
+  });
+
+  // тело ответа BFF на занятую почту сотрудника (`clients/crm_users.py`): названный код решает первым
+  it("названный код ответа не подменяется подкодом", () => {
+    const t = fixed("ru");
+    const taken = new ApiError(409, "EMAIL_EXISTS", "x", "crm", {
+      backend_status: 409,
+      backend_code: "CONFLICT",
+      reason: "email_taken",
+    });
+    expect(codeText(t, taken)).toBeNull();
+    const modules = i18n.getFixedT("ru") as unknown as typeof t;
+    for (const text of [
+      employeeErrorText(modules, taken),
+      busErrorText(modules, taken),
+      companyErrorText(modules, taken),
+      catalogErrorText(modules, taken),
+      integrationErrorText(modules, taken),
+      reasonText(modules, taken),
+      actionReason(t, taken, "ui"),
+    ]) {
+      expect(text).not.toBe(ru.actionError.email_taken);
+    }
+    expect(employeeErrorText(modules, taken)).toBe(
+      i18n.t("modules:admin.org.errors.EMAIL_EXISTS", { lng: "ru" }),
+    );
+    // тот же подкод внутри общего 409 (контакт клиента) по-прежнему говорит своё
+    const contact = new ApiError(409, "CONFLICT", "x", "crm", { reason: "email_taken" });
+    expect(codeText(t, contact)).toBe(ru.actionError.email_taken);
   });
 });

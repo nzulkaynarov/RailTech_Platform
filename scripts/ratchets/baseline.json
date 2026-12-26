@@ -431,8 +431,15 @@
       "value": 2584
     },
     "refusal-codes-without-text": {
-      "value": 1,
+      "value": 8,
       "items": {
+        "crm:customer_service": 1,
+        "crm:document_lookup_erp": 1,
+        "crm:document_match": 1,
+        "crm:documents_ambiguous": 1,
+        "crm:kb_unavailable": 1,
+        "crm:not_the_clients_request": 1,
+        "crm:smalltalk": 1,
         "erp:DOCUMENT_LINK_EXPIRED": 1
       },
       "redefined_because": "DECISIONS 2026-12-26: коды, которые не доходят до человека, перечислены в refusal_exclusions.txt с причиной"

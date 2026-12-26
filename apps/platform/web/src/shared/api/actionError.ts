@@ -70,6 +70,29 @@ const GENERIC_KEYS = new Set([
   "forbiddenPart",
 ]);
 
+/** Коды ответа BFF, выведенные из статуса: внутри них подкод уточняет причину. Остальные коды названы сами. */
+const STATUS_CODES = new Set([
+  "BACKEND_UNAVAILABLE",
+  "BAD_REQUEST",
+  "CONFLICT",
+  "FORBIDDEN",
+  "INTERNAL_ERROR",
+  "METHOD_NOT_ALLOWED",
+  "NOT_FOUND",
+  "PAYLOAD_TOO_LARGE",
+  "REQUEST_TIMEOUT",
+  "SESSION_EXPIRED",
+  "TOO_MANY_REQUESTS",
+  "UNSUPPORTED_MEDIA_TYPE",
+  "VALIDATION_ERROR",
+  "VALIDATION_FAILED",
+]);
+
+/** Отказ назван самим кодом ответа (`EMAIL_EXISTS`, `LAST_ADMIN`): он решает первым, подкод его не подменяет. */
+function isNamed(error: ApiError): boolean {
+  return !STATUS_CODES.has(error.code) && !error.code.startsWith("HTTP_");
+}
+
 /**
  * Коды отказа от точного к общему: подкод `details.reason`, затем код бэкенда `details.backend_code` — 403, 404 и 409
  * доезжают от ERP только им (WAY-OUT).
@@ -89,7 +112,7 @@ function codesOf(error: ApiError): string[] {
  * Модули со своим разбором зовут его перед своим общим текстом, чтобы один код говорил одно и то же на всех экранах.
  */
 export function codeText(t: TFunction, error: unknown): string | null {
-  if (!(error instanceof ApiError)) return null;
+  if (!(error instanceof ApiError) || isNamed(error)) return null;
   for (const code of codesOf(error)) {
     const key = `common:actionError.${code}`;
     if (t(key, { defaultValue: "" }) === "") continue;
@@ -120,10 +143,14 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
       pick(error instanceof TypeError ? "unavailable" : "unknown") ?? "common:actionError.unknown",
     );
   }
+  // названный код ответа решает первым; его подкод уточняет только словарём самого модуля, не общим
+  const named = isNamed(error);
   const byReason =
+    (named ? pick(error.code) : null) ??
     codesOf(error)
-      .map((code) => pick(code))
-      .find((key) => key !== null) ?? null;
+      .map((code) => (named ? find(`${ns}:errors.${code}`) : pick(code)))
+      .find((key) => key !== null) ??
+    null;
   const byStatus =
     error.status === 413
       ? pick("payload")
