@@ -154,11 +154,22 @@ function logged(
   text: string,
   reason = "",
   onBehalf: ProjectJournalEntry["on_behalf"] = null,
+  subject: string | null = null,
 ): ProjectState {
   return {
     ...p,
     journal: [
-      { at: now(), code, text, actor_name: ACTOR, document, number, reason, on_behalf: onBehalf },
+      {
+        at: now(),
+        code,
+        text,
+        actor_name: ACTOR,
+        document,
+        number,
+        reason,
+        on_behalf: onBehalf,
+        subject,
+      },
       ...p.journal,
     ],
   };
@@ -1473,10 +1484,30 @@ export const edsProjectsHandlers = [
       evidence_name: form.fileName ?? "",
     };
     const wanted = form.action === "settle" ? "disputed" : "delivered";
-    if (chosen.length === 0 || chosen.some((l) => l.status !== wanted && l.status !== "accepted")) {
+    // WAY-ACCEPT-1, снимки: пока окно было открыто, клиент принял поставку в Кабинете
+    if (window.localStorage.getItem("rt-pf-mock-accept-stale") !== null) {
+      const at = p.fulfillment;
+      writeProject({
+        ...p,
+        lines: lines.map((l) => ({ ...l, status: "accepted" })),
+        fulfillment: at
+          ? { ...at, status: "ACCEPTED", status_name: "Принято клиентом", accepted_at: now() }
+          : at,
+      });
+      return failure(409, "CONFLICT", "Приёмка по этой поставке уже записана.", "erp", {
+        backend_status: 409,
+        reason: "delivery_line_already_accepted",
+        by: "Азамат Тестов",
+        side: "client",
+      });
+    }
+    const decided = chosen.filter((l) => l.status === wanted);
+    if (decided.length === 0 || (nos.length > 0 && decided.length < chosen.length)) {
+      const disputed = chosen.some((l) => l.status === "disputed");
+      const code = disputed ? "delivery_line_already_disputed" : "delivery_line_already_accepted";
       return conflict(
-        form.action === "settle" ? "delivery_line_not_disputed" : "delivery_line_not_acceptable",
-        "Строка сейчас в другом статусе. Обновите страницу.",
+        form.action === "settle" ? "delivery_line_not_disputed" : code,
+        "Решение по этой позиции уже записано.",
       );
     }
     const next: MockLine[] = lines.map((l) => {
@@ -1513,7 +1544,24 @@ export const edsProjectsHandlers = [
       allAccepted && f
         ? { ...f, status: "ACCEPTED", status_name: "Принято клиентом", accepted_at: now() }
         : f;
-    const updated = { ...p, lines: next, fulfillment: moved };
+    let updated: ProjectState = { ...p, lines: next, fulfillment: moved };
+    const code = { accept: "line_accepted", claim: "line_disputed", settle: "line_settled" }[
+      form.action as "accept" | "claim" | "settle"
+    ];
+    for (const line of decided) {
+      updated = logged(
+        updated,
+        `delivery.${code}`,
+        "project",
+        "",
+        "Решение клиента по поставке",
+        note,
+        form.action === "settle"
+          ? null
+          : { channel, counterparty_person: source.counterparty_person },
+        line.title,
+      );
+    }
     writeProject(updated);
     return HttpResponse.json(toCard(updated, ok.writer, ok.marker, ok.approver));
   }),

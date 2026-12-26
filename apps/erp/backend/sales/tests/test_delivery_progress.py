@@ -321,7 +321,7 @@ def test_shipped_then_in_transit_then_delivered_then_client_accepts(storekeeper,
     delivery_lines.sync_delivery_lines([fulfillment])
     lines = list(DeliveryLine.objects.filter(deal=deal))
     assert lines and {line.status for line in lines} == {DeliveryLineStatus.SHIPPED}
-    assert delivery_lines.accept_delivery_line(lines[0].pk, contact) == (None, "DELIVERY_LINE_NOT_ACCEPTABLE")
+    assert delivery_lines.accept_delivery_line(lines[0].pk, contact) == (None, "DELIVERY_LINE_NOT_DELIVERED")
 
     assert post(storekeeper, deal.id, action="in_transit", on_date=_today().isoformat()).status_code == 200
     assert set(DeliveryLine.objects.filter(deal=deal).values_list("status", flat=True)) == {

@@ -5110,6 +5110,10 @@ export const getGetEdsProjectResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getGetEdsProjectResponseOnBehalfNoteMock() },
           null,
@@ -5182,6 +5186,10 @@ export const getGetEdsProjectResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getGetEdsProjectResponseOnBehalfNoteMock() },
           null,
@@ -5611,6 +5619,10 @@ export const getGetEdsProjectResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getGetEdsProjectResponseOnBehalfNoteMock() },
         null,
@@ -6162,6 +6174,10 @@ export const getCreateEdsProjectContractResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCreateEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -6237,6 +6253,10 @@ export const getCreateEdsProjectContractResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCreateEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -6696,6 +6716,10 @@ export const getCreateEdsProjectContractResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getCreateEdsProjectContractResponseOnBehalfNoteMock() },
         null,
@@ -7250,6 +7274,10 @@ export const getActEdsProjectContractResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getActEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -7325,6 +7353,10 @@ export const getActEdsProjectContractResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getActEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -7781,6 +7813,10 @@ export const getActEdsProjectContractResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getActEdsProjectContractResponseOnBehalfNoteMock() },
         null,
@@ -8375,6 +8411,10 @@ export const getScanEdsProjectContractResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getScanEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -8450,6 +8490,10 @@ export const getScanEdsProjectContractResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getScanEdsProjectContractResponseOnBehalfNoteMock() },
           null,
@@ -8906,6 +8950,10 @@ export const getScanEdsProjectContractResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getScanEdsProjectContractResponseOnBehalfNoteMock() },
         null,
@@ -9476,6 +9524,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
           null,
@@ -9551,6 +9603,10 @@ export const getRecordEdsProjectContractOriginalResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
           null,
@@ -10010,6 +10066,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getRecordEdsProjectContractOriginalResponseOnBehalfNoteMock() },
         null,
@@ -10564,6 +10624,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectContractRemarksResponseOnBehalfNoteMock() },
           null,
@@ -10639,6 +10703,10 @@ export const getRecordEdsProjectContractRemarksResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectContractRemarksResponseOnBehalfNoteMock() },
           null,
@@ -11098,6 +11166,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getRecordEdsProjectContractRemarksResponseOnBehalfNoteMock() },
         null,
@@ -11652,6 +11724,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectContractMock =
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getUploadEdsProjectContractRemarksFileResponseOnBehalfNoteMock() },
           null,
@@ -11727,6 +11803,10 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getUploadEdsProjectContractRemarksFileResponseOnBehalfNoteMock() },
           null,
@@ -12186,6 +12266,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getUploadEdsProjectContractRemarksFileResponseOnBehalfNoteMock() },
         null,
@@ -12740,6 +12824,10 @@ export const getRequestEdsProjectSigningResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRequestEdsProjectSigningResponseOnBehalfNoteMock() },
           null,
@@ -12815,6 +12903,10 @@ export const getRequestEdsProjectSigningResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRequestEdsProjectSigningResponseOnBehalfNoteMock() },
           null,
@@ -13274,6 +13366,10 @@ export const getRequestEdsProjectSigningResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getRequestEdsProjectSigningResponseOnBehalfNoteMock() },
         null,
@@ -13872,6 +13968,10 @@ export const getCreateEdsProjectInvoiceResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCreateEdsProjectInvoiceResponseOnBehalfNoteMock() },
           null,
@@ -13947,6 +14047,10 @@ export const getCreateEdsProjectInvoiceResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCreateEdsProjectInvoiceResponseOnBehalfNoteMock() },
           null,
@@ -14406,6 +14510,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getCreateEdsProjectInvoiceResponseOnBehalfNoteMock() },
         null,
@@ -14960,6 +15068,10 @@ export const getCancelEdsProjectInvoiceResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCancelEdsProjectInvoiceResponseOnBehalfNoteMock() },
           null,
@@ -15035,6 +15147,10 @@ export const getCancelEdsProjectInvoiceResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getCancelEdsProjectInvoiceResponseOnBehalfNoteMock() },
           null,
@@ -15494,6 +15610,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getCancelEdsProjectInvoiceResponseOnBehalfNoteMock() },
         null,
@@ -16045,6 +16165,10 @@ export const getActEdsProjectActResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getActEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -16117,6 +16241,10 @@ export const getActEdsProjectActResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getActEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -16558,6 +16686,10 @@ export const getActEdsProjectActResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getActEdsProjectActResponseOnBehalfNoteMock() },
         null,
@@ -17152,6 +17284,10 @@ export const getScanEdsProjectActResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getScanEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -17227,6 +17363,10 @@ export const getScanEdsProjectActResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getScanEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -17674,6 +17814,10 @@ export const getScanEdsProjectActResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getScanEdsProjectActResponseOnBehalfNoteMock() },
         null,
@@ -18228,6 +18372,10 @@ export const getMarkEdsProjectDeliveryResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getMarkEdsProjectDeliveryResponseOnBehalfNoteMock() },
           null,
@@ -18303,6 +18451,10 @@ export const getMarkEdsProjectDeliveryResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getMarkEdsProjectDeliveryResponseOnBehalfNoteMock() },
           null,
@@ -18759,6 +18911,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getMarkEdsProjectDeliveryResponseOnBehalfNoteMock() },
         null,
@@ -19313,6 +19469,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectDeliveryClientResponseOnBehalfNoteMock() },
           null,
@@ -19388,6 +19548,10 @@ export const getRecordEdsProjectDeliveryClientResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getRecordEdsProjectDeliveryClientResponseOnBehalfNoteMock() },
           null,
@@ -19847,6 +20011,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getRecordEdsProjectDeliveryClientResponseOnBehalfNoteMock() },
         null,
@@ -20401,6 +20569,10 @@ export const getAcceptEdsProjectActResponseProjectContractMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getAcceptEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -20476,6 +20648,10 @@ export const getAcceptEdsProjectActResponseProjectActMock = (
           null,
         ]),
         reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        subject: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
         on_behalf: faker.helpers.arrayElement([
           { ...getAcceptEdsProjectActResponseOnBehalfNoteMock() },
           null,
@@ -20932,6 +21108,10 @@ export const getAcceptEdsProjectActResponseMock = (
         null,
       ]),
       reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      subject: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       on_behalf: faker.helpers.arrayElement([
         { ...getAcceptEdsProjectActResponseOnBehalfNoteMock() },
         null,
@@ -54958,7 +55138,7 @@ export const getCreateSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -55328,7 +55508,7 @@ export const getCreateSupplierOrderFromRequestResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -55701,7 +55881,7 @@ export const getGetSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -56068,7 +56248,7 @@ export const getUpdateSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -56438,7 +56618,7 @@ export const getSendSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -57010,7 +57190,7 @@ export const getConfirmSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -57380,7 +57560,7 @@ export const getShipSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -57750,7 +57930,7 @@ export const getCancelSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -58170,7 +58350,7 @@ export const getReceiveSupplierOrderResponseMock = (
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       number: faker.string.alpha({ length: { min: 10, max: 20 } }),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      wait: faker.helpers.arrayElement(["invoice", "shipment"] as const),
+      wait: faker.helpers.arrayElement(["contract", "invoice", "quote", "shipment"] as const),
       can_ship: faker.datatype.boolean(),
       who: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({

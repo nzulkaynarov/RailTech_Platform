@@ -1228,44 +1228,60 @@ def _price_from_calc(line) -> bool:
     return calc is not None and line.unit_price is not None and calc[1] == line.unit_price
 
 
+def _shipping_hints(deals: list, user) -> dict[str, list[dict]]:
+    """Ключи карточки заказа: `ready_to_ship` — отгружать или выставить счёт; `awaiting_contract` — ждёт подписи."""
+    hints = _ready_to_ship(deals, user)
+    unsigned = [hint for hint in hints if hint["wait"] == "contract"]
+    return {
+        "ready_to_ship": [
+            {key: hint[key] for key in ("number", "wait", "can_ship", "who")}
+            for hint in hints
+            if hint["wait"] != "contract"
+        ],
+        "awaiting_contract": [
+            {key: hint[key] for key in ("number", "is_project", "can_ship", "who")} for hint in unsigned
+        ],
+    }
+
+
 def _ready_to_ship(deals: list, user) -> list[dict]:
-    """WAY-3: проекты принятого заказа, товар которых пора отгружать (или сперва выставить счёт), и кто отгружает."""
+    """WAY-3: проекты принятого заказа, товар которых лежит в резерве: пора отгружать или чего отгрузка ждёт (договор,
+    затем счёт — `shipping_refusal`, то же правило и те же люди, что в отказе). Заявка, чьё КП клиент не принял, проектом
+    ещё не стала (`is_project` = нет): ждёт договора, подписывать пока нечего и некому."""
     from inventory.access import can_manage_fulfillment
     from sales.services import delivery_progress, delivery_wait
     from supply.services.tasks import project_people
 
     from accounts.services.staff_position import position_of
-    from crm.services.projects import invoice_issuers
 
     held = {row.deal_id for row in stock.active_reservations().filter(deal__in=deals) if row.remaining > 0}
     waits = {}
     for deal in deals:
         if deal.pk in held:
             word, _number = delivery_wait.delivery_wait(deal)
-            # без подписанного договора отгружать рано: «пора отгружать» такому проекту не говорим
-            early = delivery_progress.needs_contract(deal)
-            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE) and not early:
-                waits[deal.pk] = (deal.number, word)
-    people = project_people(list(waits), can_manage_fulfillment, "fulfillment.manage")
+            if word in (delivery_wait.SHIPMENT, delivery_wait.INVOICE):
+                waits[deal.pk] = (deal.number, delivery_progress.shipping_refusal(deal))
+    people = project_people(
+        [pk for pk, (_number, refusal) in waits.items() if refusal is None],
+        can_manage_fulfillment,
+        "fulfillment.manage",
+    )
     can_ship = can_manage_fulfillment(user)
-    # пока счёт не выставлен, выход — у тех, кто его выставляет
-    issuers = invoice_issuers() if delivery_wait.INVOICE in {word for _number, word in waits.values()} else []
-    return [
-        {
-            "number": number,
-            "wait": word,
-            "can_ship": can_ship,
-            "who": (
-                [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in issuers]
-                if word == delivery_wait.INVOICE
-                else [
-                    {"name": person_name(account), "position": position_of(account) or None}
-                    for account in people[deal_id]
-                ]
-            ),
-        }
-        for deal_id, (number, word) in waits.items()
-    ]
+    hints = []
+    for deal_id, (number, refusal) in waits.items():
+        if refusal is None:
+            word, is_project = delivery_wait.SHIPMENT, True
+            who = [
+                {"name": person_name(account), "position": position_of(account) or None} for account in people[deal_id]
+            ]
+        else:
+            is_project = refusal["project"] is not None
+            word = refusal["reason"] if is_project else delivery_progress.NO_CONTRACT
+            # пока договор не подписан или счёт не выставлен, выход — у тех, кто это делает
+            doers = refusal["who_can"] if is_project else []
+            who = [{key: p[key] for key in ("name", "position", "assign") if key in p} for p in doers]
+        hints.append({"number": number, "wait": word, "is_project": is_project, "can_ship": can_ship, "who": who})
+    return hints
 
 
 def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
@@ -1367,9 +1383,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
                 for notice in order.shipment_notices.select_related("recorded_by__crm_user_mapping")
             ],
             "received_at": order.received_at.isoformat() if order.received_at else None,
-            "ready_to_ship": (
-                _ready_to_ship(list(deals.values()), user) if any(line.received_quantity for line in lines) else []
-            ),
+            **_shipping_hints(list(deals.values()) if any(line.received_quantity for line in lines) else [], user),
             "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
             "cancel_reason": order.cancel_reason or None,
             "lines": [

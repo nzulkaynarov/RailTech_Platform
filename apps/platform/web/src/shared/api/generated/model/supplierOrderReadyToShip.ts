@@ -6,11 +6,11 @@ import type { RefusalPerson } from "./refusalPerson";
 import type { SupplierOrderReadyToShipWait } from "./supplierOrderReadyToShipWait";
 
 export interface SupplierOrderReadyToShip {
-  /** Номер проекта */
+  /** Номер проекта; при wait = quote — номер заявки */
   number: string;
-  /** Адрес «Склад» → «Отгрузки» с найденными резервами проекта */
+  /** Куда идти: shipment — «Склад» → «Отгрузки» с резервами проекта; contract и invoice — проект; quote — расчёт заявки */
   path: string;
-  /** shipment — пора отгружать; invoice — сначала выставить счёт */
+  /** shipment — пора отгружать; contract — договор не подписан; invoice — сначала выставить счёт; quote — клиент ещё не принял КП, проекта нет */
   wait: SupplierOrderReadyToShipWait;
   /** Читающий может отгрузить */
   can_ship: boolean;

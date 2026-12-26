@@ -148,8 +148,16 @@ _ERP_REASONS: dict[str, str] = {
     "WAYBILL_TOO_LONG": "Номер накладной — не длиннее 128 знаков.",
     "PROOF_INVALID": "Файл не подходит: изображение, PDF или документ до 20 МБ.",
     # КЛИЕНТ-ЗА-2: приёмка, претензия и акт за клиента.
-    "DELIVERY_LINE_NOT_ACCEPTABLE": "Строка сейчас в другом статусе. Обновите страницу.",
-    "DELIVERY_LINE_NOT_DISPUTED": "Претензия уже закрыта. Обновите страницу.",
+    "DELIVERY_LINE_ALREADY_ACCEPTED": "Приёмка по этой поставке уже записана.",
+    "DELIVERY_LINE_ALREADY_DISPUTED": "По этой позиции уже записана претензия.",
+    "DELIVERY_LINE_NOT_DELIVERED": (
+        "Товар ещё не у клиента: приёмка и претензия — после отметки о поставке."
+    ),
+    "DELIVERY_LINE_NOT_SHIPPED": (
+        "Товар ещё не отгружен полностью: приёмка и претензия — после отгрузки "
+        "и отметки о поставке."
+    ),
+    "DELIVERY_LINE_NOT_DISPUTED": "Открытой претензии по этой позиции нет.",
     "LINE_NOT_FOUND": "Строка не найдена. Обновите страницу.",
     "RECORD_ACTION_INVALID": "Выберите действие.",
     "REASON_REQUIRED": "Опишите претензию.",
@@ -255,6 +263,26 @@ def _signers_of(response: httpx.Response) -> list[dict[str, Any]]:
     )
 
 
+_DECIDED_CODES = (
+    "DELIVERY_LINE_ALREADY_ACCEPTED",
+    "DELIVERY_LINE_ALREADY_DISPUTED",
+    "DELIVERY_LINE_NOT_DISPUTED",
+)
+_NOT_YET_CODES = ("DELIVERY_LINE_NOT_DELIVERED", "DELIVERY_LINE_NOT_SHIPPED")
+
+
+def _decided_by(response: httpx.Response) -> dict[str, str]:
+    """Имя того, кто уже принял или оспорил строку, и с чьей стороны (`staff`, `client`)."""
+    try:
+        body = response.json()
+        name, side = str(body.get("by") or "").strip(), body.get("side")
+    except (ValueError, AttributeError):
+        return {}
+    if not name or "@" in name or side not in ("staff", "client"):
+        return {}
+    return {"by": name, "side": side}
+
+
 def project_error(response: httpx.Response) -> PlatformError:
     """Ответ ERP 4xx -> ошибка контракта (`source = erp`): 400 -> 422 с полем, 409 -> `CONFLICT`."""
     code = backend_code(response)
@@ -301,13 +329,17 @@ def project_error(response: httpx.Response) -> PlatformError:
             details["signers"] = _signers_of(response)
         early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
         project = response.json().get("project") if early else None
+        # WAY-ACCEPT-1: кто уже решил строку поставки — или кто делает следующий шаг
+        if reason in _DECIDED_CODES:
+            details.update(_decided_by(response))
+        named = early or reason in _NOT_YET_CODES
         return PlatformError(
             "CONFLICT",
             message,
             status_code=409,
             source="erp",
             details=details,
-            who_can=backend_who_can("erp", response) if early else None,
+            who_can=backend_who_can("erp", response) if named else None,
             next={"action": "open", "target": f"/eds/projects/{quote(project)}"}
             if project
             else None,

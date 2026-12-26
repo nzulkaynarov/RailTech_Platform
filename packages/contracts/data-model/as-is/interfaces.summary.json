@@ -289,7 +289,7 @@
         "no_offer": 2,
         "no_progress_turns": 2,
         "no_responsible": 2,
-        "number": 215,
+        "number": 216,
         "object_number": 1,
         "order_number": 7,
         "original_number": 2,
@@ -308,7 +308,7 @@
         "supplier_order_number": 1,
         "tracking_number": 10
       },
-      "occurrences": 407,
+      "occurrences": 408,
       "pattern": "(number|num|no|numero)(_.*)?|.*_(number|num|no)"
     },
     "person_ref": {
@@ -388,7 +388,7 @@
       "pattern": "(product|goods|good|item|sku|nomenclature|commodity|cargo|position|line)(_?(id|ids|uuid|ref|name|code))?"
     },
     "quantity": {
-      "distinct_names": 42,
+      "distinct_names": 43,
       "names": {
         "acceptances_count": 4,
         "active_offers_count": 1,
@@ -423,6 +423,7 @@
         "renewals_count": 2,
         "request_lines_count": 1,
         "rows_count": 1,
+        "shipment_count": 1,
         "shipped_quantity": 7,
         "stock_quantity": 3,
         "token_count": 2,
@@ -433,7 +434,7 @@
         "warning_count": 1,
         "won_count": 1
       },
-      "occurrences": 256,
+      "occurrences": 257,
       "pattern": "(.*_)?(quantity|qty|count|volume|weight|tonnage|mass)(_.*)?"
     },
     "status": {
@@ -521,12 +522,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2803,
+    "openapi_schemas": 2804,
     "operations": 1828,
     "operations_with_operation_id": 1828,
-    "properties_all_nested": 15572,
+    "properties_all_nested": 15580,
     "properties_all_nested_events": 807,
-    "properties_with_description": 5325,
+    "properties_with_description": 5333,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 428
@@ -574,7 +575,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3743,
+      "lower": 3745,
       "other": 60
     }
   },
@@ -790,9 +791,9 @@
       "openapi": "3.0.3",
       "operations": 630,
       "operations_with_operation_id": 630,
-      "properties_all_nested": 4586,
-      "properties_top_level": 4586,
-      "schemas": 848
+      "properties_all_nested": 4593,
+      "properties_top_level": 4593,
+      "schemas": 849
     },
     "erp-portal": {
       "extensions": 5,
@@ -808,8 +809,8 @@
       "openapi": "3.1.0",
       "operations": 665,
       "operations_with_operation_id": 665,
-      "properties_all_nested": 5796,
-      "properties_top_level": 5638,
+      "properties_all_nested": 5797,
+      "properties_top_level": 5639,
       "schemas": 1128
     }
   }

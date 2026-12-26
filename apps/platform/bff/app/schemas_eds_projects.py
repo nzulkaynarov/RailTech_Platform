@@ -266,6 +266,7 @@ class ProjectJournalEntry(BaseModel):
     document: JournalDocument | None
     number: str | None
     reason: str
+    subject: str | None = None
     on_behalf: OnBehalfNote | None = None
 
 
