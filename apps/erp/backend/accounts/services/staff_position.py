@@ -27,3 +27,16 @@ def position_of(person: Any, lang: str = "ru") -> str:
             field = _NAME_FIELD.get(lang or "ru")
             return ((getattr(row, field) if field else "") or "").strip() or (row.name or "").strip()
     return (getattr(person, "position", "") or "").strip()
+
+
+def signature_line(person: Any, *, staff: bool = True) -> str:
+    """«Имя, должность» того, кто подписал, для печатного документа на действующем языке. Берётся из записи человека:
+    логин и почта в подпись не попадают, без имени строки нет. Должность — только у нашей стороны (`staff`): справочник
+    должностей ведётся про сотрудников компании."""
+    from django.utils.translation import get_language
+
+    name = (person.get_full_name() if person is not None else "").strip()
+    if not name or "@" in name:
+        return ""
+    position = position_of(person, (get_language() or "ru")[:2]) if staff else ""
+    return f"{name}, {position}" if position else name

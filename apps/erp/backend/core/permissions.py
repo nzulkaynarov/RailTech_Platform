@@ -349,3 +349,16 @@ class RoleGatedViewMixin:
                 exc.refused_rule = gate.rule  # WAY-OUT: `core.exception_handler` добавит «кто может»
                 raise
         super().check_permissions(request)
+
+
+def require_action_right(user, permission: str) -> None:
+    """A GET that only prepares an action (the «Отправка» window) refuses a staff member the way the action itself
+    would: 403 `ROLE_NOT_PERMITTED`, and `core.exception_handler` adds who can (WAY-OUT). Anyone who is not staff is
+    left to the service check: no names for them."""
+    from accounts.services.permissions import is_seller, staff_has_permission
+
+    if getattr(user, "is_superuser", False) or not is_seller(user) or staff_has_permission(user, permission):
+        return
+    refusal = PermissionDenied(ROLE_NOT_PERMITTED)
+    refusal.refused_rule = permission
+    raise refusal

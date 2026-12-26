@@ -631,10 +631,7 @@ def _act_signatures(act, seller, profile) -> list[dict[str, Any]]:
             *([_para(position)] if position.strip() else []),
         ]
     elif act.issuer_signer_id:
-        seller_details = [
-            _para(f"{_('Простая электронная подпись')} · {_moment(act.issuer_signed_at)}"),
-            _para(f"{_('Идентификация:')} {act.issuer_signer.email}"),
-        ]
+        seller_details = _pep(act.issuer_signer, act.issuer_signed_at, staff=True)
     elif (getattr(profile, "signatory_name", "") or "").strip():
         position = (getattr(profile, "signatory_position", "") or "").strip()
         signer = profile.signatory_name
@@ -644,10 +641,7 @@ def _act_signatures(act, seller, profile) -> list[dict[str, Any]]:
     buyer = company.name if company else (getattr(contact, "name", "") or "—")
     buyer_details: list[dict[str, Any]] = []
     if act.acceptor_signer_id:
-        buyer_details = [
-            _para(f"{_('Простая электронная подпись')} · {_moment(act.acceptor_signed_at)}"),
-            _para(f"{_('Идентификация:')} {act.acceptor_signer.email}"),
-        ]
+        buyer_details = _pep(act.acceptor_signer, act.acceptor_signed_at, staff=False)
     return _signatures(
         [
             _signing_party(_("От Поставщика:"), position=seller_name, name=signer),
@@ -804,12 +798,14 @@ def _requisites(title: str, name: str, org, profile=None) -> list[dict[str, Any]
     return [_para(_text(title, bold=True)), _para(_text(name or "—", bold=True)), *[_para(line) for line in lines]]
 
 
-def _pep(signer, signed_at) -> list[dict[str, Any]]:
-    who = signer.get_full_name() or signer.email
+def _pep(signer, signed_at, *, staff: bool) -> list[dict[str, Any]]:
+    """Простая электронная подпись: «Имя, должность» из записи человека и отметка времени; без логина и почты."""
+    from accounts.services.staff_position import signature_line
+
+    who = signature_line(signer, staff=staff)
     return [
-        _para(who),
+        *([_para(who)] if who else []),
         _para(f"{_('Простая электронная подпись')} · {_moment(signed_at)}"),
-        _para(f"{_('Идентификация:')} {signer.email}"),
     ]
 
 
@@ -833,8 +829,10 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
             *([_para(position)] if position.strip() else []),
         ]
     elif contract.manager_signer_id:
-        seller_details = _pep(contract.manager_signer, contract.manager_signed_at)
-    buyer_details = _pep(contract.client_signer, contract.client_signed_at) if contract.client_signer_id else []
+        seller_details = _pep(contract.manager_signer, contract.manager_signed_at, staff=True)
+    buyer_details = (
+        _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
+    )
     signatures = _signatures(
         [_signing_party(frame.first_sign, name=signer), _signing_party(frame.second_sign)],
         [seller_details, buyer_details],
