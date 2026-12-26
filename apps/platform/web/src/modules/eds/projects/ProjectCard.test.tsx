@@ -1773,6 +1773,25 @@ describe("SIGN-NEXT-1: подписать из карточки", () => {
     );
     expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
   });
+
+  it.each(["visas", "sign", "sign_ours"] as const)(
+    "SIGN-NEXT-2: whose visa or signature is awaited (%s) is said to a reader of the card too",
+    async (waits_for) => {
+      const project = readProjects().find((p) => p.id === 105);
+      if (!project?.contract) throw new Error("fixture");
+      writeProject({
+        ...project,
+        contract: {
+          ...project.contract,
+          mock_awaiting: { waits_for, who: [{ id: 3, name: "Демо Директоров" }] },
+        },
+      });
+      signIn("engineer@demo.example");
+      renderAt(PR(105));
+      expect(await screen.findByTestId("project-awaiting")).toHaveTextContent("Демо Директоров");
+      expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+    },
+  );
 });
 
 describe("SIGN-NEXT-1: шаг решает сервер", () => {

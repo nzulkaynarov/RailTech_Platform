@@ -728,8 +728,11 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         testId="project-signers"
       />
     );
+  // SIGN-NEXT-2: whose visa or signature is awaited is said to everyone who sees the card, not only to who can act
+  const onSigningPath =
+    awaiting !== null && ["visas", "sign", "sign_ours"].includes(awaiting.waits_for);
   const awaitingLine =
-    awaiting === null || (!writer && myStep === null) ? null : (
+    awaiting === null || (!writer && myStep === null && !onSigningPath) ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((person) => person.name)}
