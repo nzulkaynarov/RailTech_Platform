@@ -43,7 +43,7 @@ import {
   parseSort,
   useSortedRows,
 } from "./sort";
-import { fitHidden } from "./fitColumns";
+import { fitHidden, growPeople } from "./fitColumns";
 import { type TableSettings, tableKey, useTablesStore } from "./tableSettings";
 
 import "./data-table.css";
@@ -82,6 +82,11 @@ export interface DataColumn<Row> {
   group?: boolean;
   /** Главный столбец вместо первого, когда перед названием стоит номер строки: под ним свёрнутые, в карточке — заголовок */
   lead?: boolean;
+  /**
+   * A person (who leads, answers for, wrote): the name is never cut — it wraps, and the column takes the spare width
+   * of the frame (`growPeople`) until the employee sets a width of their own
+   */
+  person?: boolean;
   /** Ячейка в одну строку: длинный текст обрезается многоточием, полный — в подсказке при наведении */
   truncate?: boolean;
   cell: (row: Row) => ReactNode;
@@ -351,7 +356,14 @@ function TableView<Row extends RowData>({
     if (own !== undefined) return own;
     return byId.get(id)?.width ?? null;
   };
-  const widths = ordered.map((column) => widthOf(column.id));
+  const widths = growPeople(
+    ordered.map((column) => widthOf(column.id)),
+    ordered.map((column) => column.id),
+    // a width the employee has set stays as it is
+    (id) => byId.get(id)?.person === true && state.columnSizing[id] === undefined,
+    avail,
+    flexMin,
+  );
   const flexCount = widths.filter((width) => width === null).length;
   const fixed = widths.reduce<number>((sum, width) => sum + (width ?? 0), 0);
   const narrow =
@@ -475,7 +487,11 @@ function TableView<Row extends RowData>({
   /** «Уже» / «Шире» в «Столбцах» — смена ширины с клавиатуры, шагом KEY_STEP. */
   const step = (id: string, delta: number) => {
     const th = headerCell(id);
-    const now = widthOf(id) ?? th?.getBoundingClientRect().width ?? flexMin;
+    // the shown width: a person column may be wider than its own
+    const now =
+      widths[ordered.findIndex((column) => column.id === id)] ??
+      th?.getBoundingClientRect().width ??
+      flexMin;
     setWidth(id, now + delta * KEY_STEP);
   };
 
@@ -637,6 +653,7 @@ function TableView<Row extends RowData>({
                         def.numeric ? "pf-col-num" : "",
                         def.truncate ? "pf-cell-clip" : "",
                         def.wrap ? "pf-cell-wrap" : "",
+                        def.person ? "pf-cell-person" : "",
                         def.cellClassName ?? "",
                       ]
                         .filter(Boolean)

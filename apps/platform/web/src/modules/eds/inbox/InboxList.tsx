@@ -233,8 +233,7 @@ function Rows({ items, selected }: { items: readonly LetterRow[]; selected: stri
       id: "executor",
       header: t("list.columns.executor"),
       width: COLS.executor,
-      cellClassName: "pf-ell",
-      cellTitle: (row) => row.executor?.name ?? undefined,
+      person: true,
       cell: (row) => (row.executor ? <PersonRefCell person={row.executor} caption={null} /> : "—"),
     },
     {

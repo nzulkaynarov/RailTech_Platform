@@ -96,7 +96,7 @@ export function SentMail() {
       id: "by",
       header: t("mail.sent.columns.by"),
       width: 180,
-      cellClassName: "pf-ell",
+      person: true,
       cell: (row) => row.requested_by ?? "—",
     },
   ];

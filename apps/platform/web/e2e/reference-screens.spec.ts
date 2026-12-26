@@ -48,7 +48,7 @@ async function waitForSignedDocument(page: Page): Promise<void> {
 
 const SCREENS: Screen[] = [
   { name: "tasks", path: "/dashboard/queue", reference: false },
-  { name: "leads", path: "/crm/leads", reference: false },
+  { name: "leads", path: "/crm/leads", reference: true },
   {
     name: "lead-conversation",
     path: "/crm/leads?lead=L-2081&panel=open&tab=dialog",
@@ -98,7 +98,7 @@ const SCREENS: Screen[] = [
   { name: "employee-card", path: "/admin/org/u-demo-accountant", reference: true },
   { name: "new-memo", path: "/eds/new?type=memo", reference: true },
   { name: "approval-card", path: `/eds/approvals/${enc("СЗ-2026/014")}`, reference: true },
-  { name: "inbox", path: "/eds/inbox", reference: false },
+  { name: "inbox", path: "/eds/inbox", reference: true },
   { name: "settings-company", path: "/admin/company", reference: false },
   { name: "settings-timing", path: "/admin/timing", user: "admin@demo.example", reference: true },
   { name: "settings-zones", path: "/admin/zones", reference: true },
