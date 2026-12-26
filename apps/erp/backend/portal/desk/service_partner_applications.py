@@ -52,6 +52,7 @@ from core.models.notifications import EmailLog
 ROLE = RelationshipRole.PARTNER
 INVITE_TEMPLATE = "portal_invitation"
 INN_MAX_LENGTH = Company._meta.get_field("inn").max_length
+MAX_NAMED = 5
 
 
 class _Undo(Exception):
@@ -74,6 +75,30 @@ def _company_match(app: PartnerApplication) -> tuple[str | None, Company | None]
     return None, None
 
 
+def _company_people(app: PartnerApplication, company: Company):
+    """People the company has of its own: its active contacts, except the one this application added."""
+    people = Contact.objects.filter(active_contact_q(), company=company)
+    if app.applicant_contact_created and app.applicant_contact_id:
+        people = people.exclude(pk=app.applicant_contact_id)
+    return people
+
+
+def _has_cabinet(app: PartnerApplication, company: Company) -> AccessError:
+    """SEC-ERP-1: access to a working company is given by its administrator — the refusal names them."""
+    admins = _company_people(app, company).filter(is_admin=True).order_by("-is_primary", "name", "pk")
+    names = [{"name": name} for name in admins.values_list("name", flat=True)[:MAX_NAMED] if name]
+    return AccessError("COMPANY_HAS_CABINET", who_can=names)
+
+
+def _may_invite(app: PartnerApplication, contact: Contact | None) -> bool:
+    """An application invites into a company with people of its own only the person already known by its address."""
+    if contact is None:
+        return False
+    if not _company_people(app, contact.company).exists():
+        return True
+    return (contact.email or "").strip().lower() == (app.email or "").strip().lower()
+
+
 def _chosen_company(app: PartnerApplication, data: dict) -> Company | None:
     """Компания заявки по решению сотрудника; `None` — завести новую. Совпадение без решения — отказ (FX-1, PART-CRM)."""
     company_id = data.get("company_id")
@@ -84,6 +109,11 @@ def _chosen_company(app: PartnerApplication, data: dict) -> Company | None:
         company = Company.objects.filter(pk=company_id).first()
         if company is None:
             raise AccessError("COMPANY_NOT_FOUND", 404)
+        # SEC-ERP-1: another company is taken only while it has nobody of its own; the match stays a staff decision
+        matched = _company_match(app)[1]
+        own = company.pk == app.company_id or (matched is not None and matched.pk == company.pk)
+        if not own and _company_people(app, company).exists():
+            raise _has_cabinet(app, company)
         return company
     if app.company_id:
         return app.company
@@ -124,7 +154,9 @@ def _create_company(app: PartnerApplication, kind: str) -> Company:
     return company
 
 
-def _applicant_contact(app: PartnerApplication, company: Company, user) -> Contact:
+def _applicant_contact(app: PartnerApplication, company: Company, user) -> Contact | None:
+    """The applicant's person in the company. `None`: the company has people of its own and the applicant is not among
+    them — nobody is added, because any contact with an address can request a sign-in link (SEC-ERP-1)."""
     if app.applicant_contact and app.applicant_contact.company_id == company.pk:
         return app.applicant_contact
     # Пустая почта не сопоставляет контакт: иначе заявка без почты «нашла» бы любой контакт без адреса
@@ -142,6 +174,8 @@ def _applicant_contact(app: PartnerApplication, company: Company, user) -> Conta
                 if "".join(ch for ch in candidate.phone if ch.isdigit()).endswith(digits[-9:]):
                     contact = candidate
                     break
+    if contact is None and _company_people(app, company).exists():
+        return None
     if contact is None:
         contact = Contact.objects.create(
             company=company,
@@ -413,7 +447,8 @@ def send_contract(pk: int, data: dict, user) -> dict:
                 # КОНТР-1б: компания уже была (заведена клиентом по письму или найдена) — вход кандидата тоже нужен: если
                 # клиентская роль снята или её не было, без отношения человек остался бы без кабинета и без заявки.
                 company_roles.ensure_candidate_entry(app.company, app, user)
-            invited_contact = app.applicant_contact if (app.email or "").strip() else None
+            has_address = bool((app.email or "").strip())
+            invited_contact = app.applicant_contact if has_address and _may_invite(app, app.applicant_contact) else None
 
         app.status = PartnerApplicationStatus.CONTRACT_SENT
         app.contract_draft_sent_at = timezone.now()
@@ -456,11 +491,16 @@ def invite_candidate(pk: int, data: dict, user) -> dict:
         if app.status in (PartnerApplicationStatus.APPROVED, PartnerApplicationStatus.REJECTED):
             raise AccessError("APPLICATION_ALREADY_DECIDED", 400)
         contact = app.applicant_contact
-        if contact is None or not app.company_id:
+        company = app.company
+        has_people = company is not None and _company_people(app, company).exists()
+        if company is None or (contact is None and not has_people):
             raise AccessError("CONTRACT_NOT_SENT", 400)
         email = email or (app.email or "").strip().lower()
         if not email:
             raise AccessError("CANDIDATE_EMAIL_REQUIRED", 400)
+        # SEC-ERP-1: in a company with people of its own an application neither adds a person nor changes an address
+        if has_people and (contact is None or (contact.email or "").strip().lower() != email):
+            raise _has_cabinet(app, company)
         app.email = email
         app.save(update_fields=["email", "updated_at"])
         if (contact.email or "").strip().lower() != email:
@@ -546,12 +586,12 @@ def approve_application(pk: int, data: dict, user, *, archive: bool = False, sig
                     contract_date=contract_date,
                     status=(
                         RelationshipStatus.ACTIVE
-                        if app.source == PartnerApplicationSource.CLIENT_CABINET or contact.last_login_at
+                        if app.source == PartnerApplicationSource.CLIENT_CABINET or (contact and contact.last_login_at)
                         else RelationshipStatus.INVITED
                     ),
                 )
                 # Кто уже входил в кабинет (как клиент), второго «первого входа» не ждёт: партнёрский раздел открыт сразу
-                if app.source == PartnerApplicationSource.CLIENT_CABINET or contact.last_login_at:
+                if app.source == PartnerApplicationSource.CLIENT_CABINET or (contact and contact.last_login_at):
                     rel.activated_at = now
                 rel.save()
             else:
@@ -590,6 +630,7 @@ def approve_application(pk: int, data: dict, user, *, archive: bool = False, sig
             if (
                 not archive
                 and app.source != PartnerApplicationSource.CLIENT_CABINET
+                and _may_invite(app, contact)
                 and not contact.last_login_at
                 and (contact.email or "").strip()
             ):

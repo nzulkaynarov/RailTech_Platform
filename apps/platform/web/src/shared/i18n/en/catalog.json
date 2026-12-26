@@ -156,6 +156,8 @@
       "inn_too_long": "The tax ID in the application is longer than 20 characters. Reject it or ask to re-apply.",
       "contract_render_failed": "Could not build the contract. Nothing was saved, try again later.",
       "company_mismatch": "The application is already linked to another organization. Refresh the list.",
+      "company_has_cabinet": "The company already works in the Cabinet — its administrator gives the applicant access: {{names}}",
+      "company_has_cabinet_unnamed": "The company already works in the Cabinet — its administrator gives the applicant access.",
       "no_approved_partner_template": "No approved partner contract template. Approve one in contract templates or upload your own file.",
       "contract_template_required": "Choose a contract template.",
       "contract_template_not_offered": "This template is not approved or not for partners. Refresh the list.",

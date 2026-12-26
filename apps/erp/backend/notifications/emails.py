@@ -84,12 +84,45 @@ def _render_string_html(source: str, context: dict) -> str:
     return Template(source).render(Context(context))
 
 
+#: Letters that carry a sign-in link, a one-time code or a password reset link (SEC-ERP-1): they keep their system
+#: text. A stored row with such a key is never used and cannot be created or activated.
+PROTECTED_MAIL_TEMPLATES = frozenset(
+    {
+        "account_created_by_operator",
+        "document_link_code",
+        "invite_member",
+        "portal_invitation",
+        "portal_magic_link",
+        "quote_acceptance_code",
+        "reset_password",
+        "setup_password",
+    }
+)
+
+#: The only `*_url` values a stored template may render: plain pages that sign nobody in. A new name is closed until
+#: it is listed here.
+_PLAIN_URLS = frozenset(
+    {"card_url", "deal_url", "frontend_url", "open_url", "settings_url", "telegram_notifications_url"}
+)
+
+
+def _stored_template_context(context: dict) -> dict:
+    """The context a stored (editable) template sees: no codes, no tokens, no one-time links."""
+    return {
+        name: value
+        for name, value in context.items()
+        if "code" not in name and "token" not in name and (not name.endswith("_url") or name in _PLAIN_URLS)
+    }
+
+
 def _db_template(template_name: str):
-    """Return the active DB EmailTemplate row for this key, or None.
+    """Return the active DB EmailTemplate row for this key, or None (always None for a protected letter).
 
     A missing table (migrations not yet applied) or any DB error degrades
     gracefully to the file fallback — the email must still go out.
     """
+    if template_name in PROTECTED_MAIL_TEMPLATES:
+        return None
     try:
         from .models import EmailTemplate
 
@@ -106,6 +139,7 @@ def _db_template(template_name: str):
 
 def render_bodies_from_row(db_template, context: dict) -> tuple[str, str, str]:
     """Тема, текст и HTML письма из строки `EmailTemplate` (активность и язык строки здесь не проверяются)."""
+    context = _stored_template_context(context)
     subject = _render_string_plaintext(db_template.subject, context).strip()
     text_body = _render_string_plaintext(db_template.text_body, context)
     html_body = _render_string_html(db_template.html_body, context) if db_template.html_body else ""

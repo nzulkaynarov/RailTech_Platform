@@ -116,13 +116,21 @@ export function EmailTemplates() {
                     id: "is_active",
                     header: t("status"),
                     width: null,
-                    cell: (row) => (
-                      <StatusTag kind="activity" status={row.is_active ? "active" : "inactive"}>
-                        {t(
-                          row.is_active ? "templates.emails.replaces" : "templates.emails.fileUsed",
-                        )}
-                      </StatusTag>
-                    ),
+                    cell: (row) => {
+                      // своя строка системного письма не применяется: действует файловый текст
+                      const applied = row.is_active && row.protected !== true;
+                      return (
+                        <StatusTag kind="activity" status={applied ? "active" : "inactive"}>
+                          {t(
+                            row.protected === true
+                              ? "templates.emails.system"
+                              : applied
+                                ? "templates.emails.replaces"
+                                : "templates.emails.fileUsed",
+                          )}
+                        </StatusTag>
+                      );
+                    },
                   },
                   {
                     id: "actions",
@@ -134,13 +142,17 @@ export function EmailTemplates() {
                         <RowActions
                           name={row.key}
                           items={[
-                            {
-                              key: "edit",
-                              label: t("edit"),
-                              onClick: () => {
-                                setEditing(row);
-                              },
-                            },
+                            ...(row.protected === true
+                              ? []
+                              : [
+                                  {
+                                    key: "edit",
+                                    label: t("edit"),
+                                    onClick: () => {
+                                      setEditing(row);
+                                    },
+                                  },
+                                ]),
                             {
                               key: "delete",
                               label: t("delete"),
@@ -162,7 +174,7 @@ export function EmailTemplates() {
             <EmailEditor
               key={editing === "new" ? "new" : editing.id}
               row={editing === "new" ? null : editing}
-              readOnly={readOnly}
+              readOnly={readOnly || (editing !== "new" && editing.protected === true)}
               onClose={() => {
                 setEditing(null);
               }}
@@ -231,6 +243,7 @@ function EmailEditor({
   const mutation = row ? update : create;
   const preview = usePreviewEmailTemplate();
   const active = Form.useWatch("is_active", form) as boolean | undefined;
+  const locked = row?.protected === true;
 
   const submit = (values: Values) => {
     const onError = (error: unknown) => {
@@ -274,7 +287,12 @@ function EmailEditor({
       readOnly={readOnly}
     >
       <div className="pf-co-split">
+        {locked ? (
+          // своя строка не применяется: показывать в форме нечего, образец справа — системный текст
+          <p className="pf-co-hint">{t("templates.emails.systemHint")}</p>
+        ) : null}
         <Form<Values>
+          hidden={locked}
           disabled={readOnly}
           id={formId}
           form={form}
@@ -365,7 +383,7 @@ function EmailEditor({
                   />
                 </>
               ) : null}
-              <p className="pf-co-hint">{t("templates.emails.previewHint")}</p>
+              {locked ? null : <p className="pf-co-hint">{t("templates.emails.previewHint")}</p>}
             </>
           ) : (
             <p className="pf-co-hint">{t("templates.emails.previewAfterSave")}</p>

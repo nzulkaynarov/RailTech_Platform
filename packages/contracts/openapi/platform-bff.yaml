@@ -30744,6 +30744,9 @@ components:
         updated_by:
           type: string
           description: Почта сотрудника, правившего последним
+        protected:
+          type: boolean
+          description: Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется
     EmailTemplateList:
       type: object
       additionalProperties: false

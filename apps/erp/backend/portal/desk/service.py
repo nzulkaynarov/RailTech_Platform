@@ -47,10 +47,11 @@ CONTACT_FIELDS = ("name", "email", "phone", "language", "can_act")
 class AccessError(Exception):
     """Отказ: `code` — машинный код ответа `{"detail": КОД}`, `status` — HTTP-статус."""
 
-    def __init__(self, code: str, status: int = 400):
+    def __init__(self, code: str, status: int = 400, *, who_can: list[dict] | None = None):
         super().__init__(code)
         self.code = code
         self.status = status
+        self.who_can = who_can  # who does it instead: names only
 
 
 def _person(user) -> dict | None:

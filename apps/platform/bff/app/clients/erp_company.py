@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 import httpx
 
 from app.errors import PlatformError, backend_code, from_backend
+from app.refusal import who_can_of
 
 Call = Callable[..., Awaitable[httpx.Response]]
 
@@ -404,12 +405,21 @@ def erp_error(response: httpx.Response) -> PlatformError:
         message = known[0] if known else message
     if erp_code == "TEMPLATE_MISSING_REQUIRED_BLOCKS" and (blocks := _missing_blocks(body)):
         details["missing_blocks"] = blocks
+    # the refusal names who gives the access instead: the company's administrators
+    people = (
+        body.get("who_can")
+        if erp_code == "COMPANY_HAS_CABINET" and isinstance(body, dict)
+        else None
+    )
     return PlatformError(
         "VALIDATION_FAILED",
         message,
         status_code=422,
         source="erp",
         details=details,
+        who_can=who_can_of([p for p in people if isinstance(p, dict)])
+        if isinstance(people, list)
+        else None,
     )
 
 

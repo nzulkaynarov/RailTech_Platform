@@ -103,6 +103,7 @@
       "fx_rate_invalid": "Kurs noldan katta son bölişi kerak, verguldan keyin köpi bilan 6 raqam.",
       "fx_rate_date_invalid": "Kurs sanasini kiriting.",
       "fx_rate_date_in_future": "Kurs sanasi bugundan keç bölişi mumkin emas.",
+      "email_template_protected": "Kiriş havolasi bor tizim xati — matni özgartirilmaydi.",
       "fx_rate_date_too_old": "Bir yildan eski kurs kiritilmaydi — yilni tekşiring."
     }
   },
@@ -494,6 +495,8 @@
       "variablesHint": "Vergul bilan; matnda — {{example}}.",
       "replaces": "Fayldagisini almaştiradi",
       "fileUsed": "Fayldagisi amal qiladi",
+      "system": "Tizim xati",
+      "systemHint": "Kiriş havolasi bor tizim xati — matni özgartirilmaydi.",
       "activeLabel": "Şablon amal qiladi",
       "activeWarning": "Faol şablon platformaning barça qabul qiluvçilari uçun fayldagisini darhol almaştiradi.",
       "add": "Xat şablonini yaratiş",

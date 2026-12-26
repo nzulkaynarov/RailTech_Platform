@@ -63,15 +63,15 @@ def regular_user():
 
 def test_db_template_overrides_file():
     EmailTemplate.objects.create(
-        key="setup_password",
+        key="new_rfq_seller",
         subject="DB SUBJECT {{ first_name }}",
         html_body="<p>DB HTML {{ first_name }}</p>",
-        text_body="DB TEXT {{ first_name }} {{ setup_url }}",
+        text_body="DB TEXT {{ first_name }} {{ deal_url }}",
         is_active=True,
     )
     subject, text_body, html_body = _render_bodies(
-        "setup_password",
-        {"first_name": "Алиса", "setup_url": "https://x?a=1&b=2"},
+        "new_rfq_seller",
+        {"first_name": "Алиса", "deal_url": "https://x?a=1&b=2"},
     )
     assert subject == "DB SUBJECT Алиса"
     assert "DB HTML Алиса" in html_body
@@ -110,7 +110,7 @@ def test_inactive_db_row_falls_back_to_file():
 
 def test_send_uses_db_template_and_logs():
     EmailTemplate.objects.create(
-        key="setup_password",
+        key="new_rfq_seller",
         subject="Override subject",
         html_body="<p>hi {{ first_name }}</p>",
         text_body="hi {{ first_name }}",
@@ -118,7 +118,7 @@ def test_send_uses_db_template_and_logs():
     )
     mail.outbox = []
     log = send_templated_email(
-        "setup_password",
+        "new_rfq_seller",
         {"first_name": "Алиса", "setup_url": "https://x"},
         to=["r@example.com"],
     )
@@ -132,13 +132,6 @@ def test_emaillog_redacts_setup_reset_tokens():
     """SEC-02: the one-time credential params (?uid=&token=) in the SENT link must NOT be
     persisted to EmailLog (Unfold / DB-backup account-takeover vector). The delivered email
     keeps the real link; only the stored copy is redacted."""
-    EmailTemplate.objects.create(
-        key="setup_password",
-        subject="Setup",
-        html_body='<a href="{{ setup_url }}">set</a>',
-        text_body="Open {{ setup_url }}",
-        is_active=True,
-    )
     mail.outbox = []
     url = "https://erp.example.com/setup-password?uid=MTI3&token=abc123-secretTOKEN&x=1"
     log = send_templated_email("setup_password", {"setup_url": url}, to=["r@example.com"])
@@ -159,7 +152,7 @@ def test_emaillog_redacts_setup_reset_tokens():
 
 def _make_template():
     return EmailTemplate.objects.create(
-        key="invite_member",
+        key="generated_document",
         subject="Invite {{ company_name }}",
         html_body="<p>{{ company_name }} invited</p>",
         text_body="{{ company_name }} invited",
@@ -208,7 +201,7 @@ def test_test_send_delivers_and_writes_email_log(platform_admin):
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == ["qa@example.com"]
     log = EmailLog.objects.get(pk=body["email_log_id"])
-    assert log.template == "invite_member"
+    assert log.template == "generated_document"
     assert log.to_emails == ["qa@example.com"]
 
 

@@ -38827,9 +38827,14 @@ components:
           format: date-time
           readOnly: true
           title: Изменён
+        protected:
+          type: boolean
+          readOnly: true
+          description: 'A letter with a sign-in link or code: the stored text is not used and cannot be activated'
       required:
       - id
       - key
+      - protected
       - subject
       - text_body
       - updated_at

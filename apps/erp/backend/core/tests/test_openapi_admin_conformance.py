@@ -156,7 +156,7 @@ def test_email_templates_crud_and_preview(admin, company):
     item = f"{API}settings/email-templates/{{id}}/"
     conforms(admin.get(listing), listing, "get", status=200)
     body = {
-        "key": "setup_password",
+        "key": "new_rfq_seller",
         "language": "ru",
         "subject": "Тема {{ name }}",
         "html_body": "<p>Привет, {{ name }}</p>",

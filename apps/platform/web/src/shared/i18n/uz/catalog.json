@@ -156,6 +156,8 @@
       "inn_too_long": "Arizadagi STIR 20 belgidan uzun. Arizani rad eting yoki qayta topşirişni sörang.",
       "contract_render_failed": "Şartnomani yiğib bölmadi. Heç narsa saqlanmadi, keyinroq urinib köring.",
       "company_mismatch": "Ariza boşqa taşkilotga boğlangan. Röyxatni yangilang.",
+      "company_has_cabinet": "Kompaniya Kabinetda allaqachon işlayapti — arizaçiga ruxsatni uning administratori beradi: {{names}}",
+      "company_has_cabinet_unnamed": "Kompaniya Kabinetda allaqachon işlayapti — arizaçiga ruxsatni uning administratori beradi.",
       "no_approved_partner_template": "Tasdiqlangan hamkorlik şartnoma şabloni yöq. Uni şartnoma şablonlarida tasdiqlang yoki öz faylingizni yuklang.",
       "contract_template_required": "Şartnoma şablonini tanlang.",
       "contract_template_not_offered": "Bu şablon tasdiqlanmagan yoki hamkorlar uçun emas. Röyxatni yangilang.",

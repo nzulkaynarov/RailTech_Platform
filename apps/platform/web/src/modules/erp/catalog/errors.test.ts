@@ -42,3 +42,23 @@ describe("catalogErrorText: 413", () => {
     );
   });
 });
+
+describe("catalogErrorText: компания уже в Кабинете (SEC-ERP-1)", () => {
+  const refusal = (people: { name: string }[]) =>
+    toApiError(422, {
+      code: "VALIDATION_FAILED",
+      message: "m",
+      source: "erp",
+      details: { reason: "company_has_cabinet" },
+      who_can: people,
+    });
+
+  it("называет администратора компании; без имени — без двоеточия", async () => {
+    await i18n.changeLanguage("ru");
+    const head = "Компания уже работает в Кабинете — доступ заявителю выдаёт её администратор";
+    expect(catalogErrorText(i18n.t, refusal([{ name: "Анна Админова" }]))).toBe(
+      `${head}: Анна Админова`,
+    );
+    expect(catalogErrorText(i18n.t, refusal([]))).toBe(`${head}.`);
+  });
+});

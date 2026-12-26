@@ -23,6 +23,7 @@ const REASONS = new Set([
   "fx_rate_date_invalid",
   "fx_rate_date_in_future",
   "fx_rate_date_too_old",
+  "email_template_protected",
 ]);
 
 /**

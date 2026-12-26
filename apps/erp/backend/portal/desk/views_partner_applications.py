@@ -35,7 +35,8 @@ SUPPLY_MANAGE = "supply.manage"
 
 
 def _refused(error: AccessError) -> Response:
-    return Response({"detail": error.code}, status=error.status)
+    who = {} if error.who_can is None else {"who_can": error.who_can}
+    return Response({"detail": error.code, **who}, status=error.status)
 
 
 class PartnerApplicationDeskViewSet(DeskViewSet):
