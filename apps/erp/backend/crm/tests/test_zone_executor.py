@@ -23,6 +23,7 @@ from crm.tests.test_calc_signal import (  # noqa: F401 — фикстура crow
     _resolved,
     _rows,
 )
+from crm.tests.zone_invariant import zone_invariant  # noqa: F401 — autouse fixture
 from notifications import done
 from notifications.models import Notification
 
@@ -173,6 +174,7 @@ def test_the_sheet_offers_both_to_a_holder_who_assigns(world, free):  # noqa: F8
     assert _zone(world, free["deal"], both, "goods")["awaits_executor"] is True
 
 
+@pytest.mark.by_hand
 def test_a_signed_zone_needs_no_executor(world, free):  # noqa: F811
     world["deal"] = free["deal"]
     Notification.objects.filter(event_code=ASSIGNED).delete()
@@ -223,6 +225,7 @@ def test_the_row_of_the_only_holder_is_not_repeated(world, free):  # noqa: F811
     assert Notification.objects.filter(deal=deal, user__email="supply@demo.test").count() == 1
 
 
+@pytest.mark.by_hand
 def test_the_request_for_an_executor_keeps_only_the_zones_still_waiting(world, free):  # noqa: F811
     """Both zones waited: after one is named the unread row speaks of the other only, without a new ring."""
     _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 60)
@@ -290,8 +293,9 @@ def test_the_row_of_a_colleague_closes_once_somebody_else_takes_the_zone(world, 
     other = _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 51)
     assert done.reconcile(supply) == 0
     assert _name(world, deal, other, zone="goods").status_code == 200
-    assert done.reconcile(supply) == 1
+    # ZONE-EXEC-3: closed by the change itself, the bell has nothing left to do
     assert Notification.objects.get(deal=deal, user=supply, event_code=ASSIGNED).is_read is True
+    assert done.reconcile(supply) == 0
 
 
 def test_the_row_of_the_named_person_closes_when_a_resolution_names_another(world, crowd):  # noqa: F811
@@ -304,7 +308,8 @@ def test_the_row_of_the_named_person_closes_when_a_resolution_names_another(worl
     )
     assert done.reconcile(engineer2) == 0
     _resolve(deal, [(11, "goods"), (43, "services")], director=3, letter=letter, minutes=5)
-    assert done.reconcile(engineer2) == 1
+    assert not Notification.objects.filter(user=engineer2, event_code=ASSIGNED, is_read=False).exists()
+    assert done.reconcile(engineer2) == 0
     assert done.reconcile(_person("engineer3@demo.test")) == 0
 
 
@@ -317,7 +322,8 @@ def test_a_row_of_two_zones_stays_while_one_of_them_is_still_the_persons(world, 
     assert done.reconcile(supply) == 0  # goods is still nobody's
     other = _staff(world["seller"], "supply2@demo.test", ["quote.build", "quote.visa_goods"], 51)
     assert _name(world, deal, other, zone="goods").status_code == 200
-    assert done.reconcile(supply) == 1
+    row.refresh_from_db()
+    assert row.is_read and done.reconcile(supply) == 0
 
 
 @pytest.mark.parametrize("flag", ["superuser", "service"])

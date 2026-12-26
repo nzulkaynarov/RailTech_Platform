@@ -53,7 +53,26 @@ def responsible_seller_ids(deal) -> List[int]:
 def calc_lead_ids(deal, *, gone: Optional[int] = None) -> List[int]:
     """The lead a costing signal can reach: as `responsible_seller_ids`, but only a Platform employee — an account that
     cannot sign in to the Platform would be the only one told (ZONE-EXEC-2). Other bells are not changed."""
-    return _platform(uid for uid in acting_user_ids([deal.assigned_to_id, deal.manager_id]) if uid != gone)[:1]
+    return calc_reachable_ids(uid for uid in (deal.assigned_to_id, deal.manager_id) if uid != gone)[:1]
+
+
+def calc_reachable_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
+    """Those of `user_ids` a costing signal can reach: can act and is a Platform employee."""
+    return _platform(acting_user_ids(user_ids))
+
+
+def executor_row_holders(deal, waiting: list[str], lead: Optional[int], *, gone: Optional[int] = None) -> set[int]:
+    """Whose «нужен исполнитель» row still counts: the lead, whoever appoints one, else whoever the chain of
+    `executor_askers` ends on."""
+    from .zone_access import holder_ids
+
+    found = {*permission_holder_user_ids("deal.assign"), *holder_ids("deal.assign")}
+    if lead is None:
+        found |= set(permission_holder_user_ids("deal.manage"))
+    found = set(_platform(sorted(found)))
+    if waiting:
+        found |= set(executor_askers(deal, waiting, [lead] if lead else [], None, gone=gone))
+    return found - {gone}
 
 
 def _platform(user_ids: Iterable[int]) -> List[int]:
@@ -150,8 +169,9 @@ def calc_task_audience(
     `zones` — the zones of the task; `named` — (zone, person) of the named executors who can act. A named zone goes to
     its executor; a free zone to the only holder of its right, or to the only one left once the actor and the lead are
     not counted; otherwise nobody in that zone is told and the lead is asked for an executor instead. `actor_id` caused
-    the signal and gets no «Задание на расчёт», even for a zone of their own; the lead keeps their own task next to the
-    request for an executor.
+    the signal and gets no «Задание на расчёт», even for a zone of their own; a free zone only they can take goes to
+    whoever answers for the request, unless that is they. The lead keeps their own task next to the request for an
+    executor.
     """
     from .calculation import ZONE_PERMISSION
     from .zone_access import taker_ids
@@ -165,7 +185,11 @@ def calc_task_audience(
         if not people and zone in ZONE_PERMISSION:
             holders = taker_ids(ZONE_PERMISSION[zone]) - {gone}
             others = holders - {actor_id, *responsible}
-            if len(holders) == 1:
+            if holders == {actor_id}:
+                # not told of his own action: the zone goes to whoever answers, unless that is he himself
+                if executor_askers(deal, [zone], responsible, None, gone=gone) != [actor_id]:
+                    unnamed.append(zone)
+            elif len(holders) == 1:
                 people = list(holders)
             elif len(others) == 1:
                 people = list(others)

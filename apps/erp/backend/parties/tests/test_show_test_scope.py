@@ -134,7 +134,8 @@ def test_calc_assignment_notice_follows_the_gate(world, monkeypatch):
     )
 
     def tell():
-        calc_tasks._signal(deal, task, ["goods"], [("goods", world["supply"].pk)], actor_id=None, resolution=True)
+        message = f"{calc_tasks._subject(deal, task, True)}."
+        calc_tasks._notify(world["supply"].pk, deal, task, title="Задание на расчёт", message=message, code="x")
 
     tell()
     assert layer.groups == [] and Notification.objects.count() == 0

@@ -85,7 +85,6 @@ def _notify_summary(deals: list[Deal], receiver: CustomUser, leaving: CustomUser
 def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> dict[str, int]:
     """Передать заявки и зоны расчёта `leaving`; возвращает, сколько заявок и зон передано/освобождено (для аудита)."""
     receiver = _receiver(transfer_to_crm_user_id)
-    held = calc_tasks.zones_held_by(leaving.pk)  # before anything moves: what this hand-over may release
     can_lead = receiver is not None and request_executor._eligible(receiver)
     moved = freed = zones_moved = zones_freed = 0
     moved_deals: list[Deal] = []
@@ -113,12 +112,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         moved_deals.append(deal)
         moved += 1
 
-    # CALC-SIGNAL-1: requests the leaver was asked to find an executor for, then their own costing rows are done with
-    asked_ids = list(
-        Notification.objects.filter(user=leaving, is_read=False, event_code=calc_tasks.EXECUTOR_MISSING).values_list(
-            "deal_id", flat=True
-        )
-    )
+    # CALC-SIGNAL-1: the leaver's own costing rows are done with
     Notification.objects.filter(
         user=leaving, is_read=False, event_code__in=(calc_tasks.ASSIGNED, calc_tasks.EXECUTOR_MISSING)
     ).update(is_read=True)
@@ -143,8 +137,7 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
             row.crm_user_id, row.user = transfer_to_crm_user_id, receiver
             row.save(update_fields=["crm_user_id", "user"])
             zones_moved += 1
-            if row.zone in held.get(row.task.deal_id, ()):
-                taken_over.append((row.task, row.zone))
+            taken_over.append((row.task, row.zone))
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
@@ -153,13 +146,13 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         _notify_summary(moved_deals, receiver, leaving)
     # a zone taken over without its request is not in the summary: the new executor gets the ordinary task row
     summarised = {d.pk for d in moved_deals}
+    named: dict[int, list[tuple[str, int]]] = {}
     for task, zone in taken_over:
         if task.deal_id not in summarised:
-            calc_tasks.tell_named(task.deal, task, zone, receiver.pk, actor_id=leaving.pk)
-    calc_tasks.ask_after_hand_over(
-        [*summarised, *freed_ids, *asked_ids],
+            named.setdefault(task.deal_id, []).append((zone, receiver.pk))
+    calc_tasks.reconcile_open_requests(
         gone=leaving.pk,
-        held=held,
+        named=named,
         handed=frozenset(summarised),
         receiver=receiver.pk if receiver else None,
     )

@@ -212,6 +212,12 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
         logger.warning("Provision refused: e-mail of crm_user %s is taken by ERP user %s", crm_user_id, holder.pk)
         raise IntegrationConflict("EMAIL_CONFLICT")
 
+    # A change of the person can alter who is told about a waiting costing zone: compared after the change
+    from crm.services import calc_tasks
+    from crm.services.calculation import ZONE_PERMISSION
+
+    stood = calc_tasks.costing_standing(mapping.user_id) if mapping else frozenset()
+
     if mapping:
         user = mapping.user
     else:
@@ -262,11 +268,6 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
         user.position = (data["position"] or "").strip()[:120]
         update_fields.append("position")
 
-    # A change of rights can release a costing zone this person holds: seen before the change, told after it
-    from crm.services import calc_tasks
-
-    held = {} if created else calc_tasks.zones_held_by(user.pk)
-
     # update_fields: полная запись затёрла бы `token_version`, выросший при параллельном отзыве доступа.
     user.save(update_fields=update_fields)
 
@@ -297,8 +298,10 @@ def provision_crm_user(data: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
             is_active=is_active,
             sync_can_sell=sells_changed,
         )
-    if held:
-        calc_tasks.tell_released(held)
+    standing = calc_tasks.costing_standing(user.pk)
+    if standing != stood:
+        granted = (standing - stood) & set(ZONE_PERMISSION.values())
+        calc_tasks.reconcile_open_requests(newcomer=user.pk if granted else None)
 
     return {
         "erp_user_id": user.pk,
