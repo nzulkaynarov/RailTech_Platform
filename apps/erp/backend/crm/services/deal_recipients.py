@@ -17,6 +17,12 @@ logger = logging.getLogger(__name__)
 def permission_holder_user_ids(permission: str) -> List[int]:
     """Активные сотрудники своей компании с правом `permission` в ролях (СОТР-1): кому адресовано действие, а не
     «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его."""
+    from .zone_access import cached
+
+    return list(cached(("role", permission), lambda: _role_holder_ids(permission)))
+
+
+def _role_holder_ids(permission: str) -> List[int]:
     from accounts.models import CompanyMember
     from core.tenant import own_company_id
 

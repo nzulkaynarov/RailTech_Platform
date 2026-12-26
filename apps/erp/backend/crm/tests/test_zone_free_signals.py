@@ -14,7 +14,7 @@ from integration.models import CrmUserMapping
 from integration.services.provision import provision_crm_user, revoke_crm_user_sessions
 
 from accounts.models import CustomUser
-from crm.models import CalcTaskAssignee
+from crm.models import CalcTaskAssignee, DealStage
 from crm.services import calc_tasks, zone_access
 from crm.tests.test_calc import _api, _sheet, _staff, _started, _url, world  # noqa: F401 — фикстура world
 from crm.tests.test_calc_signal import (  # noqa: F401 — фикстура crowd
@@ -517,3 +517,88 @@ def test_a_right_granted_to_a_second_person_keeps_the_task_of_the_first(world, r
     before = Notification.objects.count()
     provision_crm_user(_synced())
     assert Notification.objects.count() == before
+
+
+def _forget_the_marker():
+    """The rows as they were before the rollout: read, without «the situation when written»."""
+    for row in Notification.objects.filter(event_code__in=(ASSIGNED, MISSING)):
+        row.event_params = {k: v for k, v in row.event_params.items() if k != "state"}
+        row.is_read = True
+        row.save()
+
+
+def _new(world, lead):  # noqa: F811
+    deal = _deal(world, lead)
+    calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30), actor_id=None)
+    return deal
+
+
+@pytest.mark.parametrize("asked", [True, False], ids=["with rows of the responsible", "tasks only"])
+def test_the_first_change_after_the_rollout_rings_nobody_about_what_was_read(world, crowd, asked):  # noqa: F811
+    if not asked:  # the only engineer: every request is told by «Задание»
+        revoke_crm_user_sessions(42)
+        revoke_crm_user_sessions(43)
+        Notification.objects.all().delete()
+    for _ in range(8):
+        _new(world, crowd)
+    _forget_the_marker()
+    before = Notification.objects.count()
+    for rights in (["deal.assign", *LEAD], LEAD, ["quote.build", "quote.visa_goods"], LEAD):
+        provision_crm_user({**_synced(), "permissions": rights})
+        assert Notification.objects.filter(is_read=False, event_code__in=(ASSIGNED, MISSING)).count() == 0
+        assert Notification.objects.count() == before
+
+
+@pytest.mark.parametrize("zone", ["services", "payment_terms"])
+def test_a_hand_over_announces_no_zone_of_an_earlier_letter(world, crowd, zone):  # noqa: F811
+    deal, _ = _resolved(world, crowd, [(42, zone)], letter=uuid.uuid4())
+    _resolve(deal, [(12, zone), (11, "goods")], director=3, letter=uuid.uuid4(), minutes=60)
+    Notification.objects.all().update(is_read=True)
+    assert revoke_crm_user_sessions(42, transfer_to=43)
+    assert _given(deal, "engineer3@demo.test") == []
+
+
+@pytest.mark.parametrize("stage", ["CLOSED_LOST", "CLOSED_WON"])
+def test_a_resolution_updated_on_a_closed_request_tells_the_named_executor_only(world, crowd, stage):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(42, "services")], letter=letter)
+    type(deal).objects.filter(pk=deal.pk).update(stage=DealStage.objects.get(code=stage))
+    Notification.objects.all().delete()
+    _resolve(deal, [(43, "services")], director=3, letter=letter, minutes=9)
+    assert _told(deal) == [("engineer3@demo.test", ASSIGNED)]
+
+
+def test_a_row_read_after_the_zone_changed_and_changed_back_is_still_a_notice(world, crowd):  # noqa: F811
+    revoke_crm_user_sessions(43)
+    revoke_crm_user_sessions(42)
+    provision_crm_user(_synced())
+    deal, _ = _direct(world, crowd, 40)
+    provision_crm_user({**_synced(), "permissions": ["quote.build"]})
+    provision_crm_user(_synced())
+    Notification.objects.all().update(is_read=True)
+    before = Notification.objects.filter(deal=deal).count()
+    for n in range(3):
+        provision_crm_user({**_synced(), "crm_user_id": 400 + n, "email": f"n{n}@demo.test", "permissions": LEAD})
+    assert Notification.objects.filter(deal=deal).count() == before
+
+
+def test_the_task_of_an_executor_a_resolution_removed_closes_when_others_can_take_it(world, crowd):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowd, [(42, "services")], letter=letter)
+    _resolve(deal, [(11, "goods")], director=3, letter=letter, minutes=9)
+    assert _given(deal, "engineer2@demo.test") == []
+    assert _asked(deal) == [("lead@demo.test", ["services"])]
+
+
+def test_one_change_sends_a_person_three_tasks_at_most(world, crowd):  # noqa: F811
+    deals = [_new(world, crowd) for _ in range(12)]
+    Notification.objects.filter(event_code=MISSING).update(is_read=True)
+    revoke_crm_user_sessions(42)
+    Notification.objects.all().update(is_read=True)
+    revoke_crm_user_sessions(43)  # services: three engineers, one left
+    rows = Notification.objects.filter(event_code=ASSIGNED, is_read=False, user=world["engineer"]).order_by("pk")
+    services = sum(1 for deal in deals if calc_tasks.zones_without_executor(deal, calc_tasks.latest_task(deal.pk)))
+    assert len(rows) == calc_tasks.UNATTENDED_CAP
+    assert [row.message.startswith("Ещё заявок") for row in rows] == [False, False, True]
+    cut = services - calc_tasks.UNATTENDED_CAP
+    assert rows[2].message.startswith(f"Ещё заявок: {cut} (ждут расчёта в «Задачах»). Расчёт по заявке ")

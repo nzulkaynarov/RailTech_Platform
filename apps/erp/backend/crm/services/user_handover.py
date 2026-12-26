@@ -123,7 +123,13 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         Q(user=leaving) | Q(crm_user_id__in=crm_ids), task__deal__stage__code__in=calc.OPEN_STAGES
     ).select_related("task")
     taken_over = []
+    current: dict[int, int] = {}  # deal -> its task in force: rows of earlier letters are moved, not announced
+    executed: set[int] = set()
     for row in rows:
+        deal_id = row.task.deal_id
+        executed.add(deal_id)
+        if deal_id not in current:
+            current[deal_id] = calc_tasks.latest_task(deal_id).pk
         keeps = receiver is not None and (
             row.zone == Zone.PAYMENT_TERMS or zone_access.holds_zone(receiver.pk, row.zone)
         )
@@ -137,7 +143,8 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
             row.crm_user_id, row.user = transfer_to_crm_user_id, receiver
             row.save(update_fields=["crm_user_id", "user"])
             zones_moved += 1
-            taken_over.append((row.task, row.zone))
+            if row.task_id == current[deal_id] and row.zone != Zone.PAYMENT_TERMS:
+                taken_over.append((row.task, row.zone))
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
@@ -151,6 +158,9 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         if task.deal_id not in summarised:
             named.setdefault(task.deal_id, []).append((zone, receiver.pk))
     calc_tasks.reconcile_open_requests(
+        changed=leaving.pk,
+        rights=calc_tasks.costing_standing(leaving.pk),
+        always=frozenset(summarised) | frozenset(executed),
         gone=leaving.pk,
         named=named,
         handed=frozenset(summarised),

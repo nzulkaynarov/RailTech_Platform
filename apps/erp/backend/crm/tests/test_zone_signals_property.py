@@ -17,7 +17,7 @@ from crm.models import CalcTask, Deal
 from crm.services import assignment
 from crm.tests.test_calc import _api, _staff, world  # noqa: F401 — фикстура world
 from crm.tests.test_calc_signal import _resolve, _resolved
-from crm.tests.zone_invariant import assert_every_waiting_zone_is_told
+from crm.tests.zone_invariant import assert_every_waiting_zone_is_told, zone_invariant  # noqa: F401 — фикстура
 from notifications.models import Notification
 
 pytestmark = pytest.mark.django_db
@@ -96,7 +96,7 @@ def _step(state, deals, letters, minute):
     return f"{event} who={who} deal={deal.pk} zone={zone}"
 
 
-@pytest.mark.parametrize("seed", [1, 7, 2026])
+@pytest.mark.parametrize("seed", [1, 7, 2026, *range(100, 112)])
 def test_the_signals_stay_true_after_any_sequence_of_changes(world, seed):  # noqa: F811
     _staff(world["seller"], "keeper@demo.test", ["team.manage"], 90)
     for person in ("supply", "engineer", "accountant"):  # only the five below take part

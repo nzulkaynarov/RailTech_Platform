@@ -18,6 +18,7 @@ from crm.services.deal_recipients import calc_lead_ids, executor_askers, executo
 from notifications.models import Notification
 
 _CUT = re.compile(r"^Ещё заявок: (\d+) ")
+_LAST_ACTOR: dict[int, int | None] = {}  # deal -> who made the change its signals were last reconciled after
 
 
 def _situation(takers):
@@ -38,7 +39,7 @@ def assert_every_waiting_zone_is_told(*only, without=()):
     if only:
         deals = deals.filter(pk__in=[deal.pk for deal in only])
     deals = deals.exclude(pk__in=without)
-    uncovered: dict[int, set[int]] = {}  # who answers -> their requests with a zone nothing tells about
+    uncovered: dict[tuple[int, str], set[int]] = {}  # (who, row) -> their requests with a zone nothing tells about
     for deal in Deal.objects.filter(pk__in=deals.values("pk")).select_related("stage", "company"):
         task = CalcTask.objects.filter(deal=deal).order_by("-decided_at", "-id").first()
         waiting = calc_tasks.zones_without_executor(deal, task)
@@ -82,13 +83,18 @@ def assert_every_waiting_zone_is_told(*only, without=()):
             assert not (named and given), ("told twice", deal.pk, zone)
             if named or given:
                 continue
-            if lead is not None and takers[zone] == {lead}:  # the lead's own action: it is in «Мои», not in the bell
+            # the lead's own action: the request is in «Мои», not in the bell
+            if lead is not None and takers[zone] == {lead} and _LAST_ACTOR.get(deal.pk) == lead:
                 assert zone in zone_access.my_zones(task, lead)
                 continue
+            alone = takers[zone] if len(takers[zone]) == 1 else takers[zone] - {lead}
+            if len(alone) == 1:  # over the cap of «Задание»
+                uncovered.setdefault((next(iter(alone)), calc_tasks.ASSIGNED), set()).add(deal.pk)
+                continue
             for uid in [lead] if lead else executor_askers(deal, [zone], [], None):
-                uncovered.setdefault(uid, set()).add(deal.pk)
-    for uid, requests in uncovered.items():
-        unread = Notification.objects.filter(user_id=uid, event_code=calc_tasks.EXECUTOR_MISSING, is_read=False)
+                uncovered.setdefault((uid, calc_tasks.EXECUTOR_MISSING), set()).add(deal.pk)
+    for (uid, code), requests in uncovered.items():
+        unread = Notification.objects.filter(user_id=uid, event_code=code, is_read=False)
         said = {int(found[1]) for found in (_CUT.match(row.message) for row in unread) if found}
         dump = [
             (n.deal_id, n.user.email, n.event_code, n.is_read, n.event_params.get("zones"), n.event_params.get("state"))
@@ -97,11 +103,23 @@ def assert_every_waiting_zone_is_told(*only, without=()):
         assert said == {len(requests)}, ("waiting zones nobody is told about", uid, sorted(requests), said, dump)
 
 
+def _watch_the_actor(monkeypatch):
+    _LAST_ACTOR.clear()
+    reconcile = calc_tasks.reconcile_zone_signals
+
+    def recorded(requests, **kwargs):
+        _LAST_ACTOR.update({deal.pk: kwargs.get("actor_id") for deal, _task in requests})
+        return reconcile(requests, **kwargs)
+
+    monkeypatch.setattr(calc_tasks, "reconcile_zone_signals", recorded)
+
+
 @pytest.fixture(autouse=True)
 def zone_invariant(request):
     """Every scenario ends in a state the signals are true for. `by_hand` marks a scenario that edits the database
     past the services or clears the bell of a request (no change of the system, so nothing reconciles)."""
     world = request.getfixturevalue("world") if "world" in request.fixturenames else None
+    _watch_the_actor(request.getfixturevalue("monkeypatch"))
     yield
     if "db" in request.fixturenames and not request.node.get_closest_marker("by_hand"):
         wiped = []  # the fixture's own request, when the scenario cleared the bell it was told through
