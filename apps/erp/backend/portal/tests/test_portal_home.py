@@ -6,7 +6,9 @@ from decimal import Decimal
 
 import pytest
 from django.utils import timezone
+from integration.models import CrmClientMapping, CrmUserMapping
 from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
+from portal.tests.conftest import join_own_company
 from portal.tests.partner_world import client_for, make_card, make_offer, make_partner
 from portal.tests.test_partner_orders_flow import make_order, make_rfq
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
@@ -156,7 +158,9 @@ def test_partner_actions_order_and_rfq(partner_world):
     assert other_order.pk not in {a["id"] for a in body["actions"] if a["kind"] == "order_confirm"}
 
 
-def test_in_progress_and_contact(portal_client, isolation_data, client_company, client_contact):  # noqa: F811
+def test_in_progress_and_contact(
+    portal_client, isolation_data, client_company, client_contact, seller_company  # noqa: F811
+):
     manager = CustomUser.objects.create_user(
         email="m1@staff.example",
         username="m1",
@@ -164,6 +168,11 @@ def test_in_progress_and_contact(portal_client, isolation_data, client_company, 
         first_name="Анна",
         last_name="Тестова",
         phone="+998712000000",
+    )
+    join_own_company(manager, seller_company)
+    CrmUserMapping.objects.create(crm_user_id=501, user=manager)
+    CrmClientMapping.objects.update_or_create(
+        company=client_company, defaults={"crm_client_id": 71, "owner_crm_user_id": 501}
     )
     deal = Deal.objects.create(
         company=client_company,
@@ -185,11 +194,12 @@ def test_contact_is_null_when_nobody_is_assigned(portal_client, isolation_data):
     assert portal_client.get(URL).json()["contact"] is None
 
 
-def test_partner_contact_is_the_responsible_of_the_relationship(partner_world):
+def test_partner_contact_is_the_responsible_of_the_relationship(partner_world, seller_company):
     w = partner_world
     staff = CustomUser.objects.create_user(
         email="resp@staff.example", username="resp", password="x", first_name="Борис", last_name="Иванов"
     )
+    join_own_company(staff, seller_company)
     CompanyRelationship.objects.filter(company=w["a"], role=RelationshipRole.PARTNER).update(responsible=staff)
 
     # телефона в данных нет — его не выдумываем

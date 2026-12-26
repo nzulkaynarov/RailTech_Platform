@@ -1195,6 +1195,7 @@ export * from "./projectActRef";
 export * from "./projectActRefStatus";
 export * from "./projectActStatus";
 export * from "./projectAwaiting";
+export * from "./projectAwaitingSigningStep";
 export * from "./projectAwaitingWaitsFor";
 export * from "./projectCancelledDocument";
 export * from "./projectCancelledDocumentStatus";

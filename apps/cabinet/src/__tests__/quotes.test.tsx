@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 
 import type { Schemas } from "@/api/portal";
 import i18n from "@/i18n";
-import { MOCK_ACCEPT_CODE, quotes } from "@/mocks/fixtures";
+import { contracts, MOCK_ACCEPT_CODE, quotes } from "@/mocks/fixtures";
 import { portalServer } from "@/mocks/server";
 import { renderApp, signedIn } from "@/test/render";
 import {
@@ -206,6 +206,31 @@ describe("КП", () => {
       "href",
       expect.stringMatching(/^\/contracts\?focus=\d+$/),
     );
+  });
+
+  it("SIGN-NEXT-1: замечания у нас — принятое КП не просит согласовать договор", async () => {
+    signedIn();
+    const quote = quotes.find((item) => item.id === 301)!;
+    portalServer.use(
+      http.get("*/api/portal/v1/contracts", () =>
+        HttpResponse.json([
+          {
+            ...contracts[0],
+            deal: { ...contracts[0].deal, id: quote.deal.id },
+            status: "sent",
+            awaits_client_acceptance: false,
+          },
+        ]),
+      ),
+      http.get("*/api/portal/v1/quotes/301", () =>
+        HttpResponse.json({ ...quote, status: "accepted" }),
+      ),
+    );
+    renderApp("/quotes/301");
+    expect(
+      await screen.findByText(`Договор ${contracts[0].number} оформлен.`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/согласуйте его/)).not.toBeInTheDocument();
   });
 
   it("0.10 (FR-12): письмо не ушло — «Код не отправлен» с понятным действием, а не «отправлен»", async () => {

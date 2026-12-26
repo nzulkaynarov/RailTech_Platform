@@ -1,4 +1,4 @@
-import { App, Button, Input } from "antd";
+import { Alert, App, Button, Input, Skeleton } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,6 +8,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { FormSheet } from "../../../shared/ui/FormSheet";
+import { isTerminal } from "../decision/errors";
 import { reasonText } from "../documents/errors";
 import { useRefreshSigning } from "../refreshKeys";
 import { SigningFacts, SigningFile } from "./SigningDocument";
@@ -20,14 +21,19 @@ import { SigningFacts, SigningFile } from "./SigningDocument";
  * «Вернуть с замечанием» — с причиной, её увидит автор. Шага уже нет в списке (решили без вас) — окно закрывается само.
  */
 export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
+  return id === null ? null : <Decision key={id} id={id} onClose={onClose} />;
+}
+
+function Decision({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation("approvals");
   const { message } = App.useApp();
-  const list = useListSigningApprovals({ query: { enabled: id !== null } });
+  // SIGN-NEXT-1: список в кэше мог быть прочитан до того, как появился этот шаг, — при открытии читаем его заново
+  const list = useListSigningApprovals({ query: { refetchOnMount: "always" } });
   const refresh = useRefreshSigning();
   // Шаги окна сменяют друг друга в одном окне: вопрос «подписать?» и причина отказа не стоят поверх основного
   const [step, setStep] = useState<"main" | "confirm" | "reject">("main");
   const [reason, setReason] = useState("");
-  const row = id === null ? undefined : list.data?.items.find((item) => item.id === id);
+  const row = list.data?.items.find((item) => item.id === id);
   const close = () => {
     setStep("main");
     setReason("");
@@ -41,16 +47,53 @@ export function SigningDecision({ id, onClose }: { id: string | null; onClose: (
         void message.success(t("signing.done"));
       },
       onError: (failure) => {
+        // Маршрут закрыт или шаг уже не ваш (коллега успел раньше): то же «Уже решено», что и при открытии
+        if (isTerminal(failure)) {
+          void message.info(t("common:actionError.already_decided"));
+          close();
+          void refresh();
+          return;
+        }
         void message.error(t("signing.failedReason", { reason: reasonText(t, failure) }));
       },
     },
   });
-  // Шаг уже решён: список ответил, а нашего маршрута в нём нет
-  const gone = id !== null && list.data !== undefined && row === undefined;
+  // Шаг уже решён: свежий ответ списка пришёл, а нашего маршрута в нём нет. По ответу из кэша этого не скажешь.
+  const answered = list.isFetchedAfterMount && !list.isFetching && row === undefined;
+  const gone = answered && !list.isError && (decide.isIdle || decide.isError);
   useEffect(() => {
-    if (gone) onClose();
-  }, [gone, onClose]);
-  if (id === null || row === undefined) return null;
+    if (!gone) return;
+    void message.info(t("common:actionError.already_decided"));
+    void refresh();
+    onClose();
+  }, [gone, message, t, refresh, onClose]);
+  if (row === undefined) {
+    // Список ещё читается или не прочитался: окно уже открыто и говорит, что происходит
+    return gone ? null : (
+      <FormSheet layer="drawer" wide readOnly title={t("signing.title")} onCancel={close}>
+        {answered && list.isError ? (
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            message={t("signing.fileFailed")}
+            description={reasonText(t, list.error)}
+            action={
+              <Button
+                onClick={() => {
+                  void list.refetch();
+                }}
+              >
+                {t("state.retry")}
+              </Button>
+            }
+          />
+        ) : (
+          <Skeleton active />
+        )}
+      </FormSheet>
+    );
+  }
   const visa = row.action === "visa";
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
