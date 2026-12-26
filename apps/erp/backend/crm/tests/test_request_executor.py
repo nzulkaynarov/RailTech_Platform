@@ -27,7 +27,7 @@ def _handover(world, actor, executor):  # noqa: F811
 
 @pytest.fixture
 def colleague(world):  # noqa: F811
-    user = _staff(world["seller"], "colleague@demo.test", SELLERS)
+    user = _staff(world["seller"], "colleague@demo.test", SELLERS, 31)  # a Platform employee: only such are offered
     user.phone = "+998 71 000-00-01"
     user.save(update_fields=["phone"])
     return user

@@ -9,7 +9,7 @@ never recipients; superusers are not added for being superusers, only when the d
 
 import logging
 from dataclasses import dataclass
-from typing import Iterable, List, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -44,30 +44,47 @@ def acting_user_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
     return [uid for uid in wanted if leader_can_act(users.get(uid))]
 
 
-def responsible_seller_ids(deal, *, gone: Optional[int] = None) -> List[int]:
+def responsible_seller_ids(deal) -> List[int]:
     """Ответственный сделки — взявший её из очереди (`assigned_to`), иначе прежний `manager`; только пока он может
-    действовать. `gone` — тот, кого отключают прямо сейчас: в базе он ещё действует."""
-    return [uid for uid in acting_user_ids([deal.assigned_to_id, deal.manager_id]) if uid != gone][:1]
+    действовать."""
+    return acting_user_ids([deal.assigned_to_id, deal.manager_id])[:1]
 
 
-def _appointer_ids(*excluded: Optional[int]) -> List[int]:
+def calc_lead_ids(deal, *, gone: Optional[int] = None) -> List[int]:
+    """The lead a costing signal can reach: as `responsible_seller_ids`, but only a Platform employee — an account that
+    cannot sign in to the Platform would be the only one told (ZONE-EXEC-2). Other bells are not changed."""
+    return _platform(uid for uid in acting_user_ids([deal.assigned_to_id, deal.manager_id]) if uid != gone)[:1]
+
+
+def _platform(user_ids: Iterable[int]) -> List[int]:
+    """Those of `user_ids` who are Platform employees (`zone_access.provisioned_ids`), order kept."""
+    from .zone_access import provisioned_ids
+
+    wanted = list(user_ids)
+    provisioned = provisioned_ids(wanted)
+    return [uid for uid in wanted if uid in provisioned]
+
+
+def _appointer_ids(*excluded: Optional[int], keep: Callable[[Iterable[int]], List[int]] = list) -> List[int]:
     """Holders of `deal.assign` (an owner holding it through an own role set only when there is no other)."""
     from .zone_access import holder_ids
 
     def others(user_ids) -> List[int]:
-        return [uid for uid in user_ids if uid not in excluded]
+        return keep(uid for uid in user_ids if uid not in excluded)
 
     return others(permission_holder_user_ids("deal.assign")) or others(sorted(holder_ids("deal.assign")))
 
 
-def _unassigned_deal_user_ids(actor_id: Optional[int], gone: Optional[int] = None) -> List[int]:
+def _unassigned_deal_user_ids(
+    actor_id: Optional[int], gone: Optional[int] = None, *, keep: Callable[[Iterable[int]], List[int]] = list
+) -> List[int]:
     """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
 
     The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
     from .zone_access import holder_ids
 
     def others(user_ids) -> List[int]:
-        return [uid for uid in user_ids if uid not in (actor_id, gone)]
+        return keep(uid for uid in user_ids if uid not in (actor_id, gone))
 
     return (
         others(permission_holder_user_ids("deal.assign"))
@@ -129,7 +146,7 @@ def calc_task_audience(
     from .zone_access import taker_ids
 
     named = list(named)
-    responsible = responsible_seller_ids(deal, gone=gone)
+    responsible = calc_lead_ids(deal, gone=gone)
     doers: dict[int, list[str]] = {}
     unnamed: list[str] = []
     for zone in sorted(set(zones)):
@@ -156,16 +173,18 @@ def executor_askers(
     """Who is asked to find an executor. With a lead: the lead, else those who appoint one, else the lead even as the
     actor (their next step, not news of their own action) — one broader right (`deal.manage`) is never asked past a
     living lead. Without a lead: those who appoint one, then those who run requests, then whoever is left.
-    `gone` is a person being disabled right now: still active in the database, never a recipient."""
+    `gone` is a person being disabled right now: still active in the database, never a recipient. Only Platform
+    employees are asked; a link of the chain without one is passed over."""
     from .calculation import ZONE_PERMISSION
     from .zone_access import assigners, taker_ids
 
     if responsible:
-        return [uid for uid in responsible if uid != actor_id] or _appointer_ids(actor_id, gone) or responsible
+        others = [uid for uid in responsible if uid != actor_id]
+        return others or _appointer_ids(actor_id, gone, keep=_platform) or responsible
     found = (
-        _unassigned_deal_user_ids(actor_id, gone)
-        or _unassigned_deal_user_ids(None, gone)
-        or acting_user_ids([actor_id])
+        _unassigned_deal_user_ids(actor_id, gone, keep=_platform)
+        or _unassigned_deal_user_ids(None, gone, keep=_platform)
+        or _platform(acting_user_ids([actor_id]))
         or [user.pk for user in assigners() if user.pk != gone]
         or sorted({uid for zone in unnamed for uid in taker_ids(ZONE_PERMISSION[zone]) if uid != gone})
     )

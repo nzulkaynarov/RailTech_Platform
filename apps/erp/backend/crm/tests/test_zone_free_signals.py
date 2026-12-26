@@ -7,6 +7,7 @@ two more holders of the services right and a lead who holds neither zone right.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 import pytest
 from integration.services.provision import provision_crm_user, revoke_crm_user_sessions
@@ -20,9 +21,11 @@ from crm.tests.test_calc_signal import (  # noqa: F401 — фикстура crow
     ENGINEER_RIGHTS,
     LEAD,
     MISSING,
+    _deal,
     _direct,
     _resolve,
     _resolved,
+    _strip_appointers,
     crowd,
 )
 from notifications import done
@@ -207,3 +210,132 @@ def test_a_short_bell_row_promises_no_people_when_nobody_holds_the_right(world, 
     deal, _ = _direct(world, lead, 40)
     text = Notification.objects.get(deal=deal, event_code=MISSING).message
     assert "кто выдаст" in text and "взять" not in text.lower()
+
+
+SUPPLY_RIGHTS = ["quote.build", "quote.visa_goods"]
+
+
+@pytest.fixture
+def crowds(world, crowd):  # noqa: F811
+    """Several holders on BOTH zones: a free zone of either has no single person."""
+    _staff(world["seller"], "supply2@demo.test", SUPPLY_RIGHTS, 71)
+    return crowd
+
+
+def _asked(deal):
+    """Unread «нужен исполнитель» of the request: (who, zones)."""
+    rows = Notification.objects.filter(deal=deal, event_code=MISSING, is_read=False)
+    return sorted((row.user.email, row.event_params["zones"]) for row in rows)
+
+
+def _both_open_then_services_taken(world, lead, taker):  # noqa: F811
+    deal, _ = _direct(world, lead, 40)
+    assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _take(deal, _person(taker))
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    return deal
+
+
+def _goods_stay_told(deal):
+    """Services are taken again: the row narrows to the goods that are still free."""
+    _take(deal, _person("engineer3@demo.test"))
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+
+
+def test_a_disabled_executor_keeps_the_other_waiting_zone_in_the_row(world, crowds):  # noqa: F811
+    deal = _both_open_then_services_taken(world, crowds, "engineer2@demo.test")
+    assert revoke_crm_user_sessions(42)
+    assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _goods_stay_told(deal)
+
+
+def test_a_repeated_resolution_keeps_the_other_waiting_zone_in_the_row(world, crowds):  # noqa: F811
+    letter = uuid.uuid4()
+    deal, _ = _resolved(world, crowds, [(40, "goods"), (42, "services")], letter=letter)
+    assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    _resolve(deal, [(40, "payment_terms")], director=3, letter=letter, minutes=5)
+    assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _goods_stay_told(deal)
+
+
+def test_a_right_taken_away_keeps_the_other_waiting_zone_in_the_row(world, crowds):  # noqa: F811
+    provision_crm_user(_synced())
+    deal = _both_open_then_services_taken(world, crowds, "synced@demo.test")
+    provision_crm_user({**_synced(), "permissions": ["quote.build"]})
+    assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]
+    _goods_stay_told(deal)
+
+
+def _synced():
+    return {
+        "crm_user_id": 77,
+        "email": "synced@demo.test",
+        "name": "Synced",
+        "role": "backoffice",
+        "permissions": ENGINEER_RIGHTS,
+    }
+
+
+def _six_managers(world, taker):  # noqa: F811
+    deals = []
+    for n in range(6):
+        manager = _staff(world["seller"], f"mgr{n}@demo.test", LEAD, 200 + n)
+        deals.append(_direct(world, manager, 200 + n)[0])
+    for deal in deals:
+        _take(deal, _person(taker))
+    Notification.objects.all().delete()
+    return deals
+
+
+def _assert_every_manager_told(deals):
+    for n, deal in enumerate(deals):
+        assert _asked(deal) == [(f"mgr{n}@demo.test", ["services"])]
+        message = Notification.objects.get(deal=deal, event_code=MISSING).message
+        assert "Ещё заявок" not in message and "переданных" not in message
+
+
+def test_the_cap_is_per_recipient_when_an_executor_is_disabled(world, crowd):  # noqa: F811
+    deals = _six_managers(world, "engineer2@demo.test")
+    assert revoke_crm_user_sessions(42)
+    _assert_every_manager_told(deals)
+
+
+def test_the_cap_is_per_recipient_when_a_right_is_taken_away(world, crowd):  # noqa: F811
+    provision_crm_user(_synced())
+    deals = _six_managers(world, "synced@demo.test")
+    provision_crm_user({**_synced(), "permissions": ["quote.build"]})
+    _assert_every_manager_told(deals)
+
+
+def test_a_recipient_over_the_cap_is_not_told_the_requests_were_handed_over(world, crowd):  # noqa: F811
+    deals = [_direct(world, crowd, 40)[0] for _ in range(5)]
+    for deal in deals:
+        _take(deal, _person("engineer2@demo.test"))
+    Notification.objects.all().delete()
+    assert revoke_crm_user_sessions(42)
+    messages = [n.message for n in Notification.objects.filter(event_code=MISSING)]
+    assert len(messages) == calc_tasks.UNATTENDED_CAP
+    assert all(m.startswith("Ещё заявок: 2 (в «Заявках»). ") for m in messages)
+
+
+def test_the_executor_request_passes_over_an_account_outside_the_platform(world, crowd):  # noqa: F811
+    _strip_appointers()
+    _staff(world["seller"], "ghosthead@demo.test", ["deal.assign"])  # never provisioned from CRM
+    _staff(world["seller"], "runner@demo.test", ["deal.manage"], 91)
+    deal, _ = _direct(world, crowd, 40)
+    _take(deal, _person("engineer2@demo.test"))
+    type(deal).objects.filter(pk=deal.pk).update(manager=None, assigned_to=None)
+    Notification.objects.all().delete()
+    assert revoke_crm_user_sessions(42)
+    assert [who for who, _zones in _asked(deal)] == ["runner@demo.test"]
+
+
+def test_a_request_over_the_cap_still_updates_the_row_it_already_has(world, crowds):  # noqa: F811
+    deals = [_deal(world, crowds) for _ in range(5)]  # not `_direct`: it wipes the rows of the earlier requests
+    for deal in deals:
+        calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30), actor_id=None)
+        _take(deal, _person("engineer2@demo.test"))
+        assert _asked(deal) == [("lead@demo.test", ["goods"])]
+    assert revoke_crm_user_sessions(42)
+    for deal in deals:
+        assert _asked(deal) == [("lead@demo.test", ["goods", "services"])]

@@ -156,7 +156,13 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
     for task, zone in taken_over:
         if task.deal_id not in summarised:
             calc_tasks.tell_named(task.deal, task, zone, receiver.pk, actor_id=leaving.pk)
-    calc_tasks.ask_after_hand_over([*summarised, *freed_ids, *asked_ids], gone=leaving.pk, held=held)
+    calc_tasks.ask_after_hand_over(
+        [*summarised, *freed_ids, *asked_ids],
+        gone=leaving.pk,
+        held=held,
+        handed=frozenset(summarised),
+        receiver=receiver.pk if receiver else None,
+    )
     return {"requests": moved, "requests_freed": freed, "zones": zones_moved, "zones_freed": zones_freed}
 
 
