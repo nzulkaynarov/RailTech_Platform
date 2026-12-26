@@ -306,8 +306,10 @@ def portal_decision(line, contact) -> dict:
     if log.user_id:
         # почту сотрудника клиенту не называем: без имени — только «наш сотрудник»
         return {"state": state, "side": "staff", "by": (log.user.get_full_name() or "").strip() or None, "at": at}
+    if not log.contact_id:  # the author's account is gone: the time stays, nobody is named or guessed
+        return {"state": state, "side": None, "by": None, "at": at}
     side = "you" if contact is not None and log.contact_id == contact.pk else "colleague"
-    name = (log.contact.name or "").strip() if log.contact_id else ""
+    name = (log.contact.name or "").strip()
     return {"state": state, "side": side, "by": name or None, "at": at}
 
 

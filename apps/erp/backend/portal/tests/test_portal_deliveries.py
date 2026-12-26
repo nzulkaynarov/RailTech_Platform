@@ -208,6 +208,9 @@ def test_the_refusal_says_what_was_recorded_and_by_whom(contract_world, portal_c
     ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(contact=other)
     theirs = post(portal_client, f"/deliveries/{line.pk}/{action}", {"reason": "брак"}).json()["delivery_decision"]
     assert (theirs["side"], theirs["by"]) == ("colleague", "Второй Контакт")
+    ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(contact=None)
+    gone = post(portal_client, f"/deliveries/{line.pk}/{action}", {"reason": "брак"}).json()["delivery_decision"]
+    assert (gone["state"], gone["side"], gone["by"]) == ("accepted", None, None) and gone["at"]
 
 
 def test_the_refusal_names_our_employee_and_matches_the_contract(contract_world, portal_client, listed):

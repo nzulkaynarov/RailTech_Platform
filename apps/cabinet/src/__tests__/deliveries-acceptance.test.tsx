@@ -69,8 +69,10 @@ describe('Приёмка поставки по строкам', () => {
 
     await user.click(screen.getByRole('button', { name: `Принять позицию ${LINE}` }));
     const confirm = await screen.findByRole('dialog', { name: 'Принять позицию?' });
-    expect(within(confirm).getByText(new RegExp(`Проект ПР-2026-035, позиций: 1 — «${LINE}»`))).toBeInTheDocument();
+    expect(within(confirm).getByText(new RegExp(`Проект ПР-2026-035: «${LINE}»`))).toBeInTheDocument();
     expect(within(confirm).getByText(/Отменить приёмку нельзя/)).toBeInTheDocument();
+    expect(confirm.textContent).toContain('6\u00a0шт.');
+    expect(within(confirm).getByText(/Если что-то обнаружится позже — напишите менеджеру/)).toBeInTheDocument();
     expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
     await expectNoAxeViolations();
     await user.click(within(confirm).getByRole('button', { name: 'Принять' }));
@@ -154,6 +156,8 @@ describe('Приёмка поставки по строкам', () => {
     await user.click(screen.getByRole('button', { name: `${opener} ${LINE}` }));
     const dialog = await screen.findByRole('dialog');
     if (action === 'dispute') await user.type(within(dialog).getByLabelText('Причина замечания'), 'Брак');
+    const reads = () => log.filter((entry) => entry === 'GET /deliveries').length;
+    const before = reads();
     await user.click(within(dialog).getByRole('button', { name: submit }));
 
     expect(
@@ -162,7 +166,9 @@ describe('Приёмка поставки по строкам', () => {
       ),
     ).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: submit })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Отменить приёмку нельзя/)).not.toBeInTheDocument();
     expect(log.filter((entry) => entry.startsWith('POST'))).toHaveLength(1);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
     await expectNoAxeViolations();
 
     await user.click(within(dialog).getByRole('button', { name: 'Показать позицию' }));

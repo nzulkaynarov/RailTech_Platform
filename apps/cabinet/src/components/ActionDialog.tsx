@@ -70,7 +70,8 @@ export function ActionDialog({
         <form onSubmit={submit} className="flex min-h-0 flex-col" noValidate>
           {/* the text and the fields scroll; the buttons (and the refusal next to them) never leave the screen */}
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6 pb-4">
-            <DialogHeader className="px-4 sm:pr-8 sm:pl-0">
+            {/* one left edge with the fields below at every width; the right padding keeps the close button clear */}
+            <DialogHeader className="pr-8 text-left">
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>{description}</DialogDescription>
             </DialogHeader>

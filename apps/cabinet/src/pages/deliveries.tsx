@@ -254,7 +254,8 @@ export function DeliveriesPage() {
         description={t('pages.deliveries.acceptText', {
           number: acceptTarget?.deal.number ?? '',
           name: acceptTarget?.title ?? '',
-          quantity: acceptTarget ? formatQuantity(acceptTarget.quantity, acceptTarget.unit) : '',
+          // a number and its unit stay on one line
+          quantity: acceptTarget ? formatQuantity(acceptTarget.quantity, acceptTarget.unit).split(' ').join('\u00a0') : '',
         })}
         confirmLabel={t('pages.deliveries.acceptConfirm')}
         pending={accept.isPending}
@@ -271,7 +272,13 @@ export function DeliveriesPage() {
           })
         }
       >
-        <p className="text-sm text-muted-foreground">{t('pages.deliveries.acceptFinal')}</p>
+        {/* a stale window says why nothing can be accepted — the advice about accepting no longer applies */}
+        {isStaleLine(accept.error) ? null : (
+          <>
+            <p className="text-sm text-muted-foreground">{t('pages.deliveries.acceptFinal')}</p>
+            <p className="text-sm text-muted-foreground">{t('pages.deliveries.acceptLater')}</p>
+          </>
+        )}
       </ActionDialog>
     </>
   );
