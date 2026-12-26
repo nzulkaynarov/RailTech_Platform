@@ -98,6 +98,38 @@ class GrowthTurnsRed(unittest.TestCase):
         self.assertEqual(grow("refusal-codes-without-text", {code_file: raise_it, words: spoken}), [])
 
     # WAY-OUT: своя копия разбора отказа вне общего переводчика — каждая форма краснит
+    def test_refusal_exclusion_hides_a_code_and_cannot_rot(self) -> None:
+        listed = C.ROOT.joinpath(C._REFUSAL_EXCLUSIONS).read_text(encoding="utf-8")
+        entry = "erp:TOO_MANY_LOGIN_ATTEMPTS | apps/erp/backend/accounts/services/login_guard.py | no screen"
+        source = "apps/erp/backend/accounts/services/login_guard.py"
+        self.assertIn("erp:TOO_MANY_LOGIN_ATTEMPTS |", listed)
+        counter = next(c for c in C.COUNTERS if c.name == "refusal-codes-without-text")
+
+        def count(exclusions: str, code_text: str | None = None) -> tuple[int, dict[str, int] | None]:
+            read = {C._REFUSAL_EXCLUSIONS: exclusions}
+            if code_text is not None:
+                read[source] = code_text
+            with mock.patch.object(C, "read", lambda p: read[p] if p in read else REAL_READ(p)):
+                return counter.compute()
+
+        self.assertNotIn("erp:TOO_MANY_LOGIN_ATTEMPTS", count(entry)[1] or {})
+        self.assertIn("erp:TOO_MANY_LOGIN_ATTEMPTS", count("")[1] or {})
+        broken = {
+            "no longer raises it": (entry, "pass\n"),
+            "bad line": ("erp:TOO_MANY_LOGIN_ATTEMPTS | apps/erp/backend/accounts/services/login_guard.py", None),
+            "not sorted": (entry + "\ncrm:no_code | apps/crm/backend/app/services/document_link_telegram.py | log", None),
+            "duplicate": (entry + "\n" + entry, None),
+            "is not a source file": ("erp:GONE_CODE | apps/erp/backend/gone.py | no screen", None),
+            # one place only: a code that has a text in the dictionary cannot be excluded as well
+            "has a text and an exclusion": (
+                "erp:SERVICE_TEMPORARILY_UNAVAILABLE | apps/erp/backend/integration/mcp/gate.py | machine",
+                None,
+            ),
+        }
+        for message, (exclusions, code_text) in broken.items():
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                count(exclusions, code_text)
+
     def test_every_form_of_a_refusal_copy_is_red(self) -> None:
         web = "apps/platform/web/src/modules/zz_probe/Probe.tsx"
         bff = "apps/platform/bff/app/zz_probe.py"

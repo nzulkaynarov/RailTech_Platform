@@ -45,9 +45,50 @@ function numbers(details: Record<string, unknown>): { free: number; max: number 
   return { free: typeof free === "number" ? free : 0, max: typeof max === "number" ? max : 0 };
 }
 
+/** Общие тексты по статусу ответа: кодом отказа они не считаются. */
+const GENERIC_KEYS = new Set([
+  "failed",
+  "unknown",
+  "unavailable",
+  "payload",
+  "forbidden",
+  "conflict",
+  "forbiddenPart",
+]);
+
+/**
+ * Коды отказа от точного к общему: подкод `details.reason`, затем код бэкенда `details.backend_code` — 403, 404 и 409
+ * доезжают от ERP только им (WAY-OUT).
+ */
+function codesOf(error: ApiError): string[] {
+  const reason = error.details["reason"];
+  const backend = error.details["backend_code"];
+  const codes = [
+    typeof reason === "string" ? reason : "",
+    typeof backend === "string" ? (backend.split(":")[0] ?? "").toLowerCase() : "",
+  ];
+  return codes.filter((code) => code !== "" && !GENERIC_KEYS.has(code));
+}
+
+/**
+ * Текст отказа по коду из общего словаря `common:actionError.<код>` с «кто может», если сервер назвал; `null` — текста нет.
+ * Модули со своим разбором зовут его перед своим общим текстом, чтобы один код говорил одно и то же на всех экранах.
+ */
+export function codeText(t: TFunction, error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  for (const code of codesOf(error)) {
+    const key = `common:actionError.${code}`;
+    if (t(key, { defaultValue: "" }) === "") continue;
+    const text = t(key, numbers(error.details));
+    const who = whoCanSentence(t, error);
+    return who === null ? text : `${text} ${who}`;
+  }
+  return null;
+}
+
 /**
  * Причина отказа действия словами — одно место для проектов и снабжения (СНАБ-1, ПОДПИСЬ-1). Порядок поиска текста:
- * подкод ERP/EDS (`details.reason`) в словаре модуля `ns` (`errors.<код>`), затем в общем (`common:actionError.<код>`);
+ * подкод ERP/EDS (`details.reason`, затем `details.backend_code`) в словаре модуля `ns` (`errors.<код>`), затем в общем (`common:actionError.<код>`);
  * иначе — по статусу ответа (403, 409, 413, недоступно), иначе «Не получилось». `conflict` — подкод модуля, который
  * говорит «уже в другом статусе» для общего 409.
  */
@@ -65,8 +106,10 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
       pick(error instanceof TypeError ? "unavailable" : "unknown") ?? "common:actionError.unknown",
     );
   }
-  const reason = error.details["reason"];
-  const byReason = typeof reason === "string" ? pick(reason) : null;
+  const byReason =
+    codesOf(error)
+      .map((code) => pick(code))
+      .find((key) => key !== null) ?? null;
   const byStatus =
     error.status === 413
       ? pick("payload")

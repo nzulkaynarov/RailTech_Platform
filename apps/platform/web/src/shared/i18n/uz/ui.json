@@ -307,7 +307,16 @@
       "mailbox_not_found": "bunday poçta qutisi yöq",
       "mailbox_full": "poçta qutisi tölgan",
       "rejected": "qabul qiluvçining serveri xatni rad etdi",
-      "other": "poçta serveri xatni qaytardi"
+      "other": "poçta serveri xatni qaytardi",
+      "MAIL_NO_RECIPIENTS": "oluvçining manzili körsatilmagan — u oluvçi kartasiga qöşiladi",
+      "MAIL_TOO_MANY_RECIPIENTS": "oluvçilar soni bitta xatda ruxsat etilganidan köp — ularga bir neçta xat yoziladi",
+      "MAIL_TOO_MANY_ATTACHMENTS": "ilovalar soni bitta xatda ruxsat etilganidan köp — fayllarning bir qismi alohida xat bilan yuboriladi",
+      "MAIL_ATTACHMENT_TOO_LARGE": "ilova poçta uçun juda katta — kiçikroq fayl kerak",
+      "MAIL_ATTACHMENT_STORAGE_UNAVAILABLE": "ilovalar ombori javob bermayapti — keyinroq qayta yuboriş mumkin",
+      "MAIL_PAIR_SECRET_MISSING": "poçta xizmati bilan aloqa yöq — u «Integratsiyalar» bölimida sozlanadi",
+      "MAIL_BAD_REQUEST_KEY": "xatni tuzişda nosozlik — takrorlaş yordam bermaydi, bu haqda tizimga xizmat körsatadiganlarga xabar beriş kerak",
+      "MAIL_CONTENT_UNREADABLE": "xat mazmuni öqilmayapti — xatni qaytadan yuboriş kerak",
+      "MAIL_BCC_UNSUPPORTED": "yaşirin nusxa qöllab-quvvatlanmaydi — har bir manzilga alohida xat yuboriladi"
     }
   },
   "statusStrip": {

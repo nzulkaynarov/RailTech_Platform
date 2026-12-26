@@ -1,0 +1,86 @@
+# Refusal codes that never reach a person (WAY-OUT): no screen text is needed. Read by counters.py.
+# One code per line: system:CODE | file that raises it | why it cannot reach a person. Sorted.
+# The check fails when the file no longer raises the code. When in doubt, write a text instead.
+crm:customer_service | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+crm:document_lookup_erp | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+crm:document_match | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+crm:documents_ambiguous | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+crm:kb_unavailable | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+crm:no_code | apps/crm/backend/app/services/document_link_telegram.py | log value of a skipped bus event
+crm:not_the_clients_request | apps/crm/backend/app/services/start_links.py | audit record value, the client gets an ordinary greeting
+crm:not_this_client | apps/crm/backend/app/services/contact_telegram.py | log value of a skipped bus event
+crm:smalltalk | apps/crm/backend/app/domain/dialog_policy.py | label of the bot's decision, not a refusal
+eds:reassigned | apps/eds/app/services/documents.py | reason field of a bus event about a withdrawn signature request, not a refusal
+erp:AI_EXTRACT_ALL_CHUNKS_FAILED | apps/erp/backend/ai/services/intake.py | internal RuntimeError of the model service: every caller turns it into AI_DISABLED, AI_EXTRACT_FAILED or a review reason
+erp:AI_GATEWAY_UNAVAILABLE | apps/erp/backend/ai/services/intake.py | internal RuntimeError of the model service: every caller turns it into AI_DISABLED, AI_EXTRACT_FAILED or a review reason
+erp:AI_IMPORT_DISABLED | apps/erp/backend/ai/services/intake.py | internal RuntimeError of the model service: every caller turns it into AI_DISABLED, AI_EXTRACT_FAILED or a review reason
+erp:AI_IMPORT_FILE_TOO_LARGE | apps/erp/backend/ai/services/documents.py | internal RuntimeError of the model service: every caller turns it into AI_DISABLED, AI_EXTRACT_FAILED or a review reason
+erp:AI_IMPORT_WORD_UNAVAILABLE | apps/erp/backend/ai/services/payloads.py | internal RuntimeError: crm/services/calculation.py turns it into WORD_UNAVAILABLE, recognition into file_unreadable
+erp:BATCH_TOO_LARGE | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:CANNOT_ATTACH_OFFER_TO_FOREIGN_PRODUCT | apps/erp/backend/catalog/views/offers.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:CANNOT_CREATE_OFFER_FOR_OTHER_SUPPLIER | apps/erp/backend/catalog/views/offers.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:CODE_SENT_IF_RECIPIENT_EXISTS | apps/erp/backend/portal/public_views.py | not a refusal: 200 answer of a code request
+erp:COMPANY_AND_WORKSPACE_ROLE_REQUIRED | apps/erp/backend/accounts/views/users.py | ERP users API is called by no screen: the Platform manages users through CRM
+erp:COMPANY_IN_USE | apps/erp/backend/accounts/views/company.py | deleting a company is called by no screen: the BFF never sends DELETE accounts/companies/{id}
+erp:DEAL_ACCESS_DENIED | apps/erp/backend/sourcing/views_imports.py | old import-deal and import-catalog API is called by no screen (the BFF uses ai/imports)
+erp:DOCUMENT_CANCELLED | apps/erp/backend/crm/views/documents.py | crm/generated-documents API is called by no screen
+erp:DUPLICATE_ID_REQUIRED | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:EMAIL_QUEUED | apps/erp/backend/crm/views/documents.py | not a refusal: 202 answer of a queued e-mail
+erp:HS_CODE_UNKNOWN | apps/erp/backend/master_data/views.py | HS duty lookup route is called by no screen
+erp:HS_DUTIES_UNAVAILABLE | apps/erp/backend/master_data/views.py | HS duty lookup route is called by no screen
+erp:INVALID_AGENT_CONTEXT | apps/erp/backend/integration/mcp/gate.py | MCP gate of the bot agent: machine-to-machine
+erp:INVALID_ARGUMENTS | apps/erp/backend/integration/mcp/gate.py | MCP gate of the bot agent: machine-to-machine
+erp:INVALID_JTI | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:INVALID_REQUEST | apps/erp/backend/integration/mcp/gate.py | MCP gate of the bot agent: machine-to-machine
+erp:INVALID_SSO_TOKEN | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:INVALID_SUB | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:MEMBERSHIP_NOT_FOUND | apps/erp/backend/accounts/views/users.py | ERP users API is called by no screen: the Platform manages users through CRM
+erp:MEMBER_ID_AND_ROLE_REQUIRED | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:MEMBER_ID_REQUIRED | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:MEMBER_NOT_FOUND | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:NAME_TOO_LONG | apps/erp/backend/catalog/views/ai.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:NEW_PROVENANCE_RECORD_REQUIRED | apps/erp/backend/core/provenance.py | programming invariant: ProvenanceError is caught nowhere and ends as a plain 500, the code is not sent
+erp:NOT_A_SELLER_MEMBER | apps/erp/backend/sourcing/views_imports.py | old import-deal and import-catalog API is called by no screen (the BFF uses ai/imports)
+erp:NO_ACCESS_TO_COMPANY | apps/erp/backend/sourcing/views_attachments.py | attachment upload and delete of the old API are called by no screen (the BFF only downloads)
+erp:NO_ACCESS_TO_PRODUCT | apps/erp/backend/sourcing/views_attachments.py | attachment upload and delete of the old API are called by no screen (the BFF only downloads)
+erp:NO_PARENT_PROVIDED | apps/erp/backend/sourcing/views_attachments.py | attachment upload and delete of the old API are called by no screen (the BFF only downloads)
+erp:NO_REFRESH_TOKEN | apps/erp/backend/accounts/views/auth.py | token refresh of the BFF: any failure becomes session expired or backend unavailable (bff/app/auth.py, _refresh)
+erp:NO_SELLER_MEMBERSHIP | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:ONLY_ADMIN_OR_SELF_CAN_DELETE_AVATAR | apps/erp/backend/accounts/views/users.py | ERP users API is called by no screen: the Platform manages users through CRM
+erp:ONLY_ADMIN_OR_SELF_CAN_SET_AVATAR | apps/erp/backend/accounts/views/users.py | ERP users API is called by no screen: the Platform manages users through CRM
+erp:ONLY_COMPANY_ADMIN_CAN_CHANGE_ROLES | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:ONLY_COMPANY_ADMIN_CAN_MANAGE_TEAM | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:ONLY_COMPANY_OWNER_CAN_INVITE | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:ONLY_OWNER_CAN_DISTRIBUTE_CAPABILITIES | apps/erp/backend/accounts/views/company_team.py | ERP company team API is called by no screen: the Platform manages employees through CRM
+erp:ONLY_UPLOADER_OR_ADMIN_CAN_DELETE | apps/erp/backend/sourcing/views_attachments.py | attachment upload and delete of the old API are called by no screen (the BFF only downloads)
+erp:ORIGIN_AND_AUTHOR_REQUIRED | apps/erp/backend/core/provenance.py | programming invariant: ProvenanceError is caught nowhere and ends as a plain 500, the code is not sent
+erp:ORIGIN_COUNTRY_REQUIRED | apps/erp/backend/master_data/views.py | HS duty lookup route is called by no screen
+erp:OWNER_COMPANY_REQUIRED | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:PAIRING_CODE_EXPIRED | apps/erp/backend/integration/services/pairing.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_CODE_INVALID | apps/erp/backend/integration/services/pairing.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_CODE_USED | apps/erp/backend/integration/services/pairing.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_PARTIAL_REPEAT | apps/erp/backend/integration/services/pairing.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_PROOF_EXPIRED | apps/erp/backend/integration/services/bootstrap.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_PROOF_INVALID | apps/erp/backend/integration/services/bootstrap.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PAIRING_PROOF_REPLAYED | apps/erp/backend/integration/services/bootstrap.py | CRM-to-ERP pairing handshake: CRM maps it to its own reason (crm integrations/erp_pairing.py)
+erp:PARSE_ALREADY_RUNNING | apps/erp/backend/sourcing/views_ai.py | extract-document and parse-request-text routes are called by no screen (calculation has its own)
+erp:PREFERENCES_INVALID | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PREFERENCES_INVALID_LANGUAGE | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PREFERENCES_INVALID_THEME | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PREFERENCES_INVALID_TIMEZONE | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PREFERENCES_TOO_LARGE | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PREFERENCES_UNKNOWN_KEY | apps/erp/backend/accounts/serializers.py | ERP user preferences API has no screen: the Platform keeps preferences in CRM and only reads ERP accounts/me
+erp:PRODUCT_IDS_REQUIRED | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
+erp:REFERENCE_NOT_FOUND | apps/erp/backend/sourcing/views_ai.py | extract-document and parse-request-text routes are called by no screen (calculation has its own)
+erp:REQUEST_TOO_LARGE | apps/erp/backend/integration/mcp/gate.py | MCP gate of the bot agent: machine-to-machine
+erp:SAVED_RECORD_REQUIRED | apps/erp/backend/core/provenance.py | programming invariant: ProvenanceError is caught nowhere and ends as a plain 500, the code is not sent
+erp:SSO_DISABLED | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:SSO_EXCHANGE_FAILED | apps/erp/backend/accounts/views/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:TEMPLATE_ID_REQUIRED | apps/erp/backend/crm/views/documents.py | crm/generated-documents API is called by no screen
+erp:TEMPLATE_NOT_FOUND | apps/erp/backend/crm/views/documents.py | crm/generated-documents API is called by no screen
+erp:TOKEN_ALREADY_USED | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:TOKEN_REQUIRED | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:TOO_MANY_LOGIN_ATTEMPTS | apps/erp/backend/accounts/services/login_guard.py | ERP password login is called by no screen: the Platform signs in through CRM, the Cabinet through the portal
+erp:UNSUPPORTED_FILE_TYPE | apps/erp/backend/sourcing/views_imports.py | old import-deal and import-catalog API is called by no screen (the BFF uses ai/imports)
+erp:USER_INACTIVE | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)
+erp:USER_NOT_PROVISIONED | apps/erp/backend/accounts/services/sso.py | server-to-server SSO handshake: the BFF drops the body of a failed exchange (bff/app/auth.py, ErpConnectError)

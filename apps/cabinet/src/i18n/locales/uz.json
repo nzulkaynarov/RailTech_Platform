@@ -1611,7 +1611,11 @@
     "LAST_ACTOR_CANNOT_BE_REMOVED": "Kabinetga kira oladigan yagona hamkasbdan amal qiliş huquqini olib bölmaydi. Avval uni başqa hamkasbga bering.",
     "COMMENT_REQUIRED": "Nimani özgartiriş kerakligini yozing.",
     "MODULE_REQUIRED": "Bu bölim siz uçun mavjud emas.",
-    "NOT_IN_CONTRACT_SENT_STATUS": "Şartnoma hozir sizning qaroringizni kutmayapti — sahifani yangilang."
+    "NOT_IN_CONTRACT_SENT_STATUS": "Şartnoma hozir sizning qaroringizni kutmayapti — sahifani yangilang.",
+    "IDEMPOTENCY_KEY_IN_PROGRESS": "Bu amal allaqaçon bajarilmoqda. Kuting va sahifani yangilang.",
+    "RETURN_DOCUMENT_INVALID": "Töplamda bunday hujjat yöq. Sahifani yangilang.",
+    "RETURN_DOCUMENT_REQUIRED": "Tahriringiz qaysi hujjatga tegişli ekanini tanlang.",
+    "CONTRACT_FILE_INVALID": "Şartnoma fayli mos emas: 20 MB gaçalik PDF yoki Word (DOCX) hujjati."
   },
   "noRight": {
     "holders": "Kim bajara oladi: {{names}}",

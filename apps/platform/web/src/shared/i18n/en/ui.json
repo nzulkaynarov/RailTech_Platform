@@ -307,7 +307,16 @@
       "mailbox_not_found": "no such mailbox",
       "mailbox_full": "the mailbox is full",
       "rejected": "the recipient's server rejected the email",
-      "other": "the mail server returned the email"
+      "other": "the mail server returned the email",
+      "MAIL_NO_RECIPIENTS": "the recipient has no address — it is added on the recipient's card",
+      "MAIL_TOO_MANY_RECIPIENTS": "more recipients than one email allows — they are written to in several emails",
+      "MAIL_TOO_MANY_ATTACHMENTS": "more attachments than one email allows — some files go in a separate email",
+      "MAIL_ATTACHMENT_TOO_LARGE": "an attachment is too large for email — a smaller file is needed",
+      "MAIL_ATTACHMENT_STORAGE_UNAVAILABLE": "the attachment storage is not responding — sending can be repeated later",
+      "MAIL_PAIR_SECRET_MISSING": "no link with the mail service — it is set up under Integrations",
+      "MAIL_BAD_REQUEST_KEY": "a fault while building the email — repeating will not help, report it to those who maintain the system",
+      "MAIL_CONTENT_UNREADABLE": "the content of the email cannot be read — the email has to be sent again",
+      "MAIL_BCC_UNSUPPORTED": "blind copy is not supported — each address gets its own email"
     }
   },
   "statusStrip": {
