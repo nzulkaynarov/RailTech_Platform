@@ -258,15 +258,16 @@ def _ask_for_executor(
     lead: Optional[int],
     resolution: bool,
     gone: Optional[int] = None,
-    note: str = "",
+    first: str = "",
 ) -> int:
-    takers = " ".join(_who_takes(zone, gone) for zone in zones) + note
+    """The Platform bell cuts the text, so what matters comes first: `first`, then the zone and who can take it."""
+    takers = " ".join(_who_takes(zone, gone) for zone in zones)
     return _notify(
         user_id,
         deal,
         task,
         title="Расчёту нужен исполнитель",
-        message=f"{_subject(deal, task, resolution)}: исполнитель не назначен. {takers}",
+        message=f"{first}{takers} {_subject(deal, task, resolution)}: исполнитель не назначен.",
         code=EXECUTOR_MISSING,
         zones=zones,
         lead=lead,
@@ -301,7 +302,8 @@ def open_executor_zones(deal: Deal, task: CalcTask, zones: Iterable[str]) -> lis
     return sorted(still if quote is None else still & needed_zones(quote))
 
 
-#: A disabled lead without a successor: rows for so many of their requests; the rest are in «Без ответственного».
+#: One hand-over of a disabled person sends so many «нужен исполнитель» rows at most; the first of them says how many more
+#: requests wait and where they are.
 UNATTENDED_CAP = 3
 
 
@@ -336,39 +338,68 @@ def tell_new_lead(deal: Deal, *, actor_id: Optional[int] = None, gone: Optional[
     _stamp_calc_open(rows, deal)
 
 
+def _zones_waiting_many(tasks: list[CalcTask], *, gone: int) -> dict[int, list[str]]:
+    """Per task, the zones somebody has to be found for: needed by the lines, nobody named who can act, and not already
+    in the hands of the only holder of the right who was told. A fixed number of queries for any number of tasks."""
+    from notifications.models import Notification
+
+    from .calculation import ZONE_PERMISSION
+    from .zone_access import holder_ids, needed_zones_many
+
+    taken = acting_assignees_many(tasks)
+    needed = needed_zones_many(tasks)
+    only = {}
+    for zone, permission in ZONE_PERMISSION.items():
+        holders = holder_ids(permission) - {gone}
+        if len(holders) == 1:
+            only[zone] = next(iter(holders))
+    rows = Notification.objects.filter(
+        deal_id__in=[t.deal_id for t in tasks], user_id__in=set(only.values()), event_code=ASSIGNED
+    ).values_list("deal_id", "user_id", "event_params")
+    told = {(deal_id, user_id, zone) for deal_id, user_id, params in rows for zone in (params or {}).get("zones") or []}
+    return {
+        task.pk: sorted(
+            zone
+            for zone in needed[task.pk] - {zone for _c, zone, uid in taken[task.pk] if uid != gone}
+            if (task.deal_id, only.get(zone), zone) not in told
+        )
+        for task in tasks
+    }
+
+
 @transaction.atomic
-def ask_about_unattended(deal_ids: list[int], *, gone: int) -> None:
-    """Requests whose lead is being disabled and has no successor: those who appoint a lead are asked, for at most
-    `UNATTENDED_CAP` of them. Whether a calculation still waits for an executor is read for all of them at once."""
+def ask_after_hand_over(deal_ids: list[int], *, gone: int) -> None:
+    """The requests a disabled person leaves behind, moved to a successor or not: for those still waiting for an
+    executor the lead is asked, or the chain of `executor_askers` when there is none; `UNATTENDED_CAP` requests at most.
+    """
     from .calculation import OPEN_STAGES
     from .deal_recipients import acting_user_ids, executor_askers
-    from .zone_access import needed_zones_many
 
     deals = {d.pk: d for d in Deal.objects.filter(pk__in=deal_ids, stage__code__in=OPEN_STAGES).select_related("stage")}
     latest = CalcTask.objects.filter(deal_id__in=deals).values("deal_id").annotate(last=Max("id")).values("last")
-    tasks = list(CalcTask.objects.filter(pk__in=latest).select_related("deal__stage").order_by("due", "pk"))
+    tasks = list(CalcTask.objects.filter(pk__in=latest).order_by("due", "pk"))
     if not tasks:
         return
-    taken = acting_assignees_many(tasks)
-    needed = needed_zones_many(tasks)
-    others = {uid for d in deals.values() for uid in (d.assigned_to_id, d.manager_id) if uid and uid != gone}
-    acting = set(acting_user_ids(others))
-    unattended = []
+    zones = _zones_waiting_many(tasks, gone=gone)
+    people = {uid for d in deals.values() for uid in (d.assigned_to_id, d.manager_id) if uid and uid != gone}
+    acting = set(acting_user_ids(people))
+    waiting = []
     for task in tasks:
         deal = deals[task.deal_id]
-        zones = sorted(needed[task.pk] - {zone for _c, zone, uid in taken[task.pk] if uid != gone})
-        if {deal.assigned_to_id, deal.manager_id} & acting:
-            tell_new_lead(deal, gone=gone)  # somebody else still leads it
-        elif zones:
-            unattended.append((deal, task, zones))
-    note = f" Всего заявок без ответственного: {len(unattended)}." if len(unattended) > UNATTENDED_CAP else ""
-    for deal, task, zones in unattended[:UNATTENDED_CAP]:
+        if zones[task.pk]:
+            lead = next((uid for uid in (deal.assigned_to_id, deal.manager_id) if uid in acting), None)
+            waiting.append((deal, task, zones[task.pk], lead))
+    cut = waiting[UNATTENDED_CAP:]
+    more = ""
+    if cut:
+        where = {"среди переданных заявок" if lead else "в списке «Без ответственного»" for *_, lead in cut}
+        more = f"Ещё заявок, где нужен исполнитель: {len(cut)} — {' и '.join(sorted(where))}. "
+    for deal, task, open_zones, lead in waiting[:UNATTENDED_CAP]:
         _close_executor_rows(deal)
+        resolution = bool(task.letter_number)
         rows = [
-            _ask_for_executor(
-                uid, deal, task, zones, lead=None, resolution=bool(task.letter_number), gone=gone, note=note
-            )
-            for uid in executor_askers(deal, zones, [], None, gone=gone)
+            _ask_for_executor(uid, deal, task, open_zones, lead=lead, resolution=resolution, gone=gone, first=more)
+            for uid in executor_askers(deal, open_zones, [lead] if lead else [], None, gone=gone)
         ]
         _stamp_calc_open(rows, deal)
 

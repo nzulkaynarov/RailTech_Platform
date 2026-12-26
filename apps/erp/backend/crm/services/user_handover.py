@@ -18,12 +18,12 @@ from __future__ import annotations
 from typing import Optional
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Q
 
 from accounts.models import CustomUser
 from notifications.models import Notification
 
-from ..models import CalcTask, CalcTaskAssignee
+from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
 from . import calc_tasks
@@ -62,26 +62,17 @@ def _log(deal: Deal, leaving: CustomUser, receiver: Optional[CustomUser]) -> Non
     )
 
 
-def _without_executor(deal_ids: list[int]) -> int:
-    """How many of these requests are in calculation with no executor of a visa zone at all (one query)."""
-    latest = CalcTask.objects.filter(deal_id__in=deal_ids).values("deal_id").annotate(last=Max("id")).values("last")
-    tasks = CalcTask.objects.filter(pk__in=latest, deal__stage__code__in=calc.OPEN_STAGES)
-    return tasks.exclude(assignees__zone__in=(Zone.GOODS, Zone.SERVICES)).count()
-
-
 def _notify_summary(deals: list[Deal], receiver: CustomUser, leaving: CustomUser) -> None:
     """Одно уведомление принявшему на всю передачу, а не по заявке на каждую (RESP-3b)."""
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
     first = deals[0]
-    waiting = _without_executor([d.pk for d in deals])
-    costing = f" Расчёт без исполнителя: {waiting}." if waiting else ""
     notification = Notification.objects.create(
         user_id=receiver.pk,
         type=NotificationType.objects.filter(code="INFO").first(),
         title="Вам передали заявки",
-        message=f"Заявок и проектов: {len(deals)}.{costing} Передал(а) {calc.person_name(leaving)}.",
+        message=f"Заявок и проектов: {len(deals)}. Передал(а) {calc.person_name(leaving)}.",
         link=f"#deal/{first.id}",
         deal=first,
         event_code="calc.request_handed_over",
@@ -121,7 +112,12 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         moved_deals.append(deal)
         moved += 1
 
-    # CALC-SIGNAL-1: the leaver's own costing rows are done with
+    # CALC-SIGNAL-1: requests the leaver was asked to find an executor for, then their own costing rows are done with
+    asked_ids = list(
+        Notification.objects.filter(user=leaving, is_read=False, event_code=calc_tasks.EXECUTOR_MISSING).values_list(
+            "deal_id", flat=True
+        )
+    )
     Notification.objects.filter(
         user=leaving, is_read=False, event_code__in=(calc_tasks.ASSIGNED, calc_tasks.EXECUTOR_MISSING)
     ).update(is_read=True)
@@ -148,11 +144,10 @@ def hand_over(leaving: CustomUser, transfer_to_crm_user_id: Optional[int]) -> di
         else:
             row.delete()  # у принявшего зона уже есть или права на неё нет: зона свободна, её ведёт держатель права
             zones_freed += 1
-    # after the zones moved. One summary for the receiver (RESP-3b), no row per request
+    # after the zones moved. One summary for the receiver (RESP-3b); requests waiting for an executor are asked about apart
     if moved_deals and receiver is not None:
         _notify_summary(moved_deals, receiver, leaving)
-    if freed_ids:
-        calc_tasks.ask_about_unattended(freed_ids, gone=leaving.pk)
+    calc_tasks.ask_after_hand_over([*(d.pk for d in moved_deals), *freed_ids, *asked_ids], gone=leaving.pk)
     return {"requests": moved, "requests_freed": freed, "zones": zones_moved, "zones_freed": zones_freed}
 
 

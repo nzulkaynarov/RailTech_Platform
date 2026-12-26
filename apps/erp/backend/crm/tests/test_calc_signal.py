@@ -99,7 +99,8 @@ def test_free_zone_with_several_holders_tells_only_the_responsible(world, crowd)
     assert _rows(deal) == [("lead@demo.test", MISSING), ("supply@demo.test", ASSIGNED)]
     row = Notification.objects.get(deal=deal, event_code=MISSING)
     assert row.user_id == crowd.pk and row.event_params["zones"] == ["services"]
-    assert "исполнитель не назначен. Услуги — взять могут: Engineer, Engineer2, Engineer3." in row.message
+    assert row.message.startswith("Услуги — взять могут: Engineer, Engineer2, Engineer3. ")
+    assert row.message.endswith(": исполнитель не назначен.")
     assert row.link == f"#deal/{deal.pk}"
 
 
@@ -362,21 +363,30 @@ def _many(world, lead, count):  # noqa: F811
         deal = _deal(world, lead)
         calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30))
         deals.append(deal)
-    Notification.objects.filter(event_code=ASSIGNED).delete()
     return deals
 
 
+def _successor(world):  # noqa: F811
+    return _staff(world["seller"], "next@demo.test", LEAD, 61)
+
+
+def _executor_messages():
+    return [n.message for n in Notification.objects.filter(event_code=MISSING, is_read=False).order_by("pk")]
+
+
 @pytest.mark.parametrize("count", [5, 10])
-def test_a_bulk_hand_over_sends_the_receiver_the_summary_only(world, crowd, count):  # noqa: F811
-    _staff(world["seller"], "next@demo.test", LEAD, 61)
+def test_a_bulk_hand_over_asks_the_successor_up_to_the_cap(world, crowd, count):  # noqa: F811
+    _successor(world)
     _many(world, crowd, count)
     with CaptureQueriesContext(connection) as queries:
         assert revoke_crm_user_sessions(40, transfer_to=61)
     print(f"QUERIES moved {count}: {len(queries)}")
-    rows = Notification.objects.filter(user__email="next@demo.test")
-    assert [r.event_code for r in rows] == ["calc.request_handed_over"]
-    assert f"Расчёт без исполнителя: {count}." in rows[0].message
-    assert _unread() == []  # the leaver's rows are closed, nobody gets one per request
+    assert _unread(code="calc.request_handed_over") == ["next@demo.test"]
+    assert _unread() == ["next@demo.test"] * calc_tasks.UNATTENDED_CAP
+    summary = Notification.objects.get(event_code="calc.request_handed_over").message
+    assert summary.startswith(f"Заявок и проектов: {count}.") and "сполнител" not in summary
+    first = f"Ещё заявок, где нужен исполнитель: {count - 3} — среди переданных заявок. Услуги — взять могут: "
+    assert all(m.startswith(first) for m in _executor_messages()), _executor_messages()
 
 
 @pytest.mark.parametrize("count", [5, 10])
@@ -387,5 +397,50 @@ def test_requests_freed_in_bulk_get_at_most_the_cap_of_rows(world, crowd, count)
         assert revoke_crm_user_sessions(40)
     print(f"QUERIES freed {count}: {len(queries)}")
     assert _unread() == ["head@demo.test"] * calc_tasks.UNATTENDED_CAP
-    message = Notification.objects.filter(event_code=MISSING, is_read=False).first().message
-    assert f"Всего заявок без ответственного: {count}." in message
+    first = f"Ещё заявок, где нужен исполнитель: {count - 3} — в списке «Без ответственного». Услуги — взять могут: "
+    assert all(m.startswith(first) for m in _executor_messages()), _executor_messages()
+
+
+def test_the_cut_number_counts_only_requests_that_need_an_executor(world, crowd):  # noqa: F811
+    _head(world)
+    for deal in _many(world, crowd, 7)[:2]:
+        task = calc_tasks.latest_task(deal.pk)
+        CalcTaskAssignee.objects.create(task=task, crm_user_id=42, zone="services")
+    assert revoke_crm_user_sessions(40)
+    assert len(_executor_messages()) == 3
+    assert all("Ещё заявок, где нужен исполнитель: 2 —" in m for m in _executor_messages())
+
+
+@pytest.mark.parametrize("named", ["free", "named who cannot act"])
+def test_the_successor_learns_of_a_free_zone_next_to_a_named_one(world, crowd, named):  # noqa: F811
+    _successor(world)
+    assignees = [(11, "goods")] if named == "free" else [(11, "goods"), (11, "services")]
+    deal, _ = _resolved(world, crowd, assignees)
+    assert revoke_crm_user_sessions(40, transfer_to=61)
+    assert _unread(deal) == ["next@demo.test"]
+    message = Notification.objects.get(event_code=MISSING, is_read=False).message
+    assert message.startswith("Услуги — взять могут: ") and "Товары" not in message
+
+
+@pytest.mark.parametrize("successor", [61, None])
+def test_zones_with_one_told_holder_each_ask_for_nobody(world, successor):  # noqa: F811
+    lead = _staff(world["seller"], "lead@demo.test", LEAD, 40)
+    _successor(world)
+    _head(world)
+    deal, _ = _direct(world, lead, 40)
+    assert _unread(deal, ASSIGNED) == ["engineer@demo.test", "supply@demo.test"]
+    assert revoke_crm_user_sessions(40, transfer_to=successor)
+    assert _unread() == []
+
+
+@pytest.mark.parametrize("lead_is", ["nobody", "a living creator"])
+def test_the_rows_of_a_disabled_appointer_are_asked_again(world, crowd, lead_is):  # noqa: F811
+    _strip_appointers(keep=crowd)
+    _head(world)
+    Notification.objects.all().delete()
+    deal = _deal(world, None if lead_is == "nobody" else crowd)
+    actor_id = None if lead_is == "nobody" else crowd.pk
+    calc_tasks.apply_without_resolution(deal, crm_user_id=40, due=date(2026, 12, 30), actor_id=actor_id)
+    assert _unread(deal) == ["head@demo.test"]
+    assert revoke_crm_user_sessions(50)
+    assert _unread(deal) == ["lead@demo.test"]
