@@ -156,7 +156,10 @@ async def test_commercial_signing_step_and_visa_are_both_rows_a_visa_is_not_a_si
     assert row["object"]["title"] == "Договор CT-2026-014"
     assert row["object"]["kind"] == "contract"
     assert row["object"]["path"] == f"/dashboard/queue?signing={SIGN_ROUTE}"
-    template = fb.eds["approvals"].calls.last.request.url.params
+    asked = [c.request.url.params for c in fb.eds["approvals"].calls]
+    [template] = [
+        p for p in asked if "signing" in p.get_list("template") and p.get("decided") != "true"
+    ]
     assert template.get("mine") == "true"
     assert template.get("status") == "open"
 
@@ -215,6 +218,25 @@ async def test_deputy_sees_replaced_steps_marked_even_without_the_role_for_them(
     # рабочий экран поручения и переноса узнаёт, за кого он открыт, из адреса
     path = items["instruction_extension"]["object"]["path"]
     assert path.endswith("?for=12&forName=%D0%9C%D0%B0%D0%B4%D0%B8%D0%BD%D0%B0%20%D0%A0.")
+
+
+async def test_my_visa_row_is_the_deputys_while_i_am_covered(web: Web, fb: FeedBackends) -> None:
+    """SIGN-DEPUTY-1: the row of work goes to one person; EDS says the visa is handed over."""
+    visa = signing_route(
+        current_step={
+            "index": 1,
+            "label": "Виза: финансы",
+            "status": "current",
+            "assignee": {"crm_user_id": None, "permission": "approvals.visa_finance"},
+        },
+        handed_to_deputy=True,
+    )
+    fb.state["signing"] = page(visa)
+    await web.login(["DIRECTOR"])
+
+    items = (await web.client.get("/api/v1/queue")).json()["items"]
+
+    assert [i for i in items if i["kind"] == "sign_document"] == []
 
 
 async def test_without_covering_the_replaced_steps_are_not_read(web: Web, fb: FeedBackends) -> None:

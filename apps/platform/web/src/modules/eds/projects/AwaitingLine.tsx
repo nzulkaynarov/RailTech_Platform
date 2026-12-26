@@ -9,6 +9,7 @@ export function AwaitingLine({
   what,
   names,
   signing = false,
+  deputies = [],
   action,
   testId = "project-awaiting",
 }: {
@@ -16,6 +17,8 @@ export function AwaitingLine({
   names: string[];
   /** Шаг подписи: «Ждём подпись: <имя>» */
   signing?: boolean;
+  /** Кто ставит визу за отсутствующего из `names`: «… или заместитель: <имя>» */
+  deputies?: string[];
   /** Что может сделать этот сотрудник: кнопка, открывающая окно подписи или визы */
   action?: ReactNode;
   testId?: string;
@@ -65,6 +68,7 @@ export function AwaitingLine({
           </Button>
         </>
       ) : null}
+      {deputies.length > 0 ? ` ${t("card.awaiting.orDeputy", { names: deputies.join(", ") })}` : null}
     </p>,
   );
 }

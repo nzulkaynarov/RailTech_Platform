@@ -200,6 +200,7 @@ async def list_page(
     employee: Employee,
     *,
     mine: bool,
+    decided: bool = False,
     statuses: list[RouteStatus] | None,
     templates: list[ApprovalTemplate] | None,
     cursor: str | None,
@@ -221,6 +222,14 @@ async def list_page(
         stmt = stmt.where(ApprovalRoute.status == RouteStatus.OPEN.value, waiting)
     else:
         stmt = stmt.where(access.route_visible(employee))
+    if decided:  # SIGN-DEPUTY-1: routes on which the caller has already made a decision
+        stmt = stmt.where(
+            exists(
+                select(1).where(
+                    ApprovalStep.approval_id == ApprovalRoute.id, ApprovalStep.decided_by == employee.crm_user_id
+                )
+            )
+        )
     if statuses:
         stmt = stmt.where(ApprovalRoute.status.in_([s.value for s in statuses]))
     if templates:
@@ -249,6 +258,8 @@ async def list_page(
     directory = Directory()
     covered = await access.covered_employees(session, employee) if mine else []
     newer = await newer_versions(session, page)
+    # SIGN-DEPUTY-1: while a deputy covers the caller, a visa row is the deputy's; the caller may still decide
+    covered_today = mine and bool(await access.deputies_of(session, Employee.crm_user_id == employee.crm_user_id))
     tests = await test_companies.marked(session, test, (r.erp_company_id for r in page))
     items = [
         ApprovalListItem(
@@ -268,6 +279,10 @@ async def list_page(
             else None,
             created_at=r.created_at,
             is_test=r.erp_company_id in tests,
+            handed_to_deputy=covered_today
+            and r.current_step is not None
+            and (r.id, r.current_step) in current_steps
+            and current_steps[(r.id, r.current_step)].assignee_permission in access.VISA_PERMISSIONS,
         )
         for r in page
     ]

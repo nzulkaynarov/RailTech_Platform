@@ -232,9 +232,11 @@ async def complete_step(
     steps: list[ApprovalStep],
     current: ApprovalStep,
     body: DecisionIn,
+    *,
+    on_behalf: int | None = None,
 ) -> ApprovalRoute:
-    """Закрыть текущий шаг решением из другой операции (оплата записки): журнал, события, статус — как у решения."""
-    return await _apply(session, bus, employee, route, steps, current, body)
+    """Закрыть текущий шаг решением другой операции (оплата записки, виза): журнал, события, статус — как у решения."""
+    return await _apply(session, bus, employee, route, steps, current, body, on_behalf=on_behalf)
 
 
 async def _require_green(session: AsyncSession, route: ApprovalRoute) -> str | None:

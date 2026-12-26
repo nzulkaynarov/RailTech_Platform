@@ -336,10 +336,15 @@
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Imzo kutilmoqda: {{names}}",
+      "orDeputy": "yoki örinbosar: {{names}}",
       "sign": "Imzolaş",
       "visa": "Vizalaş",
       "more": "yana {{n}} ta",
       "fewer": "kamaytiriş"
+    },
+    "deputyVisa": {
+      "finance": "Moliya vizasi: {{holder}} örniga {{by}}",
+      "legal": "Huquqiy viza: {{holder}} örniga {{by}}"
     }
   },
   "journal": {

@@ -4640,6 +4640,18 @@ export const getGetEdsProjectResponseProjectAwaitingMock = (
       })),
       undefined,
     ]),
+    deputies: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
   },
   ...overrideResponse,
 });
@@ -5320,6 +5332,30 @@ export const getGetEdsProjectResponseMock = (
     { ...getGetEdsProjectResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -5695,6 +5731,18 @@ export const getCreateEdsProjectContractResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -6398,6 +6446,30 @@ export const getCreateEdsProjectContractResponseMock = (
     { ...getCreateEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -6800,6 +6872,18 @@ export const getActEdsProjectContractResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -7503,6 +7587,30 @@ export const getActEdsProjectContractResponseMock = (
     { ...getActEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -7942,6 +8050,18 @@ export const getScanEdsProjectContractResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -8645,6 +8765,30 @@ export const getScanEdsProjectContractResponseMock = (
     { ...getScanEdsProjectContractResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -9060,6 +9204,18 @@ export const getRecordEdsProjectContractOriginalResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -9763,6 +9919,30 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
     { ...getRecordEdsProjectContractOriginalResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -10165,6 +10345,18 @@ export const getRecordEdsProjectContractRemarksResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -10868,6 +11060,30 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
     { ...getRecordEdsProjectContractRemarksResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -11270,6 +11486,18 @@ export const getUploadEdsProjectContractRemarksFileResponseProjectAwaitingMock =
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -11973,6 +12201,30 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
     { ...getUploadEdsProjectContractRemarksFileResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -12375,6 +12627,18 @@ export const getRequestEdsProjectSigningResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -13078,6 +13342,30 @@ export const getRequestEdsProjectSigningResponseMock = (
     { ...getRequestEdsProjectSigningResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -13524,6 +13812,18 @@ export const getCreateEdsProjectInvoiceResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -14227,6 +14527,30 @@ export const getCreateEdsProjectInvoiceResponseMock = (
     { ...getCreateEdsProjectInvoiceResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -14629,6 +14953,18 @@ export const getCancelEdsProjectInvoiceResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -15332,6 +15668,30 @@ export const getCancelEdsProjectInvoiceResponseMock = (
     { ...getCancelEdsProjectInvoiceResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -15734,6 +16094,18 @@ export const getActEdsProjectActResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -16428,6 +16800,30 @@ export const getActEdsProjectActResponseMock = (
     { ...getActEdsProjectActResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -16855,6 +17251,18 @@ export const getScanEdsProjectActResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17555,6 +17963,30 @@ export const getScanEdsProjectActResponseMock = (
     { ...getScanEdsProjectActResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -17948,6 +18380,18 @@ export const getMarkEdsProjectDeliveryResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -18651,6 +19095,30 @@ export const getMarkEdsProjectDeliveryResponseMock = (
     { ...getMarkEdsProjectDeliveryResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -19050,6 +19518,18 @@ export const getRecordEdsProjectDeliveryClientResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -19753,6 +20233,30 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
     { ...getRecordEdsProjectDeliveryClientResponseProjectAwaitingMock() },
     null,
   ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
+  ]),
   who_can: {
     request_signing: Array.from(
       { length: faker.number.int({ min: 1, max: 10 }) },
@@ -20155,6 +20659,18 @@ export const getAcceptEdsProjectActResponseProjectAwaitingMock = (
       null,
     ]),
     signing_who: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      undefined,
+    ]),
+    deputies: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
         id: faker.number.int(),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -20857,6 +21373,30 @@ export const getAcceptEdsProjectActResponseMock = (
   awaiting: faker.helpers.arrayElement([
     { ...getAcceptEdsProjectActResponseProjectAwaitingMock() },
     null,
+  ]),
+  deputy_visas: faker.helpers.arrayElement([
+    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+      visa: faker.helpers.arrayElement(["finance", "legal"] as const),
+      by: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+      on_behalf_of: {
+        id: faker.number.int(),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      },
+    })),
+    undefined,
   ]),
   who_can: {
     request_signing: Array.from(

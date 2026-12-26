@@ -775,11 +775,17 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
     (`GET /approvals?mine&template=signing`), что раньше был отдельным блоком. Виза бухгалтера или
     юриста — тоже строка (категория «согласовать», своя причина). Кому подписывать, решает EDS
     (реестр полномочий)."""
-    if not wants_signing(view):
+    # A deputy gets the visas of a covered colleague even without the signing kind of his own
+    if not (wants_signing(view) or snap.deputy):
         return []
     out: list[Row] = []
     seen: set[str] = set()
     for route in snap.signing or []:
+        # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
+        if route.get("handed_to_deputy") is True:
+            continue
+        if _acting(route) is None and not wants_signing(view):
+            continue
         route_id = route.get("id")
         obj = _dict(route.get("object"))
         number = _text(obj.get("signing_number"))

@@ -1249,6 +1249,8 @@ export * from "./projectDeliveryLine";
 export * from "./projectDeliveryLineActionsItem";
 export * from "./projectDeliveryLineRecord";
 export * from "./projectDeliveryMarkIn";
+export * from "./projectDeputyVisa";
+export * from "./projectDeputyVisaVisa";
 export * from "./projectDocuments";
 export * from "./projectFileGenerating";
 export * from "./projectFulfillment";

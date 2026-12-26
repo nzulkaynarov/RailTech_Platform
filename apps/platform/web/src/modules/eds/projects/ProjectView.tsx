@@ -753,12 +753,15 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
     );
   // SIGN-NEXT-1: строка говорит о клиенте, а маршрут подписи ещё открыт — чью подпись ждут, видят все, рядом с кнопкой
   const signers = awaiting?.signing_who?.map((person) => person.name) ?? [];
+  // SIGN-DEPUTY-1: whoever puts the visa for an absent one is named on the line about the route
+  const deputies = awaiting?.deputies?.map((person) => person.name) ?? [];
   const signersLine =
     signers.length === 0 ? null : (
       <AwaitingLine
         what={t("card.awaiting.step.visas")}
         names={signers}
         signing={awaiting?.signing_step === "sign"}
+        deputies={deputies}
         action={myAction}
         testId="project-signers"
       />
@@ -772,6 +775,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((person) => person.name)}
         signing={awaiting.waits_for === "sign" || awaiting.waits_for === "sign_ours"}
+        deputies={signersLine === null ? deputies : []}
         action={signersLine === null ? myAction : undefined}
       />
     );
@@ -812,6 +816,18 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         </section>
         {awaitingLine}
         {signersLine}
+        {(card.deputy_visas ?? []).map((put) => (
+          <p
+            key={put.visa}
+            className="pf-dec-note pf-proj-awaiting"
+            data-testid="project-deputy-visa"
+          >
+            {t(`card.deputyVisa.${put.visa}`, {
+              by: put.by.name,
+              holder: put.on_behalf_of.name,
+            })}
+          </p>
+        ))}
         {note}
         <Documents card={card} objectId={objectId} />
         <Execution card={card} objectId={objectId} />

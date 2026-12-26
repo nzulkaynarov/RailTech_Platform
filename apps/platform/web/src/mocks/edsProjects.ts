@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 
 import type {
   ProjectAwaiting,
+  ProjectDeputyVisa,
   ClientOnBehalfSource,
   OutboxWindow,
   ProjectActActionIn,
@@ -1070,12 +1071,14 @@ export const edsProjectsHandlers = [
     const body = (await request.json()) as {
       visas: "pending" | "collected" | "signed";
       awaiting?: ProjectAwaiting;
+      deputy_visas?: ProjectDeputyVisa[];
       /** Latin number for the demo PDF (its font draws no Cyrillic) */
       number?: string;
     };
     const awaiting = body.awaiting ? { mock_awaiting: body.awaiting } : {};
+    const deputies = body.deputy_visas ? { mock_deputy_visas: body.deputy_visas } : {};
     const number = body.number ?? p.contract.number;
-    writeProject({ ...p, contract: { ...p.contract, number, visas: body.visas, ...awaiting } });
+    writeProject({ ...p, contract: { ...p.contract, number, visas: body.visas, ...awaiting, ...deputies } });
     const approval = body.awaiting?.signing_approval_id;
     if (approval) {
       const visa = body.awaiting?.signing_step === "visa";

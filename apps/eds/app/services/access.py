@@ -18,11 +18,14 @@ from app.models import ApprovalRoute, ApprovalStep, Document, Employee, SigningA
 from app.security.permissions import EdsPermission, known_permissions
 
 # --- замещение (СЦ-9 P11, решение владельца 2026-11-21 (2)) -----------------------------------------------------------
-# Заместитель на период решает шаги замещаемого: служебки, заявления, отчёты, КП, поручения и переносы срока. Подпись
-# (решение 2026-11-05, ADR-0024 п. 2) и подтверждение оплаты не переходят: у них своё полномочие и свой экран.
+# Заместитель на период решает шаги замещаемого: служебки, заявления, отчёты, КП, поручения, переносы срока и визы
+# маршрута подписи (решение владельца 2026-12-26). Подпись (решение 2026-11-05, ADR-0024 п. 2) и подтверждение оплаты
+# не переходят: у них своё полномочие и свой экран.
 DEPUTY_TEMPLATE_BLOCKED = "signing"
 DEPUTY_PERMISSION_BLOCKED = EdsPermission.PAYMENTS_CONFIRM.value
-DEPUTY_PERMISSIONS = (EdsPermission.MEMOS_APPROVE.value, EdsPermission.APPROVALS_DECIDE.value)
+# Права шагов визы маршрута подписи (ADR-0025): шаг «любой с правом», а не личная подпись.
+VISA_PERMISSIONS = (EdsPermission.APPROVALS_VISA_FINANCE.value, EdsPermission.APPROVALS_VISA_LEGAL.value)
+DEPUTY_PERMISSIONS = (EdsPermission.MEMOS_APPROVE.value, EdsPermission.APPROVALS_DECIDE.value, *VISA_PERMISSIONS)
 # Кто вообще вправе вызвать `POST /approvals/{id}/decision`: права маршрута и заместитель на период.
 # Карточка и очередь показывают `can_decide` только им, иначе «Решить» ведёт в 403 (F9).
 DECIDER_PERMISSIONS = (
@@ -52,6 +55,8 @@ SELF = Acting(True)
 
 
 def _kind_transferable(template: str | None, permission: str | None) -> bool:
+    if permission in VISA_PERMISSIONS:  # виза переходит, сама «Подписать» (шаг на человека) — нет
+        return True
     return template != DEPUTY_TEMPLATE_BLOCKED and permission != DEPUTY_PERMISSION_BLOCKED
 
 
@@ -96,9 +101,9 @@ async def acting_on_behalf(
     for replaced in covered if covered is not None else await covered_employees(session, employee, today):
         if owner is not None and owner == replaced.crm_user_id:
             return Acting(True, replaced)
-        if (  # шаг «любой с правом»: права у отключённого нет — заместитель по праву за него не решает
+        if (  # шаг «любой с правом»: права у отключённого нет — заместитель по праву за него не решает (кроме визы)
             permission is not None
-            and replaced.is_active
+            and (replaced.is_active or permission in VISA_PERMISSIONS)
             and permission in DEPUTY_PERMISSIONS
             and permission in known_permissions(replaced.permissions_eds)
         ):
@@ -137,7 +142,7 @@ def has(employee: Employee, permission: EdsPermission) -> bool:
 
 
 def _deputy_step(employee: Employee) -> ColumnElement[bool]:
-    """Шаг замещаемого, который решает заместитель (зеркало `acting_on_behalf`): не подпись и не оплата."""
+    """Шаг замещаемого, который решает заместитель (зеркало `acting_on_behalf`): не подпись и не оплата; виза — да."""
     replaced = aliased(Employee)
     today = deputy_today()
     route, document = aliased(ApprovalRoute), aliased(Document)
@@ -155,17 +160,56 @@ def _deputy_step(employee: Employee) -> ColumnElement[bool]:
             replaced.deputy_crm_user_id == employee.crm_user_id,
             replaced.deputy_from <= today,
             replaced.deputy_to >= today,
-            ApprovalStep.approval_id.in_(transferable_route),
+            or_(
+                ApprovalStep.approval_id.in_(transferable_route),
+                ApprovalStep.assignee_permission.in_(VISA_PERMISSIONS),
+            ),
             or_(
                 ApprovalStep.assignee_crm_user_id == replaced.crm_user_id,
                 and_(
-                    replaced.is_active.is_(True),
+                    or_(replaced.is_active.is_(True), ApprovalStep.assignee_permission.in_(VISA_PERMISSIONS)),
                     ApprovalStep.assignee_permission.in_(DEPUTY_PERMISSIONS),
                     ApprovalStep.assignee_permission == any_(replaced.permissions_eds),
                 ),
             ),
         )
     )
+
+
+def has_deputy_today() -> ColumnElement[bool]:
+    """У строки `Employee` сегодня действует замещение, и заместитель может действовать: активен и не служебный."""
+    deputy = aliased(Employee)
+    today = deputy_today()
+    return and_(
+        Employee.deputy_from <= today,
+        Employee.deputy_to >= today,
+        exists(
+            select(1).where(
+                deputy.crm_user_id == Employee.deputy_crm_user_id,
+                deputy.is_active.is_(True),
+                deputy.is_service.is_(False),
+            )
+        ),
+    )
+
+
+def holds_step(permission: str) -> ColumnElement[bool]:
+    """Кто держит шаг «любой с правом»: активный держатель, а у визы — и отсутствующий (отключённый) с заместителем."""
+    active: ColumnElement[bool] = Employee.is_active.is_(True)
+    if permission in VISA_PERMISSIONS:
+        active = or_(active, has_deputy_today())
+    return and_(active, Employee.is_service.is_(False), literal(permission) == any_(Employee.permissions_eds))
+
+
+async def deputies_of(session: AsyncSession, holders: ColumnElement[bool]) -> dict[int, Employee]:
+    """{держатель: его действующий сегодня заместитель} для сотрудников по условию `holders`."""
+    deputy = aliased(Employee)
+    rows = await session.execute(
+        select(Employee.crm_user_id, deputy)
+        .join(deputy, deputy.crm_user_id == Employee.deputy_crm_user_id)
+        .where(holders, has_deputy_today())
+    )
+    return {int(holder): person for holder, person in rows.all()}
 
 
 def step_is_mine(employee: Employee) -> ColumnElement[bool]:
@@ -355,6 +399,7 @@ __all__ = [
     "INSTRUCTION",
     "REFUSED",
     "SELF",
+    "VISA_PERMISSIONS",
     "Acting",
     "acting_on_behalf",
     "can_read_letters",
@@ -362,8 +407,11 @@ __all__ = [
     "can_view_document",
     "can_view_route",
     "covered_employees",
+    "deputies_of",
     "document_visible",
     "has",
+    "has_deputy_today",
+    "holds_step",
     "participates_in",
     "route_administrator",
     "route_in_registry",

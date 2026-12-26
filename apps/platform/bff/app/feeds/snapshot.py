@@ -41,6 +41,8 @@ SIGNING_PARAMS: dict[str, Any] = {
     "template": ["signing"],
     "limit": APPROVALS_PAGE_SIZE,
 }
+#: SIGN-DEPUTY-1: whoever has put a visa gets no «awaits visas» row about that contract any more
+DECIDED_PARAMS: dict[str, Any] = {**SIGNING_PARAMS, "mine": "false", "decided": "true"}
 MEMO_PARAMS: dict[str, Any] = {
     "mine": "true",
     "status": "open",
@@ -105,6 +107,8 @@ class Snapshot:
     # Открытые шаги подписи коммерческих документов (EDS `/approvals?template=signing`, СЦ-9);
     # `None` — не читали или EDS не ответил.
     signing: list[dict[str, Any]] | None = None
+    # SIGN-DEPUTY-1: open signing routes this employee has already decided a step of
+    signing_decided: list[dict[str, Any]] | None = None
     # Сотрудник сегодня заместитель (CRM `/me/covering` не пуст): строки замещаемого из EDS
     # (`acting_for`) нужны, даже если по роли заместителя вида работы нет — решает EDS.
     deputy: bool = False
@@ -384,11 +388,14 @@ async def load_snapshot(
 
     async def load_signing() -> None:
         if eds and (wants_signing(view) or snap.deputy):
-            payload = await feed.get(
-                "eds", APPROVALS_PATH, SIGNING_PARAMS, ttl=SNAPSHOT_TTL_SECONDS
+            payload, decided = await asyncio.gather(
+                feed.get("eds", APPROVALS_PATH, SIGNING_PARAMS, ttl=SNAPSHOT_TTL_SECONDS),
+                feed.get("eds", APPROVALS_PATH, DECIDED_PARAMS, ttl=SNAPSHOT_TTL_SECONDS),
             )
             if payload is not None:
                 snap.signing = rows(payload)
+            if decided is not None:
+                snap.signing_decided = rows(decided)
 
     async def load_deals() -> None:
         if deals:
