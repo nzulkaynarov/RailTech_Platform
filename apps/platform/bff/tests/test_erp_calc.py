@@ -2186,7 +2186,7 @@ async def test_assign_sends_the_person_and_lists_candidates_by_name(
 
 
 @pytest.mark.parametrize(
-    "status,body,expected,reason",
+    ("status", "body", "expected", "reason"),
     [
         (409, {"detail": "ZONE_TAKEN", "executor": "Демо Коллегов"}, 409, "zone_taken"),
         (409, {"detail": "ZONE_ALREADY_SIGNED"}, 409, "zone_already_signed"),
