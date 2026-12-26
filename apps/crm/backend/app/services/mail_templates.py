@@ -19,6 +19,7 @@ TEMPLATES: Final = (
     "password_reset",
     "password_reset_link",
     "telegram_linked",
+    "access_changed",
     "test",
     "service_alert",
     "web_lead",

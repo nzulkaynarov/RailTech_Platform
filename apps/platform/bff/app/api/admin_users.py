@@ -122,7 +122,7 @@ async def invite_employee(
         payload["position_code"] = body.position_code
     user = await users.create(payload, step_up)
     try:
-        await users.invite(str(user["id"]))
+        await users.invite(str(user["id"]), step_up)
     except PlatformError as exc:
         # Пользователь уже создан; в письме одноразовая ссылка, пароля нет. Повтор —
         # `POST /admin/users/{id}/invite`; ошибка несёт id сотрудника.
@@ -162,14 +162,14 @@ def _not_sent(exc: PlatformError, employee_id: str, unavailable: str) -> Platfor
     response_model_exclude_none=True,
     operation_id="resendInvite",
 )
-async def resend_invite(id: EmployeeId, authed: Writer) -> Employee:
+async def resend_invite(id: EmployeeId, authed: Writer, step_up: StepUpDep = None) -> Employee:
     """Отправить приглашение снова: письмо с одноразовой ссылкой «Задайте пароль» (72 часа),
     пароля в нём нет; новая ссылка гасит прежнюю. Без подключённой почты ничего не меняется,
     ответ — 409 `CONFLICT` с `details.invite = not_sent`;
     больше трёх ссылок в час на сотрудника — 429."""
     users = _users(authed)
     try:
-        await users.invite(id)
+        await users.invite(id, step_up)
     except PlatformError as exc:
         raise _not_sent(exc, id, RESEND_CRM_UNAVAILABLE) from exc
     return await _employee(authed, await users.get(id))
@@ -217,7 +217,9 @@ SELF_RESET_MESSAGE = "Свой пароль здесь не сбросить: в
     response_model=MailQueued,
     operation_id="resetEmployeePasswordByEmail",
 )
-async def reset_employee_password_by_email(id: EmployeeId, authed: Writer) -> MailQueued:
+async def reset_employee_password_by_email(
+    id: EmployeeId, authed: Writer, step_up: StepUpDep = None
+) -> MailQueued:
     """Сбросить пароль сотрудника: CRM шлёт письмо с одноразовой ссылкой на час, сессии гаснут.
 
     Себе сбросить нельзя: CRM завершила бы собственную сессию администратора, а письмо ушло бы
@@ -230,7 +232,7 @@ async def reset_employee_password_by_email(id: EmployeeId, authed: Writer) -> Ma
             status_code=status.HTTP_409_CONFLICT,
             details={"reason": "self_reset"},
         )
-    queued = await _users(authed).reset_password_email(id)
+    queued = await _users(authed).reset_password_email(id, step_up)
     return MailQueued.model_validate(queued)
 
 
@@ -295,7 +297,7 @@ async def update_employee(
     operation_id="resetEmployeeSecondFactor",
 )
 async def reset_employee_second_factor(
-    id: EmployeeId, body: SecondFactorResetIn, authed: Writer
+    id: EmployeeId, body: SecondFactorResetIn, authed: Writer, step_up: StepUpDep = None
 ) -> Response:
     """Сбросить второй фактор сотруднику (потерян телефон; ДВ-4б): причина — в журнале CRM, его
     сессии закрываются, при следующем входе он настраивает фактор заново. Себе нельзя (409)."""
@@ -306,5 +308,5 @@ async def reset_employee_second_factor(
             status_code=status.HTTP_409_CONFLICT,
             details={"reason": "second_factor_self_reset"},
         )
-    await _users(authed).reset_second_factor(id, body.reason.strip())
+    await _users(authed).reset_second_factor(id, body.reason.strip(), step_up)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

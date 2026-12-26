@@ -29,6 +29,7 @@ from app.domain.platform_roles import (
     check_spec,
     derive_access,
     diff_access,
+    keep_narrowed,
     role_subject,
 )
 from app.models.platform_roles import PlatformRole, role_snapshot
@@ -41,6 +42,7 @@ from app.services.platform_policies import write_role_policies
 from app.services.user_platform import (
     HOLDER,
     HolderAfter,
+    Matrix,
     above,
     can_edit_role,
     can_grant,
@@ -256,6 +258,7 @@ class PlatformRoleService:
             holders = await repo.holders_of_set(session, role_id)
             published_before = await _published_of(session, holders)
             spec_changes = patch.access is not None or patch.restricted_fields is not None
+            rows = await _rows_and_unions(session, holders) if spec_changes else {}
             standing = None
             if spec_changes and actor.type == "user" and actor.user_id is not None:
                 # Уровень выдающего и держателей — из базы ДО правки: после `_apply` собственный
@@ -274,11 +277,19 @@ class PlatformRoleService:
                 after["restricted_fields"],
             )
             if access_changed:
-                if await _guard_holders_of_set(session, holders) and step_up is not None:
+                results = await _rows_after(session, rows)
+                if standing is not None:
+                    # Проверяется то, что получится у каждого держателя, включая правящего, а не
+                    # только сам набор: в строку входят и другие наборы человека.
+                    for access, fields in results.values():
+                        await enforce_spec_limit(session, actor, access, fields, standing=standing)
+                if await _guard_holders_of_set(session, holders, results) and step_up is not None:
                     await step_up()  # правка набора поднимает строку хотя бы одного держателя
                 await write_role_policies(session, role_id, role.access)
                 for holder in holders:
-                    await repo.materialize_personal(session, holder, actor.user_id)
+                    await repo.materialize_personal(
+                        session, holder, actor.user_id, matrix=results.get(holder)
+                    )
                 await _recompute_holders(session, actor, holders)
                 await _publish_changes(session, actor, holders, published_before)
             if before != after:
@@ -366,7 +377,33 @@ async def _required(
     return role
 
 
-async def _guard_holders_of_set(session: AsyncSession, holders: Sequence[int]) -> bool:
+Rows = dict[int, tuple[Matrix, Matrix]]
+
+
+async def _rows_and_unions(session: AsyncSession, holders: Sequence[int]) -> Rows:
+    """Личная строка каждого держателя и объединение его наборов — до правки набора."""
+    result: Rows = {}
+    for user_id in holders:
+        personal = next(iter(await repo.roles_of_user(session, user_id)), None)
+        if personal is None:
+            continue
+        union = repo.sets_matrix(await repo.set_links_of_user(session, user_id))
+        result[user_id] = ((dict(personal.access), list(personal.restricted_fields)), union)
+    return result
+
+
+async def _rows_after(session: AsyncSession, rows: Rows) -> dict[int, Matrix]:
+    """Какой станет личная строка держателя после правки (набор в сессии уже новый)."""
+    result: dict[int, Matrix] = {}
+    for user_id, (row, base) in rows.items():
+        union = repo.sets_matrix(await repo.set_links_of_user(session, user_id))
+        result[user_id] = keep_narrowed(row, base, union)
+    return result
+
+
+async def _guard_holders_of_set(
+    session: AsyncSession, holders: Sequence[int], results: Mapping[int, Matrix]
+) -> bool:
     """Правка набора перезаписывает личные строки его держателей: каждый — через единое узкое место
     «последнего владельца и директора» (набор уже изменён в сессии, строки ещё прежние)."""
     after: list[HolderAfter] = []
@@ -375,8 +412,9 @@ async def _guard_holders_of_set(session: AsyncSession, holders: Sequence[int]) -
         user = await users_repo.get(session, user_id)
         if user is None:
             continue
-        sets = await repo.set_links_of_user(session, user_id)
-        matrix = repo.sets_matrix(sets)
+        matrix = results.get(user_id) or repo.sets_matrix(
+            await repo.set_links_of_user(session, user_id)
+        )
         personal = next(iter(await repo.roles_of_user(session, user_id)), None)
         if personal is not None and above((personal.access, personal.restricted_fields), matrix):
             raises = True
@@ -395,8 +433,8 @@ async def _recompute_holders(session: AsyncSession, actor: Actor, holders: Seque
         user = await users_repo.get(session, user_id, for_update=True)
         if user is None:
             continue
-        roles = await repo.set_links_of_user(session, user_id)
-        derived = derive_access(grants_of(roles))
+        # по личной строке, а не по наборам: суженное вручную не даёт и базовую роль CRM
+        derived = derive_access(grants_of(await repo.roles_of_user(session, user_id)))
         current = await users_repo.roles_of(session, user_id)
         if current == [derived.crm_role]:
             continue
@@ -469,9 +507,17 @@ async def _impact(session: AsyncSession, role: PlatformRole, draft: RoleGrant) -
         if user is None:
             continue
         roles = await repo.set_links_of_user(session, user_id)
-        now = derive_access(grants_of(roles))
+        personal = next(iter(await repo.roles_of_user(session, user_id)), None)
+        now = derive_access(grants_of([personal] if personal else roles))
         after_grants = [draft if r.id == role.id else grants_of([r])[0] for r in roles]
         then = derive_access(after_grants)
+        if personal is not None:
+            access, fields = keep_narrowed(
+                (personal.access, personal.restricted_fields),
+                repo.sets_matrix(roles),
+                (then.access, then.restricted_fields),
+            )
+            then = derive_access([RoleGrant(access, tuple(fields))])
         diff = diff_access(now.access, then.access, now.restricted_fields, then.restricted_fields)
         erp_now, erp_then = set(now.erp_permissions), set(then.erp_permissions)
         impact = EmployeeImpact(
