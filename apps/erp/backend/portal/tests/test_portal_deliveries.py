@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 from django.utils import timezone
+from parties.models import Contact
 from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, component, response_schema
 from sales.models import DeliveryLine, DeliveryLineStatus
@@ -194,9 +195,7 @@ def test_dispute_repeat_and_accept_after_dispute_are_409(contract_world, portal_
 
 
 @pytest.mark.parametrize("action", ["accept", "dispute"])
-def test_the_refusal_says_what_was_recorded_and_by_whom(
-    contract_world, portal_client, listed, client_contact, action
-):
+def test_the_refusal_says_what_was_recorded_and_by_whom(contract_world, portal_client, listed, client_contact, action):
     """WAY-ACCEPT-2: one reason, with the author and the time — the client's own, then a colleague's."""
     line = lines_of(contract_world, "delivered")[0]
     assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
@@ -206,9 +205,7 @@ def test_the_refusal_says_what_was_recorded_and_by_whom(
     assert (own["state"], own["side"], own["by"]) == ("accepted", "you", client_contact.name)
     assert own["at"]
     other = Contact.objects.create(company=client_contact.company, name="Второй Контакт", can_act=True)
-    ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(
-        contact=other
-    )
+    ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(contact=other)
     theirs = post(portal_client, f"/deliveries/{line.pk}/{action}", {"reason": "брак"}).json()["delivery_decision"]
     assert (theirs["side"], theirs["by"]) == ("colleague", "Второй Контакт")
 
