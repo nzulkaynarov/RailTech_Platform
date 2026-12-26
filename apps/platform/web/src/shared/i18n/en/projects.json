@@ -294,7 +294,7 @@
       "dateInvalid": "Date — today or earlier",
       "claimLabel": "What is wrong",
       "claimText": "Claim: {{text}}",
-      "claimByClient": "Filed by the client in the Cabinet · {{date}}",
+      "claimByClient": "Filed by the client online · {{date}}",
       "noteLabel": "Note",
       "noteRequired": "Fill in this field",
       "basisRequired": "A note or a scan is needed",
