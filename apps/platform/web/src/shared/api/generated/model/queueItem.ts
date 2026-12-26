@@ -7,6 +7,7 @@ import type { ObjectRef } from "./objectRef";
 import type { QueueCategory } from "./queueCategory";
 import type { QueueGroup } from "./queueGroup";
 import type { QueueItemKind } from "./queueItemKind";
+import type { QueueItemTakeZonesItem } from "./queueItemTakeZonesItem";
 import type { QueueOwner } from "./queueOwner";
 import type { RoleId } from "./roleId";
 
@@ -28,4 +29,6 @@ export interface QueueItem {
   category?: QueueCategory;
   /** ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
   action_label?: string;
+  /** ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
+  take_zones?: QueueItemTakeZonesItem[];
 }

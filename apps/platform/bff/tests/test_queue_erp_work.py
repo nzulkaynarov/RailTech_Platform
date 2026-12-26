@@ -757,3 +757,24 @@ async def test_visa_row_follows_the_erp_zones_not_the_role_sections(
     fb.state["calc_tasks"] = {"results": [raw]}
     await web.login(["ENGINEER"])
     assert [i["title"] for i in await calc_items(web)] == []
+
+
+async def test_free_zone_row_offers_take_only_where_erp_and_the_section_allow(
+    web: Web, fb: FeedBackends
+) -> None:
+    """ZONE-EXEC-1: «Взять расчёт» в строке — зоны с `can_take` от ERP и с разделом зоны."""
+    row = with_zones(("goods", "free"), ("services", "free"))
+    row["my_zones"] = [{**zone, "can_take": True} for zone in row["my_zones"]]
+    fb.state["calc_tasks"] = {"results": [row]}
+    await web.login(["ENGINEER"])
+    [item] = await calc_items(web)
+    assert item["take_zones"] == ["services"]
+
+
+async def test_assigned_or_signed_zone_offers_no_take(web: Web, fb: FeedBackends) -> None:
+    row = with_zones(("services", "assigned"), ("goods", "free"))
+    row["my_zones"] = [{**zone, "can_take": False} for zone in row["my_zones"]]
+    fb.state["calc_tasks"] = {"results": [row]}
+    await web.login(["DIRECTOR"])
+    [item] = await calc_items(web)
+    assert item["take_zones"] == []

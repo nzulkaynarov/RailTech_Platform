@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { CalcSheet } from "../../../shared/api/generated/model";
+import type { CalcSheet, CalcZoneState } from "../../../shared/api/generated/model";
 import { getGetCalcSheetQueryKey } from "../../../shared/api/generated/platform-bff";
 import type { QueryStateLabels } from "../../../shared/ui/FormParts";
 
@@ -90,4 +90,17 @@ export function readyHintKey(sheet: Pick<CalcSheet, "ready" | "quote">): string 
     return state;
   }
   return blocker ?? "not_draft";
+}
+
+/**
+ * Зона, чьё «Взять расчёт» — главная кнопка экрана; главная одна. Пока расчёт не начат, главная — «Начать расчёт».
+ */
+export function takeFirstZone(sheet: CalcSheet) {
+  if (sheet.quote === null && sheet.rights.build) return undefined;
+  return freeZones(sheet).find((zone) => zone.can_take)?.zone;
+}
+
+/** Зоны, которые ждут исполнителя: так говорит сервер, своего правила у экрана нет (ZONE-EXEC-1). */
+export function freeZones(sheet: CalcSheet): CalcZoneState[] {
+  return (sheet.task.zones ?? []).filter((zone) => zone.awaits_executor === true);
 }

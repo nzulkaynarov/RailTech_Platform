@@ -39,22 +39,25 @@ export function whoCanOf(
 }
 
 /**
- * Что подставить в текст причины из `details` ответа: числа (свободно, предел) и кто уже сделал это (`by`; `side` —
- * сторона, выбирает вариант фразы `<код>_staff` / `<код>_client`).
+ * Что подставить в текст причины из `details` ответа: числа (свободно, предел), имя того, кто уже ведёт (`executor`), и кто
+ * уже сделал это (`by`; `side` — сторона, выбирает вариант фразы `<код>_staff` / `<код>_client`).
  */
 function values(details: Record<string, unknown>): {
   free: number;
   max: number;
+  name: string;
   by?: string;
   context?: string;
 } {
   const free = details["free"];
   const max = details["max"];
+  const name = details["executor"];
   const by = details["by"];
   const side = details["side"];
   return {
     free: typeof free === "number" ? free : 0,
     max: typeof max === "number" ? max : 0,
+    name: typeof name === "string" ? name : "",
     ...(typeof by === "string" && typeof side === "string" ? { by, context: side } : {}),
   };
 }

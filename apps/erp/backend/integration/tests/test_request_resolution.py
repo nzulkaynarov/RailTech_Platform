@@ -163,7 +163,7 @@ def test_never_notifies_the_responsible_and_sets_the_due_date(api, own):  # noqa
     assert task.due == timezone.localdate() + datetime.timedelta(days=request_resolution.DIRECT_DUE_DAYS)
     # CALC-SIGNAL-1: he holds no zone right and nobody else does: told that the costing has nobody to do it
     note = Notification.objects.get(user=manager, event_code="deal.calc_executor_missing")
-    assert "права ни у кого нет" in note.message
+    assert "Права ни у кого нет" in note.message
     assert deal.number in note.message and "Резолюция" not in note.message
     assert note.link == f"#deal/{deal.id}"
 

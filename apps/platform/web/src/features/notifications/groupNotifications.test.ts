@@ -29,7 +29,8 @@ describe("groupNotifications", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]?.items).toHaveLength(3);
     expect(groups[0]?.unread).toBe(2);
-    expect(groups[0]?.head.id).toBe("erp:3");
+    // Прочитанное новое событие не заслоняет то, что ещё ждёт действия
+    expect(groups[0]?.head.id).toBe("erp:2");
   });
 
   it("ставит группы с непрочитанным выше прочитанных, даже если прочитанные новее", () => {
@@ -47,5 +48,12 @@ describe("groupNotifications", () => {
         note(2, "2026-11-26T10:00:00Z", false),
       ]),
     ).toHaveLength(2);
+  });
+
+  it("строка, требующая действия, стоит сверху группы, даже если есть событие новее", () => {
+    const news = { ...note(2, "2026-11-26T11:00:00Z", false, quote), needs_action: false };
+    const groups = groupNotifications([note(1, "2026-11-26T10:00:00Z", false, quote), news]);
+    expect(groups[0]?.head.id).toBe("erp:1");
+    expect(groups[0]?.items.map((n) => n.id)).toEqual(["erp:2", "erp:1"]);
   });
 });
