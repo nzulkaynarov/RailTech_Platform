@@ -20,10 +20,13 @@ def short_title(summary: str) -> str:
     return title if len(title) <= max_length else title[: max_length - 1].rstrip() + "…"
 
 
-def create_request_deal(*, company, summary: str, actor_id: int | None = None, **fields: Any) -> Deal:
+def create_request_deal(
+    *, company, summary: str, actor_id: int | None = None, by_assistant: bool = False, **fields: Any
+) -> Deal:
     """Сохраняет сделку-заявку: название — суть одной строкой, полный текст — `PortalRequestSummary`.
 
-    `actor_id` — сотрудник, внёсший заявку (клиент и бот — `None`): о своём действии ему не сообщают."""
+    `actor_id` — сотрудник, внёсший заявку (клиент и бот — `None`): о своём действии ему не сообщают.
+    `by_assistant` — заявку завёл помощник (бот): так и сказано менеджеру клиента (RESP-3)."""
     deal = Deal(company=company, title=short_title(summary) or f"Заявка: {company.name}", **fields)
     deal.save()
     from portal.desk.company_roles import ensure_client_role  # локально: portal.desk тянет integration
@@ -32,5 +35,6 @@ def create_request_deal(*, company, summary: str, actor_id: int | None = None, *
     PortalRequestSummary.objects.create(deal=deal, text=summary)
     from notifications.signals import notify_new_request
 
-    notify_new_request(deal, actor_id=actor_id)  # сигнал сотрудникам — там же, где заявка рождается (STAFF-SIGNAL-2)
+    # сигнал сотрудникам — там же, где заявка рождается (STAFF-SIGNAL-2)
+    notify_new_request(deal, actor_id=actor_id, by_assistant=by_assistant)
     return deal
