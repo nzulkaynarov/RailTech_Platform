@@ -1,6 +1,6 @@
 import { Children, type FC, Fragment, isValidElement, type ReactNode } from "react";
 
-import { TABLET_QUERY } from "../../app/shell/useViewport";
+import { useViewport } from "../../app/shell/useViewport";
 
 /*
  * A window footer is written «Отмена», …, primary. A phone shows it as a column with the primary button first: the order
@@ -22,16 +22,14 @@ export function phoneOrder(buttons: ReactNode, mobile: boolean): ReactNode {
     .map((child, index) => <Fragment key={index}>{child}</Fragment>);
 }
 
+/** Stable keys: a turn of the phone with the question open reorders the buttons and keeps their state. */
+function ConfirmButtons({ OkBtn, CancelBtn }: { OkBtn: FC; CancelBtn: FC }) {
+  const { mobile } = useViewport();
+  const buttons = [<CancelBtn key="cancel" />, <OkBtn key="ok" />];
+  return <>{mobile ? buttons.reverse() : buttons}</>;
+}
+
 /** `footer` of `modal.confirm`: the same order for the two buttons of a confirmation. */
-export function confirmFooter(
-  _origin: ReactNode,
-  { OkBtn, CancelBtn }: { OkBtn: FC; CancelBtn: FC },
-): ReactNode {
-  const buttons = (
-    <>
-      <CancelBtn />
-      <OkBtn />
-    </>
-  );
-  return phoneOrder(buttons, !window.matchMedia(TABLET_QUERY).matches);
+export function confirmFooter(_origin: ReactNode, parts: { OkBtn: FC; CancelBtn: FC }): ReactNode {
+  return <ConfirmButtons {...parts} />;
 }
