@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.29.0
+  version: 0.30.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -21,6 +21,12 @@ info:
     Ссылка входа из письма ведёт на Cabinet `/auth/magic#token=<токен>`: токен во фрагменте не попадает в журналы
     серверов и прокси, Cabinet обменивает его через `POST /auth/magic` (FIX-20).
 
+    0.30.0 (SEC-CODE-1): границы неверных кодов, которые новый запрос не сбрасывает. `POST /auth/code` — 10 неверных кодов на
+    адрес за день, дальше 429 `LOGIN_CODE_DAY_LIMIT` (вход по ссылке из письма работает); `POST /auth/magic-link` — не больше
+    10 писем на адрес за день, дальше 429 `LOGIN_LINK_DAY_LIMIT`; новый запрос не гасит ссылку прежнего письма входа (только
+    её код), состоявшийся вход гасит остальные. `POST /doc-links/verify` — 20 неверных кодов за всю жизнь ссылки, дальше она
+    отзывается (410 `DOC_LINK_REVOKED`). Коды — добавление в открытый перечень `ErrorCode`.
+
     0.29.0 (CONTRACT-SIGN-1): договор, ждущий подписи клиента, — действие `contract_sign` на главной, поля договора
     `awaits_client_signature` и `handover_contact`, уведомления `contract_sent`, `contract_your_signature`,
     `contract_signed`.
@@ -30,7 +36,7 @@ info:
 
     Лимиты частоты (429 `TOO_MANY_REQUESTS`, заголовок `Retry-After`): запросы сессии — 120 в минуту на сессию; вход без
     сессии (`/auth/telegram`, `/auth/magic-link`, `/auth/magic`, `/auth/code`) — 10 в минуту на IP; акцепт КП с кодом и запрос кода —
-    10 в минуту на сессию; ссылка входа на один e-mail — не чаще 5 в час. Ставки задаются настройками ERP.
+    10 в минуту на сессию; ссылка входа на один e-mail — не чаще 5 в час и 10 в день. Ставки задаются настройками ERP.
 
     Код входа (B-MAIL-1): письмо входа и приглашения несёт и ссылку, и 6-значный одноразовый код — клиент вводит код на
     экране «Мы отправили письмо» (`POST /auth/code`), если ссылка не открывается или письмо пришло на другое устройство.
@@ -256,7 +262,9 @@ paths:
         сколько ссылка того же письма (60 минут, приглашение — 24 часа), в базе — только хеш, сравнение за постоянное
         время. Неверный, просроченный, использованный код и неизвестный адрес дают один ответ — 422 `LOGIN_CODE_INVALID`
         (наличие адреса не раскрывается). Пятая неверная попытка подряд и дальше — 429 `LOGIN_CODE_LOCKED` до нового
-        запроса `POST /auth/magic-link`. Верный код гасит и ссылку того же письма.
+        запроса `POST /auth/magic-link`. Десятая неверная попытка за день на адрес и дальше — 429
+        `LOGIN_CODE_DAY_LIMIT` до завтра: новый запрос этот счёт не сбрасывает, вход по ссылке из письма работает.
+        Верный код гасит и ссылку того же письма.
       security: []
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -302,8 +310,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           description: >-
-            `LOGIN_CODE_LOCKED` — 5 неверных кодов подряд, нужен новый код; `TOO_MANY_REQUESTS` — лимит частоты по IP
-            (заголовок `Retry-After`)
+            `LOGIN_CODE_LOCKED` — 5 неверных кодов подряд, нужен новый код; `LOGIN_CODE_DAY_LIMIT` — 10 неверных кодов за
+            день на адрес, вход по ссылке из письма; `TOO_MANY_REQUESTS` — лимит частоты по IP (заголовок `Retry-After`)
           headers:
             Retry-After:
               description: Через сколько секунд можно повторить (только у `TOO_MANY_REQUESTS`)
@@ -1425,7 +1433,8 @@ paths:
         `Me`: права — ровно те, что сотрудник задал контакту (`can_act`, `is_admin`), первый контакт компании администратором
         сам не становится. Если у контакта есть непринятые оферта и политика — `legal_pending = true`: Кабинет показывает
         принятие (ДВ-5) и продолжает начатое действие через `POST /doc-links/act`. Неверный, просроченный или чужой код —
-        422 `LOGIN_CODE_INVALID`; пятая неверная попытка подряд — 429 `LOGIN_CODE_LOCKED`, нужен новый код.
+        422 `LOGIN_CODE_INVALID`; пятая неверная попытка подряд — 429 `LOGIN_CODE_LOCKED`, нужен новый код. Двадцатый
+        неверный код за всю жизнь ссылки отзывает её — 410 `DOC_LINK_REVOKED`; получить новую можно только от отправителя.
       security: []
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -4219,6 +4228,8 @@ components:
         - MAGIC_LINK_EXPIRED
         - LOGIN_CODE_INVALID
         - LOGIN_CODE_LOCKED
+        - LOGIN_CODE_DAY_LIMIT
+        - LOGIN_LINK_DAY_LIMIT
         - IDEMPOTENCY_KEY_REQUIRED
         - UNSUPPORTED_MEDIA_TYPE
         - TOO_MANY_REQUESTS

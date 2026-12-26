@@ -207,12 +207,14 @@ class TestMagicLinkMailIsQueued:
         assert MagicLinkToken.objects.get(contact=client_contact).token_hash == hash_token(raw) != raw
         assert raw not in log.body_text and raw not in log.body_html
 
-    def test_task_revokes_the_previous_login_link(self, client_contact):
+    def test_task_leaves_only_the_newest_login_code(self, client_contact):
+        """SEC-CODE-1: прежняя ссылка живёт до своего срока, код — только у самого нового письма."""
         send_magic_link.apply(args=[client_contact.pk]).get()
         send_magic_link.apply(args=[client_contact.pk]).get()
 
-        valid = [t for t in MagicLinkToken.objects.filter(contact=client_contact) if t.is_valid()]
-        assert len(valid) == 1
+        first, second = MagicLinkToken.objects.filter(contact=client_contact).order_by("pk")
+        assert first.is_valid() and second.is_valid()
+        assert first.code_hash == "" and second.code_hash != ""
 
     def test_task_sends_nothing_if_company_was_archived_meanwhile(self, client_contact, client_company):
         client_company.is_active = False

@@ -82,3 +82,4 @@ PORTAL_SESSION_MAX_AGE_DAYS = 14
 PORTAL_UPLOAD_MAX_BYTES = int(os.environ.get("PORTAL_UPLOAD_MAX_MB", "10")) * 1024 * 1024
 # Не больше стольких запросов magic-link в час на один адрес (FIX-14, P-10)
 PORTAL_MAGIC_LINK_MAX_PER_HOUR = int(os.environ.get("PORTAL_MAGIC_LINK_MAX_PER_HOUR", "5"))
+PORTAL_MAGIC_LINK_MAX_PER_DAY = 10  # letters asked for one address per calendar day (SEC-CODE-1)

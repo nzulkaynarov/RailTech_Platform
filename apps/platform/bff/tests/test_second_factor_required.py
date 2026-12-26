@@ -101,6 +101,7 @@ async def test_enrollment_opens_the_session_and_shows_backup_codes_once(
 async def test_setup_endpoint_signs_the_issuer_with_the_company_name(web: Web) -> None:
     _crm_requires_enrollment(web.be)
     route = web.be.router.post(f"{ENROLL}/setup")
+    await web.login(["ACCOUNTANT"])  # the challenge comes from the password step
     await web.client.post("/api/v1/auth/login/enroll/setup", json={"challenge": "en-1"})
     assert json.loads(route.calls.last.request.content)["issuer"] == "Demo Company"
 

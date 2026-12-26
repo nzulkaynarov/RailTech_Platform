@@ -76,6 +76,13 @@ _DECISIONS = frozenset(
         "contract.link_failed",
         "invoice.link_failed",
         "act.link_failed",
+        # SEC-CODE-1: ссылка отозвана после неверных кодов — отправить документ снова.
+        "quote.link_closed",
+        "contract.link_closed",
+        "invoice.link_closed",
+        "act.link_closed",
+        "price_request.link_closed",
+        "supplier_order.link_closed",
     }
 )
 # Клиенты: что произошло с клиентом, его заявкой и документами.

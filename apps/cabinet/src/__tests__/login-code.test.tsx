@@ -127,6 +127,20 @@ describe('вход по коду из письма', () => {
     ).toBeInTheDocument();
   });
 
+  it('дневная граница неверных кодов — совет войти по ссылке из письма, а не «отправить ещё раз»', async () => {
+    const user = userEvent.setup();
+    portalServer.use(http.post('*/api/portal/v1/auth/code', () => HttpResponse.json({ detail: 'LOGIN_CODE_DAY_LIMIT' }, { status: 429 })));
+    await sendLetter(user);
+    await user.type(within(codeForm()).getByLabelText('Цифра 1'), '222222');
+    await user.click(within(codeForm()).getByRole('button', { name: 'Войти' }));
+
+    expect(
+      await within(codeForm()).findByText(
+        'Сегодня неверных кодов было слишком много — вход кодом закрыт до завтра. Войдите по ссылке из письма.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('«Отправить ещё раз» доступна через 60 с, отправляет новое письмо и снова ждёт 60 с', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
