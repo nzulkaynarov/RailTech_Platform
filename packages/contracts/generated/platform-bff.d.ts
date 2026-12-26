@@ -18961,6 +18961,8 @@ export interface components {
       can_reread: boolean;
       /** @description Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела */
       can_review?: boolean | null;
+      /** @description Кто может разобрать этот импорт, когда ERP не открывает окно проверки спросившему; `null` — может сам, ERP не назвала или состояние без окна проверки */
+      review_who_can?: components["schemas"]["RefusalPerson"][] | null;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
       /** @description Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру */

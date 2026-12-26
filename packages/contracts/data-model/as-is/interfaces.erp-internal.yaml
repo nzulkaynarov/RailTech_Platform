@@ -3952,6 +3952,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "can_review": {"required": true, "type": "boolean"}
+      "who_can": {"description": "Кто может разобрать этот импорт; пусто, когда может сам спросивший", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
   "ImportApplied":
     used_by: {"request": [], "response": ["ai_import_apply"]}
     meta: {"type": "object"}
