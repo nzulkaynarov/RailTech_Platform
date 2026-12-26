@@ -79,16 +79,16 @@ async def test_visa_step_is_a_visa_row() -> None:
         }
     )
     [row] = (await signing_page(proxy)).items  # type: ignore[arg-type]
-    assert (row.action, row.step) == ("visa", "Виза бухгалтера")
+    assert (row.action, row.step) == ("visa", "Виза: финансы")
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("language", "title", "step"),
     [
-        ("ru", "Договор Д-501", "Виза юриста"),
-        ("uz", "Şartnoma Д-501", "Yurist vizasi"),
-        ("en", "Contract Д-501", "Lawyer's endorsement"),
+        ("ru", "Договор Д-501", "Виза: право"),
+        ("uz", "Şartnoma Д-501", "Viza: huquq"),
+        ("en", "Contract Д-501", "Visa: legal"),
     ],
 )
 async def test_window_title_and_step_speak_the_language_of_the_request(

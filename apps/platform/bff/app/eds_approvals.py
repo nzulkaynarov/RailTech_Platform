@@ -256,9 +256,9 @@ VISA_PERMISSIONS = frozenset({"approvals.visa_finance", "approvals.visa_legal"})
 def _step_name(permission: str | None, label: Any) -> str:
     """Name of the current step in the viewer's language; EDS stores the label in Russian."""
     if permission == "approvals.visa_finance":
-        return tr("Виза бухгалтера", "Buxgalter vizasi", "Accountant's endorsement")
+        return tr("Виза: финансы", "Viza: moliya", "Visa: finance")
     if permission == "approvals.visa_legal":
-        return tr("Виза юриста", "Yurist vizasi", "Lawyer's endorsement")
+        return tr("Виза: право", "Viza: huquq", "Visa: legal")
     return tr("Подписать", "Imzolaş", "Sign") if label in (None, "", "Подписать") else str(label)
 
 

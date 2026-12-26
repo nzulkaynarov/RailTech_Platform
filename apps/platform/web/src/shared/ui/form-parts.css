@@ -169,6 +169,19 @@
     margin-inline-start: 0;
     padding-inline-start: var(--ant-margin-lg);
   }
+  /* FormSheet footers, the same column: DOM order is «Отмена», …, primary, so reversed puts the primary on top */
+  .pf-fdrawer-foot,
+  .pf-fsheet-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .pf-fdrawer-foot > .ant-btn,
+  .pf-fsheet-foot > .ant-btn {
+    height: auto;
+    min-height: var(--ant-control-height);
+    padding-block: var(--ant-padding-xxs);
+    white-space: normal;
+  }
   .ant-modal-confirm .ant-modal-confirm-btns,
   .ant-modal-root .ant-modal-footer:has(> .ant-btn + .ant-btn) {
     flex-direction: column-reverse;
@@ -374,21 +387,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-}
-/* A phone: the footer is a column of one width, the primary button first (DOM order is «Отмена», …, primary) */
-@media (max-width: 767px) {
-  .pf-fdrawer-foot,
-  .pf-fsheet-foot {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-  .pf-fdrawer-foot > .ant-btn,
-  .pf-fsheet-foot > .ant-btn {
-    height: auto;
-    min-height: var(--ant-control-height);
-    padding-block: var(--ant-padding-xxs);
-    white-space: normal;
-  }
 }
 .pf-fsheet-stack {
   display: flex;

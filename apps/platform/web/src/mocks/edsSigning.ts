@@ -51,7 +51,7 @@ const SEED: Step[] = [
     signer: "u-demo-accountant",
     kind: "contract",
     action: "visa",
-    step: "Виза бухгалтера",
+    step: "Виза: финансы",
     number: "CT-2026-015",
     title: "Договор поставки · ООО «Демо-Трейд»",
     amount: "84000000.00",

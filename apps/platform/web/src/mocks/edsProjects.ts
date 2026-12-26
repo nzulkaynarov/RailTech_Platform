@@ -1082,7 +1082,7 @@ export const edsProjectsHandlers = [
         id: approval,
         kind: "contract",
         action: visa ? "visa" : "sign",
-        step: visa ? "Виза бухгалтера" : "Подписать",
+        step: visa ? "Виза: финансы" : "Подписать",
         number,
         title: `Договор поставки · ${p.client}`,
         amount: p.contract.total.amount,
