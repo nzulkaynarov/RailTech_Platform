@@ -193,7 +193,7 @@ schemas:
       "erp_quote_id": {"format": "int64", "required": true, "type": "integer"}
       "version": {"minimum": 1, "required": true, "type": "integer"}
       "status": {"ref": "QuoteStatus", "required": true}
-      "public_url": {"format": "uri", "nullable": true, "required": false, "type": "string"}
+      "public_url": {"description": "Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030); `null` до отправки", "format": "uri", "nullable": true, "required": false, "type": "string"}
       "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
       "total": {"ref": "Money", "required": false}
   "ContractStatus":

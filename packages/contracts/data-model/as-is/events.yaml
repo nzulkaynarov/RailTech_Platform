@@ -326,7 +326,7 @@ defs:
       properties:
         "erp_quote_id": {"required": true, "type": "integer"}
         "version": {"minimum": 1, "required": true, "type": "integer"}
-        "public_url": {"format": "uri", "required": true, "type": "string"}
+        "public_url": {"description": "Страница КП в Кабинете (открывается после входа), ADR-0030", "format": "uri", "required": true, "type": "string"}
         "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
         "total": {"ref": "Amount", "required": false}
         "currency": {"ref": "Currency", "required": false}
