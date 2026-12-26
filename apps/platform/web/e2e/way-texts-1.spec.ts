@@ -91,7 +91,9 @@ for (const width of [1440, 390] as const) {
         const alert = page.locator(".pf-co-save [role=alert]").first();
         await expect(alert).toContainText("Демо Директоров");
         await expect(alert).not.toContainText(code.toLowerCase());
-        await alert.evaluate((node) => node.scrollIntoView({ block: "center" }));
+        await alert.evaluate((node) => {
+          node.scrollIntoView({ block: "center" });
+        });
         await waitForMotionEnd(page);
         expect(
           await page.evaluate(
