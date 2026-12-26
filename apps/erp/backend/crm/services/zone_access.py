@@ -10,7 +10,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Optional
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Callable, Iterable, Iterator, Optional
 
 from django.db.models import Q
 
@@ -20,6 +22,29 @@ from core.tenant import own_company_id
 from ..models import CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Quote, QuoteItem
+
+_HOLDERS: ContextVar[Optional[dict]] = ContextVar("zone_holders", default=None)
+
+
+@contextmanager
+def cached_holders() -> Iterator[None]:
+    """Within the block who holds a right is read once: for a computation over many requests that changes no rights."""
+    token = _HOLDERS.set({}) if _HOLDERS.get() is None else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            _HOLDERS.reset(token)
+
+
+def cached(key: tuple, compute: Callable[[], Any]) -> Any:
+    """`compute()`, remembered for the `cached_holders` block; outside one — computed every time."""
+    memo = _HOLDERS.get()
+    if memo is None:
+        return compute()
+    if key not in memo:
+        memo[key] = compute()
+    return memo[key]
 
 
 def _permission(zone: str) -> str:
@@ -46,11 +71,14 @@ def holder_ids(perm: str) -> set[int]:
     """Действующие сотрудники своей компании, чьи роли дают право `perm`; служебная запись (`is_service`, RESP-2) не в счёт.
     Держатель права — тот, кому его выдала роль; суперпользователь без роли в списке не стоит, с ролью из его наборов (владелец-директор) — стоит, как любой держатель (RESP-3b).
     """
-    company_id = own_company_id()
-    if not company_id:
-        return set()
-    ids = {user_id for permissions, user_id in _role_rows(company_id) if perm in (permissions or [])}
-    return ids
+
+    def read() -> set[int]:
+        company_id = own_company_id()
+        if not company_id:
+            return set()
+        return {user_id for permissions, user_id in _role_rows(company_id) if perm in (permissions or [])}
+
+    return cached(("holder", perm), read)
 
 
 def _unlimited_ids() -> set[int]:
@@ -83,7 +111,7 @@ def provisioned_ids(user_ids: Iterable[int]) -> set[int]:
 def taker_ids(perm: str) -> set[int]:
     """«Who counts as a person who can», one rule for names, candidates and signals: holds the right by role, active,
     not a service account, a Platform employee."""
-    return provisioned_ids(holder_ids(perm))
+    return cached(("taker", perm), lambda: provisioned_ids(holder_ids(perm)))
 
 
 def holders_of(perm: str) -> list[CustomUser]:

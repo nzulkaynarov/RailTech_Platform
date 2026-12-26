@@ -22,7 +22,7 @@ from typing import Iterable, Optional
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Q
 from django.utils import timezone
 
 from notifications.text_format import request_ref, text_date
@@ -31,7 +31,7 @@ from ..constants import DealStageCode
 from ..models import ActivityLog, CalcTask, CalcTaskAssignee
 from ..models import CalcZone as Zone
 from ..models import Deal
-from .zone_access import assigners, holders_of, holds_zone
+from .zone_access import assigners, cached_holders, holders_of, holds_zone
 from .zone_access import people as people_of
 from .zone_access import zone_permission
 
@@ -251,92 +251,6 @@ def _executor_text(deal: Deal, task: CalcTask, zones: list[str], *, gone: Option
     return text + due if len(text + due) <= BELL_TEXT else text
 
 
-def _signal(
-    deal: Deal,
-    task: CalcTask,
-    zones: Iterable[str],
-    named: Iterable[tuple[str, int]],
-    *,
-    actor_id: Optional[int],
-    resolution: bool,
-    already_told: frozenset[tuple[str, int]] = frozenset(),
-    gone: Optional[int] = None,
-    notes: Optional[dict[int, Optional[str]]] = None,
-) -> list[int]:
-    """The one sender of the costing task bell, recipients by `calc_task_audience`. A person may get two rows: their
-    own task and the request for an executor of another zone.
-    A request for an executor replaces the unread one, so it is built over every zone of the request that waits
-    (`zones_without_executor`), from one computation (`_other_waiting`): afterwards each is named in the new row or its
-    only holder has an unread «Задание на расчёт», sent here if the old row was what told about the zone.
-    `already_told` — (zone, person) named before this call: an updated resolution does not repeat their row.
-    `gone` — a person being disabled right now; `notes` — the cap of `_tell_free`: per recipient of the request for an
-    executor the words in front of the row (see `_ask_for_executor`), `None` — no row for them."""
-    from .deal_recipients import calc_lead_ids, calc_task_audience
-
-    zones = set(zones)
-    audience = calc_task_audience(deal, zones, named, actor_id=actor_id, gone=gone)
-    doers = {user_id: list(own) for user_id, own in audience.doers.items()}
-    said = {uid: (notes or {}).get(uid, "") for uid in audience.lead}
-    said = {uid: first for uid, first in said.items() if first is not None}
-    row_zones: list[str] = []
-    if said:
-        in_row, sole = _other_waiting(deal, task, zones, actor_id=actor_id, gone=gone)
-        row_zones = sorted(set(audience.unnamed) | in_row)
-        for zone, user_id in sole:
-            doers.setdefault(user_id, []).append(zone)
-    ids: list[int] = []
-    if said:
-        _close_executor_rows(deal)
-        lead = next(iter(calc_lead_ids(deal, gone=gone)), None)
-        ids += [
-            _ask_for_executor(uid, deal, task, row_zones, lead=lead, gone=gone, first=first)
-            for uid, first in said.items()
-        ]
-    for user_id, own in doers.items():
-        if all((zone, user_id) in already_told for zone in own):
-            continue
-        message = f"{_subject(deal, task, resolution)}."
-        ids.append(_notify(user_id, deal, task, title="Задание на расчёт", message=message, code=ASSIGNED, zones=own))
-    return ids
-
-
-def _other_waiting(
-    deal: Deal, task: CalcTask, zones: set[str], *, actor_id: Optional[int], gone: Optional[int]
-) -> tuple[set[str], list[tuple[str, int]]]:
-    """The waiting zones a new «нужен исполнитель» has to account for beside those of its own signal: those the row
-    names, and (zone, only holder) owed a «Задание на расчёт» instead. A zone with one holder is owed only when the row
-    being replaced told about it, and not twice; a zone of the actor's own stays in the row."""
-    from .zone_access import taker_ids
-
-    waiting = zones_without_executor(deal, task) - zones
-    if not waiting:
-        return set(), []
-    told = _named_in_executor_rows(deal)
-    unread = _still_told(deal, task.letter_number)
-    in_row: set[str] = set()
-    sole: list[tuple[str, int]] = []
-    for zone in sorted(waiting):
-        holders = taker_ids(zone_permission(zone)) - {gone}
-        if len(holders) != 1:
-            in_row.add(zone)
-            continue
-        (user_id,) = holders
-        if (zone, user_id) in unread or zone not in told:
-            continue
-        if user_id == actor_id:
-            in_row.add(zone)
-        else:
-            sole.append((zone, user_id))
-    return in_row, sole
-
-
-def _named_in_executor_rows(deal: Deal) -> set[str]:
-    from notifications.models import Notification
-
-    rows = Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False)
-    return {zone for row in rows for zone in (row.event_params or {}).get("zones") or []}
-
-
 def _subject(deal: Deal, task: CalcTask, resolution: bool) -> str:
     subject = f"расчёт по заявке {request_ref(deal)} до {text_date(task.due)}"
     return f"Резолюция по {task.letter_number}: {subject}" if resolution else subject[0].upper() + subject[1:]
@@ -349,8 +263,9 @@ def _ask_for_executor(
     zones: list[str],
     *,
     lead: Optional[int],
-    gone: Optional[int] = None,
-    first: str = "",
+    gone: Optional[int],
+    first: str,
+    state: dict[str, str],
 ) -> int:
     """`first` — «Ещё заявок…» of a cut hand-over, kept in the row so that a later rewrite does not lose it."""
     return _notify(
@@ -363,6 +278,7 @@ def _ask_for_executor(
         zones=zones,
         lead=lead,
         more=first,
+        state=state,
     )
 
 
@@ -376,56 +292,6 @@ def _still_told(deal: Deal, letter_number: str) -> frozenset[tuple[str, int]]:
     return frozenset((zone, row.user_id) for row in rows for zone in (row.event_params or {}).get("zones") or [])
 
 
-def _executor_rows_of(user_id: int, deals: list[Deal]) -> dict[int, str]:
-    """Deals of `deals` the person holds an unread «нужен исполнитель» for, with its «Ещё заявок…»."""
-    from notifications.models import Notification
-
-    rows = Notification.objects.filter(user_id=user_id, deal__in=deals, event_code=EXECUTOR_MISSING, is_read=False)
-    return {row.deal_id: (row.event_params or {}).get("more") or "" for row in rows}
-
-
-def _close_executor_rows(deal: Deal) -> None:
-    """A repeated «нужен исполнитель» replaces the unread one instead of standing next to it."""
-    from notifications.models import Notification
-
-    Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False).update(is_read=True)
-
-
-def tell_named(deal: Deal, task: CalcTask, zone: str, user_id: int, *, actor_id: int) -> None:
-    """ZONE-EXEC-1: an executor was named by hand. The named person gets one row (none when he took the zone himself,
-    none when an unread one for this zone is already there); the request for an executor of the zone is closed."""
-    ids = _signal(
-        deal,
-        task,
-        [zone],
-        [(zone, user_id)],
-        actor_id=actor_id,
-        resolution=False,
-        already_told=_still_told(deal, task.letter_number),
-    )
-    stamp_calc_open(ids, deal)
-    _narrow_executor_rows(deal, task)
-
-
-def _narrow_executor_rows(deal: Deal, task: CalcTask) -> None:
-    """The unread «нужен исполнитель» rows keep only the zones still waiting; with none left they are read. The row is
-    rewritten in place, so nobody is rung twice and «Ещё заявок…» in front of it stays."""
-    from notifications.models import Notification
-
-    for row in Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING, is_read=False):
-        zones = (row.event_params or {}).get("zones") or []
-        left = open_executor_zones(deal, task, zones)
-        if left == sorted(zones):
-            continue
-        if not left:
-            row.is_read = True
-            row.save(update_fields=["is_read"])
-            continue
-        row.message = _executor_text(deal, task, left, first=(row.event_params or {}).get("more") or "")
-        row.event_params = {**row.event_params, "zones": left}
-        row.save(update_fields=["message", "event_params"])
-
-
 def open_executor_zones(deal: Deal, task: CalcTask, zones: Iterable[str]) -> list[str]:
     """Of `zones`, those still waiting for an executor: nobody named who can act, and the calculation needs the zone."""
     from .calculation import calc_quote
@@ -437,195 +303,400 @@ def open_executor_zones(deal: Deal, task: CalcTask, zones: Iterable[str]) -> lis
     return sorted(still if quote is None else still & needed_zones(quote))
 
 
-#: One hand-over of a disabled person sends so many «нужен исполнитель» rows at most; the first of them says how many more
-#: requests wait and where they are.
-UNATTENDED_CAP = 3
-
-
-@transaction.atomic
-def tell_new_lead(deal: Deal, *, actor_id: Optional[int] = None, gone: Optional[int] = None) -> None:
-    """The lead of the request changed: the previous «нужен исполнитель» row is closed and, while a zone still waits for
-    an executor, the new lead gets it; with no lead left it goes by the chain of `executor_askers`. `gone` — a person
-    being disabled right now."""
-    from notifications.models import Notification
-
-    from .calculation import OPEN_STAGES
-    from .deal_recipients import calc_lead_ids, executor_askers
-
-    if not deal.stage_id or deal.stage.code not in OPEN_STAGES:
-        return
-    task = latest_task(deal.pk)
-    last = Notification.objects.filter(deal=deal, event_code=EXECUTOR_MISSING).order_by("-pk").first()
-    if task is None or last is None:
-        return
-    lead = next(iter(calc_lead_ids(deal, gone=gone)), None)
-    if (last.event_params or {}).get("lead") == lead:
-        return
-    _close_executor_rows(deal)
-    zones = open_executor_zones(deal, task, (last.event_params or {}).get("zones") or [])
-    if not zones:
-        return
-    recipients = [lead] if lead else executor_askers(deal, zones, [], actor_id, gone=gone)
-    rows = [_ask_for_executor(uid, deal, task, zones, lead=lead, gone=gone) for uid in recipients]
-    stamp_calc_open(rows, deal)
-
-
-def _zones_waiting_many(tasks: list[CalcTask], *, gone: int) -> dict[int, list[str]]:
-    """Per task, the zones somebody has to be found for: needed by the lines, nobody named who can act, and not already
-    in the hands of the only person who can and was told. A fixed number of queries for any number of tasks. A zone the
-    leaver held himself is not judged here: it is released, see `zones_without_executor`."""
-    from notifications.models import Notification
-
-    from .calculation import ZONE_PERMISSION
-    from .zone_access import needed_zones_many, taker_ids
-
-    taken = acting_assignees_many(tasks)
-    needed = needed_zones_many(tasks)
-    only = {}
-    for zone, permission in ZONE_PERMISSION.items():
-        holders = taker_ids(permission) - {gone}
-        if len(holders) == 1:
-            only[zone] = next(iter(holders))
-    rows = Notification.objects.filter(
-        deal_id__in=[t.deal_id for t in tasks], user_id__in=set(only.values()), event_code=ASSIGNED
-    ).values_list("deal_id", "user_id", "event_params")
-    told = {(deal_id, user_id, zone) for deal_id, user_id, params in rows for zone in (params or {}).get("zones") or []}
-    return {
-        task.pk: sorted(
-            zone
-            for zone in needed[task.pk] - {zone for _c, zone, uid in taken[task.pk] if uid != gone}
-            if (task.deal_id, only.get(zone), zone) not in told
-        )
-        for task in tasks
-    }
-
-
-def zones_held_by(user_id: int) -> dict[int, set[str]]:
-    """Deal -> the visa zones of its open calculation this person is an executor of and can act in. Taken before a
-    change of the person or of their rights, to see afterwards which zones the change released."""
-    from integration.models import CrmUserMapping
-
-    from .calculation import OPEN_STAGES
-
-    crm_ids = CrmUserMapping.objects.filter(user_id=user_id).values("crm_user_id")
-    mine = CalcTaskAssignee.objects.filter(
-        Q(user_id=user_id) | Q(user_id__isnull=True, crm_user_id__in=crm_ids),
-        task__deal__stage__code__in=OPEN_STAGES,
-    )
-    tasks = _latest_tasks(mine.values("task__deal_id"))
-    acting = acting_assignees_many(tasks)
-    held = {task.deal_id: {zone for _c, zone, uid in acting[task.pk] if uid == user_id} for task in tasks}
-    return {deal_id: zones for deal_id, zones in held.items() if zones}
-
-
-def _latest_tasks(deal_ids) -> list[CalcTask]:
-    latest = CalcTask.objects.filter(deal_id__in=deal_ids).values("deal_id").annotate(last=Max("id")).values("last")
-    return list(CalcTask.objects.filter(pk__in=latest).order_by("due", "pk"))
-
-
-def zones_without_executor(deal: Deal, task: CalcTask, zones: Iterable[str] = _VISA_ZONES) -> set[str]:
-    """Of `zones`, those the calculation waits for an executor in: nobody named who can act, needed by the lines and not
+def zones_without_executor(deal: Deal, task: CalcTask) -> set[str]:
+    """The zones the calculation waits for an executor in: nobody named who can act, needed by the lines and not
     signed."""
     from .calc_zone_executor import signed_zones
     from .calculation import _billable, calc_quote
 
-    free = set(open_executor_zones(deal, task, zones))
+    free = set(open_executor_zones(deal, task, _VISA_ZONES))
     quote = calc_quote(deal) if free else None
     return free - signed_zones(_billable(quote)) if quote is not None else free
 
 
-def _tell_free(
-    waiting: list[tuple[Deal, CalcTask, list[str]]],
-    *,
-    gone: Optional[int],
-    handed: frozenset[int] = frozenset(),
-    receiver: Optional[int] = None,
-) -> None:
-    """Zones that wait for an executor again, told the way a new request is (`calc_task_audience`): the only person who
-    can gets «Задание на расчёт», otherwise the lead or whoever appoints one is asked. A «Задание» row that was closed is
-    no notice — only an unread one is not repeated. A recipient gets `UNATTENDED_CAP` requests for an executor at most,
-    each saying how many more of theirs wait and where; a request they already hold a row for is rewritten and not
-    counted. `handed` — deals moved to `receiver` by this hand-over."""
-    from .deal_recipients import calc_lead_ids, calc_task_audience
+#: One change sends one recipient so many «нужен исполнитель» rows at most, and as many «Задание на расчёт»; one of them
+#: says how many more requests wait.
+UNATTENDED_CAP = 3
 
-    asked: dict[int, list[Deal]] = {}  # recipient -> the requests they would be asked about, by due date
-    for deal, task, zones in waiting:
-        for uid in calc_task_audience(deal, zones, [], actor_id=None, gone=gone).lead:
-            asked.setdefault(uid, []).append(deal)
-    notes: dict[int, dict[int, Optional[str]]] = {}  # deal -> recipient -> words in front, None: over the cap
-    for uid, deals in asked.items():
-        rowed = _executor_rows_of(uid, deals)  # rewriting a row adds none: such a request keeps all its zones
-        for pk, said in rowed.items():
-            notes.setdefault(pk, {})[uid] = said
-        cut = [deal for deal in deals if deal.pk not in rowed][UNATTENDED_CAP:]
+
+@dataclass
+class _Plan:
+    """What one request owes after a change, computed before anything is sent: the cap is counted over all of them."""
+
+    deal: Deal
+    task: CalcTask
+    situation: dict[str, str]  # waiting zone -> «none», «one:<user>» or «several»
+    doers: dict[int, list[str]]  # «Задание на расчёт» to send
+    asked: list[int] = field(default_factory=list)  # recipients of a new «нужен исполнитель»
+    zones: list[str] = field(default_factory=list)  # and the zones it names
+    lead: Optional[int] = None
+    rows: list = field(default_factory=list)  # unread «нужен исполнитель» rows that are there already
+    read: list = field(default_factory=list)  # and the read ones
+    covered: set[str] = field(default_factory=set)  # zones in the hands of a «Задание»
+    notes: dict[int, str] = field(default_factory=dict)  # words in front of a «Задание»
+
+
+def _takers_state(takers: set[int]) -> str:
+    if len(takers) == 1:
+        return f"one:{next(iter(takers))}"
+    return "several" if takers else "none"
+
+
+def _unchanged(written: str, now: str) -> bool:
+    """A second person who got the right takes nothing away from the one who was told he is the only one."""
+    return written == now or (written.startswith("one") and now == "several")
+
+
+def _plan(
+    deal: Deal,
+    task: CalcTask,
+    *,
+    actor_id: Optional[int],
+    gone: Optional[int],
+    newcomer: Optional[int],
+    named: list[tuple[str, int]],
+    told: frozenset[tuple[str, int]],
+    dropped: frozenset[tuple[str, int]],
+    only: Optional[frozenset[str]],
+) -> _Plan:
+    """Brings the existing rows of the request up to date (closes and narrows them) and says what is still owed."""
+    from notifications.models import Notification
+
+    from .calculation import ZONE_PERMISSION
+    from .deal_recipients import calc_lead_ids, calc_task_audience, executor_row_holders
+    from .zone_access import taker_ids
+
+    waiting = zones_without_executor(deal, task)
+    takers = {zone: taker_ids(perm) - {gone} for zone, perm in ZONE_PERMISSION.items()}
+    situation = {zone: _takers_state(takers[zone]) for zone in waiting}
+    acting: dict[str, set[int]] = {}
+    for _crm_id, zone, user_id in visa_assignees(task, persist=False, acting_only=True):
+        acting.setdefault(zone, set()).add(user_id)
+    lead = next(iter(calc_lead_ids(deal, gone=gone)), None)
+    rows = list(Notification.objects.filter(deal=deal, event_code__in=(ASSIGNED, EXECUTOR_MISSING)).order_by("pk"))
+    askers: set[int] = set()
+    if any(row.event_code == EXECUTOR_MISSING for row in rows):
+        askers = executor_row_holders(deal, sorted(waiting), lead, gone=gone)
+
+    by_task: set[str] = set()
+    in_row: set[str] = set()
+    unread: list[Notification] = []
+    read: list[Notification] = []
+    for row in rows:
+        params = dict(row.event_params or {})
+        zones = params.get("zones") or []
+        written = params.get("state")  # None: the row is older than the marker and is taken at today's situation
+        state = {z: s for z, s in (written or {}).items() if z in waiting and _unchanged(s, situation[z])}
+        if row.event_code == ASSIGNED:
+            state = {z: s for z, s in state.items() if row.user_id in takers[z]}
+            mine = [
+                z
+                for z in zones
+                if z not in _VISA_ZONES
+                or row.user_id in acting.get(z, ())
+                or (
+                    z in waiting
+                    and row.user_id in takers[z]
+                    # removed from the zone by the resolution while others can take it: nothing is asked of him
+                    and ((z, row.user_id) not in dropped or takers[z] == {row.user_id})
+                )
+            ]
+            if not row.is_read:
+                row.is_read = not mine
+                params["zones"] = mine or zones
+            sole = {z for z in mine if z in waiting and takers[z] == {row.user_id}}
+            if written is None:  # also the one who was alone until this change gave the right to another
+                alone = _takers_state({row.user_id})
+                state = {z: alone for z in mine if z in waiting and takers[z] - {newcomer} == {row.user_id}}
+            # written about a free zone and still true, or unread at the only one who can (he was its executor)
+            covers = {z for z in mine if z in state} | (sole if not row.is_read else set())
+            by_task |= covers
+        else:
+            # it still answers the question «who answers for the request», and its reader can still act
+            answers = params.get("lead") == lead and row.user_id in askers
+            if not answers:
+                state = {}
+                row.is_read = True
+                params["state"] = state
+            else:
+                if written is None or not row.is_read:
+                    state = {z: situation[z] for z in zones if z in waiting}
+                covers = {z for z in zones if z in state}
+                in_row |= covers
+                (read if row.is_read else unread).append(row)
+        if not row.is_read and row.event_code == ASSIGNED:
+            state = {z: situation[z] for z in covers}  # what the reader is about to read is true today
+        params["state"] = state
+        if params != row.event_params or row.is_read:
+            row.event_params = params
+            row.save(update_fields=["event_params", "is_read"])
+    if newcomer:  # the only one who can has just appeared: he is told, a row written before him is not enough
+        in_row -= {z for z in waiting if takers[z] == {newcomer}}
+
+    plan = _Plan(
+        deal=deal, task=task, situation=situation, doers={}, lead=lead, rows=unread, read=read, covered=by_task
+    )
+    open_zones = waiting if only is None else waiting & only
+    owed = calc_task_audience(deal, open_zones - by_task - in_row, [], actor_id=actor_id, gone=gone)
+    if owed.unnamed:  # a new row replaces the unread one, so it is built over every zone no «Задание» covers
+        owed = calc_task_audience(deal, open_zones - by_task, [], actor_id=actor_id, gone=gone)
+        plan.asked, plan.zones = owed.lead, owed.unnamed
+    plan.doers = owed.doers
+    already = told | _still_told(deal, task.letter_number)
+    for user_id, own in calc_task_audience(deal, {z for z, _u in named}, named, actor_id=actor_id).doers.items():
+        if not all((zone, user_id) in already for zone in own):
+            plan.doers[user_id] = sorted({*own, *plan.doers.get(user_id, [])})
+    return plan
+
+
+def _cap_tasks(plans: list[_Plan]) -> None:
+    """No person gets more than `UNATTENDED_CAP` «Задание на расчёт» of one change; the last one says how many more."""
+    mine: dict[int, list[_Plan]] = {}
+    for plan in plans:  # by due date
+        for uid in plan.doers:
+            mine.setdefault(uid, []).append(plan)
+    for uid, owed in mine.items():
+        cut = owed[UNATTENDED_CAP:]
+        if not cut:
+            continue
+        for plan in cut:
+            del plan.doers[uid]
+        owed[UNATTENDED_CAP - 1].notes[uid] = f"Ещё заявок: {len(cut)} (ждут расчёта в «Задачах»). "
+
+
+def _drop_old_notes(deal_ids: list[int], sent: list[int]) -> None:
+    """The number of an earlier change is not true after this one."""
+    from notifications.models import Notification
+
+    rows = Notification.objects.filter(
+        deal_id__in=deal_ids, event_code=ASSIGNED, is_read=False, event_params__more__startswith="Ещё"
+    ).exclude(pk__in=sent)
+    for row in rows:
+        row.message = row.message.removeprefix(row.event_params["more"])
+        row.event_params = {**row.event_params, "more": ""}
+        row.save(update_fields=["message", "event_params"])
+
+
+def _cap(plans: list[_Plan], *, gone: Optional[int], handed: frozenset[int], receiver: Optional[int]) -> dict[int, str]:
+    """Takes recipients off the requests over `UNATTENDED_CAP`; returns their words «Ещё заявок…». A request a person
+    already holds an unread row for is rewritten, not added, and not counted."""
+    from .deal_recipients import calc_lead_ids
+
+    new: dict[int, list[_Plan]] = {}
+    for plan in plans:  # by due date
+        holding = {row.user_id for row in plan.rows}
+        for uid in plan.asked:
+            if uid not in holding:
+                new.setdefault(uid, []).append(plan)
+    said = {}
+    for uid, mine in new.items():
+        cut = mine[UNATTENDED_CAP:]
         if not cut:
             continue
         where = set()
-        for deal in cut:
-            if not calc_lead_ids(deal, gone=gone):
+        for plan in cut:
+            plan.asked = [other for other in plan.asked if other != uid]
+            if not calc_lead_ids(plan.deal, gone=gone):
                 where.add("в «Без ответственного»")
             else:
-                where.add("в переданных" if uid == receiver and deal.pk in handed else "в «Заявках»")
-        more = f"Ещё заявок: {len(cut)} ({' и '.join(sorted(where))}). "
-        for deal in deals:
-            notes.setdefault(deal.pk, {})[uid] = None if deal in cut else more
-    for deal, task, zones in waiting:
-        rows = _signal(
-            deal,
-            task,
-            zones,
-            [],
-            actor_id=None,
-            resolution=False,
-            already_told=_still_told(deal, task.letter_number),
-            gone=gone,
-            notes=notes.get(deal.pk),
+                where.add("в переданных" if uid == receiver and plan.deal.pk in handed else "в «Заявках»")
+        said[uid] = f"Ещё заявок: {len(cut)} ({' и '.join(sorted(where))}). "
+    return said
+
+
+def _strike(row, zones: set[str]) -> None:
+    """The zones the row is no longer a notice of."""
+    state = row.event_params.get("state") or {}
+    row.event_params = {**row.event_params, "state": {z: s for z, s in state.items() if z not in zones}}
+    row.save(update_fields=["event_params", "is_read"])
+
+
+def _apply(plan: _Plan, said: dict[int, str], *, gone: Optional[int], batch: bool, resolution: bool) -> list[int]:
+    deal, task = plan.deal, plan.task
+    holding = {row.user_id: (row.event_params or {}).get("more") or "" for row in plan.rows}
+    state = {zone: plan.situation[zone] for zone in plan.zones}
+    covered = plan.covered | {zone for own in plan.doers.values() for zone in own}
+    ids: list[int] = []
+    for row in plan.read:
+        _strike(row, covered)  # a zone now told by a «Задание» is not told by an old row too
+    for row in plan.rows:
+        zones = sorted(z for z in row.event_params["zones"] if z in plan.situation and z not in covered)
+        if plan.zones or not zones:  # replaced by the new one, or nothing left: what we close says nothing any more
+            row.is_read = True
+            _strike(row, set(row.event_params["zones"]))
+            continue
+        _strike(row, covered)
+        first = said.get(row.user_id, "" if batch else holding[row.user_id])
+        message = _executor_text(deal, task, zones, gone=gone, first=first)
+        if message != row.message:  # rewritten in place: nobody is rung twice
+            row.message = message
+            row.event_params = {**row.event_params, "zones": zones, "more": first}
+            row.save(update_fields=["message", "event_params"])
+    for uid in plan.asked:
+        first = said.get(uid, "" if batch else holding.get(uid, ""))
+        ids.append(_ask_for_executor(uid, deal, task, plan.zones, lead=plan.lead, gone=gone, first=first, state=state))
+    subject = f"{_subject(deal, task, resolution)}."
+    for uid, own in plan.doers.items():
+        seen = {zone: plan.situation[zone] for zone in own if zone in plan.situation}
+        more = plan.notes.get(uid, "")
+        ids.append(
+            _notify(
+                uid,
+                deal,
+                task,
+                title="Задание на расчёт",
+                message=more + subject,
+                code=ASSIGNED,
+                zones=own,
+                state=seen,
+                more=more,
+            )
         )
-        stamp_calc_open(rows, deal)
+    return ids
 
 
 @transaction.atomic
-def tell_released(held: dict[int, set[str]], *, gone: Optional[int] = None) -> None:
-    """`held` — `zones_held_by` before the change: whatever of it waits for an executor now is told once."""
-    deals = {d.pk: d for d in Deal.objects.filter(pk__in=held).select_related("stage", "company")}
-    waiting = []
-    for task in _latest_tasks(deals):
-        deal = deals[task.deal_id]
-        zones = zones_without_executor(deal, task, held[deal.pk])
-        if zones:
-            waiting.append((deal, task, sorted(zones)))
-    _tell_free(waiting, gone=gone)
-
-
-@transaction.atomic
-def ask_after_hand_over(
-    deal_ids: list[int],
+def reconcile_zone_signals(
+    requests: list[tuple[Deal, CalcTask]],
     *,
-    gone: int,
-    held: dict[int, set[str]],
+    actor_id: Optional[int] = None,
+    gone: Optional[int] = None,
+    newcomer: Optional[int] = None,
+    named: Optional[dict[int, list[tuple[str, int]]]] = None,
+    told: frozenset[tuple[str, int]] = frozenset(),
+    resolution: bool = False,
+    batch: bool = False,
     handed: frozenset[int] = frozenset(),
     receiver: Optional[int] = None,
-) -> None:
-    """The requests a disabled person leaves behind, moved to a successor or not, and the zones they were the executor of
-    (`held`): for those still waiting for an executor the signal goes by `_tell_free`."""
+    dropped: frozenset[tuple[str, int]] = frozenset(),
+    only: Optional[frozenset[str]] = None,
+) -> list[int]:
+    """The one place that decides who is told about a costing task. Called after every change that can alter it.
+
+    For every zone of `zones_without_executor` afterwards exactly one holds: it is named in a live «Расчёту нужен
+    исполнитель» row of whoever answers for the request now, or the person who can take it holds a live «Задание на
+    расчёт». Recipients of a signal are `calc_task_audience`. A live row names no zone that has an executor, and no
+    «Задание» lives at a person who can no longer take its zone.
+
+    **Live**: a row is a notice while it is unread; a read one — while its reader can still act and the zone has not
+    changed since the row was written (it still waits, and «one taker / several / none» is the same; one becoming
+    several changes nothing for the one told). The row keeps that in `event_params["state"]`; a zone that changed is
+    struck out of it for good. Nobody is rung again about an unchanged zone.
+
+    The only exception to the invariant: the one who can is the actor and answers for the request himself — he is not
+    told of his own action, the request is in his «Мои» and «Задачи».
+
+    `named` — per deal, (zone, executor) just named: they get their «Задание» unless `told` or an unread row has it.
+    `dropped` — (zone, person) a resolution removed; `only` — signal free zones among these alone (the request is past
+    the calculation). One change sends a person `UNATTENDED_CAP` rows of each kind at most.
+    `gone` — a person being disabled right now; `newcomer` — one who has just got a zone right or a Platform account;
+    `batch` — the call covers every open request, so the cap and «Ещё заявок…» are counted over them (`handed`,
+    `receiver` — the requests a hand-over moved, and to whom). Returns the ids of the rows sent.
+    """
+    with cached_holders():  # rights do not change while the signals are computed
+        plans = [
+            _plan(
+                deal,
+                task,
+                actor_id=actor_id,
+                gone=gone,
+                newcomer=newcomer,
+                named=(named or {}).get(deal.pk, []),
+                told=told,
+                dropped=dropped,
+                only=only,
+            )
+            for deal, task in requests
+        ]
+        said = _cap(plans, gone=gone, handed=handed, receiver=receiver)
+        _cap_tasks(plans)
+        sent: list[int] = []
+        for plan in plans:
+            ids = _apply(plan, said, gone=gone, batch=batch, resolution=resolution)
+            stamp_calc_open(ids, plan.deal)
+            sent += ids
+        if batch:
+            _drop_old_notes([plan.deal.pk for plan in plans], sent)
+    return sent
+
+
+def reconcile_request(deal: Deal, *, actor_id: Optional[int] = None) -> None:
+    """The lead of the request changed."""
     from .calculation import OPEN_STAGES
 
-    deals = Deal.objects.filter(pk__in=[*deal_ids, *held], stage__code__in=OPEN_STAGES)
-    deals = {d.pk: d for d in deals.select_related("stage", "company")}
-    tasks = _latest_tasks(deals)
-    if not tasks:
-        return
-    zones = _zones_waiting_many(tasks, gone=gone)
-    waiting = []
+    task = latest_task(deal.pk)
+    if task is not None and deal.stage_id and deal.stage.code in OPEN_STAGES:
+        reconcile_zone_signals([(deal, task)], actor_id=actor_id)
+
+
+def reconcile_open_requests(*, changed: int, rights: frozenset[str], always: frozenset[int] = frozenset(), **kwargs):
+    """A person was disabled or their rights changed. `changed` and `rights` — who, and what of `costing_standing` of
+    theirs differs; `always` — deals to reconcile whatever the rights say. `kwargs` — of `reconcile_zone_signals`."""
+    with cached_holders():
+        requests = _concerned_requests(changed, rights, always)
+        reconcile_zone_signals(requests, batch=True, **kwargs)
+
+
+def _concerned_requests(changed: int, rights: frozenset[str], always: frozenset[int]) -> list[tuple[Deal, CalcTask]]:
+    """The open requests the change can touch, by due date, in a fixed number of queries: the person's own (leads,
+    executes, has a row), those with a waiting zone of a zone right that changed, and — for a right to run or appoint —
+    those with a waiting zone and no lead who can be reached."""
+    from notifications.models import Notification
+
+    from .calculation import OPEN_STAGES, ZONE_PERMISSION
+    from .deal_recipients import calc_reachable_ids
+    from .zone_access import needed_zones_many
+
+    deals = Deal.objects.filter(stage__code__in=OPEN_STAGES, calc_tasks__isnull=False).select_related(
+        "stage", "company"
+    )
+    deals = {deal.pk: deal for deal in deals}
+    latest = CalcTask.objects.filter(deal_id__in=deals).order_by("deal_id", "-decided_at", "-id").distinct("deal_id")
+    tasks = sorted(latest, key=lambda task: (task.due, task.pk))  # as `latest_task`
+    mine = set(
+        Notification.objects.filter(
+            user_id=changed, deal_id__in=deals, event_code__in=(ASSIGNED, EXECUTOR_MISSING)
+        ).values_list("deal_id", flat=True)
+    )
+    from integration.models import CrmUserMapping
+
+    crm_ids = CrmUserMapping.objects.filter(user_id=changed).values("crm_user_id")
+    mine |= set(
+        CalcTaskAssignee.objects.filter(
+            Q(user_id=changed) | Q(user_id__isnull=True, crm_user_id__in=crm_ids), task__in=tasks
+        ).values_list("task__deal_id", flat=True)
+    )
+    zones = {zone for zone, permission in ZONE_PERMISSION.items() if permission in rights}
+    chain = bool(rights & {"deal.assign", "deal.manage"})
+    taken = acting_assignees_many(tasks)
+    needed = needed_zones_many(tasks)
+    leads = {uid for deal in deals.values() for uid in (deal.assigned_to_id, deal.manager_id) if uid}
+    reachable = set(calc_reachable_ids(leads))
+    found = []
     for task in tasks:
         deal = deals[task.deal_id]
-        mine = held.get(deal.pk, set())
-        # a released zone is judged by itself: an old «Задание» of the only person who can does not silence it
-        free = set(zones[task.pk]) - mine if deal.pk in set(deal_ids) else set()
-        free |= zones_without_executor(deal, task, mine) if mine else set()
-        if free:
-            waiting.append((deal, task, sorted(free)))
-    _tell_free(waiting, gone=gone, handed=handed, receiver=receiver)
+        lead = {deal.assigned_to_id, deal.manager_id}
+        waiting = needed[task.pk] - {zone for _c, zone, _u in taken[task.pk]}
+        if (
+            deal.pk in always | mine
+            or changed in lead
+            or waiting & zones
+            or (chain and waiting and not lead & reachable)
+        ):
+            found.append((deal, task))
+    return found
+
+
+def costing_standing(user_id: int) -> frozenset[str]:
+    """What of this person decides who is told about costing tasks; compared before and after a change."""
+    from .calculation import ZONE_PERMISSION
+    from .deal_recipients import calc_reachable_ids
+    from .zone_access import holder_ids
+
+    if not calc_reachable_ids([user_id]):
+        return frozenset()
+    rights = (*ZONE_PERMISSION.values(), "deal.assign", "deal.manage")
+    return frozenset({"employee", *(right for right in rights if user_id in holder_ids(right))})
 
 
 def stamp_calc_open(notification_ids: Iterable[int], deal: Deal) -> None:
@@ -693,7 +764,6 @@ def apply_resolution(
 ) -> ResolutionOutcome:
     """Задание расчёта по резолюции EDS и сделка в «Расчёт» (идемпотентно по письму и id события)."""
     deal = Deal.objects.select_for_update(of=("self",)).select_related("stage").get(pk=deal.pk)
-    held_before = {zone for _c, zone, _u in visa_assignees(latest_task(deal.pk), persist=False, acting_only=True)}
     task = CalcTask.objects.select_for_update().filter(eds_letter_id=eds_letter_id).first()
     if task is not None and event_id is not None and task.eds_event_id == event_id:
         return ResolutionOutcome(task=task, created=False, changed=False)
@@ -742,6 +812,7 @@ def apply_resolution(
         zone for zone in {z for _c, z in named} & set(_VISA_ZONES) if zone not in {z for _c, z in wanted}
     )
     existing = {(a.crm_user_id, a.zone): a for a in task.assignees.all()}
+    dropped = frozenset((a.zone, a.user_id) for key, a in existing.items() if key not in wanted and a.user_id)
     task.assignees.exclude(pk__in=[a.pk for key, a in existing.items() if key in wanted]).delete()
     told_before = frozenset((a.zone, a.user_id) for key, a in existing.items() if key in wanted and a.user_id)
     unknown: list[int] = []
@@ -755,24 +826,9 @@ def apply_resolution(
             row.save(update_fields=["user"])
         if user_id is None and crm_user_id not in unknown:
             unknown.append(crm_user_id)
-    if not created:
-        told_before |= _still_told(deal, letter_number)
     director = (
         _users_by_crm_id({decided_by_crm_user_id}).get(decided_by_crm_user_id) if decided_by_crm_user_id else None
     )
-    released: set[str] = set()
-    if deal.stage_id is None or deal.stage.code in {*_BEFORE_CALCULATION, DealStageCode.CALCULATING}:
-        released = zones_without_executor(deal, latest_task(deal.pk), held_before)
-    notification_ids = _signal(
-        deal,
-        task,
-        {zone for _c, zone in named} | released,
-        [(zone, users[crm_user_id]) for crm_user_id, zone in wanted if crm_user_id in users],
-        actor_id=director,
-        resolution=True,
-        already_told=told_before,
-    )
-
     deal_log(
         deal,
         "Резолюция директора: задание на расчёт" if created else "Резолюция директора обновлена",
@@ -796,8 +852,20 @@ def apply_resolution(
             event_params={"letter_number": letter_number, "crm_user_id": crm_user_id},
             level="WARNING",
         )
+    announced = [(zone, users[crm_user_id]) for crm_user_id, zone in wanted if crm_user_id in users]
+    calculating = deal.stage_id is None or deal.stage.code in {*_BEFORE_CALCULATION, DealStageCode.CALCULATING}
+    sent = reconcile_zone_signals(
+        [(deal, task)],
+        actor_id=director,
+        named={deal.pk: announced},
+        told=told_before,
+        resolution=True,
+        dropped=dropped,
+        # past the calculation, or lost: nothing new about zones the resolution does not speak of
+        only=None if calculating else frozenset(zone for _c, zone in named),
+    )
     _move_to_calculation(deal, letter_number)
-    stamp_calc_open(notification_ids, deal)
+    stamp_calc_open(sent, deal)  # again: by the stage the request is in after the move
     return ResolutionOutcome(task=task, created=created, changed=True, unknown_crm_user_ids=unknown)
 
 
@@ -835,7 +903,6 @@ def apply_without_resolution(
         else:
             free_zones.append(zone)
     own = [(zone, user_id) for zone in _VISA_ZONES if zone not in free_zones]
-    notification_ids = _signal(deal, task, _VISA_ZONES, own, actor_id=actor_id, resolution=False)
     deal_log(
         deal,
         "Расчёт без резолюции: задание ответственному",
@@ -843,8 +910,9 @@ def apply_without_resolution(
         event_code="deal.calc_task_direct",
         event_params={"due": due.isoformat(), "crm_user_id": crm_user_id, "free_zones": free_zones},
     )
+    sent = reconcile_zone_signals([(deal, task)], actor_id=actor_id, named={deal.pk: own})
     _move_to_calculation(deal, number, reason=f"Расчёт без резолюции {number}")
-    stamp_calc_open(notification_ids, deal)
+    stamp_calc_open(sent, deal)
     return task
 
 
