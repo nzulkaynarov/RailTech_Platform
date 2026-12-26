@@ -550,7 +550,8 @@ queue:
   approve_memo: { resource: eds.memo.approve, level: full }
   # D1-6b: автор правит документ, который директор вернул на доработку (EDS «Возвращён на доработку»)
   rework_document: { resource: eds.memo.create, level: full }
-  problem_project: { resource: eds.projects, level: full }
+  # CLAIM-LATE-2: чья строка, решает ERP (право закрыть претензию); действие на карточке проекта — с чтения раздела
+  problem_project: { resource: eds.projects, level: read }
   calc_task: { resource: erp.calc, level: full }
   supplier_overdue: { resource: erp.stock, level: full }
   # План 0.7 (FR-6): дела снабженца из ERP `/stock/tasks/` — черновик заказа, перенос даты партнёром, отгрузка, заявка на партнёрство

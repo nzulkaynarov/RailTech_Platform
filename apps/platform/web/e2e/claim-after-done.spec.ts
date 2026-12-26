@@ -77,5 +77,22 @@ test.describe("CLAIM-LATE-1: претензия по выполненному п
       await expect(page.getByText("Разобрать претензию по ПР-2026-097")).toBeVisible();
       await check(page, "claim-late-tasks");
     });
+
+    test(`претензия клиента из кабинета на карточке, ${String(size.width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-project-done", "97");
+        window.localStorage.setItem("rt-pf-mock-client-claim", "on");
+      });
+      await loginAndWait(page, "supply@demo.example");
+      await spaGoto(page, PROJECT);
+      const lines = page.getByRole("region", { name: "Строки поставки" });
+      await expect(lines.getByText(/Претензия: Два светофора пришли с трещиной/)).toBeVisible();
+      await expect(lines.getByText(/Подал клиент в кабинете/)).toBeVisible();
+      await lines.scrollIntoViewIfNeeded();
+      await check(page, "claim-by-client");
+    });
   }
 });

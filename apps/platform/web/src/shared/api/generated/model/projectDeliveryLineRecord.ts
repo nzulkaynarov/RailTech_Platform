@@ -15,6 +15,11 @@ export interface ProjectDeliveryLineRecord {
   evidence_name: string;
   /** Текст претензии (остаётся и после закрытия) */
   claim: string;
+  /**
+   * Когда подана претензия; `kind` пуст при непустой `claim` — подал сам клиент в Кабинете
+   * @nullable
+   */
+  claimed_at?: string | null;
   /** Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было */
   resolution: string;
   resolution_note: string;
