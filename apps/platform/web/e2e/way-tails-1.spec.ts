@@ -19,7 +19,7 @@ for (const width of WIDTHS) {
     await spaGoto(page, `/eds/projects/${encodeURIComponent(NUMBER)}`);
     const why = page.getByTestId("signing-why").first();
     await why.scrollIntoViewIfNeeded();
-    await expect(why).toHaveText(/^Счета отправляют клиенту и подают на подпись: .+\.$/);
+    await expect(why).toHaveText(/^У вас нет возможности работать со счетами\. Это могут: .+\.$/);
     await expect(page.getByRole("button", { name: "Выставить счёт…" })).toHaveCount(0);
     await settledScreenshot(page, "project-invoice-who");
     await expectNoViolations(page, "проект: кто отправляет счёт");

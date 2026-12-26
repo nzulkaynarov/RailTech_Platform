@@ -1422,10 +1422,12 @@ msgstr "Owner email"
 #: accounts/wizard.py:157
 msgid ""
 "Если пользователь с таким email уже есть — он будет привязан. Если нет — "
-"будет создан новый аккаунт."
+"будет создана запись без входа, письмо не отправляется: сотрудника сначала "
+"пригласите в Платформе."
 msgstr ""
-"If a user with this email already exists, they will be linked. If not, a new "
-"account will be created."
+"If a user with this email already exists, they will be linked. If not, a "
+"record without sign-in is created and no letter is sent: invite an employee "
+"in the Platform first."
 
 #: accounts/wizard.py:163
 msgid "Имя"
@@ -1443,6 +1445,19 @@ msgstr "Owner phone"
 #, python-format
 msgid "Компания «%(name)s» успешно создана! Владелец: %(email)s"
 msgstr "Company «%(name)s» created successfully! Owner: %(email)s"
+
+#: accounts/wizard.py
+#, python-format
+msgid ""
+"Письмо владельцу %(email)s не отправлено: эта запись создана без входа. "
+"Чтобы сотрудник входил, удалите её в разделе «Пользователи» и пригласите его "
+"в Платформе кнопкой «Пригласить сотрудника». Клиента приглашают кнопкой "
+"«Пригласить в Кабинет» из его карточки."
+msgstr ""
+"No letter was sent to the owner %(email)s: this record is created without "
+"sign-in. For an employee to sign in, delete it under «Users» and invite them "
+"in the Platform with «Пригласить сотрудника». A client is invited with "
+"«Пригласить в Кабинет» on their card."
 
 #: catalog/admin.py:182 catalog/models/offers.py:28
 #: catalog/models/products.py:284 catalog/models/products.py:333

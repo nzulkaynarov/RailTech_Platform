@@ -72,7 +72,7 @@ describe("project card: sending an invoice", () => {
     const panel = await documents("director@demo.example");
     await waitFor(() => {
       expect(within(panel).getByTestId("signing-why")).toHaveTextContent(
-        "Счета отправляют клиенту и подают на подпись: Вера Счетова.",
+        "У вас нет возможности работать со счетами. Это могут: Вера Счетова.",
       );
     });
     expect(within(panel).queryByTestId("invoice-send-who")).toBeNull();

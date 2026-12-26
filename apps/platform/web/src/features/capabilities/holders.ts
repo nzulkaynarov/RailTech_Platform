@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 
 import { useQueries } from "@tanstack/react-query";
+import { useContext } from "react";
+
+import { canSee } from "../../app/access";
+import { AuthContext } from "../../app/auth/useAuth";
 
 import { getGetCapabilityHoldersQueryOptions } from "../../shared/api/generated/platform-bff";
 import type { CapabilityHolders } from "../../shared/api/generated/model";
@@ -102,8 +106,16 @@ export function useHolders(
   /** Не держатели раздела, а те, кто может его ВЫДАТЬ (правило выдачи CRM) */
   grant = false,
 ) {
-  const list =
+  const me = useContext(AuthContext)?.me;
+  const asked =
     resources === undefined ? [] : typeof resources === "string" ? [resources] : resources;
+  // Список держателей сервер даёт только тому, кому раздела не хватает: владельцу и держателю он отвечает 403 — не спрашиваем
+  const list =
+    grant || me === undefined
+      ? asked
+      : me.is_owner === true
+        ? []
+        : asked.filter((resource) => !canSee(me, { resource, level: need }));
   const results = useQueries({
     queries: list.map((resource) =>
       getGetCapabilityHoldersQueryOptions(

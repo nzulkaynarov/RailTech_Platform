@@ -12,11 +12,24 @@ from typing import Callable
 from notifications.models import Notification
 
 
+def _moot(deal) -> bool:
+    """CLAIM-LATE-2: a costing task or a draft invoice asks for nothing on a lost deal or a completed project. The BFF
+    no longer closes rows with a rule here by the project step, so the rule says it itself."""
+    from crm.constants import DealStageCode
+    from crm.services.projects import project_is_done
+
+    if deal is None or deal.stage_id is None:
+        return False
+    return deal.stage.code == DealStageCode.CLOSED_LOST or project_is_done(deal)
+
+
 def _invoice_issued(row: Notification) -> bool:
     from finance.models import Invoice
 
     from crm.constants import InvoiceStatusCode
 
+    if _moot(row.deal):
+        return True
     invoice = Invoice.objects.filter(number=str(_param(row, "number"))).select_related("status").first()
     return invoice is not None and getattr(invoice.status, "code", "") != InvoiceStatusCode.DRAFT
 
@@ -46,6 +59,8 @@ def _calc_done(row: Notification) -> bool:
     deal = row.deal
     if deal is None or deal.stage_id is None:
         return False
+    if _moot(deal):
+        return True
     kept = _calc_stage_kept(row)
     if not kept and deal.stage.code != DealStageCode.CALCULATING:
         return True  # сделка ушла из расчёта (КП клиенту, договор, закрыта): считать больше нечего
@@ -197,6 +212,35 @@ _GONE: dict[str, Callable[[Notification], bool]] = {
     "fulfillment.status_changed": _shipment_no_longer_disputed,
     "contract.signature_required": _contract_signature_given,
 }
+
+
+_DISPUTE_EVENTS = ("delivery.line_disputed", "fulfillment.status_changed")
+
+
+def open_work(row: Notification) -> bool | None:
+    """CLAIM-LATE-2: does the row stay open until its own fact closes it (`_GONE`), whatever the project step?
+    `None` — no rule of its own (the reader of the list decides); `False` — its recipient cannot do the work, so it is
+    news for them and not a task; `True` — their open work."""
+    from crm.constants import FulfillmentStatusCode
+    from crm.services.deal_recipients import may_close_claim_of
+
+    code = row.event_code
+    if code not in _GONE:
+        return None
+    if code == "fulfillment.status_changed" and _param(row, "status_code") != FulfillmentStatusCode.DISPUTED:
+        return None
+    if code in _DISPUTE_EVENTS:
+        return row.deal is not None and may_close_claim_of(row.deal, row.user)
+    return True
+
+
+def handled_by(row: Notification) -> list[dict]:
+    """CLAIM-LATE-2: whom the reader of a claim is told about when they cannot close it themselves — names only."""
+    from crm.services.projects import mark_holders
+
+    if row.event_code != "delivery.line_disputed" or open_work(row) is not False:
+        return []
+    return [{"name": person["name"], "assign": bool(person.get("assign"))} for person in mark_holders()]
 
 
 def reconcile(user) -> int:

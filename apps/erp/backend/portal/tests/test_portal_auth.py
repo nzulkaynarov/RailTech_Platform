@@ -394,7 +394,9 @@ class TestMagicLinkAuth:
         assert request_link(anon_portal_client, client_contact.email.upper()).status_code == 429
 
     def test_login_request_does_not_burn_invitation(self, client_contact, anon_portal_client):
-        """FIX-14 (P-10): запрос ссылки входа гасит только прежние ссылки входа, не приглашение из ERP."""
+        """FIX-14 (P-10): запрос ссылки входа не гасит приглашение из ERP.
+
+        SEC-CODE-1: у прежнего письма входа гаснет только код — ссылка, которую клиент мог как раз открывать, живёт."""
         invite = MagicLinkToken.objects.create(
             token_hash=hash_token("invite-token-of-sufficient-length"),
             contact=client_contact,
@@ -409,7 +411,7 @@ class TestMagicLinkAuth:
         invite.refresh_from_db()
         first_login.refresh_from_db()
         assert invite.used_at is None
-        assert first_login.used_at is not None  # прежняя ссылка входа погашена новой
+        assert first_login.used_at is None and first_login.code_hash == ""  # ссылка жива, код — нет
         assert exchange(anon_portal_client, "invite-token-of-sufficient-length").status_code == 200
 
     def test_ambiguous_email_sends_nothing_and_logs_no_address(

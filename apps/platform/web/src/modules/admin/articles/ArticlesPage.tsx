@@ -31,6 +31,7 @@ import "./articles.css";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
 import { FilterBar, FilterField } from "../../../shared/ui/FilterBar";
 import { PageFrame } from "../../../shared/ui/PageFrame";
+import { confirmFooter } from "../../../shared/ui/footerOrder";
 
 const EDIT_PARAM = "edit";
 const STATUSES: readonly CompanyArticleStatus[] = ["draft", "published"];
@@ -105,6 +106,7 @@ export function ArticlesPage() {
 
   const confirmDelete = (article: CompanyArticle) => {
     modal.confirm({
+      footer: confirmFooter,
       title: t("admin.delete.title"),
       content: t("admin.delete.text", { title: article.title }),
       okText: t("admin.delete.ok"),
@@ -119,6 +121,7 @@ export function ArticlesPage() {
   };
   const confirmUnpublish = (article: CompanyArticle) => {
     modal.confirm({
+      footer: confirmFooter,
       title: t("admin.unpublishConfirm.title"),
       content: t("admin.unpublishConfirm.text", { title: article.title }),
       okText: t("admin.unpublishConfirm.ok"),

@@ -1527,4 +1527,20 @@ describe("Склад · ссылка только тому, кто открое�
     expect(within(note).queryByRole("link")).toBeNull();
     expect(screen.queryAllByRole("link", { name: /^ЗВ-/ })).toHaveLength(0);
   });
+
+  it("в списке заказов «Заявки и проекты» без этих разделов — номера текстом, не ссылками", async () => {
+    signIn("supply@demo.example");
+    const session = readSession();
+    const me = session ? buildMe(session) : undefined;
+    if (!me) throw new Error("no session");
+    const resources: Record<string, string> = { ...me.resources };
+    delete resources["erp.calc"];
+    delete resources["eds.projects"];
+    server.use(http.get("*/me", () => HttpResponse.json({ ...me, resources })));
+    renderAt("/erp/stock?view=orders");
+
+    const table = within(await screen.findByRole("table", { name: "Заказы партнёрам" }));
+    expect((await table.findAllByText(/^(ЗВ|ПР)-\d/)).length).toBeGreaterThan(0);
+    expect(table.queryAllByRole("link", { name: /^(ЗВ|ПР)-\d/ })).toHaveLength(0);
+  });
 });

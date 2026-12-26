@@ -11,6 +11,7 @@ import { ActionRow } from "../../shared/ui/FormParts";
 import { profileErrorText } from "./errors";
 import { Section } from "./Section";
 import { useTelegramBinding } from "./useTelegramBinding";
+import { confirmFooter } from "../../shared/ui/footerOrder";
 
 /**
  * «Telegram для уведомлений»: сотрудник привязывает сам. Кнопка выпускает одноразовую ссылку `t.me/<бот>?start=…` на 10
@@ -51,6 +52,7 @@ export function TelegramSection({ profile }: { profile: Profile }) {
 
   const confirmUnlink = () => {
     modal.confirm({
+      footer: confirmFooter,
       title: t("telegram.unlinkTitle"),
       content: t("telegram.unlinkText"),
       okText: t("telegram.unlinkConfirm"),

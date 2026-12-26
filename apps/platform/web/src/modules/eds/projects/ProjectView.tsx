@@ -199,18 +199,12 @@ function InvoiceList({
   // WAY-TAILS-1: «Отправить» is the server's answer; where an issued invoice has none, say who sends it
   const sendHidden = card.invoices.some((invoice) => issued(invoice) && !invoice.can_send);
   const noteId = useId();
-  // One phrase about who works with invoices, by the card's own answer: a second list of names next to it (holders of the
-  // section) disagreed with the server's rule. It stands for «send» and «sign» alike, so «send» has no line of its own.
+  // One phrase about who works with invoices, with the names of the card's own answer: the holders of the section are not
+  // the server's rule, and two lists next to each other named different people. It stands for «send» and «sign» alike.
   const billers = card.who_can.create_invoice ?? [];
   const noteText =
     paymentsDenied !== null && billers.length > 0
-      ? doersSentence(
-          tc,
-          billers,
-          card.invoices.some(issued)
-            ? "projects:invoice.billedBy"
-            : "projects:card.execution.wait.invoicedBy",
-        )
+      ? doersSentence(tc, billers, "projects:invoice.billedBy")
       : deniedText;
   const note = noteText === null ? undefined : { id: noteId, text: noteText };
   const action = (invoice: ProjectInvoice) => (
@@ -769,8 +763,11 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         testId="project-signers"
       />
     );
+  // SIGN-NEXT-2: whose visa or signature is awaited is said to everyone who sees the card, not only to who can act
+  const onSigningPath =
+    awaiting !== null && ["visas", "sign", "sign_ours"].includes(awaiting.waits_for);
   const awaitingLine =
-    awaiting === null || (!writer && myStep === null) ? null : (
+    awaiting === null || (!writer && myStep === null && !onSigningPath) ? null : (
       <AwaitingLine
         what={t(`card.awaiting.step.${awaiting.waits_for}`)}
         names={awaiting.who.map((person) => person.name)}
@@ -820,7 +817,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         <Execution card={card} objectId={objectId} />
         <ProjectFactsTab card={card} />
         <ProjectHistoryTab card={card} />
-        <SigningDecision id={signingId} onClose={closeSigning} />
+        <SigningDecision id={signingId} onClose={closeSigning} onCard />
       </div>
     </PageFrame>
   );

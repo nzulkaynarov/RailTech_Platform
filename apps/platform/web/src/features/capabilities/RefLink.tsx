@@ -1,10 +1,10 @@
 import type { ButtonProps } from "antd";
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { canSee } from "../../app/access";
-import { useAuth } from "../../app/auth/useAuth";
+import { AuthContext } from "../../app/auth/useAuth";
 import { LinkButton } from "../../shared/ui/LinkButton";
 import { holdersSentence, useHolders } from "./holders";
 
@@ -15,9 +15,10 @@ function resourceOf(path: string): "eds.projects" | "erp.calc" | null {
 }
 
 function useMayOpen(path: string) {
-  const { me } = useAuth();
+  // outside the sign-in gate (a component on its own) there is no viewer to judge: the link stays
+  const me = useContext(AuthContext)?.me;
   const resource = resourceOf(path);
-  return { resource, allowed: resource === null || canSee(me, { resource }) };
+  return { resource, allowed: resource === null || me === undefined || canSee(me, { resource }) };
 }
 
 /** A number of a request or a project: a link only for those who can open the card (WAY-OUT: no dead link). */
@@ -25,17 +26,20 @@ export function RefLink({
   path,
   children,
   className = "pf-focusable",
+  fallback = children,
 }: {
   path: string;
   children: ReactNode;
   className?: string;
+  /** What those who cannot open the card read instead: a «Open …» text would promise what they cannot do */
+  fallback?: ReactNode;
 }) {
   return useMayOpen(path).allowed ? (
     <Link className={className} to={path}>
       {children}
     </Link>
   ) : (
-    <span>{children}</span>
+    <span>{fallback}</span>
   );
 }
 

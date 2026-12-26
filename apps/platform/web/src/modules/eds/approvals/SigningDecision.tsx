@@ -1,9 +1,14 @@
 import { Alert, App, Button, Input, Skeleton } from "antd";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+
+import { canSee } from "../../../app/access";
+import { useAuth } from "../../../app/auth/useAuth";
 
 import {
   useDecideSigningApproval,
+  useGetSigningDocument,
   useListSigningApprovals,
 } from "../../../shared/api/generated/platform-bff";
 import { Dialog } from "../../../shared/ui/Dialog";
@@ -18,15 +23,24 @@ import { SigningFacts, SigningFile } from "./SigningDocument";
  * по адресу `/dashboard/queue?signing=<маршрут>`. Окно показывает, что визируют и подписывают: клиент, номер, сумма и
  * сам документ. «Подписать» — с подтверждением (подпись необратима); «Согласовать» (виза) —
  * один клик без окна (CONFIRM-TRIM: виза обратима, автор получит замечание, если что); «Отказать» или
- * «Вернуть с замечанием» — с причиной, её увидит автор. Шага уже нет в списке (решили без вас) — окно закрывается само.
+ * «Вернуть с замечанием» — с причиной, её увидит автор. Шаг решён, пока окно открыто, — «Уже решено» один раз; адрес
+ * открыт по уже решённому шагу (старая строка колокольчика) — вместо отказа открывается карточка проекта документа.
  */
-export function SigningDecision({ id, onClose }: { id: string | null; onClose: () => void }) {
-  return id === null ? null : <Decision key={id} id={id} onClose={onClose} />;
+export function SigningDecision({ id, ...rest }: Props & { id: string | null }) {
+  return id === null ? null : <Decision key={id} id={id} {...rest} />;
 }
 
-function Decision({ id, onClose }: { id: string; onClose: () => void }) {
+type Props = {
+  onClose: () => void;
+  /** Held by the project card of this very document: there is nowhere to lead, only close and say it */
+  onCard?: boolean;
+};
+
+function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   const { t } = useTranslation("approvals");
   const { message } = App.useApp();
+  const navigate = useNavigate();
+  const { me } = useAuth();
   // SIGN-NEXT-1: список в кэше мог быть прочитан до того, как появился этот шаг, — при открытии читаем его заново
   const list = useListSigningApprovals({ query: { refetchOnMount: "always" } });
   const refresh = useRefreshSigning();
@@ -39,6 +53,10 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
     setReason("");
     onClose();
   };
+  // One event, one message: the key replaces a repeated toast
+  const alreadyDecided = useCallback(() => {
+    void message.info({ key: "signing-decided", content: t("common:actionError.already_decided") });
+  }, [message, t]);
   const decide = useDecideSigningApproval({
     mutation: {
       onSuccess: () => {
@@ -49,7 +67,7 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
       onError: (failure) => {
         // Маршрут закрыт или шаг уже не ваш (коллега успел раньше): то же «Уже решено», что и при открытии
         if (isTerminal(failure)) {
-          void message.info(t("common:actionError.already_decided"));
+          alreadyDecided();
           close();
           void refresh();
           return;
@@ -61,15 +79,26 @@ function Decision({ id, onClose }: { id: string; onClose: () => void }) {
   // Шаг уже решён: свежий ответ списка пришёл, а нашего маршрута в нём нет. По ответу из кэша этого не скажешь.
   const answered = list.isFetchedAfterMount && !list.isFetching && row === undefined;
   const gone = answered && !list.isError && (decide.isIdle || decide.isError);
+  const [seen, setSeen] = useState(false);
+  if (row !== undefined && !seen) setSeen(true);
+  // Opened on a decided step: lead to the document instead of refusing (only for those who can read the project)
+  const lead = !onCard && !seen && canSee(me, { resource: "eds.projects" });
+  const card = useGetSigningDocument(id, { query: { enabled: gone && lead, retry: false } });
+  const project = lead ? card.data?.deal_number : null;
+  const settled = gone && (!lead || !card.isPending);
+  const handled = useRef(false);
   useEffect(() => {
-    if (!gone) return;
-    void message.info(t("common:actionError.already_decided"));
+    if (!settled || handled.current) return;
+    handled.current = true;
     void refresh();
+    // The window never stays armed: close first, a later navigation wins over the one of `onClose`
     onClose();
-  }, [gone, message, t, refresh, onClose]);
+    if (project) void navigate(`/eds/projects/${encodeURIComponent(project)}`, { replace: true });
+    else alreadyDecided();
+  }, [settled, project, navigate, alreadyDecided, refresh, onClose]);
   if (row === undefined) {
     // Список ещё читается или не прочитался: окно уже открыто и говорит, что происходит
-    return gone ? null : (
+    return settled ? null : (
       <FormSheet layer="drawer" wide readOnly title={t("signing.title")} onCancel={close}>
         {answered && list.isError ? (
           <Alert

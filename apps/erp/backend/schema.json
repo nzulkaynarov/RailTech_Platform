@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "ERP API",
-        "version": "1.24.0",
+        "version": "1.25.0",
         "description": "ERP Platform API. Supports deal lifecycle management, quoting, product catalog (PIM), Excel imports, and real-time notifications via WebSocket.",
         "contact": {
             "name": "ERP API Support",
@@ -54870,6 +54870,12 @@
                     "claim": {
                         "type": "string"
                     },
+                    "claimed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "CLAIM-LATE-2: когда подана претензия (по журналу); `null` — претензии нет или записи нет"
+                    },
                     "resolution": {
                         "type": "string"
                     },
@@ -54883,6 +54889,7 @@
                 "required": [
                     "channel",
                     "claim",
+                    "claimed_at",
                     "counterparty_person",
                     "evidence_name",
                     "kind",
@@ -63868,16 +63875,48 @@
                         "type": "boolean",
                         "readOnly": true,
                         "description": "ТЕСТ-2: уведомление по сделке тестовой компании"
+                    },
+                    "open_work": {
+                        "type": "boolean",
+                        "nullable": true,
+                        "readOnly": true,
+                        "description": "CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет"
+                    },
+                    "handled_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NotificationHandler"
+                        },
+                        "readOnly": true,
+                        "description": "CLAIM-LATE-2: кто сделает, когда получатель не может"
                     }
                 },
                 "required": [
                     "created_at",
                     "event_code",
                     "event_params",
+                    "handled_by",
                     "id",
                     "is_test",
                     "message",
+                    "open_work",
                     "title"
+                ]
+            },
+            "NotificationHandler": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "assign": {
+                        "type": "boolean",
+                        "description": "Права не держит никто: этот человек может его назначить"
+                    }
+                },
+                "required": [
+                    "assign",
+                    "name"
                 ]
             },
             "NotificationMarkedRead": {

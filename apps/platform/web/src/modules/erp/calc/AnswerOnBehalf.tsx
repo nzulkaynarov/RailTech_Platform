@@ -150,7 +150,7 @@ export function AnswerOnBehalfForm({
         <div className="pf-answer-footer">
           <ErrorNote message={error} />
           <DisabledReason id={reasonId}>{touched ? reason : null}</DisabledReason>
-          <div className="pf-calc-panel-actions">
+          <div className="pf-calc-panel-actions pf-foot-column">
             <Button
               type="primary"
               htmlType="submit"

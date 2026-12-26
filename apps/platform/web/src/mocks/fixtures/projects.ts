@@ -912,10 +912,39 @@ function seed(): ProjectState[] {
   ];
 }
 
+const CLIENT_CLAIM: ProjectDeliveryLineRecord = {
+  kind: "",
+  recorded_by_name: "",
+  channel: "phone",
+  counterparty_person: "",
+  occurred_on: null,
+  evidence_name: "",
+  claim: "Два светофора пришли с трещиной на корпусе, монтировать их нельзя",
+  claimed_at: "2026-10-28T10:15:00+05:00",
+  resolution: "",
+  resolution_note: "",
+  settled_by_name: "",
+};
+
 /** CLAIM-LATE-1, снимки: `rt-pf-mock-project-done` = id проекта, акт которого клиент уже принял, — проект выполнен. */
 function accepted(list: ProjectState[]): ProjectState[] {
   const id = Number(globalThis.localStorage.getItem("rt-pf-mock-project-done"));
-  return list.map((p) =>
+  // CLAIM-LATE-2: по той же сделке клиент сам подал претензию в Кабинете по первой позиции
+  const claimed = globalThis.localStorage.getItem("rt-pf-mock-client-claim") !== null;
+  const done = list.map((p) =>
+    p.id === id && claimed && p.fulfillment
+      ? {
+          ...p,
+          fulfillment: { ...p.fulfillment, status: "DELIVERED", status_name: "Доставлено" },
+          lines: (p.lines ?? []).map((line, index) =>
+            index === 0
+              ? { ...line, status: "disputed", record: CLIENT_CLAIM }
+              : { ...line, status: "delivered" },
+          ),
+        }
+      : p,
+  );
+  return done.map((p) =>
     p.id === id && p.act
       ? { ...p, act: { ...p.act, status: "signed", signed_at: "2026-10-27T10:00:00+05:00" } }
       : p,

@@ -9,6 +9,8 @@ import type { TicketSubject } from "../../shared/api/generated/model";
 import { getListMyTicketsQueryKey, useCreateTicket } from "../../shared/api/generated/platform-bff";
 import { rolesText } from "../help/startKinds";
 import { TICKET_SUBJECTS, TICKET_TEXT_MAX, ticketErrorText } from "./ticketMeta";
+import { useViewport } from "../../app/shell/useViewport";
+import { confirmFooter, phoneOrder } from "../../shared/ui/footerOrder";
 
 export interface WriteToAdminModalProps {
   open: boolean;
@@ -31,6 +33,7 @@ export function WriteToAdminModal({
   defaultBody,
 }: WriteToAdminModalProps) {
   const { t } = useTranslation(["help", "shell"]);
+  const { mobile } = useViewport();
   const { me } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -85,20 +88,23 @@ export function WriteToAdminModal({
         open={open}
         onCancel={close}
         title={t("help:write.doneTitle", { number: sent })}
-        footer={[
-          <Button
-            key="open"
-            onClick={() => {
-              onClose();
-              void navigate(`/help/requests/${encodeURIComponent(sent)}`);
-            }}
-          >
-            {t("help:write.open")}
-          </Button>,
-          <Button key="close" type="primary" onClick={close}>
-            {t("help:write.close")}
-          </Button>,
-        ]}
+        footer={phoneOrder(
+          [
+            <Button
+              key="open"
+              onClick={() => {
+                onClose();
+                void navigate(`/help/requests/${encodeURIComponent(sent)}`);
+              }}
+            >
+              {t("help:write.open")}
+            </Button>,
+            <Button key="close" type="primary" onClick={close}>
+              {t("help:write.close")}
+            </Button>,
+          ],
+          mobile,
+        )}
         destroyOnHidden
       >
         <p role="status" style={{ margin: 0 }}>
@@ -116,6 +122,7 @@ export function WriteToAdminModal({
       okText={create.isPending ? t("help:write.sending") : t("help:write.submit")}
       cancelText={t("help:write.cancel")}
       onOk={submit}
+      footer={confirmFooter}
       okButtonProps={{ loading: create.isPending }}
       cancelButtonProps={{ disabled: create.isPending }}
       maskClosable={false}

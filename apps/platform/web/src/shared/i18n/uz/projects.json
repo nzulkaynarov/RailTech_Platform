@@ -294,6 +294,7 @@
       "dateInvalid": "Sana bugundan keç bölmasin",
       "claimLabel": "Nima notöğri",
       "claimText": "Daʼvo: {{text}}",
+      "claimByClient": "Mijoz kabinetda yubordi · {{date}}",
       "noteLabel": "Izoh",
       "noteRequired": "Maydonni tölduring",
       "basisRequired": "Izoh yoki skan kerak",
@@ -788,7 +789,7 @@
     "sendLabel": "{{number}} hisobini mijozga yuboriş",
     "resendLabel": "{{number}} hisobini qayta yuboriş",
     "sentBy": "Hisobni mijozga yuboradiganlar: {{names}}.",
-    "billedBy": "Hisoblarni mijozga yuboradi va imzoga beradi: {{names}}."
+    "billedBy": "Sizda hisoblar bilan işlaş imkoniyati yöq. Buni qila oladiganlar: {{names}}."
   },
   "files": {
     "choose": "Fayl tanlaş",

@@ -143,7 +143,7 @@ class TestSetupPassword:
 
     def test_setup_password_weak_password(self, client, user_factory):
         """Test password setup with weak password."""
-        user = user_factory()
+        user = user_factory(password=None, is_active=False)  # an invitee
         url = "/api/v1/auth/setup-password/"
         data = {"uid": str(user.id), "token": "valid_token", "password": "weak"}  # Less than 8 characters
         response = client.post(url, data, format="json")
@@ -160,7 +160,7 @@ class TestSetupPassword:
         from django.utils.http import urlsafe_base64_encode
         from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
-        user = user_factory()
+        user = user_factory(password=None, is_active=False)  # an invitee
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
 

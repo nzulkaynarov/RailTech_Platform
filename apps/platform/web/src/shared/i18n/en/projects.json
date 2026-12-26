@@ -294,6 +294,7 @@
       "dateInvalid": "Date — today or earlier",
       "claimLabel": "What is wrong",
       "claimText": "Claim: {{text}}",
+      "claimByClient": "Filed by the client online · {{date}}",
       "noteLabel": "Note",
       "noteRequired": "Fill in this field",
       "basisRequired": "A note or a scan is needed",
@@ -788,7 +789,7 @@
     "sendLabel": "Send to the client: invoice {{number}}",
     "resendLabel": "Send again: invoice {{number}}",
     "sentBy": "Invoices are sent to the client by: {{names}}.",
-    "billedBy": "Invoices are sent to the client and submitted for signing by: {{names}}."
+    "billedBy": "You do not have the capability to work with invoices. Who can do this: {{names}}."
   },
   "files": {
     "choose": "Choose file",

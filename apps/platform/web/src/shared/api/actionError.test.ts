@@ -48,4 +48,14 @@ describe("причина отказа действия словами", () => {
       "Столько свободного товара на складе нет (свободно 3).",
     );
   });
+
+  it("413 прокси без тела — общий текст на трёх языках, без числа", () => {
+    const bare = new ApiError(413, "HTTP_413", "x", "bff", {});
+    for (const lng of ["ru", "uz", "en"]) {
+      const t = i18n.getFixedT(lng, "stock") as unknown as Parameters<typeof actionReason>[0];
+      const text = actionReason(t, bare, "stock");
+      expect(text).toBe(i18n.getFixedT(lng, "common")("actionError.payload"));
+      expect(text).not.toMatch(/\d/);
+    }
+  });
 });

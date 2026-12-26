@@ -95,9 +95,11 @@ run --now > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "копия после о�
 n="$(jqs '.files.buckets["erp-public"].files')"; [[ "$n" == 2 ]] || { status; fail "бакет erp-public: 2 файла"; }
 # Диск: ни имён, ни содержимого.
 all_names="$(cd "$w/drive/files" && find . | tr '\n' ' ')"
-for plain in a-eds-private секретное-имя eds-private erp-public client-documents sub; do
+for plain in a-eds-private секретное-имя eds-private erp-public client-documents; do
   [[ "$all_names" != *"$plain"* ]] || fail "на Диске читаемое имя: $plain"
 done
+# `sub` - только целое имя: три буквы случайно встречаются внутри зашифрованных имён (ключ в каждом прогоне новый).
+[[ -z "$(find "$w/drive/files" -name sub)" ]] || fail "на Диске читаемое имя: sub"
 ! grep -rqE 'doc-[a-z-]+-[12]' "$w/drive/files" || fail "на Диске читаемое содержимое файлов"
 (( $(find "$w/drive/files" -mindepth 1 -maxdepth 1 -type d | wc -l) == 6 )) || fail "на Диске должно быть 6 зашифрованных каталогов (erp-temp, langfuse, backups не копируются)"
 # Восстановление ключом совпадает с исходным; лишних бакетов нет.

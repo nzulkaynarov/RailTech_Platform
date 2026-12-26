@@ -45,7 +45,7 @@ export function OpenRequestLink({ number, client }: { number: string; client?: s
   const { t } = useTranslation("imports");
   return (
     <span className="pf-import-open-request" data-testid="import-open-request">
-      <RefLink path={`/erp/calc/${encodeURIComponent(number)}`}>
+      <RefLink path={`/erp/calc/${encodeURIComponent(number)}`} fallback={number}>
         {t("review.openRequest", { n: number })}
       </RefLink>
       {client ? ` · ${client}` : ""}

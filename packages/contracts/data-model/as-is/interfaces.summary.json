@@ -522,12 +522,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2813,
+    "openapi_schemas": 2814,
     "operations": 1833,
     "operations_with_operation_id": 1833,
-    "properties_all_nested": 15610,
+    "properties_all_nested": 15616,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5361,
+    "properties_with_description": 5366,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 428
@@ -791,9 +791,9 @@
       "openapi": "3.0.3",
       "operations": 632,
       "operations_with_operation_id": 632,
-      "properties_all_nested": 4612,
-      "properties_top_level": 4612,
-      "schemas": 853
+      "properties_all_nested": 4617,
+      "properties_top_level": 4617,
+      "schemas": 854
     },
     "erp-portal": {
       "extensions": 5,
@@ -809,8 +809,8 @@
       "openapi": "3.1.0",
       "operations": 667,
       "operations_with_operation_id": 667,
-      "properties_all_nested": 5809,
-      "properties_top_level": 5651,
+      "properties_all_nested": 5810,
+      "properties_top_level": 5652,
       "schemas": 1132
     }
   }

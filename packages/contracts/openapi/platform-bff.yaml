@@ -1,16 +1,18 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.161.0
+  version: 0.162.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
-    **0.161.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
+    **0.162.0 (WAY-TAILS-1) — добавления:** действия по счёту — ответ сервера (`ProjectInvoice.can_send`, `PaymentCard.can_issue`,
     `can_send`, `who_can`, `PaymentBoard.can_confirm`); `QuoteDelivery.send_who_can` — кто отправляет КП. `details.side` отказа
     по решённой строке поставки получил значение `you` — записал сам читающий.
+
+    **0.161.0 (CLAIM-LATE-2) — добавление: `ProjectDeliveryLineRecord.claimed_at`** (когда подана претензия; показана и поданная клиентом в Кабинете, `kind` пуст).
 
     **0.160.0 (ZONE-EXEC-1) — добавление: `GET /erp/calc/{number}/zones/{zone}/candidates` и `POST …/executor`** («Назначить исполнителя» и «Взять расчёт» свободной зоны), `CalcZoneState.awaits_executor/can_take/can_assign`, `QueueItem.take_zones`.
 
@@ -26106,7 +26108,8 @@ components:
           type: boolean
           description: >-
             Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее
-            уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1).
+            уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1). У прочитанной строки (в том числе
+            прочитанной источником, когда дело решено) — false.
 
     NotificationPage:
       type: object
@@ -27188,6 +27191,10 @@ components:
         claim:
           type: string
           description: Текст претензии (остаётся и после закрытия)
+        claimed_at:
+          type: [string, 'null']
+          format: date-time
+          description: Когда подана претензия; `kind` пуст при непустой `claim` — подал сам клиент в Кабинете
         resolution:
           type: string
           description: 'Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было'

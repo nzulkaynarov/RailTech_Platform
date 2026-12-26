@@ -105,6 +105,17 @@ def deal_event_recipients(
     return recipients
 
 
+def may_close_claim_of(deal, user) -> bool:
+    """CLAIM-LATE-2: a work row goes only to a person who can do the action. Who has the claim of this deal as a task:
+    a recipient of the claim event (`delivery.line_disputed`) who may close it — the «Разобрать» row of «Задачи» and
+    the bell's «требует действия» both ask here. The lead without that right only hears about the claim."""
+    from sales.services.delivery_progress import may_mark
+
+    return may_mark(user) and user.pk in deal_event_recipients(
+        deal, "fulfillment.manage", event="delivery.line_disputed"
+    )
+
+
 @dataclass(frozen=True)
 class CalcAudience:
     """Who hears about a costing task (CALC-SIGNAL-1)."""

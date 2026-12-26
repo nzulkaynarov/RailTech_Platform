@@ -415,7 +415,7 @@ function ReviewBody({
       ) : null}
       {state === "applied" && requestNumber ? (
         <p>
-          <RefLink path={`/erp/calc/${encodeURIComponent(requestNumber)}`}>
+          <RefLink path={`/erp/calc/${encodeURIComponent(requestNumber)}`} fallback={requestNumber}>
             {t("review.openRequest", { n: requestNumber })}
           </RefLink>
           {review.request?.company ? ` · ${review.request.company.name}` : ""}

@@ -125,6 +125,13 @@ def _stream_signing_pdf(contract):
     return HttpResponse(content, content_type="application/pdf")
 
 
+def _stream_contract_pdf(user, contract):
+    """SIGN-NEXT-2: one file by contract status for every place an employee opens or downloads it (card, decision
+    window, send window): draft — the «ПРОЕКТ» file, on visas or on signing — numbered with the status line, signed —
+    the final file. A client's account always gets the stored file."""
+    return _stream_signing_pdf(contract) if _sees_all_billing(user) else _stream_or_render_pdf(contract)
+
+
 def _pdf_is_stale(obj) -> bool:
     from crm.services.documents import act_is_draft, contract_is_draft, invoice_is_draft, pdf_is_stale
 
@@ -351,7 +358,7 @@ class ContractViewSet(
     # (RustFS is not exposed to the browser). See core/file_streaming.py.
     @action(detail=True, methods=["get"], url_path="download-pdf")
     def download_pdf(self, request, pk=None):
-        return _stream_or_render_pdf(self.get_object())
+        return _stream_contract_pdf(request.user, self.get_object())
 
     @extend_schema(
         summary="PDF of the contract as it will be signed, for the visa and signature window (202 while it is built)",
@@ -362,7 +369,7 @@ class ContractViewSet(
     def signing_pdf(self, request, pk=None):
         if not _sees_all_billing(request.user):  # never a client's account
             raise PermissionDenied(ROLE_NOT_PERMITTED)
-        return _stream_signing_pdf(self.get_object())
+        return _stream_contract_pdf(request.user, self.get_object())
 
     @action(detail=True, methods=["get"], url_path="download-signed")
     def download_signed(self, request, pk=None):

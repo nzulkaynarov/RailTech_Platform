@@ -128,11 +128,25 @@ def reset_password(uidb64: str, token: str, password: str) -> Tuple[Optional[Cus
     return user, None
 
 
+def _awaits_first_password(user: CustomUser) -> bool:
+    """An invitee that has never been activated — the only account a set-up link serves (SEC-AUTH-1).
+
+    Every invitation path creates the account inactive with an unusable password. An account that has had a
+    password or a sign-in, or that CRM provisions (ADR-0003), is re-enabled by CRM or an administrator only.
+    """
+    return (
+        not user.is_active
+        and not user.has_usable_password()
+        and user.last_login is None
+        and getattr(user, "crm_user_mapping", None) is None
+    )
+
+
 def verify_and_setup_password(uidb64: str, token: str, password: str) -> Tuple[Optional[CustomUser], Optional[str]]:
     """Set the first password of an invited (never-activated) user and activate the account.
 
-    The link comes from a team invitation (`invite_workspace_member`), an account created by an
-    administrator (`create_platform_user`) or the Unfold company wizard. Self-registration is gone
+    The link comes from a team invitation (`invite_workspace_member`) or an account created by an
+    administrator (`create_platform_user`). Self-registration is gone
     (M1-ERP-02 wave 1c): employees are provisioned by CRM (ADR-0003) or invited.
     """
     try:
@@ -141,6 +155,9 @@ def verify_and_setup_password(uidb64: str, token: str, password: str) -> Tuple[O
     except (TypeError, ValueError, OverflowError, CustomUser.DoesNotExist):
         return None, "SETUP_PASSWORD_INVALID_USER"
 
+    # Same generic code as an unknown user, so account state is not told.
+    if not _awaits_first_password(user):
+        return None, "SETUP_PASSWORD_INVALID_USER"
     if not default_token_generator.check_token(user, token):
         return None, "SETUP_PASSWORD_INVALID_TOKEN"
 

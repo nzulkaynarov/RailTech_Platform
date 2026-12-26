@@ -16,6 +16,8 @@ const BY_STATUS: Record<number, string> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   410: 'MAGIC_LINK_EXPIRED',
+  // 413 прокси приходит без тела (SEC-AUTH-1)
+  413: 'PAYLOAD_TOO_LARGE',
   422: 'VALIDATION_ERROR',
 };
 
@@ -55,6 +57,10 @@ export function rowErrorKey(prefix: string, code: string): string {
 export function loginErrorKey(error: unknown): string {
   // B-MAIL-1: пять неверных кодов — свой текст «запросите новый код», а не общий лимит входа.
   if (isPortalApiError(error, 429) && error.code === 'LOGIN_CODE_LOCKED') return 'apiErrors.LOGIN_CODE_LOCKED';
+  // SEC-CODE-1: дневные границы — свой текст «войдите по ссылке из письма / повторите завтра».
+  if (isPortalApiError(error, 429) && (error.code === 'LOGIN_CODE_DAY_LIMIT' || error.code === 'LOGIN_LINK_DAY_LIMIT')) {
+    return `apiErrors.${error.code}`;
+  }
   if (isPortalApiError(error, 429)) return 'auth.errors.TOO_MANY_REQUESTS';
   if (isPortalApiError(error, 403)) return 'auth.errors.FORBIDDEN';
   return apiErrorKey(error);

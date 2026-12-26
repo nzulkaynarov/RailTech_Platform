@@ -14433,7 +14433,7 @@ export interface components {
       /** Format: date-time */
       created_at: string;
       read: boolean;
-      /** @description Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1). */
+      /** @description Требует действия сотрудника (решение, ответ); иначе — к сведению. От этого зависит всплывающее уведомление: требующее действия остаётся на экране, пока его не закроют (УВЕД-1). У прочитанной строки (в том числе прочитанной источником, когда дело решено) — false. */
       needs_action?: boolean;
     };
     NotificationPage: {
@@ -15118,6 +15118,11 @@ export interface components {
       evidence_name: string;
       /** @description Текст претензии (остаётся и после закрытия) */
       claim: string;
+      /**
+       * Format: date-time
+       * @description Когда подана претензия; `kind` пуст при непустой `claim` — подал сам клиент в Кабинете
+       */
+      claimed_at?: string | null;
       /** @description Итог претензии: `accepted`, `replaced`, `returned`, `price_reduced`; пусто — претензия открыта или её не было */
       resolution: string;
       resolution_note: string;

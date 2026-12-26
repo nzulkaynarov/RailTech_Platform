@@ -17,8 +17,8 @@ export function useDeniedReason(resource: string, level: "read" | "full"): strin
   const { me } = useAuth();
   const allowed = level === "full" ? canEdit(me, resource) : canSee(me, { resource });
   const mine = useGetMyCapabilities({ query: { enabled: !allowed, retry: false } });
-  // владельцу платформы держателей не отдают (403): ему говорится, что он выдаст возможность себе
-  const holders = useHolders(resource, level, !allowed && me.is_owner !== true);
+  // владельцу платформы держателей не отдают и не спрашивают (`useHolders`): ему говорится, что он выдаст себе
+  const holders = useHolders(resource, level, !allowed);
   if (allowed) return null;
   const missing = mine.data ? findMissing(mine.data, [resource], level) : null;
   const grantors = (key: "cantGrantors" | "actionGrantors") =>
