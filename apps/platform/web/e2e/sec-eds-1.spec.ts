@@ -116,9 +116,7 @@ test.describe("SEC-EDS-1: письмо изменили, пока окно по�
         window.localStorage.setItem("${KEY}", JSON.stringify(state));
       })()`);
       await dialog.getByRole("button", { name: "Подписать письмо" }).click();
-      await expect(
-        dialog.getByText(/Письмо изменилось, пока было открыто у вас/),
-      ).toBeVisible();
+      await expect(dialog.getByText(/Письмо изменилось, пока было открыто у вас/)).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Подписать письмо" })).toHaveCount(0);
       await waitForMotionEnd(page);
       await settledScreenshot(page, "sign-changed");

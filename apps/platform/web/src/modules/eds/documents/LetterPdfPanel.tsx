@@ -68,7 +68,14 @@ export function LetterPdfPanel({
   const [id, setId] = useState<string | null>(documentId);
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
-  const [started, setStarted] = useState(Boolean(initial));
+  // Уже запрошенный PDF опрашивается и после перерисовки панели (смена ширины окна), даже если карточка его ещё не знает.
+  const [started, setStarted] = useState(
+    () =>
+      Boolean(initial) ||
+      (documentId !== null &&
+        client.getQueryData<EdsDocumentPdf>(getGetEdsDocumentPdfQueryKey(documentId)) !==
+          undefined),
+  );
   const current = id ?? documentId;
   const status = useGetEdsDocumentPdf(current ?? "", {
     query: {
