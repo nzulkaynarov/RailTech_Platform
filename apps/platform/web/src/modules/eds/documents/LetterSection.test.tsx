@@ -334,3 +334,41 @@ describe("EDS · карточка письма на бланке (P4)", () => {
     });
   });
 });
+
+describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)", () => {
+  it("an edit after the window was opened: plain words, one button that reads the letter again", async () => {
+    seed({ can_sign: true });
+    const card = await openCard("director@demo.example");
+    fireEvent.click(await card.findByRole("button", { name: "Подписать" }));
+    const modal = within(await findModal("Подписание исходящего письма"));
+
+    const state = readEds();
+    const doc = state.documents.find((d) => d.id === ID)!;
+    doc.subject = "Ответ на требование ГНК, уточнённый";
+    doc.content_changed_at = "2026-11-01T10:00:00Z";
+    writeEds(state);
+    fireEvent.click(modal.getByRole("button", { name: "Подписать письмо" }));
+
+    expect(
+      await modal.findByText(
+        "Письмо изменил автор после того, как вы его открыли. Перечитайте и подпишите ещё раз",
+      ),
+    ).toBeVisible();
+    expect(modal.queryByRole("button", { name: "Подписать письмо" })).toBeNull();
+    expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("draft");
+
+    fireEvent.click(modal.getByRole("button", { name: "Перечитать письмо" }));
+    const panel = within(await panelEl());
+    expect(await panel.findByText(/Изменено автором/)).toBeVisible();
+    expect(
+      await panel.findByRole("heading", { level: 3, name: "Ответ на требование ГНК, уточнённый" }),
+    ).toBeVisible();
+
+    fireEvent.click(await panel.findByRole("button", { name: "Подписать" }));
+    const again = within(await findModal("Подписание исходящего письма"));
+    fireEvent.click(again.getByRole("button", { name: "Подписать письмо" }));
+    await waitFor(() => {
+      expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("sent");
+    });
+  });
+});

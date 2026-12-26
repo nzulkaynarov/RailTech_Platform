@@ -108,7 +108,8 @@
     "saved": "Saved",
     "savedFileFailed": "The authority was saved but the file was not attached. Choose it again.",
     "revoke": "Revoke",
-    "offSystem": "outside the system"
+    "offSystem": "outside the system",
+    "fileLocked": "The file of an authority in force does not change: issue a new authority to replace it"
   },
   "errors": {
     "DEFAULT": "Could not save. Try again.",

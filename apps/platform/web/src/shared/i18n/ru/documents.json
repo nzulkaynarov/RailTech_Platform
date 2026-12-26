@@ -241,7 +241,9 @@
       "changeSignerTitle": "Кто подпишет письмо",
       "changeSignerSave": "Сменить",
       "changeSignerPlaceholder": "Выберите подписанта",
-      "signerChanged": "Подписант сменён"
+      "signerChanged": "Подписант сменён",
+      "changedByAuthor": "Изменено автором {{date}}",
+      "reread": "Перечитать письмо"
     },
     "replyTo": "В ответ на",
     "mailFailed": "Не отправлено",

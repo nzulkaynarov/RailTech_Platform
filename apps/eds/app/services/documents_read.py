@@ -30,6 +30,7 @@ from app.schemas.pagination import decode_cursor
 from app.schemas.registry import RegistryStage
 from app.services import (
     access,
+    content_mark,
     delivery,
     documents,
     files,
@@ -199,7 +200,10 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         if document.verification_code
         else None
     )
+    attachments = await files.refs_for(session, document_id=document.id)
     return DocumentOut(
+        content_mark=content_mark.digest(document, attachments),
+        content_changed_at=await content_mark.changed_at(session, document),
         id=document.id,
         kind=DocumentKind(document.kind),
         number=document.number,
@@ -215,7 +219,7 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         amount=money_of(document),
         due_date=document.due_date,
         invoice_later=bool(document.invoice_later),
-        files=await files.refs_for(session, document_id=document.id),
+        files=attachments,
         source_message_id=document.source_message_id,
         erp_deal_id=document.erp_deal_id,
         deal_number=document.deal_number,

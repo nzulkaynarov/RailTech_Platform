@@ -141,6 +141,8 @@ export function AuthorityDrawer({
   const today = companyToday();
   const authority: SigningAuthorityDetail | null = detail.data ?? null;
   const readOnly = authority?.status === "revoked";
+  // The scan of an authority in force stays as it was accepted; a replacement is a new authority.
+  const fileLocked = Boolean(authority?.file) && (authority?.valid_from ?? today) <= today;
   const basis =
     (Form.useWatch("basis", form) as FormValues["basis"] | undefined) ?? "power_of_attorney";
   const basisDate = (Form.useWatch("basisDate", form) as string | undefined) ?? "";
@@ -467,7 +469,10 @@ export function AuthorityDrawer({
                       {t("form.fileVersion", { version: authority.file.version })}
                     </span>
                   ) : null}
-                  {readOnly ? null : (
+                  {fileLocked && !readOnly ? (
+                    <span className="pf-hint">{t("form.fileLocked")}</span>
+                  ) : null}
+                  {readOnly || fileLocked ? null : (
                     <FilePicker
                       accept="application/pdf,image/*"
                       inputLabel={t("form.file")}

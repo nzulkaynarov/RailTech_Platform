@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.32.0
+  version: 0.33.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -2630,11 +2630,13 @@ paths:
         и `send = true` запускается отправка адресату.
         Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
         в реестре; иначе 403 `no_permission` или `no_authority`.
+        Подпись относится к тому содержимому, которое видел подписант: `content_mark` карточки обязателен; если
+        содержимое с тех пор изменилось — 409 `CONFLICT` (`details.reason = content_changed`), ничего не подписано.
       x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/DocumentId'
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -7080,6 +7082,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
+        changed_at:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          description: Когда автор последний раз изменил письмо после передачи на подпись
     LetterTasks:
       type: object
       additionalProperties: false
@@ -7600,7 +7608,12 @@ components:
       type: object
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
+      required: [content_mark]
       properties:
+        content_mark:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: '`Document.content_mark` карточки, которую видел подписант'
         authority_id:
           oneOf:
             - $ref: '#/components/schemas/Uuid'
@@ -7783,6 +7796,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - content_mark
         - kind
         - number
         - previous_number
@@ -7963,6 +7977,16 @@ components:
           description: |
             Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.
             Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
+        content_mark:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            Отметка содержимого: всё, что видит подписант и что уходит адресату (текст, тема, получатель, сумма,
+            подписант, вложения с номерами последних версий). `POST …/sign` требует её обратно.
+        content_changed_at:
+          type: [string, 'null']
+          format: date-time
+          description: Когда автор последний раз изменил письмо на подписи; иначе `null`
 
     DocumentSigning:
       type: object

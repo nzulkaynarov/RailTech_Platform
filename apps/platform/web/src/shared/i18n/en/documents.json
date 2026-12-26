@@ -241,7 +241,9 @@
       "changeSignerTitle": "Who signs the letter",
       "changeSignerSave": "Change",
       "changeSignerPlaceholder": "Choose a signer",
-      "signerChanged": "Signer changed"
+      "signerChanged": "Signer changed",
+      "changedByAuthor": "Changed by the author {{date}}",
+      "reread": "Read the letter again"
     },
     "replyTo": "In reply to",
     "mailFailed": "Not sent",

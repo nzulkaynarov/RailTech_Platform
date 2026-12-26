@@ -3633,6 +3633,11 @@ export const getCreateEdsDocumentResponseEdsSigningHintMock = (
 export const getCreateEdsDocumentResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -3953,6 +3958,11 @@ export const getGetEdsDocumentResponseEdsSigningHintMock = (
 export const getGetEdsDocumentResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -4267,6 +4277,11 @@ export const getUpdateEdsDocumentResponseEdsSigningHintMock = (
 export const getUpdateEdsDocumentResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -21604,6 +21619,11 @@ export const getRequestEdsDocumentRegistrationResponseEdsSigningHintMock = (
 export const getRequestEdsDocumentRegistrationResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -21948,6 +21968,11 @@ export const getRemindEdsDocumentSignerResponseEdsSigningHintMock = (
 export const getRemindEdsDocumentSignerResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -22292,6 +22317,11 @@ export const getWithdrawEdsDocumentFromSigningResponseEdsSigningHintMock = (
 export const getWithdrawEdsDocumentFromSigningResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -22636,6 +22666,11 @@ export const getChangeEdsDocumentSignerResponseEdsSigningHintMock = (
 export const getChangeEdsDocumentSignerResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -22980,6 +23015,11 @@ export const getWaiveEdsDocumentMailResponseEdsSigningHintMock = (
 export const getWaiveEdsDocumentMailResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -23309,6 +23349,11 @@ export const getSendEdsDocumentResponseEdsSigningHintMock = (
 export const getSendEdsDocumentResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -23629,6 +23674,11 @@ export const getSignEdsDocumentResponseEdsSigningHintMock = (
 export const getSignEdsDocumentResponseMock = (
   overrideResponse: Partial<Extract<EdsDocument, object>> = {},
 ): EdsDocument => ({
+  content_mark: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  content_changed_at: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + "Z",
+    null,
+  ]),
   id: faker.string.uuid(),
   kind: faker.helpers.arrayElement(Object.values(EdsDocumentKind)),
   number: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),

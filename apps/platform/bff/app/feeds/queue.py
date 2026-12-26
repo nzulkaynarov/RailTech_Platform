@@ -701,6 +701,7 @@ def _signature_row(entry: dict[str, Any], view: View, now: datetime) -> Row | No
     subject = short(entry.get("subject"), 80)
     by = _text(_dict(entry.get("requested_by")).get("full_name"))
     handed = parse_dt(entry.get("requested_at"))
+    changed = parse_dt(entry.get("changed_at"))
     item = QueueItem(
         id=f"sign_document:{document_id}",
         reason=join(
@@ -716,6 +717,13 @@ def _signature_row(entry: dict[str, Any], view: View, now: datetime) -> Row | No
                 f"waiting {_waiting(handed, now)}",
             )
             if handed
+            else None,
+            tr(
+                f"изменено автором {ago(changed, now)}",
+                f"muallif özgartirdi: {ago(changed, now)}",
+                f"changed by the author {ago(changed, now)}",
+            )
+            if changed
             else None,
         ),
         role_id=_role_id_for(view, "sign_document", owner),

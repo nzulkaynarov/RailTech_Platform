@@ -12,13 +12,23 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from hashlib import sha256
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import clock
 from app.errors import EdsError, conflict, forbidden_reason, invalid_fields, not_found
-from app.models import Document, Employee, FileVersion, Import, Instruction, Letter, StoredFile
+from app.models import (
+    Document,
+    Employee,
+    FileVersion,
+    Import,
+    Instruction,
+    Letter,
+    SigningAuthority,
+    StoredFile,
+)
 from app.schemas.common import FileRef
 from app.security.permissions import EdsPermission as P
 from app.services import access, journal
@@ -164,23 +174,47 @@ async def can_add_version(session: AsyncSession, employee: Employee, stored: Sto
     return False  # отчёт поручения — только загрузивший (первая проверка)
 
 
+#: Owner column -> (model, statuses in which its files still change). Closed by default: an owner that is not listed
+#: here keeps its files frozen. An import is registered the moment it exists, so its files never change.
+_OWNERS: dict[str, tuple[Any, frozenset[str]]] = {
+    "document_id": (Document, frozenset({"draft", "returned"})),
+    "letter_id": (Letter, frozenset({"awaiting_resolution", "returned"})),
+    "instruction_id": (Instruction, frozenset({"in_work"})),
+    "import_id": (Import, frozenset()),
+}
+_OWNER_COLUMNS = tuple(column.name for column in StoredFile.__table__.columns if column.foreign_keys)
+
+
+def _frozen(status: str | None = None) -> EdsError:
+    details = {} if status is None else {"status": status}
+    return conflict("invalid_state", "Файл нельзя менять: объект уже не редактируется.", **details)
+
+
+async def _backs_authority(session: AsyncSession, file_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Scans behind signing authorities: no owner column, and they change only in the signing registry."""
+    found = await session.execute(select(SigningAuthority.file_id).where(SigningAuthority.file_id.in_(file_ids)))
+    return {file_id for file_id in found.scalars() if file_id is not None}
+
+
 async def require_editable_owner(session: AsyncSession, stored: StoredFile) -> None:
-    """Версии привязанного файла меняются, пока объект редактируется: документ — `draft`/`returned`, письмо —
-    `awaiting_resolution`/`returned`; после отправки на согласование, резолюции или отказа — 409 `invalid_state`."""
-    if stored.document_id is not None:
-        found = await session.execute(select(Document.status).where(Document.id == stored.document_id))
-        editable = {"draft", "returned"}
-    elif stored.letter_id is not None:
-        found = await session.execute(select(Letter.status).where(Letter.id == stored.letter_id))
-        editable = {"awaiting_resolution", "returned"}
-    elif stored.instruction_id is not None:
-        found = await session.execute(select(Instruction.status).where(Instruction.id == stored.instruction_id))
-        editable = {"in_work"}
-    else:
+    """A new version is accepted only while the owning object is editable (409 `invalid_state`). The owner row is
+    locked, so signing and a new version of its attachment never overlap. A file with no owner yet is its uploader's."""
+    for column in _OWNER_COLUMNS:
+        owner_id = getattr(stored, column)
+        if owner_id is None:
+            continue
+        rule = _OWNERS.get(column)
+        if rule is None:
+            raise _frozen()
+        model, editable = rule
+        found = await session.execute(select(model).where(model.id == owner_id).with_for_update())
+        owner = found.scalar_one()
+        status = getattr(owner, "status", None)
+        if status not in editable:
+            raise _frozen(status)
         return
-    status = found.scalar_one()
-    if status not in editable:
-        raise conflict("invalid_state", "Файл нельзя менять: объект уже не редактируется.", status=status)
+    if await _backs_authority(session, [stored.id]):
+        raise _frozen()
 
 
 async def load_visible(
@@ -191,6 +225,14 @@ async def load_visible(
     if stored is None or not await can_view_file(session, employee, stored):
         raise not_found("Файл не найден.")
     return stored
+
+
+async def _journal_letter(session: AsyncSession, stored: StoredFile) -> uuid.UUID | None:
+    """The letter in whose journal a file is written: its own, or the letter of the instruction report."""
+    if stored.instruction_id is None:
+        return stored.letter_id
+    found = await session.execute(select(Instruction.letter_id).where(Instruction.id == stored.instruction_id))
+    return found.scalar_one()
 
 
 async def upload(session: AsyncSession, storage: ObjectStorage, employee: Employee, item: Upload) -> FileRef:
@@ -204,9 +246,12 @@ async def upload(session: AsyncSession, storage: ObjectStorage, employee: Employ
         session.add(stored)
         number = 1
     else:
-        stored = await load_visible(session, employee, item.version_of, lock=True)
+        stored = await load_visible(session, employee, item.version_of)
         if not await can_add_version(session, employee, stored):
             raise forbidden_reason("not_file_owner", "Новую версию добавляет загрузивший файл или автор документа.")
+        # Owner first, then the file (the order writers of the owner use); it may have been attached in between.
+        await require_editable_owner(session, stored)
+        await session.refresh(stored, with_for_update=True)
         await require_editable_owner(session, stored)
         last = await session.execute(select(func.max(FileVersion.version)).where(FileVersion.file_id == stored.id))
         number = int(last.scalar_one()) + 1
@@ -226,12 +271,12 @@ async def upload(session: AsyncSession, storage: ObjectStorage, employee: Employ
     session.add(version)
     await session.flush()
     await storage.put(key, item.data, content_type)
-    if stored.letter_id or stored.document_id:
+    if item.version_of is not None:
         await journal.record(
             session,
             "file.version_added",
             by=employee.crm_user_id,
-            letter_id=stored.letter_id,
+            letter_id=await _journal_letter(session, stored),
             document_id=stored.document_id,
             file_id=stored.id,
             version=number,
@@ -282,6 +327,7 @@ async def attach(
             await session.execute(select(StoredFile).where(StoredFile.id.in_(wanted)).with_for_update())
         ).scalars()
     }
+    authority_scans = await _backs_authority(session, wanted)
     for file_id in wanted:
         stored = rows.get(file_id)
         same_owner = stored is not None and (
@@ -291,6 +337,7 @@ async def attach(
         )
         free = (
             stored is not None
+            and file_id not in authority_scans
             and stored.created_by == actor_id
             and not (stored.letter_id or stored.document_id or stored.instruction_id or stored.import_id)
         )

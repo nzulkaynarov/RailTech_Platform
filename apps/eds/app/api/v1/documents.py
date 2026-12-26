@@ -100,11 +100,13 @@ async def get_document(document_id: uuid.UUID, employee: Reader, session: Sessio
 
 @router.patch("/documents/{document_id}", response_model=Document, operation_id="updateDocument")
 async def update_document(
-    document_id: uuid.UUID, body: DocumentUpdate, employee: Author, session: Session, bus: Bus
+    document_id: uuid.UUID, body: DocumentUpdate, employee: Author, session: Session, bus: Bus, box: Box
 ) -> Document:
     async with session.begin():
         document = await documents.update(session, bus, employee=employee, document_id=document_id, edits=body)
-        return await documents_read.present(session, document, employee)
+        result = await documents_read.present(session, document, employee)
+    await box.defer_render(renders.take_pending(session))
+    return result
 
 
 @router.post("/documents/{document_id}/submit", response_model=Document, operation_id="submitDocument")
@@ -134,18 +136,18 @@ async def sign_document(
     bus: Bus,
     storage: Storage,
     box: Box,
-    body: Annotated[DocumentSignIn | None, Body()] = None,
+    body: DocumentSignIn,
 ) -> Document:
-    params = body or DocumentSignIn()
     async with session.begin():
         document = await documents.sign(
             session,
             bus,
             employee=employee,
             document_id=document_id,
-            authority_id=params.authority_id,
-            dispatch_method=params.dispatch_method,
-            send=params.send,
+            content_seen=body.content_mark,
+            authority_id=body.authority_id,
+            dispatch_method=body.dispatch_method,
+            send=body.send,
             storage=storage,
         )
         result = await documents_read.present(session, document, employee)
@@ -252,13 +254,15 @@ async def withdraw_document_from_signing(
     operation_id="changeDocumentSigner",
 )
 async def change_document_signer(
-    document_id: uuid.UUID, body: SignerChangeIn, employee: Author, session: Session, bus: Bus
+    document_id: uuid.UUID, body: SignerChangeIn, employee: Author, session: Session, bus: Bus, box: Box
 ) -> Document:
     async with session.begin():
         document = await documents.change_signer(
             session, bus, employee=employee, document_id=document_id, signer_id=body.signer_crm_user_id
         )
-        return await documents_read.present(session, document, employee)
+        result = await documents_read.present(session, document, employee)
+    await box.defer_render(renders.take_pending(session))
+    return result
 
 
 @router.post("/documents/{document_id}/send", response_model=Document, operation_id="sendDocument")

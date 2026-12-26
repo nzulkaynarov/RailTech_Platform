@@ -8,6 +8,7 @@ CRM `aud=eds`).
 """
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -268,6 +269,8 @@ class _RawDocument(BaseModel):
     dispatch_method: str | None = None
     signing: _RawSigning | None = None
     awaiting_signature: bool = False
+    content_mark: str
+    content_changed_at: datetime | None = None
 
 
 class _RawStep(BaseModel):
@@ -401,6 +404,8 @@ async def present(
             "verification_url": raw.verification_url,
             "dispatch_method": raw.dispatch_method,
             "awaiting_signature": raw.awaiting_signature,
+            "content_mark": raw.content_mark,
+            "content_changed_at": raw.content_changed_at,
             **_letter_flags(raw, me=me),
         }
     )

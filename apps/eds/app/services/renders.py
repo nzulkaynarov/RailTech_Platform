@@ -352,6 +352,17 @@ async def request(session: AsyncSession, document: Document) -> DocumentRender:
     return row
 
 
+async def refresh(session: AsyncSession, document: Document) -> None:
+    """The card shows the PDF of the current text: a preview built earlier is built again after an edit; one that cannot
+    be built is not shown."""
+    if document.kind != "letter_out" or document.pdf_hash is None or is_final(document):
+        return
+    try:
+        await request(session, document)
+    except EdsError:
+        document.pdf_hash = None
+
+
 async def ensure_final(session: AsyncSession, document: Document) -> DocumentRender | None:
     """Итоговый PDF отправленного исходящего письма: готовый — он же; иначе строится заново из сохранённого текста
     письма (тот же ввод, что при выдаче номера), задача ставится после коммита (`take_pending`). Идемпотентно: тот же

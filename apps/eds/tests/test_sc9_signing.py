@@ -12,6 +12,7 @@ from app import clock
 from app.container import Container
 from app.services import signing_resolve
 from tests.domain import Person, validate
+from tests.signing import post_sign
 from tests.test_api_auth import assert_error
 from tests.test_letterhead_letters import PAIR, deliver_letterhead
 from tests.test_reply_path import reply_draft, tasks_of
@@ -49,7 +50,7 @@ async def test_sign_without_any_authority_is_refused_on_a_fresh_install(
 ) -> None:
     doc = await draft_of(client, staff["manager"])
     await hand_over(client, staff["manager"], doc["id"])
-    refused = await client.post(f"/api/v1/documents/{doc['id']}/sign", headers=staff["director"].headers)
+    refused = await post_sign(client, staff["director"], doc["id"])
     assert_error(refused, 403, "FORBIDDEN")
     assert refused.json()["details"]["reason"] == "no_authority"
     # Та же проверка у кнопки: подписать нельзя, подписанта нет.
@@ -71,7 +72,7 @@ async def test_author_with_authority_cannot_sign_while_another_signer_exists_und
     await grant(client, staff, "registrar")
     await grant(client, staff, "director")
     doc = await draft_of(client, staff["registrar"])
-    refused = await client.post(f"/api/v1/documents/{doc['id']}/sign", headers=staff["registrar"].headers)
+    refused = await post_sign(client, staff["registrar"], doc["id"])
     assert_error(refused, 409, "CONFLICT")
     assert refused.json()["details"]["reason"] == "author_cannot_sign"
     signing = (await card(client, staff["registrar"], doc["id"]))["signing"]
@@ -101,9 +102,7 @@ async def test_signing_gives_number_and_sent_status_and_the_card_stops_offering_
     before = (await card(client, staff["director"], doc["id"]))["signing"]
     assert (before["can_sign"], before["signer"]["crm_user_id"]) == (True, 3)
 
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["director"].headers
-    )
+    signed = await post_sign(client, staff["director"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
     body = signed.json()
     validate("Document", body)

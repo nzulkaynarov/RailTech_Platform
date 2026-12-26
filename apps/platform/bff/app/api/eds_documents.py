@@ -464,10 +464,10 @@ async def waive_document_mail(id: DocumentId, authed: Registrar) -> EdsDocument:
 async def sign_document(
     id: DocumentId,
     authed: Reader,
-    body: EdsDocumentSignIn | None = None,
+    body: EdsDocumentSignIn,
 ) -> EdsDocument:
     proxy = _proxy(authed)
-    payload = body.model_dump(exclude_none=True) if body else {}
+    payload = body.model_dump(exclude_none=True)
     data = await proxy.request("POST", f"{API}/documents/{id}/sign", json=payload)
     return await _present(proxy, data, authed)
 

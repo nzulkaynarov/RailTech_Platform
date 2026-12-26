@@ -9,6 +9,7 @@ import pytest
 from app.container import Container
 from tests.conftest import FakeClock
 from tests.domain import Person, outbox, validate
+from tests.signing import post_sign
 from tests.test_api_auth import assert_error
 from tests.test_document_notices import authorise, hand_over, notices
 from tests.test_documents import WITH_AMOUNT, create, decide, submit
@@ -46,9 +47,7 @@ async def test_letter_on_signature_is_waiting_on_the_signer_until_signed(
     assert row["waiting_on"] == {"crm_user_id": 3, "full_name": staff["director"].name}
     assert (await waiting(client, staff["director"]))["items"] == []  # у подписанта это не «жду других»
 
-    assert (
-        await client.post(f"/api/v1/documents/{doc['id']}/sign", json={}, headers=staff["director"].headers)
-    ).status_code == 200
+    assert (await post_sign(client, staff["director"], doc["id"])).status_code == 200
     assert (await waiting(client, manager))["items"] == []  # подписано — строка гаснет сама
 
 

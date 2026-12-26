@@ -7,7 +7,7 @@ import pytest
 from app.cookies import CSRF_HEADER
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
-from tests.eds_documents_support import DOC_ID, ME, EdsFake, document, registry_item
+from tests.eds_documents_support import DOC_ID, MARK, ME, EdsFake, document, registry_item
 from tests.test_eds_letterhead import letter, letter_doc
 
 BASE = "/api/v1/eds"
@@ -39,7 +39,7 @@ async def test_sign_eds_document_proxies_to_eds_and_matches_contract(
 
     response = await web.client.post(
         f"{BASE}/documents/{DOC_ID}/sign",
-        json={"dispatch_method": "paper", "send": False},
+        json={"content_mark": MARK, "dispatch_method": "paper", "send": False},
         headers={CSRF_HEADER: web.csrf},
     )
 
@@ -51,6 +51,8 @@ async def test_sign_eds_document_proxies_to_eds_and_matches_contract(
     assert data["verification_code"] == "V7K9Q2P4M1"
     assert data["verification_url"] == "https://cabinet.railtech.uz/v/V7K9Q2P4M1"
     assert data["dispatch_method"] == "paper"
+    assert data["content_mark"] == MARK
+    assert eds.body("POST", f"documents/{DOC_ID}/sign")["content_mark"] == MARK
 
 
 SIGNER = {"crm_user_id": 3, "full_name": "Рустам Директоров"}
@@ -235,7 +237,7 @@ async def test_sign_of_a_foreign_document_is_refused_by_eds_and_reaches_the_scre
     await web.login(["MANAGER"])
     eds.error("POST", f"documents/{DOC_ID}/sign", 404, "NOT_FOUND", "Документ не найден.", {})
 
-    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign")
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})
 
     assert refused.status_code == 404
     assert refused.json()["code"] == "NOT_FOUND"
@@ -264,3 +266,26 @@ async def test_read_of_a_foreign_document_and_route_reaches_the_screen_as_eds_an
     assert card.status_code == 200, card.text
     assert card.json().get("approval_id") is None
     assert route.status_code == 404
+
+
+async def test_a_signature_without_the_mark_of_what_was_read_is_refused(
+    web: Web, eds: EdsFake
+) -> None:
+    await web.login(["DIRECTOR"])
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"send": False})
+    assert refused.status_code == 422
+
+
+async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds: EdsFake) -> None:
+    await web.login(["DIRECTOR"])
+    eds.error(
+        "POST",
+        f"documents/{DOC_ID}/sign",
+        409,
+        "CONFLICT",
+        "Письмо изменил автор после того, как вы его открыли.",
+        {"reason": "content_changed"},
+    )
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "content_changed"

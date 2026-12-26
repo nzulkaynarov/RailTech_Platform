@@ -184,7 +184,9 @@
     "wording_title_taken": "Bunday nomli matn varianti allaqaçon bor: boşqaça nomlang.",
     "word_language_invalid": "Bu tilda Word fayli tayyorlanmaydi: boşqa tilni tanlang.",
     "service_temporarily_unavailable": "Xizmat vaqtinça javob bermayapti, amal bajarilmadi. Bir daqiqadan söng takrorlang.",
-    "unsupported_format": "Faylni bu formatda olib bölmaydi. Hujjat PDF, XLSX va CSV formatlarida mavjud."
+    "unsupported_format": "Faylni bu formatda olib bölmaydi. Hujjat PDF, XLSX va CSV formatlarida mavjud.",
+    "content_changed": "Xatni oçganingizdan keyin muallif uni özgartirdi. Qayta öqib çiqing va yana imzolang",
+    "authority_in_force": "Amaldagi vakolat fayli özgarmaydi: almaştiriş uçun yangi vakolat bering"
   },
   "testHidden": {
     "hint": "Sinov kompaniyalari yaşirilgan, ularni profilda yoqiş mümkin."

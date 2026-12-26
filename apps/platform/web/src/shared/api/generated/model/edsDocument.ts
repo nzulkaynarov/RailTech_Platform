@@ -18,6 +18,13 @@ import type { EdsRouteStep } from "./edsRouteStep";
 import type { EdsSigningHint } from "./edsSigningHint";
 
 export interface EdsDocument {
+  /** Отметка содержимого для подписи (EDS `content_mark`) */
+  content_mark: string;
+  /**
+   * Когда автор изменил письмо на подписи
+   * @nullable
+   */
+  content_changed_at?: string | null;
   id: string;
   kind: EdsDocumentKind;
   /** @nullable */

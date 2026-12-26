@@ -17,7 +17,7 @@ from app.models import Employee
 from app.schemas.approvals import DecisionIn
 from app.schemas.documents import DocumentCreate, DocumentSubmitIn
 from app.schemas.letters import LetterCreate, ResolutionIn
-from app.services import approvals, documents, letters, quotes
+from app.services import approvals, content_mark, documents, letters, quotes
 from tests.domain import Person, erp_event, outbox
 from tests.signing import ensure_signer
 from tests.test_documents import WITH_AMOUNT, create, submit
@@ -138,7 +138,9 @@ async def test_document_creation_and_submission_rolled_back(
         await documents.submit(session, bus, employee=who, document_id=uuid.UUID(draft["id"]), edits=DocumentSubmitIn())
 
     async def send_letter(session: AsyncSession, bus: AsyncBus, who: Employee) -> None:
-        await documents.sign(session, bus, employee=who, document_id=uuid.UUID(letter_out["id"]), send=False)
+        document_id = uuid.UUID(letter_out["id"])
+        mark = await content_mark.current(session, await documents.get_for_update(session, document_id))
+        await documents.sign(session, bus, employee=who, document_id=document_id, content_seen=mark, send=False)
 
     await ensure_signer(client, staff)
     await rolled_back(container, 5, send_for_approval)

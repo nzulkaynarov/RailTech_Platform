@@ -18359,7 +18359,7 @@ export const getSignEdsDocumentUrl = (id: string) => {
  */
 export const signEdsDocument = async (
   id: string,
-  edsDocumentSignIn?: EdsDocumentSignIn,
+  edsDocumentSignIn: EdsDocumentSignIn,
   options?: Parameters<typeof http>[1],
 ): Promise<EdsDocument> => {
   const getHeaders = (
@@ -18437,7 +18437,7 @@ export const getSignEdsDocumentMutationOptions = <
 export type SignEdsDocumentMutationResult = NonNullable<
   Awaited<ReturnType<typeof signEdsDocument>>
 >;
-export type SignEdsDocumentMutationBody = EdsDocumentSignIn | undefined;
+export type SignEdsDocumentMutationBody = EdsDocumentSignIn;
 export type SignEdsDocumentMutationError = ErrorType<
   | SessionExpiredResponse
   | ForbiddenResponse
@@ -18446,7 +18446,7 @@ export type SignEdsDocumentMutationError = ErrorType<
   | ValidationFailedResponse
   | BackendUnavailableResponse
 >;
-export type SignEdsDocumentMutationVariables = { id: string; data?: EdsDocumentSignIn };
+export type SignEdsDocumentMutationVariables = { id: string; data: EdsDocumentSignIn };
 
 /**
  * @summary EDS · Подписать документ уполномоченным лицом

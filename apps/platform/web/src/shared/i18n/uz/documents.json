@@ -241,7 +241,9 @@
       "changeSignerTitle": "Xatni kim imzolaydi",
       "changeSignerSave": "Almaştiriş",
       "changeSignerPlaceholder": "Imzolovçini tanlang",
-      "signerChanged": "Imzolovçi almaştirildi"
+      "signerChanged": "Imzolovçi almaştirildi",
+      "changedByAuthor": "Muallif özgartirgan: {{date}}",
+      "reread": "Xatni qayta öqiş"
     },
     "replyTo": "Javob:",
     "mailFailed": "Yuborilmadi",

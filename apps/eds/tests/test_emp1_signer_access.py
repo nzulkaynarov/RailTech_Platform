@@ -14,6 +14,7 @@ import pytest
 from app.container import Container
 from tests.conftest import FakeClock
 from tests.domain import Person
+from tests.signing import post_sign
 from tests.test_document_notices import authorise, hand_over, notices
 from tests.test_files import upload
 from tests.test_letterhead_letters import PAIR, StubRenderer, deliver_letterhead, letter_json, run
@@ -50,9 +51,7 @@ async def test_holder_without_register_opens_the_draft_gets_the_task_and_signs(
     opened = await card(client, staff["accountant"], doc["id"])
     assert opened["signing"]["can_sign"] is True and opened["signing"]["signer"]["crm_user_id"] == ACCOUNTANT
 
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["accountant"].headers
-    )
+    signed = await post_sign(client, staff["accountant"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
     assert signed.json()["status"] == "sent" and signed.json()["signed_by"]["crm_user_id"] == ACCOUNTANT
 
@@ -80,7 +79,7 @@ async def test_others_still_cannot_open_the_draft(client: httpx.AsyncClient, sta
         found = await get(client, staff[name], doc["id"])
         assert found.status_code in (403, 404), (name, found.status_code)
     # Без полномочия подписать нельзя: 404 (письма не видно) или 403.
-    refused = await client.post(f"/api/v1/documents/{doc['id']}/sign", headers=staff["supplier"].headers)
+    refused = await post_sign(client, staff["supplier"], doc["id"])
     assert refused.status_code in (403, 404), refused.text
 
 

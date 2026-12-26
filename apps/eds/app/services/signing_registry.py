@@ -266,6 +266,8 @@ async def set_file(
     """Скан основания: первый — новый файл, следующий — новая версия того же файла (прежние остаются в хранилище)."""
     row = await _locked(session, authority_id)
     _not_revoked(row)
+    if row.file_id is not None and row.valid_from <= clock.company_date(clock.now()):
+        raise conflict("authority_in_force", "Файл действующего полномочия не меняется: выдайте новое полномочие.")
     name = files.clean_name(item.name)
     content_type = files.resolve_content_type(item.content_type, name)
     files.check_content(content_type, item.data)

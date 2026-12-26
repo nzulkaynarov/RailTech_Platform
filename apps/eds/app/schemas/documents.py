@@ -152,6 +152,8 @@ class DocumentSubmitIn(Strict):
 class DocumentSignIn(Strict):
     """Подписание документа уполномоченным лицом (SIGN-3, ADR-0024 п. 1–5)."""
 
+    #: The `content_mark` of the card the signer read: a signature belongs to the content the signer saw.
+    content_mark: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     authority_id: uuid.UUID | None = None
     dispatch_method: Literal["email", "paper", "courier", "edo", "other"] = "email"
     send: bool = True
@@ -276,3 +278,7 @@ class Document(BaseModel):
     signing: DocumentSigning | None = None
     #: Письмо передано на подпись и не подписано (СЦ-8)
     awaiting_signature: bool = False
+    #: Digest of everything the signer is shown; `sign` requires it back
+    content_mark: str
+    #: When the author last changed a letter awaiting signature
+    content_changed_at: dt.datetime | None = None

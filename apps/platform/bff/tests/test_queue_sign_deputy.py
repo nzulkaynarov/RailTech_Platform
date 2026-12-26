@@ -252,3 +252,13 @@ async def test_counters_and_cards_count_only_own_steps(web: Web, fb: FeedBackend
     )
     # бейдж «Задачи» — число строк списка, в том числе «за …»; бейдж «Согласования» — только свои
     assert tasks_badge["count"] == 2
+
+
+async def test_signature_row_says_when_the_author_last_edited(web: Web, fb: FeedBackends) -> None:
+    fb.state["letter_tasks"] = letter_tasks(
+        signatures=[signature(changed_at="2027-01-14T04:30:00Z")]
+    )
+    await web.login(["DIRECTOR"])
+    items = (await web.client.get("/api/v1/queue")).json()["items"]
+    [row] = [i for i in items if i["kind"] == "sign_document"]
+    assert "изменено автором" in row["reason"]

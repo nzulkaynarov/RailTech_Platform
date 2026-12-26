@@ -40,6 +40,7 @@ from app.security.permissions import EdsPermission as P
 from app.services import (
     access,
     approvals,
+    content_mark,
     docflow_settings,
     document_notices,
     document_state,
@@ -395,6 +396,7 @@ async def update(
     _check_amount(edits.amount)
     handed = signing_state.is_awaiting_signature(document)
     signer_before = await _signer_id(session, document) if handed else None
+    mark_before = await content_mark.current(session, document) if handed else None
     _apply_edits(document, edits)
     if "erp_deal_id" in edits.model_fields_set:
         document.erp_deal_id = edits.erp_deal_id
@@ -418,6 +420,9 @@ async def update(
     if edits.file_ids:
         await files.attach(session, edits.file_ids, actor_id=employee.crm_user_id, document_id=document.id)
     await journal.record(session, "document.updated", by=employee.crm_user_id, document_id=document.id)
+    if mark_before is not None:
+        await content_mark.note_change(session, document, mark_before, by=employee.crm_user_id)
+    await renders.refresh(session, document)
     if handed and await _signer_id(session, document) != signer_before:
         # ГЛ-0: на подписи сменился вычисленный подписант — новому уходит «Подпишите исходящее»
         if signer_before is not None:
@@ -528,6 +533,7 @@ async def sign(
     *,
     employee: Employee,
     document_id: uuid.UUID,
+    content_seen: str,
     authority_id: uuid.UUID | None = None,
     dispatch_method: str = "email",
     send: bool = True,
@@ -544,6 +550,12 @@ async def sign(
     check = await sign_check(session, employee, document, today)
     if not check.allowed or check.candidate is None:
         raise check.error()
+    # Under the row lock taken above: every path that changes the content takes it too.
+    if content_seen != await content_mark.current(session, document):
+        raise conflict(
+            "content_changed",
+            "Письмо изменил автор после того, как вы его открыли. Перечитайте и подпишите ещё раз.",
+        )
 
     candidate = check.candidate
     if authority_id is not None and candidate.authority.id != authority_id:
@@ -790,6 +802,7 @@ async def change_signer(
     before = await _signer_id(session, document)
     await _apply_chosen_signer(session, document, signer_id)
     document.updated_at = clock.now()
+    await renders.refresh(session, document)
     after = await _signer_id(session, document)
     if after != before:
         who = None if after is None else (await get_employee(session, after))

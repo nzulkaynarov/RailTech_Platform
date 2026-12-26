@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.162.0
+  version: 0.163.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -4995,7 +4995,7 @@ paths:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/EdsDocumentId'
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -27624,9 +27624,11 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, kind, number, status, version, subject, text, author, addressee, amount, due_date, files, deal, recipient,
+        [id, content_mark, kind, number, status, version, subject, text, author, addressee, amount, due_date, files, deal, recipient,
          route, decisions, can_edit, created_at, updated_at]
       properties:
+        content_mark: {type: string, description: 'Отметка содержимого для подписи (EDS `content_mark`)'}
+        content_changed_at: {type: [string, 'null'], format: date-time, description: 'Когда автор изменил письмо на подписи'}
         id: {type: string, format: uuid}
         kind: {$ref: '#/components/schemas/EdsDocumentKind'}
         number: {type: [string, 'null']}
@@ -27752,7 +27754,9 @@ components:
       type: object
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
+      required: [content_mark]
       properties:
+        content_mark: {type: string, pattern: '^[0-9a-f]{64}$', description: 'Отметка `EdsDocument.content_mark` того, что видел подписант; изменилась — 409 `content_changed`'}
         authority_id:
           type: [string, 'null']
           format: uuid
