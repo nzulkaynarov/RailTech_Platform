@@ -112,7 +112,9 @@ def test_accept_delivered_line(contract_world, portal_client, listed, client_con
 def test_accept_is_only_for_delivered_lines(contract_world, portal_client, listed, key):
     line = lines_of(contract_world, key)[0]
     response = post(portal_client, f"/deliveries/{line.pk}/accept")
-    assert response.status_code == 409 and response.json() == {"detail": "DELIVERY_LINE_NOT_ACCEPTABLE"}
+    assert response.status_code == 409 and response.json()["detail"] == "DELIVERY_LINE_NOT_ACCEPTABLE"
+    state = {"assembling": "not_shipped", "shipped": "not_delivered", "in_transit": "not_delivered"}.get(key, key)
+    assert response.json()["delivery_decision"]["state"] == state
     status_before = line.status
     line.refresh_from_db()
     assert line.status == status_before
@@ -122,7 +124,7 @@ def test_accept_repeat_is_409(contract_world, portal_client, listed):
     line = lines_of(contract_world, "delivered")[0]
     assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
     again = post(portal_client, f"/deliveries/{line.pk}/accept")
-    assert again.status_code == 409 and again.json() == {"detail": "DELIVERY_LINE_NOT_ACCEPTABLE"}
+    assert again.status_code == 409 and again.json()["detail"] == "DELIVERY_LINE_NOT_ACCEPTABLE"
 
 
 def test_accept_other_company_is_404(contract_world, other_portal_client, listed):
@@ -180,14 +182,50 @@ def test_dispute_delivered_line_records_the_remark_and_notifies_the_deal_manager
 def test_dispute_is_only_for_delivered_lines(contract_world, portal_client, listed, key):
     line = lines_of(contract_world, key)[0]
     response = post(portal_client, f"/deliveries/{line.pk}/dispute", {"reason": "нет"})
-    assert response.status_code == 409 and response.json() == {"detail": "DELIVERY_LINE_NOT_ACCEPTABLE"}
+    assert response.status_code == 409 and response.json()["detail"] == "DELIVERY_LINE_NOT_ACCEPTABLE"
 
 
 def test_dispute_repeat_and_accept_after_dispute_are_409(contract_world, portal_client, listed):
     line = lines_of(contract_world, "delivered")[0]
     assert post(portal_client, f"/deliveries/{line.pk}/dispute", {"reason": "брак"}).status_code == 200
     assert post(portal_client, f"/deliveries/{line.pk}/dispute", {"reason": "брак"}).status_code == 409
-    assert post(portal_client, f"/deliveries/{line.pk}/accept").json() == {"detail": "DELIVERY_LINE_NOT_ACCEPTABLE"}
+    again = post(portal_client, f"/deliveries/{line.pk}/accept").json()
+    assert again["detail"] == "DELIVERY_LINE_NOT_ACCEPTABLE" and again["delivery_decision"]["state"] == "disputed"
+
+
+@pytest.mark.parametrize("action", ["accept", "dispute"])
+def test_the_refusal_says_what_was_recorded_and_by_whom(
+    contract_world, portal_client, listed, client_contact, action
+):
+    """WAY-ACCEPT-2: one reason, with the author and the time — the client's own, then a colleague's."""
+    line = lines_of(contract_world, "delivered")[0]
+    assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
+
+    own = post(portal_client, f"/deliveries/{line.pk}/{action}", {"reason": "брак"}).json()["delivery_decision"]
+
+    assert (own["state"], own["side"], own["by"]) == ("accepted", "you", client_contact.name)
+    assert own["at"]
+    other = Contact.objects.create(company=client_contact.company, name="Второй Контакт", can_act=True)
+    ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(
+        contact=other
+    )
+    theirs = post(portal_client, f"/deliveries/{line.pk}/{action}", {"reason": "брак"}).json()["delivery_decision"]
+    assert (theirs["side"], theirs["by"]) == ("colleague", "Второй Контакт")
+
+
+def test_the_refusal_names_our_employee_and_matches_the_contract(contract_world, portal_client, listed):
+    line = lines_of(contract_world, "delivered")[0]
+    assert post(portal_client, f"/deliveries/{line.pk}/accept").status_code == 200
+    staffer = CustomUser.objects.create(username="store@demo.test", first_name="Анна", last_name="Складова")
+    ActivityLog.objects.filter(event_code="delivery.line_accepted", event_params__line_id=line.pk).update(
+        contact=None, user=staffer
+    )
+
+    refused = post(portal_client, f"/deliveries/{line.pk}/accept")
+
+    decision = refused.json()["delivery_decision"]
+    assert (decision["side"], decision["by"]) == ("staff", "Анна Складова")
+    check_response(refused, response_schema("/deliveries/{id}/accept", "post", "409"))
 
 
 def test_dispute_reason_is_required_and_bounded(contract_world, portal_client, listed):

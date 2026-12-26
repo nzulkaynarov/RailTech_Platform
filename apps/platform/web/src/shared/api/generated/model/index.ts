@@ -1653,6 +1653,7 @@ export * from "./supplierOrderReceipt";
 export * from "./supplierOrderReceiptIn";
 export * from "./supplierOrderReceiptInLinesItem";
 export * from "./supplierOrderReceiptLine";
+export * from "./supplierOrderReservedPart";
 export * from "./supplierOrderRow";
 export * from "./supplierOrderRowMailState";
 export * from "./supplierOrderRowReceiptState";

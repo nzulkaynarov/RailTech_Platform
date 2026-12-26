@@ -225,6 +225,12 @@
   },
   "order": {
     "readyToShip": {
+      "shipmentPart": "Only part of the goods for project {{number}} is in reserve: {{part}}.",
+      "invoicePart": "Only part of the goods for project {{number}} is in reserve: {{part}}. Shipping follows the invoice.",
+      "contractPart": "Only part of the goods for project {{number}} is in reserve: {{part}}. Shipping follows the signed contract.",
+      "quotePart": "Only part of the goods for request {{number}} is in reserve: {{part}}. The client has not accepted the quote, so there is no project: shipping follows the accepted quote and the signed contract.",
+      "partQty": "{{reserved}} of {{total}} {{unit}}",
+      "partLines": "{{reserved}} of {{total}} lines in full",
       "title": {
         "shipment": "Time to ship",
         "invoice": "The client needs an invoice",

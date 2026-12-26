@@ -329,7 +329,9 @@ def test_second_window_is_told_what_happened_and_who_did_it(storekeeper, colleag
 
     code = "DELIVERY_LINE_ALREADY_ACCEPTED" if action == "accept" else "DELIVERY_LINE_ALREADY_DISPUTED"
     assert again.status_code == 409
-    assert again.json() == {"detail": code, "by": "store@own.test", "side": "staff"}
+    decided = ActivityLog.objects.filter(deal=delivered.deal, event_code__startswith="delivery.line_").latest("pk")
+    at = decided.timestamp.isoformat()
+    assert again.json() == {"detail": code, "by": "store@own.test", "side": "staff", "at": at}
     assert (
         ActivityLog.objects.filter(deal=delivered.deal, event_code__startswith="delivery.line_").count()
         == events_before
@@ -343,7 +345,9 @@ def test_second_window_after_the_client_decided_in_the_cabinet(storekeeper, deli
 
     again = post(storekeeper, delivered.deal_id, action="accept", **SOURCE)
 
-    assert again.json() == {"detail": "DELIVERY_LINE_ALREADY_ACCEPTED", "by": "Клиент Тестовый", "side": "client"}
+    body = again.json()
+    assert body.pop("at")
+    assert body == {"detail": "DELIVERY_LINE_ALREADY_ACCEPTED", "by": "Клиент Тестовый", "side": "client"}
 
 
 def test_settling_a_settled_claim_names_who_settled_it(storekeeper, colleague, delivered):
@@ -353,7 +357,9 @@ def test_settling_a_settled_claim_names_who_settled_it(storekeeper, colleague, d
 
     again = post(colleague, delivered.deal_id, **settle)
 
-    assert again.json() == {"detail": "DELIVERY_LINE_NOT_DISPUTED", "by": "store@own.test", "side": "staff"}
+    body = again.json()
+    assert body.pop("at")
+    assert body == {"detail": "DELIVERY_LINE_NOT_DISPUTED", "by": "store@own.test", "side": "staff"}
 
 
 def _traces(deal):
@@ -439,7 +445,9 @@ def test_a_stale_whole_delivery_window_does_not_pass_over_a_claim(
     stale = post(colleague, delivered.deal_id, action="accept", line_nos="1,2", **SOURCE)
 
     assert stale.status_code == 409, stale.content
-    assert stale.json() == {"detail": "DELIVERY_LINE_ALREADY_DISPUTED", **by}
+    refused = stale.json()
+    assert refused.pop("at")
+    assert refused == {"detail": "DELIVERY_LINE_ALREADY_DISPUTED", **by}
     assert [line.status for line in lines(delivered)] == [DeliveryLineStatus.DISPUTED, DeliveryLineStatus.DELIVERED]
     assert _traces(delivered.deal) == before
 

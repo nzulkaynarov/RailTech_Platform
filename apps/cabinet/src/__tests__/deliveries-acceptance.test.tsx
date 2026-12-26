@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { deliveries } from '@/mocks/fixtures';
@@ -68,6 +68,12 @@ describe('Приёмка поставки по строкам', () => {
     expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: `Принять позицию ${LINE}` }));
+    const confirm = await screen.findByRole('dialog', { name: 'Принять позицию?' });
+    expect(within(confirm).getByText(new RegExp(`Проект ПР-2026-035, позиций: 1 — «${LINE}»`))).toBeInTheDocument();
+    expect(within(confirm).getByText(/Отменить приёмку нельзя/)).toBeInTheDocument();
+    expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
+    await expectNoAxeViolations();
+    await user.click(within(confirm).getByRole('button', { name: 'Принять' }));
 
     expect(await screen.findByText(`Позиция «${LINE}» принята`)).toBeInTheDocument();
     expect(log).toContain('POST /deliveries/105/accept');
@@ -118,9 +124,50 @@ describe('Приёмка поставки по строкам', () => {
     const user = userEvent.setup();
     await openDeliveries();
     await user.click(screen.getByRole('button', { name: `Принять позицию ${LINE}` }));
-    expect(await screen.findByText(text)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Принять' }));
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
     expect(screen.queryByText(`Позиция «${LINE}» принята`)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     expect(screen.getByRole('button', { name: `Принять позицию ${LINE}` })).toBeEnabled();
+  });
+
+  it.each([
+    ['dispute', 'Есть замечания по позиции', 'Отправить замечание'],
+    ['accept', 'Принять позицию', 'Принять'],
+  ])('окно устарело (%s): названа причина и кто записал, подтверждения нет, есть дорога к позиции', async (action, opener, submit) => {
+    signedIn();
+    const log = requestLog();
+    portalServer.use(
+      http.post(`*/api/portal/v1/deliveries/105/${action}`, () =>
+        HttpResponse.json(
+          {
+            detail: 'DELIVERY_LINE_NOT_ACCEPTABLE',
+            delivery_decision: { state: 'accepted', side: 'colleague', by: 'Демо Коллега', at: '2026-09-27T10:15:00+05:00' },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    await openDeliveries();
+    await user.click(screen.getByRole('button', { name: `${opener} ${LINE}` }));
+    const dialog = await screen.findByRole('dialog');
+    if (action === 'dispute') await user.type(within(dialog).getByLabelText('Причина замечания'), 'Брак');
+    await user.click(within(dialog).getByRole('button', { name: submit }));
+
+    expect(
+      await within(dialog).findByText(
+        'Эта позиция уже принята. Кто записал: ваш коллега Демо Коллега, 27 сент. 2026 г., 10:15.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: submit })).not.toBeInTheDocument();
+    expect(log.filter((entry) => entry.startsWith('POST'))).toHaveLength(1);
+    await expectNoAxeViolations();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Показать позицию' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-focused-row="true"]')).toHaveTextContent(LINE));
   });
 
   it('замечание: ошибка ERP остаётся в диалоге', async () => {

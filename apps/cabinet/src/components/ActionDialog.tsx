@@ -32,6 +32,7 @@ export function ActionDialog({
   pending,
   error,
   message,
+  wayOut,
   onSubmit,
   children,
 }: {
@@ -50,6 +51,8 @@ export function ActionDialog({
   error?: unknown;
   /** Своё сообщение вместо ответа ERP (проверка формы до отправки). */
   message?: string | null;
+  /** Отказ, который повтором не исправить (состояние уже другое): вместо подтверждения — дорога к нему. */
+  wayOut?: { label: string; onClick: () => void } | null;
   onSubmit: () => void;
   children?: ReactNode;
 }) {
@@ -58,7 +61,7 @@ export function ActionDialog({
     event.preventDefault();
     // Портал диалога всплывает по дереву React: без этого отправка диалога внутри формы (бар «Компании») отправила бы и её.
     event.stopPropagation();
-    if (!pending) onSubmit();
+    if (!pending && !wayOut) onSubmit();
   };
   const problem = message || (error ? refusalText(error, t) : null);
   return (
@@ -86,10 +89,16 @@ export function ActionDialog({
                   {cancelLabel ?? t('common.cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
-                {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
-                {confirmLabel}
-              </Button>
+              {wayOut ? (
+                <Button type="button" onClick={wayOut.onClick}>
+                  {wayOut.label}
+                </Button>
+              ) : (
+                <Button type="submit" variant={confirmVariant} disabled={pending || confirmDisabled}>
+                  {pending ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
+                  {confirmLabel}
+                </Button>
+              )}
             </DialogFooter>
           </div>
         </form>

@@ -248,35 +248,71 @@ _DECIDED = {
 }
 
 
-def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple, actor) -> dict:
-    """Кто уже решил строку: `{by, side}` по последней записи журнала (`side` — `you`, `staff` или `client`); не нашли —
-    пусто."""
-    from sales.models import ActivityLog, DeliveryLine
+def _decision_log(deal_id: int, codes: tuple, line_ids: list):
+    """Последняя запись журнала о решении по этим строкам или `None`."""
+    from sales.models import ActivityLog
 
-    lines = DeliveryLine.objects.filter(deal_id=deal_id, status=status)
-    if line_nos:
-        lines = lines.filter(line_no__in=line_nos)
-    log = (
-        ActivityLog.objects.filter(
-            deal_id=deal_id,
-            event_code__in=codes,
-            event_params__line_id__in=list(lines.values_list("pk", flat=True)),
-        )
+    return (
+        ActivityLog.objects.filter(deal_id=deal_id, event_code__in=codes, event_params__line_id__in=line_ids)
         .select_related("user", "contact")
         .order_by("-timestamp", "-id")
         .first()
     )
+
+
+def _staff_name(user) -> str:
+    return (user.get_full_name() or "").strip() or user.email
+
+
+def _decider(deal_id: int, status: str, codes: tuple, line_nos: tuple, actor) -> dict:
+    """Кто и когда уже решил строку: `{by, side, at}` по последней записи журнала (`side` — `you`, `staff` или
+    `client`); не нашли — пусто."""
+    from sales.models import DeliveryLine
+
+    lines = DeliveryLine.objects.filter(deal_id=deal_id, status=status)
+    if line_nos:
+        lines = lines.filter(line_no__in=line_nos)
+    log = _decision_log(deal_id, codes, list(lines.values_list("pk", flat=True)))
     if log is None:
         return {}
+    at = log.timestamp.isoformat()
     if log.user_id:
-        name = (log.user.get_full_name() or "").strip() or log.user.email
-        return {"by": name, "side": "you" if actor is not None and log.user_id == actor.pk else "staff"}
+        side = "you" if actor is not None and log.user_id == actor.pk else "staff"
+        return {"by": _staff_name(log.user), "side": side, "at": at}
     name = (log.contact.name or "").strip() if log.contact_id else ""
-    return {"by": name, "side": "client"} if name else {}
+    return {"by": name, "side": "client", "at": at} if name else {}
+
+
+def portal_decision(line, contact) -> dict:
+    """WAY-ACCEPT-2: почему клиенту отказано по строке — `{state, side, by, at}` для Кабинета. `state` — `accepted`,
+    `disputed`, `settled` (претензию закрыл сотрудник), `not_delivered` или `not_shipped`; `side` — `you` (этот
+    контакт), `colleague` (другой человек компании клиента) или `staff` (сотрудник, со слов клиента)."""
+    from sales.models import DeliveryLineStatus
+    from sales.services.delivery_lines import NOT_DELIVERED, line_state_refusal
+
+    empty = {"side": None, "by": None, "at": None}
+    if line.status == DeliveryLineStatus.ACCEPTED:
+        state = "settled" if line.resolution else "accepted"
+        codes = ("delivery.line_accepted", "delivery.line_settled")
+    elif line.status == DeliveryLineStatus.DISPUTED:
+        state, codes = "disputed", ("delivery.line_disputed",)
+    else:
+        refused = line_state_refusal([line.status])
+        return {"state": "not_delivered" if refused == NOT_DELIVERED else "not_shipped", **empty}
+    log = _decision_log(line.deal_id, codes, [line.pk])
+    if log is None:
+        return {"state": state, **empty}
+    at = log.timestamp.isoformat()
+    if log.user_id:
+        # почту сотрудника клиенту не называем: без имени — только «наш сотрудник»
+        return {"state": state, "side": "staff", "by": (log.user.get_full_name() or "").strip() or None, "at": at}
+    side = "you" if contact is not None and log.contact_id == contact.pk else "colleague"
+    name = (log.contact.name or "").strip() if log.contact_id else ""
+    return {"state": state, "side": side, "by": name or None, "at": at}
 
 
 def refusal_details(deal_id: int, code: str, line_nos: tuple = (), actor=None) -> dict:
-    """WAY-OUT: что добавить к отказу по строке — кто уже решил (`by`, `side`) или кто делает следующий шаг (`who_can`:
+    """WAY-OUT: что добавить к отказу по строке — кто и когда уже решил (`by`, `side`, `at`) или кто делает следующий шаг (`who_can`:
     отгружает и отмечает «Доставлено»)."""
     from sales.models import Deal
     from sales.services.delivery_lines import NOT_DELIVERED, NOT_SHIPPED
@@ -340,4 +376,12 @@ def line_record(line, claimed_at=None) -> Optional[dict]:
     }
 
 
-__all__ = ["ClientRecord", "HTTP_STATUS", "line_actions", "line_record", "record_client_delivery", "refusal_details"]
+__all__ = [
+    "ClientRecord",
+    "HTTP_STATUS",
+    "line_actions",
+    "line_record",
+    "portal_decision",
+    "record_client_delivery",
+    "refusal_details",
+]

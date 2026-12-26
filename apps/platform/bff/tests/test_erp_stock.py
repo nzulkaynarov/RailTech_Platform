@@ -2178,6 +2178,14 @@ def test_order_detail_keeps_the_ready_to_ship_hint_without_contacts() -> None:
     (waiting,) = detail.ready_to_ship
     assert waiting.wait == "contract"
     assert waiting.path == f"/eds/projects/{quote('ПР-2026-007', safe='')}"
+    held = {"reserved": "4", "total": "10", "unit": "шт"}
+    assert (
+        to_order(order_detail(ready_to_ship=[{**ready, "part": held}]), prices=True)
+        .ready_to_ship[0]
+        .part.model_dump()
+        == held
+    )
+    assert hint.part is None
     request = {**unsigned, "number": "RQ-2026-007", "is_project": False, "who": []}
     (early,) = to_order(order_detail(awaiting_contract=[request]), prices=True).ready_to_ship
     assert (early.wait, early.path) == ("quote", f"/erp/calc/{quote('RQ-2026-007', safe='')}")
