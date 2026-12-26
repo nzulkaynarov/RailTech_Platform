@@ -172,7 +172,8 @@
   "actions": {
     "auth": {
       "login": "Kiriş",
-      "login_failed": "Kiriş muvaffaqiyatsiz"
+      "login_failed": "Kiriş muvaffaqiyatsiz",
+      "factor_change_failed": "Kiriş sozlamasida notöğri kod"
     },
     "sso": {
       "exchange": "SSO orqali kiriş (ERP dan)"
