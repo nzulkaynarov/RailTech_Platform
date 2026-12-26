@@ -4339,7 +4339,7 @@ schemas:
       "is_read": {"description": "Пользователь прочитал уведомление", "required": false, "type": "boolean"}
       "created_at": {"format": "date-time", "readOnly": true, "required": true, "type": "string"}
       "is_test": {"description": "ТЕСТ-2: уведомление по сделке тестовой компании", "readOnly": true, "required": true, "type": "boolean"}
-      "open_work": {"description": "CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет", "nullable": true, "readOnly": true, "required": true, "type": "boolean"}
+      "open_work": {"description": "CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет или строка уже прочитана", "nullable": true, "readOnly": true, "required": true, "type": "boolean"}
       "handled_by": {"description": "CLAIM-LATE-2: кто сделает, когда получатель не может", "items": {"ref": "NotificationHandler"}, "readOnly": true, "required": true, "type": "array"}
   "NotificationHandler":
     used_by: {"request": [], "response": ["notifications_list", "notifications_retrieve"]}

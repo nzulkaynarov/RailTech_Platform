@@ -336,10 +336,15 @@
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Ждём подпись: {{names}}",
+      "orDeputy": "или заместитель: {{names}}",
       "sign": "Подписать",
       "visa": "Завизировать",
       "more": "и ещё {{n}}",
       "fewer": "свернуть"
+    },
+    "deputyVisa": {
+      "finance": "Виза по финансам: {{by}} за {{holder}}",
+      "legal": "Виза по праву: {{by}} за {{holder}}"
     }
   },
   "journal": {

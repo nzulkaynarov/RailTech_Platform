@@ -4,6 +4,7 @@ import type {
   ProjectAct,
   ProjectActActionsItem,
   ProjectAwaiting,
+  ProjectDeputyVisa,
   ProjectCancelledDocument,
   ProjectCard,
   ProjectContract,
@@ -76,6 +77,8 @@ interface MutableContract {
   awaiting_who?: ProjectPerson[];
   /** Только мок: «что ждёт сделка», как его назвал бы маршрут EDS этому сотруднику (SIGN-NEXT-1) */
   mock_awaiting?: ProjectAwaiting;
+  /** Только мок: визы, поставленные заместителем (SIGN-DEPUTY-1) */
+  mock_deputy_visas?: ProjectDeputyVisa[];
   /** ДП-1: замечания контрагента на согласовании (разбор, ответы); права этого сотрудника — `remarkActions`. */
   remark?: Omit<ProjectContractRemark, "actions" | "awaiting" | "dispute">;
   /** ДП-1: кто ещё должен ответить (имена из мира мока) */
@@ -1669,6 +1672,7 @@ export function toCard(
         }
       : null,
     awaiting: awaitingOf(c ?? null),
+    deputy_visas: c?.mock_deputy_visas ?? [],
     who_can: MOCK_WHO_CAN,
     client_receives: {
       send_contract:

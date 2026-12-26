@@ -336,10 +336,15 @@
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",
+      "orDeputy": "or the deputy: {{names}}",
       "sign": "Sign",
       "visa": "Endorse",
       "more": "and {{n}} more",
       "fewer": "collapse"
+    },
+    "deputyVisa": {
+      "finance": "Finance visa: {{by}} for {{holder}}",
+      "legal": "Legal visa: {{by}} for {{holder}}"
     }
   },
   "journal": {
