@@ -98,6 +98,7 @@ jobs:
           done
 
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ inputs.ref || 'main' }}
           fetch-depth: 0
@@ -202,6 +203,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 1
@@ -283,6 +285,7 @@ jobs:
       # Тот же sha, что собран в build (не ref: за время ожидания одобрения ветка могла уйти вперёд).
       # fetch-depth: 0 — шагу «Проверка» нужна история, чтобы отличить более старый sha от более нового (should-deploy.sh).
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
@@ -463,6 +466,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
@@ -516,6 +520,7 @@ jobs:
           done
 
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           fetch-depth: 1
           persist-credentials: false

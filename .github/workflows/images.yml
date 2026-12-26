@@ -66,6 +66,7 @@ jobs:
           [ -n "$CRM_DOMAIN" ] || { echo "::error::нет переменной репозитория CRM_DOMAIN (домен CRM без схемы) - образ rt-cabinet не собрать"; exit 1; }
 
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 1
