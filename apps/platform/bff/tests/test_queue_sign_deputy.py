@@ -151,9 +151,9 @@ async def test_commercial_signing_step_and_visa_are_both_rows_a_visa_is_not_a_si
         "later",
     )
     assert row["title"] == "Подписать договор CT-2026-014"
-    assert row["subtitle"].startswith(
-        "Договор поставки · Демо-Трейд · 12\u00a0500\u00a0000\u00a0сум"
-    )
+    # SIGN-NEXT-2: the second line does not repeat the title (EDS keeps it in Russian)
+    assert row["subtitle"].startswith("12\u00a0500\u00a0000\u00a0сум")
+    assert row["object"]["title"] == "Договор CT-2026-014"
     assert row["object"]["kind"] == "contract"
     assert row["object"]["path"] == f"/dashboard/queue?signing={SIGN_ROUTE}"
     template = fb.eds["approvals"].calls.last.request.url.params

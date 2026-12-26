@@ -335,7 +335,7 @@ QUEUE: Final[dict[str, tuple[str, Level]]] = {
     ),
     "problem_project": (
         "eds.projects",
-        "full",
+        "read",
     ),
     "calc_task": (
         "erp.calc",

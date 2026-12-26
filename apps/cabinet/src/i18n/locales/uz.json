@@ -1561,6 +1561,8 @@
     "TEXT_REQUIRED": "Izoh matnini yozing.",
     "LOGIN_CODE_INVALID": "Kod notöğri yoki eskirgan. Xatni tekşiring yoki yangi kod yuboring.",
     "LOGIN_CODE_LOCKED": "Ketma-ket beşta notöğri kod — bu kod endi işlamaydi. Yangisini oliş uçun «Qayta yuboriş»ni bosing.",
+    "LOGIN_CODE_DAY_LIMIT": "Bugun notöğri kodlar juda köp böldi — kod bilan kiriş ertagaça yopiq. Xatdagi havola orqali kiring.",
+    "LOGIN_LINK_DAY_LIMIT": "Bugun bu manzil uçun juda köp xat söraldi. Oxirgi xatdagi havolani oçing, ertaga qayta uriniring yoki menejerga yozing — u taklifnoma yuboradi.",
     "CONTACT_NOT_IN_CRM": "Telegramni menejer sizga ruxsat bergandan keyin ulaş mumkin — unga yozing.",
     "TELEGRAM_LINK_UNAVAILABLE": "Telegramni ulaş hozir mavjud emas. Keyinroq urinib köring.",
     "TELEGRAM_NOT_LINKED": "Telegram ulanmagan. Uni qaytadan ulang.",

@@ -350,7 +350,7 @@ def sort_rows(rows: list, ordering: str) -> list:
 def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: str = "") -> tuple:
     """Страница проектов `(строки, всего)`: SQL-фильтры, затем шаг и «с проблемами» по выведенным значениям; порядок —
     `ordering` из белого списка, иначе от новых."""
-    from .deal_recipients import deal_event_recipients
+    from .deal_recipients import may_close_claim_of
 
     qs = _apply_sql_filters(project_queryset(), filters, user)[:SCAN_LIMIT]
     rows = []
@@ -360,8 +360,8 @@ def list_projects(user, filters: Filters, *, limit: int, offset: int, ordering: 
             continue
         if filters.problems and not item["problems"]:
             continue
-        # CLAIM-LATE-1: an open claim is a task of the person who leads the deal, else of those who appoint one
-        if filters.open_claim and user.pk not in deal_event_recipients(deal, event="delivery.line_disputed"):
+        # CLAIM-LATE-2: an open claim is a task only of a person who can close it
+        if filters.open_claim and not may_close_claim_of(deal, user):
             continue
         rows.append(item)
     rows = sort_rows(rows, ordering)
@@ -941,8 +941,9 @@ def _shipped_from_stock(deal) -> tuple[dict, list, list]:
 
 
 def _delivery_lines(deal, user, shipped: dict) -> list:
-    from sales.services.client_record import line_actions, line_record
+    from sales.services.client_record import claim_times, line_actions, line_record
 
+    claimed = claim_times(deal)
     return [
         {
             "line_no": line.line_no,
@@ -955,7 +956,7 @@ def _delivery_lines(deal, user, shipped: dict) -> list:
             "shipped_at": line.shipped_at,
             "tracking": line.tracking,
             "actions": line_actions(line, user),
-            "client_record": line_record(line),
+            "client_record": line_record(line, claimed.get(line.pk)),
         }
         for line in deal.delivery_lines.all()
     ]
@@ -1080,6 +1081,11 @@ def _awaiting_card(contract) -> Optional[dict]:
         return None
     permission = _STEP_PERMISSION.get(step)
     return {"waits_for": step, "who": _people(permission) if permission else []}
+
+
+def mark_holders() -> list:
+    """Who closes a claim: every holder of the delivery-marks right (nobody holds it — who can grant it, `assign`)."""
+    return _people(_WHO_CAN["mark_delivery"])
 
 
 def delivery_markers(deal) -> list:

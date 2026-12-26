@@ -559,6 +559,8 @@ def notification(
         "deal": deal_id,
         "is_read": read,
         "created_at": created,
+        "open_work": None,
+        "handled_by": [],
     }
 
 

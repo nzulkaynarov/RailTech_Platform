@@ -418,7 +418,7 @@ export const QUEUE = {
   },
   problem_project: {
     resource: "eds.projects",
-    level: "full",
+    level: "read",
   },
   calc_task: {
     resource: "erp.calc",

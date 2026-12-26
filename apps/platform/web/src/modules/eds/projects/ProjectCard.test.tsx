@@ -1773,6 +1773,60 @@ describe("SIGN-NEXT-1: подписать из карточки", () => {
     );
     expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
   });
+
+  it("SIGN-NEXT-2: the step was decided while the card was open — said once, the button works again", async () => {
+    const project = readProjects().find((p) => p.id === 105);
+    if (!project?.contract) throw new Error("fixture");
+    writeProject({
+      ...project,
+      contract: {
+        ...project.contract,
+        mock_awaiting: {
+          waits_for: "sign",
+          who: [{ id: 3, name: "Демо Директоров" }],
+          signing_approval_id: "d1a00000-0000-4000-8000-000000000999",
+        },
+      },
+    });
+    server.use(
+      http.get("*/api/v1/eds/signing-approvals/:id/document", () =>
+        HttpResponse.json({
+          kind: "contract",
+          number: project.contract?.number,
+          client_name: "A",
+          deal_number: "ПР-2026/105",
+        }),
+      ),
+    );
+    signIn("director@demo.example");
+    renderAt(PR(105));
+    fireEvent.click(await screen.findByRole("button", { name: "Подписать" }));
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Подписать" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each(["visas", "sign", "sign_ours"] as const)(
+    "SIGN-NEXT-2: whose visa or signature is awaited (%s) is said to a reader of the card too",
+    async (waits_for) => {
+      const project = readProjects().find((p) => p.id === 105);
+      if (!project?.contract) throw new Error("fixture");
+      writeProject({
+        ...project,
+        contract: {
+          ...project.contract,
+          mock_awaiting: { waits_for, who: [{ id: 3, name: "Демо Директоров" }] },
+        },
+      });
+      signIn("engineer@demo.example");
+      renderAt(PR(105));
+      expect(await screen.findByTestId("project-awaiting")).toHaveTextContent("Демо Директоров");
+      expect(screen.queryByRole("button", { name: "Подписать" })).toBeNull();
+    },
+  );
 });
 
 describe("SIGN-NEXT-1: шаг решает сервер", () => {

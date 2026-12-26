@@ -23,6 +23,7 @@ from app.models import ApprovalRoute, ApprovalStep, Document, Employee, Letter
 from app.schemas.approvals import ApprovalTemplate
 from app.services import document_notices
 from app.services.people import load_directory
+from app.services.visa_names import step_name
 
 VISA_PERMISSIONS = frozenset({"approvals.visa_finance", "approvals.visa_legal"})
 PAYMENT_PERMISSION = "payments.confirm"
@@ -83,7 +84,7 @@ async def step_arrived(
         snap = route.signing_snapshot or {}
         number = str(snap.get("number") or route.id)
         title = (f"Подпишите: {route.title}" if kind == "sign_commercial" else f"Нужна виза: {route.title}")[:200]
-        subtitle = step.label if kind == "visa_commercial" else None
+        subtitle = step_name(step) if kind == "visa_commercial" else None
     else:
         if document is None:
             return

@@ -294,6 +294,7 @@
       "dateInvalid": "Дата — не позже сегодня",
       "claimLabel": "Что не так",
       "claimText": "Претензия: {{text}}",
+      "claimByClient": "Подал клиент в кабинете · {{date}}",
       "noteLabel": "Заметка",
       "noteRequired": "Заполните поле",
       "basisRequired": "Нужна заметка или скан",

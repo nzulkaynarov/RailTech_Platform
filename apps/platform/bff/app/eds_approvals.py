@@ -27,6 +27,7 @@ from app.doc_numbers import DOC_NUMBER_RE
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_code, backend_unavailable, from_backend
 from app.feeds.feed import Feed
+from app.feeds.lang import signing_title, tr
 from app.feeds.models import StepCode
 from app.feeds.numbers import deal_step, request_path
 from app.rbac import allows, strip_restricted
@@ -252,6 +253,15 @@ async def quote_page(
 VISA_PERMISSIONS = frozenset({"approvals.visa_finance", "approvals.visa_legal"})
 
 
+def _step_name(permission: str | None, label: Any) -> str:
+    """Name of the current step in the viewer's language; EDS stores the label in Russian."""
+    if permission == "approvals.visa_finance":
+        return tr("Виза: финансы", "Viza: moliya", "Visa: finance")
+    if permission == "approvals.visa_legal":
+        return tr("Виза: право", "Viza: huquq", "Visa: legal")
+    return tr("Подписать", "Imzolaş", "Sign") if label in (None, "", "Подписать") else str(label)
+
+
 async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
     """Открытые шаги маршрута подписи текущего сотрудника (SIGN-4, FX-10; ADR-0025 — визы, затем
     подпись)."""
@@ -271,9 +281,9 @@ async def signing_page(proxy: EdsProxy) -> SigningApprovalPage:
                 id=item["id"],
                 kind=obj["signing_kind"],
                 action="visa" if permission in VISA_PERMISSIONS else "sign",
-                step=str(step.get("label") or "Подписать"),
+                step=_step_name(permission, step.get("label")),
                 number=obj["signing_number"],
-                title=item.get("title") or "",
+                title=signing_title(obj["signing_kind"], obj["signing_number"]),
                 amount=f"{Decimal(tiyins) / 100:.2f}" if tiyins is not None else None,
                 currency=obj.get("signing_currency"),
                 created_at=item["created_at"],

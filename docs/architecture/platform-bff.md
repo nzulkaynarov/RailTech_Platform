@@ -512,6 +512,9 @@ BFF отдаёт сам (`/admin/company/logo/image`, `/admin/company/brand/logo
   провалился из-за учётных данных: успешный вход (офис за одним NAT), нет ролей Платформы, сбой CRM. Считаются
   `INVALID_CREDENTIALS` и `ACCOUNT_LOCKED`. Успешный вход сбрасывает счётчик e-mail; счётчик IP хранит неудачи других
   пользователей этого адреса. Сверх порога — 429 `TOO_MANY_REQUESTS` с `Retry-After`, в CRM попытка не уходит.
+  Второй шаг (`/auth/login/second-factor`, `/auth/login/enroll*`) считается на IP и на учётную запись, выдавшую
+  `challenge` (BFF запоминает привязку на 20 минут): новый вход паролем счёт не сбрасывает, общего счётчика на всех нет;
+  `challenge`, которую BFF не выдавал, в CRM не передаётся (401 `SECOND_FACTOR_EXPIRED` — войти заново). Блокировку учётной записи за неверные коды держит CRM.
   Тот же лимит (те же счётчики IP и e-mail) действует на `POST /setup/admin` (W13-A4): считаются отказы `SETUP_CODE_INVALID` и
   `SETUP_LOCKED` (перебор кода); `SETUP_CODE_EXPIRED`, `SETUP_DONE`, слабый пароль (`VALIDATION_FAILED`) и сбой CRM попытку возвращают.
   Успешное создание администратора сбрасывает счётчик e-mail. Сверх лимита — 429 `TOO_MANY_REQUESTS`; блокировку кода на 15 минут

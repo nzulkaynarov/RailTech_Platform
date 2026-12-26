@@ -167,28 +167,98 @@ def test_acceptance_after_completion_stays_as_it_was_for_both_sides(pw, storekee
     assert {line.status for line in lines(done)} == {DeliveryLineStatus.ACCEPTED}
 
 
+def _claim(user, deal, line_no="1"):
+    body = {"action": "claim", "line_nos": line_no, "note": "Скол", **SOURCE}
+    response = api(user).post(CARD.format(deal.pk), body, format="multipart")
+    assert response.status_code == 200, response.content
+
+
+def _settle(user, deal, line_no="1"):
+    body = {"action": "settle", "line_nos": line_no, "outcome": "accepted", "note": "Договорились"}
+    response = api(user).post(CARD.format(deal.pk), body, format="multipart")
+    assert response.status_code == 200, response.content
+
+
+# CLAIM-LATE-2: a work row goes only to a person who can close the claim; four cases.
+
+
 @pytest.mark.parametrize("completed", [True, False], ids=["completed", "in work"])
-def test_an_open_claim_is_the_responsible_persons_task_until_settled(pw, storekeeper, completed):  # noqa: F811
+def test_case_1_a_holder_of_the_right_has_the_task_until_the_last_claim_is_closed(
+    pw, storekeeper, completed  # noqa: F811
+):
     deal = _deal(pw, done=completed)
-    assert claim_rows(pw.manager) == []
-    card = CARD.format(deal.pk)
-    claim = {"action": "claim", "line_nos": "1", "note": "Скол", **SOURCE}
-    assert api(storekeeper).post(card, claim, format="multipart").status_code == 200
-    assert claim_rows(pw.manager) == [deal.pk]
-    assert claim_rows(storekeeper) == [] and claim_rows(pw.director) == []
-    settle = {"action": "settle", "line_nos": "1", "outcome": "accepted", "note": "Договорились"}
-    assert api(storekeeper).post(card, settle, format="multipart").status_code == 200
-    assert claim_rows(pw.manager) == []
+    assert claim_rows(storekeeper) == []
+    _claim(storekeeper, deal, "1")
+    _claim(storekeeper, deal, "2")
+    assert claim_rows(storekeeper) == [deal.pk]
+    _settle(storekeeper, deal, "1")
+    assert claim_rows(storekeeper) == [deal.pk]
+    _settle(storekeeper, deal, "2")
+    assert claim_rows(storekeeper) == []
 
 
-def test_a_claim_on_a_deal_nobody_leads_goes_to_those_who_appoint(pw, grant, storekeeper, done):  # noqa: F811
+def test_case_2_the_lead_without_the_right_has_no_task(pw, storekeeper, done):  # noqa: F811
+    _claim(storekeeper, done)
+    assert claim_rows(pw.manager) == [] and claim_rows(pw.director) == [] and claim_rows(pw.accountant) == []
+
+
+def test_case_3_the_lead_with_the_right_has_the_task(pw, grant, storekeeper, done):  # noqa: F811
+    grant(pw.manager, "fulfillment.manage")
+    _claim(storekeeper, done)
+    assert claim_rows(pw.manager) == [done.pk]
+
+
+def test_case_4_a_deal_without_a_lead_goes_to_the_holders(pw, grant, storekeeper, done):  # noqa: F811
     grant(pw.director, "deal.assign")
     done.manager = None
     done.save(update_fields=["manager"])
-    claim = {"action": "claim", "line_nos": "1", "note": "Скол", **SOURCE}
-    assert api(storekeeper).post(CARD.format(done.pk), claim, format="multipart").status_code == 200
-    assert claim_rows(pw.director) == [done.pk]
-    assert claim_rows(pw.accountant) == []
+    _claim(storekeeper, done)
+    assert claim_rows(storekeeper) == [done.pk]
+    assert claim_rows(pw.director) == []  # appoints a lead, cannot close a claim
+
+
+def _bell(user):
+    response = api(user).get("/api/v1/notifications/")
+    assert response.status_code == 200, response.content
+    body = response.json()
+    rows = body["results"] if isinstance(body, dict) else body
+    return next(row for row in rows if row["event_code"] == "delivery.line_disputed")
+
+
+def test_the_bell_is_a_task_only_for_a_person_who_can_close_the_claim(
+    pw, storekeeper, done, django_capture_on_commit_callbacks  # noqa: F811
+):
+    portal = cabinet(pw.client)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = portal.post(f"{PORTAL}/{lines(done)[0].pk}/dispute", {"reason": "Скол"}, format="json")
+    assert response.status_code == 200, response.content
+
+    closer, lead = _bell(storekeeper), _bell(pw.manager)
+    assert (closer["open_work"], closer["is_read"], closer["handled_by"]) == (True, False, [])
+    assert (lead["open_work"], lead["is_read"]) == (False, False)
+    assert [person["assign"] for person in lead["handled_by"]] == [False]
+    assert lead["handled_by"][0]["name"]
+
+    _settle(storekeeper, done)
+    assert _bell(storekeeper)["is_read"] and _bell(pw.manager)["is_read"]
+
+
+def test_the_card_shows_what_the_client_claimed(pw, storekeeper, done):  # noqa: F811
+    portal = cabinet(pw.client)
+    response = portal.post(f"{PORTAL}/{lines(done)[0].pk}/dispute", {"reason": "Скол на корпусе"}, format="json")
+    assert response.status_code == 200, response.content
+
+    def record():
+        card = api(pw.manager).get(f"/api/v1/crm/projects/{done.pk}/")
+        assert card.status_code == 200, card.content
+        return card.json()["delivery_lines"][0]["client_record"]
+
+    filed = record()
+    assert (filed["claim"], filed["kind"], filed["recorded_by_name"]) == ("Скол на корпусе", "", "")
+    assert filed["claimed_at"]
+    _settle(storekeeper, done)
+    settled = record()
+    assert (settled["claim"], settled["claimed_at"]) == ("Скол на корпусе", filed["claimed_at"])
 
 
 def test_the_task_follows_the_lines_not_the_status_of_the_whole_delivery(pw, storekeeper, done):  # noqa: F811
@@ -200,7 +270,7 @@ def test_the_task_follows_the_lines_not_the_status_of_the_whole_delivery(pw, sto
     # the delivery as a whole may stay «disputed» although no line has an open claim: the row must not hang on that
     Fulfillment.objects.filter(deal=done).update(status=FulfillmentStatus.objects.get(code=F.DISPUTED))
     assert DeliveryLineStatus.DISPUTED not in {line.status for line in lines(done)}
-    assert claim_rows(pw.manager) == []
+    assert claim_rows(storekeeper) == []
 
 
 def test_the_bell_reaches_a_director_who_leads_the_deal(

@@ -1,12 +1,24 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from . import done
 from .models import EmailTemplate, Notification
+
+
+class NotificationHandlerSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    assign = serializers.BooleanField(help_text="Права не держит никто: этот человек может его назначить")
 
 
 class NotificationSerializer(serializers.ModelSerializer):
     type_code = serializers.CharField(source="type.code", read_only=True)
     type_name = serializers.CharField(source="type.name", read_only=True)
     is_test = serializers.SerializerMethodField(help_text="ТЕСТ-2: уведомление по сделке тестовой компании")
+    open_work = serializers.SerializerMethodField(
+        help_text="CLAIM-LATE-2: `true` — ждёт получателя, пока причина не снята, на любом шаге проекта; `false` — ему "
+        "к сведению, сделать это он не может; `null` — своего правила «сделано» у события нет"
+    )
+    handled_by = serializers.SerializerMethodField(help_text="CLAIM-LATE-2: кто сделает, когда получатель не может")
 
     class Meta:
         model = Notification
@@ -26,11 +38,20 @@ class NotificationSerializer(serializers.ModelSerializer):
             "is_read",
             "created_at",
             "is_test",
+            "open_work",
+            "handled_by",
         ]
         read_only_fields = ["id", "created_at", "event_code", "event_params"]
 
     def get_is_test(self, obj) -> bool:
         return bool(obj.deal_id and obj.deal.company_id and obj.deal.company.is_test)
+
+    def get_open_work(self, obj) -> bool | None:
+        return done.open_work(obj)
+
+    @extend_schema_field(NotificationHandlerSerializer(many=True))
+    def get_handled_by(self, obj) -> list:
+        return done.handled_by(obj)
 
 
 class EmailTemplateSerializer(serializers.ModelSerializer):

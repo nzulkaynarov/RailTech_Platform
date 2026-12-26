@@ -46,6 +46,8 @@ import {
   toNewBody,
   toPatchBody,
 } from "./model";
+import { useViewport } from "../../../app/shell/useViewport";
+import { phoneOrder } from "../../../shared/ui/footerOrder";
 
 export type DrawerTarget =
   { mode: "new"; preset?: Partial<FormValues> } | { mode: "edit"; id: string };
@@ -116,6 +118,7 @@ export function AuthorityDrawer({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation("signing");
+  const { mobile } = useViewport();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const format = useFormat();
@@ -271,25 +274,35 @@ export function AuthorityDrawer({
       }
       footer={
         readOnly ? null : (
-          <div className="pf-sign-footer">
-            {authority ? (
-              <Button
-                danger
-                onClick={() => {
-                  setRevoking(true);
-                }}
-              >
-                {t("form.revoke")}
-              </Button>
-            ) : (
-              <span />
+          <div className="pf-sign-footer pf-foot-column">
+            {phoneOrder(
+              <>
+                {authority ? (
+                  <Button
+                    danger
+                    onClick={() => {
+                      setRevoking(true);
+                    }}
+                  >
+                    {t("form.revoke")}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <span className="pf-sign-footer-main pf-foot-column">
+                  {phoneOrder(
+                    <>
+                      <Button onClick={onClose}>{t("form.cancel")}</Button>
+                      <Button type="primary" htmlType="submit" form={formId} loading={busy}>
+                        {t("form.save")}
+                      </Button>
+                    </>,
+                    mobile,
+                  )}
+                </span>
+              </>,
+              mobile,
             )}
-            <span className="pf-sign-footer-main">
-              <Button onClick={onClose}>{t("form.cancel")}</Button>
-              <Button type="primary" htmlType="submit" form={formId} loading={busy}>
-                {t("form.save")}
-              </Button>
-            </span>
           </div>
         )
       }

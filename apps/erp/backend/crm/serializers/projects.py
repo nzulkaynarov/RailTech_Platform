@@ -563,6 +563,10 @@ class DeliveryLineRecordSerializer(serializers.Serializer):
     occurred_on = serializers.DateField(allow_null=True)
     evidence_name = serializers.CharField(allow_blank=True)
     claim = serializers.CharField(allow_blank=True)
+    claimed_at = serializers.DateTimeField(
+        allow_null=True,
+        help_text="CLAIM-LATE-2: когда подана претензия (по журналу); `null` — претензии нет или записи нет",
+    )
     resolution = serializers.CharField(allow_blank=True)
     resolution_note = serializers.CharField(allow_blank=True)
     settled_by_name = serializers.CharField(allow_blank=True)
