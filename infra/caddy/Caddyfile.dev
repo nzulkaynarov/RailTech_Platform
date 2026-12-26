@@ -37,6 +37,15 @@
 	}
 }
 
+# SEC-AUTH-1: предел тела запроса на каждом сайте ансамбля; больше — 413. Самая большая законная загрузка — файл 25 МиБ
+# (документы, база знаний, вложения лида) плюс поля multipart, поэтому запас до 30 МиБ: отказ словами даёт бэкенд,
+# прокси отсекает только заведомо лишнее. Более узкий предел маршрута (фото профиля) действует поверх этого.
+(body_limit) {
+	request_body {
+		max_size 30MiB
+	}
+}
+
 (access_log) {
 	log {
 		output stdout
@@ -95,7 +104,7 @@
 	}
 }
 
-# Старые экраны CRM и ERP удалены (снос старых фронтов, 2026-11-11): на их доменах остаются API, вебхук и /media, а адреса
+# Старые экраны CRM и ERP удалены (снос старых фронтов, 2026-11-11): на их доменах остаются только публичные маршруты, а адреса
 # экранов ведут в Платформу (временный 302 — карта адресов может уточниться). Старые ссылки на лиды, клиентов и входящие
 # открывают тот же раздел Платформы; прочее (в том числе хэш-маршруты ERP: хэш до сервера не доходит) — её главную.
 # Аргумент — адрес Платформы со схемой.
@@ -113,8 +122,16 @@
 http://crm.localhost {
 	import access_log
 	import request_id
-	handle /api/* {
+	import body_limit
+	# SEC-AUTH-1: из API CRM снаружи — только форма заявки (кабинет и сайт, M3-CRM-05); остальное — 404: сотрудники
+	# работают через Платформу, BFF ходит в CRM по сети compose. Новый внешний маршрут — сюда и в caddy-edge-test.sh.
+	@public_api path /api/v1/leads/web /api/v1/leads/web/token
+	handle @public_api {
 		reverse_proxy crm-api:8000
+	}
+	@closed path /api /api/*
+	handle @closed {
+		respond 404
 	}
 	# Вебхук принимает процесс бота (S0-4), не crm-api.
 	handle /telegram/webhook {
@@ -145,6 +162,7 @@ http://crm.localhost {
 http://erp.localhost {
 	import access_log
 	import request_id
+	import body_limit
 	import no_erp_internal
 	# erp-mcp — отдельный процесс, только для агента CRM внутри сети (crm-* → http://erp-mcp:8104/mcp/erp), наружу не
 	# публикуется: иначе контекст агента подбирают снаружи (FIX-03, аудит S-9). 404, а не SPA.
@@ -152,9 +170,17 @@ http://erp.localhost {
 	handle @mcp {
 		respond 404
 	}
-	@backend path /api/* /ws/* /static/* /media/* /health /health/
-	handle @backend {
+	# SEC-AUTH-1: снаружи — только перечисленное: публичные ссылки на КП и документы из писем, их картинки и проверка
+	# здоровья. Остальной API ERP (вход сотрудника в том числе) — 404: сотрудники работают через Платформу, BFF и CRM
+	# ходят в ERP по сети compose (`http://erp-backend:8000`), кабинет — через свой домен. Новый внешний маршрут
+	# добавляется сюда и в caddy-edge-test.sh.
+	@public path /api/v1/public/* /media/* /health /health/
+	handle @public {
 		reverse_proxy erp-backend:8000
+	}
+	@closed path /api /api/* /ws /ws/* /static /static/*
+	handle @closed {
+		respond 404
 	}
 	handle {
 		import legacy_redirect {$PLATFORM_ORIGIN:http://platform.localhost}
@@ -169,6 +195,7 @@ http://erp.localhost {
 http://cabinet.localhost {
 	import access_log
 	import request_id
+	import body_limit
 	handle /api/portal/* {
 		reverse_proxy erp-backend:8000
 	}
@@ -187,6 +214,7 @@ http://cabinet.localhost {
 http://platform.localhost {
 	import access_log
 	import request_id
+	import body_limit
 	# mcp-серверы агентов — только внутри сети compose (FIX-03, аудит S-9); у Платформы их нет, 404 на всякий случай.
 	@mcp path /mcp /mcp/*
 	handle @mcp {

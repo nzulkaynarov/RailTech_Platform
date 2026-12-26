@@ -16,8 +16,8 @@ make smoke        # /health доменов CRM, ERP, Cabinet и /api/v1/health +
 
 | Домен | Что отвечает |
 |---|---|
-| `http://crm.localhost` | CRM: `/api/*`, `/health`, `/ready` → `crm-api`, `/telegram/webhook` → `crm-bot`; адреса старых экранов — 302 в Платформу |
-| `http://erp.localhost` | ERP (с M1-ERP-01): `/api`, `/admin`, `/ws`, `/static`, `/media`, `/health` → `erp-backend`; остальное — 302 в Платформу |
+| `http://crm.localhost` | CRM: форма заявки `/api/v1/leads/web*`, `/health`, `/ready` → `crm-api`, `/telegram/webhook` → `crm-bot`; остальной `/api` — 404; адреса старых экранов — 302 в Платформу |
+| `http://erp.localhost` | ERP: публичные ссылки `/api/v1/public/*`, `/media`, `/health` → `erp-backend`; остальной `/api`, `/admin`, `/ws`, `/static` — 404; остальное — 302 в Платформу |
 | `http://cabinet.localhost` | Cabinet (с M2-CAB-01): `/api/portal/*` → `erp-backend` (портальный API); остальное, включая `/health`, → `cabinet-web` (SPA) |
 | `http://platform.localhost` | Платформа (с INF-P0-4): `/api/*` (в т.ч. `/api/v1/health`) → `platform-bff` (без буферизации ответа, для SSE); остальное → `platform-web` (SPA). Заголовки безопасности и CSP — как у CRM на проде. TLS в dev нет: адрес `http://platform.localhost:<HTTP_PORT>` |
 | `http://langfuse.localhost` | Langfuse (только `make up-obs`) |

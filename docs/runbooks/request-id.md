@@ -62,7 +62,7 @@ $C logs --no-log-prefix erp-backend | grep "$RID"
 ## Проверка
 Два запроса через Caddy (dev: `curl --resolve crm.localhost:$HTTP_PORT:127.0.0.1 http://crm.localhost:$HTTP_PORT/...`): без заголовка
 (в ответе появился `X-Request-ID`) и с `X-Request-ID: test-1` (вернулся `test-1`); в журнале Caddy — поле `request_id` с теми же
-значениями; в журнале CRM и ERP — строки с ними (для вызова, который идёт в ERP, например `POST /api/v1/integrations/erp/check`).
+значениями; в журнале CRM и ERP — строки с ними (для вызова, который идёт в ERP, — «Проверить связь» ERP в «Подключениях» Платформы).
 
 ## Эскалация
 Идентификатор не доехал до ERP (в CRM `erp_http_call` есть, в ERP нет строки): проверьте, что ERP той версии с

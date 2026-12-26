@@ -2,11 +2,13 @@
 # Тест S0-5: граница наружу в Caddyfile.prod и Caddyfile.dev.
 #  1. Домен ERP: /api/integration (машинный API, ходит только CRM по сети compose), /admin (Django admin) и /bus (приёмник шины
 #     rt_bus, B3) снаружи — 404;
-#     /api/v1/* (включая /api/v1/admin/email-templates/ — это API, не /admin), /api/portal/*, /ws/*, /static/*, /media/*,
-#     /health работают как раньше (доходят до erp-backend), остальное — 302 в Платформу (старой SPA нет, 2026-11-11);
-#     так же на домене CRM: API — в crm-api, адреса старых экранов — 302 в соответствующий раздел Платформы.
+#     SEC-AUTH-1: снаружи только публичное (ссылки на КП и документы /api/v1/public/*, /media/*, /health) — оно доходит до
+#     erp-backend; остальной API (в том числе вход сотрудника), портал, /ws и /static — 404; остальное — 302 в Платформу.
+#     На домене CRM так же: форма заявки /api/v1/leads/web*, вебхук Telegram, /health и /ready; остальной API — 404,
+#     адреса старых экранов — 302 в соответствующий раздел Платформы.
 #  2. Через домены Cabinet и Платформы эти пути до erp-backend не доходят.
-#  3. Служебные пути не обходятся через двойной слэш, регистр и кодирование.
+#  3. Служебные и закрытые пути не обходятся через двойной слэш, регистр и кодирование.
+#  4. SEC-AUTH-1: тело запроса больше предела прокси на любом из четырёх доменов — 413; меньше — проходит.
 # Без полного стенда: один контейнер caddy из образа make deploy-check + заглушки апстримов (тот же образ, `caddy respond`)
 # в одноразовой сети. Все имена с суффиксом процесса, всё удаляется при выходе. Секретов не требует. Запуск: bash этот-файл
 set -euo pipefail
@@ -14,24 +16,34 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 image="${CADDY_IMAGE:-caddy:2.11.7-alpine}"
 tag="rt-s0-5-edge-$$"
+bodies="$(mktemp -d)"
 cleanup() {
   docker rm -f "$tag-caddy" "$tag-erp-backend" "$tag-cabinet-web" "$tag-platform-web" "$tag-platform-bff" \
-    "$tag-crm-api" >/dev/null 2>&1 || true
+    "$tag-crm-api" "$tag-crm-bot" >/dev/null 2>&1 || true
   docker network rm "$tag" >/dev/null 2>&1 || true
+  rm -rf "${bodies:?}"
 }
 trap cleanup EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 
 docker network create "$tag" >/dev/null
 stub() { # имя сервиса (алиас в сети), порт, тело ответа
-  docker run -d --rm --name "$tag-$1" --network "$tag" --network-alias "$1" "$image" \
-    caddy respond --listen ":$2" --status 200 --body "$3" >/dev/null
+  # Заглушка дочитывает тело запроса (плейсхолдер в log_append), как настоящий бэкенд: иначе предел тела не проверить.
+  printf '{\n\tauto_https off\n}\n:%s {\n\tlog_append body {http.request.body}\n\trespond "%s"\n}\n' "$2" "$3" \
+    >"$bodies/$1.Caddyfile"
+  chmod 644 "$bodies/$1.Caddyfile"
+  docker run -d --rm --name "$tag-$1" --network "$tag" --network-alias "$1" \
+    -v "$bodies/$1.Caddyfile:/etc/caddy/Caddyfile:ro" "$image" >/dev/null
 }
 stub erp-backend 8000 ERP-BACKEND
 stub cabinet-web 80 CABINET-WEB
 stub platform-web 8080 PLATFORM-WEB
 stub platform-bff 8000 PLATFORM-BFF
 stub crm-api 8000 CRM-API
+stub crm-bot 8001 CRM-BOT
+head -c 1048576 /dev/zero >"$bodies/small"
+head -c $((2 * 1048576)) /dev/zero >"$bodies/medium"
+head -c $((31 * 1048576)) /dev/zero >"$bodies/large"
 
 port=""
 label=""
@@ -75,6 +87,14 @@ expect_not_erp() { # <Host> <путь>: код любой, но ответ не 
   echo "  ok  $1 $2 -> ${got%% *} ${got#* } (не erp-backend)"
 }
 
+expect_post() { # <Host> <путь> <файл тела> <код>
+  local code
+  code="$(curl -s -o /dev/null --max-time 30 -w '%{http_code}' -H "Host: $1" -H 'Content-Type: application/octet-stream' \
+    --data-binary "@$bodies/$3" "http://127.0.0.1:$port$2" 2>/dev/null || true)"
+  [[ "$code" == "$4" ]] || fail "$label: POST $1 $2 (тело $3) -> $code (ожидается $4)"
+  echo "  ok  POST $1 $2 (тело $3) -> $code"
+}
+
 check_edge() { # <ERP-host> <Cabinet-host> <Platform-host> <CRM-host>
   local erp="$1" cab="$2" plat="$3" crm="$4" p h
   echo "[$label]"
@@ -83,18 +103,34 @@ check_edge() { # <ERP-host> <Cabinet-host> <Platform-host> <CRM-host>
            /admin /admin/ /admin/login/ /admin/core/user/ /mcp /mcp/erp/ /bus /bus/v1/events; do
     expect "$erp" "$p" 404
   done
-  # ERP: прежние маршруты работают (до erp-backend доходят).
-  for p in /api/v1/health /api/v1/admin/email-templates/ /api/v1/admin/email-templates/1/preview/ /api/portal/v1/me \
-           /ws/notifications/ /static/admin/css/base.css /media/catalog/a.jpg /health /health/; do
+  # ERP: вход сотрудника и остальной API снаружи не публикуются (SEC-AUTH-1) — сотрудники ходят только через Платформу.
+  for p in /api/v1/auth/token/ /api/v1/auth/token/refresh/ /api/v1/auth/login/2fa/ /api/v1/auth/forgot-password/ \
+           /api/v1/auth/reset-password/ /api/v1/auth/setup-password/ /api/v1/auth/sso/exchange/ /api/v1/auth/logout/ \
+           /api/v1/auth/ws-ticket/ /api/v1/auth/sessions/ /api/v1/auth/2fa/setup/ /api/v1/accounts/me/ \
+           /api/v1/accounts/users/ /api/v1/setup/status/ /api/v1/health/ /api/v1/admin/email-templates/ /api/v1 \
+           /api/schema/ /api/portal/v1/me /api /ws/notifications/ /static/admin/css/base.css; do
+    expect "$erp" "$p" 404
+  done
+  # ERP: публичное доходит до erp-backend — ссылки на КП и документы из писем, их картинки, проверка здоровья.
+  for p in /api/v1/public/quotes/tkn/ /api/v1/public/quotes/tkn/accept/ /api/v1/public/quote-page.js \
+           /api/v1/public/documents/tkn/ /api/v1/public/doc-links/tkn/ /media/categories/1/icon/a.png /health /health/; do
     expect "$erp" "$p" 200 ERP-BACKEND
   done
   # Старых экранов ERP нет: адреса ведут на главную Платформы.
   expect_redirect "$erp" / "$plat/"
   expect_redirect "$erp" /requests "$plat/"
   expect_redirect "$erp" /administrator "$plat/"   # префикс по сегменту пути: /administrator — не /admin
-  # CRM: API и вебхук — как раньше, адреса старых экранов — в тот же раздел Платформы.
+  # CRM: снаружи — форма заявки, вебхук Telegram и проверки здоровья; адреса старых экранов — в тот же раздел Платформы.
   expect "$crm" /api/v1/leads/web 200 CRM-API
+  expect "$crm" /api/v1/leads/web/token 200 CRM-API
   expect "$crm" /health 200 CRM-API
+  expect "$crm" /ready 200 CRM-API
+  expect "$crm" /telegram/webhook 200 CRM-BOT
+  for p in /api/v1/auth/login /api/v1/auth/refresh /api/v1/auth/forgot-password /api/v1/auth/reset-password \
+           /api/v1/auth/sso/token /api/v1/me /api/v1/leads /api/v1/leads/1 /api/v1/leads/web/1 /api/v1/leads/webx \
+           /api/v1/users /api/v1/stream /api/v1/setup/status /api/v1 /api; do
+    expect "$crm" "$p" 404
+  done
   expect_redirect "$crm" / "$plat/"
   expect_redirect "$crm" /leads/42 "$plat/crm/leads"
   expect_redirect "$crm" /inbox "$plat/crm/leads?scope=waiting"
@@ -105,6 +141,28 @@ check_edge() { # <ERP-host> <Cabinet-host> <Platform-host> <CRM-host>
            /static/../admin/ /./admin/; do
     expect_not_erp "$erp" "$p"
   done
+  # Закрытое не открывается обходом через публичный префикс: двойной слэш, регистр, кодирование, ../.
+  for p in //api/v1/auth/token/ /API/v1/auth/token/ /api/v1/%61uth/token/ /api/v1/public/../auth/token/ \
+           /api/v1/public/%2e%2e/auth/token/ /media/../api/v1/auth/token/; do
+    expect_not_erp "$erp" "$p"
+  done
+  for p in //api/v1/auth/login /API/v1/auth/login /api/v1/leads/web/../../auth/login; do
+    local got; got="$(get "$crm" "$p")"
+    [[ "${got#* }" != CRM-API ]] || fail "$label: $crm $p дошёл до crm-api"
+    echo "  ok  $crm $p -> ${got%% *} (не crm-api)"
+  done
+  # 4. Предел тела запроса на каждом домене.
+  expect_post "$erp" /api/v1/public/quotes/tkn/accept/ small 200
+  expect_post "$erp" /api/v1/public/quotes/tkn/accept/ large 413
+  expect_post "$crm" /api/v1/leads/web small 200
+  expect_post "$crm" /api/v1/leads/web large 413
+  expect_post "$cab" /api/portal/v1/files small 200
+  expect_post "$cab" /api/portal/v1/files large 413
+  expect_post "$plat" /api/v1/eds/files small 200
+  expect_post "$plat" /api/v1/eds/files large 413
+  expect_post "$plat" /api/v1/me/avatar small 200
+  expect_post "$plat" /api/v1/me/avatar medium 413   # прежний, более узкий предел фото профиля сохранён
+  expect_post "$plat" /api/v1/eds/files medium 200
   # 2. Cabinet и Платформа: машинный API и admin ERP не проксируются.
   for h in "$cab" "$plat"; do
     for p in /api/integration/v1/health /api/integration /admin /admin/ /admin/login/ /bus/v1/events; do
