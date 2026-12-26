@@ -1019,6 +1019,8 @@ class PortalLetterSerializer(serializers.Serializer):
         return DealRefSerializer(letter.deal).data if letter.deal is not None else None
 
     def get_reply_number(self, letter) -> Optional[str]:
+        if letter.direction == "out" and not getattr(letter, "reply_in_cabinet", False):
+            return None
         return letter.reply_number or None
 
     def get_has_file(self, letter) -> bool:

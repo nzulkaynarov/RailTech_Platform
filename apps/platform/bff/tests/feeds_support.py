@@ -280,7 +280,9 @@ class FeedBackends:
         """Проекты ERP по шагу `step`."""
         if self.erp_down is not None:
             return self._respond("projects", self.erp_down)
-        items = self.state["projects"].get(request.url.params.get("step", ""), [])
+        params = request.url.params
+        key = "open_claim" if params.get("open_claim") else params.get("step", "")
+        items = self.state["projects"].get(key, [])
         return httpx.Response(200, json={"count": len(items), "results": items})
 
     def _deal(self, request: httpx.Request) -> httpx.Response:

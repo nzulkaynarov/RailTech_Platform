@@ -924,8 +924,28 @@ export function supplyTaskQueueItems(
             : []),
         ]
       : [];
+  // CLAIM-LATE-1, снимки: открытая претензия — дело ответственного, в том числе по выполненному проекту
+  const claimItems: QueueItem[] = window.localStorage.getItem("rt-pf-mock-queue-claim")
+    ? [
+        {
+          id: "project:97:claim",
+          role_id: full.id,
+          kind: "problem_project",
+          title: "Разобрать претензию по ПР-2026-097",
+          subtitle: "ООО «Демо-Сигнал» · Насосные агрегаты, этап 1",
+          due_label: "later",
+          action_label: "Разобрать",
+          object: {
+            kind: "project",
+            number: "ПР-2026-097",
+            path: `/eds/projects/${seg("ПР-2026-097")}`,
+          },
+        },
+      ]
+    : [];
   return [
     ...projectItems,
+    ...claimItems,
     ...read()
       .orders.filter((o) => o.status === "draft")
       .map((o): QueueItem => {

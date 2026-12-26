@@ -49,6 +49,7 @@ PUBLIC = {("get", "/health"), ("post", "/api/v1/auth/sso/exchange")}
 #: Сервисные операции (не сотрудник): своя схема токена, без прав сотрудника (ADR-0026: ERP читает PDF писем).
 SERVICE = {
     ("get", "/api/v1/service/letters/{document_id}/pdf"): "erpService",
+    ("get", "/api/v1/service/letters/{record_id}/party"): "erpService",  # ADR-0026: сторона письма для кабинета
     ("get", "/api/v1/service/files/{file_id}"): "erpService",  # РЕЗ-1: файл письма по заявке без резолюции
     ("get", "/api/v1/service/imports/{import_id}/file"): "erpService",  # ИМП-1б: исходный файл импорта для разбора
     ("get", "/api/v1/service/signing/paper-signers"): "erpService",  # OBL-1: из кого выбирать подписанта оригинала
