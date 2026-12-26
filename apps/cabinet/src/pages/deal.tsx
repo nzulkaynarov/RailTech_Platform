@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ItemCell } from '@/components/EntityCell';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, ListSkeleton } from '@/components/QueryStates';
-import { QuoteStatusBadge, RequestStatusBadge, StatusBadge } from '@/components/StatusBadge';
+import { ContractStatusBadge, QuoteStatusBadge, RequestStatusBadge, StatusBadge } from '@/components/StatusBadge';
 import { ManagerButton } from '@/components/TelegramLinkButton';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useNow } from '@/hooks/useNow';
@@ -20,7 +20,7 @@ import { formatDate, formatMoney, formatQuantity } from '@/lib/format';
 import { aboutDealKey, dealLabelKey, dealProgress, type DealProgress } from '@/lib/dealStage';
 import { invoiceView } from '@/lib/invoice';
 import { quoteAwaitsDecision } from '@/lib/quotes';
-import { contractAwaitsClient } from '@/lib/status';
+import { contractAwaitsAcceptance } from '@/lib/status';
 import { cn } from '@/lib/utils';
 import { CanAct } from '@/session/CanAct';
 import { useCanAct } from '@/session/useMe';
@@ -172,13 +172,13 @@ export function DealPage() {
               action={
                 item.awaits_client_signature
                   ? t('pages.contracts.downloadToSign')
-                  : contractAwaitsClient(item.status) && !item.signed_by_client_at
+                  : contractAwaitsAcceptance(item)
                     ? t('pages.contracts.sign')
                     : undefined
               }
             >
               <div className="flex flex-col items-start gap-1">
-                <StatusBadge entity="contract" code={item.status} />
+                <ContractStatusBadge contract={item} />
                 <ContractNextStep contract={item} />
               </div>
             </DealRow>

@@ -332,7 +332,9 @@ async def signing_file_path(
 ) -> tuple[str, str, int]:
     kind, object_id = await _signing_object(authed, proxy, approval_id)
     base = f"/api/v1/crm/{_SIGNING_ERP[kind]}/{object_id}"
-    tail = "export/?export_format=pdf" if kind == "quote" else "download-pdf/"
+    # SIGN-NEXT-1: a contract is shown as it will be signed, not as the stored «ПРОЕКТ» draft.
+    tails = {"quote": "export/?export_format=pdf", "contract": "signing-pdf/"}
+    tail = tails.get(kind, "download-pdf/")
     return f"{base}/{tail}", kind, object_id
 
 

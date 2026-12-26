@@ -198,7 +198,7 @@
   "signing": {
     "title": "Vizalar va imzolar",
     "sign": "Imzolaş",
-    "approve": "Kelişiş",
+    "approve": "Vizalaş",
     "reject": "Rad etiş",
     "return": "Izoh bilan qaytariş",
     "rejectTitle": "Rad etiş sababi",

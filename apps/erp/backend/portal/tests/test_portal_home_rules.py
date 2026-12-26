@@ -14,8 +14,10 @@ from django.db.models import F
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from finance.models import Payment, PaymentConfirmation
+from integration.models import CrmClientMapping, CrmUserMapping
 from parties.models import CompanyRelationship, PartnerApplication, PartnerApplicationStatus, RelationshipRole
 from portal.models import PortalMessage
+from portal.tests.conftest import join_own_company
 from portal.tests.test_portal_isolation import isolation_data  # noqa: F401  (мир двух компаний: А и Б)
 from sales.models import ContractRemark, DeliveryLine
 
@@ -251,25 +253,43 @@ def user(email, **extra):
     )
 
 
-def test_contact_is_taken_from_this_company_only(portal_client, isolation_data):  # noqa: F811
-    foreign = user("alien@staff.example", first="Чужой")
-    Deal.objects.filter(pk=isolation_data["deal_b"].pk).update(manager=foreign, assigned_to=foreign)
+def owns(company, person, crm_id=601):
+    """`person` owns the client in CRM."""
+    CrmUserMapping.objects.create(crm_user_id=crm_id, user=person)
+    CrmClientMapping.objects.update_or_create(
+        company=company, defaults={"crm_client_id": crm_id, "owner_crm_user_id": crm_id}
+    )
+
+
+def test_contact_is_the_owner_of_this_client_only(portal_client, isolation_data, seller_company):  # noqa: F811
+    foreign = join_own_company(user("alien@staff.example", first="Чужой"), seller_company)
+    owns(isolation_data["deal_b"].company, foreign)
     assert portal_client.get(URL).json()["contact"] is None
 
 
-def test_contact_order_is_assigned_to_then_manager_like_the_request_card(portal_client, isolation_data):  # noqa: F811
-    manager, owner = user("mgr@staff.example", first="Менеджер"), user("own@staff.example", first="Ответственный")
-    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(manager=manager, assigned_to=owner)
+def test_contact_is_the_owner_not_who_leads_the_project(portal_client, isolation_data, seller_company):  # noqa: F811
+    owner = join_own_company(user("own@staff.example", first="Ответственный"), seller_company)
+    lead = join_own_company(user("lead@staff.example", first="Ведущий"), seller_company)
+    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(assigned_to=lead, manager=lead)
+    owns(isolation_data["deal_a"].company, owner)
     assert portal_client.get(URL).json()["contact"]["name"].startswith("Ответственный")
 
 
-@pytest.mark.parametrize("extra", [{"is_active": False}, {"is_service": True}])
-def test_dismissed_and_service_accounts_are_never_the_contact(portal_client, isolation_data, extra):  # noqa: F811
-    bad = user("bad@staff.example", first="Уволенный", **extra)
-    good = user("good@staff.example", first="Живой")
-    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(assigned_to=bad, manager=good)
-    assert portal_client.get(URL).json()["contact"]["name"].startswith("Живой")
-    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(manager=None)
+@pytest.mark.parametrize(
+    ("extra", "member"),
+    [({"is_active": False}, True), ({"is_service": True}, True), ({}, False), (None, False)],
+    ids=["disabled", "service", "not_a_member", "no_owner"],
+)
+def test_nobody_is_substituted_for_an_owner_who_cannot_act(
+    portal_client, isolation_data, seller_company, extra, member  # noqa: F811
+):
+    lead = join_own_company(user("lead@staff.example", first="Ведущий"), seller_company)
+    Deal.objects.filter(pk=isolation_data["deal_a"].pk).update(assigned_to=lead, manager=lead)
+    if extra is not None:
+        bad = user("bad@staff.example", first="Владелец", **extra)
+        if member:
+            join_own_company(bad, seller_company)
+        owns(isolation_data["deal_a"].company, bad)
     assert portal_client.get(URL).json()["contact"] is None
 
 

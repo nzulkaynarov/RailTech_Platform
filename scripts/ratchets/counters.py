@@ -428,21 +428,78 @@ def _json_keys(node: object, out: set[str]) -> None:
             _json_keys(v, out)
 
 
+_REFUSAL_EXCLUSIONS = "scripts/ratchets/refusal_exclusions.txt"
+
+
+def _refusal_patterns(system: str) -> list[re.Pattern[str]]:
+    return [re.compile(x) for x in _REFUSAL_PY[system][1]]
+
+
+def _raised_codes(text: str, rxs: list[re.Pattern[str]]) -> set[str]:
+    return {
+        code
+        for line in text.splitlines()
+        if "log." not in line and "logger." not in line
+        for rx in rxs
+        for code in rx.findall(line)
+    }
+
+
+def _raising_files() -> dict[str, set[str]]:
+    """`system:CODE` -> every source file of the system that raises it."""
+    raised: dict[str, set[str]] = {}
+    for system, (scope, _patterns) in _REFUSAL_PY.items():
+        rxs = _refusal_patterns(system)
+        for p in files(scope):
+            for code in _raised_codes(read(p), rxs):
+                raised.setdefault(f"{system}:{code}", set()).add(p)
+    return raised
+
+
+def _refusal_exclusions(raised: dict[str, set[str]]) -> set[str]:
+    """Codes that never reach a person. A stale, unsorted or unexplained line stops the check, so the list cannot rot,
+    and a line covers only the files it names: the same code raised elsewhere has to be judged again."""
+    if not (ROOT / _REFUSAL_EXCLUSIONS).is_file():
+        return set()
+    lines = [ln for ln in read(_REFUSAL_EXCLUSIONS).splitlines() if ln.strip() and not ln.startswith("#")]
+    bad: list[str] = []
+    out: set[str] = set()
+    for line in lines:
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) != 3 or not all(parts) or ":" not in parts[0]:
+            bad.append(f"bad line (need `system:CODE | file, file | reason`): {line}")
+            continue
+        key, paths, _why = parts
+        system = key.split(":", 1)[0]
+        if key in out:
+            bad.append(f"duplicate: {key}")
+        out.add(key)
+        named = [path.strip() for path in paths.split(",")]
+        for path in named:
+            if system not in _REFUSAL_PY or not re.search(_REFUSAL_PY[system][0], path) or not (ROOT / path).is_file():
+                bad.append(f"{key}: {path} is not a source file of {system}")
+            elif path not in raised.get(key, set()):
+                bad.append(f"{key}: {path} no longer raises it, remove it from the line")
+        unnamed = sorted(raised.get(key, set()) - set(named))
+        if unnamed:
+            bad.append(f"{key}: also raised in a file the line does not name, judge it: {', '.join(unnamed)}")
+    if [ln.split("|")[0].strip() for ln in lines] != sorted(ln.split("|")[0].strip() for ln in lines):
+        bad.append("lines are not sorted by system:CODE")
+    if bad:
+        raise ValueError(f"{_REFUSAL_EXCLUSIONS}: " + "; ".join(bad))
+    return out
+
+
 def _refusal_codes_without_text() -> Result:
+    raised = _raising_files()
+    excluded = _refusal_exclusions(raised)
     have: set[str] = set()
     for p in files(_WEB_RU):
         _json_keys(json.loads(read(p)), have)
-    items: dict[str, int] = {}
-    for system, (scope, patterns) in _REFUSAL_PY.items():
-        rxs = [re.compile(x) for x in patterns]
-        for p in files(scope):
-            for line in read(p).splitlines():
-                if "log." in line or "logger." in line:
-                    continue
-                for rx in rxs:
-                    for code in rx.findall(line):
-                        if code.lower() not in have:
-                            items[f"{system}:{code}"] = 1
+    twice = sorted(key for key in excluded if key.split(":", 1)[1].lower() in have)
+    if twice:
+        raise ValueError(f"{_REFUSAL_EXCLUSIONS}: a code has a text and an exclusion, keep one: {', '.join(twice)}")
+    items = {key: 1 for key in raised if key.split(":", 1)[1].lower() not in have and key not in excluded}
     return len(items), items
 
 

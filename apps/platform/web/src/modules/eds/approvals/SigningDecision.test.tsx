@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
+import { getListSigningApprovalsQueryKey } from "../../../shared/api/generated/platform-bff";
 import { server } from "../../../test/server";
 import { renderUi } from "../../../test/renderUi";
 import { SigningDecision } from "./SigningDecision";
@@ -46,7 +48,7 @@ function documentIs(kind: string) {
 }
 
 describe("Решение по подписи и визе из строки очереди (ADR-0025, ГЛ-1)", () => {
-  it("виза: «Согласовать» и «Вернуть с замечанием» с замечанием, а не «Подписать»", async () => {
+  it("виза: «Завизировать» и «Вернуть с замечанием» с замечанием, а не «Подписать»", async () => {
     let sent: unknown = null;
     listWith({ action: "visa", step: "Виза бухгалтера" });
     server.use(
@@ -89,7 +91,7 @@ describe("Решение по подписи и визе из строки оч�
     expect(await within(window).findByText(/604\s800\s000\sсум/)).toBeInTheDocument();
   });
 
-  it("«Согласовать» — один клик: решение уходит сразу, второго окна «Согласовать?» нет", async () => {
+  it("«Завизировать» — один клик: решение уходит сразу, второго окна «Завизировать?» нет", async () => {
     let sent: unknown = null;
     let asked = 0;
     listWith({ action: "visa", step: "Виза юриста" });
@@ -102,7 +104,7 @@ describe("Решение по подписи и визе из строки оч�
     );
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
-    fireEvent.click(within(window).getByRole("button", { name: "Согласовать" }));
+    fireEvent.click(within(window).getByRole("button", { name: "Завизировать" }));
     expect(screen.queryByRole("dialog", { name: /\?$/ })).toBeNull();
     await screen.findByText("Решение сохранено");
     expect(sent).toEqual({ decision: "approve" });
@@ -203,6 +205,135 @@ describe("Решение по подписи и визе из строки оч�
     renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
     const window = await screen.findByRole("dialog", { name: "Договор Д-501" });
     expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
-    expect(within(window).getByRole("button", { name: "Согласовать" })).toBeEnabled();
+    expect(within(window).getByRole("button", { name: "Завизировать" })).toBeEnabled();
+  });
+});
+
+describe("SIGN-NEXT-1: окно и список из кэша", () => {
+  it("шага ещё нет в кэше — окно ждёт свежий список и открывается, а не закрывается молча", async () => {
+    documentIs("act");
+    listWith({ kind: "act", action: "sign", step: "Подписать" });
+    const client = new QueryClient();
+    client.setQueryData(getListSigningApprovalsQueryKey(), { items: [] }); // read before the step appeared
+    const onClose = vi.fn();
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("dialog", { name: "Договор Д-501" })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("SIGN-NEXT-1: окно не открывается молча", () => {
+  const list = "*/api/v1/eds/signing-approvals";
+
+  it("шаг уже решил другой — «Уже решено», карточка перечитывается, окно закрывается", async () => {
+    server.use(http.get(list, () => HttpResponse.json({ items: [] })));
+    const onClose = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it("пока список читается — окно уже открыто и показывает загрузку", async () => {
+    server.use(http.get(list, () => new Promise<never>(() => undefined)));
+    renderUi(<SigningDecision id={ID} onClose={() => undefined} />);
+    const window = await screen.findByRole("dialog", { name: "Визы и подписи" });
+    expect(window.querySelector(".ant-skeleton")).not.toBeNull();
+  });
+
+  it("список не прочитался — речь об открытии, а не о сохранении, и есть «Повторить»", async () => {
+    let down = true;
+    server.use(
+      http.get(list, () => {
+        return down
+          ? HttpResponse.json(
+              { code: "BACKEND_UNAVAILABLE", message: "x", details: {} },
+              { status: 503 },
+            )
+          : HttpResponse.json({ items: [{ ...ROW, action: "sign", step: "Подписать" }] });
+      }),
+    );
+    documentIs("contract");
+    const onClose = vi.fn();
+    renderUi(<SigningDecision id={ID} onClose={onClose} />);
+    const window = await screen.findByRole("dialog", { name: "Визы и подписи" });
+    expect(await within(window).findByText("Не удалось открыть документ")).toBeInTheDocument();
+    expect(screen.queryByText(/Не сохранено/)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    down = false;
+    fireEvent.click(within(window).getByRole("button", { name: "Повторить" }));
+    expect(await screen.findByRole("button", { name: "Подписать" })).toBeEnabled();
+  });
+
+  it.each([
+    ["коллега уже дал визу (403 «не ваш шаг»)", 403, "FORBIDDEN", "not_your_step"],
+    ["маршрут уже закрыт (409)", 409, "CONFLICT", "route_closed"],
+  ])(
+    "решение отклонено: %s — «Уже решено», окно закрыто, карточка перечитана",
+    async (_name, status, code, reason) => {
+      listWith({ action: "visa", step: "Виза бухгалтера" });
+      documentIs("contract");
+      server.use(
+        http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+          HttpResponse.json({ code, message: "x", details: { reason } }, { status }),
+        ),
+      );
+      const onClose = vi.fn();
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      renderUi(
+        <QueryClientProvider client={client}>
+          <SigningDecision id={ID} onClose={onClose} />
+        </QueryClientProvider>,
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Завизировать" }));
+      expect(await screen.findByText("Уже решено.")).toBeInTheDocument();
+      expect(screen.queryByText(/Не сохранено/)).toBeNull();
+      expect(onClose).toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalled();
+    },
+  );
+
+  it("нет действующего полномочия подписи (409): окно остаётся и называет причину, а не «Уже решено»", async () => {
+    listWith({ action: "sign", step: "Подписать" });
+    documentIs("contract");
+    server.use(
+      http.post("*/api/v1/eds/signing-approvals/:id/decision", () =>
+        HttpResponse.json(
+          { code: "CONFLICT", message: "x", details: { reason: "no_signing_authority" } },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onClose = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SigningDecision id={ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Подписать" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: /^Подписать / })).getByRole("button", {
+        name: "Подписать",
+      }),
+    );
+    expect(
+      await screen.findByText("Не сохранено: у подписанта нет действующего полномочия подписи"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Уже решено.")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });

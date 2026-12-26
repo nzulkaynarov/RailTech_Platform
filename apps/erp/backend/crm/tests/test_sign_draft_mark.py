@@ -209,7 +209,7 @@ def test_draft_document_renders_with_mark_and_without_number(world, kind):
     doc = make(world, draft_status)
     html = _render(renderer(), doc)
     assert MARK in html and "ПРОЕКТ" in html
-    assert FOOTER in html  # колонтитул @page каждой страницы
+    assert FOOTER in html  # строка статуса каждой страницы
     assert NO_NUMBER in html and "без номера" in html
     assert ".seal { display: none; }" in html, "печать («М.П.») в проекте скрыта"
     assert number not in html, "номер проекта не печатается"

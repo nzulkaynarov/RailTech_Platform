@@ -4362,6 +4362,10 @@ msgstr "DRAFT"
 msgid "не является офертой"
 msgstr "not a binding offer"
 
+#: crm/templates/crm/_document_base.html:80
+msgid "На подписании · не подписан"
+msgstr "Awaiting signature · not signed"
+
 #: crm/templates/crm/_document_base.html:88
 msgid "Проект — не является официальным документом"
 msgstr "Draft — not an official document"
