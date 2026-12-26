@@ -152,7 +152,13 @@ def test_fixture_is_what_the_bff_returns() -> None:
 
 
 @pytest.mark.parametrize(
-    "code", ["deal.calc_assigned", "invoice.draft_created", "supplier_order.partner_shipped"]
+    "code",
+    [
+        "deal.calc_assigned",
+        "deal.calc_executor_missing",
+        "invoice.draft_created",
+        "supplier_order.partner_shipped",
+    ],
 )
 def test_actions_that_erp_closes_when_done_are_in_the_action_list(code: str) -> None:
     assert tab_of(code) == "decisions"
@@ -162,3 +168,19 @@ def test_signed_notice_is_a_message_not_an_action() -> None:
     item = map_erp(CASES[4][4], DEALS)
     assert item is not None
     assert (item.tab, item.needs_action) == ("system", False)
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_missing_executor_row_shows_who_can_take_the_zone(known: bool) -> None:
+    message = (
+        "Ещё заявок, где нужен исполнитель: 4 — среди переданных заявок. "
+        "Услуги — взять могут: Инженер Первый, Инженер Второй. "
+        "Расчёт по заявке PRJ-2026-007 до 30.11.2026: исполнитель не назначен."
+    )
+    row = _erp(110, "deal.calc_executor_missing", "Расчёту нужен исполнитель", message, {}, 12)
+    item = map_erp(row, DEALS if known else {})
+    assert item is not None
+    assert item.subtitle is not None
+    head = "PRJ-2026-007 · ООО Пример Логистик · " if known else ""
+    assert item.subtitle.startswith(f"{head}Ещё заявок, где нужен исполнитель: 4")
+    assert "взять могут: Инженер Первый" in item.subtitle

@@ -17,6 +17,10 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "A request was handed over to you",
         "uz": "Sizga ariza topşirildi",
     },
+    "deal.calc_executor_missing": {
+        "en": "The costing needs someone to do it",
+        "uz": "Hisob-kitobga ijroçi kerak",
+    },
     "calc.waiting_reminded": {
         "en": "Reminder: the costing is waiting for you",
         "uz": "Eslatma: hisob-kitob sizni kutmoqda",

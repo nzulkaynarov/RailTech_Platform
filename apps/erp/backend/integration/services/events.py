@@ -126,6 +126,7 @@ def publish_request_created(
     manager_crm_user_id: Optional[int] = None,
     letter_file_id: Optional[str] = None,
     crm_request_id: Optional[int] = None,
+    actor_user_id: Optional[int] = None,
 ) -> Optional[Event]:
     """Событие `request.created`: заявка (сделка) создана. Источник решает создатель: портал — `cabinet`, передача из CRM — `crm`.
 
@@ -176,7 +177,9 @@ def publish_request_created(
     if direct_to is not None and event is not None:
         # Файл письма клиента берёт задача после коммита: сеть не держит транзакцию заявки; пока файла нет — расчёт
         # показывает «файл заявки загружается»
-        request_resolution.start_direct_calculation(deal, direct_to, file_pending=bool(letter_file_id))
+        request_resolution.start_direct_calculation(
+            deal, direct_to, file_pending=bool(letter_file_id), actor_id=actor_user_id
+        )
     if letter_file_id and event is not None and not isinstance(deal, dict):
         # Файл основания попадает в исходники заявки при любой настройке резолюции (ЛИД-ФАЙЛ-1): расчёт после резолюции
         # открывает «Разобрать заявку» с файлом клиента, а не с пустым выбором. Файл ещё не привязан к письму EDS и

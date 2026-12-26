@@ -153,7 +153,7 @@ def test_lead_handoff_with_a_request_follows_the_setting(api, own):  # noqa: F81
 def test_never_notifies_the_responsible_and_sets_the_due_date(api, own):  # noqa: F811
     mode(own, "never")
     _handoff(api)
-    manager = _manager()
+    manager = _calc_manager(own, permissions=())  # участник компании без прав зон
     deal = new_deal(api)
     Notification.objects.all().delete()
 
@@ -161,7 +161,9 @@ def test_never_notifies_the_responsible_and_sets_the_due_date(api, own):  # noqa
 
     task = CalcTask.objects.get(deal=deal)
     assert task.due == timezone.localdate() + datetime.timedelta(days=request_resolution.DIRECT_DUE_DAYS)
-    note = Notification.objects.get(user=manager, event_code="deal.calc_assigned")
+    # CALC-SIGNAL-1: he holds no zone right and nobody else does: told that the costing has nobody to do it
+    note = Notification.objects.get(user=manager, event_code="deal.calc_executor_missing")
+    assert "права ни у кого нет" in note.message
     assert deal.number in note.message and "Резолюция" not in note.message
     assert note.link == f"#deal/{deal.id}"
 
