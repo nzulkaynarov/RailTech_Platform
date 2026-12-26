@@ -467,8 +467,27 @@ docker compose exec erp-backend python manage.py shell -c \
 
 Caddy (`no_erp_internal` в `Caddyfile.prod`/`Caddyfile.dev`) отвечает 404 на `/api/integration`, `/api/integration/*`, `/admin`, `/admin/*`
 домена ERP; через домены Cabinet и Платформы эти пути до `erp-backend` тоже не доходят (маршруты только `/api/portal/*`, `/media/*` и SPA/BFF).
-`/api/v1/admin/...` (API шаблонов писем и т. п.) — это API ERP, оно работает как раньше. Smoke деплоя (`infra/deploy/smoke.sh`) и
-`make deploy-check` (`infra/deploy/tests/caddy-edge-test.sh`) проверяют это.
+`/api/v1/admin/...` (API шаблонов писем и т. п.) — это API ERP, снаружи оно, как весь служебный API, не публикуется (следующий
+раздел). Smoke деплоя (`infra/deploy/smoke.sh`) и `make deploy-check` (`infra/deploy/tests/caddy-edge-test.sh`) проверяют это.
+
+### Что отвечает снаружи на доменах CRM и ERP (SEC-AUTH-1)
+
+Сотрудники работают только через Платформу, поэтому на доменах CRM и ERP опубликовано лишь перечисленное; остальной API — 404,
+адреса старых экранов — 302 в Платформу. BFF, CRM и EDS ходят в CRM и ERP по сети compose и от прокси не зависят.
+
+| Домен | Маршрут | Кому нужен |
+|---|---|---|
+| CRM | `/api/v1/leads/web`, `/api/v1/leads/web/token` | форма «Запрос» кабинета и сайта |
+| CRM | `/telegram/webhook` | Telegram (секретный заголовок) |
+| CRM | `/health`, `/ready` | проверки выкладки и наблюдения |
+| ERP | `/api/v1/public/*` | ссылки на КП и документы из писем |
+| ERP | `/media/*` | логотипы и картинки на этих страницах (только публичные пути) |
+| ERP | `/health`, `/health/` | проверки выкладки и наблюдения |
+
+Новый внешний маршрут — строка в обоих Caddyfile (`@public`, `@public_api`), в `caddy-edge-test.sh` и в этой таблице.
+
+Тело запроса на всех четырёх доменах — не больше 30 МиБ (сниппет `body_limit`), фото профиля — прежние 1200 КБ; больше — 413.
+Самая большая законная загрузка — 25 МиБ; поднимаете предел в бэкенде выше — поднимите и здесь.
 
 * **Кто ходит в `/api/integration`.** Только CRM и коннекторы — по внутренней сети compose, `http://erp-backend:8000` (адрес подставляет
   «Подключить ERP»; `crm-erp-pairing.md`). Внешний адрес ERP в «Подключениях» для этого не годится — он даст 404. Сопряжение CRM с ERP

@@ -20,8 +20,8 @@ make -C apps/erp migrate|shell|createsuperuser|seed   # на стенде анс
 ## Стенд
 
 ERP поднимается только корневым `make up` (`infra/compose`): `erp-backend` (Daphne), `erp-worker`, `erp-worker-ai`,
-`erp-beat`. Домен `http://erp.localhost`: `/api`, `/ws`, `/static`,
-`/media`, `/health` → бэкенд, остальное — 302 в Платформу. База `erp` на общем PostgreSQL 17; Redis два (S0-2): `redis-broker` БД 1 (Celery) и 2 (Channels), `redis-cache` БД 0 (кэш).
+`erp-beat`. Домен `http://erp.localhost`: публичные `/api/v1/public/*`, `/media`,
+`/health` → бэкенд, остальной API — 404 (сотрудники — через Платформу), прочее — 302 в Платформу. База `erp` на общем PostgreSQL 17; Redis два (S0-2): `redis-broker` БД 1 (Celery) и 2 (Channels), `redis-cache` БД 0 (кэш).
 Файлы — в RustFS (бакеты `erp-private`, `erp-public`, `erp-temp`; S0-1). Первый суперпользователь:
 `make -C apps/erp createsuperuser`; демо-справочники: `make -C apps/erp seed`.
 

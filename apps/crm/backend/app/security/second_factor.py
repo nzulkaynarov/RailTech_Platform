@@ -22,6 +22,7 @@ from typing import Final
 
 import jwt
 import pyotp
+from jwt.utils import base64url_decode, base64url_encode
 
 from app.security.tokens import ALGORITHM, ISSUER, TokenError
 
@@ -105,7 +106,21 @@ def _issue(key: bytes, typ: str, claims: FactorClaims, ttl: timedelta, now: date
     return jwt.encode(payload, key, algorithm=ALGORITHM)
 
 
+def _as_issued(token: str) -> bool:
+    """A token has one spelling: unpadded base64url parts, exactly as `_issue` writes them. The
+    JWT library also reads other spellings of the same bytes, so compare with a re-encoding."""
+    try:
+        return all(
+            base64url_encode(base64url_decode(part)).decode("ascii") == part
+            for part in token.split(".")
+        )
+    except ValueError:
+        return False
+
+
 def _decode(key: bytes, typ: str, token: str) -> FactorClaims:
+    if not _as_issued(token):
+        raise TokenError("not the issued spelling")
     try:
         payload = jwt.decode(
             token,
