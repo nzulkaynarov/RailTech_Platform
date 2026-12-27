@@ -678,7 +678,7 @@ def partner_link_dead(order: SupplierOrder) -> bool:
 
 
 def can_send_again(order: SupplierOrder, mail: Optional[dict]) -> bool:
-    """«Отправить ещё раз» for a sent order: the letter did not leave, or the partner link is dead."""
+    """«Отправить повторно» for a sent order: the letter did not leave, or the partner link is dead."""
     return (mail is not None and mail["state"] == "failed") or partner_link_dead(order)
 
 

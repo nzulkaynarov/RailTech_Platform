@@ -67,7 +67,7 @@ for (const width of [1512, 390] as const) {
     await expect(main.getByText("Не отправлен").first()).toBeVisible();
     await expect(main.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
     await expect(main.getByRole("link", { name: "Открыть настройки почты" })).toBeVisible();
-    await expect(main.getByText("Отправьте ещё раз")).toBeHidden();
+    await expect(main.getByText("Отправьте повторно")).toBeHidden();
     await expect(page.getByText("Отправлен поставщику")).toBeHidden();
     // «Отправлен 21:45 · адрес» при несостоявшейся отправке — ложь: строка называется «Оформлен»
     // (на телефоне «Факты» — отдельная вкладка, строку проверяет vitest)
@@ -79,7 +79,7 @@ for (const width of [1512, 390] as const) {
     await settledScreenshot(page, `snab1-order-not-sent-${String(width)}`);
     await expectNoViolations(page, `заказ, письмо не ушло, ${String(width)}`);
 
-    // сбой отправки (почта настроена, сервер недоступен): совет «Отправьте ещё раз», без ссылки на настройки
+    // сбой отправки (почта настроена, сервер недоступен): совет «Отправьте повторно», без ссылки на настройки
     await page.evaluate(
       `(() => {
         const key = ${JSON.stringify(STATE_KEY)};
@@ -89,7 +89,7 @@ for (const width of [1512, 390] as const) {
       })()`,
     );
     await page.reload();
-    await expect(main.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    await expect(main.getByText("Письмо партнёру не ушло. Отправьте повторно.")).toBeVisible();
     await expect(main.getByRole("link", { name: "Открыть настройки почты" })).toBeHidden();
     await settledScreenshot(page, `snab1-order-send-failed-${String(width)}`);
   });

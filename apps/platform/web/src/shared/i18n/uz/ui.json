@@ -446,6 +446,6 @@
     "howToAdd": "Xatlarni ariza kontakti va uşbu bitim hujjatlari allaqaçon yuborilganlar oladi. Bu odam ham xat olişi uçun ariza kartasidagi «Ariza kontakti» maydonida uni tanlang.",
     "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
     "portalOnlyAddress": "{{name}} · {{address}} — unga xat yuborilmaydi; faqat özi Kabinetga kirsa köradi",
-    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
+    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Qayta yuborilsinmi?"
   }
 }

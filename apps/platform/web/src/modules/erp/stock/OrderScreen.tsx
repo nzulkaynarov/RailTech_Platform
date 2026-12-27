@@ -289,7 +289,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
   const primary = a.send
     ? ("send" as const)
     : a.resend
-      ? // письмо не ушло: «Отправить ещё раз» стоит выше «Партнёр подтвердил» (Б-5)
+      ? // письмо не ушло: «Отправить повторно» стоит выше «Партнёр подтвердил» (Б-5)
         ("resend" as const)
       : a.request_price
         ? ("price" as const)
@@ -450,7 +450,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
           />
         ) : null}
         {order.status === "sent" && order.mail?.state === "failed" ? (
-          // СНАБ-1: одна строка по настоящей причине; «Отправьте ещё раз» — только при сбое отправки
+          // СНАБ-1: одна строка по настоящей причине; «Отправьте повторно» — только при сбое отправки
           order.mail.reason === "smtp_not_configured" ? (
             <Alert
               type="error"

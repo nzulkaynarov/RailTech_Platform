@@ -603,7 +603,7 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
     // сотруднику без доступа к настройкам почты ссылку не показываем: она вела бы в «Нет доступа»
     expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Отправьте ещё раз/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Отправьте повторно/)).not.toBeInTheDocument();
     // причина и ссылка — только в плашке; строка «Письмо партнёру» не повторяет их
     expect(screen.queryByText(/Подключения/)).not.toBeInTheDocument();
     // адрес партнёра не стоит рядом с «Оформлен»: он только в строке «Почта партнёра»
@@ -633,7 +633,7 @@ describe("Склад · заказы партнёрам", () => {
     );
   });
 
-  it("СНАБ-1: сбой отправки — «Отправьте ещё раз» без ссылки на настройки почты", async () => {
+  it("СНАБ-1: сбой отправки — «Отправьте повторно» без ссылки на настройки почты", async () => {
     patchOrderMock(ORDER, {
       status: "sent",
       sentAt: "2026-11-20T09:00:00+05:00",
@@ -643,7 +643,7 @@ describe("Склад · заказы партнёрам", () => {
     signIn("supply@demo.example");
     renderAt(ORDER_PATH);
     await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
-    expect(screen.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    expect(screen.getByText("Письмо партнёру не ушло. Отправьте повторно.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
   });
 
