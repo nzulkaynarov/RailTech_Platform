@@ -6948,6 +6948,7 @@ components:
             public_url:
               type: string
               format: uri
+              description: 'Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030)'
             pdf_document_id:
               type: [integer, 'null']
               format: int64

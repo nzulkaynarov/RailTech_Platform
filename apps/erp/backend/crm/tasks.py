@@ -435,7 +435,7 @@ def send_quote_email(self, quote_id: int) -> dict:
     from crm.services.documents import public_quote_url
 
     # ДК-1: письмо ведёт в Кабинет — своя ссылка на получателя (`/d/<токен>`, в базе только хеш). Не получилось выпустить
-    # (нет получателя уже отсечено выше) — прежняя страница ERP, КП всё равно уходит.
+    # (нет получателя уже отсечено выше) — страница КП в Cabinet со входом, КП всё равно уходит.
     minted = None
     try:
         from portal.services.doc_links import build_url, mint_quote_link
@@ -443,8 +443,8 @@ def send_quote_email(self, quote_id: int) -> dict:
         _link, raw_link_token = mint_quote_link(quote)
         public_link = build_url(raw_link_token)
         minted = (_link, raw_link_token)
-    except Exception:  # noqa: BLE001 — письмо с КП важнее ссылки: падаем назад на страницу ERP, ошибку не прячем
-        logger.exception("Quote %s: document link was not minted, falling back to the ERP page", quote_id)
+    except Exception:  # noqa: BLE001 — письмо с КП важнее ссылки: даём страницу КП в Cabinet, ошибку не прячем
+        logger.exception("Quote %s: document link was not minted, falling back to the Cabinet page", quote_id)
         public_link = public_quote_url(quote) or ""
 
     # The КП is prepared by the REAL selling company, never the platform — the email must name it

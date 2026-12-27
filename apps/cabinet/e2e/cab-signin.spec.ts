@@ -1,6 +1,6 @@
 /**
  * CAB-SIGNIN: страница входа одной формой и экран «Проверьте почту» с кодом в шесть ячеек на dev-сборке с моком.
- * Снимки 1512 и 390 px обоих экранов (RU), экран кода на uz и вход на en; axe serious/critical = 0, прокрутки нет.
+ * Снимки 1512 и 390 px обоих экранов (RU), экран кода на uz, вход на en и вход по адресу предложения (ещё 1280); axe serious/critical = 0, прокрутки нет.
  * Запуск из apps/cabinet:
  *   E2E_SCREENS_DIR=../../../../docs/screens/cab-signin E2E_SCREENS_SPEC=cab-signin npx playwright test -c playwright.screens.config.ts
  */
@@ -55,4 +55,13 @@ test('экран кода uz', async ({ page }) => {
   await page.getByRole('button', { name: 'Kodni oliş' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Poçtani tekşiring' })).toBeVisible();
   await snap(page, 'code-sent-uz', { widths: WIDTHS });
+});
+
+const NOTICE_WIDTHS = [WIDTHS[0], { width: 1280, height: 800 }, WIDTHS[1]] as const;
+
+test('адрес предложения без сессии: над формой сказано, чем открыть КП', async ({ page }) => {
+  await language(page, 'ru');
+  await page.goto('/quotes/301');
+  await expect(page.getByText(/^Чтобы открыть коммерческое предложение/)).toBeVisible();
+  await snap(page, 'login-from-quote-ru', { widths: NOTICE_WIDTHS });
 });
