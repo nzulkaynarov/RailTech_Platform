@@ -10,7 +10,10 @@ export interface QuoteSummary {
   /** @minimum 1 */
   version: number;
   status: QuoteStatus;
-  /** @nullable */
+  /**
+   * Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030); `null` до отправки
+   * @nullable
+   */
   public_url?: string | null;
   /** @nullable */
   valid_until?: string | null;

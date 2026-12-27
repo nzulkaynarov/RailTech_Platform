@@ -6,6 +6,7 @@ import { objectLink } from "../../modules/objectLinks";
 import type { Notification } from "../../shared/api/generated/model";
 import { showBrowserNotification } from "../../shared/notify/browserNotify";
 import { useNotify } from "../../shared/notify/NotifyProvider";
+import { isPhone } from "../../shared/notify/phoneToasts";
 import { readSeenIds, useNotifyPrefs, writeSeenIds } from "../../shared/notify/prefs";
 import { objectKey } from "./groupNotifications";
 import { useNotifications, useReadNotifications } from "./useNotifications";
@@ -106,8 +107,7 @@ export function NotificationArrivals({
     const all = [...open.current.values(), ...shown].sort((x, y) => at(x) - at(y));
     // На телефоне окно одно: два по ~110 px закрывают треть экрана вместе с кнопками карточки (CONFIRM-TRIM).
     // Пока «Ещё N новых» открыто, новое событие прибавляется к N и своего окна не получает.
-    const phone =
-      typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+    const phone = isPhone();
     const max = phone ? 1 : MAX_TOASTS;
     const total = phone && folded.current > 0 ? folded.current + shown.length : all.length;
     const single = phone

@@ -35,7 +35,7 @@ test.describe("Срок «сегодня»", () => {
       await spaGoto(page, "/admin");
       await expect(page.getByRole("heading", { level: 1, name: "Состояние" })).toBeVisible();
       await expect(page.getByText("Полномочие подписи истекает сегодня")).toBeVisible();
-      await expect(page.getByText(/через 0 дн/)).toHaveCount(0);
+      await expect(page.getByText(/через 0\sдн/)).toHaveCount(0);
       await settledScreenshot(page, "state");
       await expectNoViolations(page, `state ${String(width)}`);
     });
@@ -75,7 +75,7 @@ test.describe("Состав КП: срок", () => {
       await spaGoto(page, `/eds/drafts/${encodeURIComponent("КП-2026/115")}`);
       await expect(page.getByRole("heading", { level: 1, name: "КП-2026/115" })).toBeVisible();
       await expect(page.getByText("Шефмонтаж и наладка").first()).toBeVisible();
-      await expect(page.getByText(/0 дн/)).toHaveCount(0);
+      await expect(page.getByText(/0\sдн/)).toHaveCount(0);
       await page.getByText("Шефмонтаж и наладка").first().scrollIntoViewIfNeeded();
       // «Срок» ищется по подписи: столбец, свёрнутая под название пара (1512, открыта боковая панель) или карточка (390)
       const card = width === 390;

@@ -68,10 +68,10 @@
     "copyFailed": "Не удалось скопировать: браузер не дал доступ к буферу обмена"
   },
   "fileSize": {
-    "b": "{{value}} Б",
-    "kb": "{{value}} КБ",
-    "mb": "{{value}} МБ",
-    "gb": "{{value}} ГБ"
+    "b": "{{value}}\u00a0Б",
+    "kb": "{{value}}\u00a0КБ",
+    "mb": "{{value}}\u00a0МБ",
+    "gb": "{{value}}\u00a0ГБ"
   },
   "date": {
     "placeholder": "ДД.ММ.ГГГГ",
@@ -110,7 +110,7 @@
     "thumbs": "Страницы",
     "thumbPage": "Страница {{page}}",
     "pageLabel": "«{{name}}», страница {{page}} из {{total}}",
-    "pagesCount": "PDF · {{count}} стр.",
+    "pagesCount": "PDF · {{count}}\u00a0стр.",
     "region": "Страницы файла «{{name}}»",
     "error": "Не удалось открыть файл для просмотра. Скачайте его."
   },
@@ -192,7 +192,7 @@
   },
   "timeLeft": {
     "today": "сегодня последний день",
-    "days": "осталось {{count}} дн."
+    "days": "осталось {{count}}\u00a0дн."
   },
   "entity": {
     "sku": "Артикул"

@@ -319,8 +319,8 @@
         "when": "When a customer sends a file — the file goes to the team."
       },
       "attachment_too_large": {
-        "label": "File larger than 20 MB",
-        "when": "When a customer sends a file over 20 MB — the bot asks for a link, the file is not saved."
+        "label": "File larger than 20\u00a0MB",
+        "when": "When a customer sends a file over 20\u00a0MB — the bot asks for a link, the file is not saved."
       },
       "fallback": {
         "label": "No answer in the knowledge base",
@@ -332,7 +332,7 @@
       },
       "maintenance": {
         "label": "Maintenance",
-        "when": "While Telegram is switched off manually in \"External services\": a reply to any message, no more than once in 10 minutes per chat."
+        "when": "While Telegram is switched off manually in \"External services\": a reply to any message, no more than once in 10\u00a0minutes per chat."
       },
       "rate_limited": {
         "label": "Messages too frequent",

@@ -17,7 +17,7 @@ const SCREENS: { name: string; path: string }[] = [
   { name: "invoices", path: "/eds/payments" },
   { name: "invoice-card", path: "/eds/payments/142?panel=open&tab=payment" },
   { name: "stock-orders", path: "/erp/stock?view=orders" },
-  { name: "order-card", path: `/erp/stock/${enc(`ЗП-${String(companyYear())}-030`)}` },
+  { name: "order-card", path: `/erp/stock/${enc(`ЗП-${String(companyYear())}-029`)}` },
   { name: "project-card", path: `/eds/projects/${enc("ПР-2026-104")}` },
   { name: "catalog", path: "/erp/catalog" },
   { name: "catalog-card", path: "/erp/catalog?item=1" },

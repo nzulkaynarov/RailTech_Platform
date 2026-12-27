@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import { Eye, Send, Sparkles, UserCheck } from 'lucide-react';
 
-import { loginErrorText } from '@/api/errors';
+import { loginLetterErrorText } from '@/api/errors';
 import { requestMagicLink } from '@/api/portal';
 import { useBotLink, isPortalMock } from '@/app/links';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -27,7 +27,10 @@ export function LoginPage() {
   const emailId = useId();
   const errorId = useId();
   const telegramHintId = useId();
-  const [email, setEmail] = useState((useLocation().state as { email?: string } | null)?.email ?? '');
+  const state = useLocation().state as { email?: string; from?: string } | null;
+  const [email, setEmail] = useState(state?.email ?? '');
+  // Пришёл по адресу коммерческого предложения без сессии — сказать, чем его открыть
+  const fromQuote = state?.from?.startsWith('/quotes/') ?? false;
   const me = useMe().data;
   const telegramLink = useBotLink();
   // Введённая почта уходит в форму заявки, как с экрана «Проверьте почту».
@@ -61,6 +64,11 @@ export function LoginPage() {
           <AlertDescription>{t('legal.declined.loginNotice')}</AlertDescription>
         </Alert>
       ) : null}
+      {fromQuote ? (
+        <Alert>
+          <AlertDescription>{t('auth.login.quoteNotice')}</AlertDescription>
+        </Alert>
+      ) : null}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl leading-tight font-bold">{t('auth.login.title')}</h1>
@@ -85,7 +93,7 @@ export function LoginPage() {
           </div>
           {magicLink.isError ? (
             <Alert variant="destructive" id={errorId}>
-              <AlertDescription>{loginErrorText(magicLink.error, t)}</AlertDescription>
+              <AlertDescription>{loginLetterErrorText(magicLink.error, t)}</AlertDescription>
             </Alert>
           ) : null}
           <Button type="submit" className="h-11 w-full" disabled={magicLink.isPending}>

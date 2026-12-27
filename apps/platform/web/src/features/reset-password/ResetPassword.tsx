@@ -11,6 +11,7 @@ import {
 } from "../../shared/api/generated/platform-bff";
 import { employeeErrorText, grantDeniedText } from "../../entities/employee/errors";
 import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
+import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 import { TemporaryPasswordCard } from "../temporary-password/TemporaryPasswordCard";
 import { useIssueTemporaryPasswordAction } from "../temporary-password/useTemporaryPassword";
 import { resetErrorKey } from "./errors";
@@ -37,6 +38,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
   const above = isAboveYou(employee);
   const [issued, setIssued] = useState<string | null>(null);
   const issue = useIssueTemporaryPasswordAction();
+  const stepUp = useStepUp();
   const reset = useResetEmployeePasswordByEmail({
     mutation: {
       onSuccess: () => {
@@ -83,7 +85,34 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
     );
   }
 
-  const errorKey = reset.isError ? resetErrorKey(reset.error) : null;
+  const errorKey = reset.isError && !isStepUpError(reset.error) ? resetErrorKey(reset.error) : null;
+  // Отказ «нужен свежий код» — окно с кодом и повтор того же способа
+  const send = () => {
+    if (method === "email") {
+      reset.mutate(
+        { id: employee.id },
+        {
+          onError: (error) => {
+            stepUp.ask(error, send);
+          },
+        },
+      );
+      return;
+    }
+    issue.mutate(
+      { id: employee.id },
+      {
+        onSuccess: (credentials) => {
+          setIssued(credentials.temporary_password);
+          // Пароль остался только в состоянии окна: из кэша мутации он убирается сразу.
+          issue.reset();
+        },
+        onError: (error) => {
+          stepUp.ask(error, send);
+        },
+      },
+    );
+  };
   return (
     <div className="pf-panel-stack" role="group" aria-label={t("resetPassword.title")}>
       <Radio.Group
@@ -102,7 +131,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
       <p className="pf-hint" id={`${hintId}-temp`} style={{ margin: 0 }}>
         {t("resetPassword.temporaryHint")}
       </p>
-      {method === "temporary" && issue.isError ? (
+      {method === "temporary" && issue.isError && !isStepUpError(issue.error) ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(tm, issue.error)} />
       ) : null}
       {method === "email" && errorKey ? (
@@ -122,22 +151,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
         <Button
           type="primary"
           loading={method === "email" ? reset.isPending : issue.isPending}
-          onClick={() => {
-            if (method === "email") {
-              reset.mutate({ id: employee.id });
-              return;
-            }
-            issue.mutate(
-              { id: employee.id },
-              {
-                onSuccess: (credentials) => {
-                  setIssued(credentials.temporary_password);
-                  // Пароль остался только в состоянии окна: из кэша мутации он убирается сразу.
-                  issue.reset();
-                },
-              },
-            );
-          }}
+          onClick={send}
         >
           {t(method === "email" ? "resetPassword.confirm" : "resetPassword.confirmTemporary")}
         </Button>
@@ -152,6 +166,7 @@ export function ResetPassword({ employee, selfId }: { employee: Employee; selfId
           {t("resetPassword.cancel")}
         </Button>
       </div>
+      {stepUp.dialog}
     </div>
   );
 }

@@ -162,7 +162,7 @@
       "degraded": "ERP responds with warnings",
       "rateLimited": "ERP asks to wait {{seconds}} s and retry",
       "version": "version {{version}}",
-      "latency": "{{ms}} ms",
+      "latency": "{{ms}}\u00a0ms",
       "migrations": "migrations not applied",
       "queue": "task queue not responding"
     },
@@ -267,7 +267,9 @@
       "button": "Check connection",
       "ok": "The server accepted the connection and login",
       "noAuth": "Connected, but login was not completed",
-      "details": "{{server}} · {{ms}} ms"
+      "details": "{{server}} · {{ms}}\u00a0ms",
+      "noLogin": "No login set — add it under «Configure SMTP»",
+      "more": "Details"
     },
     "test": {
       "button": "Check sending",
@@ -370,7 +372,7 @@
     },
     "inbound": {
       "title": "Receiving: shared mailbox (IMAP)",
-      "intro": "Every 2 minutes mailbox letters reach Incoming mail; the server copy is untouched.",
+      "intro": "Every 2\u00a0minutes mailbox letters reach Incoming mail; the server copy is untouched.",
       "on": "Connected",
       "off": "Not connected",
       "fail": "Not responding",
@@ -415,9 +417,9 @@
       "history": {
         "title": "Load mail for a period",
         "period": "Period",
-        "days": "{{count}} days",
+        "days": "{{count}}\u00a0days",
         "button": "Load",
-        "hint": "Mail older than 3 days is listed with a “from history” mark",
+        "hint": "Mail older than 3\u00a0days is listed with a “from history” mark",
         "running": "Loading: {{processed}} of {{found}}",
         "searching": "Searching the mailbox…",
         "done": "New mail loaded: {{created}} of {{found}}",
@@ -517,7 +519,7 @@
       "aria": "Check model: {{alias}}",
       "ok": "Model “{{alias}}” responds",
       "fail": "Model “{{alias}}” did not respond",
-      "latency": "{{ms}} ms",
+      "latency": "{{ms}}\u00a0ms",
       "cost": "check cost {{amount}}"
     },
     "change": {
@@ -557,7 +559,7 @@
   },
   "spend": {
     "period": "Period",
-    "days": "{{count}} d.",
+    "days": "{{count}}\u00a0d.",
     "bot": {
       "title": "Bot spend",
       "text": "Bot dialogues and checks over the period, in US dollars."
@@ -633,7 +635,7 @@
         "folder": "Folder on Disk",
         "password": "App password",
         "steps": {
-          "title": "Preparation in Yandex (once, ≈ 3 minutes)",
+          "title": "Preparation in Yandex (once, ≈ 3\u00a0minutes)",
           "account": "Sign in to Yandex ID of the Yandex 360 account whose Disk will hold the copies.",
           "passwords": "Open Security → App passwords.",
           "passwordsLink": "App passwords",
@@ -678,7 +680,7 @@
         "network_yandex": "Yandex Disk did not respond: server connectivity or request limits. Try later; if it persists, tell your hosting."
       },
       "steps": {
-        "title": "Preparation in Google (once, ≈ 15 minutes)",
+        "title": "Preparation in Google (once, ≈ 15\u00a0minutes)",
         "drive": "Create a shared drive and a folder for the copies in it.",
         "driveLink": "Shared drives",
         "api": "In Google Cloud pick or create a project and enable Google Drive API.",
@@ -717,7 +719,7 @@
       "state": "Freshness",
       "stateValue": {
         "fresh": "fresh",
-        "stale": "out of date (older than 26 hours)",
+        "stale": "out of date (older than 26\u00a0hours)",
         "empty": "no backups yet",
         "unavailable": "unavailable"
       },
@@ -737,13 +739,13 @@
       "databases": "Backups by database",
       "items": "Latest backups",
       "noItems": "No backup files yet.",
-      "size": "{{mb}} MB"
+      "size": "{{mb}}\u00a0MB"
     },
     "request": {
       "button": "Back up now",
       "title": "Off-schedule backup",
       "submit": "Request backup",
-      "step1": "The backup service starts the backup within about 30 seconds.",
+      "step1": "The backup service starts the backup within about 30\u00a0seconds.",
       "step2": "The database load rises briefly; the system keeps working.",
       "step3": "The finished backup appears in the list below.",
       "sent": "Backup request sent",
@@ -811,7 +813,7 @@
       "litellm_unavailable": "The model gateway is not responding.",
       "model_key_required": "This provider needs a key.",
       "model_in_config": "This role is set by the server configuration.",
-      "ai_spend_period": "The spend period is at most 90 days and not in the future.",
+      "ai_spend_period": "The spend period is at most 90\u00a0days and not in the future.",
       "service_not_switchable": "This service has no switch.",
       "secrets_key_missing": "The server has no secrets encryption key.",
       "backup_unavailable": "An off-schedule backup cannot be started from here.",
@@ -833,7 +835,7 @@
     "notChecked": "Not checked — press “Check”",
     "since": "since {{date}}",
     "recoveredAt": "Recovered at {{date}}",
-    "flaps": "Failures in 24 hours: {{count}}",
+    "flaps": "Failures in 24\u00a0hours: {{count}}",
     "ownerLabel": "Who fixes it",
     "owner": {
       "ownerKey": "You (administrator) enter the key; the key and payment are with the company owner",

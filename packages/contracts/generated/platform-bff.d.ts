@@ -4612,7 +4612,7 @@ export interface paths {
     put?: never;
     /**
      * Сбросить сотруднику второй фактор (потерян телефон; ДВ-4б)
-     * @description Раздел `admin` — полный. Причина (от 3 знаков) пишется в журнал CRM, сессии сотрудника закрываются, при следующем входе он настраивает фактор заново (если он обязателен по его разделам) или входит по паролю. Себе — 409 `CONFLICT` (`details.reason = second_factor_self_reset`): свой фактор сбрасывает другой администратор. Фактор не включён — 422.
+     * @description Нужен свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; сотрудник получает уведомление о действии. Раздел `admin` — полный. Причина (от 3 знаков) пишется в журнал CRM, сессии сотрудника закрываются, при следующем входе он настраивает фактор заново (если он обязателен по его разделам) или входит по паролю. Себе — 409 `CONFLICT` (`details.reason = second_factor_self_reset`): свой фактор сбрасывает другой администратор. Фактор не включён — 422.
      */
     post: operations["resetEmployeeSecondFactor"];
     delete?: never;
@@ -4712,7 +4712,7 @@ export interface paths {
     put?: never;
     /**
      * Отправить приглашение снова
-     * @description Повтор письма-приглашения сотруднику со статусом «Приглашён» (CRM `/users/{id}/invite`). В письме одноразовая ссылка «Задайте пароль» на 72 часа, пароля в нём нет; новая ссылка гасит прежние, прежний пароль закрывается. Без подключённой почты ничего не меняется и ответ — 409 `CONFLICT` с `details.invite = not_sent`; больше трёх ссылок в час на сотрудника — 429 `TOO_MANY_REQUESTS`. Раздел `admin` — полный.
+     * @description Нужен свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; сотрудник получает уведомление о действии. Повтор письма-приглашения сотруднику со статусом «Приглашён» (CRM `/users/{id}/invite`). В письме одноразовая ссылка «Задайте пароль» на 72 часа, пароля в нём нет; новая ссылка гасит прежние, прежний пароль закрывается. Без подключённой почты ничего не меняется и ответ — 409 `CONFLICT` с `details.invite = not_sent`; больше трёх ссылок в час на сотрудника — 429 `TOO_MANY_REQUESTS`. Раздел `admin` — полный.
      */
     post: operations["resendInvite"];
     delete?: never;
@@ -4792,7 +4792,7 @@ export interface paths {
     put?: never;
     /**
      * Выдать сотруднику новый временный пароль (без почты)
-     * @description Раздел `admin` — полный (CRM `/users/{id}/reset-password`). Новый пароль показан **в этом ответе один раз** (`Cache-Control: no-store`; BFF его не логирует, не кэширует и не хранит), прежний пароль и все сессии сотрудника в CRM и ERP перестают действовать, при входе он обязан сменить пароль (в списке — «Приглашён»). Повторный запрос выдаёт ещё один новый пароль, старый получить нельзя. Свой пароль так не меняют — 409 `CONFLICT` с `details.reason = own_account` (смена — в профиле).
+     * @description Нужен свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; сотрудник получает уведомление о действии. Раздел `admin` — полный (CRM `/users/{id}/reset-password`). Новый пароль показан **в этом ответе один раз** (`Cache-Control: no-store`; BFF его не логирует, не кэширует и не хранит), прежний пароль и все сессии сотрудника в CRM и ERP перестают действовать, при входе он обязан сменить пароль (в списке — «Приглашён»). Повторный запрос выдаёт ещё один новый пароль, старый получить нельзя. Свой пароль так не меняют — 409 `CONFLICT` с `details.reason = own_account` (смена — в профиле).
      */
     post: operations["issueTemporaryPassword"];
     delete?: never;
@@ -4817,7 +4817,7 @@ export interface paths {
     head?: never;
     /**
      * Роли, должность, отключение — единое место выдачи ролей обеих систем
-     * @description Раздел `admin` — полный. Роли — полный новый набор `role_ids`; права в CRM и ERP вычисляет CRM. Выдача роли (появилась роль, которой не было) требует свежий код второго фактора (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`; снятие роли и прочие правки кода не требуют. Снять последнего активного администратора или директора (роль или отключение) нельзя — 409 `LAST_ADMIN` / `LAST_DIRECTOR`. У сотрудника есть лиды в работе, а изменение отнимает у него работу с лидами, — 409 `CONFLICT` с `details.reason = user_has_active_leads`; повтор с `transfer_to_user_id` передаёт лиды коллеге. Пустой набор ролей — 422 `ROLES_REQUIRED` (0.6.0): у сотрудника хотя бы одна роль, закрыть доступ — `is_active = false`.
+     * @description Раздел `admin` — полный. Роли — полный новый набор `role_ids`; права в CRM и ERP вычисляет CRM. Выдача роли (появилась роль, которой не было) требует свежий код второго фактора (`X-Step-Up-Token`, ДВ-4б) — иначе 403 `STEP_UP_REQUIRED`; снятие роли и прочие правки кода не требуют. Так же с кодом — включение отключённого сотрудника и замещение за другого сотрудника; о них сотрудник получает уведомление. Снять последнего активного администратора или директора (роль или отключение) нельзя — 409 `LAST_ADMIN` / `LAST_DIRECTOR`. У сотрудника есть лиды в работе, а изменение отнимает у него работу с лидами, — 409 `CONFLICT` с `details.reason = user_has_active_leads`; повтор с `transfer_to_user_id` передаёт лиды коллеге. Пустой набор ролей — 422 `ROLES_REQUIRED` (0.6.0): у сотрудника хотя бы одна роль, закрыть доступ — `is_active = false`.
      */
     patch: operations["updateEmployee"];
     trace?: never;
@@ -4833,7 +4833,7 @@ export interface paths {
     put?: never;
     /**
      * Сбросить пароль сотрудника и отправить ссылку по почте
-     * @description CRM `/users/{id}/reset-password/email`: письмо через коннектор «Почта» с одноразовой ссылкой «Задайте пароль» на час (пароля в письме нет), прежний пароль закрывается, сессии сотрудника завершаются (статус «Приглашён», пока он не задаст новый). Пароль в ответе не возвращается. Больше трёх ссылок в час на сотрудника — 429 `TOO_MANY_REQUESTS`. Раздел `admin` — полный. Себе сбросить нельзя — 409 `CONFLICT` с `details.reason = self_reset` (в CRM запрос не уходит; свой пароль — «Сменить пароль» в меню аватара). Почта не подключена — 409 `NOT_CONFIGURED`, пароль не меняется; нет ключа шифрования секретов — 409 `SECRETS_KEY_MISSING`.
+     * @description Нужен свежий код второго фактора (`X-Step-Up-Token`) — иначе 403 `STEP_UP_REQUIRED`; сотрудник получает уведомление о действии. CRM `/users/{id}/reset-password/email`: письмо через коннектор «Почта» с одноразовой ссылкой «Задайте пароль» на час (пароля в письме нет), прежний пароль закрывается, сессии сотрудника завершаются (статус «Приглашён», пока он не задаст новый). Пароль в ответе не возвращается. Больше трёх ссылок в час на сотрудника — 429 `TOO_MANY_REQUESTS`. Раздел `admin` — полный. Себе сбросить нельзя — 409 `CONFLICT` с `details.reason = self_reset` (в CRM запрос не уходит; свой пароль — «Сменить пароль» в меню аватара). Почта не подключена — 409 `NOT_CONFIGURED`, пароль не меняется; нет ключа шифрования секретов — 409 `SECRETS_KEY_MISSING`.
      */
     post: operations["resetEmployeePasswordByEmail"];
     delete?: never;
@@ -33012,6 +33012,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };
@@ -33222,6 +33224,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };
@@ -33377,6 +33381,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };
@@ -33497,6 +33503,8 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
+        /** @description Свежий код второго фактора (ДВ-4б): токен из `POST /me/second-factor/step-up`, действует 5 минут. Нужен при выдаче роли и подтверждении новых банковских реквизитов; без него или с просроченным — 403 `STEP_UP_REQUIRED` (`details.reason = second_factor_not_enrolled` — фактор ещё не включён) */
+        "X-Step-Up-Token"?: components["parameters"]["StepUpToken"];
         /** @description Значение cookie `rt_pf_csrf` */
         "X-CSRF-Token": components["parameters"]["CsrfToken"];
       };

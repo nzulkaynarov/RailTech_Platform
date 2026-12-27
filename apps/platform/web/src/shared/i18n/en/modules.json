@@ -163,9 +163,9 @@
         "onInstruction": "instruction: {{name}}",
         "until": "due {{date}}",
         "age": {
-          "minutes": "{{count}} min",
-          "hours": "{{count}} h",
-          "days": "{{count}} d"
+          "minutes": "{{count}}\u00a0min",
+          "hours": "{{count}}\u00a0h",
+          "days": "{{count}}\u00a0d"
         },
         "remind": "Remind",
         "remindLabel": "Remind: {{title}}",
@@ -810,7 +810,7 @@
         "button": "Disable employee",
         "title": "Disable the employee?",
         "sessions": "Sign-in everywhere will close.",
-        "terms": "Open sessions end in up to 15 minutes.",
+        "terms": "Open sessions end in up to 15\u00a0minutes.",
         "kept": "Roles and position are kept: the employee can be enabled again.",
         "confirm": "Disable",
         "cancel": "Cancel",
@@ -1015,7 +1015,7 @@
       },
       "row": {
         "signing": {
-          "title": "Signing authority expires in {{days}} d.",
+          "title": "Signing authority expires in {{days}}\u00a0d.",
           "what": "{{name}}, {{basis}} until {{until}}",
           "ifNot": "after that nobody can sign documents"
         },
@@ -1030,7 +1030,7 @@
           "ifNot": "nobody can sign documents: no valid authority covers these kinds"
         },
         "fx": {
-          "title": "The {{currency}} rate has not been updated for {{days}} d.",
+          "title": "The {{currency}} rate has not been updated for {{days}}\u00a0d.",
           "ifNot": "quotes in dollars cannot use a fresh rate"
         },
         "blank": {

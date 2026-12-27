@@ -9,6 +9,7 @@ import type { Employee } from "../../shared/api/generated/model";
 import { useResetEmployeeSecondFactor } from "../../shared/api/generated/platform-bff";
 
 import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
+import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 import "../assign-role/assign-role.css";
 
@@ -34,6 +35,18 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
       },
     },
   });
+
+  const stepUp = useStepUp();
+  const send = () => {
+    reset.mutate(
+      { id: employee.id, data: { reason: reason.trim() } },
+      {
+        onError: (error) => {
+          stepUp.ask(error, send);
+        },
+      },
+    );
+  };
 
   if (!open) {
     return (
@@ -81,7 +94,7 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           }}
         />
       </div>
-      {reset.isError ? (
+      {reset.isError && !isStepUpError(reset.error) ? (
         <Alert
           type="error"
           showIcon
@@ -94,15 +107,7 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
         />
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
-        <Button
-          danger
-          type="primary"
-          loading={reset.isPending}
-          disabled={!valid}
-          onClick={() => {
-            reset.mutate({ id: employee.id, data: { reason: reason.trim() } });
-          }}
-        >
+        <Button danger type="primary" loading={reset.isPending} disabled={!valid} onClick={send}>
           {t("admin.org.resetFactor.confirm")}
         </Button>
         <Button
@@ -114,6 +119,7 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           {t("admin.org.resetFactor.cancel")}
         </Button>
       </div>
+      {stepUp.dialog}
     </div>
   );
 }

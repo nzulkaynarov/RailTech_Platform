@@ -829,7 +829,12 @@ export const adminIntegrationsHandlers = [
       const mail = findService(s, "mail");
       if (mail) settleOk(mail, MOCK_NOW, "Соединение и вход в порядке");
     });
-    return HttpResponse.json({ server: `${smtp.host} ESMTP`, authenticated: true, latency_ms: 85 });
+    // как CRM: без логина сервер принял соединение, но входа не было
+    return HttpResponse.json({
+      server: `${smtp.host} ESMTP`,
+      authenticated: Boolean(smtp.username),
+      latency_ms: 85,
+    });
   }),
   http.post("*/admin/integrations/smtp/missed", () => {
     const denied = guard("full");

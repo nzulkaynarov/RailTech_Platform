@@ -29,9 +29,9 @@
     "taken": "забрал {{name}}"
   },
   "duration": {
-    "minutes": "{{count}} мин",
-    "hours": "{{h}} ч {{m}} мин",
-    "days": "{{d}} д {{h}} ч"
+    "minutes": "{{count}}\u00a0мин",
+    "hours": "{{h}}\u00a0ч {{m}}\u00a0мин",
+    "days": "{{d}}\u00a0д {{h}}\u00a0ч"
   },
   "priority": {
     "hot": "Срочно",

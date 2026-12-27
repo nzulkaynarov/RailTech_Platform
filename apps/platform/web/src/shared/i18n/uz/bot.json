@@ -319,8 +319,8 @@
         "when": "Mijoz fayl yuborganda — fayl jamoaga ketadi."
       },
       "attachment_too_large": {
-        "label": "Fayl 20 MB dan katta",
-        "when": "Mijoz 20 MB dan katta fayl yuborganda — bot havola söraydi, fayl saqlanmaydi."
+        "label": "Fayl 20\u00a0MB dan katta",
+        "when": "Mijoz 20\u00a0MB dan katta fayl yuborganda — bot havola söraydi, fayl saqlanmaydi."
       },
       "fallback": {
         "label": "Bilimlar bazasida javob yöq",
@@ -332,7 +332,7 @@
       },
       "maintenance": {
         "label": "Texnik işlar",
-        "when": "Telegram «Taşqi xizmatlar»da qölda öçirilganda: har qanday xabarga javob, çatga 10 daqiqada bir martadan köp emas."
+        "when": "Telegram «Taşqi xizmatlar»da qölda öçirilganda: har qanday xabarga javob, çatga 10\u00a0daqiqada bir martadan köp emas."
       },
       "rate_limited": {
         "label": "Xabarlar juda tez-tez",

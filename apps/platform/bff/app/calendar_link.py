@@ -26,6 +26,7 @@ from icalendar import Calendar, Event
 from redis.asyncio import Redis
 
 from app.feeds.models import QueueItem
+from app.session import redis_text
 
 TTL_SECONDS = 30 * 24 * 3600
 COMPANY_TZ = ZoneInfo("Asia/Tashkent")
@@ -132,7 +133,7 @@ async def render(redis: Redis, token: str) -> bytes | None:
     raw_owner = await redis.get(_tok(hash_token(token)))
     if raw_owner is None:
         return None
-    owner = raw_owner.decode() if isinstance(raw_owner, bytes) else str(raw_owner)
+    owner = redis_text(raw_owner)
     record = await _record(redis, int(owner)) if owner.isdigit() else None
     if record is None or record.get("hash") != hash_token(token):
         return None

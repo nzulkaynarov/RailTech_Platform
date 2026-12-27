@@ -22,7 +22,7 @@ const h1 = (page: Page, name: string | RegExp) => expect(page.getByRole('heading
 test('КП: срок действия с «осталось»', async ({ page }) => {
   await page.goto('/quotes');
   await h1(page, 'Коммерческие предложения');
-  await expect(page.getByText(/остал(ся|ось) \d+ (день|дня|дней)|сегодня последний день/).first()).toBeVisible();
+  await expect(page.getByText(/остал(ся|ось) \d+\s(день|дня|дней)|сегодня последний день/).first()).toBeVisible();
   await snap(page, 'quotes-time-left');
 });
 
