@@ -112,20 +112,25 @@ test.describe("CONFIRM-TRIM, телефон", () => {
     await push(page, "Нужна виза: Договор 1");
     await expect(toasts).toHaveCount(1);
     await push(page, "Нужна виза: Договор 2");
-    await expect(page.getByText("Ещё 2 новых")).toBeVisible();
+    await expect(page.getByText("Ещё 2 новых")).toBeAttached();
     await page.waitForTimeout(800);
     await expect(toasts).toHaveCount(1);
 
     // третье событие в пределах окна: счётчик растёт, своего окна нет
     await push(page, "Нужна виза: Договор 3");
-    await expect(page.getByText("Ещё 3 новых")).toBeVisible();
+    await expect(page.getByText("Ещё 3 новых")).toBeAttached();
     await page.waitForTimeout(800);
     await expect(toasts).toHaveCount(1);
     await expect(page.getByText("Ещё 2 новых")).toHaveCount(0);
     await expect(page.getByText("Нужна виза: Договор 3")).toHaveCount(0);
 
-    // окно не лежит на кнопках карточки: trial click не нажимает, но проверяет попадание
+    // на телефоне поверх открытой карточки всплывающих окон нет (UI-SMALLS-2): кнопки свободны
+    await expect(toasts).toBeHidden();
     await ask.click({ trial: true, timeout: 2_000 });
+    // карточка закрыта — тот же счётчик на виду
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    await expect(page.getByText("Ещё 3 новых")).toBeVisible();
     await settledScreenshot(page, "confirm-trim-toast-390");
   });
 });

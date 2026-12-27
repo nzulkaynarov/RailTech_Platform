@@ -68,15 +68,15 @@
     "lines_many": "{{count}} позиций",
     "lines_other": "{{count}} позиции",
     "due": "до {{date}}",
-    "dueDays_one": "{{count}} день",
-    "dueDays_few": "{{count}} дня",
-    "dueDays_many": "{{count}} дней",
-    "dueDays_other": "{{count}} дня",
+    "dueDays_one": "{{count}}\u00a0день",
+    "dueDays_few": "{{count}}\u00a0дня",
+    "dueDays_many": "{{count}}\u00a0дней",
+    "dueDays_other": "{{count}}\u00a0дня",
     "dueToday": "сегодня",
-    "overdue_one": "просрочено на {{count}} день",
-    "overdue_few": "просрочено на {{count}} дня",
-    "overdue_many": "просрочено на {{count}} дней",
-    "overdue_other": "просрочено на {{count}} дня",
+    "overdue_one": "просрочено на {{count}}\u00a0день",
+    "overdue_few": "просрочено на {{count}}\u00a0дня",
+    "overdue_many": "просрочено на {{count}}\u00a0дней",
+    "overdue_other": "просрочено на {{count}}\u00a0дня",
     "inProgress": {
       "title": "В работе у нас",
       "step": {
@@ -151,6 +151,7 @@
     "notFoundText": "Такой страницы нет или она принадлежит другой компании.",
     "viewOnly": "Только просмотр",
     "close": "Закрыть",
+    "closeWindow": "Закрыть окно",
     "cancel": "Отмена",
     "save": "Сохранить",
     "reset": "Сбросить",
@@ -184,10 +185,10 @@
     "requestNumber": "Заявка {{number}}",
     "timeLeft": {
       "today": "сегодня последний день",
-      "days_one": "остался {{count}} день",
-      "days_few": "осталось {{count}} дня",
-      "days_many": "осталось {{count}} дней",
-      "days_other": "осталось {{count}} дня"
+      "days_one": "остался {{count}}\u00a0день",
+      "days_few": "осталось {{count}}\u00a0дня",
+      "days_many": "осталось {{count}}\u00a0дней",
+      "days_other": "осталось {{count}}\u00a0дня"
     }
   },
   "access": {
@@ -355,9 +356,10 @@
     "errors": {
       "TOO_MANY_REQUESTS": "Слишком много попыток входа, попробуйте позже.",
       "TOO_MANY_REQUESTS_WAIT": "Слишком много попыток входа. Повторите через {{wait}}.",
-      "waitSeconds": "{{n}} сек",
-      "waitMinutes": "{{n}} мин",
-      "FORBIDDEN": "Доступ закрыт, обратитесь к менеджеру."
+      "waitSeconds": "{{n}}\u00a0сек",
+      "waitMinutes": "{{n}}\u00a0мин",
+      "FORBIDDEN": "Доступ закрыт, обратитесь к менеджеру.",
+      "LETTER_HOUR_LIMIT": "Писем со ссылкой входа на этот адрес уже отправлено много. Откройте ссылку из последнего письма — она действует час после отправки — или напишите менеджеру."
     },
     "code": {
       "title": "Вход по коду",
@@ -585,7 +587,7 @@
       "addLine": "Добавить строку",
       "removeLine": "Удалить строку {{n}}",
       "attachmentsTitle": "Прикрепить файлы (спецификация, опросные листы, чертежи)",
-      "attachmentsHint": "PDF, DOCX, XLSX или изображения до 10 МБ",
+      "attachmentsHint": "PDF, DOCX, XLSX или изображения до 10\u00a0МБ",
       "uploadButton": "Загрузить файл",
       "uploading": "Загрузка…",
       "removeFile": "Удалить файл {{name}}",
@@ -648,10 +650,10 @@
       "validUntil": "Действует до",
       "payment": "Условия оплаты",
       "delivery": "Срок поставки",
-      "deliveryDays_one": "до {{count}} дня",
-      "deliveryDays_few": "до {{count}} дней",
-      "deliveryDays_many": "до {{count}} дней",
-      "deliveryDays_other": "до {{count}} дня",
+      "deliveryDays_one": "до {{count}}\u00a0дня",
+      "deliveryDays_few": "до {{count}}\u00a0дней",
+      "deliveryDays_many": "до {{count}}\u00a0дней",
+      "deliveryDays_other": "до {{count}}\u00a0дня",
       "sent": "Отправлено",
       "deal": "Проект",
       "lines": "Состав предложения",
@@ -701,9 +703,9 @@
       "requestCodeText": "Сумма {{total}}. Нажмите «Получить код» — пришлём его в Telegram или на e-mail. Договор появится в «Договорах».",
       "requestCode": "Получить код",
       "codeSent": {
-        "telegram": "Код передан в Telegram. Действует {{minutes}} мин.",
-        "telegramTo": "Код передан в Telegram ({{to}}). Действует {{minutes}} мин.",
-        "email": "Код отправлен на {{to}}. Действует {{minutes}} мин."
+        "telegram": "Код передан в Telegram. Действует {{minutes}}\u00a0мин.",
+        "telegramTo": "Код передан в Telegram ({{to}}). Действует {{minutes}}\u00a0мин.",
+        "email": "Код отправлен на {{to}}. Действует {{minutes}}\u00a0мин."
       },
       "resendCode": "Отправить код ещё раз",
       "comments": "Комментарии",
@@ -783,7 +785,7 @@
         "text": "Напишите, что изменить. Свою редакцию можно приложить: скачайте нашу в Word, поправьте и загрузите.",
         "comment": "Что изменить",
         "file": "Ваша редакция (необязательно)",
-        "fileHint": "Word или Excel, до 10 МБ. Файл остаётся вложением к вашим замечаниям.",
+        "fileHint": "Word или Excel, до 10\u00a0МБ. Файл остаётся вложением к вашим замечаниям.",
         "confirm": "Отправить замечания",
         "sent": "Замечания к договору {{number}} отправлены.",
         "review": "Ваши замечания на согласовании у нас",
@@ -791,7 +793,7 @@
         "docx": "Скачать для правок (DOCX)",
         "problem": {
           "commentMissing": "Напишите, что изменить.",
-          "tooLarge": "Файл больше 10 МБ.",
+          "tooLarge": "Файл больше 10\u00a0МБ.",
           "badType": "Нужен файл Word (.docx) или Excel (.xlsx)."
         }
       },
@@ -812,14 +814,14 @@
       "overdueCount_few": "{{count}} счёта просрочены",
       "overdueCount_many": "{{count}} счетов просрочены",
       "overdueCount_other": "{{count}} счёта просрочены",
-      "overdueDays_one": "просрочен на {{count}} день",
-      "overdueDays_few": "просрочен на {{count}} дня",
-      "overdueDays_many": "просрочен на {{count}} дней",
-      "overdueDays_other": "просрочен на {{count}} дня",
-      "lateDays_one": "{{count}} день",
-      "lateDays_few": "{{count}} дня",
-      "lateDays_many": "{{count}} дней",
-      "lateDays_other": "{{count}} дня",
+      "overdueDays_one": "просрочен на {{count}}\u00a0день",
+      "overdueDays_few": "просрочен на {{count}}\u00a0дня",
+      "overdueDays_many": "просрочен на {{count}}\u00a0дней",
+      "overdueDays_other": "просрочен на {{count}}\u00a0дня",
+      "lateDays_one": "{{count}}\u00a0день",
+      "lateDays_few": "{{count}}\u00a0дня",
+      "lateDays_many": "{{count}}\u00a0дней",
+      "lateDays_other": "{{count}}\u00a0дня",
       "columns": {
         "invoice": "Счёт",
         "status": "Статус",
@@ -839,9 +841,9 @@
       "proofRejected": "Причина: {{reason}}",
       "proofDialog": {
         "title": "Я оплатил: счёт {{number}}",
-        "text": "Приложите платёжное поручение из банка — PDF или фото, до 10 МБ. Остаток к оплате: {{remaining}}.",
+        "text": "Приложите платёжное поручение из банка — PDF или фото, до 10\u00a0МБ. Остаток к оплате: {{remaining}}.",
         "file": "Платёжное поручение",
-        "fileHint": "PDF или изображение, до 10 МБ",
+        "fileHint": "PDF или изображение, до 10\u00a0МБ",
         "paidOn": "Дата платежа",
         "amount": "Сумма, {{currency}}",
         "amountHint": "Например, 1500000 или 1500000.50",
@@ -853,7 +855,7 @@
         "sent": "Платёжное поручение по счёту {{number}} отправлено менеджеру",
         "problem": {
           "fileMissing": "Приложите файл платёжного поручения.",
-          "tooLarge": "Файл больше 10 МБ.",
+          "tooLarge": "Файл больше 10\u00a0МБ.",
           "badType": "Нужен PDF или изображение.",
           "amount": "Сумма — число больше нуля, не больше двух знаков после точки.",
           "future": "Дата платежа не может быть позже сегодняшней.",
@@ -893,9 +895,9 @@
       "returnedToast": "Акт {{number}} возвращён",
       "scan": "Скан",
       "scanLabel": "Скан подписанного акта (необязательно)",
-      "scanHint": "PDF или изображение до 10 МБ. Акт можно принять и без скана.",
+      "scanHint": "PDF или изображение до 10\u00a0МБ. Акт можно принять и без скана.",
       "scanProblem": {
-        "tooLarge": "Файл больше 10 МБ — выберите файл поменьше.",
+        "tooLarge": "Файл больше 10\u00a0МБ — выберите файл поменьше.",
         "badType": "Нужен PDF или изображение."
       }
     },
@@ -1027,10 +1029,10 @@
       "reset": "Сбросить фильтры",
       "askInRequest": "Описать в заявке",
       "priceOnRequest": "Цена по запросу",
-      "leadTime_one": "срок {{count}} день",
-      "leadTime_few": "срок {{count}} дня",
-      "leadTime_many": "срок {{count}} дней",
-      "leadTime_other": "срок {{count}} дня",
+      "leadTime_one": "срок {{count}}\u00a0день",
+      "leadTime_few": "срок {{count}}\u00a0дня",
+      "leadTime_many": "срок {{count}}\u00a0дней",
+      "leadTime_other": "срок {{count}}\u00a0дня",
       "pagination": "Страницы каталога",
       "prev": "Назад",
       "next": "Вперёд",
@@ -1232,11 +1234,11 @@
         "choose": "Загрузить логотип",
         "change": "Заменить логотип",
         "remove": "Убрать логотип",
-        "hint": "PNG, JPEG или WebP до 2 МБ; логотип обрежется по центру до квадрата.",
+        "hint": "PNG, JPEG или WebP до 2\u00a0МБ; логотип обрежется по центру до квадрата.",
         "errors": {
           "FILE_TYPE_NOT_ALLOWED": "Нужна картинка PNG, JPEG или WebP.",
           "FILE_CONTENT_MISMATCH": "Тип файла не совпадает с содержимым. Выберите другую картинку.",
-          "FILE_TOO_LARGE": "Файл больше 2 МБ. Выберите файл поменьше.",
+          "FILE_TOO_LARGE": "Файл больше 2\u00a0МБ. Выберите файл поменьше.",
           "ADMIN_REQUIRED": "Логотип меняет администратор компании."
         }
       }
@@ -1458,7 +1460,7 @@
         "rfqRate": "Ответы на запросы цены",
         "freshnessRate": "Актуальность цен в каталоге",
         "otifOrdersCount": "Заказов в расчёте: {{count}}",
-        "avgResponse": "Средний ответ: {{hours}} ч",
+        "avgResponse": "Средний ответ: {{hours}}\u00a0ч",
         "totalRfqsCount": "Получено запросов цены: {{count}}",
         "activeOffersCount": "Активных позиций: {{count}}",
         "excellent": "Отлично",
@@ -1609,7 +1611,7 @@
     "CONTACT_EMAIL_REQUIRED": "Для этого нужен e-mail контакта.",
     "INVALID_CHANNEL": "Этот канал связи недоступен.",
     "FILE_REQUIRED": "Выберите файл.",
-    "FILE_TOO_LARGE": "Файл больше 10 МБ.",
+    "FILE_TOO_LARGE": "Файл больше 10\u00a0МБ.",
     "UPLOAD_NOT_FOUND": "Загруженный файл не найден — загрузите его ещё раз.",
     "DELIVERY_LINE_NOT_ACCEPTABLE": "Эту позицию уже нельзя принять или оспорить: она ещё не доставлена или решение по ней принято. Обновите страницу.",
     "DOCUMENT_PENDING": "Документ ещё готовится. Попробуйте через минуту.",
@@ -1662,10 +1664,10 @@
     "DOC_LINK_REVOKED": "Ссылка отозвана — запросите у отправителя новую.",
     "DOC_LINK_EXPIRED": "Срок ссылки истёк — запросите у отправителя новую.",
     "DOC_LINK_SUPERSEDED": "Есть новая версия — откройте ссылку из последнего письма.",
-    "CODE_RESEND_TOO_SOON": "Новый код можно запросить не раньше чем через 45 секунд.",
+    "CODE_RESEND_TOO_SOON": "Новый код можно запросить не раньше чем через 45\u00a0секунд.",
     "GENERATING": "Файл ещё готовится — повторите через несколько секунд.",
     "SCAN_NOT_EXPECTED": "Скан сейчас не ждём.",
-    "SCAN_INVALID": "Файл не подошёл: нужен PDF или изображение до 20 МБ.",
+    "SCAN_INVALID": "Файл не подошёл: нужен PDF или изображение до 20\u00a0МБ.",
     "RETURN_NOTE_REQUIRED": "Напишите замечание.",
     "REMARK_OPEN": "Ваши замечания ещё на согласовании — дождитесь ответа.",
     "CONTRACT_REMARK_NOT_ALLOWED": "Замечания к этому договору уже нельзя отправить.",
@@ -1676,7 +1678,7 @@
     "IDEMPOTENCY_KEY_IN_PROGRESS": "Это действие уже выполняется. Подождите и обновите страницу.",
     "RETURN_DOCUMENT_INVALID": "Такого документа в пакете нет. Обновите страницу.",
     "RETURN_DOCUMENT_REQUIRED": "Выберите документ, к которому относится ваша редакция.",
-    "CONTRACT_FILE_INVALID": "Файл договора не подходит: PDF или документ Word (DOCX) до 20 МБ."
+    "CONTRACT_FILE_INVALID": "Файл договора не подходит: PDF или документ Word (DOCX) до 20\u00a0МБ."
   },
   "noRight": {
     "holders": "Кто может: {{names}}",
@@ -1754,7 +1756,7 @@
     "priceNotConfirmed": "Не подтверждена",
     "priceConfirmed": "Подтверждена {{date}}",
     "validUntil": "действует до {{date}}",
-    "moq": "от {{count}} шт.",
+    "moq": "от {{count}}\u00a0шт.",
     "completenessValue": "{{percent}} %",
     "pendingChange": "Есть изменение на проверке",
     "returnedReason": "Причина возврата: {{reason}}",
@@ -1882,7 +1884,7 @@
         "issuedAt": "Дата выдачи",
         "validUntil": "Действует до",
         "file": "Файл документа",
-        "fileHint": "PDF, JPEG, PNG до 10 МБ",
+        "fileHint": "PDF, JPEG, PNG до 10\u00a0МБ",
         "upload": "Загрузить документ",
         "uploading": "Загрузка…"
       }
@@ -1921,7 +1923,7 @@
       "template": "1. Скачайте шаблон",
       "templateText": "Те же колонки, что у наших сотрудников: наименование, бренд, артикул, цена, валюта, срок…",
       "chooseFile": "2. Выберите заполненный файл",
-      "fileHint": "Excel (.xlsx), до 20 МБ.",
+      "fileHint": "Excel (.xlsx), до 20\u00a0МБ.",
       "fileLabel": "Файл прайса",
       "validity": "3. Срок действия цен",
       "validityText": "Необязательно. Если срок не указан, он берётся из колонок «Действует с / до» или цена действует без срока.",
@@ -1930,7 +1932,7 @@
       "dateInvalid": "Введите дату полностью: ДД.ММ.ГГГГ.",
       "rangeInvalid": "Срок «до» не может быть раньше срока «с».",
       "badType": "Нужен файл Excel (.xlsx).",
-      "tooLarge": "Файл больше 20 МБ.",
+      "tooLarge": "Файл больше 20\u00a0МБ.",
       "check": "Проверить файл",
       "checking": "Проверяем файл…",
       "checkingText": "Ничего не записывается. Это занимает несколько секунд.",
@@ -2099,7 +2101,7 @@
     "notFoundTitle": "Документ не найден",
     "notFoundText": "Документ с кодом «{{code}}» не найден в системе. Проверьте правильность кода или отсканируйте QR-код повторно.",
     "rateLimitedTitle": "Слишком много запросов",
-    "rateLimitedText": "Превышен лимит запросов на проверку документов. Пожалуйста, повторите попытку через {{seconds}} сек.",
+    "rateLimitedText": "Превышен лимит запросов на проверку документов. Пожалуйста, повторите попытку через {{seconds}}\u00a0сек.",
     "backHome": "На главную",
     "kinds": {
       "letter_out": "Исходящее письмо",
@@ -2136,10 +2138,10 @@
     "soonUrgent": "Срочное исправление кабинета в {{time}} — работа прервётся на {{duration}}. Сохраните изменения.",
     "running": "Идёт обновление — через пару минут страница обновится сама.",
     "runningUrgent": "Идёт срочное исправление — через пару минут страница обновится сама.",
-    "minutes_one": "{{range}} минуту",
-    "minutes_few": "{{range}} минуты",
-    "minutes_many": "{{range}} минут",
-    "minutes_other": "{{range}} минуты",
+    "minutes_one": "{{range}}\u00a0минуту",
+    "minutes_few": "{{range}}\u00a0минуты",
+    "minutes_many": "{{range}}\u00a0минут",
+    "minutes_other": "{{range}}\u00a0минуты",
     "hide": "Скрыть"
   },
   "legal": {
@@ -2188,7 +2190,7 @@
       "subtotal": "Итого без НДС",
       "total": "Итого с НДС",
       "payment": "Оплата: {{terms}}",
-      "delivery": "Срок поставки — до {{days}} дн.",
+      "delivery": "Срок поставки — до {{days}}\u00a0дн.",
       "note": "Условия поставки: {{note}}",
       "price": "{{quantity}} × {{price}}",
       "titlePartner": "Позиции",
@@ -2241,11 +2243,11 @@
     },
     "dialog": {
       "title": "Подтвердите, что это вы",
-      "sent": "Код передан на {{email}}. Он действует {{minutes}} минут.",
+      "sent": "Код передан на {{email}}. Он действует {{minutes}}\u00a0минут.",
       "sending": "Отправляем код…",
       "label": "Код из письма",
       "spam": "Не пришло? Проверьте «Спам».",
-      "sentTelegram": "Код передан на {{email}} и в Telegram. Он действует {{minutes}} минут.",
+      "sentTelegram": "Код передан на {{email}} и в Telegram. Он действует {{minutes}}\u00a0минут.",
       "labelTelegram": "Код из письма или Telegram",
       "notInMail": "Не пришло на почту? Код есть и в Telegram.",
       "resend": "Отправить ещё раз",
@@ -2324,7 +2326,7 @@
     "docTitle_price_request": "Запрос цены {{number}}",
     "docTitle_supplier_order": "Заказ {{number}}",
     "partner": {
-      "leadDays": "срок — {{days}} дн.",
+      "leadDays": "срок — {{days}}\u00a0дн.",
       "yourAnswer": "Ваш ответ:"
     },
     "downloadNamed_price_request": "Скачать PDF: запрос цены",

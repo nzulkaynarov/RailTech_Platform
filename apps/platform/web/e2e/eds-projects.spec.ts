@@ -160,7 +160,7 @@ test.describe("Проекты: бухгалтер", () => {
     await loginAndWait(page, "director@demo.example");
     await openProject(page, 104);
     await expect(page.getByText("Проекта договора нет", { exact: true })).toHaveCount(1);
-    await expect(page.getByText("Согласуйте редакцию договора")).toHaveCount(0);
+    await expect(page.getByText("Ждём клиента: согласование редакции договора")).toHaveCount(0);
     await expect(page.getByText("бухгалтер", { exact: false })).toHaveCount(0);
     await expect(page.getByText("Склад · Отгрузки")).toHaveCount(0);
     for (const width of [1512, 1440, 390]) {

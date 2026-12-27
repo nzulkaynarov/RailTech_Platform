@@ -206,7 +206,7 @@ test.describe("Профиль /me", () => {
     await expect(dialog.getByRole("img", { name: "QR-код для привязки Telegram" })).toBeVisible();
     await settledScreenshot(page, "profile-telegram-qr");
     await expectNoViolations(page, "привязка Telegram");
-    await dialog.getByRole("button", { name: "Закрыть" }).click();
+    await dialog.getByRole("button", { name: "Закрыть", exact: true }).click();
     await expect(dialog).toBeHidden();
 
     const deputy = page.getByRole("region", { name: "Замещение" });

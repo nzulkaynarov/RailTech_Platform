@@ -68,10 +68,10 @@
     "copyFailed": "Nusxalab bölmadi: brauzer almaşiş buferiga ruxsat bermadi"
   },
   "fileSize": {
-    "b": "{{value}} B",
-    "kb": "{{value}} KB",
-    "mb": "{{value}} MB",
-    "gb": "{{value}} GB"
+    "b": "{{value}}\u00a0B",
+    "kb": "{{value}}\u00a0KB",
+    "mb": "{{value}}\u00a0MB",
+    "gb": "{{value}}\u00a0GB"
   },
   "date": {
     "placeholder": "KK.OO.YYYY",
@@ -192,7 +192,7 @@
   },
   "timeLeft": {
     "today": "bugun oxirgi kun",
-    "days": "{{count}} kun qoldi"
+    "days": "{{count}}\u00a0kun qoldi"
   },
   "entity": {
     "sku": "Artikul"

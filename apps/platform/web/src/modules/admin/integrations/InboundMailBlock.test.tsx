@@ -142,6 +142,11 @@ describe("STAND28 F5: «Состояние» приходит с сервера 
     expect(await within(side).findByText("Не отвечает")).toBeVisible();
     expect(within(side).getByText(/^Сбой: /)).toBeVisible();
     expect(within(side).queryByText("Подключён")).toBeNull();
+    // the reason is said once, in «Последний опрос», not repeated in a banner under the list
+    const said = within(side)
+      .getByText(/^Сбой: /)
+      .textContent.replace("Сбой: ", "");
+    expect(within(side).getAllByText((text) => text.includes(said))).toHaveLength(1);
   });
 
   it("сервер: неверный пароль — «Не отвечает» сразу", async () => {

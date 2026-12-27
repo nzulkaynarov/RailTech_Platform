@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.api.deps import ContainerDep, get_rbac, require
 from app.api.v1.integrations import queued_out
+from app.domain.staff_access_notice import NoticeKind
 from app.domain.staff_notify import TG_REASONS
 from app.domain.staff_positions import display as display_position
 from app.schemas.auth import (
@@ -28,6 +29,7 @@ from app.schemas.user_access import PersonalAccessOut, UserAccessIn, UserAccessO
 from app.security import audit
 from app.security.principal import Principal
 from app.security.rbac import Rbac
+from app.services.staff_access_notice import StaffAccessNotice
 from app.services.staff_notifier import StaffNotifier
 from app.services.user_views import UserPatch, UserView
 
@@ -39,6 +41,36 @@ StepUpHeader = Annotated[
 
 Reader = Annotated[Principal, Depends(require("users", "read"))]
 Writer = Annotated[Principal, Depends(require("users", "write"))]
+
+
+async def _hands_out_sign_in(
+    user_id: int,
+    who: Writer,
+    container: ContainerDep,
+    x_step_up_token: StepUpHeader = None,
+) -> Principal:
+    """Действие выдаёт чужое средство входа: сперва правило уровня («не выше своего»), затем свежий
+    код второго фактора (`X-Step-Up-Token`), как у правки прав."""
+    await container.user_service.ensure_manageable(who.actor, user_id)
+    await container.second_factor_service.require_step_up(who.user_id, x_step_up_token)
+    return who
+
+
+ProvenWriter = Annotated[Principal, Depends(_hands_out_sign_in)]
+
+
+async def _tell(
+    container: ContainerDep,
+    who: Principal,
+    user_id: int,
+    kind: NoticeKind,
+    deputy: int | None = None,
+) -> None:
+    """Уведомление самому сотруднику; сбой доставки не отменяет уже сделанное."""
+    notice = StaffAccessNotice(
+        container.session_factory, container.mail_service, container.telegram_bot
+    )
+    await notice.send(who.user_id, user_id, kind, deputy_id=deputy)
 
 
 def _reason(code: str | None) -> TgRefusalReason | None:
@@ -251,6 +283,9 @@ async def update_user(
     sets_deputy = bool(body.deputy_user_id is not None and body.deputy_from and body.deputy_to)
     if body.clear_deputy or sets_deputy:
         await container.user_service.ensure_manageable(who.actor, user_id)
+    if sets_deputy and user_id != who.user_id:
+        await step_up()  # заместитель действует от имени сотрудника
+    reenables = body.is_active is True and not (await container.user_service.get(user_id)).is_active
     out: UserOut | None = None
     if patch != UserPatch():
         lang = await _reader_language(container, who)
@@ -259,12 +294,15 @@ async def update_user(
         )
         if patch.platform_role_ids is not None:
             await rbac.safe_reload()  # правила личной строки перезаписаны (как у роли)
+    if reenables:
+        await _tell(container, who, user_id, "enabled")
     if body.clear_deputy:
         await container.staff_deputy.clear(who.actor, user_id)
     elif sets_deputy and body.deputy_user_id and body.deputy_from and body.deputy_to:
         await container.staff_deputy.set(
             who.actor, user_id, body.deputy_user_id, body.deputy_from, body.deputy_to
         )
+        await _tell(container, who, user_id, "deputy", body.deputy_user_id)
     if out is None or body.clear_deputy or sets_deputy:
         out = to_out(
             await container.user_service.get(user_id), await _reader_language(container, who)
@@ -349,45 +387,49 @@ async def erp_sync(user_id: int, who: Writer, container: ContainerDep) -> UserOu
 
 
 @router.post("/{user_id}/reset-password", response_model=PasswordReset)
-async def reset_password(user_id: int, who: Writer, container: ContainerDep) -> PasswordReset:
-    await container.user_service.ensure_manageable(who.actor, user_id)
+async def reset_password(user_id: int, who: ProvenWriter, container: ContainerDep) -> PasswordReset:
+    """Временный пароль на экране. Свежий код (`X-Step-Up-Token`), иначе 403 `step_up_required`."""
     password = await container.user_service.reset_password(who.actor, user_id)
+    await _tell(container, who, user_id, "temporary_password")
     return PasswordReset(temporary_password=password)
 
 
 @router.post("/{user_id}/invite", response_model=EmailQueuedOut)
-async def invite_user(user_id: int, who: Writer, container: ContainerDep) -> EmailQueuedOut:
+async def invite_user(user_id: int, who: ProvenWriter, container: ContainerDep) -> EmailQueuedOut:
     """Пригласить по почте (ДВ-7): письмо с одноразовой ссылкой «Задайте пароль» (72 ч), без пароля.
 
     Прежний пароль и сессии закрываются, статус — «Приглашён». Без коннектора — 409
     `smtp_not_configured`, ничего не меняется (выдайте временный пароль на экране); без
     `SECRETS_KEY` — 409 `secrets_key_missing`; больше 3 ссылок в час на сотрудника — 429.
-    Итог доставки — в журнале писем.
+    Итог доставки — в журнале писем. Нужен свежий код (`X-Step-Up-Token`).
     """
-    await container.user_service.ensure_manageable(who.actor, user_id)
-    return queued_out(await container.user_invites.invite(who.actor, user_id))
+    queued = await container.user_invites.invite(who.actor, user_id)
+    await _tell(container, who, user_id, "invite")
+    return queued_out(queued)
 
 
 @router.post("/{user_id}/reset-password/email", response_model=EmailQueuedOut)
 async def reset_password_by_email(
-    user_id: int, who: Writer, container: ContainerDep
+    user_id: int, who: ProvenWriter, container: ContainerDep
 ) -> EmailQueuedOut:
     """Сбросить пароль по почте (ДВ-7): письмо с одноразовой ссылкой на 1 час, пароля в письме нет.
 
     Прежний пароль закрывается, сессии завершаются. Без коннектора — 409 `smtp_not_configured`,
-    пароль не меняется; больше 3 ссылок в час на сотрудника — 429.
+    пароль не меняется; больше 3 ссылок в час на сотрудника — 429. Нужен свежий код.
     """
-    await container.user_service.ensure_manageable(who.actor, user_id)
-    return queued_out(await container.user_invites.reset_password_email(who.actor, user_id))
+    queued = await container.user_invites.reset_password_email(who.actor, user_id)
+    await _tell(container, who, user_id, "reset_link")
+    return queued_out(queued)
 
 
 @router.post("/{user_id}/second-factor/reset", status_code=status.HTTP_204_NO_CONTENT)
 async def reset_second_factor(
-    user_id: int, body: SecondFactorResetRequest, who: Writer, container: ContainerDep
+    user_id: int, body: SecondFactorResetRequest, who: ProvenWriter, container: ContainerDep
 ) -> Response:
     """Сбросить второй фактор сотруднику (потерян телефон; ДВ-4б): причина — в журнал, его сессии
     закрываются, при следующем входе он настраивает фактор заново. Себе — 409
-    `second_factor_self_reset`; фактор не включён — 422 `second_factor_not_enabled`."""
-    await container.user_service.ensure_manageable(who.actor, user_id)
+    `second_factor_self_reset`; фактор не включён — 422 `second_factor_not_enabled`. Нужен свежий
+    код самого администратора."""
     await container.second_factor_service.reset(who.actor, user_id, body.reason)
+    await _tell(container, who, user_id, "second_factor")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

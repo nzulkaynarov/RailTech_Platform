@@ -66,6 +66,7 @@ import {
 } from "./panelSlotContext";
 import { usePanels } from "./usePanels";
 import { useDockFits, useViewport } from "./useViewport";
+import { HELD_ATTRIBUTE, isPhone } from "../../shared/notify/phoneToasts";
 import { useOperatorLogo, useProductName } from "../../shared/lib/useProductName";
 
 const PANEL_ID = "pf-context-panel";
@@ -73,6 +74,7 @@ const PANEL_ID = "pf-context-panel";
 /**
  * Место под всплывающие уведомления (`styles/toast.css`): отступ справа — ширина открытой правой панели; снизу — место, которое окна занимают
  * (`--pf-toast-reserve`): каркас сжимается на него, поэтому окно никогда не лежит на кнопках строк, а не только пропускает нажатия.
+ * На телефоне каркас не сжимается — место добавляется в конце прокрутки (`--pf-toast-scroll`, shared/notify/phoneToasts).
  */
 function ToastInset({ px }: { px: number }) {
   useEffect(() => {
@@ -93,12 +95,19 @@ function ToastInset({ px }: { px: number }) {
         if (rect.height > 0) top = Math.min(top, rect.top);
       }
       const reserve = window.innerHeight - top;
-      if (reserve > 0)
+      const phone = isPhone();
+      // A phone keeps its working area: the list only gets room at the end of its scroll to lift the last row above the toast
+      const room = phone && !root.hasAttribute(HELD_ATTRIBUTE) ? reserve - MOBILE_BAR_HEIGHT : 0;
+      if (!phone && reserve > 0)
         root.style.setProperty("--pf-toast-reserve", `${String(Math.round(reserve + 8))}px`);
       else root.style.removeProperty("--pf-toast-reserve");
+      if (room > 0)
+        root.style.setProperty("--pf-toast-scroll", `${String(Math.round(room + 8))}px`);
+      else root.style.removeProperty("--pf-toast-scroll");
     };
     const mutations = new MutationObserver(measure);
     mutations.observe(document.body, { childList: true, subtree: true });
+    mutations.observe(root, { attributes: true, attributeFilter: [HELD_ATTRIBUTE] });
     window.addEventListener("resize", measure);
     // положение окна устанавливается по окончании появления и исчезновения
     document.addEventListener("animationend", measure, true);
@@ -110,6 +119,7 @@ function ToastInset({ px }: { px: number }) {
       document.removeEventListener("animationend", measure, true);
       document.removeEventListener("transitionend", measure, true);
       root.style.removeProperty("--pf-toast-reserve");
+      root.style.removeProperty("--pf-toast-scroll");
     };
   }, []);
   return null;
@@ -682,7 +692,7 @@ export function AppShell() {
               gap: 16,
               padding: viewport.mobile ? 16 : 24,
               paddingBottom: viewport.mobile
-                ? `calc(${String(MOBILE_BAR_HEIGHT + 16)}px + ${SAFE_BOTTOM})`
+                ? `calc(${String(MOBILE_BAR_HEIGHT + 16)}px + ${SAFE_BOTTOM} + var(--pf-toast-scroll, 0px))`
                 : 24,
               outline: "none",
               ["--pf-overlay-inset" as string]: `${String(overlayInset)}px`,
