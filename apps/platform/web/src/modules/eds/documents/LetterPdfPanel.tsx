@@ -41,7 +41,11 @@ export interface LetterPdfPanelProps {
    * Подписывают только показанное: страницы нужны — строятся сами, а `onShown` получает отметку содержимого того PDF,
    * что сейчас на экране (`null` — на экране ничего или прежняя редакция).
    */
-  signing?: { onShown: (mark: string | null) => void };
+  signing?: {
+    onShown: (mark: string | null) => void;
+    /** Почему страниц не будет без повтора (`null` — они строятся или уже на экране) */
+    onFailed: (reason: string | null) => void;
+  };
 }
 
 /** Пауза в наборе перед автоматическим построением страниц, мс */
@@ -68,6 +72,8 @@ export function LetterPdfPanel({
   const [id, setId] = useState<string | null>(documentId);
   const [requesting, setRequesting] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
+  // Причина, по которой не удался сам запрос построения (не скачивание).
+  const [buildReason, setBuildReason] = useState<string | null>(null);
   // Уже запрошенный PDF опрашивается и после перерисовки панели (смена ширины окна), даже если карточка его ещё не знает.
   const [started, setStarted] = useState(
     () =>
@@ -109,6 +115,7 @@ export function LetterPdfPanel({
     }
     busy.current = true;
     setRequestError(null);
+    setBuildReason(null);
     setRequesting(true);
     try {
       const make = quiet ? autoRef.current?.prepare : prepare;
@@ -119,6 +126,7 @@ export function LetterPdfPanel({
       client.setQueryData(getGetEdsDocumentPdfQueryKey(target), result);
       setStarted(true);
     } catch (error) {
+      setBuildReason(reasonText(t, error));
       setRequestError(t("preview.requestFailed", { reason: reasonText(t, error) }));
     } finally {
       busy.current = false;
@@ -175,6 +183,23 @@ export function LetterPdfPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outdated, pdf?.requested_at]);
 
+  // `""` — не построен без названной причины.
+  const failed = (() => {
+    if (requesting) return null;
+    if (buildReason !== null) return buildReason;
+    if (pdf?.status === "failed") return pdf.error ?? "";
+    return bytes.isError && !bytes.data ? t("preview.loadFailed") : null;
+  })();
+  const onFailed = signing?.onFailed;
+  useEffect(() => {
+    onFailed?.(failed);
+    return () => {
+      onFailed?.(null);
+    };
+  }, [onFailed, failed]);
+  // Подписант повторяет сборку и без права на черновики: без страниц подписывать нечего.
+  const signerRetry = Boolean(signing) && (pdf?.status === "failed" || buildReason !== null);
+
   const stateLine = (() => {
     if (!pdf) return requesting ? <p role="status">{t("preview.pending")}</p> : null;
     if (pdf.status === "pending" || requesting || (bytes.isFetching && bytes.data)) {
@@ -204,7 +229,7 @@ export function LetterPdfPanel({
       <div className="pf-letter-pdf-head">
         <Heading className="pf-letter-pdf-title">{t("preview.title")}</Heading>
         <div className="pf-fp-row">
-          {canBuild && !auto ? (
+          {(canBuild && !auto) || signerRetry ? (
             <Button
               loading={requesting}
               disabled={pdf?.status === "pending"}
@@ -212,7 +237,7 @@ export function LetterPdfPanel({
                 void build();
               }}
             >
-              {pdf?.status === "failed"
+              {pdf?.status === "failed" || (signerRetry && buildReason !== null)
                 ? t("preview.retry")
                 : pdf
                   ? t("preview.refresh")

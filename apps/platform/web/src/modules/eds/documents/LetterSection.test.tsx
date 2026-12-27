@@ -413,4 +413,50 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
     later.mockRestore();
     focusManager.setFocused(undefined);
   });
+
+  it("a PDF that could not be built: the reason is named and the signer builds it again", async () => {
+    seed({ can_sign: true });
+    const state = readEds();
+    const doc = state.documents.find((d) => d.id === ID);
+    if (!doc?.letter) throw new Error("seeded letter is missing");
+    doc.letter.pdf = {
+      status: "failed",
+      final: false,
+      error: "Письмо слишком большое для PDF",
+      pages: null,
+      requested_at: AT,
+      ready_at: null,
+    };
+    doc.letter.pdfPolls = -1000;
+    writeEds(state);
+    const card = await openCard("director@demo.example");
+
+    expect(
+      await card.findByText("Не удалось построить PDF: Письмо слишком большое для PDF"),
+    ).toBeInTheDocument();
+    expect(card.getByRole("button", { name: "Подписать" })).toBeDisabled();
+    fireEvent.click(card.getByRole("button", { name: "Повторить" }));
+    await waitFor(() => expect(card.getByRole("button", { name: "Подписать" })).toBeEnabled(), {
+      timeout: 10_000,
+    });
+  });
+
+  it("the window opened from the form waits for the pages before it lets sign", async () => {
+    seed({ can_sign: true });
+    signIn("director@demo.example");
+    renderAt(`/eds/documents?scope=all&doc=${ID}&panel=open&sign=1`);
+    const modal = await findModal("Подписание исходящего письма");
+    const confirm = within(modal).getByRole("button", { name: "Подписать письмо" });
+
+    expect(confirm).toBeDisabled();
+    expect(within(modal).getByText(/Письмо обновляется/)).toBeInTheDocument();
+    await waitFor(() => expect(confirm).toBeEnabled(), { timeout: 10_000 });
+    fireEvent.click(confirm);
+    await waitFor(
+      () => {
+        expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("sent");
+      },
+      { timeout: 10_000 },
+    );
+  });
 });

@@ -451,7 +451,10 @@ export function AuthorityDrawer({
               <Form.Item name="note" label={t("form.note")}>
                 <Input.TextArea maxLength={2000} autoSize={{ minRows: 2, maxRows: 5 }} />
               </Form.Item>
-              <Form.Item label={t("form.file")} extra={t("form.fileHint")}>
+              <Form.Item
+                label={t("form.file")}
+                {...(readOnly || fileLocked ? {} : { extra: t("form.fileHint") })}
+              >
                 <div className="pf-sign-file">
                   {authority?.file ? (
                     <a

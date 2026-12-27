@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app import clock as clock_module
 from app.container import Container
@@ -434,3 +434,71 @@ async def test_an_owner_without_a_rule_keeps_its_files_frozen(
 
 def test_every_owner_of_a_file_has_a_rule() -> None:
     assert set(files._OWNER_COLUMNS) == set(files._OWNERS)
+
+
+async def test_the_signer_rebuilds_a_preview_that_failed(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    letter = await handed_letter(client, staff)
+    director = staff["director"]
+    async with container.session_factory() as session, session.begin():
+        document = await session.get(Document, uuid.UUID(letter["id"]))
+        assert document is not None and document.pdf_hash is not None
+        row = await session.get(DocumentRender, document.pdf_hash)
+        assert row is not None
+        row.status, row.error = "failed", "Письмо слишком большое для PDF"
+
+    asked = await client.post(f"/api/v1/documents/{letter['id']}/pdf", headers=director.headers)
+
+    assert asked.status_code == 202 and asked.json()["status"] == "pending", asked.text
+
+
+async def test_a_signer_without_the_drafting_right_builds_the_preview_of_the_letter_to_sign(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    signer = staff["accountant"]
+    async with container.session_factory() as session, session.begin():
+        await session.execute(
+            text("update employees set permissions_eds = ARRAY['registry.read'] where crm_user_id = :id"),
+            {"id": signer.id},
+        )
+    await grant(client, staff, "accountant")
+    letter = await handed_letter(client, staff)
+    async with container.session_factory() as session, session.begin():
+        document = await session.get(Document, uuid.UUID(letter["id"]))
+        assert document is not None
+        document.pdf_hash = None
+
+    assert (await card(client, signer, letter["id"]))["signing"]["can_sign"]
+    asked = await client.post(f"/api/v1/documents/{letter['id']}/pdf", headers=signer.headers)
+    assert asked.status_code == 202, asked.text
+    await build_previews(client)
+    assert (await pdf_of(client, signer, letter["id"]))["content_mark"]
+
+
+async def test_the_right_to_build_the_preview_goes_with_the_right_to_sign_only(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    reader = staff["accountant"]
+    async with container.session_factory() as session, session.begin():
+        await session.execute(
+            text("update employees set permissions_eds = ARRAY['registry.read'] where crm_user_id = :id"),
+            {"id": reader.id},
+        )
+    letter = await handed_letter(client, staff)
+
+    refused = await client.post(f"/api/v1/documents/{letter['id']}/pdf", headers=reader.headers)
+
+    assert refused.status_code in (403, 404), refused.text
+
+
+async def test_handing_over_asks_the_worker_for_the_preview_at_once(
+    client: httpx.AsyncClient, staff: dict[str, Person], deferred: list[str]
+) -> None:
+    created = await client.post("/api/v1/documents", json=letter_json(), headers=staff["manager"].headers)
+    await grant(client, staff, "director")
+    deferred.clear()
+
+    await hand_over(client, staff["manager"], created.json()["id"])
+
+    assert deferred

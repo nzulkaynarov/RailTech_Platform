@@ -190,7 +190,9 @@ async def _render_of(session: AsyncSession, employee: Employee, document_id: uui
 @router.post(
     "/documents/{document_id}/pdf", response_model=DocumentPdf, status_code=202, operation_id="requestDocumentPdf"
 )
-async def request_document_pdf(document_id: uuid.UUID, employee: Author, session: Session, box: Box) -> DocumentPdf:
+async def request_document_pdf(
+    document_id: uuid.UUID, employee: AnyEmployee, session: Session, box: Box
+) -> DocumentPdf:
     async with session.begin():
         document = await documents.get_for_pdf(session, employee=employee, document_id=document_id)
         row = await renders.request(session, document)
@@ -238,11 +240,13 @@ async def download_document_pdf(
     operation_id="requestDocumentRegistration",
 )
 async def request_document_registration(
-    document_id: uuid.UUID, employee: Author, session: Session, bus: Bus
+    document_id: uuid.UUID, employee: Author, session: Session, bus: Bus, box: Box
 ) -> Document:
     async with session.begin():
         document = await documents.request_registration(session, bus, employee=employee, document_id=document_id)
-        return await documents_read.present(session, document, employee)
+        result = await documents_read.present(session, document, employee)
+    await box.defer_render(renders.take_pending(session))
+    return result
 
 
 @router.post(

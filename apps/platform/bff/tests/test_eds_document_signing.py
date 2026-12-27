@@ -1,10 +1,12 @@
 """Тесты BFF для шага подписи исходящего документа (SIGN-3, ADR-0024)."""
 
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 
+from app.api import eds_documents
 from app.cookies import CSRF_HEADER
+from app.deps import guard_passes
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
 from tests.eds_documents_support import DOC_ID, MARK, ME, EdsFake, document, registry_item
@@ -308,3 +310,14 @@ async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds:
     refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})
     assert refused.status_code == 409
     assert refused.json()["details"]["reason"] == "content_changed"
+
+
+def test_building_the_preview_asks_no_more_sections_than_signing() -> None:
+    """A signer is shown the PDF before signing, so the drafting section must not stand in the way:
+    whether this employee may build the preview of this letter is EDS's answer."""
+    reader_only = {"eds.inbox": "read"}
+    hints = get_type_hints(eds_documents.request_pdf, include_extras=True)
+    signing = get_type_hints(eds_documents.sign_document, include_extras=True)
+    assert guard_passes(reader_only, hints["authed"])
+    assert guard_passes(reader_only, signing["authed"])
+    assert not guard_passes({"crm.leads": "full"}, hints["authed"])

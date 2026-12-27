@@ -133,6 +133,38 @@ test.describe("SEC-EDS-1: письмо изменили, пока окно по�
   }
 
   for (const width of WIDTHS) {
+    test(`PDF не построился и окно из формы, ширина ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+      await loginAndWait(page, "director@demo.example");
+      const failed = JSON.stringify(STATE).replace(
+        '"pdf":{"status":"pending","final":false,"error":null',
+        '"pdf":{"status":"failed","final":false,"error":"Письмо слишком большое для PDF"',
+      );
+      await page.evaluate(`window.localStorage.setItem("${KEY}", ${JSON.stringify(failed)})`);
+      await spaGoto(page, `/eds/documents?scope=all&doc=${ID}&panel=open`);
+      const reason = page.getByText("Не удалось построить PDF: Письмо слишком большое для PDF");
+      await expect(page.getByRole("button", { name: "Подписать", exact: true })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
+      await reason.scrollIntoViewIfNeeded();
+      await waitForMotionEnd(page);
+      await settledScreenshot(page, "sign-failed");
+      await expectNoViolations(page, `axe failed ${String(width)}`);
+
+      // «Подписать и отправить» из формы: окно уже на экране, страницы ещё строятся.
+      await page.evaluate(
+        `window.localStorage.setItem("${KEY}", ${JSON.stringify(JSON.stringify(STATE))})`,
+      );
+      await spaGoto(page, "/eds/documents?scope=all");
+      await spaGoto(page, `/eds/documents?scope=all&doc=${ID}&panel=open&sign=1`);
+      const dialog = page.getByRole("dialog", { name: "Подписание исходящего письма" });
+      await expect(dialog.getByRole("button", { name: "Подписать письмо" })).toBeDisabled();
+      await waitForMotionEnd(page);
+      await settledScreenshot(page, "sign-window-waits");
+      await expectNoViolations(page, `axe window waits ${String(width)}`);
+    });
+  }
+
+  for (const width of WIDTHS) {
     test(`полномочие в силе: файл и начало не меняются, ширина ${String(width)}`, async ({
       page,
     }) => {

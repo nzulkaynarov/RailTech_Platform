@@ -190,6 +190,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
   // What is on the screen: the mark of the PDF rendered in the card, and the one the window was opened with.
   const [shownMark, setShownMark] = useState<string | null>(null);
   const [openedMark, setOpenedMark] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState<string | null>(null);
   const [stale, setStale] = useState<string | null>(null);
   const client = useQueryClient();
   const signersQuery = useListEdsSigners({ query: { enabled: pickerOpen, staleTime: 60_000 } });
@@ -204,7 +205,18 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
 
   // A letter with a body is signed from its PDF: nothing to sign until that PDF is on the screen.
   const needsPreview = Boolean(letter.body);
-  const seenMark = needsPreview ? (openedMark ?? shownMark) : (openedMark ?? doc.content_mark);
+  // The window pins the content it was first able to show (it may be open before the pages are: «?sign=1»).
+  const onScreen = needsPreview ? shownMark : (doc.content_mark ?? null);
+  if (signModalOpen && openedMark === null && onScreen !== null) {
+    setOpenedMark(onScreen);
+    if (onScreen !== doc.content_mark) setStale(t("actionError.content_changed", { ns: "common" }));
+  }
+  const waiting =
+    previewFailed === null
+      ? t("panel.letter.signWaits")
+      : previewFailed
+        ? t("panel.letter.signNoPreview", { reason: previewFailed })
+        : t("panel.letter.signNoPreviewPlain");
 
   const closeSign = () => {
     setSignModalOpen(false);
@@ -227,7 +239,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
     setBusy("sign");
     try {
       const result = await signEdsDocument(doc.id, {
-        content_mark: seenMark ?? null,
+        content_mark: openedMark,
         dispatch_method: dispatchMethod,
         send: dispatchMethod === "email" ? sendEmail : false,
       });
@@ -375,7 +387,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
             canBuild={canBuild}
             subject={doc.subject}
             headingLevel={4}
-            {...(doc.can_sign ? { signing: { onShown: setShownMark } } : {})}
+            {...(doc.can_sign
+              ? { signing: { onShown: setShownMark, onFailed: setPreviewFailed } }
+              : {})}
           />
         </div>
       ) : null}
@@ -391,10 +405,6 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
             loading={busy === "sign"}
             disabled={busy !== null || (needsPreview && !shownMark)}
             onClick={() => {
-              const mark = needsPreview ? shownMark : (doc.content_mark ?? null);
-              setOpenedMark(mark);
-              if (mark !== doc.content_mark)
-                setStale(t("actionError.content_changed", { ns: "common" }));
               setSignModalOpen(true);
             }}
           >
@@ -405,9 +415,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
             )}
           </Button>
         ) : null}
-        {doc.can_sign && needsPreview && !shownMark ? (
-          <p className="pf-hint">{t("panel.letter.signWaits")}</p>
-        ) : null}
+        {doc.can_sign && needsPreview && !shownMark ? <p className="pf-hint">{waiting}</p> : null}
         {!doc.can_sign && doc.signing_hint ? <SignerHint hint={doc.signing_hint} /> : null}
         {doc.can_manage_handover ? (
           <>
@@ -548,6 +556,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
                   key="sign"
                   type="primary"
                   loading={busy === "sign"}
+                  disabled={needsPreview && openedMark === null}
                   onClick={() => {
                     void handleSign();
                   }}
@@ -559,6 +568,15 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       >
         {stale ? <Alert type="info" showIcon role="alert" message={stale} /> : null}
         <div hidden={stale !== null}>
+          {needsPreview && openedMark === null ? (
+            <Alert
+              type="info"
+              showIcon
+              role="status"
+              message={waiting}
+              style={{ marginBottom: 16 }}
+            />
+          ) : null}
           <p className="pf-fp-sub" style={{ marginBottom: 16 }}>
             {t("panel.letter.signModalDesc")}
           </p>

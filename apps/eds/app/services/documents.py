@@ -646,13 +646,17 @@ async def sign(
 
 
 async def get_for_pdf(session: AsyncSession, *, employee: Employee, document_id: uuid.UUID) -> Document:
-    """PDF на бланке строит автор письма; держатель `letters.register` — переданный черновик и зарегистрированное."""
+    """PDF на бланке строит автор письма; держатель `letters.register` — переданный черновик и зарегистрированное;
+    кто вправе подписать это письмо — без права раздела: подписывают только показанное."""
     document = await get_for_update(session, document_id)
     if not await access.can_view_document(session, employee, document.id):
         raise not_found("Документ не найден.")
     if document.kind != DocumentKind.LETTER_OUT.value:
         raise conflict("no_body", "PDF на бланке строится только для письма.")
     if not await may_open_pdf(session, employee, document):
+        raise forbidden_reason("not_author", "PDF письма строит его автор или делопроизводитель.")
+    drafts = access.has(employee, P.MEMOS_CREATE) or access.has(employee, P.LETTERS_REGISTER)
+    if not drafts and not (await sign_check(session, employee, document, clock.company_date(clock.now()))).allowed:
         raise forbidden_reason("not_author", "PDF письма строит его автор или делопроизводитель.")
     return document
 
@@ -666,6 +670,8 @@ async def may_open_pdf(session: AsyncSession, employee: Employee, document: Docu
         document.status == DocumentStatus.SENT.value or document.registration_requested_at is not None
     )
     if mine or registrar:
+        return True
+    if (await sign_check(session, employee, document, clock.company_date(clock.now()))).allowed:
         return True
     if document.registration_requested_at is None or document.status not in (
         DocumentStatus.DRAFT.value,
