@@ -180,7 +180,7 @@ class SupplierOrderActions(BaseModel):
     edit: bool
     send: bool
     request_price: bool = False
-    # Б-5: заказ отправлен, письмо партнёру не ушло — «Отправить ещё раз» (тот же POST send)
+    # Б-5: заказ отправлен, письмо партнёру не ушло — «Отправить повторно» (тот же POST send)
     resend: bool = False
     confirm: bool
     # ПАРТНЁР-ЗА-2: подтверждённый заказ — «Партнёр отгрузил»

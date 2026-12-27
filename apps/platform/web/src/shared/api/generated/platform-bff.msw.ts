@@ -21810,6 +21810,7 @@ export const getGetEdsProjectDocumentClientLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,
@@ -21835,6 +21836,7 @@ export const getRevokeEdsProjectDocumentClientLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,
@@ -44597,6 +44599,19 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
         can_cancel: faker.datatype.boolean(),
         can_reread: faker.datatype.boolean(),
         can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        review_who_can: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              position: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            }),
+          ),
+          null,
+        ]),
         duplicate_of: faker.helpers.arrayElement([
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
           null,
@@ -44671,6 +44686,19 @@ export const getRegisterEdsImportResponseMock = (): ImportDetail =>
         can_cancel: faker.datatype.boolean(),
         can_reread: faker.datatype.boolean(),
         can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+        review_who_can: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => ({
+              name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              position: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            }),
+          ),
+          null,
+        ]),
         duplicate_of: faker.helpers.arrayElement([
           { ...getRegisterEdsImportResponseImportDuplicateMock() },
           null,
@@ -44867,6 +44895,17 @@ export const getGetEdsImportResponseMock = (): ImportDetail => ({
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
     can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    review_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      null,
+    ]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getGetEdsImportResponseImportDuplicateMock() },
       null,
@@ -44967,6 +45006,17 @@ export const getCancelEdsImportResponseMock = (): ImportDetail => ({
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
     can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    review_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      null,
+    ]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getCancelEdsImportResponseImportDuplicateMock() },
       null,
@@ -45067,6 +45117,17 @@ export const getRereadEdsImportResponseMock = (): ImportDetail => ({
     can_cancel: faker.datatype.boolean(),
     can_reread: faker.datatype.boolean(),
     can_review: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+    review_who_can: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        position: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          undefined,
+        ]),
+        assign: faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+      })),
+      null,
+    ]),
     duplicate_of: faker.helpers.arrayElement([
       { ...getRereadEdsImportResponseImportDuplicateMock() },
       null,
@@ -56411,6 +56472,7 @@ export const getGetPriceRequestPartnerLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,
@@ -56436,6 +56498,7 @@ export const getRevokePriceRequestPartnerLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,
@@ -59863,6 +59926,7 @@ export const getGetSupplierOrderPartnerLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,
@@ -59888,6 +59952,7 @@ export const getRevokeSupplierOrderPartnerLinksResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
   ...overrideResponse,

@@ -718,6 +718,41 @@ async def test_delivery_report_after_approval_says_what_went_where(
     }
 
 
+@pytest.mark.parametrize(
+    ("link_state", "offered"),
+    [("revoked", True), ("expired", True), ("active", False), ("superseded", False)],
+)
+async def test_a_dead_client_link_offers_the_send_again(
+    web: Web, eds: ApprovalsFake, link_state: str, offered: bool
+) -> None:
+    """WAY-OUT-3: the letter was sent, the link is dead — the same channel is offered again to the
+    one who may send, and to nobody else."""
+    report = {"requested": ["email"], "sent_via": ["email"], "email_sent_at": "2026-12-01T10:00"}
+    _approved(eds, "SENT", report, client_link={"state": link_state})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    lines = (await web.client.get(QUOTE)).json()["delivery"]["lines"]
+
+    email = next(line for line in lines if line["channel"] == "email")
+    assert (email["status"], email["can_send"]) == ("sent", offered)
+    eds.erp_quote = {**eds.erp_quote, "can_send": False}  # type: ignore[dict-item]
+    assert not any(
+        ln["can_send"] for ln in (await web.client.get(QUOTE)).json()["delivery"]["lines"]
+    )
+
+
+async def test_a_dead_link_is_not_sent_again_through_telegram(web: Web, eds: ApprovalsFake) -> None:
+    """WAY-OUT-3: a dead link is replaced by mail only — no send through Telegram."""
+    report = {"requested": ["telegram"], "sent_via": ["telegram"]}
+    _approved(eds, "SENT", report, client_link={"state": "revoked"})
+    assert (await web.login(["MANAGER"])).status_code == 200
+
+    lines = (await web.client.get(QUOTE)).json()["delivery"]["lines"]
+
+    telegram = next(line for line in lines if line["channel"] == "telegram")
+    assert (telegram["status"], telegram["can_send"]) == ("sent", False)
+
+
 async def test_ready_quote_without_channels_can_be_sent_by_the_manager_only(
     web: Web, eds: ApprovalsFake
 ) -> None:

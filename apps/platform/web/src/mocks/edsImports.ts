@@ -426,6 +426,13 @@ function present(item: Stored, meId: string): ImportRow {
   };
 }
 
+/** WAY-OUT-3: ERP отказывает и автору («Заявка клиента» без права создать заявку) и называет, кто разбирает (e2e). */
+export function clerkReviewer(): string | null {
+  return typeof sessionStorage === "undefined"
+    ? null
+    : sessionStorage.getItem("rt.mock.import-reviewers");
+}
+
 function detail(item: Stored, meId: string, importer: boolean, duplicate?: Stored): ImportDetail {
   const row = present(item, meId);
   const me = who();
@@ -434,8 +441,10 @@ function detail(item: Stored, meId: string, importer: boolean, duplicate?: Store
     ...row,
     parts: [],
     can_review: reviewable
-      ? row.mine || Boolean(me?.reviewer && (item.typeCode !== "price_list" || me.prices))
+      ? clerkReviewer() === null &&
+        (row.mine || Boolean(me?.reviewer && (item.typeCode !== "price_list" || me.prices)))
       : null,
+    review_who_can: reviewable && clerkReviewer() ? [{ name: clerkReviewer() ?? "" }] : null,
     can_reread:
       importer &&
       row.mine &&

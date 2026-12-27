@@ -16979,6 +16979,8 @@ export interface components {
       state: "active" | "revoked" | "expired" | "superseded";
       /** @description Сообщение не дошло до получателя (OUT-D) — код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable, delivery_exhausted, queue_unavailable, mail_not_accepted или причина отказа почты. `null` — отказа нет; отказ, после которого этому получателю ушла новая ссылка, не показывается */
       delivery_failure?: string | null;
+      /** @description Ссылка погашена, и этому получателю документ ещё не отправляли снова */
+      resend_due?: boolean;
     };
     DocumentClientLinks: {
       links: components["schemas"]["DocumentClientLink"][];
@@ -18988,6 +18990,8 @@ export interface components {
       can_reread: boolean;
       /** @description Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела */
       can_review?: boolean | null;
+      /** @description Кто может разобрать этот импорт, когда ERP не открывает окно проверки спросившему; `null` — может сам, ERP не назвала или состояние без окна проверки */
+      review_who_can?: components["schemas"]["RefusalPerson"][] | null;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
       /** @description Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру */

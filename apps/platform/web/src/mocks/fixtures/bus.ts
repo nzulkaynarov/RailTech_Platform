@@ -176,6 +176,8 @@ function seedBus(): BusMock {
       status: "pending",
       attempts: 0,
       last_status_code: null,
+      // the disabled subscriber: rt_bus postpones the delivery and says why
+      last_error: "subscriber 'platform-bff' is disabled",
       next_attempt_at: "2026-10-26T09:04:00Z",
       delivered_at: null,
       last_attempt_at: null,

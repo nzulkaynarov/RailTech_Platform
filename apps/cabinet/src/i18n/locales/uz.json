@@ -2236,7 +2236,7 @@
     "gone": {
       "revoked": {
         "title": "Havola bekor qilingan",
-        "text": "Yuboruvçi bu havolani bekor qilgan. Undan yangisini sörang."
+        "text": "Havola yopilgan — yuboruvçidan yangisini yuborişni sörang"
       },
       "expired": {
         "title": "Havola muddati tugagan",

@@ -70,5 +70,35 @@
       "lost": "Rad etilgan",
       "handed_partner": "Hamkorga topşirilgan"
     }
+  },
+  "bot": {
+    "decision": {
+      "answer": "bilimlar bazasi böyiça javob",
+      "fallback": "bilimlar bazasida javob yöq",
+      "handoff": "xodimga uzatiş",
+      "deliver_document": "hujjat yuboriş",
+      "choose_document": "hujjatni tugmalar bilan tanlaş",
+      "silent": "javobsiz",
+      "system": "xizmat javobi",
+      "other": "botning boşqa qarori"
+    },
+    "reason": {
+      "human_requested": "mijoz xodim bilan gaplaşmoqçi",
+      "stop_word": "xabarda stop-söz bor",
+      "document_match": "kerakli hujjat topildi",
+      "document_lookup_erp": "hujjat mijoz maʼlumotlari böyiça qidirilmoqda",
+      "document_not_found": "kerakli hujjat yöq",
+      "documents_ambiguous": "bir neçta hujjat mos keladi",
+      "ack": "mijoz qisqa tasdiq bilan javob berdi",
+      "kb_unavailable": "bilimlar bazasi qidiruvi javob bermadi",
+      "customer_service": "amaldagi mijozning murojaati",
+      "smalltalk": "savolsiz suhbat",
+      "kb": "javob bilimlar bazasidan topildi",
+      "agent_unavailable": "bot javob bera olmadi",
+      "low_score": "bilimlar bazasida işonçli javob yöq",
+      "owner_mode": "suhbatni bot yuritmayapti",
+      "not_the_clients_request": "sörov bu mijozda topilmadi",
+      "other": "boşqa sabab"
+    }
   }
 }

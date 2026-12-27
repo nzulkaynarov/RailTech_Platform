@@ -2241,7 +2241,7 @@
     "gone": {
       "revoked": {
         "title": "The link is revoked",
-        "text": "The sender revoked this link. Ask them for a new one."
+        "text": "This link is closed — ask the sender to send a new one"
       },
       "expired": {
         "title": "The link has expired",

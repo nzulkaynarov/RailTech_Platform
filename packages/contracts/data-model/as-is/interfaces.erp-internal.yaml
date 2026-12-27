@@ -3556,6 +3556,7 @@ schemas:
       "expires_at": {"format": "date-time", "required": true, "type": "string"}
       "state": {"description": "`active`, `revoked`, `expired` или `superseded`", "required": true, "type": "string"}
       "delivery_failure": {"description": "Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка", "nullable": true, "required": false, "type": "string"}
+      "resend_due": {"description": "Ссылка погашена, и этому получателю документ ещё не отправляли снова", "required": true, "type": "boolean"}
   "DocumentSampleRequestRequest":
     used_by: {"request": ["crm_document_samples_create"], "response": []}
     meta: {"type": "object"}
@@ -3952,6 +3953,7 @@ schemas:
     meta: {"type": "object"}
     properties:
       "can_review": {"required": true, "type": "boolean"}
+      "who_can": {"description": "Кто может разобрать этот импорт; пусто, когда может сам спросивший", "items": {"ref": "RefusalPerson"}, "required": true, "type": "array"}
   "ImportApplied":
     used_by: {"request": [], "response": ["ai_import_apply"]}
     meta: {"type": "object"}

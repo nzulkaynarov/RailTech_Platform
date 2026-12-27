@@ -19,4 +19,6 @@ export interface DocumentClientLink {
    * @nullable
    */
   delivery_failure?: string | null;
+  /** Ссылка погашена, и этому получателю документ ещё не отправляли снова */
+  resend_due?: boolean;
 }

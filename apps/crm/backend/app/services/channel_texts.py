@@ -39,6 +39,38 @@ REASONS: Final[dict[str, str]] = {
     "cabinet_message": "Написал в кабинете",
     "handed_over": "Передал делопроизводитель",
 }
+# Почему бот так решил — заметка `dialog: <код>` из `domain/dialog_policy.py`. Те же коды и тексты,
+# что в `apps/platform/web/src/shared/i18n/ru/dictionary.json` (`bot.reason`), сверяет тест.
+BOT_REASONS: Final[dict[str, str]] = {
+    "human_requested": "клиент просит человека",
+    "stop_word": "в сообщении стоп-слово",
+    "document_match": "найден нужный документ",
+    "document_lookup_erp": "документ ищется по данным клиента",
+    "document_not_found": "нужного документа нет",
+    "documents_ambiguous": "подходит несколько документов",
+    "ack": "клиент ответил коротким подтверждением",
+    "kb_unavailable": "поиск по базе знаний не ответил",
+    "customer_service": "обращение действующего клиента",
+    "smalltalk": "разговор без вопроса",
+    "kb": "ответ нашёлся в базе знаний",
+    "agent_unavailable": "бот не смог ответить",
+    "low_score": "в базе знаний нет уверенного ответа",
+    "owner_mode": "диалог ведёт не бот",
+    "not_the_clients_request": "заявка не найдена у этого клиента",
+    "other": "другая причина",
+}
+# Причины хода, на который бот ответил: почему лид передан, говорят коды передачи, не они.
+ANSWERED_TURN: Final[frozenset[str]] = frozenset(
+    {
+        "ack",
+        "customer_service",
+        "document_lookup_erp",
+        "document_match",
+        "documents_ambiguous",
+        "kb",
+        "smalltalk",
+    }
+)
 TIMELINES: Final[dict[str, str]] = {
     "<1m": "до 1 мес.",
     "<3m": "до 3 мес.",
@@ -184,6 +216,17 @@ def reason(code: str, kb_gap_streak: int) -> str:
     if code == "kb_gap_streak" and kb_gap_streak > 1:
         return f"{REASONS[code]} {times(kb_gap_streak)} подряд"
     return REASONS.get(code, code)
+
+
+def bot_code(note: str) -> str | None:
+    """Код решения бота из заметки `dialog: …`; обычная заметка — `None`."""
+    if not note.startswith("dialog:"):
+        return None
+    code = note.removeprefix("dialog:").strip()
+    for prefix, name in (("best_score=", "low_score"), ("owner_mode=", "owner_mode")):
+        if code.startswith(prefix):
+            return name
+    return code
 
 
 def task(name: str) -> tuple[str, str]:

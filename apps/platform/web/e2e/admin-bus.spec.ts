@@ -105,6 +105,8 @@ test.describe("Журнал интеграций: администратор", (
     await table.getByRole("button", { name: "Подробнее: erp.invoice.issued → CRM" }).click();
     const panel = side(page);
     await expect(panel.getByText("uz.railtech.erp.invoice.issued.v1")).toBeVisible();
+    await expect(panel.getByText("Получатель не принял событие")).toBeVisible();
+    await panel.getByRole("button", { name: "Технические подробности" }).click();
     await expect(panel.getByText("HTTP 422: payload.amount is not a string")).toBeVisible();
     await expect(panel.getByText(/Тело события в журнал не выводится/)).toBeVisible();
     await tallScreenshot(page, "dlq-delivery");

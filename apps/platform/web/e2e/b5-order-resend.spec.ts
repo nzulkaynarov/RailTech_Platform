@@ -4,12 +4,12 @@ import { loginAndWait, settledScreenshot, spaGoto, companyYear } from "./support
 import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee, fillDate } from "./support/fields";
 
-// Б-5: письмо партнёру отправленного заказа не ушло — главная кнопка «Отправить ещё раз», письмо уходит снова.
+// Б-5: письмо партнёру отправленного заказа не ушло — главная кнопка «Отправить повторно», письмо уходит снова.
 // Снимки 1512, 1440 и 390 и axe — docs/screens/b5.
 const ORDER = `ЗП-${String(companyYear())}-030`;
 
 for (const width of [1512, 1440, 390] as const) {
-  test(`заказ с письмом, которое не ушло: «Отправить ещё раз» (${String(width)})`, async ({
+  test(`заказ с письмом, которое не ушло: «Отправить повторно» (${String(width)})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -51,7 +51,7 @@ for (const width of [1512, 1440, 390] as const) {
     await expect(
       page.getByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` }),
     ).toBeVisible();
-    const again = page.getByRole("button", { name: "Отправить ещё раз" });
+    const again = page.getByRole("button", { name: "Отправить повторно" });
     await expect(again).toBeVisible();
     await settledScreenshot(page, "order-resend");
     await expectNoViolations(page, `заказ, письмо не ушло, ${String(width)}`);

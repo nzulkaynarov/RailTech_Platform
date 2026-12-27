@@ -211,7 +211,9 @@
         "fileLink": "File: {{name}}"
       },
       "answerLost": "No answer received, the quote may have gone. Refresh the card: it shows whether it was sent.",
-      "sendBy": "Quotes are sent to the client by: {{names}}."
+      "sendBy": "Quotes are sent to the client by: {{names}}.",
+      "newLinkNeedsEmail": "A new link goes by email only, and the client contact has no email address.",
+      "newLinkByMail": "A new link goes by email only, and the email cannot be sent: {{reason}}."
     },
     "superseded": "This is version {{version}}, superseded by version {{next}}. Decide on the current version in “Quotes for approval”; this is history.",
     "supersededOpen": "Open version {{next}}",

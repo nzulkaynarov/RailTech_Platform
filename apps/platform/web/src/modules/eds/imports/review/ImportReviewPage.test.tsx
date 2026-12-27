@@ -543,6 +543,15 @@ describe("Окно проверки импорта (ИМП-2Б)", () => {
     expect(screen.queryByRole("button", { name: "Закрыть — продолжить позже" })).toBeNull();
   });
 
+  it("WAY-OUT-3: отказ в разборе называет, кто разбирает", async () => {
+    sessionStorage.setItem("rt.mock.import-reviewers", "Вера Расчётова");
+    signIn("registrar@demo.example");
+    renderAt(`/eds/imports?review=${AWAITING}`);
+    expect(await screen.findByText("Нет доступа к разбору этого импорта")).toBeVisible();
+    expect(await screen.findByText("Разобрать могут: Вера Расчётова.")).toBeVisible();
+    sessionStorage.removeItem("rt.mock.import-reviewers");
+  });
+
   it("узкий экран: оригинал — отдельная вкладка рядом со строками", async () => {
     setViewportWidth(390);
     await openReview();

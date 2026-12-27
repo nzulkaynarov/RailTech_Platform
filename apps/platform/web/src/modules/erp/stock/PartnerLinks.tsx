@@ -11,6 +11,7 @@ import {
 } from "../../../shared/api/generated/platform-bff";
 import { ClientLinkBlock, ClientLinkLoadError } from "../../../shared/ui/ClientLinkBlock";
 import { summarizeLinks, type ClientLinkRow } from "../../../shared/ui/clientLinkState";
+import { useRefreshStock } from "./api";
 
 type Kind = "price_request" | "supplier_order";
 
@@ -27,12 +28,16 @@ interface Source {
  */
 function PartnerLinkView({
   kind,
+  number,
   source,
   onRevoke,
+  onResend,
 }: {
   kind: Kind;
+  number?: string;
   source: Source;
   onRevoke: () => Promise<unknown>;
+  onResend?: (() => void) | undefined;
 }) {
   const { data } = source;
   if (source.isError) {
@@ -52,6 +57,7 @@ function PartnerLinkView({
     sentAt: link.sent_at,
     openedAt: link.last_opened_at,
     state: link.state,
+    resendDue: link.resend_due ?? false,
   }));
   const live = data.links.filter((link) => link.state === "active").map((link) => link.expires_at);
   const { state, expiresAt } = summarizeLinks(rows, live);
@@ -63,23 +69,37 @@ function PartnerLinkView({
       rows={rows}
       canRevoke={data.can_revoke}
       onRevoke={onRevoke}
+      {...(onResend ? { onResend } : {})}
+      {...(number ? { number } : {})}
       onRefused={() => void source.refetch()}
     />
   );
 }
 
 /** Ссылки партнёра на заказ поставщику «ЗП-…». */
-export function OrderPartnerLinks({ number }: { number: string }) {
+export function OrderPartnerLinks({
+  number,
+  onResend,
+}: {
+  number: string;
+  /** Opens the order's «Отправить поставщику» window. */
+  onResend?: (() => void) | undefined;
+}) {
   const client = useQueryClient();
   const query = useGetSupplierOrderPartnerLinks(number);
   const revoke = useRevokeSupplierOrderPartnerLinks();
+  const refresh = useRefreshStock();
   return (
     <PartnerLinkView
       kind="supplier_order"
+      number={number}
       source={query}
+      onResend={onResend}
       onRevoke={() =>
         revoke.mutateAsync({ orderNumber: number }).then((next) => {
           client.setQueryData(getGetSupplierOrderPartnerLinksQueryKey(number), next);
+          // WAY-OUT-3: the order now offers the send again
+          refresh();
         })
       }
     />

@@ -7,6 +7,7 @@ import { buildMe, readSession } from "../../../mocks/mockSession";
 import { renderAt, setupCalcTests, signIn } from "../../../test/calcKit";
 import { chooseOption, fillDate, pickCompany, searchCompany } from "../../../test/fields";
 import { panelEl } from "../../../test/panel";
+import { confirmDialog } from "../../../test/confirmDialog";
 import { server } from "../../../test/server";
 import { listSettled } from "../../../test/settled";
 
@@ -536,7 +537,30 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.queryByRole("button", { name: "Отправить партнёру" })).not.toBeInTheDocument();
   });
 
-  it("письмо партнёру не ушло: главная кнопка «Отправить ещё раз», письмо уходит снова, статус не меняется (Б-5)", async () => {
+  it("WAY-OUT-3: ссылку партнёра отозвали — блок предлагает отправить заказ повторно, после отправки не предлагает", async () => {
+    patchOrderMock(ORDER, {
+      status: "sent",
+      sentAt: "2026-11-20T09:00:00+05:00",
+      sentTo: "sales@steel.example",
+      mail: { state: "sent", reason: null },
+    });
+    signIn("supply@demo.example");
+    renderAt(ORDER_PATH);
+    const title = await screen.findByRole("heading", { name: "Ссылка партнёра в Кабинете" });
+    const card = title.closest<HTMLElement>(".ant-card");
+    if (!card) throw new Error("нет блока ссылки партнёра");
+
+    fireEvent.click(within(card).getByRole("button", { name: "Отозвать ссылку" }));
+    await confirmDialog();
+    fireEvent.click(await within(card).findByRole("button", { name: "Отправить повторно" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Отправить письмо" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Отправить повторно" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("письмо партнёру не ушло: главная кнопка «Отправить повторно», письмо уходит снова, статус не меняется (Б-5)", async () => {
     patchOrderMock(ORDER, {
       status: "sent",
       sentAt: "2026-11-20T09:00:00+05:00",
@@ -550,14 +574,16 @@ describe("Склад · заказы партнёрам", () => {
     ).toBeVisible();
     // «Партнёр подтвердил» остаётся рядом, но главное — повтор письма
     expect(screen.getByRole("button", { name: "Партнёр подтвердил" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Отправить ещё раз" }));
+    fireEvent.click(screen.getByRole("button", { name: "Отправить повторно" }));
     const send = await screen.findByRole("dialog");
+    // WAY-OUT-3: the window offers the address the order went to
+    expect(within(send).getByDisplayValue("sales@steel.example")).toBeInTheDocument();
     fireEvent.click(within(send).getByRole("button", { name: "Отправить письмо" }));
     expect(
       await screen.findByText(/^Заказ оформлен\. Итог письма партнёру — в карточке заказа/),
     ).toBeVisible();
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Отправить повторно" })).not.toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: "Партнёр подтвердил" })).toBeVisible();
   });
@@ -577,14 +603,14 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.getByText("Письмо партнёру не ушло: почта не настроена.")).toBeVisible();
     // сотруднику без доступа к настройкам почты ссылку не показываем: она вела бы в «Нет доступа»
     expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Отправьте ещё раз/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Отправьте повторно/)).not.toBeInTheDocument();
     // причина и ссылка — только в плашке; строка «Письмо партнёру» не повторяет их
     expect(screen.queryByText(/Подключения/)).not.toBeInTheDocument();
     // адрес партнёра не стоит рядом с «Оформлен»: он только в строке «Почта партнёра»
     expect(
       screen.queryByText(/Оформлен.*sales@steel\.example|·\s*sales@steel\.example/),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Отправить повторно" })).toBeVisible();
     // строка с временем и адресом и запись журнала не говорят «отправлен», пока письмо не ушло
     expect(screen.getByText("Оформлен")).toBeVisible();
     expect(screen.queryByText("Отправлен", { exact: true })).not.toBeInTheDocument();
@@ -607,7 +633,7 @@ describe("Склад · заказы партнёрам", () => {
     );
   });
 
-  it("СНАБ-1: сбой отправки — «Отправьте ещё раз» без ссылки на настройки почты", async () => {
+  it("СНАБ-1: сбой отправки — «Отправьте повторно» без ссылки на настройки почты", async () => {
     patchOrderMock(ORDER, {
       status: "sent",
       sentAt: "2026-11-20T09:00:00+05:00",
@@ -617,7 +643,7 @@ describe("Склад · заказы партнёрам", () => {
     signIn("supply@demo.example");
     renderAt(ORDER_PATH);
     await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
-    expect(screen.getByText("Письмо партнёру не ушло. Отправьте ещё раз.")).toBeVisible();
+    expect(screen.getByText("Письмо партнёру не ушло. Отправьте повторно.")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Открыть настройки почты" })).not.toBeInTheDocument();
   });
 
@@ -764,13 +790,13 @@ describe("Склад · заказы партнёрам", () => {
     expect(screen.queryByText(/Причина: —/)).not.toBeInTheDocument();
   });
 
-  it("письмо ушло: «Отправить ещё раз» не предлагается", async () => {
+  it("письмо ушло: «Отправить повторно» не предлагается", async () => {
     patchOrderMock(ORDER, { status: "sent", sentAt: "2026-11-20T09:00:00+05:00" });
     signIn("supply@demo.example");
     renderAt(ORDER_PATH);
     await screen.findByRole("heading", { level: 1, name: `Заказ партнёру ${ORDER}` });
     expect(screen.getByRole("button", { name: "Партнёр подтвердил" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Отправить ещё раз" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Отправить повторно" })).not.toBeInTheDocument();
   });
 
   it("внутреннее примечание и комментарий партнёру: разные поля; комментарий правится в черновике (СЦ-10)", async () => {

@@ -106,6 +106,8 @@ class DocumentClientLink(BaseModel):
     expires_at: dt.datetime
     state: Literal["active", "revoked", "expired", "superseded"]
     delivery_failure: str | None = None
+    #: WAY-OUT-3: ссылка погашена, и получателю документ ещё не отправляли снова
+    resend_due: bool = False
 
 
 class DocumentClientLinks(BaseModel):

@@ -117,6 +117,20 @@ function codesOf(error: ApiError): string[] {
 }
 
 /**
+ * Причина и «кто может»: названные люди идут сразу за причиной; не назван никто — за ней идёт, где это выдают
+ * (`common:actionWhere.<код>`), чтобы имена не читались как «кто ведёт эту страницу».
+ */
+function withWho(t: TFunction, key: string, text: string, who: string | null): string {
+  if (who !== null) return `${text} ${who}`;
+  const where = key.startsWith(COMMON)
+    ? t(`common:actionWhere.${key.slice(COMMON.length)}`, { defaultValue: "" })
+    : "";
+  return where === "" ? text : `${text} ${where}`;
+}
+
+const COMMON = "common:actionError.";
+
+/**
  * Текст отказа по коду из общего словаря `common:actionError.<код>` с «кто может», если сервер назвал; `null` — текста нет.
  * Модули со своим разбором зовут его перед своим общим текстом, чтобы один код говорил одно и то же на всех экранах.
  */
@@ -125,9 +139,7 @@ export function codeText(t: TFunction, error: unknown): string | null {
   for (const code of codesOf(error)) {
     const key = `common:actionError.${code}`;
     if (t(key, { defaultValue: "" }) === "") continue;
-    const text = t(key, values(error.details));
-    const who = whoCanSentence(t, error);
-    return who === null ? text : `${text} ${who}`;
+    return withWho(t, key, t(key, values(error.details)), whoCanSentence(t, error));
   }
   return null;
 }
@@ -171,9 +183,7 @@ export function actionReason(t: TFunction, error: unknown, ns: string, conflict?
             ? pick("unavailable")
             : null;
   const key = byReason ?? byStatus ?? pick("unknown") ?? "common:actionError.unknown";
-  const who = whoCanSentence(t, error);
-  const text = t(key, values(error.details));
-  return who === null ? text : `${text} ${who}`;
+  return withWho(t, key, t(key, values(error.details)), whoCanSentence(t, error));
 }
 
 /** Причина отказа словами для модуля `ns`: `const reason = useReasonOf("stock"); … reason(error)`. */
@@ -195,18 +205,27 @@ export function useDescribeAction(
   const { t: tc } = useTranslation("capabilities");
   const client = useQueryClient();
   const { conflict, grantors = false } = options;
-  return useCallback(
-    async (error, inSentence) => {
+  const reason = useCallback(
+    async (error: unknown, inSentence: boolean): Promise<string> => {
       if (!grantors || !(error instanceof ApiError) || error.status !== 403) {
         return actionReason(t, error, ns, conflict);
       }
-      const key = [`${ns}:errors.${inSentence ? "forbiddenPart" : "forbidden"}`]
-        .concat(`common:actionError.${inSentence ? "forbiddenPart" : "forbidden"}`)
+      // the refusal's own reason goes first, then who can; the generic "no access" only when the code has no text
+      const own = codesOf(error)
+        .flatMap((code) => [`${ns}:errors.${code}`, `common:actionError.${code}`])
         .find((candidate) => t(candidate, { defaultValue: "" }) !== "");
-      const first = key ? t(key) : t("common:actionError.unknown");
-      const head = inSentence ? `${first}.` : first;
+      const generic = inSentence ? "forbiddenPart" : "forbidden";
+      const key =
+        own ??
+        [`${ns}:errors.${generic}`, `common:actionError.${generic}`].find(
+          (candidate) => t(candidate, { defaultValue: "" }) !== "",
+        );
+      const first = key ? t(key, values(error.details)) : t("common:actionError.unknown");
+      const head = inSentence && !own ? `${first}.` : first;
       const named = whoCanSentence(t, error);
       if (named !== null) return `${head} ${named}`;
+      // nobody is named: where the right is given, when the code says it
+      const unnamed = own ? withWho(t, own, head, null) : head;
       const resource = error.details["resource"];
       if (typeof resource === "string") {
         const need = error.details["need"] === "read" ? "read" : "full";
@@ -223,10 +242,31 @@ export function useDescribeAction(
         .query({ ...getGetMyCapabilitiesQueryOptions(), staleTime: 60_000 })
         .then((mine) => holderNames(tc, mine.grantors ?? []))
         .catch(() => "");
-      return names === "" ? head : `${head} ${tc("denied.cantGrantors", { names })}`;
+      if (names === "") return unnamed;
+      return `${head} ${tc(own ? "denied.actionGrantors" : "denied.cantGrantors", { names })}`;
     },
     [t, tc, client, ns, conflict, grantors],
   );
+  return useCallback(
+    async (error: unknown, inSentence: boolean) => {
+      const text = await reason(error, inSentence);
+      return inSentence ? afterColon(text) : text;
+    },
+    [reason],
+  );
+}
+
+/** Names that keep their capital in the middle of a sentence. */
+const PROPER_START = /^(?:Telegram|Didox|Кабинет|Платформ)/;
+
+/**
+ * A reason that goes after «Не получилось: » starts with a small letter; an abbreviation («КП», «PDF») and a name
+ * stay as they are.
+ */
+function afterColon(text: string): string {
+  const [first = "", second = ""] = text;
+  if (PROPER_START.test(text) || second !== second.toLowerCase()) return text;
+  return first.toLowerCase() + text.slice(1);
 }
 
 /**

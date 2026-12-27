@@ -68,6 +68,18 @@ describe("Ссылка клиента на договор, счёт и акт", 
     expect(readDocLinks("contract", 301).map((l) => l.state)).toEqual(["active", "active"]);
   });
 
+  it("WAY-OUT-3: после отзыва блок называет кнопку в строке документа и свою не ставит", async () => {
+    await open("accountant@demo.example");
+    const [, invoice] = await blocks();
+    fireEvent.click(within(invoice).getByRole("button", { name: "Отозвать ссылку" }));
+    await confirmDialog();
+
+    expect(
+      await within(invoice).findByText(/«Отправить повторно» в строке документа выше/),
+    ).toBeVisible();
+    expect(within(invoice).queryByRole("button")).toBeNull();
+  });
+
   it("отказ в подтверждении ничего не отзывает", async () => {
     await open("accountant@demo.example");
     const [contract] = await blocks();
