@@ -18,7 +18,7 @@ from portal.models import PortalRequestLine, PortalRequestSummary, PortalUpload
 from portal.tests.conftest import forbidden_json, join_own_company
 from portal.tests.contract_support import check_response, component
 
-from crm.models import ActivityLog, Deal
+from crm.models import ActivityLog, Deal, DealStage
 from sourcing.models import Attachment
 
 pytestmark = pytest.mark.django_db
@@ -440,3 +440,37 @@ def test_inactive_manager_is_not_named_to_the_client(portal_client, mapped, crm_
     crm_owner.is_active = False
     crm_owner.save()
     assert portal_client.get(f"{URL}/{created['id']}").json()["manager_name"] is None
+
+
+def test_the_list_names_the_managers_without_a_query_per_request(
+    portal_client, client_company, seller_company, settings
+):
+    """RESP-2: who is a working employee is read once for the list, however many requests and managers it has."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from accounts.models import CustomUser
+
+    settings.OWN_COMPANY_ID = seller_company.pk
+    stage = DealStage.objects.first()
+
+    def add(numbers):
+        for n in numbers:
+            person = CustomUser.objects.create_user(
+                email=f"m{n}@list.test", username=f"m{n}", password="x", first_name=f"Manager{n}"
+            )
+            join_own_company(person, seller_company)
+            Deal.objects.create(title=f"r{n}", company=client_company, manager=person, stage=stage)
+
+    def read():
+        with CaptureQueriesContext(connection) as queries:
+            rows = portal_client.get(URL).json()
+        return rows, len(queries)
+
+    add(range(1))
+    read()  # warms what is cached between requests
+    _, few = read()
+    add(range(1, 9))
+    rows, many = read()
+    assert {row["manager_name"] for row in rows} == {f"Manager{n}" for n in range(9)}
+    assert many == few
