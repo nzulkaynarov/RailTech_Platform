@@ -154,10 +154,11 @@ test.describe("SEC-EDS-1: письмо изменили, пока окно по�
       await page.evaluate(
         `window.localStorage.setItem("${KEY}", ${JSON.stringify(JSON.stringify(STATE))})`,
       );
-      await spaGoto(page, "/eds/documents?scope=all");
+      await page.reload();
       await spaGoto(page, `/eds/documents?scope=all&doc=${ID}&panel=open&sign=1`);
       const dialog = page.getByRole("dialog", { name: "Подписание исходящего письма" });
       await expect(dialog.getByRole("button", { name: "Подписать письмо" })).toBeDisabled();
+      await expect(dialog.getByText(/Письмо обновляется/)).toBeVisible();
       await waitForMotionEnd(page);
       await settledScreenshot(page, "sign-window-waits");
       await expectNoViolations(page, `axe window waits ${String(width)}`);
