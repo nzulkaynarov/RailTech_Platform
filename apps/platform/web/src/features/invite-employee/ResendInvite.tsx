@@ -7,6 +7,7 @@ import { ApiError } from "../../shared/api/errors";
 import type { Employee } from "../../shared/api/generated/model";
 import { getListEmployeesQueryKey, useResendInvite } from "../../shared/api/generated/platform-bff";
 import { accountAboveId, isAboveYou } from "../assign-role/aboveYou";
+import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 /**
  * «Отправить приглашение снова» у сотрудника со статусом «Приглашён» (Q-PLT-15-1 п. 3, BFF 0.3.0; ДВ-7). В письме
@@ -25,6 +26,17 @@ export function ResendInvite({ employee }: { employee: Employee }) {
       },
     },
   });
+  const stepUp = useStepUp();
+  const send = () => {
+    resend.mutate(
+      { id: employee.id },
+      {
+        onError: (error) => {
+          stepUp.ask(error, send);
+        },
+      },
+    );
+  };
   const notSent = resend.error instanceof ApiError && resend.error.details["invite"] === "not_sent";
   const tooMany = resend.error instanceof ApiError && resend.error.code === "TOO_MANY_REQUESTS";
   return (
@@ -34,16 +46,14 @@ export function ResendInvite({ employee }: { employee: Employee }) {
         loading={resend.isPending}
         disabled={isAboveYou(employee)}
         aria-describedby={isAboveYou(employee) ? accountAboveId(employee) : undefined}
-        onClick={() => {
-          resend.mutate({ id: employee.id });
-        }}
+        onClick={send}
       >
         {t("admin.org.invite.resend")}
       </Button>
       <p className="pf-hint" style={{ margin: 0 }}>
         {t("admin.org.invite.resendHint")}
       </p>
-      {resend.isError ? (
+      {resend.isError && !isStepUpError(resend.error) ? (
         <Alert
           type="error"
           showIcon
@@ -60,6 +70,7 @@ export function ResendInvite({ employee }: { employee: Employee }) {
           }
         />
       ) : null}
+      {stepUp.dialog}
     </div>
   );
 }

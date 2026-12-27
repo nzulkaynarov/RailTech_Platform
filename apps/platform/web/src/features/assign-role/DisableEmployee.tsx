@@ -9,6 +9,7 @@ import { accountAboveId, isAboveYou } from "./aboveYou";
 import { hasActiveLeads } from "./leads";
 import { TransferLeads } from "./TransferLeads";
 import { useEmployeeUpdate } from "./useEmployeeMutations";
+import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 
 import "./assign-role.css";
 
@@ -34,6 +35,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
     setTransferTo(null);
     void message.success(t("admin.org.form.saved"));
   });
+  const stepUp = useStepUp();
   const above = isAboveYou(employee);
   const lastAdmin = !disabled && employee.is_owner === true && otherActiveAdmins === 0;
   const leads = update.isError && hasActiveLeads(update.error);
@@ -45,13 +47,21 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
   const receiver = transferTo ?? proposed;
 
   const run = () => {
-    update.mutate({
-      id: employee.id,
-      data: {
-        is_active: disabled,
-        ...(!disabled && receiver ? { transfer_to_user_id: receiver } : {}),
+    update.mutate(
+      {
+        id: employee.id,
+        data: {
+          is_active: disabled,
+          ...(!disabled && receiver ? { transfer_to_user_id: receiver } : {}),
+        },
       },
-    });
+      {
+        // Включение возвращает доступ: сервер просит свежий код
+        onError: (error) => {
+          stepUp.ask(error, run);
+        },
+      },
+    );
   };
 
   if (!confirming) {
@@ -89,7 +99,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
       role="group"
       aria-label={disabled ? t("admin.org.disable.enableTitle") : t("admin.org.disable.title")}
     >
-      {update.isError ? (
+      {update.isError && !isStepUpError(update.error) ? (
         <Alert type="error" showIcon message={employeeErrorText(t, update.error)} role="alert" />
       ) : null}
       {!disabled ? (
@@ -118,6 +128,7 @@ export function DisableEmployee({ employee, selfId, otherActiveAdmins }: Disable
           {t("admin.org.disable.cancel")}
         </Button>
       </div>
+      {stepUp.dialog}
     </div>
   );
 }

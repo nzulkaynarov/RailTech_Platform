@@ -243,7 +243,6 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
     """After a contact accepts, email them the «what's next» — the contract is ready to sign.
     Best-effort; a transport fault is logged, not surfaced (the page already shows success)."""
     from crm.models import Contract
-    from crm.services.documents import public_quote_url
     from crm.services.request_executor import reply_to_for
     from notifications.emails import email_brand, in_cabinet, send_templated_email
 
@@ -261,7 +260,7 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
                 "seller_name": seller_name,
                 "manager_name": manager_name,
                 "manager_email": (manager.email or "") if manager is not None and manager_name else "",
-                "public_link": public_quote_url(quote) or "",
+                "public_link": _accepted_letter_link(quote, email),
                 # CLIENT-TRUTH F4: «появится в кабинете» — только тому, у кого кабинет есть (приглашён или входил).
                 "in_cabinet": in_cabinet([email]),
                 # D1e white-label: the seller's brand opens the email.
@@ -278,31 +277,17 @@ def _send_accepted_next_step_email(quote, email: str) -> None:
         logger.exception("Accept next-step email failed for quote %s", quote.pk)
 
 
-def reject_from_public_page(quote, reason: str, request_ip: str = ""):
-    """Reject the КП from the public page — required reason. Returns ``(quote, None)`` or
-    ``(None, ERROR_CODE)``. Recoverable (deal → CALCULATING), so gated by the link + reason only."""
-    from crm.services.quotes import QuoteLifecycleService
+def _accepted_letter_link(quote, email: str) -> str:
+    """Адрес КП в письме «принято»: личная ссылка `/d/`, когда пишем получателю КП, иначе страница КП в Cabinet."""
+    from portal.services.doc_links import build_url, mint_quote_link
 
-    cleaned = (reason or "").strip()
-    if not cleaned:
-        return None, "REASON_REQUIRED"
-    # Решение по КП уже принято — отвечаем КОДОМ, а не падаем. Жизненный цикл кидает
-    # ValueError на любом статусе кроме SENT, и до 14-08 он улетал наружу пятисоткой:
-    # клиент, принявший предложение, видел в той же сессии кнопку «Отклонить» (страница
-    # дорисовывала успех, не убирая панель действий) и ловил ошибку сервера. Ловим
-    # исключение, а не проверяем статус заранее: между проверкой и вызовом остаётся окно
-    # гонки — два клика из двух вкладок.
-    # O1: кто вернул КП — в журнал. Ссылку могли переслать, кода на этом действии нет (оно
-    # обратимо, как reject в Odoo), поэтому единственная защита — СЛЕД: e-mail получателя,
-    # которому мы отправляли ссылку, и IP запроса. Без него в ленте было «КП отклонено» без
-    # единой зацепки, кто это сделал.
+    from crm.services.documents import public_quote_url
     from crm.services.quotes._shared import resolve_quote_recipient
 
-    recipient = resolve_quote_recipient(quote)
     try:
-        rejected = QuoteLifecycleService.reject_quote_as_contact(
-            quote.pk, reason=cleaned, contact_email=recipient[0] if recipient else "", request_ip=request_ip or ""
-        )
-    except ValueError:
-        return None, "QUOTE_ALREADY_DECIDED"
-    return rejected, None
+        recipient = resolve_quote_recipient(quote)
+        if recipient is not None and recipient[0].strip().lower() == email.strip().lower():
+            return build_url(mint_quote_link(quote)[1])
+    except Exception:  # noqa: BLE001 — письмо о принятии важнее личной ссылки
+        logger.exception("Quote %s: document link was not minted for the acceptance letter", quote.pk)
+    return public_quote_url(quote) or ""

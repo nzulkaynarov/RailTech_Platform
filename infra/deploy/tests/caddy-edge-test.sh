@@ -112,7 +112,7 @@ check_edge() { # <ERP-host> <Cabinet-host> <Platform-host> <CRM-host>
     expect "$erp" "$p" 404
   done
   # ERP: публичное доходит до erp-backend — ссылки на КП и документы из писем, их картинки, проверка здоровья.
-  for p in /api/v1/public/quotes/tkn/ /api/v1/public/quotes/tkn/accept/ /api/v1/public/quote-page.js \
+  for p in /api/v1/public/quotes/tkn/ /api/v1/public/quotes/tkn/accept/ \
            /api/v1/public/documents/tkn/ /api/v1/public/doc-links/tkn/ /media/categories/1/icon/a.png /health /health/; do
     expect "$erp" "$p" 200 ERP-BACKEND
   done

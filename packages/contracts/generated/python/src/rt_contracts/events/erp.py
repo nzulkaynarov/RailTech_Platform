@@ -1987,6 +1987,9 @@ class QuoteSent(BaseModel):
     erp_quote_id: int
     version: Annotated[int, Field(ge=1)]
     public_url: AnyUrl
+    """
+    Адрес КП в Кабинете (ADR-0030): личная ссылка получателя; без получателя — страница КП после входа
+    """
     valid_until: date | None = None
     total: Amount | None = None
     currency: Currency | None = None

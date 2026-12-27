@@ -1630,6 +1630,7 @@ components:
         public_url:
           type: [string, 'null']
           format: uri
+          description: 'Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030); `null` до отправки'
         valid_until:
           type: [string, 'null']
           format: date

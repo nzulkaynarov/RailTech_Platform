@@ -39,7 +39,7 @@ def test_public_document_tokens_are_redacted(path, expected):
 
 
 def test_paths_without_a_token_are_left_alone():
-    assert _redact("/api/v1/public/quote-page.js") == "Gone: /api/v1/public/quote-page.js"
+    assert _redact("/api/v1/public/verify/") == "Gone: /api/v1/public/verify/"
     assert _redact("/api/v1/quotes/12/") == "Gone: /api/v1/quotes/12/"
 
 
