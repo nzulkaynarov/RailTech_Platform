@@ -20,9 +20,11 @@ from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.test import override_settings
 from django.utils import timezone
+from portal.tests.conftest import join_own_company
 from rest_framework.test import APIClient
 
 from accounts.models import Company, Contact, CustomUser
+from accounts.testing import make_own_company
 from crm.models import (
     ActivityLog,
     Contract,
@@ -243,8 +245,11 @@ def test_request_code_enumeration_neutral(lookups):
 
 
 @pytest.mark.django_db
-def test_full_accept_flow_materializes_contract(lookups):
+def test_full_accept_flow_materializes_contract(lookups, settings):
     quote, seller_user = _make_sent_quote(token="tok_accept_ok")
+    # RESP-2: only a working Platform employee of the own company is named to the client
+    settings.OWN_COMPANY_ID = make_own_company(quote.seller_company).pk
+    join_own_company(seller_user, quote.seller_company)
     client = APIClient()
     client.post(_url(quote, "request-code/"), SERVER_NAME="localhost")
     code = _extract_code(mail.outbox[0])
@@ -275,6 +280,23 @@ def test_full_accept_flow_materializes_contract(lookups):
 
     # Code is single-use → consumed.
     assert QuoteAcceptanceCode.objects.get(quote=quote).consumed_at is not None
+
+
+@pytest.mark.django_db
+def test_accept_letter_names_no_manager_who_is_not_a_platform_employee(lookups):
+    quote, seller_user = _make_sent_quote(token="tok_accept_erp_only")
+    client = APIClient()
+    client.post(_url(quote, "request-code/"), SERVER_NAME="localhost")
+    code = _extract_code(mail.outbox[0])
+    assert (
+        client.post(_url(quote, "accept/"), {"code": code}, format="json", SERVER_NAME="localhost").status_code == 200
+    )
+
+    accepted = next(m for m in mail.outbox[1:] if "buyer@acme.uz" in m.to)
+    assert "Ваш менеджер" not in accepted.body and seller_user.email not in accepted.body
+    assert "Aziz" not in accepted.body
+    assert "\n\n\n" not in accepted.body.split("С уважением")[0], "no hole where the manager line was"
+    assert _url(quote) in accepted.body
 
 
 @pytest.mark.django_db
