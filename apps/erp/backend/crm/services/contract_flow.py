@@ -266,6 +266,16 @@ def _drop_company_stamp(contract) -> list:
     return ["verification_code", "signatory_name", "signatory_position", "signatory_basis_text", "signed_at"]
 
 
+def _close_open_request(contract) -> None:
+    """The client declined before our signature: EDS closed its route on that status, so nobody would ever answer the open
+    request and «На подпись» would say `ALREADY_REQUESTED` (SIGN-AGAIN-1)."""
+    from integration.models import CommercialSigningRequest as Request
+
+    Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.PENDING).update(
+        status=Request.Status.STALE, comment="Договор возвращён в работу: отправьте его на подпись заново."
+    )
+
+
 def is_staff(user) -> bool:
     from accounts.services.permissions import is_seller
 
@@ -466,6 +476,7 @@ def apply_transition(
             contract.manager_signer = None
             fields += ["client_signed_at", "client_signer", "manager_signed_at", "manager_signer"]
             fields += _drop_company_stamp(contract)
+            _close_open_request(contract)
         elif action == "withdraw":
             # DOC-CANCEL: QR на PDF, который уже у клиента, не должен подтверждать отменённый договор.
             revoke_verification(contract.verification_code, "Договор отменён")

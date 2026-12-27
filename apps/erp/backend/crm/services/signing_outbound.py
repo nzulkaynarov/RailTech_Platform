@@ -10,7 +10,7 @@ import hashlib
 import json
 import logging
 from decimal import Decimal
-from typing import Any, Literal, Optional
+from typing import Any, Iterable, Literal, Optional
 
 from django.db import transaction
 from django.db.models import QuerySet
@@ -52,11 +52,26 @@ def _currency(kind: str, doc: Any) -> str:
     return doc.currency.code if doc.currency_id else BASE_CURRENCY
 
 
-def fingerprint(kind: str, doc: Any) -> str:
+def closed_editions(requests: Iterable[CommercialSigningRequest]) -> set[str]:
+    """Editions whose request is closed here and has no live one. EDS may hold a signature on such an edition, even one
+    that arrives after the return to work, and then refuses it forever."""
+    Status = CommercialSigningRequest.Status
+    by_status: dict[str, set[str]] = {}
+    for request in requests:
+        by_status.setdefault(request.status, set()).add(request.fingerprint)
+    live = by_status.get(Status.PENDING, set()) | by_status.get(Status.SIGNED, set())
+    return by_status.get(Status.STALE, set()) - live
+
+
+def fingerprint(kind: str, doc: Any, *, closed: Optional[set[str]] = None) -> str:
     """Отпечаток редакции: любое изменение документа после запроса меняет `updated_at`.
 
     У договора — по содержанию, не по `updated_at` (Х-1, ADR-0025): отправка клиенту, отклонение и «Доработать» меняют
     статус, но не редакцию; иначе визы и подпись, собранные до отправки, пропадали бы от самого маршрута.
+
+    SIGN-AGAIN-1: a contract returned to work goes to EDS as a new edition even with the same text: EDS keeps its signed
+    route and refuses that version forever. A changed text is a new edition by itself and its fingerprint stays plain.
+    `closed` — `closed_editions`, when the caller has already read the requests.
     """
     if kind == "contract":
         body = json.dumps(
@@ -72,7 +87,13 @@ def fingerprint(kind: str, doc: Any) -> str:
         )
         content = hashlib.sha256(body.encode()).hexdigest()
         raw = f"{kind}|{doc.pk}|{doc.number}|{_amount(doc)}|{_currency(kind, doc)}|{content}"
-        return hashlib.sha256(raw.encode()).hexdigest()
+        if closed is None:
+            closed = closed_editions(CommercialSigningRequest.objects.filter(kind=kind, object_id=doc.pk))
+        print_, times = hashlib.sha256(raw.encode()).hexdigest(), 0
+        while print_ in closed:
+            times += 1
+            print_ = hashlib.sha256(f"{raw}|{times}".encode()).hexdigest()
+        return print_
     raw = f"{kind}|{doc.pk}|{doc.number}|{_amount(doc)}|{_currency(kind, doc)}|{doc.updated_at.isoformat()}"
     return hashlib.sha256(raw.encode()).hexdigest()
 

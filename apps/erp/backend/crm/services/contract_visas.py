@@ -63,14 +63,11 @@ def _current_request(contract):
     по нему считаются и блокировка отправки, и слово шага на карточке."""
     from integration.models import CommercialSigningRequest as Request
 
-    from .signing_outbound import fingerprint
+    from .signing_outbound import closed_editions, fingerprint
 
-    return (
-        Request.objects.filter(kind="contract", object_id=contract.pk, fingerprint=fingerprint("contract", contract))
-        .exclude(status=Request.Status.STALE)
-        .order_by("-created_at", "-id")
-        .first()
-    )
+    requests = list(Request.objects.filter(kind="contract", object_id=contract.pk).order_by("-created_at", "-id"))
+    current = fingerprint("contract", contract, closed=closed_editions(requests))
+    return next((r for r in requests if r.fingerprint == current and r.status != Request.Status.STALE), None)
 
 
 def signing_state(contract) -> Optional[str]:
