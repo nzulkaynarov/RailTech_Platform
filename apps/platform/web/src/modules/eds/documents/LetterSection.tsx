@@ -569,13 +569,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
         {stale ? <Alert type="info" showIcon role="alert" message={stale} /> : null}
         <div hidden={stale !== null}>
           {needsPreview && openedMark === null ? (
-            <Alert
-              type="info"
-              showIcon
-              role="status"
-              message={waiting}
-              style={{ marginBottom: 16 }}
-            />
+            <p className="pf-hint" role="status">
+              {waiting}
+            </p>
           ) : null}
           <p className="pf-fp-sub" style={{ marginBottom: 16 }}>
             {t("panel.letter.signModalDesc")}
