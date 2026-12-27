@@ -16,6 +16,7 @@ import type { ProjectCardStep } from "./projectCardStep";
 import type { ProjectClientReceives } from "./projectClientReceives";
 import type { ProjectContract } from "./projectContract";
 import type { ProjectDeliveryLine } from "./projectDeliveryLine";
+import type { ProjectDeputyVisa } from "./projectDeputyVisa";
 import type { ProjectDocuments } from "./projectDocuments";
 import type { ProjectFulfillment } from "./projectFulfillment";
 import type { ProjectInvoice } from "./projectInvoice";
@@ -44,6 +45,8 @@ export interface ProjectCard {
   responsible: ProjectPerson | null;
   /** КОНТРАКТ-РОЛИ: чего ждёт сделка по договору и кто может сделать шаг (имена по праву роли); null — договор подписан или не создан. Считает ERP */
   awaiting: ProjectAwaiting | null;
+  /** SIGN-DEPUTY-1: визы этой редакции договора, поставленные заместителем («виза: <заместитель> за <держателя>») */
+  deputy_visas?: ProjectDeputyVisa[];
   who_can: ProjectWhoCan;
   /** OUT-A2: «Клиент получит: …» до нажатия — что уйдёт контрагенту после каждого действия карточки; решает ERP (тот же выбор получателей и каналов, что при отправке), у экрана своего правила нет. `null` по ключу — у действия нет сообщения контрагенту или действия сейчас нет */
   client_receives: ProjectClientReceives;

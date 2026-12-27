@@ -52,4 +52,11 @@ describe("SIGN-NEXT-1: чья подпись", () => {
     expect(screen.getByTestId("project-awaiting")).toHaveTextContent("Ждём подпись: Сотрудник 1");
     expect(screen.getByRole("button", { name: "Подписать" })).toBeInTheDocument();
   });
+
+  it("на визе отсутствующего назван заместитель", () => {
+    render(<AwaitingLine what="Ждём: визы" names={["Первый"]} deputies={[{ name: "Второй" }]} />);
+    expect(screen.getByTestId("project-awaiting")).toHaveTextContent(
+      "Ждём: визы — Первый или заместитель: Второй",
+    );
+  });
 });

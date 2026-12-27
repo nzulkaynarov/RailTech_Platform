@@ -71,7 +71,9 @@ describe('Приёмка поставки по строкам', () => {
     const confirm = await screen.findByRole('dialog', { name: 'Принять позицию?' });
     expect(within(confirm).getByText(new RegExp(`Проект ПР-2026-035: «${LINE}»`))).toBeInTheDocument();
     expect(within(confirm).getByText(/Отменить приёмку нельзя/)).toBeInTheDocument();
-    expect(confirm.textContent).toContain('6\u00a0шт.');
+    // the line ends with the quantity as the catalogue writes it: a unit like «шт.» brings its own period, the text adds none
+    expect(confirm.textContent).toContain('6\u00a0шт');
+    expect(confirm.textContent).not.toContain('6\u00a0шт.');
     expect(within(confirm).getByText(/Если что-то обнаружится позже — напишите менеджеру/)).toBeInTheDocument();
     expect(log.filter((entry) => entry.startsWith('POST'))).toEqual([]);
     await expectNoAxeViolations();

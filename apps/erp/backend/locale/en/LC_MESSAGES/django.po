@@ -7405,3 +7405,43 @@ msgstr "Contract %(number)s is signed by us and is waiting for your signature."
 #, python-format
 msgid "Договор %(number)s подписан обеими сторонами."
 msgstr "Contract %(number)s is signed by both parties."
+
+#: templates/emails/new_rfq_seller.html
+msgid "Новая заявка по вашему клиенту"
+msgstr "New request for your client"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Клиент:"
+msgstr "Client:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявка:"
+msgstr "Request:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс:"
+msgstr "Entered by:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс помощник."
+msgstr "The assistant entered this request."
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть входящие"
+msgstr "Open the inbox"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть входящие:"
+msgstr "Open the inbox:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть карточку клиента"
+msgstr "Open the client card"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Открыть карточку клиента:"
+msgstr "Open the client card:"
+
+#: templates/emails/new_rfq_seller.html
+msgid "Заявку внёс сотрудник компании."
+msgstr "A colleague entered this request."

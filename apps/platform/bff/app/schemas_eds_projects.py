@@ -590,6 +590,16 @@ class ProjectAwaiting(BaseModel):
     signing_step: Literal["visa", "sign"] | None = None
     #: SIGN-NEXT-1: the route's people while `who` and the line are about somebody else.
     signing_who: list[ProjectPerson] = Field(default_factory=list)
+    #: SIGN-DEPUTY-1: who puts the awaited visa for an absent one of the route's people.
+    deputies: list[ProjectPerson] = Field(default_factory=list)
+
+
+class ProjectDeputyVisa(BaseModel):
+    """SIGN-DEPUTY-1: a visa a deputy put for an absent holder."""
+
+    visa: Literal["finance", "legal"]
+    by: ProjectPerson
+    on_behalf_of: ProjectPerson
 
 
 class ProjectWhoCan(BaseModel):
@@ -618,6 +628,8 @@ class ProjectCard(ProjectRow):
     quote: ProjectQuote | None
     contract: ProjectContract | None
     awaiting: ProjectAwaiting | None = None
+    #: SIGN-DEPUTY-1: visas of this edition that a deputy put («виза: <deputy> за <holder>»).
+    deputy_visas: list[ProjectDeputyVisa] = Field(default_factory=list)
     who_can: ProjectWhoCan = Field(default_factory=ProjectWhoCan)
     # OUT-A2: «Клиент получит: …» до нажатия — решение ERP по каждому действию карточки
     client_receives: ProjectClientReceives = Field(default_factory=ProjectClientReceives)

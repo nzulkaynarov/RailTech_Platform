@@ -135,6 +135,23 @@ async def test_an_inactive_manager_falls_through_to_the_owner(
     assert harness.bot.sent == [(9001, TEXT)]
 
 
+async def test_with_the_resolution_off_the_message_does_not_wait_for_the_director(
+    harness: Harness, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    client_id, _ = await harness.seed_client(tg_user_id=None)
+    owner = await staff(sessions, "owner@x.uz", 9001)
+    await own(sessions, client_id, owner)
+    event_id = await harness.store(
+        "request.created", client_id, payload=cabinet_payload(resolution_required=False)
+    )
+
+    assert await harness.process(event_id) == "processed"
+
+    assert harness.bot.sent == [
+        (9001, "Заявка клиента ООО Порядок из кабинета · расчёт без резолюции директора")
+    ]
+
+
 @pytest.mark.parametrize("source", ["erp", "crm"])
 async def test_a_request_not_from_the_cabinet_does_not_write_to_staff(
     harness: Harness, sessions: async_sessionmaker[AsyncSession], source: str

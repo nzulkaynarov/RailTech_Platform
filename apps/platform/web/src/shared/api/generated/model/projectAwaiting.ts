@@ -22,4 +22,6 @@ export interface ProjectAwaiting {
   signing_step?: ProjectAwaitingSigningStep;
   /** SIGN-NEXT-1: люди открытого маршрута, когда строка «Ждём» говорит о другом (клиент, отметка подписания, отклонение) и в `who` их нет; иначе пусто */
   signing_who?: ProjectPerson[];
+  /** SIGN-DEPUTY-1: кто ставит ожидаемую визу за отсутствующего из людей маршрута; у подписи пусто */
+  deputies?: ProjectPerson[];
 }
