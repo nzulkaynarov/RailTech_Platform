@@ -165,8 +165,8 @@ def _quote_sent(env: ErpEvent, deal: Deal | None) -> str:
     total, currency = plain(payload.total), plain(payload.currency)
     if total and currency:
         parts.append(f"на сумму {total} {currency}")
-    if payload.public_url:
-        parts.append(f"Ссылка: {payload.public_url}")
+    # `public_url` is the client's own address of the quote: it goes to the client's bot button,
+    # never into a staff note.
     return ". ".join(parts) + "."
 
 

@@ -295,12 +295,10 @@ def test_quote_charges_are_spread_into_line_prices_not_listed_separately(contrac
     assert len([line for line in data["lines"] if line["kind"] == "item"]) == 2
 
 
-def test_quote_public_url_is_the_public_page_link(contract_world):
-    from crm.services.documents.public_page import public_quote_url
-
+def test_quote_public_url_is_the_cabinet_quote_page(contract_world, settings):
+    settings.CABINET_URL = "http://cabinet.localhost"
     quote = contract_world["quotes"]["sent"]
-    assert QuoteSerializer(quote).data["public_url"] == public_quote_url(quote)
-    assert quote.public_access_token in QuoteSerializer(quote).data["public_url"]
+    assert QuoteSerializer(quote).data["public_url"] == f"http://cabinet.localhost/quotes/{quote.pk}"
 
 
 def test_quote_rejected_reason_only_for_rejected(contract_world):

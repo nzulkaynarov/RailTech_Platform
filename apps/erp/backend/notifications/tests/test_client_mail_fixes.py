@@ -69,14 +69,14 @@ def test_accepted_letter_names_the_next_step_owner_and_links_back():
             "seller_name": "ООО «Продавец»",
             "manager_name": "Алишер Каримов",
             "manager_email": "alisher@railtech.uz",
-            "public_link": "https://erp.example.uz/api/v1/public/quotes/tok/",
+            "public_link": "https://cabinet.example.uz/quotes/7",
         },
     )
     html = message.alternatives[0][0]
     for text in (message.body, html):
         assert "Ваш менеджер — Алишер Каримов" in text
         assert "alisher@railtech.uz" in text
-        assert "https://erp.example.uz/api/v1/public/quotes/tok/" in text
+        assert "https://cabinet.example.uz/quotes/7" in text
 
 
 def test_placeholder_in_the_database_does_not_hide_the_real_address_from_the_environment(settings):
