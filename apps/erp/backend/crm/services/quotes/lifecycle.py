@@ -81,8 +81,6 @@ class QuoteLifecycleService:
             client_projection_items,
             document_brand_context,
             draft_context,
-            public_quote_qr,
-            public_quote_url,
             quote_document_extras,
             quote_is_draft,
         )
@@ -147,10 +145,6 @@ class QuoteLifecycleService:
                 # Offline client for the «Покупатель» card when deal.company is NULL (solo deal) —
                 # the base parties block shows the contact instead of an empty grey box (D1).
                 "contact": quote.deal.contact,
-                # Public «Принять онлайн» link + QR — present only after send (token minted), so the
-                # seller-facing draft PDF has no CTA while the sent/public КП does (F-09).
-                "public_quote_url": public_quote_url(quote),
-                "public_quote_qr": public_quote_qr(quote),
                 # IQ-1: QR под КП ведёт на страницу проверки, а не на онлайн-копию.
                 **quote_verify_context(quote),
                 # brand_context_for_pdf: inline the logo as a data: URI — WeasyPrint can't resolve

@@ -41167,8 +41167,8 @@
         "/api/v1/public/quotes/{token}/": {
             "get": {
                 "operationId": "public_quotes_retrieve",
-                "description": "Content-negotiated public quote view: HTML for browsers, PDF for downloads.",
-                "summary": "Public КП page (HTML) or PDF by token",
+                "description": "Content-negotiated public quote view: a browser goes to the Cabinet, downloads get the PDF.",
+                "summary": "Public КП link: redirect to the Cabinet page, or PDF by token",
                 "parameters": [
                     {
                         "in": "path",
@@ -41187,7 +41187,10 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Client КП page (browser HTML) or client-projection PDF (?export=pdf)"
+                        "description": "Client-projection PDF (?export=pdf)"
+                    },
+                    "302": {
+                        "description": "Browser (Accept: text/html): the quote's page in the Cabinet"
                     },
                     "202": {
                         "description": "PDF still rendering off-thread — retry after Retry-After seconds"
@@ -41218,8 +41221,8 @@
         "/api/v1/public/quotes/{token}/accept/": {
             "post": {
                 "operationId": "public_quotes_accept_create",
-                "description": "Accept quote with email verification code.",
-                "summary": "Accept КП with email code",
+                "description": "Former acceptance from the public quote page.",
+                "summary": "Accept КП with email code (moved to the Cabinet)",
                 "parameters": [
                     {
                         "in": "path",
@@ -41288,7 +41291,7 @@
                         }
                     },
                     "410": {
-                        "description": "Public link revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
+                        "description": "QUOTE_DECISION_IN_CABINET with `cabinet_url`: the decision is taken in the Cabinet; or the link is revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -41303,8 +41306,8 @@
         "/api/v1/public/quotes/{token}/reject/": {
             "post": {
                 "operationId": "public_quotes_reject_create",
-                "description": "Reject quote from public page with a reason.",
-                "summary": "Reject КП with reason",
+                "description": "Former rejection from the public quote page.",
+                "summary": "Reject КП with reason (moved to the Cabinet)",
                 "parameters": [
                     {
                         "in": "path",
@@ -41373,7 +41376,7 @@
                         }
                     },
                     "410": {
-                        "description": "Public link revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
+                        "description": "QUOTE_DECISION_IN_CABINET with `cabinet_url`: the decision is taken in the Cabinet; or the link is revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -41388,8 +41391,8 @@
         "/api/v1/public/quotes/{token}/request-code/": {
             "post": {
                 "operationId": "public_quotes_request_code_create",
-                "description": "Email one-time verification code for quote acceptance.",
-                "summary": "Request КП acceptance code",
+                "description": "Former e-mail code request of the public quote page.",
+                "summary": "Request КП acceptance code (moved to the Cabinet)",
                 "parameters": [
                     {
                         "in": "path",
@@ -41428,7 +41431,7 @@
                         }
                     },
                     "410": {
-                        "description": "Public link revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
+                        "description": "QUOTE_DECISION_IN_CABINET with `cabinet_url`: the decision is taken in the Cabinet; or the link is revoked or expired (QUOTE_LINK_REVOKED / QUOTE_LINK_EXPIRED)",
                         "content": {
                             "application/json": {
                                 "schema": {

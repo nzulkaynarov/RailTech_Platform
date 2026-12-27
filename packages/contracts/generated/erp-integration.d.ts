@@ -870,7 +870,10 @@ export interface components {
       erp_quote_id: number;
       version: number;
       status: components["schemas"]["QuoteStatus"];
-      /** Format: uri */
+      /**
+       * Format: uri
+       * @description Страница КП в Кабинете (открывается после входа); решение по КП принимается по правилам Кабинета (ADR-0030); `null` до отправки
+       */
       public_url?: string | null;
       /** Format: date */
       valid_until?: string | null;

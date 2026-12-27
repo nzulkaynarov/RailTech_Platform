@@ -326,7 +326,7 @@ defs:
       properties:
         "erp_quote_id": {"required": true, "type": "integer"}
         "version": {"minimum": 1, "required": true, "type": "integer"}
-        "public_url": {"format": "uri", "required": true, "type": "string"}
+        "public_url": {"description": "Адрес КП в Кабинете (ADR-0030): личная ссылка получателя; без получателя — страница КП после входа", "format": "uri", "required": true, "type": "string"}
         "valid_until": {"format": "date", "nullable": true, "required": false, "type": "string"}
         "total": {"ref": "Amount", "required": false}
         "currency": {"ref": "Currency", "required": false}
