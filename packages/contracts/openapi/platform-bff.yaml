@@ -8,6 +8,10 @@ info:
     сессия, профиль, счётчики меню, «Моя очередь», лента «Сегодня», уведомления, поиск. Экраны фаз P2–P4 добавляются
     в этот файл до кода (`docs/architecture/integration-map.md` §1).
 
+    **0.164.0 (SEC-CRM-4) — добавление: `LeadCard.unconfirmed_company`** (компания, названная самим лидом и не
+    подтверждённая) и `LeadCard.messenger_holder` (у кого уже мессенджер лида); `use_lead_telegram` действует и для
+    выбранного контакта компании — по отметке сотрудника.
+
     **0.163.0 (WAY-ACCEPT-2) — добавление: `SupplierOrderReadyToShip.part`** (в резерве только часть товара проекта: сколько из
     скольки). Отказ по уже решённой строке поставки несёт в `details` ещё `at` — когда записано решение.
 
@@ -21870,6 +21874,15 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    MessengerHolder:
+      type: object
+      additionalProperties: false
+      required: [contact_id, contact_name, client_name]
+      properties:
+        contact_id: {type: integer}
+        contact_name: {type: string}
+        client_name: {type: string}
+
     Error:
       type: object
       additionalProperties: false
@@ -37608,6 +37621,12 @@ components:
             - $ref: '#/components/schemas/ClientShort'
             - type: 'null'
         client_contact: {type: [integer, 'null'], description: 'Контакт клиента, в котором CRM узнала самого лида (телефон, почта, Telegram); null — лид для компании новый человек'}
+        unconfirmed_company: {type: [string, 'null'], description: 'Компания, контактом которой лид себя называет (набранные данные), это не подтверждено'}
+        messenger_holder:
+          description: 'Мессенджер лида уже у этого контакта: отметка `use_lead_telegram` другому контакту его не даст'
+          oneOf:
+            - $ref: '#/components/schemas/MessengerHolder'
+            - type: 'null'
         confirmation:
           oneOf:
             - $ref: '#/components/schemas/LeadNotice'
@@ -38138,7 +38157,7 @@ components:
         position: {type: [string, 'null'], maxLength: 255}
         phone: {type: [string, 'null'], maxLength: 32}
         email: {type: [string, 'null'], maxLength: 255}
-        use_lead_telegram: {type: boolean, default: false, description: 'Telegram лида — канал нового контакта'}
+        use_lead_telegram: {type: boolean, default: false, description: 'Сотрудник отметил, что Telegram лида принадлежит этому контакту (новому или выбранному)'}
         new_person: {type: boolean, default: false, description: 'Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing)'}
 
     InviteTargetIn:

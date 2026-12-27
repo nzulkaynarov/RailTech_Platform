@@ -16,12 +16,13 @@ from typing import Any
 import pytest
 from aiogram.exceptions import TelegramNetworkError
 from aiogram.methods import SendMessage
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus.erp_event import CODE_TYPE
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
+from app.services.client_republish import messenger_link_report
 from tests.bus_events import example_data, signed_raw
 from tests.integration.bus_harness import Harness
 from tests.integration.test_erp_seam_events import COMPANY, notes, receive, seeded
@@ -83,8 +84,18 @@ async def code_envelope(
             lead.language = language
     if contact == "own":
         contact_id = await add_contact(harness, client_id, "Иван Петров", tg_user_id=TG_CONTACT)
-    elif contact == "primary":
+    elif contact in ("primary", "linked_only"):
         contact_id = await add_contact(harness, client_id, "Иван Петров", primary=True)
+        async with harness.sessions() as session, session.begin():
+            row = await session.get(ClientContact, contact_id)
+            identity = await session.scalar(
+                select(TelegramIdentity).where(TelegramIdentity.tg_user_id == TG_PRIMARY)
+            )
+            assert row is not None
+            assert identity is not None
+            row.phone_e164 = "+998900000555"
+            if contact == "primary":  # the number Telegram itself gave is the contact's
+                identity.phone_e164 = row.phone_e164
     else:
         contact_id = await add_contact(harness, client_id, "Иван Петров")
     envelope["data"]["payload"].update(
@@ -171,12 +182,20 @@ async def test_the_code_goes_to_the_contact_in_telegram_and_nowhere_else(
     assert client_id
 
 
-async def test_an_unlinked_primary_contact_gets_the_code_on_the_client_telegram(
+async def test_an_unlinked_primary_contact_gets_the_code_on_the_telegram_with_his_number(
     harness: Harness,
 ) -> None:
     envelope, _, _ = await code_envelope(harness, contact="primary")
     await send_code(harness, envelope)
     assert [chat for chat, _ in harness.bot.sent] == [TG_PRIMARY]
+
+
+async def test_a_telegram_of_the_company_is_not_the_primary_contacts_by_itself(
+    harness: Harness,
+) -> None:
+    envelope, _, _ = await code_envelope(harness, contact="linked_only")
+    await send_code(harness, envelope)
+    assert harness.bot.sent == []
 
 
 @pytest.mark.parametrize(
@@ -483,3 +502,62 @@ async def test_client_row_is_not_changed_by_a_code_event(harness: Harness) -> No
 
 def test_the_example_of_the_contract_carries_a_code_that_is_not_a_real_one() -> None:
     assert example_data(CODE_TYPE)["payload"]["code"] == "000000"
+
+
+async def snapshots_of(harness: Harness, contact_id: int) -> list[dict[str, Any]]:
+    async with harness.sessions() as session:
+        rows = await session.scalars(
+            text(
+                "SELECT envelope FROM rt_bus_outbox"
+                " WHERE type = 'uz.railtech.crm.contact.updated.v1' ORDER BY created_at"
+            )
+        )
+        found = [envelope["data"] for envelope in rows]
+    return [data["contact"] for data in found if data["contact"]["crm_contact_id"] == contact_id]
+
+
+@pytest.mark.parametrize("contact", ["linked_only", "none"])
+async def test_a_code_for_a_contact_with_no_messenger_tells_erp_there_is_none(
+    harness: Harness, contact: str
+) -> None:
+    """ERP may still hold an id from an earlier hand-over: the failed delivery sends it a fresh
+    snapshot with no messenger, so the next request of the code goes to the e-mail."""
+    envelope, _, _ = await code_envelope(harness, contact=contact)
+    contact_id = envelope["data"]["payload"]["crm_contact_id"]
+    async with harness.sessions() as session:
+        before = await session.get(ClientContact, contact_id)
+        assert before is not None
+
+    await send_code(harness, envelope)
+
+    assert harness.bot.sent == []
+    [snapshot] = await snapshots_of(harness, contact_id)
+    assert snapshot["telegram_user_id"] is None
+    assert datetime.fromisoformat(snapshot["updated_at"]) > before.updated_at
+
+
+async def test_a_delivered_code_publishes_nothing_about_the_contact(harness: Harness) -> None:
+    envelope, _, _ = await code_envelope(harness, contact="own")
+
+    await send_code(harness, envelope)
+
+    assert await snapshots_of(harness, envelope["data"]["payload"]["crm_contact_id"]) == []
+
+
+async def test_the_report_counts_main_contacts_left_without_a_messenger(harness: Harness) -> None:
+    """Two numbers: handed-over companies' main contacts that have no messenger of their own while
+    the company has an account on record; and how many of them have no e-mail."""
+    await code_envelope(harness, contact="linked_only")
+    async with harness.sessions() as session, session.begin():
+        await session.execute(
+            text("UPDATE clients SET erp_company_id = :company WHERE erp_company_id IS NULL"),
+            {"company": COMPANY},
+        )
+
+    report = await messenger_link_report(harness.sessions)
+
+    assert (report.contacts, report.without_email) == (1, 1)
+    async with harness.sessions() as session, session.begin():
+        await session.execute(text("UPDATE client_contacts SET email = 'p@client.example.uz'"))
+    report = await messenger_link_report(harness.sessions)
+    assert (report.contacts, report.without_email) == (1, 0)

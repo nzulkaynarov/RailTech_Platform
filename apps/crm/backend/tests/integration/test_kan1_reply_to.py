@@ -120,7 +120,7 @@ async def test_known_client_contact_gets_a_neutral_answer_without_link(
         ("site-customer", True, True),
     ],
 )
-async def test_new_lead_flagged_as_client_duplicate_gets_no_link(
+async def test_new_lead_that_names_a_company_gets_the_link_like_anyone(
     client: TestClient,
     sessions: async_sessionmaker[AsyncSession],
     live_settings: Settings,
@@ -139,7 +139,12 @@ async def test_new_lead_flagged_as_client_duplicate_gets_no_link(
         form=form,
         reply_to="telegram",
     )
-    assert receipt["telegram_url"] is None
+    # The outward answer does not tell whether a company matched (SEC-CRM-4).
+    assert receipt["telegram_url"] is not None
+    async with sessions() as session:
+        lead = await session.get(Lead, receipt["lead_id"])
+    assert lead is not None
+    assert lead.client_id is None
 
 
 def test_honeypot_gets_no_link(client: TestClient, live_settings: Settings) -> None:

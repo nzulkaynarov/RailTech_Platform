@@ -31,6 +31,7 @@ from app.schemas_crm_leads import (
     LeadScope,
     LeadTab,
     LostReasonNames,
+    MessengerHolder,
 )
 from app.schemas_crm_messages import Author, ConversationContacts, LeadLetter
 from app.schemas_do_not_work import DoNotWork
@@ -237,6 +238,10 @@ def lead_card(
         last_messages=[preview(m) for m in messages[-LAST_MESSAGES:]],
         client=client,
         client_contact=lead.client_contact_id,
+        unconfirmed_company=lead.unconfirmed_company,
+        messenger_holder=MessengerHolder(**lead.messenger_holder.model_dump())
+        if lead.messenger_holder is not None
+        else None,
         confirmation=notice(lead.confirmation),
         first_response=LeadFirstResponse(
             due_at=lead.first_response_due_at, overdue=bool(lead.first_response_overdue)

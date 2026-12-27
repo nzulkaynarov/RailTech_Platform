@@ -33,6 +33,7 @@ from app.models.leads import Lead, TelegramIdentity
 from app.models.platform_roles import PlatformRole
 from app.repositories import platform_roles as platform_roles_repo
 from app.security.audit import Actor
+from app.services.contact_identity import contact_identity
 
 logger = structlog.get_logger(__name__)
 
@@ -169,8 +170,11 @@ async def contact_snapshot(session: AsyncSession, contact: ClientContact) -> dic
     erp_company_id = await session.scalar(
         select(Client.erp_company_id).where(Client.id == contact.client_id)
     )
+    # The same rule as invitations and acceptance codes, so an edit never takes from ERP what the
+    # rule allows.
+    identity = await contact_identity(session, contact)
     telegram_user_id, telegram_username, telegram_name = await _telegram(
-        session, contact.telegram_identity_id
+        session, identity.id if identity else None
     )
     snapshot: dict[str, Any] = {
         "crm_contact_id": contact.id,

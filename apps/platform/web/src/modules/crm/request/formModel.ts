@@ -179,7 +179,11 @@ export function validateRequest(state: RequestFormState, ctx: RequestContext): R
     const named = state.matched?.id === state.contactId;
     if (!contact) {
       if (!named) errors.contact = "contact";
-    } else if (contact.channels.length === 0) errors.channel = "contact_channel_required";
+    } else if (
+      contact.channels.length === 0 &&
+      !(state.useLeadTelegram && ctx.leadTelegram !== null)
+    )
+      errors.channel = "contact_channel_required";
   }
   if (!state.summary.trim()) errors.summary = "summary";
   // Основание обязательно (план 0.4, FR-9): без письма или файла запроса заявка не создаётся.
@@ -217,7 +221,12 @@ export function toRequestPayload(
     request_key: requestKey,
     contact:
       state.contactId !== null
-        ? { contact_id: state.contactId }
+        ? {
+            contact_id: state.contactId,
+            ...(ctx.leadTelegram !== null && state.useLeadTelegram
+              ? { use_lead_telegram: true }
+              : {}),
+          }
         : {
             full_name: state.fullName.trim(),
             position: text(state.position),

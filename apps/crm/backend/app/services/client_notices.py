@@ -145,13 +145,27 @@ class ClientNoticeService:
     async def bot_link(self, lead_id: int, now: datetime | None = None) -> str | None:
         """Signed `https://t.me/<bot>?start=lead_…` for the request; None — the bot has no username.
 
-        The one place that builds the link (the letter and the form answer use it). The caller
-        decides WHO may get it: only the submitter of a freshly created lead."""
+        The one place that builds the link. What goes to the outside person asks
+        `submitter_link`; an employee's «copy link» is their own action."""
         username = await self._bot_username()
         if not username:
             return None
         start = issue_lead_link(self._key, lead_id, now or datetime.now(UTC))
         return f"https://t.me/{username}?start={start}"
+
+    async def submitter_link(
+        self, lead_id: int, request_id: int | None = None, now: datetime | None = None
+    ) -> str | None:
+        """The one rule of who gets the link: the submitter of the request that created the lead,
+        while no company is attached to it. `request_id` — a later request into an existing card.
+        A company the submitter only named changes nothing in what goes outside."""
+        if request_id is not None:
+            return None
+        async with self._sessions() as session:
+            lead = await session.get(Lead, lead_id)
+        if lead is None or lead.client_id is not None:
+            return None
+        return await self.bot_link(lead_id, now)
 
     # --- отправка: задача очереди ----------------------------------------------------------
 
@@ -165,6 +179,8 @@ class ClientNoticeService:
                 return "skipped"  # письмо уже у почтовой очереди; повтор задачи второго не шлёт
             lead = await session.get(Lead, notice.lead_id)
             channel, attempts = notice.channel, notice.attempts
+            # A later request into the same card has its own key.
+            first_request = notice.dedupe_key == web_confirmation_key(notice.lead_id)
             identity = await session.scalar(
                 select(TelegramIdentity)
                 .where(
@@ -183,7 +199,7 @@ class ClientNoticeService:
             if outcome is not None:
                 return outcome
         # Telegram не годится (постоянный отказ) или канал — письмо: запасной путь.
-        return await self._via_email(notice_id, lead)
+        return await self._via_email(notice_id, lead, first_request)
 
     async def _via_telegram(
         self, notice_id: int, lead: Lead, identity: TelegramIdentity | None, attempts: int
@@ -226,7 +242,7 @@ class ClientNoticeService:
         await self._finish(notice_id, "failed", code)
         return "failed"
 
-    async def _via_email(self, notice_id: int, lead: Lead) -> str:
+    async def _via_email(self, notice_id: int, lead: Lead, first_request: bool) -> str:
         if not lead.email:
             await self._finish(notice_id, "skipped", "no_channel", channel="none")
             return "skipped"
@@ -235,7 +251,7 @@ class ClientNoticeService:
             await self._finish(notice_id, "skipped", "address_undeliverable", channel="email")
             return "skipped"
         cfg = await self._settings.get()
-        link = await self.bot_link(lead.id)
+        link = await self.submitter_link(lead.id) if first_request else None
         mail = client_texts.web_confirmation_mail(
             lead.language, lead.display_name, cfg.operator.name, link
         )

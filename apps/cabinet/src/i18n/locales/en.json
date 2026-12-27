@@ -687,9 +687,7 @@
       "requestCodeText": "Total {{total}}. Press “Get code” — we will send it to your Telegram or e-mail. The contract will appear under Contracts.",
       "requestCode": "Get code",
       "codeSent": {
-        "telegram": "The code was handed over to Telegram. Valid for {{minutes}}\u00a0min.",
-        "telegramTo": "The code was handed over to Telegram ({{to}}). Valid for {{minutes}}\u00a0min.",
-        "email": "The code was sent to {{to}}. Valid for {{minutes}}\u00a0min."
+        "email": "The code was e-mailed to {{to}}. Valid for {{minutes}}\u00a0min."
       },
       "resendCode": "Send the code again",
       "comments": "Comments",
@@ -712,7 +710,10 @@
           "rejected": "the e-mail was not sent",
           "unavailable": "the e-mail was not sent",
           "other": "the e-mail was not sent"
-        }
+        },
+        "messengerSending": "Sending the code to Telegram. Valid for {{minutes}}\u00a0min.",
+        "messengerLong": "No code yet? Send it again or contact your manager.",
+        "messengerFailed": "The code could not be sent. Contact your manager for help."
       }
     },
     "contracts": {

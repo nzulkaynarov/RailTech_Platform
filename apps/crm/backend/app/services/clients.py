@@ -46,6 +46,7 @@ from app.repositories import leads as leads_repo
 from app.security import audit
 from app.security.principal import Principal
 from app.services import lead_acting, lead_parts, stages
+from app.services.contact_identity import proves_company
 from app.services.escalation import OPEN_STATUSES
 from app.services.lead_messenger import LeadMessenger
 from app.services.leads import LANGUAGES, ChatsChanged, notify_chats
@@ -504,7 +505,8 @@ async def _detach_lead(
 async def _bind_identities(
     session: AsyncSession, lead_id: int, client_id: int, who: Principal
 ) -> None:
-    """Telegram лида → клиент с подтверждением; чужая привязка не перезаписывается молча."""
+    """Telegram лида → клиент с подтверждением, когда есть основание (`proves_company`); без него
+    чат остаётся непроверенным. Чужая привязка не перезаписывается молча."""
     identities = (
         await session.scalars(
             select(TelegramIdentity).where(TelegramIdentity.lead_id == lead_id).with_for_update()
@@ -518,6 +520,8 @@ async def _bind_identities(
                 client_id=identity.client_id,
             )
     for identity in identities:
+        if not await proves_company(session, identity, client_id):
+            continue
         identity.client_id = client_id
         identity.verified_by_user_id, identity.verified_at = who.user_id, datetime.now(UTC)
         # `notifications_off_at` не трогаем: «Сделать клиентом» и заявка привязывают Telegram лида

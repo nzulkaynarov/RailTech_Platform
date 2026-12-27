@@ -228,6 +228,8 @@ export function LeadAbout({ card }: { card: LeadCard }) {
                   </LinkButton>
                 ) : card.client ? (
                   card.client.name
+                ) : card.unconfirmed_company ? (
+                  t("leads:card.unconfirmed", { company: card.unconfirmed_company })
                 ) : null,
             },
             ...(card.request && card.client

@@ -29,7 +29,7 @@ export interface RequestContactFormIn {
    * @nullable
    */
   email?: string | null;
-  /** Telegram лида — канал нового контакта */
+  /** Сотрудник отметил, что Telegram лида принадлежит этому контакту (новому или выбранному) */
   use_lead_telegram?: boolean;
   /** Это другой человек: контакт создаётся, даже если канал совпал с контактом компании (иначе 409 contact_matches_existing) */
   new_person?: boolean;

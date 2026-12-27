@@ -666,7 +666,7 @@ schemas:
       "channel": {"enum": ["telegram", "email"], "required": true, "type": "string"}
       "sent_to": {"description": "Куда ушёл код, в замаскированном виде: `i***@example.com`, `@u***` или `Telegram`", "required": true, "type": "string"}
       "expires_in": {"description": "Срок действия кода, секунд", "minimum": 1, "required": true, "type": "integer"}
-      "delivery": {"description": "Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`. `null` — канал без журнала доставки (Telegram) или письмо передать не удалось.", "nullable": true, "pattern": "^[0-9]+$", "required": true, "type": "string"}
+      "delivery": {"description": "Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`. `0` — код передан боту мессенджера (0.32); `null` — письмо передать не удалось.", "nullable": true, "pattern": "^[0-9]+$", "required": true, "type": "string"}
   "CodeDelivery":
     used_by: {"request": [], "response": ["getQuoteCodeDelivery"]}
     meta: {"additionalProperties": false, "description": "Итог письма с кодом (0.10, FR-12): письмо уходит через почтовый сервис компании, итог приходит позже. `queued` — в очереди, `sent` — отправлено, `failed` — не отправлено, `reason` — код причины (`smtp_not_configured`, `rejected`, `unavailable`…; список открытый).", "type": "object"}

@@ -43,7 +43,8 @@ export function canRequestPhone(card: LeadCard, closed: boolean): boolean {
  * буфере; у лида с Telegram или со своей почтой её не показывают (писать ему есть куда).
  */
 export function canCopyBotLink(card: LeadCard, closed: boolean): boolean {
-  if (closed || !card.contacts.phone) return false;
+  // заявка компании по ссылке не присоединяется — ссылку ей не предлагают
+  if (closed || !card.contacts.phone || card.client) return false;
   if (card.reply_via === "telegram" || card.contacts.telegram) return false;
   return card.channel === "phone" || !card.contacts.email;
 }

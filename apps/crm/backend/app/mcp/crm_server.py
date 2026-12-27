@@ -15,6 +15,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.container import Container, get_container
 from app.domain import erp_handover
+from app.domain.company_conversation import CLAIM_KEY
 from app.domain.qualification import Qualification, merge_qualification
 from app.mcp.common import build_app, require_context, serve
 from app.models.clients import ServiceRequest
@@ -81,7 +82,8 @@ def create_server(container: Container | None = None) -> MCPServer[Any]:
             owner_mode=lead.owner_mode,
             need_summary=lead.need_summary,
             product_interest=list(lead.product_interest or []),
-            qualification=dict(lead.qualification or {}),
+            # Unconfirmed company match is for employees only: the model is not told its name.
+            qualification={k: v for k, v in (lead.qualification or {}).items() if k != CLAIM_KEY},
             notes=[n.text for n in notes],
             history=[HistoryItem(role=m.role, text=m.text) for m in messages],
             customer=agent.mode == "customer",

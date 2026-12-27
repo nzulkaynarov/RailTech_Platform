@@ -1038,6 +1038,7 @@ export * from "./messageInbox";
 export * from "./messageInboxItem";
 export * from "./messageInboxItemGroup";
 export * from "./messagesConflictResponse";
+export * from "./messengerHolder";
 export * from "./meUpdate";
 export * from "./moduleCode";
 export * from "./notClientHistory";

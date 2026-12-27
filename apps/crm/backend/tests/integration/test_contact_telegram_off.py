@@ -23,7 +23,6 @@ from app.services.clients import ClientService
 from app.services.contact_telegram import ContactTelegramService
 from app.services.erp_acceptance_code import contact_telegram
 from app.services.erp_handoff import _contacts_payload
-from app.services.portal_invites import telegram_of_contact
 from app.services.request_contacts import request_contact
 from app.services.settings import SettingsService
 from tests.integration.crm_helpers import make_user
@@ -116,8 +115,8 @@ async def test_invitation_and_acceptance_code_do_not_fall_back_to_a_switched_off
         row = await session.get(ClientContact, contact_id)
         assert client is not None
         assert row is not None
-        assert await telegram_of_contact(session, client, row) is None
-        assert await contact_telegram(session, client, row) is None
+        assert await contact_telegram(session, row) is None
+        assert await contact_telegram(session, row) is None
 
 
 async def test_new_request_contact_does_not_take_a_switched_off_lead_telegram(

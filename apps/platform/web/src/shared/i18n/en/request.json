@@ -7,7 +7,8 @@
     "picked": "Client: {{name}}",
     "name": "Company name",
     "noInnNote": "The company has no tax ID: the request will create a client with this name.",
-    "noCardNote": "The company has no client card yet: it will be created with the request, and the company becomes a client."
+    "noCardNote": "The company has no client card yet: it will be created with the request, and the company becomes a client.",
+    "unconfirmed": "The person named the company “{{company}}” themselves; it is not confirmed. Creating the request with this company confirms it: company notices will go to this lead's chat."
   },
   "contact": {
     "legend": "Contact",
@@ -23,7 +24,10 @@
     "email": "Email",
     "telegram": "Lead's Telegram ({{username}})",
     "channelsHint": "At least one channel is required: Telegram, phone or email",
-    "person": "Person from the company card"
+    "person": "Person from the company card",
+    "telegramConfirm": "The tick gives this person notifications, sign-in to the account from the lead’s messenger and company documents in the bot.",
+    "telegramHeld": "This lead’s messenger already belongs to the contact “{{contact}}” (company “{{company}}”), a tick cannot give it to another person. Choose that contact, or unlink the messenger in their card first.",
+    "telegramNoName": "The lead's messenger"
   },
   "summary": {
     "label": "Request summary",

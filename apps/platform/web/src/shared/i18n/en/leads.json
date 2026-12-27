@@ -129,6 +129,7 @@
       "system": "System"
     },
     "client": "Company",
+    "unconfirmed": "Says they are a contact of {{company}} — not confirmed",
     "confirmation": "Request confirmation to the client",
     "firstResponse": "First reply to a website request",
     "firstResponseDue": "by {{date}}",
@@ -171,7 +172,8 @@
       "telegramNotOpened": "The client chose the bot but has not opened it yet — we reply {{via}}",
       "other": "The client chose {{chosen}}, but the reply will go {{via}}",
       "none": "The client chose {{chosen}}, but there is nowhere to reply yet"
-    }
+    },
+    "typed": "{{company}} · as stated"
   },
   "newLead": {
     "title": "New lead",

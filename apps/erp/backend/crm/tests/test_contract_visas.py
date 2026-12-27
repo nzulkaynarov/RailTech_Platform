@@ -373,6 +373,81 @@ def test_rejected_by_the_client_after_the_signature_can_go_through_the_route_aga
     assert _send(pw.accountant, contract).status_code == 200
 
 
+def test_the_edition_sent_again_after_a_revoked_signature_is_new_for_eds(pw):  # noqa: F811
+    """SIGN-AGAIN-1: EDS refuses a version it has already signed, so the same text returned to work goes there under
+    another one, and the visas EDS reports for that version are applied."""
+    from integration.models import CrmUserMapping
+
+    from crm.services.signing_outbound import SIGNING_REQUESTED, request_commercial_signing
+
+    CrmUserMapping.objects.filter(user=pw.accountant).update(crm_user_id=7001)
+    contract = Contract.objects.get(pk=contract_in(pw, S.DRAFT).pk)  # the amount as the database keeps it
+    versions = []
+    for turn in range(3):
+        request = request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+        sent = [e["data"] for e in bus_support.published() if e["type"] == SIGNING_REQUESTED][-1]["object"]["version"]
+        assert sent == int(request.fingerprint[:7], 16)
+        versions.append(sent)
+        CommercialSigningRequest.objects.filter(status="pending").update(visas=VISAS_APPROVED)
+        assert contract_visas.signing_state(contract) == "on_signature"
+        assert _send(pw.accountant, contract).status_code == 200
+        assert _director_signs(contract, code=f"DOG000000{turn}").reason == "contract_signed"
+        for action, extra in (("reject", {"reason": "Позвонил: пока нет"}), ("revise", {})):
+            _, error = contract_flow.apply_transition(contract.pk, action, pw.accountant, **extra)
+            assert error is None, error
+        contract.refresh_from_db()
+        assert contract_visas.signing_state(contract) is None
+    assert len(set(versions)) == 3
+
+
+def test_a_changed_text_after_a_revoked_signature_keeps_the_plain_edition(pw):  # noqa: F811
+    """SIGN-AGAIN-1: the changed text is a new version for EDS by itself, so the visas and the signature collected for it
+    are not lost to the count of the revoked ones."""
+    from crm.services.signing_outbound import fingerprint
+
+    contract = Contract.objects.get(pk=contract_in(pw, S.DRAFT).pk)
+    signed = CommercialSigningRequest.objects.create(
+        kind="contract",
+        object_id=contract.pk,
+        number=contract.number,
+        fingerprint=fingerprint("contract", contract),
+        status=CommercialSigningRequest.Status.STALE,
+        signer_name="Директор",
+    )
+    assert fingerprint("contract", contract) != signed.fingerprint, "the same text needs another edition"
+    contract.notes = "Срок 30 дней"
+    contract.save(update_fields=["notes"])
+    assert fingerprint("contract", contract) == fingerprint("contract", contract, closed=set())
+
+
+def test_declined_by_the_client_before_our_signature_can_be_sent_to_signing_again(pw):  # noqa: F811
+    """SIGN-AGAIN-1: the open request of a declined contract ends with the return to work. The director may have signed in
+    EDS meanwhile: his late answer finds no open request, and the next edition must not be the one EDS has signed."""
+    from integration.models import CrmUserMapping
+
+    from crm.services.signing_outbound import request_commercial_signing, signing_refusal
+
+    CrmUserMapping.objects.filter(user=pw.accountant).update(crm_user_id=7001)
+    contract = Contract.objects.get(pk=contract_in(pw, S.DRAFT).pk)
+    request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    CommercialSigningRequest.objects.update(visas=VISAS_APPROVED)
+    assert _send(pw.accountant, contract).status_code == 200
+    for action, extra in (("reject", {"reason": "Не устраивает срок"}), ("revise", {})):
+        _, error = contract_flow.apply_transition(contract.pk, action, pw.accountant, **extra)
+        assert error is None, error
+
+    contract.refresh_from_db()
+    assert contract_visas.signing_state(contract) is None
+    assert signing_refusal("contract", contract) == ""
+    assert _director_signs(contract).reason == "no_pending_request"
+
+    closed = CommercialSigningRequest.objects.get()
+    request_commercial_signing(kind="contract", doc=contract, user=pw.accountant)
+    assert contract_visas.signing_state(contract) == "visas"
+    reopened = CommercialSigningRequest.objects.get(status="pending")
+    assert reopened.fingerprint[:7] != closed.fingerprint[:7], "EDS has signed this version and refuses it"
+
+
 def test_status_change_does_not_change_the_edition_of_a_contract(pw):  # noqa: F811
     from crm.services.signing_outbound import fingerprint
 

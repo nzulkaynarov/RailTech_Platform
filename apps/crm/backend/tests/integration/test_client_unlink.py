@@ -28,6 +28,8 @@ async def _customer(sessions: async_sessionmaker[AsyncSession]) -> tuple[int, in
             update(Escalation).where(Escalation.lead_id == lead_id).values(status="closed")
         )
     client_id = await ClientService(sessions).make_customer(who, lead_id, None, "ООО Альфа")
+    # the chat is verified by the employee's own mark, not by the company being made from the lead
+    await ClientService(sessions).link_identity(who, client_id, TG)
     return lead_id, client_id, who
 
 

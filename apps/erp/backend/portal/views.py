@@ -88,7 +88,12 @@ from portal.serializers import (
 from portal.services import bank_details_change, catalog_documents
 from portal.services import documents as portal_documents
 from portal.services import legal, new_device, notices
-from portal.services.acceptance import ContactChannelRequired, request_acceptance_code
+from portal.services.acceptance import (
+    MESSENGER_DELIVERY,
+    ContactChannelRequired,
+    messenger_delivery,
+    request_acceptance_code,
+)
 from portal.services.access import company_access
 from portal.services.act_scan import annotate_scan_documents, attach_scan_document, load_scan
 from portal.services.client_feedback import add_quote_comment, submit_payment_proof
@@ -112,6 +117,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sales.models import DeliveryLine
+from sales.models.acceptance import QuoteAcceptanceCode
 from sales.services.client_record import portal_decision
 from sales.services.delivery_lines import (
     STATE_REFUSALS,
@@ -809,7 +815,13 @@ class QuoteCodeDeliveryView(BasePortalView):
     def get(self, request, pk, delivery):
         from core.models import EmailLog
 
-        _quote_or_404(request, pk)
+        quote = _quote_or_404(request, pk)
+        if str(delivery) == MESSENGER_DELIVERY:
+            try:
+                found = messenger_delivery(quote, request.portal_contact)
+            except QuoteAcceptanceCode.DoesNotExist:
+                raise Http404 from None
+            return Response(CodeDeliverySerializer(found).data)
         email = (request.portal_contact.email or "").strip().lower()
         log = EmailLog.objects.filter(pk=delivery, template="quote_acceptance_code").first()
         if log is None or not email or email not in [str(a).lower() for a in (log.to_emails or [])]:

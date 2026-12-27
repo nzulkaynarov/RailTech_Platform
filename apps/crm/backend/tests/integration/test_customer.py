@@ -216,6 +216,11 @@ async def test_crm_link_telegram_and_make_customer(
         )
         assert made.status_code == 201
         client_id = made.json()["id"]
+        # making the client does not verify the chat by itself: the employee's mark does
+        linked = client.post(
+            f"/api/v1/clients/{client_id}/telegram", json={"tg_user_id": 4242}, headers=headers
+        )
+        assert linked.status_code == 200, linked.text
         detail = client.get(f"/api/v1/clients/{client_id}", headers=headers).json()
         assert [i["tg_user_id"] for i in detail["identities"]] == [4242]
         assert detail["identities"][0]["verified_at"]

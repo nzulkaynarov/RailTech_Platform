@@ -6715,6 +6715,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/LocalizedName'
           - type: 'null'
+        messenger_holder:
+          anyOf:
+          - $ref: '#/components/schemas/MessengerHolder'
+          - type: 'null'
         my_access:
           anyOf:
           - $ref: '#/components/schemas/LeadMyAccess'
@@ -6836,6 +6840,11 @@ components:
           - type: string
           - type: 'null'
           title: Tg Username
+        unconfirmed_company:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unconfirmed Company
         unread:
           default: false
           title: Unread
@@ -7140,6 +7149,11 @@ components:
         stage:
           title: Stage
           type: string
+        unconfirmed_company:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Unconfirmed Company
         unread:
           default: false
           title: Unread
@@ -8021,6 +8035,24 @@ components:
       - created_at
       - meta
       title: MessageOut
+      type: object
+    MessengerHolder:
+      description: The contact who already holds the lead's messenger account.
+      properties:
+        client_name:
+          title: Client Name
+          type: string
+        contact_id:
+          title: Contact Id
+          type: integer
+        contact_name:
+          title: Contact Name
+          type: string
+      required:
+      - contact_id
+      - contact_name
+      - client_name
+      title: MessengerHolder
       type: object
     ModelChangeIn:
       additionalProperties: false
@@ -13076,7 +13108,7 @@ components:
       type: http
 info:
   title: RailTech CRM API
-  version: 0.38.0
+  version: 0.39.0
 openapi: 3.1.0
 paths:
   /api/v1/admin/ai-spend:

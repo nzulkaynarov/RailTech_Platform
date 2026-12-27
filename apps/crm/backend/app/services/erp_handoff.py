@@ -52,6 +52,7 @@ from app.security import audit
 from app.services import contact_person, partner_clients, portal_invites
 from app.services import deals as deals_service
 from app.services.client_republish import republish_contacts_of_client
+from app.services.contact_identity import contact_identity
 
 logger = structlog.get_logger(__name__)
 
@@ -298,7 +299,10 @@ async def _contacts_payload(
             if primary_identity and primary_identity.phone_e164
             else lead.phone_e164,
             email=lead.email,
-            telegram_identity_id=primary_identity.id if primary_identity else None,
+            # The lead's Telegram is this new contact's only when Telegram itself gave the number.
+            telegram_identity_id=primary_identity.id
+            if primary_identity and primary_identity.phone_e164
+            else None,
             is_primary=True,
         )
         session.add(primary)
@@ -308,7 +312,8 @@ async def _contacts_payload(
     language = lead.language if lead.language in _LANGUAGES else "ru"
     out = []
     for row in rows:
-        tg_user_id = _telegram_of(row, identities, primary_identity)
+        identity = await contact_identity(session, row)
+        tg_user_id = identity.tg_user_id if identity else None
         preferred = row.preferred_channel or _preferred_channel(bool(tg_user_id), bool(row.email))
         out.append(
             HandoffContactPayload(
@@ -336,15 +341,6 @@ def _preferred_channel(has_telegram: bool, has_email: bool) -> str:
     if has_telegram and has_email:
         return "both"
     return "email" if has_email else "telegram"
-
-
-def _telegram_of(
-    contact: ClientContact, identities: list[TelegramIdentity], primary: TelegramIdentity | None
-) -> int | None:
-    for identity in identities:
-        if identity.id == contact.telegram_identity_id:
-            return identity.tg_user_id
-    return primary.tg_user_id if primary and contact.is_primary else None
 
 
 async def _free_open_deal(session: AsyncSession, lead: Lead) -> Deal:

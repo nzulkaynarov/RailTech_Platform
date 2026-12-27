@@ -19,7 +19,7 @@ from app.api.dialog_access import dialog
 from app.domain.backoffice import may_close_locally
 from app.domain.client_requests import platform_status
 from app.domain.close_reasons import CloseReason, LostReason, find_by_code, lead_choices
-from app.domain.company_conversation import is_company_conversation
+from app.domain.company_conversation import claimed_company, is_company_conversation
 from app.domain.errors import NotFoundError
 from app.domain.reply_channel import ReplyVia
 from app.domain.stages import lead_number
@@ -65,6 +65,7 @@ from app.schemas.leads import (
     LeadViewCounts,
     MessageContextOut,
     MessageOut,
+    MessengerHolder,
     NoteCreate,
     NoteOut,
     PhoneRequestOut,
@@ -226,6 +227,7 @@ def lead_out(
         reply_blocked=via.blocked if via is not None else None,
         can_return_to_bot=bot_channel,
         company_name=company_of(lead),
+        unconfirmed_company=claimed_company(lead.client_id, lead.qualification),
         has_phone=bool(lead.phone_e164) or tg.phone,
         has_email=bool(lead.email),
         has_telegram=tg.telegram,
@@ -524,6 +526,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
             if client is not None
             else None
         )
+        holder = await request_contacts.messenger_holder(session, lead)
         confirmation = await container.client_notice_service.latest(
             session, lead_id, "web_confirmation"
         )
@@ -576,6 +579,11 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         reply_to="telegram" if lead.reply_to == "telegram" else "email" if lead.reply_to else None,
         phone_requested_at=phone_asked_at,
         client_contact_id=person.id if person is not None else None,
+        messenger_holder=MessengerHolder(
+            contact_id=holder[0], contact_name=holder[1], client_name=holder[2]
+        )
+        if holder is not None
+        else None,
         notes_count=lead.notes_count,
         snoozed_until=lead.snoozed_until,
         open_service_request_id=request_id,
