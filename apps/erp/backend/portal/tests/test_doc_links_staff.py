@@ -188,6 +188,18 @@ def test_a_corrected_address_stops_the_call_to_send_again(kind, request, sender,
     assert [(link["state"], link["resend_due"]) for link in links] == [("active", False), ("revoked", False)]
 
 
+def test_a_send_to_the_corrected_address_answers_a_locked_out_link(invoice, client_contact):
+    """DOC-ADDRESS-1: the same person at a new address is the same recipient."""
+    locked, _raw = mint("invoice", invoice)
+    DocumentLink.objects.filter(pk=locked.pk).update(revoked_at=timezone.now())  # no `revoked_by`: the lock-out
+    client_contact.email = "right@new.example.uz"
+    client_contact.save()
+    invoice.deal.refresh_from_db()
+    mint("invoice", invoice, email="right@new.example.uz")
+
+    assert [row["resend_due"] for row in doc_links.document_link_rows("invoice", invoice)] == [False, False]
+
+
 def test_a_locked_out_recipient_stays_due_while_another_one_has_a_link(invoice, client_contact):
     locked, _raw = mint("invoice", invoice)
     mint("invoice", invoice, email="second@other.example.uz", name="Second")

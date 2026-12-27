@@ -202,9 +202,12 @@ def mint_document_link(kind: str, doc, email: str, name: str, *, created_by=None
 def deal_recipients(deal) -> list[tuple[str, str]]:
     """Кому уходят документы и письма сделки: `(адрес, имя)` без повторов (ДК-3, ADR-0030 п. 8).
 
-    Контакт сделки и каждый контакт компании, кому уже уходил документ сделки (получатель КП, договора, счёта, акта); адрес без контакта сюда не входит; если таких нет —
-    основной контакт компании, затем зарегистрированный покупатель. Прежние участники компании в ERP письма о документах
-    не получают.
+    Контакт сделки и каждый контакт компании, кому уже уходил документ сделки (получатель КП, договора, счёта, акта);
+    адрес без контакта сюда не входит; если таких нет — основной контакт компании, затем зарегистрированный покупатель.
+    Прежние участники компании в ERP письма о документах не получают.
+
+    Ссылка говорит, КОМУ уходил документ, а адрес всегда берётся из карточки контакта: исправленная почта действует сразу,
+    прежний адрес следующих документов не получает (DOC-ADDRESS-1).
     """
     found: dict[str, str] = {}
 
@@ -220,7 +223,7 @@ def deal_recipients(deal) -> list[tuple[str, str]]:
         # Адрес без контакта (опечатка, пересылка) следующих документов сделки не получает (В-1, ADR-0030 п. 4)
         if link.contact is None or link.contact.is_archived:
             continue
-        add(link.recipient_email, link.contact.name)
+        add(link.contact.email, link.contact.name)
     if not found and deal.company_id is not None:
         primary = (
             Contact.objects.filter(active_contact_q(), company_id=deal.company_id)
@@ -909,9 +912,10 @@ def _resend_due(link: DocumentLink, links: list[DocumentLink]) -> bool:
         return False
     if link.revoked_at is not None and link.revoked_by_id is not None:
         return not any(other.created_at >= link.revoked_at for other in links)
-    who = link.recipient_email or link.contact_id
+    # The contact first, as in `superseded_by_newer`: a send to the corrected address answers the link to the old one
+    who = link.contact_id or link.recipient_email
     return not any(
-        other.created_at > link.created_at and (other.recipient_email or other.contact_id) == who for other in links
+        other.created_at > link.created_at and (other.contact_id or other.recipient_email) == who for other in links
     )
 
 
