@@ -1234,6 +1234,9 @@ schemas:
       "archived_reason": {"readOnly": true, "required": true, "type": "string"}
       "can_delete": {"readOnly": true, "required": true, "type": "boolean"}
       "delete_blocker": {"description": "Причина, по которой компанию нельзя удалить, — или None.", "nullable": true, "readOnly": true, "required": true, "type": "string"}
+  "CompanyAccessEnum":
+    used_by: {"request": [], "response": ["catalog_partner_applications_approve", "catalog_partner_applications_contract_decision", "catalog_partner_applications_create", "catalog_partner_applications_from_archive", "catalog_partner_applications_invite", "catalog_partner_applications_list", "catalog_partner_applications_prepare_contract", "catalog_partner_applications_reject", "catalog_partner_applications_remarks", "catalog_partner_applications_retrieve", "catalog_partner_applications_send_contract", "catalog_partner_applications_signed_scan"]}
+    meta: {"description": "* `company` - company", "enum": ["company", "card", "closed"], "type": "string"}
   "CompanyBankAccount":
     used_by: {"request": [], "response": ["accounts_companies_bank_accounts_create", "accounts_companies_bank_accounts_destroy", "accounts_companies_bank_accounts_list", "accounts_companies_bank_accounts_partial_update"]}
     meta: {"description": "Банковский счёт компании (решение владельца 2026-11-11): валюта — кодом справочника.", "type": "object"}
@@ -2873,7 +2876,7 @@ schemas:
       "matching_company_id": {"nullable": true, "required": true, "type": "integer"}
       "matching_company_name": {"nullable": true, "required": true, "type": "string"}
       "company_match_pending": {"description": "По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null.", "nullable": true, "oneOf": [{"ref": "CompanyMatchPendingEnum"}, {"ref": "NullEnum"}], "required": true}
-      "company_gives_access": {"default": false, "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется.", "required": false, "type": "boolean"}
+      "company_access": {"description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.", "nullable": true, "oneOf": [{"ref": "CompanyAccessEnum"}, {"ref": "NullEnum"}], "required": false}
       "invite_delivery": {"description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было.", "nullable": true, "oneOf": [{"ref": "InviteDeliveryEnum"}, {"ref": "NullEnum"}], "required": true}
       "company_id": {"nullable": true, "required": true, "type": "integer"}
       "applicant_contact_id": {"nullable": true, "required": true, "type": "integer"}
@@ -2938,7 +2941,7 @@ schemas:
       "matching_company_id": {"nullable": true, "required": true, "type": "integer"}
       "matching_company_name": {"nullable": true, "required": true, "type": "string"}
       "company_match_pending": {"description": "По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null.", "nullable": true, "oneOf": [{"ref": "CompanyMatchPendingEnum"}, {"ref": "NullEnum"}], "required": true}
-      "company_gives_access": {"default": false, "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется.", "required": false, "type": "boolean"}
+      "company_access": {"description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.", "nullable": true, "oneOf": [{"ref": "CompanyAccessEnum"}, {"ref": "NullEnum"}], "required": false}
       "invite_delivery": {"description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было.", "nullable": true, "oneOf": [{"ref": "InviteDeliveryEnum"}, {"ref": "NullEnum"}], "required": true}
   "DeskPartnerApplicationListResponse":
     used_by: {"request": [], "response": ["catalog_partner_applications_list"]}

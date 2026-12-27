@@ -493,6 +493,8 @@ class TestBindingIsNotRewritten:
             contract_number="OLD-1",
             contract_date="2026-01-15",
         )
+        # a working partner is reached only through its own people; with nobody in it the application is refused
+        Contact.objects.create(company=company, name="Человек Партнёра", email="person@partner.example")
         app = make_app(inn=company.inn)
 
         response = post(supply, app, "send-contract", {"company_id": company.pk, "contract_number": "NEW-1"})

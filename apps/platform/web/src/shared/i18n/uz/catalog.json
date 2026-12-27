@@ -1178,7 +1178,7 @@
       "linkToExisting": "Topilgan taşkilotga boğlaş: {{name}}",
       "createNew": "Yangi hamkor taşkilotini yaratiş",
       "steps": [
-        "«Hamkor» munosabati «Mening mahsulotlarim» va «Katalog va buyurtmalar» modullari bilan faollaştiriladi",
+        "Hamkorga «Mening mahsulotlarim» oçiladi; xaridlar uçun katalog va buyurtmalar hamkor kartasida alohida yoqiladi",
         "Şartnoma raqami va sanasi hamkor kartasida qayd etiladi",
         "Aloqaçi şaxs kiriş kodi bilan taklifnoma oladi",
         "Kontragent mijozlar qatorida paydo böladi"
@@ -1302,7 +1302,15 @@
       "scan": "Skan",
       "scanHint": "Ixtiyoriy: PDF yoki 20 MB gaça rasm"
     },
-    "companyGivesAccess": "Arizaçiga xat yuborilmaydi: bu kompaniyada öz xodimlari bor, Kabinetga ruxsatni kompaniyaning özi beradi."
+    "companyAccess": {
+      "company": "Arizaçiga xat yuborilmaydi: bu kompaniyada öz xodimlari bor, Kabinetga ruxsatni kompaniyaning özi beradi.",
+      "card": "Arizaçiga xat yuborilmaydi: bu kompaniyada Kabinetdan ruxsat beradigan odam yöq — odamni bizning xodimimiz kompaniya kartasida qöşadi.",
+      "closed": "Ariza bu kompaniyani oçmaydi: odamni bizning xodimimiz kompaniya kartasida qöşadi."
+    },
+    "noInvite": {
+      "company": "Taklifni bu yerdan yuborib bölmaydi: Kabinetga ruxsatni kompaniyaning özi beradi.",
+      "card": "Taklifni bu yerdan yuborib bölmaydi: odamni bizning xodimimiz kompaniya kartasida qöşadi."
+    }
   },
   "provenance": {
     "tabsLabel": "Kartoçka bölimlari",

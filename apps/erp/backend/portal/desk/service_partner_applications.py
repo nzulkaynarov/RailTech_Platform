@@ -8,8 +8,8 @@
 - Подготовка договора (`service_partner_contract`: утверждённый шаблон либо свой файл, согласование держателем «Право»)
   и его отправка кандидату (`contract_sent`): кандидат получает вход в кабинет при любом источнике заявки (ПД-1);
 - Одобрение заявки (`approved`): только после согласия кандидата (`candidate_agreed`) либо явным обходом с причиной в журнале;
-  создание/привязка компании (`parties.Company`), активация отношения `partner` с модулями `my_products` и
-  `catalog_requests`, фиксация номера и даты договора, связывание с CRM (`PART-CRM`) и отправка приглашения;
+  создание/привязка компании (`parties.Company`), активация отношения `partner` с разделом `my_products` (раздел
+  покупателя `catalog_requests` сотрудник включает отдельно в карточке партнёра), фиксация номера и даты договора, связывание с CRM (`PART-CRM`) и отправка приглашения;
 - Отклонение заявки (`rejected`) с указанием причины; временный вход кандидата закрывается.
 """
 
@@ -43,12 +43,14 @@ from parties.models import (
 from portal.desk import company_roles
 from portal.desk import service_partner_contract as contract_step
 from portal.desk.service import LANGUAGES, AccessError, _person
+from portal.models import PortalMessage
+from portal.models_letters import PortalLetter
 from portal.services.invitation import invite_contact
 from portal.services.roles import PARTNER_DEFAULT_TOGGLEABLE
 from portal.services.who_can import can_sign_in
 from sales.models import Deal
+from supply.models import SupplierOrder
 
-from accounts.services.clients import client_book_q
 from catalog.desk.audit import record
 from core.models import Country
 from core.models.notifications import EmailLog
@@ -88,37 +90,56 @@ def _company_people(app: PartnerApplication, company: Company):
     return people
 
 
-def _has_history(company: Company) -> bool:
-    """A client company with records of its own (imported history included) works even with nobody in it."""
-    if not Company.objects.filter(client_book_q(), pk=company.pk).exists():
-        return False
-    return Deal.objects.filter(company=company).exists() or GeneratedDocument.objects.filter(company=company).exists()
+def _is_working(company: Company) -> bool:
+    """A company works when it has any of: a deal, a supplier order, correspondence, an active partner relation, a person
+    who has ever signed in (archived too). The client role is not a condition. A document belongs to a company through
+    its deal or contact; `GeneratedDocument.company` is the company that issued it."""
+    records = (
+        Deal.objects.filter(company=company),
+        SupplierOrder.objects.filter(supplier=company),
+        PortalMessage.objects.filter(company=company),
+        PortalLetter.objects.filter(company=company),
+        CompanyRelationship.objects.filter(company=company, role=ROLE, status=RelationshipStatus.ACTIVE),
+        Contact.objects.filter(company=company, last_login_at__isnull=False),
+        GeneratedDocument.objects.filter(Q(deal__company=company) | Q(contact__company=company)),
+    )
+    return any(found.exists() for found in records)
+
+
+def _who_gives_access(people) -> list[str]:
+    """Names of the company's administrators who can sign in."""
+    admins = people.filter(is_admin=True).order_by("-is_primary", "name", "pk")
+    return [person.name for person in admins if person.name and can_sign_in(person)][:MAX_NAMED]
 
 
 def _access_refusal(app: PartnerApplication, company: Company) -> AccessError:
     """SEC-ERP-1: access to a working company is given from inside it, by an administrator who can sign in — the refusal
     names them. With no such person our employee adds one on the company card."""
-    admins = _company_people(app, company).filter(is_admin=True).order_by("-is_primary", "name", "pk")
-    names = [{"name": person.name} for person in admins if person.name and can_sign_in(person)][:MAX_NAMED]
+    names = _who_gives_access(_company_people(app, company))
     if not names:
         return AccessError("COMPANY_ACCESS_BY_CARD")
-    return AccessError("COMPANY_HAS_CABINET", who_can=names)
+    return AccessError("COMPANY_HAS_CABINET", who_can=[{"name": name} for name in names])
 
 
-def _company_gives_access(app: PartnerApplication, company: Company | None) -> bool:
-    """No letter goes to the applicant: the company has people of its own and the applicant is not one of them."""
+def _company_access(app: PartnerApplication, company: Company | None) -> str | None:
+    """Why the applicant gets no letter from this company: `company` — it gives access itself; `card` — nobody in it can,
+    our employee adds the person on the company card; `closed` — the application does not open it. `None`: as usual."""
     if company is None or app.source == PartnerApplicationSource.CLIENT_CABINET:
-        return False
+        return None
     if app.status in (PartnerApplicationStatus.APPROVED, PartnerApplicationStatus.REJECTED):
-        return False
+        return None
     people = _company_people(app, company)
     if not people.exists():
-        return False
+        return "closed" if not app.company_id and _is_working(company) else None
     email = (app.email or "").strip().lower()
     if app.company_id:
         contact = app.applicant_contact
-        return contact is None or (contact.email or "").strip().lower() != email
-    return not (email and people.filter(email__iexact=email).exists())
+        known = contact is not None and (contact.email or "").strip().lower() == email
+    else:
+        known = bool(email) and people.filter(email__iexact=email).exists()
+    if known:
+        return None
+    return "company" if _who_gives_access(people) else "card"
 
 
 def _may_invite(app: PartnerApplication, contact: Contact | None) -> bool:
@@ -146,7 +167,7 @@ def _chosen_company(app: PartnerApplication, data: dict) -> Company | None:
                 matched = _company_match(app)[1]
                 refused = matched is None or matched.pk != company.pk
             else:
-                refused = _has_history(company)
+                refused = _is_working(company)
             if refused:
                 raise _access_refusal(app, company)
         return company
@@ -286,7 +307,7 @@ def _app_dict(app: PartnerApplication, deliveries: dict[str, str], viewer=None) 
         "matching_company_id": matching_company_id,
         "matching_company_name": matching_company_name,
         "company_match_pending": company_match_pending,
-        "company_gives_access": _company_gives_access(app, app.company or matched),
+        "company_access": _company_access(app, app.company or matched),
         "invite_delivery": deliveries.get(app.email.lower()),
     }
 

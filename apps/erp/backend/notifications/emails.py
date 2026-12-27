@@ -116,7 +116,10 @@ _COMMON_LETTER_NAMES = _names(
 _LETTER_NAMES = {
     "document_link_sent": _names("kind reminder number total due_date balance_due public_link"),
     "generated_document": _names("document_title document_number public_link"),
-    "new_rfq_seller": _names("request_number buyer_name deal_title deal_url assigned"),
+    "new_rfq_seller": _names(
+        "request_number buyer_name deal_title deal_url assigned client_manager entered_by by_colleague by_assistant "
+        "target"
+    ),
     "partner_card_published": _names("product_name name card_url"),
     "partner_card_returned": _names("product_name name card_url reason"),
     "partner_document_sent": _names("kind buyer_name platform number total expected_date public_link"),
@@ -127,13 +130,13 @@ _LETTER_NAMES = {
         "kind company number amount due_date deal stage eta previous_eta reason reminder name device until count "
         "open_url settings_url"
     ),
-    "price_request": _names("reference sender_name sender_email note answer_in_cabinet"),
+    "price_request": _names("supplier_name reference sender_name sender_email note answer_in_cabinet"),
     "quote_accepted_contact": _names("quote_number contract_number manager_name manager_email public_link in_cabinet"),
     "quote_sent": _names(
         "deal_id quote_number quote_version replaces_version previous valid_until total_incl_vat public_link"
     ),
     "supplier_order": _names(
-        "number expected_date note sender_name with_prices currency confirm_in_cabinet cabinet_link"
+        "supplier_name number expected_date note sender_name with_prices currency confirm_in_cabinet cabinet_link"
     ),
 }
 #: Lists of rows: only the listed plain fields of each row.

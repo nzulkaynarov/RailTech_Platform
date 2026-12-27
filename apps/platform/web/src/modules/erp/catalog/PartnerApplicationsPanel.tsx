@@ -126,6 +126,15 @@ export function PartnerApplicationsPanel({
           <div>{row.contact_name}</div>
           <span className="pf-cat-sub">{row.email}</span>
           {row.phone ? <span className="pf-cat-sub">{row.phone}</span> : null}
+          {row.status === "contract_sent" && !row.email.trim() && row.company_access ? (
+            <span className="pf-cat-sub">
+              {t(
+                row.company_access === "company"
+                  ? "partnerApplications.noInvite.company"
+                  : "partnerApplications.noInvite.card",
+              )}
+            </span>
+          ) : null}
           {row.invite_delivery === "failed" ? (
             <span className="pf-cat-sub pf-cat-danger">
               {t("partnerApplications.inviteFailed")}
@@ -239,7 +248,8 @@ export function PartnerApplicationsPanel({
             },
           });
         }
-        if (canManage && row.status === "contract_sent" && row.email.trim() === "") {
+        const withoutEmail = row.status === "contract_sent" && row.email.trim() === "";
+        if (canManage && withoutEmail && !row.company_access) {
           actions.push({
             key: "invite",
             label: t("partnerApplications.actions.invite"),
@@ -493,9 +503,20 @@ function companyDecision(item: PartnerApplicationItem, choice: CompanyChoice | u
     : { company_id: item.matching_company_id ?? undefined };
 }
 
-/** No letter goes to the applicant: the company that stays chosen gives access to its people itself. */
-function noLetterToApplicant(item: PartnerApplicationItem, choice: CompanyChoice | undefined) {
-  return item.company_gives_access && choice !== "new";
+/** Why the applicant gets no letter from the company that stays chosen; null when all goes as usual. */
+function companyAccess(item: PartnerApplicationItem, choice: CompanyChoice | undefined) {
+  return choice === "new" ? null : (item.company_access ?? null);
+}
+
+/** Who gives access instead of the letter — or that the application does not open this company at all. */
+function CompanyAccessNote({ access }: { access: PartnerApplicationItem["company_access"] }) {
+  const { t } = useTranslation("catalog");
+  if (!access) return null;
+  return (
+    <p role={access === "closed" ? "alert" : undefined}>
+      {t(`partnerApplications.companyAccess.${access}`)}
+    </p>
+  );
 }
 
 /**
@@ -685,7 +706,7 @@ function ContractCell({ row }: { row: PartnerApplicationItem }) {
       {row.status === "contract_sent" && !row.candidate_returned_at ? (
         <span className="pf-cat-sub">{t("partnerApplications.contractLine.waitingCandidate")}</span>
       ) : null}
-      {row.status === "contract_sent" && row.email.trim() === "" ? (
+      {row.status === "contract_sent" && row.email.trim() === "" && !row.company_access ? (
         <span className="pf-cat-sub pf-cat-danger">
           {t("partnerApplications.contractLine.noEmail")}
         </span>
@@ -790,7 +811,7 @@ function SendContractModal({
     item.company_match_pending === "inn" ? "match" : undefined,
   );
   const needsChoice = Boolean(item.company_match_pending);
-  const noLetter = noLetterToApplicant(item, companyChoice);
+  const access = companyAccess(item, companyChoice);
 
   const sendContract = useSendContractPartnerApplication({
     mutation: {
@@ -804,7 +825,7 @@ function SendContractModal({
       okLabel={t("partnerApplications.sendContractModal.ok")}
       loading={sendContract.isPending}
       error={sendContract.error}
-      disabled={needsChoice && !companyChoice}
+      disabled={(needsChoice && !companyChoice) || access === "closed"}
       onOk={() => {
         sendContract.mutate({
           id: item.id,
@@ -813,16 +834,18 @@ function SendContractModal({
       }}
       onCancel={onClose}
     >
-      <p>
-        {noLetter
-          ? t("partnerApplications.sendContractModal.hintNoLetter")
-          : t("partnerApplications.sendContractModal.hint", { email: item.email })}
-      </p>
-      {noLetter ? <p>{t("partnerApplications.companyGivesAccess")}</p> : null}
+      {access === "closed" ? null : (
+        <p>
+          {access
+            ? t("partnerApplications.sendContractModal.hintNoLetter")
+            : t("partnerApplications.sendContractModal.hint", { email: item.email })}
+        </p>
+      )}
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />
       ) : null}
-      {!noLetter && item.email.trim() === "" ? (
+      <CompanyAccessNote access={access} />
+      {!access && item.email.trim() === "" ? (
         <Alert
           type="warning"
           showIcon
@@ -997,7 +1020,7 @@ function ApproveModal({
   const [signedNote, setSignedNote] = useState("");
   const [scan, setScan] = useState<File | null>(null);
   const needsChoice = Boolean(item.company_match_pending);
-  const noLetter = noLetterToApplicant(item, companyChoice);
+  const access = companyAccess(item, companyChoice);
   const withoutAgreement = item.status === "contract_sent";
   // Договор подготовлен в системе: «подписан» подтверждается сканом ИЛИ заметкой (скан не обязателен)
   const needsProof = item.contract_source !== "" && !item.has_signed_scan;
@@ -1033,6 +1056,7 @@ function ApproveModal({
       loading={approve.isPending || upload.isPending}
       error={approve.error ?? upload.error}
       disabled={
+        access === "closed" ||
         !contractNumber.trim() ||
         (needsChoice && !companyChoice) ||
         (needsProof && !proofGiven) ||
@@ -1058,20 +1082,22 @@ function ApproveModal({
           {t("partnerApplications.approveModal.needFields")}
         </p>
       ) : null}
-      <p>
-        {t(
-          withoutAgreement
-            ? "partnerApplications.approveModal.hintOverride"
-            : noLetter
-              ? "partnerApplications.approveModal.hintNoLetter"
-              : "partnerApplications.approveModal.hint",
-        )}
-      </p>
-      {noLetter ? <p>{t("partnerApplications.companyGivesAccess")}</p> : null}
+      {access === "closed" ? null : (
+        <p>
+          {t(
+            withoutAgreement
+              ? "partnerApplications.approveModal.hintOverride"
+              : access
+                ? "partnerApplications.approveModal.hintNoLetter"
+                : "partnerApplications.approveModal.hint",
+          )}
+        </p>
+      )}
 
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />
       ) : null}
+      <CompanyAccessNote access={access} />
 
       {withoutAgreement ? (
         <FormField id={reasonId} label={t("partnerApplications.approveModal.overrideLabel")}>

@@ -241,19 +241,54 @@ describe("Очередь заявок кандидатов в партнёры (
     expect(await screen.findAllByText("Ждём ответа кандидата")).not.toHaveLength(0);
   });
 
-  it("у компании есть свои люди: окно не обещает заявителю письмо", async () => {
+  async function openSendWindow(access: "company" | "card" | "closed") {
     const item = findPartnerApplication("101");
     if (!item) throw new Error("Seed application not found");
-    item.company_gives_access = true;
+    item.company_access = access;
     await openApplications("supply@demo.example");
 
     const row = screen.getByText("ООО «Сталь-Транс»").closest("tr");
     if (!row) throw new Error("Row not found");
     await clickRowAction(row, "Отправить договор");
-    const modal = await findModal(/Отправка договора/);
+    return findModal(/Отправка договора/);
+  }
 
-    expect(within(modal).getByText(/Письмо заявителю не отправится/)).toBeVisible();
+  it.each([
+    ["company", "дают в самой компании"],
+    ["card", "человека добавляет наш сотрудник в карточке компании"],
+  ] as const)("без письма заявителю (%s): окно называет, кто даёт доступ", async (access, who) => {
+    const modal = await openSendWindow(access);
+
+    const note = within(modal).getByText(/Письмо заявителю не отправится/);
+    expect(note).toHaveTextContent(who);
     expect(within(modal).queryByText(/письмо со входом в кабинет/)).toBeNull();
+    // «в этой компании» — после вопроса, та ли это компания
+    const question = within(modal).getByText(/Это та же компания\?/);
+    expect(question.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(modal).getByRole("button", { name: "Отправить договор" })).toBeEnabled();
+  });
+
+  it("компанию заявка не открывает: окно говорит это и не отправляет", async () => {
+    const modal = await openSendWindow("closed");
+
+    expect(within(modal).getByRole("alert")).toHaveTextContent("Эту компанию заявка не открывает");
+    expect(within(modal).queryByText(/Договор уйдёт|Заявка перейдёт/)).toBeNull();
+    expect(within(modal).getByRole("button", { name: "Отправить договор" })).toBeDisabled();
+  });
+
+  it("приглашение, которое сервер не примет, не предлагается: в строке причина и выход", async () => {
+    const item = findPartnerApplication("102");
+    if (!item) throw new Error("Seed application not found");
+    item.email = "";
+    item.company_access = "card";
+    await openApplications("supply@demo.example");
+
+    const row = screen.getByText("ООО «Восток Снаб»").closest("tr");
+    if (!row) throw new Error("Row not found");
+    expect(within(row).getByText(/Приглашение отсюда не отправить/)).toBeVisible();
+    expect(within(row).queryByRole("button", { name: /Пригласить/ })).toBeNull();
+    // и никакая другая строка не обещает приглашение позже
+    expect(within(row).queryByText(/приглашение в Кабинет — позже/)).toBeNull();
   });
 
   it("согласованную кандидатом заявку одобряют без причины", async () => {

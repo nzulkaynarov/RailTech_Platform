@@ -51091,6 +51091,15 @@
                     "user_count"
                 ]
             },
+            "CompanyAccessEnum": {
+                "enum": [
+                    "company",
+                    "card",
+                    "closed"
+                ],
+                "type": "string",
+                "description": "* `company` - company\n* `card` - card\n* `closed` - closed"
+            },
             "CompanyBankAccount": {
                 "type": "object",
                 "description": "Банковский счёт компании (решение владельца 2026-11-11): валюта — кодом справочника.",
@@ -58113,10 +58122,17 @@
                             }
                         ]
                     },
-                    "company_gives_access": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется."
+                    "company_access": {
+                        "nullable": true,
+                        "description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.\n\n* `company` - company\n* `card` - card\n* `closed` - closed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyAccessEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     },
                     "invite_delivery": {
                         "nullable": true,
@@ -58473,10 +58489,17 @@
                             }
                         ]
                     },
-                    "company_gives_access": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется."
+                    "company_access": {
+                        "nullable": true,
+                        "description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.\n\n* `company` - company\n* `card` - card\n* `closed` - closed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyAccessEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
                     },
                     "invite_delivery": {
                         "nullable": true,

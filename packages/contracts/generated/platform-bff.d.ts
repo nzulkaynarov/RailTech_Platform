@@ -24228,8 +24228,11 @@ export interface components {
        * @enum {string|null}
        */
       company_match_pending: "inn" | "registration_number" | null;
-      /** @description У компании заявки есть свои люди и заявителя среди них нет: письмо заявителю не отправляется */
-      company_gives_access?: boolean;
+      /**
+       * @description Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает; null — всё идёт как обычно
+       * @enum {string|null}
+       */
+      company_access?: "company" | "card" | "closed" | null;
       /**
        * @description Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)
        * @enum {string|null}

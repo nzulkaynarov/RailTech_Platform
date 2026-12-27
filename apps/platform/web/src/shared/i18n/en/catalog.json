@@ -1178,7 +1178,7 @@
       "linkToExisting": "Link to existing organization: {{name}}",
       "createNew": "Create a new partner organization",
       "steps": [
-        "“Partner” relationship will be activated with “My products” and “Catalog & orders” modules",
+        "The partner gets “My products”; the catalog and orders for buying are switched on separately on the partner card",
         "Contract number and date will be recorded in partner profile",
         "Contact person will receive invitation code",
         "Counterparty will be added to the clients"
@@ -1302,7 +1302,15 @@
       "scan": "Scan",
       "scanHint": "Optional: PDF or image up to 20 MB"
     },
-    "companyGivesAccess": "No letter goes to the applicant: this company already has its own people, and the company itself gives access to the client portal."
+    "companyAccess": {
+      "company": "No letter goes to the applicant: this company already has its own people, and the company itself gives access to the client portal.",
+      "card": "No letter goes to the applicant: nobody in this company can give access from the client portal — our employee adds the person on the company card.",
+      "closed": "The application does not open this company: our employee adds the person on the company card."
+    },
+    "noInvite": {
+      "company": "The invitation cannot be sent from here: the company itself gives access to the client portal.",
+      "card": "The invitation cannot be sent from here: our employee adds the person on the company card."
+    }
   },
   "provenance": {
     "tabsLabel": "Card sections",

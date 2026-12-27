@@ -26,7 +26,6 @@ def test_access_by_card_reaches_the_screen_as_its_own_reason() -> None:
     assert error.body.who_can is None
 
 
-def test_card_carries_that_the_company_gives_access() -> None:
-    assert (
-        to_partner_application({"id": 1, "company_gives_access": True}).company_gives_access is True
-    )
+def test_card_carries_why_the_applicant_gets_no_letter() -> None:
+    assert to_partner_application({"id": 1, "company_access": "card"}).company_access == "card"
+    assert to_partner_application({"id": 1, "company_access": "else"}).company_access is None

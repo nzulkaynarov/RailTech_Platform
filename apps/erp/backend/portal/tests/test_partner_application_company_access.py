@@ -12,9 +12,20 @@ from django.utils import timezone
 from documents.models import DocumentTemplate, DocumentTemplateKind, GeneratedDocument, GeneratedDocumentStatus
 from integration.services.request_deal import create_request_deal
 from integration.services.stages import initial_fsm_stage
-from parties.models import Company, CompanyType, Contact, PartnerApplication, PartnerApplicationStatus
+from parties.models import (
+    Company,
+    CompanyRelationship,
+    CompanyType,
+    Contact,
+    PartnerApplication,
+    PartnerApplicationStatus,
+    RelationshipRole,
+    RelationshipStatus,
+)
+from portal.models import PortalMessage
 from portal.tests.conftest import LOCMEM_BACKEND
 from portal.tests.test_partner_application_gate import DESK, agreed_app, make_app, post
+from supply.models import SupplierOrder
 
 from catalog.tests.desk_world import build_world
 
@@ -131,25 +142,87 @@ class TestCardSaysWhoGivesAccess:
     """The send and approve windows promise a letter only when one goes out."""
 
     def flag(self, supply, app):
-        return supply.get(f"{DESK}/{app.pk}/").json()["company_gives_access"]
+        return supply.get(f"{DESK}/{app.pk}/").json()["company_access"]
 
     def test_matched_company_with_people(self, supply, working):
         app = make_app(inn=working.inn, email="new@applicant.example")
 
-        assert self.flag(supply, app) is True
+        assert self.flag(supply, app) == "company"
         assert post(supply, app, "send-contract", {"company_id": working.pk}).status_code == 200
-        assert self.flag(supply, app) is True
-        assert [item["company_gives_access"] for item in supply.get(f"{DESK}/").json()["items"]] == [True]
+        assert self.flag(supply, app) == "company"
+        assert [item["company_access"] for item in supply.get(f"{DESK}/").json()["items"]] == ["company"]
 
     def test_person_of_the_company(self, supply, working):
-        assert self.flag(supply, make_app(inn=working.inn, email="admin@working.example")) is False
+        assert self.flag(supply, make_app(inn=working.inn, email="admin@working.example")) is None
 
     def test_new_company(self, supply):
         app = make_app()
 
-        assert self.flag(supply, app) is False
+        assert self.flag(supply, app) is None
         assert post(supply, app, "send-contract").status_code == 200
-        assert self.flag(supply, app) is False
+        assert self.flag(supply, app) is None
+
+    def test_nobody_in_the_company_can_sign_in(self, supply):
+        company = Company.objects.create(name="ООО Без входа", inn="7700000005", is_active=True)
+        Contact.objects.create(company=company, name="Только телефон", phone="+998900000000", is_admin=True)
+
+        assert self.flag(supply, make_app(inn=company.inn, email="new@applicant.example")) == "card"
+
+    def test_matched_working_company_with_nobody(self, supply):
+        company = client_with_history("request")
+
+        assert self.flag(supply, make_app(inn=company.inn, email="new@applicant.example")) == "closed"
+
+
+class TestWorkingByWhatItDid:
+    """A company works when it has any of: a deal, a supplier order, correspondence, an active partner relation, a
+    person who has signed in. The client role is not a condition; the only way in is the company card."""
+
+    def company(self, record):
+        company = Company.objects.create(name="ООО Работавшая", inn="7700000006", is_active=True)
+        if record == "removed_client_with_deal":
+            create_request_deal(
+                company=company, summary="Прежняя заявка", contact=None, manager=None, stage=initial_fsm_stage()
+            )
+            company.types.clear()
+            Company.objects.filter(pk=company.pk).update(client_role_removed_at=timezone.now())
+        elif record == "supplier_order":
+            SupplierOrder.objects.create(supplier=company, number="SO-OLD-1", number_year=2026, number_seq=990001)
+        elif record == "message":
+            PortalMessage.objects.create(company=company, direction="manager", text="Прежняя переписка")
+        elif record == "active_partner":
+            CompanyRelationship.objects.create(
+                company=company, role=RelationshipRole.PARTNER, status=RelationshipStatus.ACTIVE
+            )
+        elif record == "signed_in_person":
+            Contact.objects.create(
+                company=company, name="Бывший", archived_at=timezone.now(), last_login_at=timezone.now()
+            )
+        return company
+
+    @pytest.mark.parametrize(
+        "record", ["removed_client_with_deal", "supplier_order", "message", "active_partner", "signed_in_person"]
+    )
+    def test_not_opened(self, supply, record):
+        company = self.company(record)
+        people = Contact.objects.filter(company=company).count()
+        app = make_app(email="new@applicant.example")
+
+        response = post(supply, app, "send-contract", {"company_id": company.pk})
+
+        assert_needs_card(response, company, people)
+        app.refresh_from_db()
+        assert app.status == PartnerApplicationStatus.SUBMITTED and app.company_id is None
+
+    def test_from_archive(self, supply):
+        company = client_with_history("request")
+        app = make_app()
+        body = {"company_id": company.pk, "signed_on": str(datetime.date(2026, 1, 15))}
+
+        assert_needs_card(supply.post(f"{DESK}/{app.pk}/from-archive/", body, format="multipart"), company)
+
+        app.refresh_from_db()
+        assert app.status == PartnerApplicationStatus.SUBMITTED
 
 
 class TestOnboardingKeepsWorking:
@@ -224,7 +297,12 @@ def client_with_history(history, inn="7700000004"):
         status, _ = GeneratedDocumentStatus.objects.get_or_create(code="DRAFT", defaults={"name": "Черновик"})
         kind, _ = DocumentTemplateKind.objects.get_or_create(code="contract", defaults={"name": "Договор"})
         template = DocumentTemplate.objects.create(name="Договор", kind=kind)
-        GeneratedDocument.objects.create(company=company, template=template, status=status, number="D-OLD-1")
+        # a document belongs to a company through its deal or its contact: `company` is the one that issued it
+        former = Contact.objects.create(company=company, name="Бывший", archived_at=timezone.now())
+        issuer = Company.objects.create(name="ООО Издатель", is_active=True)
+        GeneratedDocument.objects.create(
+            company=issuer, contact=former, template=template, status=status, number="D-OLD-1"
+        )
         deal.delete()
     elif history == "archived_person":
         Contact.objects.create(
@@ -245,7 +323,7 @@ def assert_needs_card(response, company, people=0):
 
 
 class TestWorkingCompanyWithNobody:
-    @pytest.mark.parametrize(("history", "people"), [("request", 0), ("document", 0), ("archived_person", 1)])
+    @pytest.mark.parametrize(("history", "people"), [("request", 0), ("document", 1), ("archived_person", 1)])
     def test_chosen_company_is_not_opened(self, supply, history, people):
         company = client_with_history(history)
 
