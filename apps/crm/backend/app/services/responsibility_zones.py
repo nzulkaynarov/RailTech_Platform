@@ -295,6 +295,9 @@ class ResponsibilityZoneService:
         async with self._sessions() as session, session.begin():
             zone = await _required(session, zone_id, for_update=True)
             if zone.is_active != active:
+                if active and _has_people(zone):
+                    # включение возвращает людям права держателя зоны
+                    await enforce_zone_limit(session, actor, zone.code, list(zone.sections))
                 before = zone_snapshot(zone)
                 zone.is_active = active
                 zone.updated_by = actor.user_id

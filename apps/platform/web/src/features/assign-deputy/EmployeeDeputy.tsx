@@ -10,6 +10,7 @@ import { useFormat } from "../../shared/lib/useFormat";
 import { AboveYourAccess } from "../assign-role/AboveYourAccess";
 import { isAboveYou } from "../assign-role/aboveYou";
 import { useEmployeeUpdate } from "../assign-role/useEmployeeMutations";
+import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 import { DEPUTY_ISO as ISO, DeputyFields } from "../profile/DeputyFields";
 
 import "../profile/profile.css";
@@ -58,6 +59,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
     setIncomplete(false);
   };
   const update = useEmployeeUpdate(selfId);
+  const stepUp = useStepUp();
   const save = () => {
     if (!who || !from || !to) {
       setIncomplete(true);
@@ -75,6 +77,10 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
         onSuccess: (next) => {
           reset(next);
           void message.success(t("profile:deputy.saved"));
+        },
+        // Замещение за другого: сервер просит свежий код
+        onError: (error) => {
+          stepUp.ask(error, save);
         },
       },
     );
@@ -119,7 +125,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
       {incomplete ? (
         <Alert type="error" showIcon role="alert" message={t("profile:deputy.required")} />
       ) : null}
-      {update.isError ? (
+      {update.isError && !isStepUpError(update.error) ? (
         <Alert type="error" showIcon role="alert" message={employeeErrorText(t, update.error)} />
       ) : null}
       {above ? <AboveYourAccess id={aboveId} /> : null}
@@ -155,6 +161,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
           {t("profile:deputy.clear")}
         </Button>
       ) : null}
+      {stepUp.dialog}
     </section>
   );
 }
