@@ -303,7 +303,8 @@
       "haveCode": "Xatdagi kod bormi? Kod bilan kiriş",
       "noAccess": "Hali kiriş huquqi yoqmi?",
       "forClients": "Mijozlarga",
-      "forPartners": "Hamkorlarga"
+      "forPartners": "Hamkorlarga",
+      "quoteNotice": "Tijorat taklifini oçiş uçun kabinetga kiring yoki xat yoxud xabardagi şaxsiy havolani oçing. Ikkalasi ham yöq bölsa, menejeringizga yozing."
     },
     "sent": {
       "title": "Poçtani tekşiring",
@@ -893,7 +894,7 @@
       "disputePlaceholder": "Masalan: markirovka nuqsoni yoki transportda şikastlaniş",
       "disputeConfirm": "Eʼtirozni yuboriş",
       "acceptTitle": "Pozitsiya qabul qilinsinmi?",
-      "acceptText": "{{number}} loyihasi: «{{name}}», {{quantity}}.",
+      "acceptText": "{{number}} loyihasi: «{{name}}», {{quantity}}",
       "acceptConfirm": "Qabul qiliş",
       "acceptFinal": "Qabulni bekor qilib bölmaydi. Eʼtiroz bölsa, qabul qilmang, «Eʼtirozim bor» tugmasini bosing: qabuldan keyin pozitsiya böyiça eʼtiroz bildirib bölmaydi.",
       "acceptLater": "Keyinroq biror narsa aniqlansa — menejerga yozing.",
@@ -1555,6 +1556,7 @@
     "CONTACT_NOT_FOUND": "Kontakt topilmadi. Menejerdan sizni kabinetga taklif qilişni sörang.",
     "MAGIC_LINK_EXPIRED": "Kiriş havolasi muddati tugagan yoki allaqaçon işlatilgan.",
     "QUOTE_FINALIZED": "Taklif allaqaçon qabul qilingan yoki rad etilgan — sahifani yangilang.",
+    "QUOTE_DECISION_IN_CABINET": "Taklif böyiçha qaror kabinetda qabul qilinadi — taklif sahifasini oçing va kiring.",
     "ACT_FINALIZED": "Dalolatnoma allaqaçon qabul qilingan yoki qaytarilgan — sahifani yangilang.",
     "CONTRACT_FINALIZED": "Şartnoma allaqaçon kelişilgan, imzolangan yoki bekor qilingan — sahifani yangilang.",
     "TERM_NOTICE_PASSED": "Uzaytirişdan boş tortiş muddati ötdi.",

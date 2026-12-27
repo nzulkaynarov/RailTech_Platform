@@ -274,8 +274,8 @@ def test_the_migration_rolls_back_with_a_closed_request_and_forward_again(world)
     migrate(("sales", "0023_close_request"))
 
 
-def test_the_old_public_quote_page_says_request_closed_for_a_closed_quote(world):  # noqa: F811
-    """ЛХ-2: ссылка на КП, закрытое вместе с заявкой, читается «Запрос закрыт», а не «Действие недоступно»."""
+def test_the_old_public_quote_link_of_a_closed_quote_leads_to_the_cabinet(world):  # noqa: F811
+    """Ссылка из прежних писем на КП, закрытое вместе с заявкой, ведёт в Кабинет — там и названа причина."""
     from django.utils import timezone
 
     _ready(world)
@@ -284,7 +284,6 @@ def test_the_old_public_quote_page_says_request_closed_for_a_closed_quote(world)
     _set_quote_status(quote, "SENT")
     Quote.objects.filter(pk=quote.pk).update(public_access_token="closed-quote-token-0123", frozen_at=timezone.now())
     assert _close(world, world["supply"], "NO_REPLY").status_code == 200
-    page = APIClient().get("/api/v1/public/quotes/closed-quote-token-0123/", HTTP_ACCEPT="text/html")
-    assert page.status_code == 200, page.content[:300]
-    body = page.content.decode()
-    assert "Запрос закрыт" in body and "Действие недоступно" not in body
+    response = APIClient().get("/api/v1/public/quotes/closed-quote-token-0123/", HTTP_ACCEPT="text/html")
+    assert response.status_code == 302, response.content[:300]
+    assert "/api/v1/public/quotes/" not in response["Location"]

@@ -27,7 +27,10 @@ export function LoginPage() {
   const emailId = useId();
   const errorId = useId();
   const telegramHintId = useId();
-  const [email, setEmail] = useState((useLocation().state as { email?: string } | null)?.email ?? '');
+  const state = useLocation().state as { email?: string; from?: string } | null;
+  const [email, setEmail] = useState(state?.email ?? '');
+  // Пришёл по адресу коммерческого предложения без сессии — сказать, чем его открыть
+  const fromQuote = state?.from?.startsWith('/quotes/') ?? false;
   const me = useMe().data;
   const telegramLink = useBotLink();
   // Введённая почта уходит в форму заявки, как с экрана «Проверьте почту».
@@ -59,6 +62,11 @@ export function LoginPage() {
       {declined ? (
         <Alert>
           <AlertDescription>{t('legal.declined.loginNotice')}</AlertDescription>
+        </Alert>
+      ) : null}
+      {fromQuote ? (
+        <Alert>
+          <AlertDescription>{t('auth.login.quoteNotice')}</AlertDescription>
         </Alert>
       ) : null}
       <div className="flex flex-col gap-4">

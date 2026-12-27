@@ -19,6 +19,7 @@ from pydantic import BaseModel, ValidationError
 from app.clients import crm_models as crm
 from app.clients.base import SETUP_TIMEOUT_SECONDS, BackendUnavailableError, cookie_value
 from app.clients.crm import REFRESH_COOKIE, CrmClient
+from app.clients.crm_users import STEP_UP_HEADER
 from app.errors import (
     PlatformError,
     backend_reason,
@@ -365,11 +366,15 @@ async def create_user_with_password(
 
 
 async def reset_user_password(
-    call: Call, user_id: str, failure: Callable[[httpx.Response], PlatformError]
+    call: Call,
+    user_id: str,
+    failure: Callable[[httpx.Response], PlatformError],
+    step_up: str | None = None,
 ) -> str:
     """`POST /users/{id}/reset-password` CRM: новый временный пароль, прежний и сессии сотрудника
-    перестают действовать; почта не нужна."""
-    response = await call("crm", "POST", f"/api/v1/users/{user_id}/reset-password")
+    перестают действовать; почта не нужна. `step_up` — свежий код администратора."""
+    headers = {STEP_UP_HEADER: step_up} if step_up else None
+    response = await call("crm", "POST", f"/api/v1/users/{user_id}/reset-password", headers=headers)
     if response.status_code != 200:
         raise failure(response)
     reset = _parse(crm.PasswordReset, _safe_json(response))

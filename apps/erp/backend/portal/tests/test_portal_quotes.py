@@ -87,10 +87,7 @@ def test_quote_before_sending_is_not_found_everywhere(contract_world, portal_cli
 def test_every_visible_quote_has_a_public_link_and_no_internal_layer(contract_world, portal_client):
     for key in VISIBLE:
         body = portal_client.get(f"{API}/quotes/{contract_world['quotes'][key].pk}").json()
-        assert (
-            body["public_url"].startswith("http")
-            and contract_world["quotes"][key].public_access_token in body["public_url"]
-        )
+        assert body["public_url"].endswith(f"/quotes/{contract_world['quotes'][key].pk}")
         assert not check_response(body, component("Quote"))
 
 
