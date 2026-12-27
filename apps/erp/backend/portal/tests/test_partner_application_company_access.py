@@ -362,3 +362,52 @@ class TestWorkingCompanyWithNobody:
 
         assert post(supply, make_app(), "send-contract", {"company_id": company.pk}).status_code == 200
         assert Contact.objects.get(company=company).is_admin
+
+
+class TestBoundCompanyLeftWithNobody:
+    """The company was bound while it had people; once the last of them is archived, the application does not add one."""
+
+    def bound(self, supply):
+        company = client_with_history("request")
+        person = Contact.objects.create(
+            company=company, name="Анна", email="admin@working.example", can_act=True, is_admin=True
+        )
+        app = make_app(inn=company.inn, email="new@applicant.example")
+        assert post(supply, app, "send-contract", {"company_id": company.pk}).status_code == 200
+        Contact.objects.filter(pk=person.pk).update(archived_at=timezone.now())
+        mail.outbox.clear()
+        return company, app
+
+    def test_card(self, supply):
+        _, app = self.bound(supply)
+
+        assert supply.get(f"{DESK}/{app.pk}/").json()["company_access"] == "closed"
+
+    def test_approve(self, supply):
+        company, app = self.bound(supply)
+        body = {"contract_number": "D-1", "override_reason": "signed on paper"}
+
+        assert_needs_card(post(supply, app, "approve", body), company, people=1)
+
+        app.refresh_from_db()
+        assert app.status == PartnerApplicationStatus.CONTRACT_SENT
+
+    def test_from_archive(self, supply):
+        company, app = self.bound(supply)
+        body = {"signed_on": str(datetime.date(2026, 1, 15))}
+
+        response = supply.post(f"{DESK}/{app.pk}/from-archive/", body, format="multipart")
+
+        assert_needs_card(response, company, people=1)
+
+    def test_applicant_without_address_keeps_the_company_created_for_them(self, supply):
+        app = make_app(email="")
+        assert post(supply, app, "send-contract").status_code == 200
+        app.refresh_from_db()
+        PortalMessage.objects.create(company=app.company, direction="manager", text="Переписка")
+
+        assert supply.get(f"{DESK}/{app.pk}/").json()["company_access"] is None
+        response = post(supply, app, "approve", {"contract_number": "D-1", "override_reason": "signed on paper"})
+
+        assert response.status_code == 200, response.content
+        assert Contact.objects.filter(company=app.company).count() == 1

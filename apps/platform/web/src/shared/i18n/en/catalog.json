@@ -1177,12 +1177,6 @@
       "ok": "Mark as signed",
       "linkToExisting": "Link to existing organization: {{name}}",
       "createNew": "Create a new partner organization",
-      "steps": [
-        "The partner gets “My products”; the catalog and orders for buying are switched on separately on the partner card",
-        "Contract number and date will be recorded in partner profile",
-        "Contact person will receive invitation code",
-        "Counterparty will be added to the clients"
-      ],
       "hintNoLetter": "Attach a scan of the signed contract or leave a note — the scan is optional. The contract term is counted now, and the company gets partner access to the client portal."
     },
     "inviteModal": {

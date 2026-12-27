@@ -444,7 +444,8 @@ class TestApproveKeepsWhatIsThere:
             status=RelationshipStatus.ACTIVE,
             modules=["catalog_requests"],
         )
-        app = agreed_app(company)
+        person = Contact.objects.create(company=company, name="Кандидат", email="candidate@applicant.example")
+        app = agreed_app(company, applicant_contact=person)
 
         assert post(supply, app, "approve", {"contract_number": "D-1"}).status_code == 200
 
@@ -470,7 +471,8 @@ class TestApproveKeepsWhatIsThere:
             modules=["my_products"],
             contract_date="2026-01-15",
         )
-        app = agreed_app(company, contract_date="2026-01-15")
+        person = Contact.objects.create(company=company, name="Кандидат", email="candidate@applicant.example")
+        app = agreed_app(company, applicant_contact=person, contract_date="2026-01-15")
 
         assert post(supply, app, "approve", {"contract_number": "D-1"}).status_code == 200
 

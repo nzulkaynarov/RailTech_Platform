@@ -1177,12 +1177,6 @@
       "ok": "Belgilaş: imzolangan",
       "linkToExisting": "Topilgan taşkilotga boğlaş: {{name}}",
       "createNew": "Yangi hamkor taşkilotini yaratiş",
-      "steps": [
-        "Hamkorga «Mening mahsulotlarim» oçiladi; xaridlar uçun katalog va buyurtmalar hamkor kartasida alohida yoqiladi",
-        "Şartnoma raqami va sanasi hamkor kartasida qayd etiladi",
-        "Aloqaçi şaxs kiriş kodi bilan taklifnoma oladi",
-        "Kontragent mijozlar qatorida paydo böladi"
-      ],
       "hintNoLetter": "Imzolangan şartnoma skanini ilova qiling yoki eslatma qoldiring — skan majburiy emas. Şartnoma muddati hozir hisoblanadi, kompaniya hamkor kabinetini oladi."
     },
     "inviteModal": {
