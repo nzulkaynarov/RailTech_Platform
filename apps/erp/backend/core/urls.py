@@ -58,7 +58,6 @@ from portal.exceptions import portal_not_found
 from portal.public_views import (
     PublicDocumentView,
     PublicQuoteAcceptView,
-    PublicQuotePageScriptView,
     PublicQuoteRejectView,
     PublicQuoteRequestCodeView,
     PublicQuoteView,
@@ -603,7 +602,6 @@ urlpatterns = (
         # The bare path content-negotiates (browser → HTML page, ?export=pdf → PDF); the action
         # endpoints (viewed beacon / request-code / accept / reject) are POST-only, JSON.
         # Tokenless, quote-agnostic page JS (served same-origin for CSP script-src 'self').
-        path("api/v1/public/quote-page.js", PublicQuotePageScriptView.as_view(), name="public-quote-page-js"),
         path("api/v1/public/quotes/<str:token>/viewed/", PublicQuoteViewedView.as_view(), name="public-quote-viewed"),
         path(
             "api/v1/public/quotes/<str:token>/request-code/",

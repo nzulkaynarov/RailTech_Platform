@@ -44,7 +44,7 @@ SAMPLE_CONTEXTS: dict[str, dict] = {
         "quote_version": 1,
         "valid_until": "08.08.2026",
         "total_incl_vat": "20 608 000,00",
-        "public_link": "https://erp.example.com/api/v1/public/quotes/sample-token/",
+        "public_link": "https://cabinet.example.com/quotes/1",
     },
     "reset_password": {
         "first_name": "Алиса",

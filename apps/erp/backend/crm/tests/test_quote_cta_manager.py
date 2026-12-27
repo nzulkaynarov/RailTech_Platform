@@ -1,7 +1,5 @@
-"""Phase 2 КП conversion — the manager-contact block (prepared_by) and the «Принять онлайн» CTA
-built from public_access_token (F-08/F-09). The CTA renders ONLY when a public link is present
-(i.e. after send, token minted) — never on the draft PDF or the settings preview. Confidentiality
-is unaffected: prepared_by is seller-side contact and the link is the buyer's own no-login КП."""
+"""Phase 2 КП conversion — the manager-contact block (prepared_by), the authenticity CTA of the КП PDF and the client's
+address of a КП. Confidentiality is unaffected: prepared_by is a seller-side contact."""
 
 from datetime import date
 from decimal import Decimal
@@ -11,7 +9,7 @@ import pytest
 from django.template.loader import render_to_string
 
 from accounts.models import Company
-from crm.services.documents import public_quote_qr, public_quote_url, render_document_profile_preview_html
+from crm.services.documents import public_quote_url, render_document_profile_preview_html
 
 
 def _ctx(**over):
@@ -45,7 +43,6 @@ def _ctx(**over):
         "seller": Company(name="Seller", inn="3000000000", phone="+998 90 111-22-33"),
         "seller_profile": None,
         "seller_logo_url": None,
-        "public_quote_url": None,
     }
     ctx.update(over)
     return ctx
@@ -123,24 +120,6 @@ def test_cta_qr_img_absent_when_no_qr_but_address_stays():
     assert "cabinet.example.com/v/AB12" in html
 
 
-# ── public_quote_qr helper ───────────────────────────────────────────
-def test_public_quote_qr_none_without_token():
-    assert public_quote_qr(SimpleNamespace(public_access_token="")) is None
-    assert public_quote_qr(SimpleNamespace(public_access_token=None)) is None
-
-
-def test_public_quote_qr_returns_svg_data_uri(settings):
-    settings.FRONTEND_URL = "https://erp.example.com"
-    uri = public_quote_qr(SimpleNamespace(public_access_token="abc123"))
-    assert uri is not None
-    assert uri.startswith("data:image/svg+xml;base64,")
-    # decodes to real SVG markup (not empty / not a stray error)
-    import base64
-
-    decoded = base64.b64decode(uri.split(",", 1)[1]).decode("utf-8")
-    assert "<svg" in decoded and "path" in decoded
-
-
 def test_template_comment_does_not_leak_into_output():
     """A multi-line {# #} comment silently renders as visible text (must use {% comment %}).
     Guard the developer note near the manager/CTA block from ever printing on the КП."""
@@ -163,7 +142,7 @@ def test_public_quote_url_none_without_token():
     assert public_quote_url(SimpleNamespace(public_access_token=None)) is None
 
 
-def test_public_quote_url_built_from_token(settings):
-    settings.FRONTEND_URL = "https://erp.example.com"
-    url = public_quote_url(SimpleNamespace(public_access_token="abc123"))
-    assert url == "https://erp.example.com/api/v1/public/quotes/abc123/"
+def test_public_quote_url_is_the_cabinet_quote_page(settings):
+    settings.CABINET_URL = "http://cabinet.localhost"
+    url = public_quote_url(SimpleNamespace(public_access_token="abc123", pk=7))
+    assert url == "http://cabinet.localhost/quotes/7"

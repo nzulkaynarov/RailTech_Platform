@@ -21,7 +21,6 @@ notify_deal_stage_change.notif	ru	apps/erp/backend/notifications/signals.py:171	
 generate_act	ru	apps/erp/backend/crm/services/billing.py:589	Акт {act.number} по сделке #{act.deal_id}	Акт {act.number} по проекту {deal_number}	code	внутренний id «#123» и «сделка» (D5)
 generate_invoice_from_contract	ru	apps/erp/backend/crm/services/billing.py:141	Счёт {invoice.number} по сделке #{invoice.deal_id}	Счёт {invoice.number} по проекту {deal_number}	code	D5
 deliveries.tsx:263	ru	apps/cabinet/src/pages/deliveries.tsx:263	Сделка	Проект	audience	D5; к тому же строка вне каталога i18n
-quote_public_page.html	ru	apps/erp/backend/crm/templates/crm/quote_public_page.html:393	«Принять предложение» — коммерческий акцепт оферты с фиксацией в журнале.	Нажимая «Принять предложение», вы соглашаетесь с условиями этого предложения.	jargon	«акцепт оферты»; формулировку подтверждает держатель «Право» (D10)
 calc:state.at_director	ru	apps/platform/web/src/shared/i18n/ru/calc.json:37	Черновик КП у директора	КП на утверждении	jobtitle	должность вместо состояния
 calc:state.rejected_director	ru	apps/platform/web/src/shared/i18n/ru/calc.json:41	КП отклонено директором	КП не утверждено	jobtitle	должность вместо состояния
 dictionary:status.memo.passed_to_accountant	ru	apps/platform/web/src/shared/i18n/ru/dictionary.json:59	Передана бухгалтеру	Передана на оплату	jobtitle	должность вместо состояния

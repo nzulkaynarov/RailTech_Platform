@@ -106,7 +106,7 @@ def test_contract_spec_and_act_print_quote_prices_and_no_charge_traces(world):  
 
 @pytest.mark.django_db
 def test_no_client_document_context_has_cost_margin_or_supplier_keys(world):  # noqa: F811
-    from crm.services.documents import public_quote_page_context
+    from crm.services.documents import client_optional_items, client_projection_items
 
     quote = _quote_with_charges(world)
     quote.items.update(supplier_name=SECRET_SUPPLIER) if hasattr(QuoteItem, "supplier_name") else None
@@ -120,10 +120,9 @@ def test_no_client_document_context_has_cost_margin_or_supplier_keys(world):  # 
             for v in node:
                 yield from keys(v, path)
 
-    context = public_quote_page_context(quote)
     leaked = [
         k
-        for k in keys({"items": context["items"], "optional_items": context["optional_items"]})
+        for k in keys({"items": client_projection_items(quote), "optional_items": client_optional_items(quote)})
         if any(bad in k.lower() for bad in FORBIDDEN_KEYS)
     ]
     assert not leaked, leaked
