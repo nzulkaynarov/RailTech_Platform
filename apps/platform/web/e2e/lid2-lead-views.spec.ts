@@ -54,7 +54,7 @@ for (const { width, height } of SIZES) {
           await page.evaluate<boolean>("document.documentElement.scrollWidth <= window.innerWidth"),
         ).toBe(true);
       }
-      await expect(page.getByText(/^\d+ (мин|ч \d+ мин|д \d+ ч)$/).first()).toBeVisible();
+      await expect(page.getByText(/^\d+\s(мин|ч \d+\sмин|д \d+\sч)$/).first()).toBeVisible();
       await settledScreenshot(page, "lid2-waiting");
       await expectNoViolations(page, "лиды · ждут ответа");
 

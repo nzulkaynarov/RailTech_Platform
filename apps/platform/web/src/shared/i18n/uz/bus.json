@@ -122,7 +122,7 @@
   },
   "inboxView": {
     "caption": "Qayta işlaş xato bilan tugagan qabul qilingan hodisalar",
-    "hint": "Domen qabul qilgan, lekin qöllay olmagan hodisalar: qayta işlaş özi takrorlanadi (30 s, 2 daq, 10 daq), keyin xato bilan qoladi. Tuzatgandan söng — «Qayta işlaşni takrorlaş».",
+    "hint": "Domen qabul qilgan, lekin qöllay olmagan hodisalar: qayta işlaş özi takrorlanadi (30 s, 2\u00a0daq, 10\u00a0daq), keyin xato bilan qoladi. Tuzatgandan söng — «Qayta işlaşni takrorlaş».",
     "columns": {
       "time": "Qabul qilingan",
       "domain": "Qabul qiluvçi",
@@ -200,9 +200,9 @@
   },
   "age": {
     "seconds": "{{count}} s",
-    "minutes": "{{count}} daq",
-    "hours": "{{count}} soat",
-    "days": "{{count}} kun"
+    "minutes": "{{count}}\u00a0daq",
+    "hours": "{{count}}\u00a0soat",
+    "days": "{{count}}\u00a0kun"
   },
   "loadError": {
     "title": "Jurnalni yuklab bölmadi",

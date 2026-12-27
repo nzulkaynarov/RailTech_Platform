@@ -852,6 +852,8 @@ export const handlers = [
     if (body.email.startsWith('throttled')) {
       return HttpResponse.json({ detail: 'TOO_MANY_REQUESTS' }, { status: 429, headers: { 'Retry-After': '45' } });
     }
+    // часовой предел писем на адрес: 429 без `Retry-After`
+    if (body.email.startsWith('hourcap')) return error(429, 'TOO_MANY_REQUESTS');
     return json({ status: 'ok', sent: true, email: body.email });
   }),
   // Файл-предупреждение о плановом обновлении (DECISIONS 2026-11-23): в проде его отдаёт Caddy; в моке — 404, баннера нет.

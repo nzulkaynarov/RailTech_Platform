@@ -163,9 +163,9 @@
         "onInstruction": "topşiriq: {{name}}",
         "until": "muddat {{date}}",
         "age": {
-          "minutes": "{{count}} daq",
-          "hours": "{{count}} soat",
-          "days": "{{count}} kun"
+          "minutes": "{{count}}\u00a0daq",
+          "hours": "{{count}}\u00a0soat",
+          "days": "{{count}}\u00a0kun"
         },
         "remind": "Eslatiş",
         "remindLabel": "Eslatiş: {{title}}",
@@ -775,7 +775,7 @@
         "openCard": "Kartoçkani oçiş",
         "notSentUnavailable": "Xodim röyxatga «Taklif qilingan» holatida qöşildi, lekin server javob bermadi va xat yuborilmadi. Keyinroq kartoçkadagi «Taklifni qayta yuboriş» tugmasi bilan takrorlang.",
         "resend": "Taklifni qayta yuboriş",
-        "resendHint": "72 soatlik “Parolni örnating” havolasi bilan yangi xat yuboriladi; avvalgi havola va parol amal qilmaydi.",
+        "resendHint": "72\u00a0soatlik “Parolni örnating” havolasi bilan yangi xat yuboriladi; avvalgi havola va parol amal qilmaydi.",
         "tooMany": "Bu xodim uçun bir soatda havolalar juda köp. Keyinroq takrorlang.",
         "resendNotSent": "Xat yuborilmadi: poçta ulanmagan yoki mavjud emas. Uni Sozlamalar · Ulanişlar bölimida ulang va takrorlang.",
         "delivery": "Kirişni qanday beriş",
@@ -810,7 +810,7 @@
         "button": "Xodimni öçiriş",
         "title": "Xodimni öçirasizmi?",
         "sessions": "Barça tizimlarga kiriş yopiladi.",
-        "terms": "Oçiq seanslar 15 daqiqa içida tugaydi.",
+        "terms": "Oçiq seanslar 15\u00a0daqiqa içida tugaydi.",
         "kept": "Rollar va lavozim saqlanadi: xodimni qayta yoqiş mumkin.",
         "confirm": "Öçiriş",
         "cancel": "Bekor qiliş",
@@ -1015,7 +1015,7 @@
       },
       "row": {
         "signing": {
-          "title": "Imzo huquqi {{days}} kundan keyin tugaydi",
+          "title": "Imzo huquqi {{days}}\u00a0kundan keyin tugaydi",
           "what": "{{name}}, {{basis}}, muddat: {{until}}",
           "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
         },
@@ -1025,12 +1025,12 @@
           "ifNot": "muddatdan keyin hujjatlarni imzolaydigan odam bölmaydi"
         },
         "signingExpired": {
-          "title": "Imzo huquqi {{until}} kuni tugagan",
+          "title": "Imzo huquqi {{until}}\u00a0kuni tugagan",
           "what": "{{name}}, {{basis}}",
           "ifNot": "hujjatlarni imzolaydigan odam yöq: bu imzo turlari uçun amaldagi huquq yöq"
         },
         "fx": {
-          "title": "{{currency}} kursi {{days}} kundan beri yangilanmagan",
+          "title": "{{currency}} kursi {{days}}\u00a0kundan beri yangilanmagan",
           "ifNot": "dollardagi TT yangi kurs bilan hisoblanmaydi"
         },
         "blank": {

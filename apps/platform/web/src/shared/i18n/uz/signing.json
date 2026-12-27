@@ -54,10 +54,10 @@
     "from": "{{date}} dan",
     "until": "{{date}} gaça",
     "open": "tugaş muddatisiz",
-    "expires_one": "{{count}} kundan keyin tugaydi",
-    "expires_few": "{{count}} kundan keyin tugaydi",
-    "expires_many": "{{count}} kundan keyin tugaydi",
-    "expires_other": "{{count}} kundan keyin tugaydi",
+    "expires_one": "{{count}}\u00a0kundan keyin tugaydi",
+    "expires_few": "{{count}}\u00a0kundan keyin tugaydi",
+    "expires_many": "{{count}}\u00a0kundan keyin tugaydi",
+    "expires_other": "{{count}}\u00a0kundan keyin tugaydi",
     "today": "bugun tugaydi"
   },
   "status": {
@@ -94,7 +94,7 @@
     "limitHint": "Böş — limitsiz",
     "note": "Izoh",
     "file": "Asos fayli",
-    "fileHint": "Skan yoki foto, PDF yoki rasm, 25 MB gaça",
+    "fileHint": "Skan yoki foto, PDF yoki rasm, 25\u00a0MB gaça",
     "fileChoose": "Fayl tanlaş",
     "fileReplace": "Faylni almaştiriş",
     "fileNone": "Fayl biriktirilmagan",
@@ -114,7 +114,7 @@
     "DEFAULT": "Saqlab bölmadi. Qayta urinib köring.",
     "revoked": "Vakolat allaqaçon bekor qilingan.",
     "invalid": "Belgilangan maydonlarni tekşiring.",
-    "PAYLOAD_TOO_LARGE": "Fayl 25 MB dan katta.",
+    "PAYLOAD_TOO_LARGE": "Fayl 25\u00a0MB dan katta.",
     "UNSUPPORTED_MEDIA_TYPE": "PDF yoki rasm kerak.",
     "field": {
       "crm_user_id": "Xodim topilmadi yoki öçirilgan.",

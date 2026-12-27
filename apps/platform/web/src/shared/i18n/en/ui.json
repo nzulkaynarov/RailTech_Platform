@@ -68,10 +68,10 @@
     "copyFailed": "Couldn’t copy: the browser blocked clipboard access"
   },
   "fileSize": {
-    "b": "{{value}} B",
-    "kb": "{{value}} KB",
-    "mb": "{{value}} MB",
-    "gb": "{{value}} GB"
+    "b": "{{value}}\u00a0B",
+    "kb": "{{value}}\u00a0KB",
+    "mb": "{{value}}\u00a0MB",
+    "gb": "{{value}}\u00a0GB"
   },
   "date": {
     "placeholder": "DD.MM.YYYY",
@@ -192,7 +192,7 @@
   },
   "timeLeft": {
     "today": "last day today",
-    "days": "{{count}} d left"
+    "days": "{{count}}\u00a0d left"
   },
   "entity": {
     "sku": "Article"

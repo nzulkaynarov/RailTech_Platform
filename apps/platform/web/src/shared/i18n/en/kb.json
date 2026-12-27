@@ -133,7 +133,7 @@
     "upload": {
       "title": "Upload a Markdown file",
       "file": ".md file",
-      "fileHint": "One .md file in the knowledge base format, up to 25 MB.",
+      "fileHint": "One .md file in the knowledge base format, up to 25\u00a0MB.",
       "submit": "Upload document"
     },
     "manual": {
@@ -150,7 +150,7 @@
     "errors": {
       "notMarkdown": "Only Markdown (.md) files are accepted.",
       "empty": "The file is empty.",
-      "tooLarge": "The file is larger than 25 MB."
+      "tooLarge": "The file is larger than 25\u00a0MB."
     }
   },
   "format": {
@@ -160,7 +160,7 @@
       "At the start — a front matter block between --- lines: title, language (ru, uz or en), source (where the document comes from), updated (YYYY-MM-DD); optional tags and audience.",
       "One document — one topic. One \"# …\" heading, then \"##\" and \"###\" sections: the bot splits the text into fragments by them.",
       "Tables in GFM format, whole. No images or links to files: describe the image in words.",
-      "No customers' personal data or internal cost prices. Up to 100 KB, UTF-8 encoding."
+      "No customers' personal data or internal cost prices. Up to 100\u00a0KB, UTF-8 encoding."
     ],
     "spec": "Full specification",
     "specTitle": "Knowledge base document format",
@@ -322,7 +322,7 @@
       "kb_markdown_only": "Only Markdown (.md) files in the knowledge base format are accepted.",
       "kb_format": "The file does not follow the knowledge base format: see \"How to prepare the file\".",
       "file_empty": "The file is empty.",
-      "file_too_large": "The file is larger than 25 MB — split it into several documents by topic.",
+      "file_too_large": "The file is larger than 25\u00a0MB — split it into several documents by topic.",
       "multipart_required": "The file must be sent through the upload form.",
       "document_indexing": "The document is already queued for indexing or is being indexed. Wait a minute and try again.",
       "unknown_product": "There is no such product in the directory.",

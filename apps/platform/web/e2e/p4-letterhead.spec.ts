@@ -123,7 +123,7 @@ async function fillLetterBody(page: Page): Promise<void> {
 
 async function pdfReady(page: Page): Promise<void> {
   const region = page.getByRole("region", { name: "PDF на бланке" });
-  await expect(region.getByText(/PDF (с номером ИСХ )?готов · 1 стр\./)).toBeVisible({
+  await expect(region.getByText(/PDF (с номером ИСХ )?готов · 1\sстр\./)).toBeVisible({
     timeout: 15_000,
   });
   // страница нарисована pdf.js в canvas

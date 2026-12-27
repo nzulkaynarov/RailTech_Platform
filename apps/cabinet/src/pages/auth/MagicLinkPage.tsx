@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { loginErrorText } from '@/api/errors';
+import { loginErrorText, loginLetterErrorText } from '@/api/errors';
 import { exchangeMagicToken, isPortalApiError, requestMagicLink, type Me } from '@/api/portal';
 import { StatusScreen } from '@/components/StatusScreen';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -141,7 +141,7 @@ function ResendForm() {
       </div>
       {resend.isError ? (
         <Alert variant="destructive" id={errorId}>
-          <AlertDescription>{loginErrorText(resend.error, t)}</AlertDescription>
+          <AlertDescription>{loginLetterErrorText(resend.error, t)}</AlertDescription>
         </Alert>
       ) : null}
       <Button type="submit" disabled={resend.isPending}>

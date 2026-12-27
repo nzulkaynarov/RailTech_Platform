@@ -5,7 +5,7 @@
   "retry": "Takrorlaş",
   "photo": {
     "title": "Rasm",
-    "hint": "Rasmni hamkasblar menyuda va çatlarda köradi. PNG, JPEG yoki WebP, 1 MB gaça.",
+    "hint": "Rasmni hamkasblar menyuda va çatlarda köradi. PNG, JPEG yoki WebP, 1\u00a0MB gaça.",
     "alt": "Sizning rasmingiz",
     "choose": "Rasm yuklaş",
     "change": "Rasmni almaştiriş",
@@ -22,7 +22,7 @@
     "errors": {
       "avatar_unsupported_type": "PNG, JPEG yoki WebP rasm kerak.",
       "avatar_type_mismatch": "Fayl turi mazmuniga mos kelmaydi. Boşqa rasm tanlang.",
-      "avatar_too_large": "Rasm 1 MB dan katta. Kiçikroq fayl tanlang.",
+      "avatar_too_large": "Rasm 1\u00a0MB dan katta. Kiçikroq fayl tanlang.",
       "avatar_empty": "Fayl böş.",
       "BACKEND_UNAVAILABLE": "Server javob bermayapti. Keyinroq takrorlang.",
       "default": "Rasmni saqlab bölmadi. Qayta urinib köring."
@@ -70,7 +70,7 @@
     "open": "Telegramda oçiş",
     "qrLabel": "Telegramni ulaş uçun QR-kod",
     "waiting": "Botdan tasdiq kutilmoqda…",
-    "validFor": "Havola 10 daqiqa amal qiladi va faqat bir marta işlaydi.",
+    "validFor": "Havola 10\u00a0daqiqa amal qiladi va faqat bir marta işlaydi.",
     "expired": "Havola muddati tugadi. Yangisini oling.",
     "again": "Yangi havola oliş",
     "close": "Yopiş",
@@ -153,7 +153,7 @@
   },
   "secondFactor": {
     "title": "Ilovadagi kod bilan kiriş",
-    "lead": "Paroldan keyin Platforma telefondagi autentifikator ilovasidan 6 ta raqam söraydi. Eslab qolingan qurilmada — 30 kunda bir marta.",
+    "lead": "Paroldan keyin Platforma telefondagi autentifikator ilovasidan 6 ta raqam söraydi. Eslab qolingan qurilmada — 30\u00a0kunda bir marta.",
     "off": "Hozir faqat parol bilan kirilmoqda.",
     "on": "{{date}} dan yoqilgan. Qolgan zaxira kodlar: {{left}}.",
     "enable": "Yoqiş",

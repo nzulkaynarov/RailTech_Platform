@@ -160,9 +160,9 @@
       "button": "Aloqani tekşiriş",
       "ok": "ERP javob beryapti",
       "degraded": "ERP ogohlantirişlar bilan javob beryapti",
-      "rateLimited": "ERP {{seconds}} soniya kutib, qayta urinişni sörayapti",
+      "rateLimited": "ERP {{seconds}}\u00a0soniya kutib, qayta urinişni sörayapti",
       "version": "versiya {{version}}",
-      "latency": "{{ms}} ms",
+      "latency": "{{ms}}\u00a0ms",
       "migrations": "migratsiyalar qöllanmagan",
       "queue": "vazifalar navbati javob bermayapti"
     },
@@ -250,7 +250,7 @@
       "saved": "Bot profili saqlandi",
       "publishedOk": "Telegramda eʼlon qilindi: {{date}}",
       "publishError": {
-        "rate_limited": "Telegram {{seconds}} soniya kutişni söradi va profilni qabul qilmadi.",
+        "rate_limited": "Telegram {{seconds}}\u00a0soniya kutişni söradi va profilni qabul qilmadi.",
         "telegram_error": "Telegram profilni qabul qilmadi. Keyinroq urinib köring.",
         "bot_not_running": "Bot işga tuşirilmagan: profil saqlandi, lekin eʼlon qilinmadi."
       }
@@ -267,7 +267,9 @@
       "button": "Aloqani tekşiriş",
       "ok": "Server ulaniş va kirişni qabul qildi",
       "noAuth": "Ulaniş bor, lekin kiriş bajarilmadi",
-      "details": "{{server}} · {{ms}} ms"
+      "details": "{{server}} · {{ms}}\u00a0ms",
+      "noLogin": "Login kiritilmagan — uni «SMTPni sozlaş» orqali kiriting",
+      "more": "Batafsil"
     },
     "test": {
       "button": "Yuborişni tekşiriş",
@@ -370,7 +372,7 @@
     },
     "inbound": {
       "title": "Qabul: umumiy poçta qutisi (IMAP)",
-      "intro": "Har 2 daqiqada quti xatlari «Kiruvçi poçta»ga tuşadi; serverda ular özgarmaydi.",
+      "intro": "Har 2\u00a0daqiqada quti xatlari «Kiruvçi poçta»ga tuşadi; serverda ular özgarmaydi.",
       "on": "Ulangan",
       "off": "Ulanmagan",
       "fail": "Javob bermayapti",
@@ -415,9 +417,9 @@
       "history": {
         "title": "Davr uçun xatlarni yuklaş",
         "period": "Davr",
-        "days": "{{count}} kun",
+        "days": "{{count}}\u00a0kun",
         "button": "Yuklaş",
-        "hint": "3 kundan eski xatlar röyxatda «tarixdan» belgisi bilan böladi",
+        "hint": "3\u00a0kundan eski xatlar röyxatda «tarixdan» belgisi bilan böladi",
         "running": "Yuklanmoqda: {{found}} dan {{processed}}",
         "searching": "Poçta qutisidan xatlar qidirilmoqda…",
         "done": "Yangi xatlar yuklandi: {{found}} dan {{created}}",
@@ -517,7 +519,7 @@
       "aria": "Modelni tekşiriş: {{alias}}",
       "ok": "«{{alias}}» modeli javob beryapti",
       "fail": "«{{alias}}» modeli javob bermadi",
-      "latency": "{{ms}} ms",
+      "latency": "{{ms}}\u00a0ms",
       "cost": "tekşiruv narxi {{amount}}"
     },
     "change": {
@@ -557,7 +559,7 @@
   },
   "spend": {
     "period": "Davr",
-    "days": "{{count}} kun",
+    "days": "{{count}}\u00a0kun",
     "bot": {
       "title": "Bot xarajatlari",
       "text": "Davr uçun bot muloqotlari va tekşiruvlari, AQSH dollarida."
@@ -633,7 +635,7 @@
         "folder": "Diskdagi papka",
         "password": "Ilova paroli",
         "steps": {
-          "title": "Yandex'da tayyorgarlik (bir marta, ≈ 3 daqiqa)",
+          "title": "Yandex'da tayyorgarlik (bir marta, ≈ 3\u00a0daqiqa)",
           "account": "Nusxalar Disk'ida saqlanadigan Yandex 360 hisobining Yandex ID'siga kiring.",
           "passwords": "Xavfsizlik → Ilova parollari bölimini oçing.",
           "passwordsLink": "Ilova parollari",
@@ -678,7 +680,7 @@
         "network_yandex": "Yandex Disk javob bermadi: server aloqasi muammosi yoki sörovlar çeklovi. Keyinroq takrorlang; ötmasa — xostingga xabar bering."
       },
       "steps": {
-        "title": "Google'da tayyorlaş (bir marta, ≈ 15 daqiqa)",
+        "title": "Google'da tayyorlaş (bir marta, ≈ 15\u00a0daqiqa)",
         "drive": "Umumiy disk va unda nusxalar uçun papka yarating.",
         "driveLink": "Umumiy disklar",
         "api": "Google Cloud'da loyiha tanlang yoki yarating va Google Drive API ni yoqing.",
@@ -717,7 +719,7 @@
       "state": "Yangilik",
       "stateValue": {
         "fresh": "yangi",
-        "stale": "eskirgan (26 soatdan eski)",
+        "stale": "eskirgan (26\u00a0soatdan eski)",
         "empty": "hali nusxalar yöq",
         "unavailable": "mavjud emas"
       },
@@ -737,13 +739,13 @@
       "databases": "Bazalar böyiça nusxalar",
       "items": "Oxirgi nusxalar",
       "noItems": "Nusxa fayllari hozirça yöq.",
-      "size": "{{mb}} MB"
+      "size": "{{mb}}\u00a0MB"
     },
     "request": {
       "button": "Hozir nusxa oliş",
       "title": "Jadvaldan taşqari nusxa",
       "submit": "Nusxa söraş",
-      "step1": "Zaxira xizmati taxminan 30 soniya içida nusxani boşlaydi.",
+      "step1": "Zaxira xizmati taxminan 30\u00a0soniya içida nusxani boşlaydi.",
       "step2": "Bazaga yuklama qisqa muddat oşadi; tizim işlaşda davom etadi.",
       "step3": "Tayyor nusxa quyidagi röyxatda paydo böladi.",
       "sent": "Nusxa sörovi yuborildi",
@@ -811,7 +813,7 @@
       "litellm_unavailable": "Modellar şlyuzi javob bermayapti.",
       "model_key_required": "Bu provayder uçun kalit kerak.",
       "model_in_config": "Bu rol server konfiguratsiyasi bilan belgilangan.",
-      "ai_spend_period": "Xarajatlar davri 90 kundan oşmasligi va kelajakda bölmasligi kerak.",
+      "ai_spend_period": "Xarajatlar davri 90\u00a0kundan oşmasligi va kelajakda bölmasligi kerak.",
       "service_not_switchable": "Bu xizmatda öçirgiç yöq.",
       "secrets_key_missing": "Serverda sirlarni şifrlaş kaliti kiritilmagan.",
       "backup_unavailable": "Jadvaldan taşqari nusxani bu yerdan olib bölmaydi.",

@@ -5,7 +5,7 @@
   "retry": "Retry",
   "photo": {
     "title": "Photo",
-    "hint": "Colleagues see your photo in menus and chats. PNG, JPEG or WebP, up to 1 MB.",
+    "hint": "Colleagues see your photo in menus and chats. PNG, JPEG or WebP, up to 1\u00a0MB.",
     "alt": "Your photo",
     "choose": "Upload photo",
     "change": "Change photo",
@@ -22,7 +22,7 @@
     "errors": {
       "avatar_unsupported_type": "A PNG, JPEG or WebP image is required.",
       "avatar_type_mismatch": "The file type does not match its content. Choose another image.",
-      "avatar_too_large": "The photo is larger than 1 MB. Choose a smaller file.",
+      "avatar_too_large": "The photo is larger than 1\u00a0MB. Choose a smaller file.",
       "avatar_empty": "The file is empty.",
       "BACKEND_UNAVAILABLE": "The server is not responding. Try again later.",
       "default": "Could not save the photo. Try again."
@@ -70,7 +70,7 @@
     "open": "Open in Telegram",
     "qrLabel": "QR code for linking Telegram",
     "waiting": "Waiting for the bot to confirm…",
-    "validFor": "The link is valid for 10 minutes and works once.",
+    "validFor": "The link is valid for 10\u00a0minutes and works once.",
     "expired": "The link has expired. Get a new one.",
     "again": "Get a new link",
     "close": "Close",
@@ -153,7 +153,7 @@
   },
   "secondFactor": {
     "title": "Sign-in with an app code",
-    "lead": "After the password, the Platform asks for 6 digits from the authenticator app on your phone. On a remembered device — once in 30 days.",
+    "lead": "After the password, the Platform asks for 6 digits from the authenticator app on your phone. On a remembered device — once in 30\u00a0days.",
     "off": "Right now you sign in with a password only.",
     "on": "On since {{date}}. Backup codes left: {{left}}.",
     "enable": "Turn on",

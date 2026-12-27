@@ -238,7 +238,7 @@ test.describe("Склад и закупки: снабженец", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: `Заказ партнёру ${OVERDUE}` }),
     ).toBeVisible();
-    await expect(page.getByText(/просрочка 3 дн\./)).toBeVisible();
+    await expect(page.getByText(/просрочка 3\sдн\./)).toBeVisible();
     await expect(page.getByRole("tab", { name: "Сведения" })).toBeVisible();
     await settledScreenshot(page, "order-overdue");
     await expectNoViolations(page, "карточка просроченного заказа");

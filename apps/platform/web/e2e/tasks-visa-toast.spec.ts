@@ -35,6 +35,8 @@ for (const { width, height } of SIZES) {
     const queue = page.getByRole("region", { name: "Что ждёт вас" });
     await expect(queue).toBeVisible();
     await ready(page);
+    const main = page.locator("main");
+    const heightBefore = (await main.boundingBox())?.height ?? 0;
     await page.evaluate(
       `window.__rtMockPushNotification?.(${JSON.stringify({
         tab: "decisions",
@@ -46,39 +48,50 @@ for (const { width, height } of SIZES) {
     const toast = page.locator(".ant-notification-notice", { hasText: "Нужна виза" });
     await expect(toast).toBeVisible();
     await expectNoViolations(page, `окно с действием ${String(width)}`);
-    // окно открыто: основное окно сжато над ним, ни одна видимая кнопка строки не лежит под окном (видимость, а не только доступность указателю)
-    const main = page.locator("main");
-    await expect
-      .poll(async () => {
-        const mb = await main.boundingBox();
-        const tb = await toast.boundingBox();
-        return mb && tb ? mb.y + mb.height <= tb.y + 1 : false;
-      })
-      .toBe(true);
-    const rowButtons = main.locator("button, a[href]");
-    const count = await rowButtons.count();
-    const tb = await toast.boundingBox();
-    const mb = await main.boundingBox();
-    let visible = 0;
-    for (let i = 0; i < count; i += 1) {
-      const box = await rowButtons.nth(i).boundingBox();
-      if (!box || !tb || !mb) continue;
-      if (box.y >= mb.y + mb.height || box.y + box.height <= mb.y) continue;
-      visible += 1;
-      const overlap =
-        box.x < tb.x + tb.width &&
-        box.x + box.width > tb.x &&
-        box.y < tb.y + tb.height &&
-        box.y + box.height > tb.y;
-      expect(overlap, "окно не должно лежать на кнопке строки").toBe(false);
+    if (width > 600) {
+      // окно открыто: основное окно сжато над ним, ни одна видимая кнопка строки не лежит под окном (видимость, а не только доступность указателю)
+      await expect
+        .poll(async () => {
+          const mb = await main.boundingBox();
+          const tb = await toast.boundingBox();
+          return mb && tb ? mb.y + mb.height <= tb.y + 1 : false;
+        })
+        .toBe(true);
+      const rowButtons = main.locator("button, a[href]");
+      const count = await rowButtons.count();
+      const tb = await toast.boundingBox();
+      const mb = await main.boundingBox();
+      let visible = 0;
+      for (let i = 0; i < count; i += 1) {
+        const box = await rowButtons.nth(i).boundingBox();
+        if (!box || !tb || !mb) continue;
+        if (box.y >= mb.y + mb.height || box.y + box.height <= mb.y) continue;
+        visible += 1;
+        const overlap =
+          box.x < tb.x + tb.width &&
+          box.x + box.width > tb.x &&
+          box.y < tb.y + tb.height &&
+          box.y + box.height > tb.y;
+        expect(overlap, "окно не должно лежать на кнопке строки").toBe(false);
+      }
+      expect(visible).toBeGreaterThan(0);
+    } else {
+      // телефон (UI-SMALLS-2): рабочее окно не сжимается, а в конце прокрутки есть место — нижняя кнопка выходит из-под окна
+      expect((await main.boundingBox())?.height).toBe(heightBefore);
+      const lowest = main.locator("button, a[href]").last();
+      await lowest.evaluate((el) => {
+        el.scrollIntoView({ block: "center" });
+      });
+      await lowest.click({ trial: true, timeout: 2_000 });
+      await expect(toast).toBeVisible();
     }
-    expect(visible).toBeGreaterThan(0);
     // нажатие в тело окна не уходит в строку под ним
     let posted = false;
     page.on("request", (r) => {
       if (r.method() === "POST") posted = true;
     });
-    if (tb) await page.mouse.click(tb.x + 40, tb.y + tb.height / 2);
+    const at = await toast.boundingBox();
+    if (at) await page.mouse.click(at.x + 40, at.y + at.height / 2);
     expect(posted).toBe(false);
     await page.mouse.move(5, 5);
     await settledScreenshot(page, `visa-toast-open-${String(width)}`);
