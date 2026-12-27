@@ -52,11 +52,25 @@ def _currency(kind: str, doc: Any) -> str:
     return doc.currency.code if doc.currency_id else BASE_CURRENCY
 
 
-def fingerprint(kind: str, doc: Any) -> str:
+def is_revoked_signature(request: CommercialSigningRequest) -> bool:
+    """The company had signed, then the contract went back to work (`contract_flow._drop_company_stamp`)."""
+    return request.status == CommercialSigningRequest.Status.STALE and bool(request.signer_name)
+
+
+def _revoked_signatures(doc: Any) -> int:
+    requests = CommercialSigningRequest.objects.filter(kind="contract", object_id=doc.pk)
+    return sum(is_revoked_signature(request) for request in requests)
+
+
+def fingerprint(kind: str, doc: Any, *, revoked: Optional[int] = None) -> str:
     """Отпечаток редакции: любое изменение документа после запроса меняет `updated_at`.
 
     У договора — по содержанию, не по `updated_at` (Х-1, ADR-0025): отправка клиенту, отклонение и «Доработать» меняют
     статус, но не редакцию; иначе визы и подпись, собранные до отправки, пропадали бы от самого маршрута.
+
+    SIGN-AGAIN-1: a contract returned to work after our signature is a new edition even with the same text. The signature
+    is revoked here, but EDS keeps its signed route and refuses that version forever. `revoked` — how many signatures were
+    revoked, when the caller has already read the requests.
     """
     if kind == "contract":
         body = json.dumps(
@@ -72,6 +86,9 @@ def fingerprint(kind: str, doc: Any) -> str:
         )
         content = hashlib.sha256(body.encode()).hexdigest()
         raw = f"{kind}|{doc.pk}|{doc.number}|{_amount(doc)}|{_currency(kind, doc)}|{content}"
+        times = _revoked_signatures(doc) if revoked is None else revoked
+        if times:
+            raw = f"{raw}|{times}"
         return hashlib.sha256(raw.encode()).hexdigest()
     raw = f"{kind}|{doc.pk}|{doc.number}|{_amount(doc)}|{_currency(kind, doc)}|{doc.updated_at.isoformat()}"
     return hashlib.sha256(raw.encode()).hexdigest()
