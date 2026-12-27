@@ -35123,6 +35123,7 @@ export const getListEmailTemplatesResponseMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       undefined,
     ]),
+    protected: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   ...overrideResponse,
 });
@@ -35143,6 +35144,7 @@ export const getCreateEmailTemplateResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
   ]),
+  protected: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -35162,6 +35164,7 @@ export const getUpdateEmailTemplateResponseMock = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     undefined,
   ]),
+  protected: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   ...overrideResponse,
 });
 
@@ -68395,6 +68398,10 @@ export const getListPartnerApplicationsResponseMock = (
       faker.helpers.arrayElement(["inn", "registration_number"] as const),
       null,
     ]),
+    company_access: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["company", "card", "closed"] as const),
+      null,
+    ]),
     invite_delivery: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
       null,
@@ -68572,6 +68579,10 @@ export const getCreatePartnerApplicationResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -68734,6 +68745,10 @@ export const getSendContractPartnerApplicationResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([
@@ -68900,6 +68915,10 @@ export const getApprovePartnerApplicationResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -69062,6 +69081,10 @@ export const getRejectPartnerApplicationResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([
@@ -69271,6 +69294,10 @@ export const getPreparePartnerContractResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -69433,6 +69460,10 @@ export const getRecordPartnerContractRemarksResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([
@@ -69599,6 +69630,10 @@ export const getUploadPartnerContractRemarksFileResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -69761,6 +69796,10 @@ export const getUploadPartnerContractFileResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([
@@ -69927,6 +69966,10 @@ export const getDecidePartnerContractResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -70089,6 +70132,10 @@ export const getInvitePartnerCandidateResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([
@@ -70255,6 +70302,10 @@ export const getUploadPartnerSignedScanResponseMock = (
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
     null,
   ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
+    null,
+  ]),
   invite_delivery: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["queued", "sent", "failed"] as const),
     null,
@@ -70417,6 +70468,10 @@ export const getRecordPartnerPackageFromArchiveResponseMock = (
   ]),
   company_match_pending: faker.helpers.arrayElement([
     faker.helpers.arrayElement(["inn", "registration_number"] as const),
+    null,
+  ]),
+  company_access: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["company", "card", "closed"] as const),
     null,
   ]),
   invite_delivery: faker.helpers.arrayElement([

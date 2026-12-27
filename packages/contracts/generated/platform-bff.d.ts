@@ -17708,6 +17708,8 @@ export interface components {
       updated_at: string;
       /** @description Почта сотрудника, правившего последним */
       updated_by?: string;
+      /** @description Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется */
+      protected?: boolean;
     };
     EmailTemplateList: {
       items: components["schemas"]["EmailTemplate"][];
@@ -24250,6 +24252,11 @@ export interface components {
        * @enum {string|null}
        */
       company_match_pending: "inn" | "registration_number" | null;
+      /**
+       * @description Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает; null — всё идёт как обычно
+       * @enum {string|null}
+       */
+      company_access?: "company" | "card" | "closed" | null;
       /**
        * @description Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)
        * @enum {string|null}

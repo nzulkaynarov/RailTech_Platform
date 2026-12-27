@@ -156,6 +156,8 @@
       "inn_too_long": "The tax ID in the application is longer than 20 characters. Reject it or ask to re-apply.",
       "contract_render_failed": "Could not build the contract. Nothing was saved, try again later.",
       "company_mismatch": "The application is already linked to another organization. Refresh the list.",
+      "company_has_cabinet": "The company already uses the client portal — the company itself gives the applicant access: {{names}}",
+      "company_has_cabinet_unnamed": "The company already uses the client portal — the company itself gives the applicant access.",
       "no_approved_partner_template": "No approved partner contract template. Approve one in contract templates or upload your own file.",
       "contract_template_required": "Choose a contract template.",
       "contract_template_not_offered": "This template is not approved or not for partners. Refresh the list.",
@@ -181,7 +183,8 @@
       "no_package_roles": "No documents for partners are chosen in the company settings.",
       "package_no_deviation": "The base document package goes without deviations and without your own file.",
       "product_already_archived": "The card is already archived. Refresh the page.",
-      "product_not_archived": "The card is no longer archived. Refresh the page."
+      "product_not_archived": "The card is no longer archived. Refresh the page.",
+      "company_access_by_card": "Nobody in this company can give access from the client portal — our employee adds the person on the company card."
     }
   },
   "items": {
@@ -1156,7 +1159,8 @@
         "The candidate will receive the partner contract draft",
         "The candidate contact will receive an email with account sign-in"
       ],
-      "noEmail": "The candidate has no e-mail: the contract will be sent, and the account invitation can follow when an address appears."
+      "noEmail": "The candidate has no e-mail: the contract will be sent, and the account invitation can follow when an address appears.",
+      "hintNoLetter": "The application moves to “Contract sent”."
     },
     "approveModal": {
       "title": "Contract signed: {{name}}",
@@ -1173,12 +1177,7 @@
       "ok": "Mark as signed",
       "linkToExisting": "Link to existing organization: {{name}}",
       "createNew": "Create a new partner organization",
-      "steps": [
-        "“Partner” relationship will be activated with “My products” and “Catalog & orders” modules",
-        "Contract number and date will be recorded in partner profile",
-        "Contact person will receive invitation code",
-        "Counterparty will be added to the clients"
-      ]
+      "hintNoLetter": "Attach a scan of the signed contract or leave a note — the scan is optional. The contract term is counted now, and the company gets partner access to the client portal."
     },
     "inviteModal": {
       "title": "Invitation to the account: {{name}}",
@@ -1296,6 +1295,15 @@
       "ownDate": "Own date (if different)",
       "scan": "Scan",
       "scanHint": "Optional: PDF or image up to 20\u00a0MB"
+    },
+    "companyAccess": {
+      "company": "No letter goes to the applicant: this company already has its own people, and the company itself gives access to the client portal.",
+      "card": "No letter goes to the applicant: nobody in this company can give access from the client portal — our employee adds the person on the company card.",
+      "closed": "The application does not open this company: our employee adds the person on the company card."
+    },
+    "noInvite": {
+      "company": "The invitation cannot be sent from here: the company itself gives access to the client portal.",
+      "card": "The invitation cannot be sent from here: our employee adds the person on the company card."
     }
   },
   "provenance": {

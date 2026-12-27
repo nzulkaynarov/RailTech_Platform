@@ -30802,6 +30802,9 @@ components:
         updated_by:
           type: string
           description: Почта сотрудника, правившего последним
+        protected:
+          type: boolean
+          description: Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется
     EmailTemplateList:
       type: object
       additionalProperties: false
@@ -39445,6 +39448,10 @@ components:
           type: [string, 'null']
           enum: [inn, registration_number, null]
           description: 'По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null (FX-1)'
+        company_access:
+          type: [string, 'null']
+          enum: [company, card, closed, null]
+          description: 'Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает; null — всё идёт как обычно'
         invite_delivery:
           type: [string, 'null']
           enum: [queued, sent, failed, null]

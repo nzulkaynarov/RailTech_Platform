@@ -105,6 +105,9 @@ class PartnerApplicationItem(Out):
     matching_company_id: str | None
     matching_company_name: str | None
     company_match_pending: CompanyMatchPending | None
+    # why the applicant gets no letter: the company gives access, our employee does on the company
+    # card, or the application does not open this company
+    company_access: Literal["company", "card", "closed"] | None = None
     invite_delivery: InviteDelivery | None
     # ПД-1: договорная часть карточки — всё выведено ERP из фактов заявки
     contract_source: ContractSource
@@ -303,6 +306,7 @@ def to_partner_application(raw: Mapping[str, Any]) -> PartnerApplicationItem:
         company_match_pending=_one_of(
             raw.get("company_match_pending"), ("inn", "registration_number")
         ),
+        company_access=_one_of(raw.get("company_access"), ("company", "card", "closed")),
         invite_delivery=_one_of(raw.get("invite_delivery"), ("queued", "sent", "failed")),
         contract_source=_one_of(raw.get("contract_source"), ("template", "upload")) or "",
         contract_template_id=(

@@ -392,4 +392,6 @@ class TestLeadApplicationFullPath:
         stranger = Contact.objects.create(company=company, name="Без почты", email="")
         app = _make_app(source=PartnerApplicationSource.LEAD, email="", contact_name="Новый")
         contact = _applicant_contact(app, company, world["users"]["supply"] if "users" in world else None)
-        assert contact.pk != stranger.pk
+        # the company has a person of its own: nobody is added and the one without an address is not taken
+        assert contact is None
+        assert list(Contact.objects.filter(company=company, name__in=["Без почты", "Новый"])) == [stranger]

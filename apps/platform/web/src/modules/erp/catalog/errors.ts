@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 
 import { codeText } from "../../../shared/api/actionError";
 import { ApiError } from "../../../shared/api/errors";
+import { holderNames } from "../../../features/capabilities/holders";
 
 /** Причины (`details.reason`) контракта BFF 0.26.0 с собственным текстом (`catalog:errors.reason.*`). */
 const REASONS = new Set([
@@ -83,6 +84,7 @@ const REASONS = new Set([
   "company_match_confirmation_required",
   "company_mismatch",
   "company_inn_taken",
+  "company_access_by_card",
   "candidate_agreement_required",
   "partner_suspended",
   "inn_too_long",
@@ -127,6 +129,13 @@ export function catalogErrorText(t: TFunction, error: unknown): string {
   if (typeof error === "string") return error;
   if (!(error instanceof ApiError)) return t(`${base}DEFAULT`);
   const reason = error.details["reason"];
+  // доступ заявителю выдаёт администратор компании: отказ называет его по имени (SEC-ERP-1)
+  if (reason === "company_has_cabinet") {
+    const people = error.whoCan ?? [];
+    return people.length > 0
+      ? t(`${base}reason.company_has_cabinet`, { names: holderNames(t, people) })
+      : t(`${base}reason.company_has_cabinet_unnamed`);
+  }
   if (typeof reason === "string" && REASONS.has(reason)) return t(`${base}reason.${reason}`);
   const known = codeText(t, error);
   if (known) return known;

@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CompanyItemRef } from "./companyItemRef";
+import type { PartnerApplicationItemCompanyAccess } from "./partnerApplicationItemCompanyAccess";
 import type { PartnerApplicationItemCompanyMatchPending } from "./partnerApplicationItemCompanyMatchPending";
 import type { PartnerApplicationItemContractApproval } from "./partnerApplicationItemContractApproval";
 import type { PartnerApplicationItemContractBlocker } from "./partnerApplicationItemContractBlocker";
@@ -46,6 +47,11 @@ export interface PartnerApplicationItem {
    * @nullable
    */
   company_match_pending: PartnerApplicationItemCompanyMatchPending;
+  /**
+   * Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает; null — всё идёт как обычно
+   * @nullable
+   */
+  company_access?: PartnerApplicationItemCompanyAccess;
   /**
    * Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)
    * @nullable

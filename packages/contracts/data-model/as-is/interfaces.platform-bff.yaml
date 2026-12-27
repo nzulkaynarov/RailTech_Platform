@@ -4467,6 +4467,7 @@ schemas:
       "is_active": {"description": "Активный шаблон заменяет файловый для всех получателей", "required": true, "type": "boolean"}
       "updated_at": {"format": "date-time", "required": true, "type": "string"}
       "updated_by": {"description": "Почта сотрудника, правившего последним", "required": false, "type": "string"}
+      "protected": {"description": "Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется", "required": false, "type": "boolean"}
   "EmailTemplateList":
     used_by: {"request": [], "response": ["listEmailTemplates"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -9546,6 +9547,7 @@ schemas:
       "matching_company_id": {"nullable": true, "required": true, "type": "string"}
       "matching_company_name": {"nullable": true, "required": true, "type": "string"}
       "company_match_pending": {"description": "По какому ключу найдена существующая компания, пока сотрудник не решил, та ли это компания; иначе null (FX-1)", "enum": ["inn", "registration_number", null], "nullable": true, "required": true, "type": "string"}
+      "company_access": {"description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает; null — всё идёт как обычно", "enum": ["company", "card", "closed", null], "nullable": true, "required": false, "type": "string"}
       "invite_delivery": {"description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было (FX-1)", "enum": ["queued", "sent", "failed", null], "nullable": true, "required": true, "type": "string"}
       "contract_source": {"description": "Откуда договор: шаблон библиотеки или свой файл; пусто — не подготовлен (ПД-1)", "enum": ["", "template", "upload"], "required": true, "type": "string"}
       "contract_template_id": {"nullable": true, "required": true, "type": "string"}

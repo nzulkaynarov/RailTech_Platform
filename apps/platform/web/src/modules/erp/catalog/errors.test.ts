@@ -42,3 +42,36 @@ describe("catalogErrorText: 413", () => {
     );
   });
 });
+
+describe("catalogErrorText: компания уже в Кабинете (SEC-ERP-1)", () => {
+  const refusal = (people: { name: string }[]) =>
+    toApiError(422, {
+      code: "VALIDATION_FAILED",
+      message: "m",
+      source: "erp",
+      details: { reason: "company_has_cabinet" },
+      who_can: people,
+    });
+
+  it("называет, кто в компании даёт доступ; без имени — без двоеточия", async () => {
+    await i18n.changeLanguage("ru");
+    const head = "Компания уже работает в Кабинете — доступ заявителю дают в самой компании";
+    expect(catalogErrorText(i18n.t, refusal([{ name: "Анна Админова" }]))).toBe(
+      `${head}: Анна Админова`,
+    );
+    expect(catalogErrorText(i18n.t, refusal([]))).toBe(`${head}.`);
+  });
+
+  it("когда дать доступ в компании некому, называет карточку компании", async () => {
+    await i18n.changeLanguage("ru");
+    const error = toApiError(422, {
+      code: "VALIDATION_FAILED",
+      message: "m",
+      source: "erp",
+      details: { reason: "company_access_by_card" },
+    });
+    expect(catalogErrorText(i18n.t, error)).toBe(
+      "В этой компании некому дать доступ из Кабинета — человека добавляет наш сотрудник в карточке компании.",
+    );
+  });
+});

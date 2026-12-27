@@ -444,7 +444,8 @@ class TestApproveKeepsWhatIsThere:
             status=RelationshipStatus.ACTIVE,
             modules=["catalog_requests"],
         )
-        app = agreed_app(company)
+        person = Contact.objects.create(company=company, name="Кандидат", email="candidate@applicant.example")
+        app = agreed_app(company, applicant_contact=person)
 
         assert post(supply, app, "approve", {"contract_number": "D-1"}).status_code == 200
 
@@ -470,7 +471,8 @@ class TestApproveKeepsWhatIsThere:
             modules=["my_products"],
             contract_date="2026-01-15",
         )
-        app = agreed_app(company, contract_date="2026-01-15")
+        person = Contact.objects.create(company=company, name="Кандидат", email="candidate@applicant.example")
+        app = agreed_app(company, applicant_contact=person, contract_date="2026-01-15")
 
         assert post(supply, app, "approve", {"contract_number": "D-1"}).status_code == 200
 
@@ -493,6 +495,8 @@ class TestBindingIsNotRewritten:
             contract_number="OLD-1",
             contract_date="2026-01-15",
         )
+        # a working partner is reached only through its own people; with nobody in it the application is refused
+        Contact.objects.create(company=company, name="Человек Партнёра", email="person@partner.example")
         app = make_app(inn=company.inn)
 
         response = post(supply, app, "send-contract", {"company_id": company.pk, "contract_number": "NEW-1"})

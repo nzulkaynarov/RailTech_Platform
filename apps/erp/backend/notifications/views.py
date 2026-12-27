@@ -4,6 +4,7 @@ from rest_framework import permissions
 from rest_framework import serializers as drf_serializers
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
@@ -11,6 +12,7 @@ from core.audit import AuditedWriteMixin
 from core.permissions import HasRolePermission, RoleGatedViewMixin
 
 from . import done, mail_failure, services, services_email_templates
+from .emails import PROTECTED_MAIL_TEMPLATES
 from .models import EmailTemplate, Notification
 from .serializers import (
     EmailTemplatePreviewResultSerializer,
@@ -133,6 +135,25 @@ class HasEmailTemplatePermission(permissions.BasePermission):
         return is_seller(user) and staff_has_permission(user, "settings.edit")
 
 
+class ProtectedLetter(APIException):
+    status_code = 400
+    default_detail = {
+        "detail": "EMAIL_TEMPLATE_PROTECTED",
+        "message": "Системное письмо со ссылкой входа — текст не меняется",
+    }
+
+
+def _refuse_protected_letter(serializer) -> None:
+    """SEC-ERP-1: no stored text for a protected letter; an old row may only stay (or be switched) off."""
+    instance, data = serializer.instance, serializer.validated_data
+    key = data.get("key", instance.key if instance else "")
+    if key not in PROTECTED_MAIL_TEMPLATES:
+        return
+    stays_off = instance is not None and instance.key == key and not data.get("is_active", instance.is_active)
+    if not stays_off:
+        raise ProtectedLetter()
+
+
 @extend_schema_view(
     list=extend_schema(summary="List email templates", tags=["Admin"]),
     retrieve=extend_schema(summary="Get email template", tags=["Admin"]),
@@ -184,10 +205,12 @@ class EmailTemplateViewSet(RoleGatedViewMixin, AuditedWriteMixin, viewsets.Model
         return {"key": instance.key}
 
     def perform_create(self, serializer):
+        _refuse_protected_letter(serializer)
         serializer.save(updated_by=self.request.user)
         self._write_audit(serializer.instance, "created", after=self.audit_snapshot(serializer.instance))
 
     def perform_update(self, serializer):
+        _refuse_protected_letter(serializer)
         before = self.audit_snapshot(serializer.instance)
         serializer.save(updated_by=self.request.user)
         self._write_audit(serializer.instance, "updated", before=before, after=self.audit_snapshot(serializer.instance))

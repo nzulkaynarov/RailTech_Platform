@@ -8,19 +8,21 @@
 - Подготовка договора (`service_partner_contract`: утверждённый шаблон либо свой файл, согласование держателем «Право»)
   и его отправка кандидату (`contract_sent`): кандидат получает вход в кабинет при любом источнике заявки (ПД-1);
 - Одобрение заявки (`approved`): только после согласия кандидата (`candidate_agreed`) либо явным обходом с причиной в журнале;
-  создание/привязка компании (`parties.Company`), активация отношения `partner` с модулями `my_products` и
-  `catalog_requests`, фиксация номера и даты договора, связывание с CRM (`PART-CRM`) и отправка приглашения;
+  создание/привязка компании (`parties.Company`), активация отношения `partner` с разделом `my_products` (раздел
+  покупателя `catalog_requests` сотрудник включает отдельно в карточке партнёра), фиксация номера и даты договора, связывание с CRM (`PART-CRM`) и отправка приглашения;
 - Отклонение заявки (`rejected`) с указанием причины; временный вход кандидата закрывается.
 """
 
 from __future__ import annotations
 
 from datetime import date
+from typing import NamedTuple
 
 import pghistory
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from documents.models import GeneratedDocument
 from integration.models import CrmContactMapping
 from integration.services.partner_client import lock_company, request_client_in_crm
 from parties import persons, test_companies
@@ -42,8 +44,13 @@ from parties.models import (
 from portal.desk import company_roles
 from portal.desk import service_partner_contract as contract_step
 from portal.desk.service import LANGUAGES, AccessError, _person
+from portal.models import PortalMessage
+from portal.models_letters import PortalLetter
 from portal.services.invitation import invite_contact
 from portal.services.roles import PARTNER_DEFAULT_TOGGLEABLE
+from portal.services.who_can import can_sign_in
+from sales.models import Deal
+from supply.models import SupplierOrder
 
 from catalog.desk.audit import record
 from core.models import Country
@@ -52,6 +59,7 @@ from core.models.notifications import EmailLog
 ROLE = RelationshipRole.PARTNER
 INVITE_TEMPLATE = "portal_invitation"
 INN_MAX_LENGTH = Company._meta.get_field("inn").max_length
+MAX_NAMED = 5
 
 
 class _Undo(Exception):
@@ -74,6 +82,113 @@ def _company_match(app: PartnerApplication) -> tuple[str | None, Company | None]
     return None, None
 
 
+def _people_by_company(company_ids) -> dict[int, list[Contact]]:
+    """Active contacts of each company, the primary one first."""
+    people: dict[int, list[Contact]] = {}
+    contacts = Contact.objects.filter(active_contact_q(), company_id__in=company_ids)
+    for person in contacts.order_by("-is_primary", "name", "pk"):
+        people.setdefault(person.company_id, []).append(person)
+    return people
+
+
+def _working_ids(company_ids) -> set[int]:
+    """The companies that work: a deal, a supplier order, correspondence, an active partner relation or a person who has
+    ever signed in (archived too). The client role is not a condition. A document belongs to a company through its deal
+    or contact; `GeneratedDocument.company` is the company that issued it."""
+    found: set[int] = set()
+    for records, field in (
+        (Deal.objects.all(), "company_id"),
+        (SupplierOrder.objects.all(), "supplier_id"),
+        (PortalMessage.objects.all(), "company_id"),
+        (PortalLetter.objects.all(), "company_id"),
+        (CompanyRelationship.objects.filter(role=ROLE, status=RelationshipStatus.ACTIVE), "company_id"),
+        (Contact.objects.filter(last_login_at__isnull=False), "company_id"),
+        (GeneratedDocument.objects.all(), "deal__company_id"),
+        (GeneratedDocument.objects.all(), "contact__company_id"),
+    ):
+        owned = records.filter(**{f"{field}__in": company_ids}).order_by()
+        found.update(owned.values_list(field, flat=True).distinct())
+    return found
+
+
+class _Facts(NamedTuple):
+    """What the access rule needs to know about a set of companies, read with a fixed number of queries."""
+
+    people: dict[int, list[Contact]]
+    working: set[int]
+
+
+def _facts(company_ids) -> _Facts:
+    ids = set(company_ids)
+    return _Facts(_people_by_company(ids), _working_ids(ids))
+
+
+def _company_people(app: PartnerApplication, company: Company, people=None) -> list[Contact]:
+    """People the company has of its own: its active contacts. The one this application added counts only once they
+    have signed in."""
+    if people is None:
+        people = _people_by_company([company.pk])
+    return [
+        person
+        for person in people.get(company.pk, [])
+        if not (app.applicant_contact_created and person.pk == app.applicant_contact_id and not person.last_login_at)
+    ]
+
+
+def _is_closed(app: PartnerApplication, company: Company, facts: _Facts) -> bool:
+    """The application does not open this company: it works, nobody is in it and the application has no person of its
+    own there. An application from the Cabinet is sent from inside its company."""
+    if app.source == PartnerApplicationSource.CLIENT_CABINET or _company_people(app, company, facts.people):
+        return False
+    if app.company_id == company.pk and app.applicant_contact and app.applicant_contact.company_id == company.pk:
+        return False
+    return company.pk in facts.working
+
+
+def _who_gives_access(people: list[Contact]) -> list[str]:
+    """Names of the company's administrators who can sign in."""
+    return [person.name for person in people if person.is_admin and person.name and can_sign_in(person)][:MAX_NAMED]
+
+
+def _access_refusal(app: PartnerApplication, company: Company) -> AccessError:
+    """SEC-ERP-1: access to a working company is given from inside it, by an administrator who can sign in — the refusal
+    names them. With no such person our employee adds one on the company card."""
+    names = _who_gives_access(_company_people(app, company))
+    if not names:
+        return AccessError("COMPANY_ACCESS_BY_CARD")
+    return AccessError("COMPANY_HAS_CABINET", who_can=[{"name": name} for name in names])
+
+
+def _company_access(app: PartnerApplication, company: Company | None, facts: _Facts) -> str | None:
+    """Why the applicant gets no letter from this company: `company` — it gives access itself; `card` — nobody in it can,
+    our employee adds the person on the company card; `closed` — the application does not open it. `None`: as usual."""
+    if company is None or app.source == PartnerApplicationSource.CLIENT_CABINET:
+        return None
+    if app.status in (PartnerApplicationStatus.APPROVED, PartnerApplicationStatus.REJECTED):
+        return None
+    people = _company_people(app, company, facts.people)
+    if not people:
+        return "closed" if _is_closed(app, company, facts) else None
+    email = (app.email or "").strip().lower()
+    if app.company_id:
+        contact = app.applicant_contact
+        known = contact is not None and (contact.email or "").strip().lower() == email
+    else:
+        known = bool(email) and any((person.email or "").lower() == email for person in people)
+    if known:
+        return None
+    return "company" if _who_gives_access(people) else "card"
+
+
+def _may_invite(app: PartnerApplication, contact: Contact | None) -> bool:
+    """An application invites into a company with people of its own only the person already known by its address."""
+    if contact is None:
+        return False
+    if not _company_people(app, contact.company):
+        return True
+    return (contact.email or "").strip().lower() == (app.email or "").strip().lower()
+
+
 def _chosen_company(app: PartnerApplication, data: dict) -> Company | None:
     """Компания заявки по решению сотрудника; `None` — завести новую. Совпадение без решения — отказ (FX-1, PART-CRM)."""
     company_id = data.get("company_id")
@@ -84,8 +199,19 @@ def _chosen_company(app: PartnerApplication, data: dict) -> Company | None:
         company = Company.objects.filter(pk=company_id).first()
         if company is None:
             raise AccessError("COMPANY_NOT_FOUND", 404)
+        # SEC-ERP-1: a working company is not opened by an application; a confirmed match with people of its own goes on
+        facts = _facts([company.pk])
+        if company.pk != app.company_id and _company_people(app, company, facts.people):
+            matched = _company_match(app)[1]
+            refused = matched is None or matched.pk != company.pk
+        else:
+            refused = _is_closed(app, company, facts)
+        if refused:
+            raise _access_refusal(app, company)
         return company
     if app.company_id:
+        if _is_closed(app, app.company, _facts([app.company_id])):
+            raise _access_refusal(app, app.company)
         return app.company
     basis, matched = _company_match(app)
     if matched is None:
@@ -124,7 +250,9 @@ def _create_company(app: PartnerApplication, kind: str) -> Company:
     return company
 
 
-def _applicant_contact(app: PartnerApplication, company: Company, user) -> Contact:
+def _applicant_contact(app: PartnerApplication, company: Company, user) -> Contact | None:
+    """The applicant's person in the company. `None`: the company has people of its own and the applicant is not among
+    them — nobody is added (SEC-ERP-1)."""
     if app.applicant_contact and app.applicant_contact.company_id == company.pk:
         return app.applicant_contact
     # Пустая почта не сопоставляет контакт: иначе заявка без почты «нашла» бы любой контакт без адреса
@@ -142,6 +270,8 @@ def _applicant_contact(app: PartnerApplication, company: Company, user) -> Conta
                 if "".join(ch for ch in candidate.phone if ch.isdigit()).endswith(digits[-9:]):
                     contact = candidate
                     break
+    if contact is None and _company_people(app, company):
+        return None
     if contact is None:
         contact = Contact.objects.create(
             company=company,
@@ -176,12 +306,22 @@ def _invite_deliveries(apps) -> dict[str, str]:
     return deliveries
 
 
-def _app_dict(app: PartnerApplication, deliveries: dict[str, str], viewer=None) -> dict:
+def _matches(apps) -> dict[int, tuple[str | None, Company | None]]:
+    """The suggested company of each application that is not bound to one yet."""
+    return {app.pk: _company_match(app) for app in apps if not app.company_id}
+
+
+def _facts_for(apps, matches) -> _Facts:
+    companies = (app.company_id or getattr(matches[app.pk][1], "pk", None) for app in apps)
+    return _facts(pk for pk in companies if pk)
+
+
+def _app_dict(app: PartnerApplication, deliveries: dict[str, str], matches, facts: _Facts, viewer=None) -> dict:
     matching_company_id = app.company_id
     matching_company_name = app.company.name if app.company else None
-    company_match_pending = None
+    company_match_pending, matched = None, None
     if not matching_company_id:
-        company_match_pending, matched = _company_match(app)
+        company_match_pending, matched = matches[app.pk]
         if matched:
             matching_company_id = matched.pk
             matching_company_name = matched.name
@@ -217,6 +357,7 @@ def _app_dict(app: PartnerApplication, deliveries: dict[str, str], viewer=None) 
         "matching_company_id": matching_company_id,
         "matching_company_name": matching_company_name,
         "company_match_pending": company_match_pending,
+        "company_access": _company_access(app, app.company or matched, facts),
         "invite_delivery": deliveries.get(app.email.lower()),
     }
 
@@ -226,6 +367,7 @@ def list_applications(status_filter: str | None = None, viewer=None) -> dict:
         PartnerApplication.objects.all()
         .select_related(
             "company",
+            "applicant_contact",
             "reviewed_by",
             "contract_template",
             "contract_approval_requested_by",
@@ -246,8 +388,10 @@ def list_applications(status_filter: str | None = None, viewer=None) -> dict:
     ).count()
     apps = list(qs)
     deliveries = _invite_deliveries(apps)
+    matches = _matches(apps)
+    facts = _facts_for(apps, matches)
     return {
-        "items": [_app_dict(app, deliveries, viewer) for app in apps],
+        "items": [_app_dict(app, deliveries, matches, facts, viewer) for app in apps],
         "pending_count": pending_count,
     }
 
@@ -350,7 +494,8 @@ def get_application(pk: int, viewer=None) -> dict:
     )
     if app is None:
         raise AccessError("NOT_FOUND", 404)
-    data = _app_dict(app, _invite_deliveries([app]), viewer)
+    matches = _matches([app])
+    data = _app_dict(app, _invite_deliveries([app]), matches, _facts_for([app], matches), viewer)
     data["company_id"] = app.company_id
     data["applicant_contact_id"] = app.applicant_contact_id
     data["reviewed_by"] = _person(app.reviewed_by)
@@ -413,7 +558,8 @@ def send_contract(pk: int, data: dict, user) -> dict:
                 # КОНТР-1б: компания уже была (заведена клиентом по письму или найдена) — вход кандидата тоже нужен: если
                 # клиентская роль снята или её не было, без отношения человек остался бы без кабинета и без заявки.
                 company_roles.ensure_candidate_entry(app.company, app, user)
-            invited_contact = app.applicant_contact if (app.email or "").strip() else None
+            has_address = bool((app.email or "").strip())
+            invited_contact = app.applicant_contact if has_address and _may_invite(app, app.applicant_contact) else None
 
         app.status = PartnerApplicationStatus.CONTRACT_SENT
         app.contract_draft_sent_at = timezone.now()
@@ -456,11 +602,16 @@ def invite_candidate(pk: int, data: dict, user) -> dict:
         if app.status in (PartnerApplicationStatus.APPROVED, PartnerApplicationStatus.REJECTED):
             raise AccessError("APPLICATION_ALREADY_DECIDED", 400)
         contact = app.applicant_contact
-        if contact is None or not app.company_id:
+        company = app.company
+        has_people = company is not None and bool(_company_people(app, company))
+        if company is None or (contact is None and not has_people):
             raise AccessError("CONTRACT_NOT_SENT", 400)
         email = email or (app.email or "").strip().lower()
         if not email:
             raise AccessError("CANDIDATE_EMAIL_REQUIRED", 400)
+        # SEC-ERP-1: in a company with people of its own an application neither adds a person nor changes an address
+        if has_people and (contact is None or (contact.email or "").strip().lower() != email):
+            raise _access_refusal(app, company)
         app.email = email
         app.save(update_fields=["email", "updated_at"])
         if (contact.email or "").strip().lower() != email:
@@ -546,12 +697,12 @@ def approve_application(pk: int, data: dict, user, *, archive: bool = False, sig
                     contract_date=contract_date,
                     status=(
                         RelationshipStatus.ACTIVE
-                        if app.source == PartnerApplicationSource.CLIENT_CABINET or contact.last_login_at
+                        if app.source == PartnerApplicationSource.CLIENT_CABINET or (contact and contact.last_login_at)
                         else RelationshipStatus.INVITED
                     ),
                 )
                 # Кто уже входил в кабинет (как клиент), второго «первого входа» не ждёт: партнёрский раздел открыт сразу
-                if app.source == PartnerApplicationSource.CLIENT_CABINET or contact.last_login_at:
+                if app.source == PartnerApplicationSource.CLIENT_CABINET or (contact and contact.last_login_at):
                     rel.activated_at = now
                 rel.save()
             else:
@@ -590,6 +741,7 @@ def approve_application(pk: int, data: dict, user, *, archive: bool = False, sig
             if (
                 not archive
                 and app.source != PartnerApplicationSource.CLIENT_CABINET
+                and _may_invite(app, contact)
                 and not contact.last_login_at
                 and (contact.email or "").strip()
             ):

@@ -1039,6 +1039,7 @@ class EmailTemplate(BaseModel):
     is_active: bool
     updated_at: str
     updated_by: str | None = None
+    protected: bool = False
 
 
 class EmailTemplateList(BaseModel):
@@ -1087,6 +1088,8 @@ def to_email_template(raw: Mapping[str, Any]) -> EmailTemplate:
     }
     if raw.get("updated_by_email"):
         values["updated_by"] = text(raw["updated_by_email"])
+    if raw.get("protected"):
+        values["protected"] = True
     return EmailTemplate(**values)
 
 

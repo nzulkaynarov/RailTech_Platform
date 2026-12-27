@@ -26,4 +26,6 @@ export interface EmailTemplate {
   updated_at: string;
   /** Почта сотрудника, правившего последним */
   updated_by?: string;
+  /** Системное письмо со ссылкой входа или кодом — своя строка не применяется, текст не меняется */
+  protected?: boolean;
 }

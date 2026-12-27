@@ -156,6 +156,8 @@
       "inn_too_long": "Arizadagi STIR 20 belgidan uzun. Arizani rad eting yoki qayta topşirişni sörang.",
       "contract_render_failed": "Şartnomani yiğib bölmadi. Heç narsa saqlanmadi, keyinroq urinib köring.",
       "company_mismatch": "Ariza boşqa taşkilotga boğlangan. Röyxatni yangilang.",
+      "company_has_cabinet": "Kompaniya Kabinetda allaqaçon işlayapti — arizaçiga ruxsatni kompaniyaning özi beradi: {{names}}",
+      "company_has_cabinet_unnamed": "Kompaniya Kabinetda allaqaçon işlayapti — arizaçiga ruxsatni kompaniyaning özi beradi.",
       "no_approved_partner_template": "Tasdiqlangan hamkorlik şartnoma şabloni yöq. Uni şartnoma şablonlarida tasdiqlang yoki öz faylingizni yuklang.",
       "contract_template_required": "Şartnoma şablonini tanlang.",
       "contract_template_not_offered": "Bu şablon tasdiqlanmagan yoki hamkorlar uçun emas. Röyxatni yangilang.",
@@ -181,7 +183,8 @@
       "no_package_roles": "Kompaniya sozlamalarida hamkorlar uçun hujjatlar tanlanmagan.",
       "package_no_deviation": "Asosiy hujjatlar paketi çetga çiqişsiz va öz faylisiz beriladi.",
       "product_already_archived": "Kartoçka allaqaçon arxivda. Sahifani yangilang.",
-      "product_not_archived": "Kartoçka endi arxivda emas. Sahifani yangilang."
+      "product_not_archived": "Kartoçka endi arxivda emas. Sahifani yangilang.",
+      "company_access_by_card": "Bu kompaniyada Kabinetdan ruxsat beradigan odam yöq — odamni bizning xodimimiz kompaniya kartasida qöşadi."
     }
   },
   "items": {
@@ -1156,7 +1159,8 @@
         "Nomzod hamkorlik şartnomasi loyihasini oladi",
         "Nomzod kabinetga kiriş xatini oladi"
       ],
-      "noEmail": "Nomzodda e-mail yöq: şartnoma yuboriladi, kabinetga taklifnomani e-mail paydo bölgandan söng yuboriş mumkin."
+      "noEmail": "Nomzodda e-mail yöq: şartnoma yuboriladi, kabinetga taklifnomani e-mail paydo bölgandan söng yuboriş mumkin.",
+      "hintNoLetter": "Ariza «Şartnoma yuborildi» holatiga ötadi."
     },
     "approveModal": {
       "title": "Şartnoma imzolandi: {{name}}",
@@ -1173,12 +1177,7 @@
       "ok": "Belgilaş: imzolangan",
       "linkToExisting": "Topilgan taşkilotga boğlaş: {{name}}",
       "createNew": "Yangi hamkor taşkilotini yaratiş",
-      "steps": [
-        "«Hamkor» munosabati «Mening mahsulotlarim» va «Katalog va buyurtmalar» modullari bilan faollaştiriladi",
-        "Şartnoma raqami va sanasi hamkor kartasida qayd etiladi",
-        "Aloqaçi şaxs kiriş kodi bilan taklifnoma oladi",
-        "Kontragent mijozlar qatorida paydo böladi"
-      ]
+      "hintNoLetter": "Imzolangan şartnoma skanini ilova qiling yoki eslatma qoldiring — skan majburiy emas. Şartnoma muddati hozir hisoblanadi, kompaniya hamkor kabinetini oladi."
     },
     "inviteModal": {
       "title": "Kabinetga taklif: {{name}}",
@@ -1296,6 +1295,15 @@
       "ownDate": "Öz sanasi (boşqa bölsa)",
       "scan": "Skan",
       "scanHint": "Ixtiyoriy: PDF yoki 20\u00a0MB gaça rasm"
+    },
+    "companyAccess": {
+      "company": "Arizaçiga xat yuborilmaydi: bu kompaniyada öz xodimlari bor, Kabinetga ruxsatni kompaniyaning özi beradi.",
+      "card": "Arizaçiga xat yuborilmaydi: bu kompaniyada Kabinetdan ruxsat beradigan odam yöq — odamni bizning xodimimiz kompaniya kartasida qöşadi.",
+      "closed": "Ariza bu kompaniyani oçmaydi: odamni bizning xodimimiz kompaniya kartasida qöşadi."
+    },
+    "noInvite": {
+      "company": "Taklifni bu yerdan yuborib bölmaydi: Kabinetga ruxsatni kompaniyaning özi beradi.",
+      "card": "Taklifni bu yerdan yuborib bölmaydi: odamni bizning xodimimiz kompaniya kartasida qöşadi."
     }
   },
   "provenance": {

@@ -2,6 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from . import done
+from .emails import PROTECTED_MAIL_TEMPLATES
 from .models import EmailTemplate, Notification
 
 
@@ -63,6 +64,9 @@ class EmailTemplateSerializer(serializers.ModelSerializer):
     """DB-editable email template — Platform-Operator admin CRUD."""
 
     updated_by_email = serializers.CharField(source="updated_by.email", read_only=True)
+    protected = serializers.SerializerMethodField(
+        help_text="A letter with a sign-in link or code: the stored text is not used and cannot be activated"
+    )
 
     class Meta:
         model = EmailTemplate
@@ -79,8 +83,12 @@ class EmailTemplateSerializer(serializers.ModelSerializer):
             "updated_by",
             "updated_by_email",
             "updated_at",
+            "protected",
         ]
         read_only_fields = ["id", "updated_by", "updated_by_email", "updated_at"]
+
+    def get_protected(self, obj) -> bool:
+        return obj.key in PROTECTED_MAIL_TEMPLATES
 
 
 class EmailTemplatePreviewSerializer(serializers.Serializer):

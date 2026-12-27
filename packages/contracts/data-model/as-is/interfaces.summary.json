@@ -522,12 +522,12 @@
     "events_without_subscribers": 1,
     "openapi_extensions": 137,
     "openapi_files": 6,
-    "openapi_schemas": 2822,
+    "openapi_schemas": 2823,
     "operations": 1833,
     "operations_with_operation_id": 1833,
-    "properties_all_nested": 15666,
+    "properties_all_nested": 15671,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5402,
+    "properties_with_description": 5407,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 431
@@ -535,7 +535,7 @@
   "enum_case": {
     "enums_by_family": {
       "UPPER": 23,
-      "lower": 983,
+      "lower": 985,
       "mixed": 10,
       "other": 5
     },
@@ -554,7 +554,7 @@
       },
       "erp-internal": {
         "UPPER": 12,
-        "lower": 143,
+        "lower": 144,
         "other": 1
       },
       "erp-portal": {
@@ -567,7 +567,7 @@
       },
       "platform-bff": {
         "UPPER": 9,
-        "lower": 443,
+        "lower": 444,
         "mixed": 10,
         "other": 1
       }
@@ -575,7 +575,7 @@
     "values_by_family": {
       "UPPER": 87,
       "kebab": 1,
-      "lower": 3757,
+      "lower": 3763,
       "other": 60
     }
   },
@@ -791,9 +791,9 @@
       "openapi": "3.0.3",
       "operations": 632,
       "operations_with_operation_id": 632,
-      "properties_all_nested": 4624,
-      "properties_top_level": 4624,
-      "schemas": 855
+      "properties_all_nested": 4627,
+      "properties_top_level": 4627,
+      "schemas": 856
     },
     "erp-portal": {
       "extensions": 5,
@@ -809,8 +809,8 @@
       "openapi": "3.1.0",
       "operations": 667,
       "operations_with_operation_id": 667,
-      "properties_all_nested": 5830,
-      "properties_top_level": 5671,
+      "properties_all_nested": 5832,
+      "properties_top_level": 5673,
       "schemas": 1135
     }
   }

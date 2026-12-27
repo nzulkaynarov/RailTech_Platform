@@ -79,18 +79,18 @@ def test_unknown_language_falls_back_to_platform_default():
 def test_db_override_is_picked_per_language(en_user):
     """Оверрайды теперь живут по паре (ключ, язык): английский не вытесняет русский."""
     EmailTemplate.objects.create(
-        key="setup_password", language="ru", subject="RU-тема", text_body="RU-тело", is_active=True
+        key="new_rfq_seller", language="ru", subject="RU-тема", text_body="RU-тело", is_active=True
     )
     EmailTemplate.objects.create(
-        key="setup_password", language="en", subject="EN subject", text_body="EN body", is_active=True
+        key="new_rfq_seller", language="en", subject="EN subject", text_body="EN body", is_active=True
     )
 
     mail.outbox = []
-    send_templated_email("setup_password", CONTEXT, to=[en_user.email], user=en_user)
+    send_templated_email("new_rfq_seller", CONTEXT, to=[en_user.email], user=en_user)
     assert mail.outbox[0].subject == "EN subject"
 
     mail.outbox = []
-    send_templated_email("setup_password", CONTEXT, to=["x@b.com"], language="ru")
+    send_templated_email("new_rfq_seller", CONTEXT, to=["x@b.com"], language="ru")
     assert mail.outbox[0].subject == "RU-тема"
 
 
@@ -99,10 +99,10 @@ def test_db_override_is_picked_per_language(en_user):
 def test_language_agnostic_override_still_applies(en_user):
     """Строка, заведённая ДО L2 (пустой language), продолжает работать для всех языков."""
     EmailTemplate.objects.create(
-        key="setup_password", language="", subject="Общая тема", text_body="Тело", is_active=True
+        key="new_rfq_seller", language="", subject="Общая тема", text_body="Тело", is_active=True
     )
 
     mail.outbox = []
-    send_templated_email("setup_password", CONTEXT, to=[en_user.email], user=en_user)
+    send_templated_email("new_rfq_seller", CONTEXT, to=[en_user.email], user=en_user)
 
     assert mail.outbox[0].subject == "Общая тема"

@@ -1460,3 +1460,23 @@ describe("Admin · Компания: страна на языке интерфе
     expect(screen.queryByText("Узбекистан")).not.toBeInTheDocument();
   });
 });
+
+describe("Письма: системное письмо со ссылкой входа (SEC-ERP-1)", () => {
+  it("помечено, «Изменить» нет, открытое — только просмотр", async () => {
+    await openTab("templates");
+    updateCompanyMock((state) => {
+      const row = state.emailTemplates.find((t) => t.key === "quote_sent");
+      if (row) Object.assign(row, { key: "portal_magic_link", protected: true, is_active: true });
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "Письма" }));
+    expect(await screen.findByText("Системное письмо")).toBeInTheDocument();
+    expect(await rowActionItems("portal_magic_link")).toEqual(["Удалить"]);
+    fireEvent.click(screen.getByRole("button", { name: "Открыть: portal_magic_link" }));
+    const editor = await screen.findByRole("region", { name: "Шаблон письма" });
+    expect(within(editor).queryByRole("button", { name: "Сохранить" })).not.toBeInTheDocument();
+    expect(
+      within(editor).getByText("Системное письмо со ссылкой входа — текст не меняется."),
+    ).toBeInTheDocument();
+    expect(within(editor).queryByRole("textbox")).not.toBeInTheDocument();
+  });
+});

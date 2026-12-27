@@ -1086,6 +1086,7 @@ export * from "./partnerApplicationCreateRequestKind";
 export * from "./partnerApplicationCreateRequestLanguage";
 export * from "./partnerApplicationInviteRequest";
 export * from "./partnerApplicationItem";
+export * from "./partnerApplicationItemCompanyAccess";
 export * from "./partnerApplicationItemCompanyMatchPending";
 export * from "./partnerApplicationItemContractApproval";
 export * from "./partnerApplicationItemContractBlocker";

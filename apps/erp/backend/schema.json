@@ -51091,6 +51091,15 @@
                     "user_count"
                 ]
             },
+            "CompanyAccessEnum": {
+                "enum": [
+                    "company",
+                    "card",
+                    "closed"
+                ],
+                "type": "string",
+                "description": "* `company` - company\n* `card` - card\n* `closed` - closed"
+            },
             "CompanyBankAccount": {
                 "type": "object",
                 "description": "Банковский счёт компании (решение владельца 2026-11-11): валюта — кодом справочника.",
@@ -58113,6 +58122,18 @@
                             }
                         ]
                     },
+                    "company_access": {
+                        "nullable": true,
+                        "description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.\n\n* `company` - company\n* `card` - card\n* `closed` - closed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyAccessEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
                     "invite_delivery": {
                         "nullable": true,
                         "description": "Итог последнего письма-приглашения кандидату; null — приглашения ещё не было.\n\n* `queued` - queued\n* `sent` - sent\n* `failed` - failed",
@@ -58462,6 +58483,18 @@
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/CompanyMatchPendingEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/NullEnum"
+                            }
+                        ]
+                    },
+                    "company_access": {
+                        "nullable": true,
+                        "description": "Почему заявитель не получит письма: company — доступ дают в самой компании; card — дать доступ в ней некому, человека добавляет сотрудник в карточке компании; closed — заявка эту компанию не открывает.\n\n* `company` - company\n* `card` - card\n* `closed` - closed",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/CompanyAccessEnum"
                             },
                             {
                                 "$ref": "#/components/schemas/NullEnum"
@@ -61588,11 +61621,17 @@
                         "format": "date-time",
                         "readOnly": true,
                         "title": "Изменён"
+                    },
+                    "protected": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "A letter with a sign-in link or code: the stored text is not used and cannot be activated"
                     }
                 },
                 "required": [
                     "id",
                     "key",
+                    "protected",
                     "subject",
                     "text_body",
                     "updated_at",
