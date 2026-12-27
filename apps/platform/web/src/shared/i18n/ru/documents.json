@@ -241,7 +241,12 @@
       "changeSignerTitle": "Кто подпишет письмо",
       "changeSignerSave": "Сменить",
       "changeSignerPlaceholder": "Выберите подписанта",
-      "signerChanged": "Подписант сменён"
+      "signerChanged": "Подписант сменён",
+      "changedByAuthor": "Изменено автором {{date}}",
+      "signWaits": "Письмо обновляется — подпишите, когда откроется новая редакция",
+      "signNoPreview": "Не удалось построить PDF: {{reason}}",
+      "signNoPreviewPlain": "Не удалось построить PDF — нажмите «Повторить»",
+      "reread": "Перечитать письмо"
     },
     "replyTo": "В ответ на",
     "mailFailed": "Не отправлено",

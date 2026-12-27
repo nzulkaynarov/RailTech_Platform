@@ -2294,7 +2294,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Письмо на бланке: построить PDF (предпросмотр)
-     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам.
+     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам. Кто вправе построить, решает EDS: тому, кто вправе подписать это письмо, раздел «Создать документ» не нужен.
      */
     post: operations["requestEdsDocumentPdf"];
     delete?: never;
@@ -15465,6 +15465,13 @@ export interface components {
       number: string | null;
     };
     EdsDocument: {
+      /** @description Отметка содержимого для подписи (EDS `content_mark`) */
+      content_mark?: string | null;
+      /**
+       * Format: date-time
+       * @description Когда автор изменил письмо на подписи
+       */
+      content_changed_at?: string | null;
       /** Format: uuid */
       id: string;
       kind: components["schemas"]["EdsDocumentKind"];
@@ -15576,6 +15583,8 @@ export interface components {
     };
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     EdsDocumentSignIn: {
+      /** @description Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed` */
+      content_mark?: string | null;
       /** Format: uuid */
       authority_id?: string | null;
       /**
@@ -15696,6 +15705,8 @@ export interface components {
       requested_at: string;
       /** Format: date-time */
       ready_at: string | null;
+      /** @description Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого */
+      content_mark?: string | null;
     };
     /** @description Строка журнала отправки письма адресату */
     EdsDocumentMailing: {
@@ -16963,6 +16974,8 @@ export interface components {
       state: "active" | "revoked" | "expired" | "superseded";
       /** @description Сообщение не дошло до получателя (OUT-D) — код причины: no_linked_telegram, bot_blocked, bot_not_configured, telegram_rejected, link_unavailable, delivery_exhausted, queue_unavailable, mail_not_accepted или причина отказа почты. `null` — отказа нет; отказ, после которого этому получателю ушла новая ссылка, не показывается */
       delivery_failure?: string | null;
+      /** @description Ссылка погашена, и этому получателю документ ещё не отправляли снова */
+      resend_due?: boolean;
     };
     DocumentClientLinks: {
       links: components["schemas"]["DocumentClientLink"][];
@@ -18972,6 +18985,8 @@ export interface components {
       can_reread: boolean;
       /** @description Откроет ли ERP спросившему окно проверки (то же правило, что у самого окна); `null` — состояние без окна проверки или ERP не ответил, клиент судит по правам раздела */
       can_review?: boolean | null;
+      /** @description Кто может разобрать этот импорт, когда ERP не открывает окно проверки спросившему; `null` — может сам, ERP не назвала или состояние без окна проверки */
+      review_who_can?: components["schemas"]["RefusalPerson"][] | null;
       /** @description Только в ответе регистрации */
       duplicate_of?: components["schemas"]["ImportDuplicate"] | null;
       /** @description Номер заявки, под которой читался «Разбор заявки» (ключ источника `legacy:request:<номер>`); только если расчёт с этим номером читающему доступен, иначе `null` — карточка ведёт к расчёту по этому номеру */

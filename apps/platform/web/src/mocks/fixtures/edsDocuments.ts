@@ -52,6 +52,8 @@ export interface MockDocument {
   /** «В ответ на ВХ» (P8b): регистрация закрывает поручения «Подготовить ответ» */
   replyTo?: string | null;
   signed_at?: string | null;
+  /** Автор изменил письмо на подписи (SEC-EDS-1) */
+  content_changed_at?: string | null;
   signed_by_user_id?: string | null;
   signing_authority_id?: string | null;
   signatory_basis?: "charter" | "power_of_attorney" | "order" | null;

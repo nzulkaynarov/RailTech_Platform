@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Checkbox, Radio, Space } from "antd";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useState } from "react";
@@ -6,6 +7,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
+import { ApiError } from "../../../shared/api/errors";
 import type {
   EdsDocument,
   EdsDocumentMailing,
@@ -15,6 +17,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import {
   changeEdsDocumentSigner,
+  getGetEdsDocumentPdfQueryKey,
   remindEdsDocumentSigner,
   requestEdsDocumentRegistration,
   sendEdsDocument,
@@ -142,7 +145,19 @@ function OnSigning({ doc, letter }: { doc: EdsDocument; letter: EdsLetter }) {
     const who = [hint.signer.full_name, hint.signer_position].filter(Boolean).join(", ");
     text = t("panel.letter.onSigning", { who, date: since });
   }
-  return <Alert type="info" showIcon message={text} />;
+  const changed = doc.content_changed_at
+    ? t("panel.letter.changedByAuthor", { date: date(doc.content_changed_at, "datetime") })
+    : undefined;
+  const message = changed ? (
+    <>
+      {text}
+      <br />
+      {changed}
+    </>
+  ) : (
+    text
+  );
+  return <Alert type="info" showIcon message={message} />;
 }
 
 /**
@@ -171,6 +186,13 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
     doc.letter?.recipient_email ? "email" : "paper",
   );
   const [sendEmail, setSendEmail] = useState(Boolean(doc.letter?.recipient_email));
+  // The signature goes with the content the window was opened on: a background refetch must not swap it unread.
+  // What is on the screen: the mark of the PDF rendered in the card, and the one the window was opened with.
+  const [shownMark, setShownMark] = useState<string | null>(null);
+  const [openedMark, setOpenedMark] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState<string | null>(null);
+  const [stale, setStale] = useState<string | null>(null);
+  const client = useQueryClient();
   const signersQuery = useListEdsSigners({ query: { enabled: pickerOpen, staleTime: 60_000 } });
   const letter = doc.letter;
   if (!letter) return null;
@@ -181,8 +203,25 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
   const canBuild =
     doc.can_edit || doc.can_register === true || (doc.status === "sent" && canRegisterRole);
 
+  // A letter with a body is signed from its PDF: nothing to sign until that PDF is on the screen.
+  const needsPreview = Boolean(letter.body);
+  // The window pins the content it was first able to show (it may be open before the pages are: «?sign=1»).
+  const onScreen = needsPreview ? shownMark : (doc.content_mark ?? null);
+  if (signModalOpen && openedMark === null && onScreen !== null) {
+    setOpenedMark(onScreen);
+    if (onScreen !== doc.content_mark) setStale(t("actionError.content_changed", { ns: "common" }));
+  }
+  const waiting =
+    previewFailed === null
+      ? t("panel.letter.signWaits")
+      : previewFailed
+        ? t("panel.letter.signNoPreview", { reason: previewFailed })
+        : t("panel.letter.signNoPreviewPlain");
+
   const closeSign = () => {
     setSignModalOpen(false);
+    setStale(null);
+    setOpenedMark(null);
     if (params.has("sign")) {
       setParams(
         (prev) => {
@@ -200,6 +239,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
     setBusy("sign");
     try {
       const result = await signEdsDocument(doc.id, {
+        content_mark: openedMark,
         dispatch_method: dispatchMethod,
         send: dispatchMethod === "email" ? sendEmail : false,
       });
@@ -207,10 +247,20 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       closeSign();
       refresh();
     } catch (failure) {
-      setError(t("panel.letter.actionFailed", { reason: reasonText(t, failure) }));
+      if (failure instanceof ApiError && failure.details["reason"] === "content_changed") {
+        setStale(reasonText(t, failure));
+      } else {
+        setError(t("panel.letter.actionFailed", { reason: reasonText(t, failure) }));
+      }
     } finally {
       setBusy(null);
     }
+  };
+
+  const reread = () => {
+    closeSign();
+    void client.invalidateQueries({ queryKey: getGetEdsDocumentPdfQueryKey(doc.id) });
+    refresh();
   };
 
   /** «Напомнить», «Отозвать», «Сменить подписанта» над письмом на подписи (ГЛ-0): автор, без подтверждений — всё обратимо. */
@@ -337,6 +387,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
             canBuild={canBuild}
             subject={doc.subject}
             headingLevel={4}
+            {...(doc.can_sign
+              ? { signing: { onShown: setShownMark, onFailed: setPreviewFailed } }
+              : {})}
           />
         </div>
       ) : null}
@@ -350,7 +403,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
           <Button
             type="primary"
             loading={busy === "sign"}
-            disabled={busy !== null}
+            disabled={busy !== null || (needsPreview && !shownMark)}
             onClick={() => {
               setSignModalOpen(true);
             }}
@@ -362,6 +415,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
             )}
           </Button>
         ) : null}
+        {doc.can_sign && needsPreview && !shownMark ? <p className="pf-hint">{waiting}</p> : null}
         {!doc.can_sign && doc.signing_hint ? <SignerHint hint={doc.signing_hint} /> : null}
         {doc.can_manage_handover ? (
           <>
@@ -481,69 +535,86 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
           if (busy !== "sign") closeSign();
         }}
         title={t("panel.letter.signModalTitle")}
-        footer={[
-          <Button
-            key="cancel"
-            disabled={busy === "sign"}
-            onClick={() => {
-              closeSign();
-            }}
-          >
-            {t("panel.letter.cancel")}
-          </Button>,
-          <Button
-            key="sign"
-            type="primary"
-            loading={busy === "sign"}
-            onClick={() => {
-              void handleSign();
-            }}
-          >
-            {t("panel.letter.confirmSign")}
-          </Button>,
-        ]}
+        footer={
+          stale
+            ? [
+                <Button key="reread" type="primary" onClick={reread}>
+                  {t("panel.letter.reread")}
+                </Button>,
+              ]
+            : [
+                <Button
+                  key="cancel"
+                  disabled={busy === "sign"}
+                  onClick={() => {
+                    closeSign();
+                  }}
+                >
+                  {t("panel.letter.cancel")}
+                </Button>,
+                <Button
+                  key="sign"
+                  type="primary"
+                  loading={busy === "sign"}
+                  disabled={needsPreview && openedMark === null}
+                  onClick={() => {
+                    void handleSign();
+                  }}
+                >
+                  {t("panel.letter.confirmSign")}
+                </Button>,
+              ]
+        }
       >
-        <p className="pf-fp-sub" style={{ marginBottom: 16 }}>
-          {t("panel.letter.signModalDesc")}
-        </p>
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ display: "block", marginBottom: 8, fontWeight: 500 }}>
-            {t("panel.letter.dispatchMethod")}
-          </label>
-          <Radio.Group
-            value={dispatchMethod}
-            onChange={(e) => {
-              const val = e.target.value as EdsDocumentSignInDispatchMethod;
-              setDispatchMethod(val);
-              if (val === "email") {
-                setSendEmail(Boolean(email));
-              }
-            }}
-          >
-            <Space direction="vertical">
-              <Radio value="email" disabled={!email}>
-                {t("panel.letter.dispatchMethods.email")}
-                {!email ? ` (${t("panel.letter.noEmailWarning")})` : ""}
-              </Radio>
-              <Radio value="paper">{t("panel.letter.dispatchMethods.paper")}</Radio>
-              <Radio value="courier">{t("panel.letter.dispatchMethods.courier")}</Radio>
-              <Radio value="edo">{t("panel.letter.dispatchMethods.edo")}</Radio>
-              <Radio value="other">{t("panel.letter.dispatchMethods.other")}</Radio>
-            </Space>
-          </Radio.Group>
-        </div>
-        {dispatchMethod === "email" && email ? (
-          <div style={{ marginTop: 8 }}>
-            <Checkbox
-              checked={sendEmail}
+        {stale ? <Alert type="info" showIcon role="alert" message={stale} /> : null}
+        <div hidden={stale !== null}>
+          {needsPreview && openedMark === null ? (
+            <p className="pf-hint" role="status">
+              {waiting}
+            </p>
+          ) : null}
+          <p className="pf-fp-sub" style={{ marginBottom: 16 }}>
+            {t("panel.letter.signModalDesc")}
+          </p>
+          <div style={{ marginBottom: 16 }}>
+            <label style={{ display: "block", marginBottom: 8, fontWeight: 500 }}>
+              {t("panel.letter.dispatchMethod")}
+            </label>
+            <Radio.Group
+              value={dispatchMethod}
               onChange={(e) => {
-                setSendEmail(e.target.checked);
+                const val = e.target.value as EdsDocumentSignInDispatchMethod;
+                setDispatchMethod(val);
+                if (val === "email") {
+                  setSendEmail(Boolean(email));
+                }
               }}
             >
-              {t("panel.letter.sendImmediately")}
-            </Checkbox>
+              <Space direction="vertical">
+                <Radio value="email" disabled={!email}>
+                  {t("panel.letter.dispatchMethods.email")}
+                  {!email ? ` (${t("panel.letter.noEmailWarning")})` : ""}
+                </Radio>
+                <Radio value="paper">{t("panel.letter.dispatchMethods.paper")}</Radio>
+                <Radio value="courier">{t("panel.letter.dispatchMethods.courier")}</Radio>
+                <Radio value="edo">{t("panel.letter.dispatchMethods.edo")}</Radio>
+                <Radio value="other">{t("panel.letter.dispatchMethods.other")}</Radio>
+              </Space>
+            </Radio.Group>
           </div>
-        ) : null}
+          {dispatchMethod === "email" && email ? (
+            <div style={{ marginTop: 8 }}>
+              <Checkbox
+                checked={sendEmail}
+                onChange={(e) => {
+                  setSendEmail(e.target.checked);
+                }}
+              >
+                {t("panel.letter.sendImmediately")}
+              </Checkbox>
+            </div>
+          ) : null}
+        </div>
       </Dialog>
     </>
   );

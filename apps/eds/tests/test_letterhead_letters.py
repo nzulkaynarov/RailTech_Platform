@@ -220,8 +220,10 @@ async def test_pdf_cache_failure_and_letterhead_missing(
         f"/api/v1/documents/{doc['id']}", json={"letter": {"body": body}}, headers=manager.headers
     )
     assert edited.status_code == 200, edited.text
+    assert len(deferred) == 2 and deferred[1] != render_hash  # the edit itself rebuilds the preview on the card
+    assert edited.json()["letter"]["pdf"]["status"] == "pending"
     await client.post(f"/api/v1/documents/{doc['id']}/pdf", headers=manager.headers)
-    assert len(deferred) == 2 and deferred[1] != render_hash
+    assert set(deferred) == {render_hash, deferred[1]}
 
     failing = StubRenderer(fail=TIMEOUT)
     assert await run(container, failing, deferred[1]) == "failed"

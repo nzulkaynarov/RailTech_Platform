@@ -20,6 +20,7 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import quote
 
+from app.feeds.bot_reasons import bot_reason
 from app.feeds.erp_work import calc_rows, invoice_rows, project_rows
 from app.feeds.feed import Feed
 from app.feeds.lang import SIGNING_NOUN, signing_title, tr
@@ -298,7 +299,7 @@ def lead_rows(snap: Snapshot, me: int, now: datetime, view: View) -> list[Row]:
             lead,
             kind,
             role_id=_role_id(view, kind),
-            why=escalation.get("reason_text"),
+            why=bot_reason(escalation.get("reason_text")),
             due_at=parse_dt(escalation.get("sla_due_at")),
             now=now,
             handed_by=_handed_by(lead) if handed else None,
@@ -368,7 +369,7 @@ def covered_rows(covered: Covered, now: datetime, view: View, skip: set[int]) ->
             lead,
             "answer_lead",
             role_id=role,
-            why=escalation.get("reason_text"),
+            why=bot_reason(escalation.get("reason_text")),
             due_at=parse_dt(escalation.get("sla_due_at")),
             now=now,
         )
@@ -701,6 +702,7 @@ def _signature_row(entry: dict[str, Any], view: View, now: datetime) -> Row | No
     subject = short(entry.get("subject"), 80)
     by = _text(_dict(entry.get("requested_by")).get("full_name"))
     handed = parse_dt(entry.get("requested_at"))
+    changed = parse_dt(entry.get("changed_at"))
     item = QueueItem(
         id=f"sign_document:{document_id}",
         reason=join(
@@ -716,6 +718,13 @@ def _signature_row(entry: dict[str, Any], view: View, now: datetime) -> Row | No
                 f"waiting {_waiting(handed, now)}",
             )
             if handed
+            else None,
+            tr(
+                f"изменено автором {ago(changed, now)}",
+                f"muallif özgartirdi: {ago(changed, now)}",
+                f"changed by the author {ago(changed, now)}",
+            )
+            if changed
             else None,
         ),
         role_id=_role_id_for(view, "sign_document", owner),

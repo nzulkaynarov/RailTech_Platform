@@ -185,7 +185,7 @@ function sandboxTurn(state: KbMock, body: SandboxMessageIn) {
       ],
       why: {
         decision: "handoff",
-        reason: "Вопрос о цене — менеджеру",
+        reason: "human_requested",
         best_score: found.best_score,
         documents: [],
         triggers: ["price_or_contract_asked"],
@@ -220,7 +220,7 @@ function sandboxTurn(state: KbMock, body: SandboxMessageIn) {
     ],
     why: {
       decision: "fallback",
-      reason: "Ответ ниже порога",
+      reason: "best_score=0.31 < 0.6",
       best_score: found.best_score,
       documents: [],
       triggers: ["kb_gap_streak"],

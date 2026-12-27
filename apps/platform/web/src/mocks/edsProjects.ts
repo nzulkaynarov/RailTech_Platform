@@ -29,6 +29,7 @@ import {
   ownsDocument,
   problemsOf,
   readDocLinks,
+  withResendDue,
   readProjects,
   revokeDocLinks,
   signedByUs,
@@ -1724,7 +1725,10 @@ export const edsProjectsHandlers = [
       });
     }
     const links = readDocLinks(kind, id);
-    return HttpResponse.json({ links, can_revoke: links.some((l) => l.state === "active") });
+    return HttpResponse.json({
+      links: withResendDue(links),
+      can_revoke: links.some((l) => l.state === "active"),
+    });
   }),
 
   http.post("*/eds/projects/:ref/documents/:kind/:docId/revoke-links", ({ request, params }) => {
@@ -1739,7 +1743,10 @@ export const edsProjectsHandlers = [
         backend_status: 403,
       });
     }
-    return HttpResponse.json({ links: revokeDocLinks(kind, id), can_revoke: false });
+    return HttpResponse.json({
+      links: withResendDue(revokeDocLinks(kind, id)),
+      can_revoke: false,
+    });
   }),
 
   // --- файлы ------------------------------------------------------------------------------------------------

@@ -217,6 +217,9 @@ async def update(
     nulls = [name for name in _REQUIRED if name in sent and getattr(patch, name) is None]
     if nulls:
         raise invalid_fields("Поле нельзя очистить.", **dict.fromkeys(nulls, "required"))
+    moved = "valid_from" in sent and patch.valid_from != row.valid_from
+    if moved and row.valid_from <= clock.company_date(clock.now()):
+        raise conflict("authority_in_force", "Начало действия вступившего в силу полномочия не переносится.")
     if "kinds" in sent and patch.kinds is not None:
         await _check_kinds(session, patch.kinds, keep=list(row.kinds))
         row.kinds = patch.kinds
@@ -266,6 +269,10 @@ async def set_file(
     """Скан основания: первый — новый файл, следующий — новая версия того же файла (прежние остаются в хранилище)."""
     row = await _locked(session, authority_id)
     _not_revoked(row)
+    if row.file_id is not None and row.valid_from <= clock.company_date(clock.now()):
+        raise conflict(
+            "authority_in_force", "Файл полномочия, уже вступившего в силу, не меняется: выдайте новое полномочие."
+        )
     name = files.clean_name(item.name)
     content_type = files.resolve_content_type(item.content_type, name)
     files.check_content(content_type, item.data)

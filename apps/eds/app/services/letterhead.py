@@ -138,6 +138,11 @@ async def current(session: AsyncSession) -> Letterhead | None:
     return (await session.execute(select(Letterhead).where(Letterhead.id == 1))).scalar_one_or_none()
 
 
+async def hold(session: AsyncSession) -> None:
+    """Keep the letterhead as it is until the transaction ends (a signature prints what was compared)."""
+    await session.execute(select(Letterhead.id).where(Letterhead.id == 1).with_for_update(read=True))
+
+
 _INN = {"ru": "ИНН", "uz": "STIR", "en": "TIN"}
 
 

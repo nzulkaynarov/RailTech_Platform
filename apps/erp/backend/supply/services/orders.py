@@ -658,9 +658,28 @@ def _mail_state(order: SupplierOrder) -> Optional[dict]:
 
 
 def mail_failed(order: SupplierOrder) -> bool:
-    """Письмо партнёру отправленного заказа не ушло (Б-5): только тогда доступно «Отправить ещё раз»."""
+    """Письмо партнёру отправленного заказа не ушло (Б-5)."""
     state = _mail_state(order)
     return state is not None and state["state"] == "failed"
+
+
+def partner_link_dead(order: SupplierOrder) -> bool:
+    """WAY-OUT-3: the order went out with a partner link, none of its links opens any more, and nothing was sent since."""
+    from portal.models import DocumentLink
+    from portal.services.doc_links import link_gone_reason, select_related_all
+
+    links = list(
+        DocumentLink.objects.filter(kind="supplier_order", supplier_order=order).select_related(*select_related_all())
+    )
+    if not links or any(link_gone_reason(link) is None for link in links):
+        return False
+    gone_at = max(link.revoked_at or link.expires_at for link in links)
+    return order.sent_at is None or order.sent_at < gone_at
+
+
+def can_send_again(order: SupplierOrder, mail: Optional[dict]) -> bool:
+    """«Отправить повторно» for a sent order: the letter did not leave, or the partner link is dead."""
+    return (mail is not None and mail["state"] == "failed") or partner_link_dead(order)
 
 
 _NOTICE_MAIL_STATES = (NoticeEmailState.SENT, NoticeEmailState.PENDING, NoticeEmailState.FAILED)
@@ -805,8 +824,9 @@ def send_order(
 
     require_supply(user)
     order = _order_or_404(order_id, lock=True)
-    # Б-5: повтор письма — только у отправленного заказа, письмо которого не ушло; статус остаётся «Отправлен».
-    resend = order.status == OrderStatus.SENT and mail_failed(order)
+    # Б-5, WAY-OUT-3: повтор — у отправленного заказа, письмо которого не ушло или ссылка которого погашена; статус
+    # остаётся «Отправлен».
+    resend = order.status == OrderStatus.SENT and can_send_again(order, _mail_state(order))
     if order.supplier_id is None:
         raise StockError("SUPPLIER_REQUIRED", 409)  # автозаказ «Поставщик не выбран»: сначала выбрать поставщика
     if not resend:
@@ -1369,9 +1389,7 @@ def present_order(order: SupplierOrder, user, *, detail: bool = False) -> dict:
             and status == OrderStatus.DRAFT
             and missing_prices > 0
             and order.supplier_id is not None,
-            "resend": bool(
-                detail and manage and status == OrderStatus.SENT and mail is not None and mail["state"] == "failed"
-            ),
+            "resend": bool(detail and manage and status == OrderStatus.SENT and can_send_again(order, mail)),
             "confirm": manage and status == OrderStatus.SENT,
             "ship": manage and status == OrderStatus.CONFIRMED and not shipped,
             "receive": manage and status == OrderStatus.CONFIRMED,

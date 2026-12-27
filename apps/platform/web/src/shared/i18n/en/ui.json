@@ -253,7 +253,10 @@
       "expired": "The link has expired.",
       "superseded": "A newer version of the quote exists: the client will see only that with this link.",
       "none": "There is no link.",
-      "revoked_partner": "The link is revoked: the partner can open nothing with it. Sending again gives a new link."
+      "revoked_partner": "The link is revoked: the partner can open nothing with it. A new link goes only to a partner contact with access to the Account; another address gets a letter without one.",
+      "revokedPlain": "The link is revoked: the client can open nothing with it.",
+      "revokedPlain_partner": "The link is revoked: the partner can open nothing with it.",
+      "revokedInRow": "The link is revoked: the client can open nothing with it. “Send again” in the document row above gives a new one."
     },
     "to": "Recipient: {{to}}.",
     "sent": "Link issued: {{date}}.",
@@ -281,6 +284,7 @@
       "rejected": "the recipient’s mail server rejected the letter"
     },
     "revoke": "Revoke the link",
+    "resend": "Send again",
     "confirmText": "The client will see nothing with it any more. Sending the document again gives a new link.",
     "confirmText_quote": "The client will see nothing with it any more. Sending the quote again gives a new link.",
     "done": "The link is revoked.",

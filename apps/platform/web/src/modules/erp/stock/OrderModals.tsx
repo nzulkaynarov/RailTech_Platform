@@ -102,7 +102,10 @@ export function SendModal({ order, onClose }: { order: SupplierOrderDetail; onCl
   const { t } = useTranslation("stock");
   const id = useId();
   const action = useAction("order.notice.sent");
-  const [email, setEmail] = useState(order.supplier?.email ?? "");
+  // WAY-OUT-3: a repeat goes to the person the order went to (the new link is theirs), not to the company mailbox
+  const [email, setEmail] = useState(
+    (order.status === "sent" ? order.sent_to : null) ?? order.supplier?.email ?? "",
+  );
   // СНАБ-2: строки, чьё название — слова клиента, называют для партнёра прямо здесь; поле пустое, слова клиента — подсказка
   // с кнопкой «Подставить» (человек видит их в поле и правит); партнёру уходит ровно то, что в полях, и только по «Отправить»
   const unnamed = order.lines.filter((line) => line.needs_partner_name);

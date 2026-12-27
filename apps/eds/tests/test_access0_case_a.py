@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from tests.domain import Person
+from tests.signing import UNREAD
 from tests.test_document_notices import hand_over
 
 pytestmark = pytest.mark.pg
@@ -18,7 +19,7 @@ pytestmark = pytest.mark.pg
 ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PATCH", "", {"subject": "чужая правка"}),
     ("POST", "/submit", None),
-    ("POST", "/sign", {"send": False}),
+    ("POST", "/sign", {"send": False, "content_mark": UNREAD}),
     ("POST", "/pdf", None),
     ("POST", "/registration-request", None),
     ("POST", "/remind", None),
