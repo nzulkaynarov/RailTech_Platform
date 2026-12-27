@@ -731,8 +731,8 @@ def _delivery(
             and state != "closed"
             and channel != "cabinet"
             and (status in _RESENDABLE or (link_dead and status == "sent"))
-            # the Telegram message carries the old address of the quote: with a dead link only mail
-            # takes a new one
+            # WAY-OUT-3: with a dead link only mail is offered — Telegram gets a personal link only
+            # when the contact also has an e-mail address, and then mail is offered anyway
             and not (link_dead and channel == "telegram")
             and channels is not None
             and bool(getattr(channels, channel))

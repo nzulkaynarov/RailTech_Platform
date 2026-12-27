@@ -30,20 +30,22 @@ def test_resend_after_revoke_mints_a_new_link_and_keeps_the_old_one_revoked(how,
     quote = _ready(qworld, stand["quote"])
     _attach_pdf(quote)
     _send(qworld, quote, monkeypatch)
-    old = DocumentLink.objects.get(quote=quote)
+    # the first send issues two links for one recipient: the `quote.sent` event's (SEC-ERP-2) and the letter's
+    old = list(DocumentLink.objects.filter(quote=quote).order_by("-pk"))
     if how == "by_hand":
         response = _api(qworld["calc"]).post(f"/api/v1/crm/quotes/{quote.pk}/revoke-public-link/")
         assert response.status_code == 200, response.content
     else:
-        doc_links._close_after_wrong_codes(old)
+        doc_links._close_after_wrong_codes(old[0])
     card = _api(qworld["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()
     assert card["client_link"]["state"] == "revoked" and card["can_send"] is True
 
     _send(qworld, quote, monkeypatch)
 
-    old.refresh_from_db()
-    fresh = DocumentLink.objects.exclude(pk=old.pk).get(quote=quote)
-    assert doc_links.link_gone_reason(old) == "revoked"
+    for link in old:
+        link.refresh_from_db()
+        assert doc_links.link_gone_reason(link) == "revoked"
+    fresh = DocumentLink.objects.exclude(pk__in=[link.pk for link in old]).get(quote=quote)
     assert doc_links.link_gone_reason(fresh) is None
     assert ActivityLog.objects.filter(event_code="quote.delivered", entity_id=quote.pk).count() == 2
     card = _api(qworld["calc"]).get(f"/api/v1/crm/quotes/{quote.pk}/").json()

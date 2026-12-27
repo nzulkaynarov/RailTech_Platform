@@ -763,7 +763,14 @@ def verify_code(link: DocumentLink, code: str, *, ip: str = "", user_agent: str 
 
 def _close_after_wrong_codes(link: DocumentLink) -> None:
     """Отозвать ссылку, по которой вышел счёт неверных кодов: событие ссылки и строка в истории — для отправителя."""
-    DocumentLink.objects.filter(pk=link.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
+    closed = DocumentLink.objects.filter(pk=link.pk)
+    if link.kind == "quote":
+        # WAY-OUT-3: one send of a quote issues two links for its recipient (the `quote.sent` event's and the letter's).
+        # The lock-out closes both, or the card would call the link working and offer no new send.
+        closed |= DocumentLink.objects.filter(
+            kind="quote", quote_id=link.quote_id, recipient_email=link.recipient_email
+        )
+    closed.filter(revoked_at__isnull=True).update(revoked_at=timezone.now())
     record_event(link, DocumentLinkEvent.Event.REVOKED, action=CLOSED_BY_WRONG_CODES)
     _timeline(
         link,
