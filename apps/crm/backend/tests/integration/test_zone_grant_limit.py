@@ -195,3 +195,26 @@ async def test_extending_the_term_of_an_assignment_goes_through_the_same_rule(
     assert client.patch(url, json={"valid_to": None}, headers=full).status_code == 200
     assert client.patch(url, json={"valid_to": "2020-01-01"}, headers=owner).status_code == 200
     assert client.patch(url, json={"valid_to": None}, headers=owner).status_code == 200
+
+
+async def test_switching_a_zone_back_on_goes_through_the_same_limit(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    owner, _, zone_id = await _stand(client, sessions)
+    holder_id, _ = await _person(client, sessions, "zxholder@railtech.uz", code="tpl:MANAGER")
+    _, assigner = await _person(
+        client,
+        sessions,
+        "zxadmin@railtech.uz",
+        access={**ASSIGNER, "admin": "full"},
+        admin=owner,
+    )
+    url = f"{ZONES}/{zone_id}"
+    assigned = client.patch(url, json={"responsible_user_id": holder_id}, headers=owner)
+    assert assigned.status_code == 200, assigned.text
+    assert client.post(f"{url}/deactivate", headers=owner).status_code == 200
+
+    denied = client.post(f"{url}/activate", headers=assigner)
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["code"] == "grant_exceeds_own"
+    assert client.post(f"{url}/activate", headers=owner).status_code == 200

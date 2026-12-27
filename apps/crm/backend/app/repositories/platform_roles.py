@@ -201,9 +201,16 @@ async def write_personal_matrix(
     await replace_policies(session, personal.id, crm_policies(access))
 
 
-async def materialize_personal(session: AsyncSession, user_id: int, granted_by: int | None) -> None:
+async def materialize_personal(
+    session: AsyncSession,
+    user_id: int,
+    granted_by: int | None,
+    *,
+    matrix: tuple[Mapping[str, str], Sequence[str]] | None = None,
+) -> None:
     """Привести личную строку сотрудника, правила casbin, пометку владельца и `applied_set_id` к
-    его наборам (копия, живой связи нет). Нет наборов — личной строки нет."""
+    его наборам (копия, живой связи нет). Нет наборов — личной строки нет. `matrix` — готовая
+    матрица вместо объединения наборов (правка набора сохраняет суженное вручную)."""
     from app.models.auth import User
 
     sets = await set_links_of_user(session, user_id)
@@ -221,7 +228,10 @@ async def materialize_personal(session: AsyncSession, user_id: int, granted_by: 
             user.applied_set_id = None
         await session.flush()
         return
-    access, fields = sets_matrix(sets)
+    if matrix is None:
+        access, fields = sets_matrix(sets)
+    else:
+        access, fields = dict(matrix[0]), list(matrix[1])
     personal = await get(session, personal_ids[0]) if personal_ids else None
     if personal is None:
         personal = PlatformRole(
