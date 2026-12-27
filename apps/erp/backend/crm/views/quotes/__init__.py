@@ -16,7 +16,6 @@ from .charges import ChargeTemplateViewSet, ChargeTypeViewSet, QuoteChargeViewSe
 from .items import QuoteItemViewSet
 from .public import (
     PublicQuoteAcceptView,
-    PublicQuotePageScriptView,
     PublicQuoteRejectView,
     PublicQuoteRequestCodeView,
     PublicQuoteView,
@@ -26,7 +25,6 @@ from .quotes import QuoteViewSet
 
 __all__ = [
     "PublicQuoteView",
-    "PublicQuotePageScriptView",
     "PublicQuoteViewedView",
     "PublicQuoteRequestCodeView",
     "PublicQuoteAcceptView",

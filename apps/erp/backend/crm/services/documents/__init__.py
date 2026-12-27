@@ -27,7 +27,7 @@ from .draft import (
 )
 from .preview import PREVIEW_DOC_TYPES, render_document_profile_preview_html
 from .projection import client_optional_items, client_projection_items
-from .public_page import public_quote_page_context, public_quote_qr, public_quote_url
+from .public_page import public_quote_url
 from .totals import document_totals
 
 __all__ = [
@@ -46,8 +46,6 @@ __all__ = [
     "generated_is_draft",
     "invoice_is_draft",
     "pdf_is_stale",
-    "public_quote_page_context",
-    "public_quote_qr",
     "public_quote_url",
     "quote_is_draft",
     "quote_document_extras",

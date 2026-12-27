@@ -2294,7 +2294,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Письмо на бланке: построить PDF (предпросмотр)
-     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам.
+     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам. Кто вправе построить, решает EDS: тому, кто вправе подписать это письмо, раздел «Создать документ» не нужен.
      */
     post: operations["requestEdsDocumentPdf"];
     delete?: never;

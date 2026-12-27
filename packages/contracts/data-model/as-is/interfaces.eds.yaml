@@ -36,7 +36,7 @@ extensions:
   "/paths//api/v1/documents/{document_id}/payment/post": {"x-rt-permissions": ["payments.confirm"]}
   "/paths//api/v1/documents/{document_id}/pdf/file/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
   "/paths//api/v1/documents/{document_id}/pdf/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
-  "/paths//api/v1/documents/{document_id}/pdf/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/pdf/post": {"x-rt-permissions": []}
   "/paths//api/v1/documents/{document_id}/registration-request/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
   "/paths//api/v1/documents/{document_id}/remind/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
   "/paths//api/v1/documents/{document_id}/send/post": {"x-rt-permissions": ["letters.register"]}

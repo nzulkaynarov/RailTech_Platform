@@ -153,7 +153,7 @@ def test_draft_quotes_are_visible_to_crm_but_not_in_client_view(world):
     assert statuses[7] == "draft" and statuses[8] == "approval"
     assert {q["version"] for q in client_detail["quotes"]} == {1, 2, 3, 4, 5, 6}
     sent_url = next(q for q in detail["quotes"] if q["version"] == 1)["public_url"]
-    assert sent_url == f"http://erp.localhost/api/v1/public/quotes/{world['sent_quote'].public_access_token}/"
+    assert sent_url == f"http://cabinet.localhost/quotes/{world['sent_quote'].pk}"
     assert next(q for q in detail["quotes"] if q["version"] == 7)["public_url"] is None
 
 

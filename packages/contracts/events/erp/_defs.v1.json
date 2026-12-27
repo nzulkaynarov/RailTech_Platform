@@ -221,7 +221,8 @@
         },
         "public_url": {
           "type": "string",
-          "format": "uri"
+          "format": "uri",
+          "description": "Адрес КП в Кабинете (ADR-0030): личная ссылка получателя; без получателя — страница КП после входа"
         },
         "valid_until": {
           "type": [

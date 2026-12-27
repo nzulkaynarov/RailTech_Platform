@@ -40,12 +40,13 @@ def _sent_quote(deal, currency=None, token="tok-fix54"):
     )
 
 
-def test_quote_sent_link_is_the_public_quote_page_from_settings(deal, settings):
-    settings.FRONTEND_URL = "http://erp.test.localhost"
+def test_quote_sent_link_is_the_cabinet_quote_page_from_settings(deal, settings):
+    settings.CABINET_URL = "http://cabinet.test.localhost/"
     quote = _sent_quote(deal)
     publish_quote_sent(quote)
     url = bus_support.only("quote.sent")["data"]["payload"]["public_url"]
-    assert url == "http://erp.test.localhost/api/v1/public/quotes/tok-fix54/"
+    assert url == f"http://cabinet.test.localhost/quotes/{quote.id}"
+    assert "/api/v1/public/quotes/" not in url
     assert "railtech.uz" not in url
 
 

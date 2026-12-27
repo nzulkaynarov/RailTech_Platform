@@ -12,7 +12,6 @@ erp:AI_IMPORT_WORD_UNAVAILABLE | apps/erp/backend/ai/services/payloads.py | inte
 erp:BATCH_TOO_LARGE | apps/erp/backend/catalog/views/products.py | old catalog API is called by no screen (the BFF uses the catalog desk)
 erp:CANNOT_ATTACH_OFFER_TO_FOREIGN_PRODUCT | apps/erp/backend/catalog/views/offers.py | old catalog API is called by no screen (the BFF uses the catalog desk)
 erp:CANNOT_CREATE_OFFER_FOR_OTHER_SUPPLIER | apps/erp/backend/catalog/views/offers.py | old catalog API is called by no screen (the BFF uses the catalog desk)
-erp:CODE_SENT_IF_RECIPIENT_EXISTS | apps/erp/backend/portal/public_views.py | not a refusal: 200 answer of a code request
 erp:COMPANY_AND_WORKSPACE_ROLE_REQUIRED | apps/erp/backend/accounts/views/users.py | ERP users API is called by no screen: the Platform manages users through CRM
 erp:COMPANY_IN_USE | apps/erp/backend/accounts/views/company.py | deleting a company is called by no screen: the BFF never sends DELETE accounts/companies/{id}
 erp:DEAL_ACCESS_DENIED | apps/erp/backend/sourcing/views_imports.py | old import-deal and import-catalog API is called by no screen (the BFF uses ai/imports)

@@ -24,6 +24,30 @@ describe('вход с веба', () => {
     expect(screen.getByRole('link', { name: 'Клиентам' })).toHaveAttribute('href', '/new-client');
   });
 
+  it('по адресу предложения без сессии страница входа говорит, чем его открыть — ru, uz, en', async () => {
+    const notices = {
+      ru: 'Чтобы открыть коммерческое предложение, войдите в кабинет или откройте личную ссылку из письма или сообщения. Нет ни того, ни другого — напишите вашему менеджеру.',
+      uz: 'Tijorat taklifini oçiş uçun kabinetga kiring yoki xat yoxud xabardagi şaxsiy havolani oçing. Ikkalasi ham yöq bölsa, menejeringizga yozing.',
+      en: 'To open the quote, sign in to your account or open the personal link from the email or message. If you have neither, write to your manager.',
+    };
+    const { router } = renderApp('/quotes/301');
+
+    expect(await screen.findByText(notices.ru)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+    for (const language of ['uz', 'en'] as const) {
+      await i18n.changeLanguage(language);
+      expect(await screen.findByText(notices[language])).toBeInTheDocument();
+    }
+    await i18n.changeLanguage('ru');
+  });
+
+  it('обычный вход и другие адреса — без подсказки про предложение', async () => {
+    renderApp('/quotes');
+
+    await screen.findByRole('heading', { level: 1, name: 'Вход в кабинет' });
+    expect(screen.queryByText(/Чтобы открыть коммерческое предложение/)).not.toBeInTheDocument();
+  });
+
   it('«Войти»: magic-link → «Проверьте почту»', async () => {
     const user = userEvent.setup();
     let sentBody: unknown;

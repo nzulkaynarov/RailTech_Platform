@@ -1587,6 +1587,8 @@ export interface paths {
      *     Черновик — без номера и даты регистрации (`final = false`), зарегистрированное письмо — с `ИСХ-NNN/ГГ` и датой
      *     (`final = true`, тот же файл уходит адресату). Бланк компании ещё не получен из ERP — 409 (`details.reason =
      *     letterhead_missing`, «Бланк компании не задан — Настройки · Компания и бланки»).
+     *     Права: `memos.create` или `letters.register`; без них — только тот, кто вправе подписать это письмо
+     *     (`Document.signing.can_sign`), раздел прав не нужен. Иначе 403.
      */
     post: operations["requestDocumentPdf"];
     delete?: never;
