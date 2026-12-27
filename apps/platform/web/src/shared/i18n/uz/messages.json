@@ -29,9 +29,9 @@
     "taken": "{{name}} oldi"
   },
   "duration": {
-    "minutes": "{{count}} daq",
-    "hours": "{{h}} soat {{m}} daq",
-    "days": "{{d}} kun {{h}} soat"
+    "minutes": "{{count}}\u00a0daq",
+    "hours": "{{h}}\u00a0soat {{m}}\u00a0daq",
+    "days": "{{d}}\u00a0kun {{h}}\u00a0soat"
   },
   "priority": {
     "hot": "Şoşilinç",

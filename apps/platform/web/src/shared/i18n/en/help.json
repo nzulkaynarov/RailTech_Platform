@@ -126,7 +126,7 @@
         "steps": [
           "“Settings · Signing authority”: the register — who may sign what, up to which amount.",
           "Extend an authority before it expires, or revoke it when the person may no longer sign.",
-          "A reminder arrives 14 days before an authority expires."
+          "A reminder arrives 14\u00a0days before an authority expires."
         ]
       }
     }

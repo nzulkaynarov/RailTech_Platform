@@ -47,8 +47,8 @@
     "loadErrorText": "The server did not respond. Try again later.",
     "retry": "Retry",
     "now": "now",
-    "minutes": "{{count}} min",
-    "hours": "{{count}} h",
+    "minutes": "{{count}}\u00a0min",
+    "hours": "{{count}}\u00a0h",
     "scope": {
       "unread": "Unread",
       "unreadCount": "Unread ({{count}})",
@@ -99,6 +99,7 @@
     "label": "Side panel",
     "hide": "Hide side panel",
     "close": "Close",
+    "closeWindow": "Close window",
     "wide": "Wider: 600 px",
     "narrow": "Narrower: 440 px",
     "dock": "Pin next to the table",
@@ -149,7 +150,7 @@
       "code": "Code",
       "backupCode": "Backup code",
       "codeRequired": "Enter the code",
-      "remember": "Remember this device for 30 days",
+      "remember": "Remember this device for 30\u00a0days",
       "useBackup": "No phone — use a backup code",
       "useApp": "Code from the app",
       "back": "Back"
@@ -186,7 +187,7 @@
   "setup": {
     "title": "First run",
     "lead": "Create the Platform administrator. You will be signed in right away and can continue the setup.",
-    "codeHelp": "The first-run code is given by whoever deployed the Platform. It is valid for 24 hours.",
+    "codeHelp": "The first-run code is given by whoever deployed the Platform. It is valid for 24\u00a0hours.",
     "codeTechSummary": "More for the technical specialist",
     "codeTechText": "The server prints the code once at startup: find the setup_code_issued line in the crm-api service log (docker compose logs crm-api). If the code has expired, open /setup again: the server issues a new one.",
     "code": "First-run code",
@@ -213,7 +214,7 @@
     "errors": {
       "SETUP_CODE_INVALID": "The code is wrong. Copy it as is from whoever deployed the Platform.",
       "SETUP_CODE_EXPIRED": "The code has expired. Open this page again and ask whoever deployed the Platform for a new code.",
-      "SETUP_LOCKED": "Too many wrong codes. Try again in 15 minutes.",
+      "SETUP_LOCKED": "Too many wrong codes. Try again in 15\u00a0minutes.",
       "SETUP_DONE": "The administrator already exists. Sign in to the Platform.",
       "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
       "BACKEND_UNAVAILABLE": "The server is not responding. Try again in a moment.",
@@ -314,10 +315,10 @@
     "soonUrgent": "Urgent Platform fix at {{time}} — work will be interrupted for {{duration}}. Save your changes.",
     "running": "Update in progress — the page will refresh by itself in a couple of minutes.",
     "runningUrgent": "Urgent fix in progress — the page will refresh by itself in a couple of minutes.",
-    "minutes_one": "{{range}} minute",
-    "minutes_few": "{{range}} minutes",
-    "minutes_many": "{{range}} minutes",
-    "minutes_other": "{{range}} minutes",
+    "minutes_one": "{{range}}\u00a0minute",
+    "minutes_few": "{{range}}\u00a0minutes",
+    "minutes_many": "{{range}}\u00a0minutes",
+    "minutes_other": "{{range}}\u00a0minutes",
     "hide": "Hide"
   }
 }

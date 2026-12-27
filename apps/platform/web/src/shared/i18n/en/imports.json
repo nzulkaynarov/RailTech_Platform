@@ -185,7 +185,7 @@
     "file_or_text": "A file or text is needed — one of the two.",
     "multipart_required": "Attach a file or paste text.",
     "text_too_long": "The text is too long.",
-    "payload": "The file is larger than 25 MB.",
+    "payload": "The file is larger than 25\u00a0MB.",
     "unsupported": "This kind of file is not accepted.",
     "forbidden": "Not enough rights.",
     "conflict": "The import has changed. Refresh the page.",

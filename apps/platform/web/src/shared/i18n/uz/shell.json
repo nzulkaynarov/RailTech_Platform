@@ -47,8 +47,8 @@
     "loadErrorText": "Server javob bermadi. Birozdan keyin qayta urinib köring.",
     "retry": "Qayta uriniş",
     "now": "hozir",
-    "minutes": "{{count}} daq",
-    "hours": "{{count}} soat",
+    "minutes": "{{count}}\u00a0daq",
+    "hours": "{{count}}\u00a0soat",
     "scope": {
       "unread": "Öqilmagan",
       "unreadCount": "Öqilmagan ({{count}})",
@@ -99,6 +99,7 @@
     "label": "Yon oyna",
     "hide": "Yon oynani yaşiriş",
     "close": "Yopiş",
+    "closeWindow": "Oynani yopiş",
     "wide": "Kengroq: 600 px",
     "narrow": "Torroq: 440 px",
     "dock": "Jadval yoniga mahkamlaş",
@@ -149,7 +150,7 @@
       "code": "Kod",
       "backupCode": "Zaxira kod",
       "codeRequired": "Kodni kiriting",
-      "remember": "Bu qurilmani 30 kunga eslab qoliş",
+      "remember": "Bu qurilmani 30\u00a0kunga eslab qoliş",
       "useBackup": "Telefon yöq — zaxira kod",
       "useApp": "Ilovadagi kod",
       "back": "Orqaga"
@@ -186,7 +187,7 @@
   "setup": {
     "title": "Birinçi işga tuşiriş",
     "lead": "Platforma administratorini yarating. Şundan söng siz darhol tizimga kirasiz va sozlaşni davom ettirasiz.",
-    "codeHelp": "Birinçi işga tuşiriş kodini Platformani örnatgan kişi beradi. Kod 24 soat amal qiladi.",
+    "codeHelp": "Birinçi işga tuşiriş kodini Platformani örnatgan kişi beradi. Kod 24\u00a0soat amal qiladi.",
     "codeTechSummary": "Texnik mutaxassis uçun batafsil",
     "codeTechText": "Server kodni işga tuşganda bir marta çiqaradi: crm-api xizmati jurnalidan setup_code_issued qatorini toping (docker compose logs crm-api). Kod eskirgan bölsa, /setup sahifasini qayta oçing: server yangisini beradi.",
     "code": "Birinçi işga tuşiriş kodi",
@@ -213,7 +214,7 @@
     "errors": {
       "SETUP_CODE_INVALID": "Kod notöğri. Uni Platformani örnatgan kişidan özgartirmasdan nusxalang.",
       "SETUP_CODE_EXPIRED": "Kod eskirgan. Sahifani qayta oçing va Platformani örnatgan kişidan yangi kod sörang.",
-      "SETUP_LOCKED": "Notöğri kodlar juda köp. 15 daqiqadan keyin takrorlang.",
+      "SETUP_LOCKED": "Notöğri kodlar juda köp. 15\u00a0daqiqadan keyin takrorlang.",
       "SETUP_DONE": "Administrator allaqaçon yaratilgan. Platformaga kiring.",
       "TOO_MANY_REQUESTS": "Urinişlar juda köp. Bir daqiqa kuting va takrorlang.",
       "BACKEND_UNAVAILABLE": "Server javob bermayapti. Birozdan keyin takrorlang.",
@@ -314,10 +315,10 @@
     "soonUrgent": "Platformada şoşilinç tuzatiş soat {{time}}da — iş {{duration}}ga uziladi. Özgarişlarni saqlang.",
     "running": "Yangilaniş ketmoqda — bir-ikki daqiqadan söng sahifa özi yangilanadi.",
     "runningUrgent": "Şoşilinç tuzatiş ketmoqda — bir-ikki daqiqadan söng sahifa özi yangilanadi.",
-    "minutes_one": "{{range}} daqiqa",
-    "minutes_few": "{{range}} daqiqa",
-    "minutes_many": "{{range}} daqiqa",
-    "minutes_other": "{{range}} daqiqa",
+    "minutes_one": "{{range}}\u00a0daqiqa",
+    "minutes_few": "{{range}}\u00a0daqiqa",
+    "minutes_many": "{{range}}\u00a0daqiqa",
+    "minutes_other": "{{range}}\u00a0daqiqa",
     "hide": "Yopiş"
   }
 }

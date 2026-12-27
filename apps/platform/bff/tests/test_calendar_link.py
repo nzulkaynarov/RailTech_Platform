@@ -194,24 +194,10 @@ async def test_queue_without_a_link_writes_nothing_and_a_partial_queue_keeps_the
     assert len(events(await feed(web, issued["path"]))) == before
 
 
-class BytesRedis:
-    """Как настоящий Redis без `decode_responses`: `get` отдаёт bytes."""
-
-    def __init__(self, inner: Any) -> None:
-        self.inner = inner
-
-    async def get(self, key: str) -> bytes | None:
-        value = await self.inner.get(key)
-        return None if value is None else str(value).encode()
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self.inner, name)
-
-
 async def test_feed_works_on_a_redis_that_returns_bytes(web: Web) -> None:
     from app import calendar_link
 
-    redis = BytesRedis(web.redis)
+    redis = web.redis  # answers with bytes, as the real client does
     token = "t" * 43
     await calendar_link.activate(redis, 7, token, "2026-11-22T00:00:00Z", ORIGIN)  # type: ignore[arg-type]
     assert (await calendar_link.state(redis, 7)).active  # type: ignore[arg-type]

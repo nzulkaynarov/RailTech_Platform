@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { loginErrorText } from '@/api/errors';
+import { loginErrorText, loginLetterErrorText } from '@/api/errors';
 import { exchangeLoginCode, requestMagicLink, type Me } from '@/api/portal';
 import { isPortalMock } from '@/app/links';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -157,7 +157,7 @@ export function LoginSentPage({ mode = 'sent' }: { mode?: 'sent' | 'code' }) {
           </p>
           {resend.isError ? (
             <Alert variant="destructive" id={resendErrorId}>
-              <AlertDescription>{loginErrorText(resend.error, t)}</AlertDescription>
+              <AlertDescription>{loginLetterErrorText(resend.error, t)}</AlertDescription>
             </Alert>
           ) : null}
         </div>

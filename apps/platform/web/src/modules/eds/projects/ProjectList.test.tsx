@@ -25,7 +25,7 @@ describe("Проекты: список", () => {
     const row = within(first as HTMLElement);
     expect(row.getByRole("link", { name: "ПР-2026-105" })).toBeVisible();
     expect(first).toHaveTextContent("АО «Демо-Транс»");
-    expect(first).toHaveTextContent("Согласуйте редакцию договора");
+    expect(first).toHaveTextContent("Ждём клиента: согласование редакции договора");
     expect(first).toHaveTextContent("Договор");
     expect(first).toHaveTextContent("На согласовании у клиента");
     expect(first).toHaveTextContent("Демо Помощников");

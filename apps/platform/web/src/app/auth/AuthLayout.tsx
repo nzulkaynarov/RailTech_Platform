@@ -21,6 +21,7 @@ export function AuthLayout({
   const { t } = useTranslation("shell");
   return (
     <main
+      className="pf-auth"
       style={{
         minHeight: "100dvh",
         display: "grid",

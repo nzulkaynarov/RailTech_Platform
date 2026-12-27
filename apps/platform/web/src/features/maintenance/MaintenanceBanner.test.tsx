@@ -49,7 +49,7 @@ describe("MaintenanceBanner", () => {
     renderBanner();
     const banner = await screen.findByRole("status");
     expect(banner.textContent).toContain(
-      "Обновление Платформы в 19:15 — работа прервётся на 2–3 минуты. Сохраните изменения.",
+      "Обновление Платформы в 19:15 — работа прервётся на 2–3\u00a0минуты. Сохраните изменения.",
     );
   });
 

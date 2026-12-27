@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { readEmployees, writeEmployees } from "../../../mocks/fixtures/employees";
 import { readRoles, writeRoles } from "../../../mocks/fixtures/roles";
 import { readIntegrations, writeIntegrations } from "../../../mocks/fixtures/integrations";
 import { DEMO_WRONG_PASSWORD } from "../../../mocks/fixtures/users";
+import { server } from "../../../test/server";
 import { openCard, renderAt, signIn, setupIntegrationsTests } from "./testkit";
 
 setupIntegrationsTests();
@@ -244,6 +246,24 @@ describe("карточка Telegram", () => {
 });
 
 describe("карточка «Почта»", () => {
+  it("логин не задан: говорит об этом своими словами, ответ сервера — только под «Подробности»", async () => {
+    server.use(
+      http.post("*/admin/integrations/smtp/check", () =>
+        HttpResponse.json({ server: "mx.demo.example", authenticated: false, latency_ms: 85 }),
+      ),
+      http.get("*/admin/integrations/smtp", () =>
+        HttpResponse.json({ ...readIntegrations().smtp, username: null }),
+      ),
+    );
+    const side = await openPanel("mail");
+    fireEvent.click(await within(side).findByRole("button", { name: "Проверить связь" }));
+    expect(
+      await within(side).findByText("Логин не задан — укажите его в «Настроить SMTP»"),
+    ).toBeVisible();
+    expect(within(side).queryByText("Соединение есть, но вход не выполнен")).toBeNull();
+    expect(within(side).getByText(/mx\.demo\.example/)).not.toBeVisible();
+  });
+
   it("проверить связь, «Проверить отправку» с итогом словами; журнал доставки CRM и ERP, фильтр по статусу", async () => {
     const side = await openPanel("mail");
     expect(await within(side).findByText("smtp.demo.example:587")).toBeVisible();

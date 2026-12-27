@@ -117,8 +117,8 @@ test('«I have paid»: fields line up, the buttons stay on screen', async ({ pag
     await expect(dialog).toBeVisible();
     await page.screenshot({ path: path.join(SCREENS_DIR, `client-pay-window-${size.width}.png`) });
     if (!BEFORE) {
-      for (const name of ['Отмена', 'Отправить', 'Close']) await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
-      const close = (await dialog.getByRole('button', { name: 'Close' }).boundingBox())!;
+      for (const name of ['Отмена', 'Отправить', 'Закрыть окно']) await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      const close = (await dialog.getByRole('button', { name: 'Закрыть окно' }).boundingBox())!;
       expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(24);
       if (size.width > 640) {
         const tops = await dialog.locator('input[inputmode]').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().top)));

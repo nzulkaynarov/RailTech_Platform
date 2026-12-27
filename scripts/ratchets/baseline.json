@@ -428,10 +428,10 @@
       "raised_because": "DECISIONS 2026-12-24: решение владельца, разовый подъём; WAY-3 — порядок шагов поставки, начало отгрузки и получатели черновика описаны дополнением way-3, настройкой станут по ADR-0031"
     },
     "px-literals": {
-      "value": 2584
+      "value": 2580
     },
     "refusal-codes-without-text": {
-      "value": 8,
+      "value": 7,
       "items": {
         "crm:customer_service": 1,
         "crm:document_lookup_erp": 1,
@@ -439,8 +439,7 @@
         "crm:documents_ambiguous": 1,
         "crm:kb_unavailable": 1,
         "crm:not_the_clients_request": 1,
-        "crm:smalltalk": 1,
-        "erp:DOCUMENT_LINK_EXPIRED": 1
+        "crm:smalltalk": 1
       },
       "redefined_because": "DECISIONS 2026-12-26: коды, которые не доходят до человека, перечислены в refusal_exclusions.txt с причиной"
     },

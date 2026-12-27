@@ -47,6 +47,7 @@ from app.session import (
     SessionStore,
     new_secret,
     now,
+    redis_text,
 )
 
 log = structlog.get_logger()
@@ -190,7 +191,7 @@ class LoginLimiter:
         bound = await self.redis.get(_challenge_key(challenge))
         if not bound:
             raise PlatformError("SECOND_FACTOR_EXPIRED", expired, status_code=401)
-        digest = str(bound)
+        digest = redis_text(bound)
         return await self._count(
             LoginAttempt(f"rl:login:ip:{ip}", f"rl:login:factor:{digest}", digest)
         )

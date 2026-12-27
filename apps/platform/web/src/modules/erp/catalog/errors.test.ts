@@ -10,12 +10,12 @@ const tooMany = (seconds?: number) =>
 describe("catalogErrorText: 429", () => {
   it("время повтора из Retry-After на ru, en и uz (минуты и часы)", async () => {
     const cases: [string, number, string][] = [
-      ["ru", 60, "Лимит исчерпан. Повторите через 1 минуту."],
-      ["ru", 1500, "Лимит исчерпан. Повторите через 25 минут."],
-      ["ru", 7200, "Лимит исчерпан. Повторите через 2 часа."],
-      ["en", 1500, "Limit reached. Try again in 25 minutes."],
-      ["en", 3600, "Limit reached. Try again in 60 minutes."],
-      ["uz", 1500, "Limit tugadi. 25 daqiqadan keyin qayta urinib köring."],
+      ["ru", 60, "Лимит исчерпан. Повторите через 1\u00a0минуту."],
+      ["ru", 1500, "Лимит исчерпан. Повторите через 25\u00a0минут."],
+      ["ru", 7200, "Лимит исчерпан. Повторите через 2\u00a0часа."],
+      ["en", 1500, "Limit reached. Try again in 25\u00a0minutes."],
+      ["en", 3600, "Limit reached. Try again in 60\u00a0minutes."],
+      ["uz", 1500, "Limit tugadi. 25\u00a0daqiqadan keyin qayta urinib köring."],
     ];
     for (const [lng, seconds, text] of cases) {
       await i18n.changeLanguage(lng);
