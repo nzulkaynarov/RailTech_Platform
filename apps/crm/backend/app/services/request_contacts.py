@@ -15,8 +15,10 @@ from app.domain.lead_sources import normalize_phone_e164
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead, TelegramIdentity
 from app.schemas.client_requests import RequestContactIn
+from app.security import audit
 from app.security.principal import Principal
 from app.services import contact_person
+from app.services.contact_identity import bound_elsewhere
 
 
 async def lead_identity(session: AsyncSession, lead: Lead | None) -> TelegramIdentity | None:
@@ -126,6 +128,23 @@ async def lead_person_contact(
     return found[0] if found else None
 
 
+async def messenger_holder(session: AsyncSession, lead: Lead) -> tuple[int, str, str] | None:
+    """(contact id, contact name, company name) of whoever holds the lead's account."""
+    identity = await lead_identity(session, lead)
+    if identity is None:
+        return None
+    row = (
+        await session.execute(
+            select(ClientContact.id, ClientContact.full_name, Client.name)
+            .join(Client, Client.id == ClientContact.client_id)
+            .where(ClientContact.telegram_identity_id == identity.id)
+            .order_by(ClientContact.id)
+            .limit(1)
+        )
+    ).first()
+    return None if row is None else (row[0], row[1], row[2])
+
+
 async def request_contact(
     session: AsyncSession, client: Client, lead: Lead | None, data: RequestContactIn, who: Principal
 ) -> ClientContact:
@@ -138,6 +157,12 @@ async def request_contact(
             raise ValidationFailedError(
                 "contact does not belong to the client", field="contact.contact_id"
             )
+        if data.use_lead_telegram and contact.telegram_identity_id is None:
+            identity = await lead_identity(session, lead)
+            if identity is not None and not await bound_elsewhere(session, identity.id, contact.id):
+                contact.telegram_identity_id = identity.id
+                await _confirmed_telegram(session, contact, identity, who)
+                await bus_events.contact_updated(session, contact, who.actor)
     else:
         identity = await lead_identity(session, lead) if data.use_lead_telegram else None
         has_primary = await session.scalar(
@@ -173,6 +198,8 @@ async def request_contact(
                 contact_name=found.full_name,
                 contact_channel=channel,
             )
+        if identity is not None and await bound_elsewhere(session, identity.id, None):
+            identity = None
         contact = contact_person.new_contact(
             client_id=client.id,
             full_name=(data.full_name or "").strip(),
@@ -197,4 +224,20 @@ async def request_contact(
         session.add(contact)
         await session.flush()
         await bus_events.contact_created(session, contact, who.actor)
+        if contact.telegram_identity_id is not None and identity is not None:
+            await _confirmed_telegram(session, contact, identity, who)
     return contact
+
+
+async def _confirmed_telegram(
+    session: AsyncSession, contact: ClientContact, identity: TelegramIdentity, who: Principal
+) -> None:
+    """The employee's own statement «this Telegram is this person's»: who and when."""
+    await audit.record(
+        session,
+        who.actor,
+        "contact.lead_telegram_confirmed",
+        "client_contact",
+        contact.id,
+        after={"telegram_identity_id": identity.id, "lead_id": identity.lead_id},
+    )

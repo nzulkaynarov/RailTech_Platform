@@ -107,7 +107,14 @@ export function ContactsBlock({ card, canEdit }: { card: LeadCard; canEdit: bool
     },
     { label: t("messages:card.phone"), value: card.contacts.phone ?? "" },
     { label: t("messages:card.email"), value: card.contacts.email ?? "" },
-    { label: t("messages:card.company"), value: card.contacts.company ?? "" },
+    {
+      label: t("messages:card.company"),
+      // компания не прикреплена — название набрал сам человек
+      value:
+        card.contacts.company && !card.client
+          ? t("leads:card.typed", { company: card.contacts.company })
+          : (card.contacts.company ?? ""),
+    },
   ].filter((row) => row.value);
   const start = () => {
     setDraft(draftOf(card));

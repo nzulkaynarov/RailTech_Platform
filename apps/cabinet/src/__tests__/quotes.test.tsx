@@ -150,7 +150,7 @@ describe("КП", () => {
     // Шаг 2: ERP ответил каналом — показываем его и поле ввода.
     expect(
       await within(dialog).findByText(
-        "Код передан в Telegram. Действует 15 мин.",
+        "Отправляем код в Telegram. Действует 15 мин.",
       ),
     ).toBeInTheDocument();
     expect(log).toContain("POST /quotes/301/request-code");
@@ -297,11 +297,11 @@ describe("КП", () => {
     );
     expect(
       await within(dialog).findByText(
-        "Код отправлен на a***@toshlog.example. Действует 15 мин.",
+        "Код отправлен на почту a***@toshlog.example. Действует 15 мин.",
       ),
     ).toBeInTheDocument();
 
-    // Telegram с маскированным именем — адрес показывается.
+    // Мессенджер: «отправлен» не говорим.
     portalServer.use(
       http.post("*/api/portal/v1/quotes/301/request-code", () =>
         HttpResponse.json(
@@ -320,7 +320,85 @@ describe("КП", () => {
     );
     expect(
       await within(dialog).findByText(
-        "Код передан в Telegram (@a***). Действует 10 мин.",
+        "Отправляем код в Telegram. Действует 10 мин.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("в мессенджер код не ушёл, а e-mail есть: запрос повторяется сам и код идёт на почту", async () => {
+    signedIn();
+    const user = userEvent.setup();
+    let asked = 0;
+    portalServer.use(
+      http.post("*/api/portal/v1/quotes/301/request-code", () => {
+        asked += 1;
+        return HttpResponse.json(
+          asked === 1
+            ? {
+                channel: "telegram",
+                sent_to: "@a***",
+                expires_in: 900,
+                delivery: "0",
+              }
+            : {
+                channel: "email",
+                sent_to: "a***@toshlog.example",
+                expires_in: 900,
+                delivery: null,
+              },
+          { status: 202 },
+        );
+      }),
+      http.get("*/api/portal/v1/quotes/301/code-delivery/0", () =>
+        HttpResponse.json({ state: "failed", reason: "messenger_unavailable" }),
+      ),
+    );
+    renderApp("/quotes/301");
+    await heading("Коммерческое предложение KP-2026-0042");
+    await user.click(screen.getByRole("button", { name: "Принять" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Получить код" }),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        "Код отправлен на почту a***@toshlog.example. Действует 15 мин.",
+      ),
+    ).toBeInTheDocument();
+    expect(asked).toBe(2);
+  });
+
+  it("в мессенджер код не ушёл и e-mail нет: честный отказ с выходом", async () => {
+    signedIn();
+    const user = userEvent.setup();
+    portalServer.use(
+      http.post("*/api/portal/v1/quotes/301/request-code", () =>
+        HttpResponse.json(
+          {
+            channel: "telegram",
+            sent_to: "@a***",
+            expires_in: 900,
+            delivery: "0",
+          },
+          { status: 202 },
+        ),
+      ),
+      http.get("*/api/portal/v1/quotes/301/code-delivery/0", () =>
+        HttpResponse.json({ state: "failed", reason: "no_channel" }),
+      ),
+    );
+    renderApp("/quotes/301");
+    await heading("Коммерческое предложение KP-2026-0042");
+    await user.click(screen.getByRole("button", { name: "Принять" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Получить код" }),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        "Не удалось отправить код. Напишите менеджеру — он поможет.",
       ),
     ).toBeInTheDocument();
   });
@@ -374,7 +452,7 @@ describe("КП", () => {
       within(dialog).getByLabelText("Код подтверждения"),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText("Код передан в Telegram. Действует 15 мин."),
+      within(dialog).getByText("Отправляем код в Telegram. Действует 15 мин."),
     ).toBeInTheDocument();
 
     await user.type(

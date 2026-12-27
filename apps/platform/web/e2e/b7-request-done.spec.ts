@@ -25,6 +25,9 @@ for (const width of [1512, 1440] as const) {
     await form.getByRole("button", { name: /^Запрос/, expanded: false }).click();
     await pickFiles(form.getByLabel("Письмо или файл запроса"), LETTER);
     await expect(form.getByText(`Загружено: ${LETTER.name}`)).toBeVisible();
+    // у лида только Telegram: сотрудник отмечает «это его Telegram»
+    await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+    await form.getByRole("checkbox", { name: /^Telegram лида/ }).check();
     await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
     await form.getByRole("button", { name: /Создать заявку/ }).click();
 

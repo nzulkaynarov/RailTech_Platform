@@ -1593,6 +1593,7 @@ class LeadDetail(BaseModel):
     lost_reason: Annotated[str | None, Field(title="Lost Reason")] = None
     lost_reason_code: Annotated[str | None, Field(title="Lost Reason Code")] = None
     lost_reason_names: LocalizedName | None = None
+    messenger_holder: MessengerHolder | None = None
     my_access: LeadMyAccess | None = None
     need_summary: Annotated[str | None, Field(title="Need Summary")]
     notes_count: Annotated[int, Field(title="Notes Count")]
@@ -1623,6 +1624,9 @@ class LeadDetail(BaseModel):
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
     tg_username: Annotated[str | None, Field(title="Tg Username")]
+    unconfirmed_company: Annotated[str | None, Field(title="Unconfirmed Company")] = (
+        None
+    )
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
 
@@ -1712,6 +1716,9 @@ class LeadOut(BaseModel):
     score: Annotated[int, Field(title="Score")]
     source: Annotated[str | None, Field(title="Source")] = "telegram"
     stage: Annotated[str, Field(title="Stage")]
+    unconfirmed_company: Annotated[str | None, Field(title="Unconfirmed Company")] = (
+        None
+    )
     unread: Annotated[bool | None, Field(title="Unread")] = False
 
 
@@ -1798,6 +1805,16 @@ class MessageOut(BaseModel):
     role: Annotated[str, Field(title="Role")]
     sent_by_user_id: Annotated[int | None, Field(title="Sent By User Id")]
     text: Annotated[str, Field(title="Text")]
+
+
+class MessengerHolder(BaseModel):
+    """
+    The contact who already holds the lead's messenger account.
+    """
+
+    client_name: Annotated[str, Field(title="Client Name")]
+    contact_id: Annotated[int, Field(title="Contact Id")]
+    contact_name: Annotated[str, Field(title="Contact Name")]
 
 
 class Mode(StrEnum):

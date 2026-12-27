@@ -610,6 +610,9 @@ export interface paths {
          * Итог письма с кодом акцепта
          * @description 0.10 (FR-12): Cabinet не пишет «код отправлен» заранее — после `request-code` он опрашивает итог письма (раз в 2 с,
          *     не дольше минуты). Только письмо с кодом контакта этой сессии; чужое — 404.
+         *     0.32: `delivery` = `0` — код передан боту мессенджера. Бот об успехе не сообщает, поэтому `sent` не бывает: `queued`,
+         *     пока у контакта есть мессенджер; `failed` с `messenger_unavailable` (есть e-mail: новый запрос уйдёт на почту) или
+         *     `no_channel` (e-mail нет: к менеджеру), когда CRM сообщила, что мессенджера у контакта нет.
          */
         get: operations["getQuoteCodeDelivery"];
         put?: never;
@@ -2848,7 +2851,7 @@ export interface components {
             sent_to: string;
             /** @description Срок действия кода, секунд */
             expires_in: number;
-            /** @description Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`. `null` — канал без журнала доставки (Telegram) или письмо передать не удалось. */
+            /** @description Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`. `0` — код передан боту мессенджера (0.32); `null` — письмо передать не удалось. */
             delivery: string | null;
         };
         /** @description Итог письма с кодом (0.10, FR-12): письмо уходит через почтовый сервис компании, итог приходит позже. `queued` — в очереди, `sent` — отправлено, `failed` — не отправлено, `reason` — код причины (`smtp_not_configured`, `rejected`, `unavailable`…; список открытый). */

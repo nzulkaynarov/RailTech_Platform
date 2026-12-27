@@ -50,6 +50,9 @@ for (const width of [1512, 390] as const) {
       await expect(page.getByRole("group", { name: "Кто это?" })).toBeVisible();
       await expect(page.getByText(WARNING)).toHaveCount(0);
       const form = page.getByRole("form", { name: "Создать заявку" });
+      // у лида только Telegram: сотрудник отмечает «это его Telegram»
+      await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
+      await form.getByRole("checkbox", { name: /^Telegram лида/ }).check();
       await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
       await expect(form.getByRole("switch", { name: "Пригласить в кабинет" })).toBeChecked();
       await settledScreenshot(page, "review-invite-on");

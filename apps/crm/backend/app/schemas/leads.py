@@ -102,6 +102,8 @@ class LeadOut(BaseModel):
     # и есть ли у лида телефон, почта, Telegram. Значений контактов в списке нет — их открывает
     # «Показать контакты» с записью в журнал.
     company_name: str | None = None
+    # SEC-CRM-4: лид называет себя контактом этой компании, это не подтверждено (компании нет).
+    unconfirmed_company: str | None = None
     has_phone: bool = False
     has_email: bool = False
     has_telegram: bool = False
@@ -196,7 +198,17 @@ class LeadMyAccess(BaseModel):
     led_by_name: str | None = None
 
 
+class MessengerHolder(BaseModel):
+    """The contact who already holds the lead's messenger account."""
+
+    contact_id: int
+    contact_name: str
+    client_name: str
+
+
 class LeadDetail(LeadOut):
+    # The lead's messenger already belongs to this contact: it cannot be given to another one.
+    messenger_holder: MessengerHolder | None = None
     qualification: dict[str, Any]
     consent_given_at: datetime | None
     # Как получено согласие, если его отметил сотрудник: phone | email | paper (D-8); у согласия

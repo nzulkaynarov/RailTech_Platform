@@ -372,6 +372,7 @@ import type {
   MenuCounters,
   MessageContext,
   MessageInbox,
+  MessengerHolder,
   NotClientPlan,
   NotClientResult,
   NotificationPage,
@@ -60962,6 +60963,17 @@ export const getGetCrmLeadResponseClientShortMock = (
   ...overrideResponse,
 });
 
+export const getGetCrmLeadResponseMessengerHolderMock = (
+  overrideResponse: Partial<MessengerHolder> = {},
+): MessengerHolder => ({
+  ...{
+    contact_id: faker.number.int(),
+    contact_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetCrmLeadResponseLeadNoticeMock = (
   overrideResponse: Partial<LeadNotice> = {},
 ): LeadNotice => ({
@@ -61229,6 +61241,14 @@ export const getGetCrmLeadResponseMock = (
   ),
   client: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseClientShortMock() }, null]),
   client_contact: faker.helpers.arrayElement([faker.number.int(), null]),
+  unconfirmed_company: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  messenger_holder: faker.helpers.arrayElement([
+    { ...getGetCrmLeadResponseMessengerHolderMock() },
+    null,
+  ]),
   confirmation: faker.helpers.arrayElement([{ ...getGetCrmLeadResponseLeadNoticeMock() }, null]),
   first_response: {
     due_at: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),

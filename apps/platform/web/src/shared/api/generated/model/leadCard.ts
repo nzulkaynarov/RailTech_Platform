@@ -24,6 +24,7 @@ import type { LeadPlatformStatus } from "./leadPlatformStatus";
 import type { LeadRequest } from "./leadRequest";
 import type { LostReasonNames } from "./lostReasonNames";
 import type { MessageChannel } from "./messageChannel";
+import type { MessengerHolder } from "./messengerHolder";
 import type { PartnerHint } from "./partnerHint";
 import type { PersonRef } from "./personRef";
 
@@ -72,6 +73,13 @@ export interface LeadCard {
    * @nullable
    */
   client_contact?: number | null;
+  /**
+   * Компания, контактом которой лид себя называет (набранные данные), это не подтверждено
+   * @nullable
+   */
+  unconfirmed_company?: string | null;
+  /** Мессенджер лида уже у этого контакта: отметка `use_lead_telegram` другому контакту его не даст */
+  messenger_holder?: MessengerHolder | null;
   confirmation: LeadNotice | null;
   /** Срок первого ответа на запрос с сайта (D1-9) */
   first_response: LeadCardFirstResponse;

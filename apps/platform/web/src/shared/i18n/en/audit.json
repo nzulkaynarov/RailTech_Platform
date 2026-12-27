@@ -390,6 +390,7 @@
       "inbox_retried": "Retried processing an incoming event"
     },
     "contact": {
+      "lead_telegram_confirmed": "Confirmed that the lead’s messenger belongs to this contact",
       "reveal": "Revealed a person's phone and e-mail"
     },
     "dictionary": {
@@ -456,6 +457,7 @@
     "lead": "Lead",
     "user": "Employee",
     "client": "Client",
+    "client_contact": "Client contact",
     "document": "Client document",
     "kb_document": "Knowledge base document",
     "kb_gap": "Knowledge gap",

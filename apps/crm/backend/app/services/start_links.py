@@ -255,8 +255,10 @@ class StartLinkService:
         taken = await session.scalar(
             select(TelegramIdentity.id).where(TelegramIdentity.lead_id == target_id).limit(1)
         )
-        if target is None or target.erased_at is not None or taken is not None or lead.client_id:
-            return stale  # одноразово: у запроса уже есть Telegram; клиента к запросу не приклеить
+        if target is None or target.erased_at is not None or taken is not None:
+            return stale  # одноразово: у запроса уже есть Telegram
+        if lead.client_id or target.client_id:
+            return stale  # запрос компании по ссылке не присоединяется, и клиента к запросу тоже
         given = await self._give_to_bot(session, target)
         if lead.stage in CLOSED_STAGES and target.stage not in CLOSED_STAGES:
             # The person's earlier card is closed and the request is live: merging would drop the

@@ -687,9 +687,7 @@
       "requestCodeText": "Summa {{total}}. «Kod oliş» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
       "requestCode": "Kod oliş",
       "codeSent": {
-        "telegram": "Kod Telegramga topşirildi. {{minutes}}\u00a0daqiqa amal qiladi.",
-        "telegramTo": "Kod Telegramga ({{to}}) topşirildi. {{minutes}}\u00a0daqiqa amal qiladi.",
-        "email": "Kod {{to}} manziliga yuborildi. {{minutes}}\u00a0daqiqa amal qiladi."
+        "email": "Kod {{to}} poçtasiga yuborildi. {{minutes}}\u00a0daqiqa amal qiladi."
       },
       "resendCode": "Kodni qayta yuboriş",
       "comments": "Izohlar",
@@ -712,7 +710,10 @@
           "rejected": "xat ketmadi",
           "unavailable": "xat ketmadi",
           "other": "xat ketmadi"
-        }
+        },
+        "messengerSending": "Kod Telegramga yuborilmoqda. {{minutes}}\u00a0daqiqa amal qiladi.",
+        "messengerLong": "Kod kelmadimi? Uni qayta yuboring yoki menejerga yozing.",
+        "messengerFailed": "Kodni yuborib bölmadi. Menejerga yozing — u yordam beradi."
       }
     },
     "contracts": {

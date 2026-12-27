@@ -24,6 +24,7 @@ from app.repositories import events
 from app.repositories import lead_intake as repo
 from app.repositories import leads as leads_repo
 from app.security import audit
+from app.services.contact_identity import company_has_number
 
 logger = structlog.get_logger(__name__)
 
@@ -141,6 +142,13 @@ async def merge_by_phone(
         return None
     other = await leads_repo.get_lead(session, other.id, for_update=True)
     if other is None or other.erased_at is not None:
+        return None
+    # A company's request takes a Telegram only by the number of that company's contact.
+    if (
+        other.client_id is not None
+        and other.client_id != mine.client_id
+        and not await company_has_number(session, other.client_id, phone)
+    ):
         return None
     return await merge_leads(session, mine, other)
 
