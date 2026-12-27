@@ -316,7 +316,7 @@ async def upload(client: httpx.AsyncClient, admin: Person, authority_id: str, da
 async def test_basis_file_is_stored_privately_versioned_and_downloadable(
     client: httpx.AsyncClient, staff: dict[str, Person]
 ) -> None:
-    created = await issue(client, staff["admin"], **POA)
+    created = await issue(client, staff["admin"], **{**POA, "valid_from": "2026-12-01"})  # not yet in force
     first = await upload(client, staff["admin"], created["id"], PDF, "доверенность.pdf", "application/pdf")
     assert first.status_code == 200, first.text
     ref = first.json()["file"]
@@ -333,6 +333,18 @@ async def test_basis_file_is_stored_privately_versioned_and_downloadable(
     # приватно: без права, и через общий ресурс файлов тоже (непривязанный файл видит только загрузивший)
     assert (await client.get(path, headers=staff["director"].headers)).status_code == 403
     assert (await client.get(f"/api/v1/files/{ref['id']}", headers=staff["director"].headers)).status_code == 404
+
+
+async def test_the_scan_of_an_authority_in_force_is_attached_once(
+    client: httpx.AsyncClient, staff: dict[str, Person]
+) -> None:
+    created = await issue(client, staff["admin"], **POA)
+    first = await upload(client, staff["admin"], created["id"], PDF, "доверенность.pdf", "application/pdf")
+    assert first.status_code == 200, first.text
+    again = await upload(client, staff["admin"], created["id"], PDF + b"v2", "другая.pdf", "application/pdf")
+    assert again.status_code == 409 and again.json()["details"]["reason"] == "authority_in_force"
+    shown = await client.get(f"{URL}/{created['id']}", headers=staff["admin"].headers)
+    assert shown.json()["file"]["version"] == 1
 
 
 async def test_basis_file_rejects_unsupported_content_and_revoked_authority(

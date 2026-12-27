@@ -1,3 +1,4 @@
+import { focusManager } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -181,6 +182,7 @@ describe("EDS · карточка письма на бланке (P4)", () => {
     const card = await openCard("director@demo.example");
     const signBtn = card.getByRole("button", { name: "Подписать" });
     expect(signBtn).toBeVisible();
+    await waitFor(() => expect(signBtn).toBeEnabled(), { timeout: 10_000 });
 
     fireEvent.click(signBtn);
     const modal = await findModal("Подписание исходящего письма");
@@ -332,5 +334,129 @@ describe("EDS · карточка письма на бланке (P4)", () => {
       expect(card.queryByRole("button", { name: "Отозвать" })).toBeNull();
       expect(card.queryByRole("button", { name: "Сменить подписанта" })).toBeNull();
     });
+  });
+});
+
+async function pressSign(scope: Awaited<ReturnType<typeof openCard>>): Promise<void> {
+  const button = await scope.findByRole("button", { name: "Подписать" });
+  await waitFor(() => expect(button).toBeEnabled(), { timeout: 10_000 });
+  fireEvent.click(button);
+}
+
+describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)", () => {
+  it("an edit after the window was opened: plain words, one button that reads the letter again", async () => {
+    seed({ can_sign: true });
+    const card = await openCard("director@demo.example");
+    await pressSign(card);
+    const modal = within(await findModal("Подписание исходящего письма"));
+
+    const state = readEds();
+    const doc = state.documents.find((d) => d.id === ID);
+    if (!doc) throw new Error("seeded letter is missing");
+    doc.subject = "Ответ на требование ГНК, уточнённый";
+    doc.content_changed_at = "2026-11-01T10:00:00Z";
+    writeEds(state);
+    fireEvent.click(modal.getByRole("button", { name: "Подписать письмо" }));
+
+    expect(
+      await modal.findByText(
+        "Письмо изменилось, пока было открыто у вас. Перечитайте и подпишите ещё раз",
+      ),
+    ).toBeInTheDocument();
+    expect(modal.queryByRole("button", { name: "Подписать письмо" })).toBeNull();
+    expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("draft");
+
+    fireEvent.click(modal.getByRole("button", { name: "Перечитать письмо" }));
+    const panel = within(await panelEl());
+    expect(await panel.findByText(/Изменено автором/)).toBeVisible();
+    expect(
+      await panel.findByRole("heading", { level: 3, name: "Ответ на требование ГНК, уточнённый" }),
+    ).toBeVisible();
+
+    await pressSign(panel);
+    const again = within(await findModal("Подписание исходящего письма"));
+    fireEvent.click(again.getByRole("button", { name: "Подписать письмо" }));
+    await waitFor(() => {
+      expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("sent");
+    });
+  });
+
+  it("a new version still being built: the old pages are on the screen, so there is nothing to sign yet", async () => {
+    seed({ can_sign: true });
+    const card = await openCard("director@demo.example");
+    const button = await card.findByRole("button", { name: "Подписать" });
+    await waitFor(() => expect(button).toBeEnabled(), { timeout: 10_000 });
+
+    const state = readEds();
+    const doc = state.documents.find((d) => d.id === ID);
+    if (!doc?.letter?.pdf) throw new Error("the letter has no PDF yet");
+    doc.subject = "Ответ на требование ГНК, уточнённый";
+    doc.letter.pdf = {
+      ...doc.letter.pdf,
+      status: "pending",
+      ready_at: null,
+      requested_at: "2026-11-01T10:00:00Z",
+    };
+    // the mock worker is slow: it never finishes within the test
+    doc.letter.pdfPolls = -1_000;
+    writeEds(state);
+    const real = Date.now;
+    const later = vi.spyOn(Date, "now").mockImplementation(() => real() + 60_000);
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await card.findByRole("heading", { level: 3, name: "Ответ на требование ГНК, уточнённый" });
+
+    await waitFor(() => expect(card.getByRole("button", { name: "Подписать" })).toBeDisabled());
+    expect(
+      card.getByText("Письмо обновляется — подпишите, когда откроется новая редакция"),
+    ).toBeInTheDocument();
+    later.mockRestore();
+    focusManager.setFocused(undefined);
+  });
+
+  it("a PDF that could not be built: the reason is named and the signer builds it again", async () => {
+    seed({ can_sign: true });
+    const state = readEds();
+    const doc = state.documents.find((d) => d.id === ID);
+    if (!doc?.letter) throw new Error("seeded letter is missing");
+    doc.letter.pdf = {
+      status: "failed",
+      final: false,
+      error: "Письмо слишком большое для PDF",
+      pages: null,
+      requested_at: AT,
+      ready_at: null,
+    };
+    doc.letter.pdfPolls = -1000;
+    writeEds(state);
+    const card = await openCard("director@demo.example");
+
+    expect(
+      await card.findByText("Не удалось построить PDF: Письмо слишком большое для PDF"),
+    ).toBeInTheDocument();
+    expect(card.getByRole("button", { name: "Подписать" })).toBeDisabled();
+    fireEvent.click(card.getByRole("button", { name: "Повторить" }));
+    await waitFor(() => expect(card.getByRole("button", { name: "Подписать" })).toBeEnabled(), {
+      timeout: 10_000,
+    });
+  });
+
+  it("the window opened from the form waits for the pages before it lets sign", async () => {
+    seed({ can_sign: true });
+    signIn("director@demo.example");
+    renderAt(`/eds/documents?scope=all&doc=${ID}&panel=open&sign=1`);
+    const modal = await findModal("Подписание исходящего письма");
+    const confirm = within(modal).getByRole("button", { name: "Подписать письмо" });
+
+    expect(confirm).toBeDisabled();
+    expect(within(modal).getByText(/Письмо обновляется/)).toBeInTheDocument();
+    await waitFor(() => expect(confirm).toBeEnabled(), { timeout: 10_000 });
+    fireEvent.click(confirm);
+    await waitFor(
+      () => {
+        expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("sent");
+      },
+      { timeout: 10_000 },
+    );
   });
 });

@@ -287,6 +287,8 @@ function detail(doc: MockDocument, state: EdsMock, me: string): EdsDocument {
     created_at: doc.created_at,
     updated_at: doc.updated_at,
     in_reply_to: replyToOf(doc),
+    content_mark: contentMark(doc),
+    content_changed_at: doc.content_changed_at ?? null,
     signed_at: doc.signed_at ?? null,
     signed_by: doc.signed_by_user_id ? personOf(doc.signed_by_user_id) : null,
     signing_authority_id: doc.signing_authority_id ?? null,
@@ -342,7 +344,7 @@ function letterFields(doc: MockDocument, me: string): Partial<EdsDocument> {
           signatory_name: letter.signatory_name,
           signatory_position: letter.signatory_position,
           signer_crm_user_id: letter.signer_crm_user_id ?? null,
-          pdf: letter.pdf,
+          pdf: pdfView(doc),
           mailings: letter.mailings,
           undelivered: undeliveredOf(doc),
           mail_waived_at: letter.mailWaivedAt ?? null,
@@ -370,6 +372,33 @@ function letterFields(doc: MockDocument, me: string): Partial<EdsDocument> {
       : null,
     can_manage_handover: draft && doc.ownerId === me && Boolean(letter?.registration_requested),
   };
+}
+
+/** Как EDS: PDF несёт отметку содержимого, которое он показывает (`null` — ещё строится или уже не тот). */
+function pdfView(doc: MockDocument) {
+  const pdf = doc.letter?.pdf;
+  if (!pdf) return null;
+  const mark = pdf.status === "ready" ? contentMark(doc) : null;
+  return { ...pdf, content_mark: pdf.content_mark === undefined ? mark : pdf.content_mark };
+}
+
+/** Как EDS: отметка всего, что видит подписант; в демо — 64 шестнадцатеричных знака от тех же полей. */
+function contentMark(doc: MockDocument): string {
+  const { body, recipient_attention, recipient_email, signatory_name } = doc.letter ?? {};
+  const seen = JSON.stringify([
+    doc.subject,
+    doc.text,
+    doc.amount,
+    doc.recipient,
+    doc.file_ids,
+    body,
+    recipient_attention,
+    recipient_email,
+    signatory_name,
+  ]);
+  let hash = 0;
+  for (let i = 0; i < seen.length; i += 1) hash = (Math.imul(hash, 31) + seen.charCodeAt(i)) >>> 0;
+  return hash.toString(16).padStart(8, "0").repeat(8);
 }
 
 function canRegister(): boolean {
@@ -831,7 +860,7 @@ export const edsDocumentsHandlers = [
       requestPdf(doc.letter, doc.status === "sent");
     }
     writeEds(state);
-    return HttpResponse.json(doc.letter.pdf, { status: 202 });
+    return HttpResponse.json(pdfView(doc), { status: 202 });
   }),
 
   http.get("*/eds/documents/:id/pdf", ({ params }) => {
@@ -843,7 +872,7 @@ export const edsDocumentsHandlers = [
       return fail(404, "NOT_FOUND", "PDF не запрашивался.", { reason: "pdf_not_requested" });
     }
     if (advance(doc)) writeEds(state);
-    return HttpResponse.json(doc.letter.pdf);
+    return HttpResponse.json(pdfView(doc));
   }),
 
   http.get("*/eds/documents/:id/pdf/file", async ({ params }) => {
@@ -995,9 +1024,13 @@ export const edsDocumentsHandlers = [
       });
     }
     const body = (await request.json().catch(() => ({}))) as {
+      content_mark?: string;
       dispatch_method?: "email" | "paper" | "courier" | "edo" | "other";
       send?: boolean;
     };
+    if (body.content_mark !== contentMark(doc)) {
+      return fail(409, "CONFLICT", "Письмо изменилось.", { reason: "content_changed" });
+    }
     const dispatchMethod = body.dispatch_method ?? "paper";
     const send = Boolean(body.send);
     const me = ownerId();

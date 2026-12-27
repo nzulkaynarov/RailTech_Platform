@@ -241,7 +241,12 @@
       "changeSignerTitle": "Xatni kim imzolaydi",
       "changeSignerSave": "Almaştiriş",
       "changeSignerPlaceholder": "Imzolovçini tanlang",
-      "signerChanged": "Imzolovçi almaştirildi"
+      "signerChanged": "Imzolovçi almaştirildi",
+      "changedByAuthor": "Muallif özgartirgan: {{date}}",
+      "signWaits": "Xat yangilanmoqda — yangi tahriri oçilgaç imzolang",
+      "signNoPreview": "PDF qurib bölmadi: {{reason}}",
+      "signNoPreviewPlain": "PDF qurib bölmadi — «Qayta uriniş» tugmasini bosing",
+      "reread": "Xatni qayta öqiş"
     },
     "replyTo": "Javob:",
     "mailFailed": "Yuborilmadi",

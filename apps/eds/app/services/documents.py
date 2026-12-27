@@ -40,6 +40,7 @@ from app.security.permissions import EdsPermission as P
 from app.services import (
     access,
     approvals,
+    content_mark,
     docflow_settings,
     document_notices,
     document_state,
@@ -49,6 +50,7 @@ from app.services import (
     journal,
     letter_body,
     letter_mail,
+    letterhead,
     numbering,
     renders,
     reply,
@@ -395,6 +397,7 @@ async def update(
     _check_amount(edits.amount)
     handed = signing_state.is_awaiting_signature(document)
     signer_before = await _signer_id(session, document) if handed else None
+    mark_before = await content_mark.current(session, document) if handed else None
     _apply_edits(document, edits)
     if "erp_deal_id" in edits.model_fields_set:
         document.erp_deal_id = edits.erp_deal_id
@@ -418,6 +421,9 @@ async def update(
     if edits.file_ids:
         await files.attach(session, edits.file_ids, actor_id=employee.crm_user_id, document_id=document.id)
     await journal.record(session, "document.updated", by=employee.crm_user_id, document_id=document.id)
+    if mark_before is not None:
+        await content_mark.note_change(session, document, mark_before, by=employee.crm_user_id)
+    await renders.refresh(session, document)
     if handed and await _signer_id(session, document) != signer_before:
         # ГЛ-0: на подписи сменился вычисленный подписант — новому уходит «Подпишите исходящее»
         if signer_before is not None:
@@ -528,6 +534,7 @@ async def sign(
     *,
     employee: Employee,
     document_id: uuid.UUID,
+    content_seen: str | None,
     authority_id: uuid.UUID | None = None,
     dispatch_method: str = "email",
     send: bool = True,
@@ -544,6 +551,13 @@ async def sign(
     check = await sign_check(session, employee, document, today)
     if not check.allowed or check.candidate is None:
         raise check.error()
+    # Under the row lock taken above: every path that changes the content takes it too.
+    await letterhead.hold(session)
+    if content_seen != await content_mark.current(session, document):
+        raise conflict(
+            "content_changed",
+            "Письмо изменилось, пока было открыто у вас. Перечитайте и подпишите ещё раз.",
+        )
 
     candidate = check.candidate
     if authority_id is not None and candidate.authority.id != authority_id:
@@ -566,6 +580,9 @@ async def sign(
     method = dispatch_method if dispatch_method in ("email", "paper", "courier", "edo", "other") else "email"
     if method == "email" and send and not (document.recipient_email and document.body is not None):
         raise invalid_fields("Укажите почту адресата и текст письма на бланке.", recipient_email="required")
+
+    if document.body is not None:
+        await renders.require_shown(session, document)
 
     if not document.number:
         document.number = await numbering.allocate(session, numbering.NumberKind.OUTGOING, now)
@@ -629,13 +646,17 @@ async def sign(
 
 
 async def get_for_pdf(session: AsyncSession, *, employee: Employee, document_id: uuid.UUID) -> Document:
-    """PDF на бланке строит автор письма; держатель `letters.register` — переданный черновик и зарегистрированное."""
+    """PDF на бланке строит автор письма; держатель `letters.register` — переданный черновик и зарегистрированное;
+    кто вправе подписать это письмо — без права раздела: подписывают только показанное."""
     document = await get_for_update(session, document_id)
     if not await access.can_view_document(session, employee, document.id):
         raise not_found("Документ не найден.")
     if document.kind != DocumentKind.LETTER_OUT.value:
         raise conflict("no_body", "PDF на бланке строится только для письма.")
     if not await may_open_pdf(session, employee, document):
+        raise forbidden_reason("not_author", "PDF письма строит его автор или делопроизводитель.")
+    drafts = access.has(employee, P.MEMOS_CREATE) or access.has(employee, P.LETTERS_REGISTER)
+    if not drafts and not (await sign_check(session, employee, document, clock.company_date(clock.now()))).allowed:
         raise forbidden_reason("not_author", "PDF письма строит его автор или делопроизводитель.")
     return document
 
@@ -649,6 +670,8 @@ async def may_open_pdf(session: AsyncSession, employee: Employee, document: Docu
         document.status == DocumentStatus.SENT.value or document.registration_requested_at is not None
     )
     if mine or registrar:
+        return True
+    if (await sign_check(session, employee, document, clock.company_date(clock.now()))).allowed:
         return True
     if document.registration_requested_at is None or document.status not in (
         DocumentStatus.DRAFT.value,
@@ -704,6 +727,7 @@ async def request_registration(
             today=clock.company_date(now),
             actor_id=employee.crm_user_id,
         )
+        await renders.refresh(session, document)
     return document
 
 
@@ -788,8 +812,11 @@ async def change_signer(
         raise not_found("Документ не найден.")
     _own_awaiting_letter(employee, document)
     before = await _signer_id(session, document)
+    mark_before = await content_mark.current(session, document)
     await _apply_chosen_signer(session, document, signer_id)
     document.updated_at = clock.now()
+    await content_mark.note_change(session, document, mark_before, by=employee.crm_user_id)
+    await renders.refresh(session, document)
     after = await _signer_id(session, document)
     if after != before:
         who = None if after is None else (await get_employee(session, after))
