@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.models import Deal, DealStage
 from notifications.emails import _render_bodies
 from notifications.models import NotificationType
@@ -39,7 +40,7 @@ def world(db):
             is_active=True,
             can_sell=True,
         )
-        return user
+        return as_platform_employee(user)
 
     user_a = _member(own, "a@sella.test")
     user_b = _member(own, "b@sellb.test")

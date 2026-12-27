@@ -19,6 +19,7 @@ from django.utils import timezone
 from parties.models import Company, CompanyRelationship, CompanyType, Contact, RelationshipRole, RelationshipStatus
 from portal.services.roles import ROLE_DEFAULT_MODULES
 
+from accounts.testing import as_platform_employee
 from catalog.models import Category, Manufacturer, Product, ProductReview, ProductStatus, SupplierOffer
 from master_data.models import Currency, UnitOfMeasure
 from sourcing.catalog_import import run_catalog_import
@@ -98,6 +99,7 @@ def partner_world(db, seller_company, settings):
         is_active=True,
         is_primary=True,
     )
+    as_platform_employee(staff)
     kw = {"owner": seller_company, "uom": uom, "category": category, "brand": brand}
     cards = {
         "draft": make_card("Болт А-1", "DRAFT", source=a, mpn="A-1", **kw),

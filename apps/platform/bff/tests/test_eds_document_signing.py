@@ -1,13 +1,15 @@
 """Тесты BFF для шага подписи исходящего документа (SIGN-3, ADR-0024)."""
 
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 
+from app.api import eds_documents
 from app.cookies import CSRF_HEADER
+from app.deps import guard_passes
 from tests.backends import Backends
 from tests.conftest import ContractChecker, Web
-from tests.eds_documents_support import DOC_ID, ME, EdsFake, document, registry_item
+from tests.eds_documents_support import DOC_ID, MARK, ME, EdsFake, document, registry_item
 from tests.test_eds_letterhead import letter, letter_doc
 
 BASE = "/api/v1/eds"
@@ -39,7 +41,7 @@ async def test_sign_eds_document_proxies_to_eds_and_matches_contract(
 
     response = await web.client.post(
         f"{BASE}/documents/{DOC_ID}/sign",
-        json={"dispatch_method": "paper", "send": False},
+        json={"content_mark": MARK, "dispatch_method": "paper", "send": False},
         headers={CSRF_HEADER: web.csrf},
     )
 
@@ -51,6 +53,8 @@ async def test_sign_eds_document_proxies_to_eds_and_matches_contract(
     assert data["verification_code"] == "V7K9Q2P4M1"
     assert data["verification_url"] == "https://cabinet.railtech.uz/v/V7K9Q2P4M1"
     assert data["dispatch_method"] == "paper"
+    assert data["content_mark"] == MARK
+    assert eds.body("POST", f"documents/{DOC_ID}/sign")["content_mark"] == MARK
 
 
 SIGNER = {"crm_user_id": 3, "full_name": "Рустам Директоров"}
@@ -235,7 +239,7 @@ async def test_sign_of_a_foreign_document_is_refused_by_eds_and_reaches_the_scre
     await web.login(["MANAGER"])
     eds.error("POST", f"documents/{DOC_ID}/sign", 404, "NOT_FOUND", "Документ не найден.", {})
 
-    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign")
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})
 
     assert refused.status_code == 404
     assert refused.json()["code"] == "NOT_FOUND"
@@ -264,3 +268,56 @@ async def test_read_of_a_foreign_document_and_route_reaches_the_screen_as_eds_an
     assert card.status_code == 200, card.text
     assert card.json().get("approval_id") is None
     assert route.status_code == 404
+
+
+async def test_a_screen_without_the_mark_is_answered_by_eds_not_by_a_form_error(
+    web: Web, eds: EdsFake
+) -> None:
+    await web.login(["DIRECTOR"])
+    eds.error(
+        "POST",
+        f"documents/{DOC_ID}/sign",
+        409,
+        "CONFLICT",
+        "Письмо изменилось, пока было открыто у вас.",
+        {"reason": "content_changed"},
+    )
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"send": False})
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "content_changed"
+
+
+async def test_a_card_from_eds_without_the_mark_still_opens(web: Web, eds: EdsFake) -> None:
+    await web.login(["DIRECTOR"])
+    older = document()
+    del older["content_mark"]
+    eds.answer("GET", f"documents/{DOC_ID}", body=older)
+    card = await web.client.get(f"{BASE}/documents/{DOC_ID}")
+    assert card.status_code == 200, card.text
+    assert card.json()["content_mark"] is None
+
+
+async def test_changed_content_reaches_the_screen_with_its_reason(web: Web, eds: EdsFake) -> None:
+    await web.login(["DIRECTOR"])
+    eds.error(
+        "POST",
+        f"documents/{DOC_ID}/sign",
+        409,
+        "CONFLICT",
+        "Письмо изменилось, пока было открыто у вас.",
+        {"reason": "content_changed"},
+    )
+    refused = await web.send("POST", f"{BASE}/documents/{DOC_ID}/sign", json={"content_mark": MARK})
+    assert refused.status_code == 409
+    assert refused.json()["details"]["reason"] == "content_changed"
+
+
+def test_building_the_preview_asks_no_more_sections_than_signing() -> None:
+    """A signer is shown the PDF before signing, so the drafting section must not stand in the way:
+    whether this employee may build the preview of this letter is EDS's answer."""
+    reader_only = {"eds.inbox": "read"}
+    hints = get_type_hints(eds_documents.request_pdf, include_extras=True)
+    signing = get_type_hints(eds_documents.sign_document, include_extras=True)
+    assert guard_passes(reader_only, hints["authed"])
+    assert guard_passes(reader_only, signing["authed"])
+    assert not guard_passes({"crm.leads": "full"}, hints["authed"])

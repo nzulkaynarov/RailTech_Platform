@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from portal.tests.conftest import join_own_company
 
 from crm.models import Quote, QuoteItem
 from crm.tests.test_invoice_rt_docs import _texts
@@ -102,6 +103,7 @@ def test_quote_prints_issue_date_and_deal_manager_not_calculator(world):  # noqa
     calculator = user_model.objects.create_user(username="calc", email="calc@example.test", password="x")
     calculator.first_name, calculator.last_name = "Расчётчик", "Снабженцев"
     calculator.save()
+    join_own_company(seller, world["seller"])
     quote.deal.manager = seller
     quote.deal.save(update_fields=["manager"])
     decided = datetime(2026, 12, 6, 12, 0, tzinfo=ZoneInfo("Asia/Tashkent"))

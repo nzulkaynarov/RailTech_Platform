@@ -131,17 +131,10 @@ def responsible_people() -> list[dict]:
 
 
 def responsible_options() -> list:
-    """Кого можно назначить ответственным за поставщика: активные сотрудники своей компании."""
-    from accounts.models import CustomUser
-    from core.tenant import own_company_id
+    """Кого можно назначить ответственным за поставщика: действующие сотрудники Платформы своей компании (RESP-2)."""
+    from crm.services.zone_access import platform_employees
 
-    return list(
-        CustomUser.objects.filter(
-            is_active=True, is_service=False, memberships__company_id=own_company_id(), memberships__is_active=True
-        )
-        .distinct()
-        .order_by("first_name", "last_name", "pk")
-    )
+    return list(platform_employees().order_by("first_name", "last_name", "pk"))
 
 
 def clean_responsible(user_id):

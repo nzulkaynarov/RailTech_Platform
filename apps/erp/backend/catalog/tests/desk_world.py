@@ -15,7 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.constants import ALL_PERMISSIONS, GRANTING_PERMISSIONS
 from accounts.models import Company, CompanyMember, CompanyRole, CustomUser, WorkspaceRole
-from accounts.testing import make_own_company
+from accounts.testing import as_platform_employee, make_own_company
 from catalog.models import Category, DomainType, Product, StockStatus, SupplierOffer
 from core.models import Currency, UnitOfMeasure
 
@@ -60,7 +60,7 @@ def make_staff(company, key: str, permissions=None, label: str | None = None) ->
     CompanyMember.objects.create(
         user=user, company=company, role=role, company_roles=[company_role], is_active=True, is_primary=True
     )
-    return user
+    return as_platform_employee(user)
 
 
 def build_world() -> dict:

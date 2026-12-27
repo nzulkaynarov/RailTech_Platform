@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.163.0
+  version: 0.164.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -4505,7 +4505,8 @@ paths:
         EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или
         `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом
         (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет
-        «Компания и бланки» (Настройки), и бланк приходит в EDS сам.
+        «Компания и бланки» (Настройки), и бланк приходит в EDS сам. Кто вправе
+        построить, решает EDS: тому, кто вправе подписать это письмо, раздел «Создать документ» не нужен.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/EdsDocumentId'
@@ -27664,6 +27665,8 @@ components:
         [id, kind, number, status, version, subject, text, author, addressee, amount, due_date, files, deal, recipient,
          route, decisions, can_edit, created_at, updated_at]
       properties:
+        content_mark: {type: [string, 'null'], description: 'Отметка содержимого для подписи (EDS `content_mark`)'}
+        content_changed_at: {type: [string, 'null'], format: date-time, description: 'Когда автор изменил письмо на подписи'}
         id: {type: string, format: uuid}
         kind: {$ref: '#/components/schemas/EdsDocumentKind'}
         number: {type: [string, 'null']}
@@ -27790,6 +27793,7 @@ components:
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
       properties:
+        content_mark: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: 'Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed`'}
         authority_id:
           type: [string, 'null']
           format: uuid
@@ -27913,6 +27917,7 @@ components:
         pages: {type: [integer, 'null'], minimum: 1}
         requested_at: {type: string, format: date-time}
         ready_at: {type: [string, 'null'], format: date-time}
+        content_mark: {type: [string, 'null'], description: 'Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого'}
     EdsDocumentMailing:
       type: object
       additionalProperties: false

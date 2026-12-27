@@ -14,6 +14,7 @@ from app.container import Container
 from app.services import notice_reconcile
 from tests.domain import Person, deliver_erp, outbox
 from tests.helpers import EVENTS
+from tests.signing import post_sign
 from tests.test_commercial_signing import _grant_director, _open_ids, _request
 from tests.test_documents import create, decide, submit
 from tests.test_ed6_signer import DIRECTOR, REGISTRAR
@@ -163,9 +164,7 @@ async def test_signing_the_letter_resolves_every_sign_request(
     monkeypatch.setenv("RT_BUS_SECRET_EDS_CRM", PAIR)
     await deliver_letterhead(client, container)
     doc = await handed_by_manager(client, staff)
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["registrar"].headers
-    )
+    signed = await post_sign(client, staff["registrar"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
     [event] = await resolved(container)
     assert event["reason"] == "done"

@@ -234,7 +234,7 @@ def test_deputy_sees_the_rows_of_the_absent_assignee(world):
     from supply.services.provision import provision_accepted_quote
 
     deal, quote, _items = _approved(world, [(world["rail"], 4)])
-    CrmUserMapping.objects.create(crm_user_id=604, user=world["supply"])
+    CrmUserMapping.objects.update_or_create(user=world["supply"], defaults={"crm_user_id": 604})
     _task(deal, (604, world["supply"]))
     provision_accepted_quote(quote)
     assert _rows(world["engineer"], "send_order") == []
@@ -249,7 +249,7 @@ def test_deputy_sees_the_shipment_of_the_absent_assignee(world):
     deal, _reservation = _reserved_without_fulfillment(world)
     _invoice(deal)
     _sign(deal)
-    CrmUserMapping.objects.create(crm_user_id=605, user=world["shipper"])
+    CrmUserMapping.objects.update_or_create(user=world["shipper"], defaults={"crm_user_id": 605})
     _task(deal, (605, world["shipper"]))
     assert _rows(world["supply"], "ship_project") == []
 

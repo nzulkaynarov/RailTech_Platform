@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Optional
 
 from django.utils import timezone
+from django.utils.functional import cached_property
 from documents.models.documents import BaseRole
 from drf_spectacular.utils import extend_schema_field
 from parties.models import Company, CompanyRelationship, Contact, RelationshipStatus
@@ -472,10 +473,17 @@ class ClientRequestSerializer(serializers.Serializer):
     def get_number(self, deal) -> str:
         return projections.request_number(deal)
 
+    @cached_property
+    def _employee_ids(self) -> set[int]:
+        """Working Platform employees (RESP-2), read once for the whole list: the list has no pages."""
+        from crm.services.zone_access import platform_employees
+
+        return set(platform_employees().values_list("pk", flat=True))
+
     def get_manager_name(self, deal) -> Optional[str]:
         """Кто ведёт заявку: ответственный по сделке, иначе менеджер; `None` — ещё не назначен."""
         for user in (deal.assigned_to, deal.manager):
-            if user is not None and user.is_active:
+            if user is not None and user.pk in self._employee_ids:  # the client never sees a service or disabled record
                 name = (user.get_full_name() or user.email or "").strip()
                 if name:
                     return name

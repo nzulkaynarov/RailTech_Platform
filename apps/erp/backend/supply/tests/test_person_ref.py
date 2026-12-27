@@ -22,7 +22,7 @@ def _adjust(world, quantity=5):
 
 
 def test_movement_names_the_employee_with_his_crm_id(world):
-    CrmUserMapping.objects.create(user=world["supply"], crm_user_id=77)
+    CrmUserMapping.objects.update_or_create(user=world["supply"], defaults={"crm_user_id": 77})
 
     [movement] = _adjust(world)["movements"]
 
@@ -30,13 +30,14 @@ def test_movement_names_the_employee_with_his_crm_id(world):
 
 
 def test_user_without_crm_link_keeps_the_name_and_no_id(world):
+    CrmUserMapping.objects.filter(user=world["supply"]).delete()
     [movement] = _adjust(world)["movements"]
     assert movement["by"]["crm_user_id"] is None
     assert movement["by"]["name"] == movement["by_name"]
 
 
 def test_supplier_order_author_and_log_carry_the_ref(world):
-    CrmUserMapping.objects.create(user=world["supply"], crm_user_id=78)
+    CrmUserMapping.objects.update_or_create(user=world["supply"], defaults={"crm_user_id": 78})
     body = {"supplier_id": world["vendor"].pk, "lines": [{"product_id": world["rail"].pk, "quantity": 3}]}
     created = api(world["supply"]).post(f"{STOCK}orders/", body, format="json")
     assert created.status_code == 201, created.json()

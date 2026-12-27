@@ -347,8 +347,9 @@ async def update_document(id: DocumentId, body: EdsDocumentUpdateIn, authed: Wri
     status_code=status.HTTP_202_ACCEPTED,
     operation_id="requestEdsDocumentPdf",
 )
-async def request_pdf(id: DocumentId, authed: Writer) -> EdsDocumentPdf:
-    """PDF строит фоновый воркер EDS; ответ сразу — `pending` или `ready` (кэш по хешу)."""
+async def request_pdf(id: DocumentId, authed: Reader) -> EdsDocumentPdf:
+    """PDF строит фоновый воркер EDS; ответ сразу — `pending` или `ready` (кэш по хешу). Кто вправе
+    построить, решает EDS: подписант строит PDF своего письма и без раздела создания документов."""
     return await _proxy(authed).model(
         EdsDocumentPdf, "POST", f"{API}/documents/{id}/pdf", expected=202
     )

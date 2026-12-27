@@ -8,6 +8,12 @@ import type { EdsDocumentSignInDispatchMethod } from "./edsDocumentSignInDispatc
  * Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
  */
 export interface EdsDocumentSignIn {
+  /**
+   * Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed`
+   * @nullable
+   * @pattern ^[0-9a-f]{64}$
+   */
+  content_mark?: string | null;
   /** @nullable */
   authority_id?: string | null;
   dispatch_method?: EdsDocumentSignInDispatchMethod;

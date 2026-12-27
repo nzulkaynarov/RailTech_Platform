@@ -116,13 +116,20 @@ def approver_names(exclude=None) -> list[str]:
     holders = _holders()
     if exclude is not None and any(h.pk != exclude.pk for h in holders):
         holders = [h for h in holders if h.pk != exclude.pk]
-    return sorted({(h.get_full_name() or h.email).strip() for h in holders})
+    return sorted({(h.get_full_name() or h.email).strip() for h in _told(holders)})
 
 
 def _is_requester(app, user) -> bool:
     return app.contract_approval_requested_by_id is not None and app.contract_approval_requested_by_id == getattr(
         user, "pk", None
     )
+
+
+def _told(people: list) -> list:
+    """Who is named and told (`contract_remarks.told`); the right to vote and the count stay with `_holders`."""
+    from crm.services import contract_remarks as remarks
+
+    return remarks.told(people)
 
 
 def _directors(holders: list) -> list:
@@ -359,9 +366,9 @@ def _waiting_for(app) -> list[str]:
     if app.contract_approval != PartnerContractApproval.REQUESTED:
         return []
     if _disagreement(app):
-        return sorted({_name(d) or "" for d in _directors(_holders())})
+        return sorted({_name(d) or "" for d in _told(_directors(_holders()))})
     voted = {v["user_id"] for v in _votes(app)}
-    return sorted({_name(u) or "" for u in _needed_voters(app) if u.pk not in voted})
+    return sorted({_name(u) or "" for u in _told(_needed_voters(app)) if u.pk not in voted})
 
 
 def _name(user) -> str | None:
@@ -659,7 +666,7 @@ def _notify_director(app: PartnerApplication, who, note: str) -> None:
     from notifications.services import push_notification_ws
 
     info = NotificationType.objects.filter(code="INFO").first()
-    for director in _directors(_holders()):
+    for director in _told(_directors(_holders())):
         if director.pk == getattr(who, "pk", None):
             continue
         notif = Notification.objects.create(
@@ -819,7 +826,7 @@ def _notify_remarks(
     from notifications.models import Notification, NotificationType
     from notifications.services import push_notification_ws
 
-    people = {h.pk: h for h in _holders()}
+    people = {h.pk: h for h in _told(_holders())}
     if app.reviewed_by_id and app.reviewed_by is not None:
         people.setdefault(app.reviewed_by_id, app.reviewed_by)
     info = NotificationType.objects.filter(code="INFO").first()

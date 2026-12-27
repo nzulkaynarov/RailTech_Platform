@@ -95,8 +95,8 @@ def _supply_recipients(company, author) -> list:
     from parties.models import CompanyRelationship, RelationshipRole
 
     from accounts.constants import Permission
-    from accounts.models import CustomUser
     from core.tenant import own_company_id
+    from crm.services.zone_access import platform_employees
 
     relationship = (
         CompanyRelationship.objects.filter(company=company, role=RelationshipRole.PARTNER)
@@ -106,17 +106,15 @@ def _supply_recipients(company, author) -> list:
     people = {
         user.pk: user for user in (author, relationship.responsible if relationship else None) if user is not None
     }
-    active = [user for user in people.values() if user.is_active and not user.is_service]
+    employees = platform_employees(own_company_id())
+    active = list(employees.filter(pk__in=people)) if people else []
     if active:
         return active
     return list(
-        CustomUser.objects.filter(
-            is_active=True,
-            is_service=False,
+        employees.filter(
             memberships__company_id=own_company_id(),
-            memberships__is_active=True,
             memberships__company_roles__permissions__contains=[Permission.SUPPLY_MANAGE.value],
-        ).distinct()
+        )
     )
 
 

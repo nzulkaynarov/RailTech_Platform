@@ -255,7 +255,7 @@ def user(email, **extra):
 
 def owns(company, person, crm_id=601):
     """`person` owns the client in CRM."""
-    CrmUserMapping.objects.create(crm_user_id=crm_id, user=person)
+    CrmUserMapping.objects.update_or_create(user=person, defaults={"crm_user_id": crm_id})
     CrmClientMapping.objects.update_or_create(
         company=company, defaults={"crm_client_id": crm_id, "owner_crm_user_id": crm_id}
     )

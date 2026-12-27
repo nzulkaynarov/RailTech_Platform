@@ -16,8 +16,9 @@ logger = logging.getLogger(__name__)
 
 
 def permission_holder_user_ids(permission: str) -> List[int]:
-    """Активные сотрудники своей компании с правом `permission` в ролях (СОТР-1): кому адресовано действие, а не
-    «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его."""
+    """Сотрудники Платформы (`zone_access.platform_employees`) с правом `permission` в ролях (СОТР-1): кому адресовано
+    действие, а не «всем продавцам». Суперпользователи не берутся: у администратора есть все права, но задача — не его.
+    """
     from .zone_access import cached
 
     return list(cached(("role", permission), lambda: _role_holder_ids(permission)))
@@ -27,21 +28,23 @@ def _role_holder_ids(permission: str) -> List[int]:
     from accounts.models import CompanyMember
     from core.tenant import own_company_id
 
+    from .zone_access import platform_employees
+
     company_id = own_company_id()
     if not company_id:
         return []
     members = CompanyMember.objects.filter(
         company_id=company_id,
         is_active=True,
-        user__is_active=True,
+        user__in=platform_employees(company_id),  # RESP-2: not a service, disabled or ERP-only account
         user__is_superuser=False,
-        user__is_service=False,  # RESP-2: служебная запись — не держатель права «для людей»
     ).prefetch_related("company_roles")
     return [m.user_id for m in members if any(permission in (role.permissions or []) for role in m.company_roles.all())]
 
 
 def acting_user_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
-    """Those of `user_ids` who can still act: active, not a service account, a member of the own company (RESP-3)."""
+    """Those of `user_ids` who can still be told: active, not a service account, a member of the own company (RESP-3) and
+    a Platform employee (RESP-2): an account that cannot sign in would be the only one told."""
     from accounts.models import CustomUser
 
     from .assignment import leader_can_act
@@ -97,14 +100,13 @@ def screens_instead_of_costing(deal, user_ids: Iterable[int]) -> dict[int, str]:
 
 
 def calc_lead_ids(deal, *, gone: Optional[int] = None) -> List[int]:
-    """The lead a costing signal can reach: as `responsible_seller_ids`, but only a Platform employee — an account that
-    cannot sign in to the Platform would be the only one told (ZONE-EXEC-2). Other bells are not changed."""
+    """The lead a costing signal can reach: as `responsible_seller_ids`, without the person being disabled right now."""
     return calc_reachable_ids(uid for uid in (deal.assigned_to_id, deal.manager_id) if uid != gone)[:1]
 
 
 def calc_reachable_ids(user_ids: Iterable[Optional[int]]) -> List[int]:
-    """Those of `user_ids` a costing signal can reach: can act and is a Platform employee."""
-    return _platform(acting_user_ids(user_ids))
+    """Those of `user_ids` a costing signal can reach: can act and is a Platform employee (`acting_user_ids`)."""
+    return acting_user_ids(user_ids)
 
 
 def executor_row_holders(deal, waiting: list[str], lead: Optional[int], *, gone: Optional[int] = None) -> set[int]:
@@ -132,12 +134,12 @@ def _platform(user_ids: Iterable[int]) -> List[int]:
 
 def _appointer_ids(*excluded: Optional[int], keep: Callable[[Iterable[int]], List[int]] = list) -> List[int]:
     """Holders of `deal.assign` (an owner holding it through an own role set only when there is no other)."""
-    from .zone_access import holder_ids
+    from .zone_access import taker_ids
 
     def others(user_ids) -> List[int]:
         return keep(uid for uid in user_ids if uid not in excluded)
 
-    return others(permission_holder_user_ids("deal.assign")) or others(sorted(holder_ids("deal.assign")))
+    return others(permission_holder_user_ids("deal.assign")) or others(sorted(taker_ids("deal.assign")))
 
 
 def _unassigned_deal_user_ids(
@@ -146,7 +148,7 @@ def _unassigned_deal_user_ids(
     """The fallback for a deal nobody leads: the people who appoint a lead, never the whole team.
 
     The one who caused the event is dropped at every step, so a chain ending on them moves on to the next one."""
-    from .zone_access import holder_ids
+    from .zone_access import taker_ids
 
     def others(user_ids) -> List[int]:
         return keep(uid for uid in user_ids if uid not in (actor_id, gone))
@@ -154,7 +156,7 @@ def _unassigned_deal_user_ids(
     return (
         others(permission_holder_user_ids("deal.assign"))
         or others(permission_holder_user_ids("deal.manage"))
-        or others(sorted(holder_ids("deal.assign")))
+        or others(sorted(taker_ids("deal.assign")))
     )
 
 

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, SystemRole, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.models import Deal, DealStage
 from crm.serializers import DealListSerializer
 from crm.services.assignment import assign_deal, claim_deal, release_deal
@@ -27,6 +28,7 @@ def _user(email):
 
 
 def _member(user, company, *, company_roles=(), can_sell=True):
+    as_platform_employee(user)
     return CompanyMember.objects.create(
         user=user,
         company=company,

@@ -36,7 +36,7 @@ extensions:
   "/paths//api/v1/documents/{document_id}/payment/post": {"x-rt-permissions": ["payments.confirm"]}
   "/paths//api/v1/documents/{document_id}/pdf/file/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
   "/paths//api/v1/documents/{document_id}/pdf/get": {"x-rt-permissions": ["memos.create", "memos.approve", "approvals.decide", "registry.read"]}
-  "/paths//api/v1/documents/{document_id}/pdf/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
+  "/paths//api/v1/documents/{document_id}/pdf/post": {"x-rt-permissions": []}
   "/paths//api/v1/documents/{document_id}/registration-request/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
   "/paths//api/v1/documents/{document_id}/remind/post": {"x-rt-permissions": ["memos.create", "letters.register"]}
   "/paths//api/v1/documents/{document_id}/send/post": {"x-rt-permissions": ["letters.register"]}
@@ -1501,6 +1501,7 @@ schemas:
       "requested_by": {"ref": "PersonRef", "required": true}
       "requested_at": {"format": "date-time", "required": true, "type": "string"}
       "acting_for": {"nullable": true, "ref": "PersonRef", "required": true}
+      "changed_at": {"description": "Когда автор последний раз изменил письмо после передачи на подпись", "format": "date-time", "nullable": true, "required": false, "type": "string"}
   "LetterTasks":
     used_by: {"request": [], "response": ["listMyLetterTasks"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -1648,6 +1649,7 @@ schemas:
       "pages": {"minimum": 1, "nullable": true, "required": true, "type": "integer"}
       "requested_at": {"format": "date-time", "required": true, "type": "string"}
       "ready_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "content_mark": {"description": "`Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого", "nullable": true, "required": false, "type": "string"}
   "DocumentMailing":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "description": "Строка журнала отправки письма адресату (почтовый сервис CRM)", "type": "object"}
@@ -1715,6 +1717,7 @@ schemas:
     used_by: {"request": ["signDocument"], "response": []}
     meta: {"additionalProperties": false, "description": "Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)", "type": "object"}
     properties:
+      "content_mark": {"description": "`Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`)", "nullable": true, "pattern": "^[0-9a-f]{64}$", "required": false, "type": "string"}
       "authority_id": {"description": "Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система", "nullable": true, "ref": "Uuid", "required": false}
       "dispatch_method": {"default": "email", "ref": "DispatchMethod", "required": false}
       "send": {"default": true, "description": "Только при `dispatch_method = email`: отправить письмо адресату по электронной почте сразу", "required": false, "type": "boolean"}
@@ -1827,6 +1830,8 @@ schemas:
       "dispatch_method": {"description": "Способ отправки документа адресату", "nullable": true, "ref": "DispatchMethod", "required": false}
       "signing": {"description": "Только у открытого черновика исходящего письма и только в ответах, где известен спросивший (СЦ-9):", "nullable": true, "ref": "DocumentSigning", "required": false}
       "awaiting_signature": {"description": "Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.", "required": false, "type": "boolean"}
+      "content_mark": {"description": "Отметка содержимого: всё, что видит подписант и что уходит адресату (текст, тема, получатель, сумма,", "pattern": "^[0-9a-f]{64}$", "required": true, "type": "string"}
+      "content_changed_at": {"description": "Когда автор последний раз изменил письмо на подписи; иначе `null`", "format": "date-time", "nullable": true, "required": false, "type": "string"}
   "DocumentSigning":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}

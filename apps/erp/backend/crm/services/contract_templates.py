@@ -483,12 +483,11 @@ def path_steps(contract) -> list:
 
 
 def _holders_to_notify(company_id):
-    from accounts.models import CustomUser as User
     from accounts.services.permissions import member_has_permission
 
-    users = User.objects.filter(
-        is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
-    ).distinct()
+    from .zone_access import platform_employees
+
+    users = platform_employees(company_id)
     return [u for u in users if member_has_permission(u, company_id, APPROVE_PERMISSION)]
 
 

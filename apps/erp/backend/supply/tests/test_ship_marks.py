@@ -92,7 +92,7 @@ def test_the_deputy_of_the_shipper_gets_the_row(world):
     other = staff(world["seller"], "shipper2@demo.test", SHIPPER)
     deal, reservation = _reserved(world)
     _ship(world["shipper"], reservation)
-    CrmUserMapping.objects.create(crm_user_id=701, user=world["shipper"])
+    CrmUserMapping.objects.update_or_create(user=world["shipper"], defaults={"crm_user_id": 701})
 
     (row,) = [row for row in _covering(other, 701) if row["kind"] == "ship_project"]
 

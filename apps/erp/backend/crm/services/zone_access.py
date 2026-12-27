@@ -108,6 +108,22 @@ def provisioned_ids(user_ids: Iterable[int]) -> set[int]:
     return set(CrmUserMapping.objects.filter(user_id__in=ids).values_list("user_id", flat=True))
 
 
+def platform_employees(company_id: Optional[int] = None):
+    """RESP-2: the one queryset every «who can / hand over to / is told» list is built from: active accounts of Platform
+    employees (CRM provisioned them) who are members of the company (the own one by default), never a service record.
+    Rights are not checked here: each list adds its own."""
+    company_id = company_id or own_company_id()
+    if not company_id:
+        return CustomUser.objects.none()
+    return CustomUser.objects.filter(
+        is_active=True,
+        is_service=False,
+        crm_user_mapping__isnull=False,
+        memberships__company_id=company_id,
+        memberships__is_active=True,
+    ).distinct()
+
+
 def taker_ids(perm: str) -> set[int]:
     """«Who counts as a person who can», one rule for names, candidates and signals: holds the right by role, active,
     not a service account, a Platform employee."""
