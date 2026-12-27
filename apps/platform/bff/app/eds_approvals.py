@@ -720,6 +720,9 @@ def _delivery(
         return None
     raw_report = erp_quote.get("send_report")
     report: dict[str, Any] = raw_report if isinstance(raw_report, dict) else {}
+    # WAY-OUT-3: a revoked or expired client link is sent again by the same channel rules.
+    link = erp_quote.get("client_link")
+    link_dead = isinstance(link, dict) and link.get("state") in ("revoked", "expired")
     lines: list[QuoteDeliveryLine] = []
     for channel in CHANNEL_ORDER:
         status, reason = _line_status(channel, state, report, channels)
@@ -727,7 +730,10 @@ def _delivery(
             may_send
             and state != "closed"
             and channel != "cabinet"
-            and status in _RESENDABLE
+            and (status in _RESENDABLE or (link_dead and status == "sent"))
+            # WAY-OUT-3: with a dead link only mail is offered — Telegram gets a personal link only
+            # when the contact also has an e-mail address, and then mail is offered anyway
+            and not (link_dead and channel == "telegram")
             and channels is not None
             and bool(getattr(channels, channel))
         )

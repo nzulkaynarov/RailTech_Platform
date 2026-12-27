@@ -41,6 +41,10 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
   const [open, setOpen] = useState<QuoteClientDecisionInDecision | null>(null);
   const decision = quote.client_decision;
   if (!decision) return null;
+  // WAY-OUT-3: the client cannot open the quote — sending it again is the main step, one main button on the card
+  const linkDead =
+    (quote.client_link?.state === "revoked" || quote.client_link?.state === "expired") &&
+    quote.delivery?.lines.some((line) => line.channel === "email" && line.can_send);
   return (
     <Card size="small" title={<h2 className="pf-dec-title">{t("card.clientDecision.title")}</h2>}>
       <DecisionBody decision={decision} />
@@ -54,7 +58,7 @@ export function ClientDecisionCard({ quote }: { quote: QuoteApprovalCard }) {
           {decision.can_record ? (
             <>
               <Button
-                type="primary"
+                {...(linkDead ? {} : { type: "primary" as const })}
                 onClick={() => {
                   setOpen("accept");
                 }}

@@ -38297,12 +38297,16 @@ components:
           type: string
           nullable: true
           description: Код причины, если сообщение не дошло (OUT-D); `null` — отказа нет или ушла новая ссылка
+        resend_due:
+          type: boolean
+          description: Ссылка погашена, и этому получателю документ ещё не отправляли снова
       required:
       - expires_at
       - first_opened_at
       - id
       - last_opened_at
       - recipient_hint
+      - resend_due
       - sent_at
       - state
     DocumentSampleRequestRequest:
@@ -39572,8 +39576,14 @@ components:
       properties:
         can_review:
           type: boolean
+        who_can:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefusalPerson'
+          description: Кто может разобрать этот импорт; пусто, когда может сам спросивший
       required:
       - can_review
+      - who_can
     ImportApplied:
       type: object
       properties:

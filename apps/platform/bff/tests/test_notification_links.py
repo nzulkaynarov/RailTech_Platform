@@ -246,6 +246,61 @@ def test_a_read_decision_row_is_history_in_both_feeds(read: bool) -> None:
 
 
 @pytest.mark.parametrize(
+    ("event", "link", "number", "path"),
+    [
+        (
+            "quote.link_closed",
+            "/erp/requests?request=1",
+            "KP-2027-7",
+            "/eds/drafts/KP-2027-7?focus=client-link&doc=quote:KP-2027-7",
+        ),
+        (
+            "invoice.link_closed",
+            "/eds/projects/PR-1",
+            "INV-1",
+            "/eds/projects/PR-1?focus=client-link&doc=invoice:INV-1",
+        ),
+        (
+            "supplier_order.link_closed",
+            "/erp/stock/PO-1",
+            "PO-1",
+            "/erp/stock/PO-1?focus=client-link&doc=supplier_order:PO-1",
+        ),
+    ],
+)
+def test_a_closed_link_notice_opens_the_card_at_the_link_block(
+    event: str, link: str, number: str, path: str
+) -> None:
+    """WAY-OUT-3: «send the document again» lands where the button stands."""
+    note = map_erp(erp_row(event, "Ссылка отозвана", link=link, number=number), {})
+    assert note is not None
+    assert note.object is not None
+    assert note.object.path == path
+
+
+@pytest.mark.parametrize(
+    ("event", "open_work", "subtitle", "needs_action"),
+    [
+        ("act.link_closed", False, "отправлять не нужно", False),
+        ("price_request.link_closed", None, "создайте новый запрос", True),
+        ("act.link_closed", None, None, True),
+    ],
+)
+def test_a_closed_link_row_says_only_what_can_be_done(
+    event: str, open_work: bool | None, subtitle: str | None, needs_action: bool
+) -> None:
+    row = erp_row(event, "Ссылка отозвана", number="ACT-1")
+    row["open_work"] = open_work
+    note = map_erp(row, {})
+    assert note is not None
+    assert note.needs_action is needs_action
+    if subtitle:
+        assert note.subtitle == subtitle
+    else:
+        assert note.subtitle not in ("отправлять не нужно", "создайте новый запрос")
+
+
+@pytest.mark.parametrize(
     ("language", "title", "entered"),
     [
         ("ru", "Новая заявка по вашему клиенту", "внёс: A. Entry"),

@@ -25,6 +25,7 @@ import {
   subscriberName,
   useRefreshBus,
 } from "./format";
+import { HandlerError } from "./HandlerError";
 
 import "./bus.css";
 
@@ -85,7 +86,11 @@ export function DeliveryPanel({ delivery }: { delivery: BusDelivery }) {
           {
             label: t("panel.fields.error"),
             value: delivery.last_error ? (
-              <span className="pf-bus-break">{delivery.last_error}</span>
+              <HandlerError
+                raw={delivery.last_error}
+                receiver={delivery.subscriber}
+                since={delivery.last_attempt_at ? date(delivery.last_attempt_at, "datetime") : ""}
+              />
             ) : null,
           },
           { label: t("panel.fields.created"), value: date(delivery.created_at, "datetime") },
@@ -145,7 +150,13 @@ export function InboxPanel({ entry }: { entry: BusInboxEntry }) {
           { label: t("panel.fields.attempts"), value: number(entry.attempts) },
           {
             label: t("panel.fields.error"),
-            value: entry.error ? <span className="pf-bus-break">{entry.error}</span> : null,
+            value: entry.error ? (
+              <HandlerError
+                raw={entry.error}
+                receiver={entry.domain}
+                since={date(entry.received_at, "datetime")}
+              />
+            ) : null,
           },
           { label: t("panel.fields.received"), value: date(entry.received_at, "datetime") },
           {

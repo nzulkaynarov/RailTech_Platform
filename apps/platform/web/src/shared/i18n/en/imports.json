@@ -120,6 +120,7 @@
     "downloadFailed": "The file did not download.",
     "createdMore": "and {{count}} more",
     "continue": "Continue",
+    "reviewers": "Can review: {{names}}.",
     "reviewBy": "Reviewed by {{name}}.",
     "openCalc": "Open the calculation",
     "openReview": "Open review",

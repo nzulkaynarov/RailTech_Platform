@@ -5,6 +5,7 @@
 import type { ImportDuplicate } from "./importDuplicate";
 import type { ImportPart } from "./importPart";
 import type { ImportRow } from "./importRow";
+import type { RefusalPerson } from "./refusalPerson";
 
 export type ImportDetail = ImportRow & {
   parts: ImportPart[];
@@ -17,6 +18,11 @@ export type ImportDetail = ImportRow & {
    * @nullable
    */
   can_review?: boolean | null;
+  /**
+   * Кто может разобрать этот импорт, когда ERP не открывает окно проверки спросившему; `null` — может сам, ERP не назвала или состояние без окна проверки
+   * @nullable
+   */
+  review_who_can?: RefusalPerson[] | null;
   /** Только в ответе регистрации */
   duplicate_of?: ImportDuplicate | null;
   /**

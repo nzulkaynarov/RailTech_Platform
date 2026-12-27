@@ -253,7 +253,10 @@
       "expired": "Havola muddati tugadi.",
       "superseded": "TTning yangiroq versiyasi bor: mijoz bu havola orqali faqat şuni köradi.",
       "none": "Havola yöq.",
-      "revoked_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi. Qayta yuborsangiz, yangi havola beriladi."
+      "revoked_partner": "Havola bekor qilingan: hamkor u orqali heç narsa oça olmaydi. Yangi havolani hamkorning Kabinetga kirişi bor kontakti oladi; boşqa manzilga xat havolasiz boradi.",
+      "revokedPlain": "Havola bekor qilindi: mijoz u orqali heç narsani oça olmaydi.",
+      "revokedPlain_partner": "Havola bekor qilindi: hamkor u orqali heç narsani oça olmaydi.",
+      "revokedInRow": "Havola bekor qilingan: mijoz u orqali heç narsa oça olmaydi. Yangi havolani yuqoridagi hujjat qatoridagi «Qayta yuboriş» beradi."
     },
     "to": "Qabul qiluvçi — {{to}}.",
     "sent": "Havola berildi: {{date}}.",
@@ -281,6 +284,7 @@
       "rejected": "qabul qiluvçining poçtasi xatni rad etdi"
     },
     "revoke": "Havolani bekor qiliş",
+    "resend": "Qayta yuboriş",
     "confirmText": "Mijoz u orqali endi heç narsani köra olmaydi. Hujjatni qayta yuborsangiz, yangi havola beriladi.",
     "confirmText_quote": "Mijoz u orqali endi heç narsani köra olmaydi. TTni qayta yuborsangiz, yangi havola beriladi.",
     "done": "Havola bekor qilindi.",
@@ -442,6 +446,6 @@
     "howToAdd": "Xatlarni ariza kontakti va uşbu bitim hujjatlari allaqaçon yuborilganlar oladi. Bu odam ham xat olişi uçun ariza kartasidagi «Ariza kontakti» maydonida uni tanlang.",
     "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
     "portalOnlyAddress": "{{name}} · {{address}} — unga xat yuborilmaydi; faqat özi Kabinetga kirsa köradi",
-    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Yana yuborilsinmi?"
+    "sentBefore": "Oxirgi marta {{date}} yuborilgan. Qayta yuborilsinmi?"
   }
 }

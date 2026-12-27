@@ -399,6 +399,11 @@ export const edsApprovalsHandlers = [
     const next = updateQuote(card.id, (current) => ({
       ...current,
       delivery: deliveryAfterSend(delivery, channel),
+      // письмо несёт новую ссылку (WAY-OUT-3)
+      client_link:
+        channel === "email" && current.client_link
+          ? { ...current.client_link, state: "active", can_revoke: true, last_opened_at: null }
+          : current.client_link,
     }));
     return HttpResponse.json(presentQuote(next ?? card, ok.who.margin, false, true));
   }),
@@ -455,6 +460,15 @@ export const edsApprovalsHandlers = [
     if (!card) return failure(404, "NOT_FOUND", "КП не найдено.", "eds");
     const next = updateQuote(card.id, (current) => ({
       ...current,
+      // ссылка мертва — по отправленной почте снова «Отправить повторно» (BFF `_delivery`, WAY-OUT-3)
+      delivery: current.delivery && {
+        ...current.delivery,
+        lines: current.delivery.lines.map((line) =>
+          line.status === "sent" && line.channel !== "telegram"
+            ? { ...line, can_send: true }
+            : line,
+        ),
+      },
       client_link: current.client_link
         ? { ...current.client_link, state: "revoked", expires_at: null, can_revoke: false }
         : null,

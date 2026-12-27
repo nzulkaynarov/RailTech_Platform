@@ -18,6 +18,8 @@ from rest_framework.views import APIView
 from accounts.services.permissions import staff_has_permission
 from catalog.desk.access import can_view_supplier_prices
 from core.permissions import SELF_SERVICE, RoleGatedViewMixin
+from crm.serializers.projects import RefusalPersonSerializer
+from crm.services.zone_access import assigners, holders_of, people
 
 from .models import ImportDraft, ImportTask
 from .serializers_imports import (
@@ -90,6 +92,17 @@ def _gate(user, draft: ImportDraft, *, applying: bool = False, writes: bool = Fa
     return None
 
 
+def _reviewers(draft: ImportDraft) -> list[dict]:
+    """WAY-OUT-3: who can review THIS import — the circle of its type, as in `_gate`; nobody holds the right — who can
+    give it (`assign`). Names and positions only."""
+    current = review.effective_type(draft)
+    found = {user.pk: user for perm in TYPE_PERMISSIONS.get(current, READERS) for user in holders_of(perm)}
+    users = list(found.values())
+    if current == review.PRICE_LIST_TYPE:
+        users = [user for user in users if can_view_supplier_prices(user)]
+    return people(users) if users else people(assigners(), assign=True)
+
+
 ImportTypeIn = inline_serializer("ImportTypeIn", {"type_code": serializers.CharField()})
 
 
@@ -121,7 +134,18 @@ class ImportAccessView(_ImportView):
 
     @extend_schema(
         operation_id="ai_import_access",
-        responses={200: inline_serializer("ImportAccess", {"can_review": serializers.BooleanField()}), **ERRORS},
+        responses={
+            200: inline_serializer(
+                "ImportAccess",
+                {
+                    "can_review": serializers.BooleanField(),
+                    "who_can": RefusalPersonSerializer(
+                        many=True, help_text="Кто может разобрать этот импорт; пусто, когда может сам спросивший"
+                    ),
+                },
+            ),
+            **ERRORS,
+        },
         summary="Может ли сотрудник открыть окно проверки этого импорта",
         tags=TAGS,
     )
@@ -130,7 +154,8 @@ class ImportAccessView(_ImportView):
             draft = review.load(import_id)
         except ReviewError as exc:
             return _fail(exc)
-        return Response({"can_review": _gate(request.user, draft) is None})
+        allowed = _gate(request.user, draft) is None
+        return Response({"can_review": allowed, "who_can": [] if allowed else _reviewers(draft)})
 
 
 def _page(request) -> tuple[int, int]:
