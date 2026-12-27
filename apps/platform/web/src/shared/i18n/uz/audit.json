@@ -63,7 +63,8 @@
     "noChanges": "Bu amal uçun «oldin» va «keyin» qiymatlari yozilmaydi.",
     "from": "oldin",
     "to": "keyin",
-    "open": "Oçiş: {{name}}"
+    "open": "Oçiş: {{name}}",
+    "code": "Amal kodi"
   },
   "values": {
     "yes": "Ha",
@@ -173,7 +174,16 @@
     "auth": {
       "login": "Kiriş",
       "login_failed": "Kiriş muvaffaqiyatsiz",
-      "factor_change_failed": "Kiriş sozlamasida notöğri kod"
+      "factor_change_failed": "Kiriş sozlamasida notöğri kod",
+      "backup_code_used": "Zaxira kodi bilan kirdi",
+      "enrollment_required": "Kiriş töxtatildi: kodni sozlaş kerak",
+      "second_factor_disabled": "Kod bilan kirişni öçirdi",
+      "second_factor_enabled": "Kod bilan kirişni yoqdi",
+      "second_factor_failed": "Kirişda notöğri kod",
+      "second_factor_reset": "Kod bilan kirişni tikladi",
+      "second_factor_setup": "Kod bilan kirişni sozlaşni boşladi",
+      "step_up": "Amalni kod bilan tasdiqladi",
+      "step_up_failed": "Amalni tasdiqlaşda notöğri kod"
     },
     "sso": {
       "exchange": "SSO orqali kiriş (ERP dan)"
@@ -202,14 +212,34 @@
       "updated": "Lidni özgartirdi",
       "hand_over": "Lidni izoh bilan menejerga topşirdi",
       "hand_over_partner": "Lidni hamkor sifatida topşirdi",
-      "hand_to_partner": "Lidni hamkorga topşirdi"
+      "hand_to_partner": "Lidni hamkorga topşirdi",
+      "bot_link": "Lidga bot havolasini berdi",
+      "create_mail": "Xatdan lid",
+      "create_request": "Lid böyiça buyurtma yaratdi",
+      "discard_duplicate": "Lidni takror deb yopdi",
+      "discard_spam": "Lidni spam deb yopdi",
+      "discard_test": "Lidni sinov deb yopdi",
+      "phone_request": "Liddan telefon raqamini söradi",
+      "phone_shared": "Lid telefon raqamini yubordi",
+      "possible_duplicate": "Lidning ehtimoliy takrori topildi",
+      "previous_linked": "Lid oldingi murojaat bilan boğlandi",
+      "start_deal_rejected": "Botdagi buyurtma havolasi rad etildi",
+      "start_link_bot_answers": "Saytdagi sörovga javob botga berildi",
+      "start_link_bound": "Botdagi çat sörovga boğlandi",
+      "start_link_rebound": "Botdagi çat yangi sörovga ötkazildi",
+      "start_origin": "Botga ötiş manbasi yozib olindi",
+      "start_web": "Lid botga saytdan keldi",
+      "update_contacts": "Lid kontaktlarini özgartirdi"
     },
     "deal": {
       "create": "Bitim yaratdi",
       "update": "Bitimni özgartirdi",
       "open": "Bitimni oçdi",
       "won": "Bitim yutildi",
-      "lost": "Bitim yutqazildi"
+      "lost": "Bitim yutqazildi",
+      "erp_request_done": "Buyurtma işga uzatildi",
+      "erp_request_failed": "Buyurtmani işga uzatib bölmadi",
+      "erp_request_retry": "Buyurtmani işga qayta uzatdi"
     },
     "user": {
       "create": "Xodim yaratdi",
@@ -230,7 +260,13 @@
       "deputy_set": "Yöqlik vaqtiga örinbosar tayinladi",
       "deputy_cleared": "Örinbosarlikni olib taşladi",
       "access_update": "Xodimning imkoniyatlarini özgartirdi",
-      "onboarding_done": "Platformadagi xuş kelibsiz oynasini yopdi"
+      "onboarding_done": "Platformadagi xuş kelibsiz oynasini yopdi",
+      "erp_resync": "Xodim maʼlumotini bölimlarga qayta uzatdi",
+      "position_link": "Xodim lavozimini maʼlumotnoma bilan boğladi",
+      "team_channel_joined": "Jamoa kanaliga qöşildi",
+      "telegram_chats_checked": "Öçirilgan xodimning çatlari tekşirildi",
+      "telegram_chats_removed": "Xodim çatlardan çiqarildi",
+      "telegram_check": "Telegramga yetkazişni tekşirdi"
     },
     "setup": {
       "admin_created": "Birinçi administrator (sozlaş ustasi)"
@@ -265,7 +301,11 @@
       "close_request": "Xizmat sörovini yopdi",
       "contact_create": "Mijoz kontaktini qöşdi",
       "contact_update": "Mijoz kontaktini özgartirdi",
-      "contact_delete": "Mijoz kontaktini öçirdi"
+      "contact_delete": "Mijoz kontaktini öçirdi",
+      "create_request": "Mijoz buyurtmasini yaratdi",
+      "invite_resend": "Kabinetga taklifni qayta yubordi",
+      "invite_revoke": "Kabinetga taklifni bekor qildi",
+      "role_removed": "Kompaniyadan «mijoz» belgisi olib taşlandi"
     },
     "document": {
       "upload": "Hujjat yukladi",
@@ -303,7 +343,11 @@
       "erp": "ERP konnektorini sozladi",
       "smtp": "«Poçta» konnektorini sozladi",
       "erp_pair": "ERP bilan juftlaştirdi",
-      "erp_rotate": "ERP juftlaş kalitlarini almaştirdi"
+      "erp_rotate": "ERP juftlaş kalitlarini almaştirdi",
+      "imap": "Xatlarni qabul qilişni sozladi",
+      "offsite_gdrive": "Zaxira nusxalarining taşqi nusxasini sozladi",
+      "offsite_yandex": "Zaxira nusxalarining taşqi nusxasini sozladi",
+      "smtp_missed_sent": "Avval ketmagan xatlarni yubordi"
     },
     "export": {
       "leads": "Lidlarni CSV ga yukladi",
@@ -317,7 +361,8 @@
     "staff_ticket": {
       "create": "Administratorga yozdi",
       "reply": "Xodim murojaatiga javob berdi",
-      "status": "Xodim murojaati holatini özgartirdi"
+      "status": "Xodim murojaati holatini özgartirdi",
+      "label": "Murojaat belgisini özgartirdi"
     },
     "company_article": {
       "create": "Kompaniya maqolasini yaratdi",
@@ -334,6 +379,77 @@
       "update": "Masʼuliyat zonasini özgartirdi",
       "deactivate": "Masʼuliyat zonasini öçirdi",
       "activate": "Masʼuliyat zonasini yoqdi"
+    },
+    "ai": {
+      "mail_assist": "AI xatni tahlil qildi",
+      "mail_assist_decision": "Xat böyiça AI taklifiga qaror berdi"
+    },
+    "bus": {
+      "dead_retried": "Yetkazilmagan hodisalarni qayta yubordi",
+      "delivery_retried": "Hodisani yetkazişni takrorladi",
+      "inbox_retried": "Kiruvçi hodisani qayta işladi"
+    },
+    "contact": {
+      "reveal": "Şaxsning telefoni va poçtasini oçdi"
+    },
+    "dictionary": {
+      "created": "Maʼlumotnomaga qiymat qöşdi",
+      "deleted": "Maʼlumotnomadan qiymatni öçirdi",
+      "hidden": "Maʼlumotnoma qiymatini yaşirdi",
+      "imported": "Maʼlumotnomaga qiymatlarni yukladi",
+      "reordered": "Maʼlumotnomada tartibni özgartirdi",
+      "shown": "Maʼlumotnoma qiymatini qaytardi",
+      "updated": "Maʼlumotnoma qiymatini özgartirdi"
+    },
+    "email": {
+      "bounce": "Xat qabul qiluvçiga yetkazilmadi"
+    },
+    "inbound_mail": {
+      "archive": "Xatni arxivga oldi",
+      "complete": "Bajarilgan xatni navbatdan oldi",
+      "discard": "Şubhali xatni olib taşladi",
+      "handover": "Xatni xodimga topşirdi",
+      "history": "Oldingi yozişmalarni yukladi",
+      "import": "Xatlarni qölda yukladi",
+      "lead": "Xatni lid sifatida rasmiylaştirdi",
+      "lead_link": "Xat lidga boğlandi",
+      "not_spam": "Xat spam emasligini belgiladi",
+      "personal": "Şaxsiy xat egasiga yönaltirildi",
+      "price": "Xatdagi narxlar yuklanganini belgiladi",
+      "register_cancel": "Xatni röyxatga olişni bekor qildi",
+      "register_start": "Xatni röyxatga olişni boşladi",
+      "release": "Xatni navbatga qaytardi",
+      "reply": "Xatga javob berdi",
+      "suspicious": "Xatni şubhalilarga ötkazdi",
+      "take": "Xatni işga oldi",
+      "takeover": "Xatni hamkasbidan özi oldi",
+      "thread_reply": "Yozişmaga javob keldi",
+      "type": "Xat turini özgartirdi"
+    },
+    "mail": {
+      "body_view": "Yuborilgan xat matnini oçdi",
+      "resend": "Xatni qayta yubordi"
+    },
+    "mail_rule": {
+      "created": "Xatlar uçun qoida yaratdi",
+      "deleted": "Xatlar qoidasini öçirdi"
+    },
+    "me": {
+      "calendar_link_issued": "Öz taqvimiga havola oldi"
+    },
+    "team_channel": {
+      "join_declined": "Jamoa kanaliga qöşiliş sörovi rad etildi",
+      "unban_done": "Çatdan çiqarilgaç blokdan olindi",
+      "unban_pending": "Çatdan çiqariş boşlandi"
+    },
+    "telegram_group": {
+      "bind": "Mijoz guruhini uladi",
+      "bind_failed": "Mijoz guruhini ulab bölmadi",
+      "settings": "Guruh sozlamalarini özgartirdi",
+      "unbind": "Mijoz guruhini uzdi"
+    },
+    "unowned": {
+      "hand_over": "Javobgar tayinladi"
     }
   },
   "entities": {
@@ -360,7 +476,20 @@
     "staff_ticket": "Xodim murojaati",
     "company_article": "Kompaniya maqolasi",
     "console": "Xizmat konsoli",
-    "responsibility_zone": "Masʼuliyat zonasi"
+    "responsibility_zone": "Masʼuliyat zonasi",
+    "bus_delivery": "Hodisa yetkazilişi",
+    "bus_inbox": "Kiruvçi hodisa",
+    "bus_subscriber": "Hodisalar qabul qiluvçisi",
+    "email_log": "Yuborilgan xat",
+    "erp_contact": "Kompaniya kontakti",
+    "inbound_mail": "Kiruvçi xat",
+    "inbound_mail_import": "Xatlarni yuklaş",
+    "mail": "Javobgarsiz xat",
+    "mail_rule": "Xatlar qoidasi",
+    "mail_type": "Xat turi",
+    "staff": "Xodim kontaktlari",
+    "telegram_chat": "Telegram çati",
+    "telegram_group": "Mijoz guruhi"
   },
   "fields": {
     "email": "Elektron poçta",
@@ -392,5 +521,7 @@
     "status": "Holati",
     "body_length": "Matn uzunligi",
     "pii_policy": "SI uçun maʼlumotlar himoyasi siyosati"
-  }
+  },
+  "unknownAction": "Tizimdagi amal",
+  "unknownEntity": "Yozuv"
 }

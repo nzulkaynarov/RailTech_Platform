@@ -77,7 +77,7 @@ export function AuditFilters({ value, onChange, actors, entityId, onReset }: Aud
         labelFrom={t("filters.from")}
         labelTo={t("filters.to")}
         wrap={({ id, label, children }) => (
-          <FilterField id={id} label={label} width={190} visibleLabel>
+          <FilterField id={id} label={label} width={230} visibleLabel>
             {children}
           </FilterField>
         )}
