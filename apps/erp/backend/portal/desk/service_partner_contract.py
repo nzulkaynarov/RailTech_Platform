@@ -100,9 +100,14 @@ def four_eyes_on() -> bool:
     """Правило компании «решение по своему договору — другим держателем «Права»» (по умолчанию включено)."""
     from parties.models.company_settings import CompanySettings
 
-    company = contract_service._own_company_or_none()
-    row = CompanySettings.objects.filter(company=company).first() if company is not None else None
-    return True if row is None else row.contract_four_eyes
+    from crm.services.zone_access import cached
+
+    def read() -> bool:
+        company = contract_service._own_company_or_none()
+        row = CompanySettings.objects.filter(company=company).first() if company is not None else None
+        return True if row is None else row.contract_four_eyes
+
+    return cached(("contract_four_eyes",), read)
 
 
 def _others(user) -> list:
@@ -304,6 +309,7 @@ def contract_facts(app: PartnerApplication, *, viewer=None) -> dict:
     template = app.contract_template
     requested_by = app.contract_approval_requested_by
     decided_by = app.contract_approval_decided_by
+    can_decide, needs_confirmation = decision_state(app, viewer)
     return {
         "contract_source": app.contract_source,
         "contract_template_id": app.contract_template_id,
@@ -320,8 +326,8 @@ def contract_facts(app: PartnerApplication, *, viewer=None) -> dict:
         "remarks_by_staff": _remarks_by_staff(app),
         "has_signed_scan": bool(app.signed_scan),
         "signed_scan_at": app.signed_scan_at,
-        "can_decide_contract": decision_state(app, viewer)[0],
-        "decision_needs_confirmation": decision_state(app, viewer)[1],
+        "can_decide_contract": can_decide,
+        "decision_needs_confirmation": needs_confirmation,
         "contract_approvers": (
             approver_names(exclude=requested_by) if app.contract_approval == PartnerContractApproval.REQUESTED else []
         ),

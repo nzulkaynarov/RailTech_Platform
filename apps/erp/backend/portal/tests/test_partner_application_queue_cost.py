@@ -3,7 +3,14 @@
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from parties.models import Company, Contact, PartnerApplication, PartnerApplicationStatus
+from parties.models import (
+    Company,
+    Contact,
+    PartnerApplication,
+    PartnerApplicationStatus,
+    PartnerContractApproval,
+    PartnerContractSource,
+)
 from portal.desk import service_partner_applications as service
 from portal.models import PortalMessage
 from portal.tests.test_partner_application_gate import DESK, make_app
@@ -57,3 +64,29 @@ def test_the_field_costs_the_same_for_one_row_and_for_eleven(supply, monkeypatch
         print(f"\nQUERIES {kind} rows={rows} total={total} without={baseline} added={added[rows]}")
 
     assert added[11] == added[1]
+
+
+@pytest.mark.parametrize("who", ["supply", "director"])
+def test_the_queue_costs_the_same_for_one_row_and_for_eleven(who):
+    """PARTNER-QUEUE-1: who decides on a contract is read once per queue, not for every row. The rows are bound to a
+    company: an unbound one adds its own single lookup by INN."""
+    world = build_world()
+    viewer = world["clients"][who]
+    requester = world["users"]["supply"]
+    company = Company.objects.create(name="ООО Кандидат", inn="799999999", is_active=True)
+    viewer.get(f"{DESK}/")
+    totals = {}
+    for rows in (1, 11):
+        for index in range(PartnerApplication.objects.count(), rows):
+            app = make_app(inn=f"79{index:07d}", email=f"b{index}@applicant.example")
+            PartnerApplication.objects.filter(pk=app.pk).update(
+                company=company,
+                contract_source=PartnerContractSource.UPLOAD,
+                contract_approval=PartnerContractApproval.REQUESTED,
+                contract_approval_requested_by=requester,
+            )
+        totals[rows], items = queries(viewer)
+        assert [item["contract_approval"] for item in items] == [PartnerContractApproval.REQUESTED] * rows
+        assert all(item["contract_waiting_for"] == items[0]["contract_waiting_for"] for item in items)
+
+    assert totals[11] == totals[1], totals

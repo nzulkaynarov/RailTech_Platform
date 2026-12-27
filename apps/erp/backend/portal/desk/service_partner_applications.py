@@ -55,6 +55,7 @@ from supply.models import SupplierOrder
 from catalog.desk.audit import record
 from core.models import Country
 from core.models.notifications import EmailLog
+from crm.services.zone_access import cached_holders
 
 ROLE = RelationshipRole.PARTNER
 INVITE_TEMPLATE = "portal_invitation"
@@ -368,6 +369,7 @@ def list_applications(status_filter: str | None = None, viewer=None) -> dict:
         .select_related(
             "company",
             "applicant_contact",
+            "country",
             "reviewed_by",
             "contract_template",
             "contract_approval_requested_by",
@@ -390,10 +392,9 @@ def list_applications(status_filter: str | None = None, viewer=None) -> dict:
     deliveries = _invite_deliveries(apps)
     matches = _matches(apps)
     facts = _facts_for(apps, matches)
-    return {
-        "items": [_app_dict(app, deliveries, matches, facts, viewer) for app in apps],
-        "pending_count": pending_count,
-    }
+    with cached_holders():  # the rights do not change while the queue is read
+        items = [_app_dict(app, deliveries, matches, facts, viewer) for app in apps]
+    return {"items": items, "pending_count": pending_count}
 
 
 @transaction.atomic
@@ -495,7 +496,8 @@ def get_application(pk: int, viewer=None) -> dict:
     if app is None:
         raise AccessError("NOT_FOUND", 404)
     matches = _matches([app])
-    data = _app_dict(app, _invite_deliveries([app]), matches, _facts_for([app], matches), viewer)
+    with cached_holders():
+        data = _app_dict(app, _invite_deliveries([app]), matches, _facts_for([app], matches), viewer)
     data["company_id"] = app.company_id
     data["applicant_contact_id"] = app.applicant_contact_id
     data["reviewed_by"] = _person(app.reviewed_by)
