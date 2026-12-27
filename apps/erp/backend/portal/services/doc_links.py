@@ -223,6 +223,9 @@ def deal_recipients(deal) -> list[tuple[str, str]]:
         # Адрес без контакта (опечатка, пересылка) следующих документов сделки не получает (В-1, ADR-0030 п. 4)
         if link.contact is None or link.contact.is_archived:
             continue
+        # Перешёл в другую компанию: адрес в карточке уже оттуда, документы прежней ему не идут
+        if link.contact.company_id != deal.company_id:
+            continue
         add(link.contact.email, link.contact.name)
     if not found and deal.company_id is not None:
         primary = (
@@ -912,11 +915,14 @@ def _resend_due(link: DocumentLink, links: list[DocumentLink]) -> bool:
         return False
     if link.revoked_at is not None and link.revoked_by_id is not None:
         return not any(other.created_at >= link.revoked_at for other in links)
-    # The contact first, as in `superseded_by_newer`: a send to the corrected address answers the link to the old one
-    who = link.contact_id or link.recipient_email
-    return not any(
-        other.created_at > link.created_at and (other.contact_id or other.recipient_email) == who for other in links
-    )
+    return not any(other.created_at > link.created_at and _same_recipient(link, other) for other in links)
+
+
+def _same_recipient(link: DocumentLink, other: DocumentLink) -> bool:
+    """The same contact, whatever the address was then, or the same address, whatever contact card stood behind it."""
+    if link.contact_id is not None and link.contact_id == other.contact_id:
+        return True
+    return bool(link.recipient_email) and link.recipient_email == other.recipient_email
 
 
 def _contact_name(link: DocumentLink) -> str:

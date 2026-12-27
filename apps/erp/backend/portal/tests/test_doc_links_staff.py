@@ -200,6 +200,25 @@ def test_a_send_to_the_corrected_address_answers_a_locked_out_link(invoice, clie
     assert [row["resend_due"] for row in doc_links.document_link_rows("invoice", invoice)] == [False, False]
 
 
+def test_a_send_to_the_same_address_answers_whatever_card_stood_behind_it(invoice, client_company):
+    """The first link went to a bare address, the person became a contact, then the card was made anew."""
+    from parties.models import Contact
+
+    email = "finance@new.example.uz"
+    past = timezone.now() - timezone.timedelta(days=1)
+    guest, _raw = mint("invoice", invoice, email=email)
+    first = Contact.objects.create(company=client_company, name="Finance", email=email)
+    second_link, _raw = mint("invoice", invoice, email=email)
+    assert guest.contact is None and second_link.contact == first
+    DocumentLink.objects.filter(pk__in=[guest.pk, second_link.pk]).update(expires_at=past)
+    first.archived_at = timezone.now()
+    first.save()
+    Contact.objects.create(company=client_company, name="Finance", email=email)
+    mint("invoice", invoice, email=email)
+
+    assert [row["resend_due"] for row in doc_links.document_link_rows("invoice", invoice)] == [False] * 3
+
+
 def test_a_locked_out_recipient_stays_due_while_another_one_has_a_link(invoice, client_contact):
     locked, _raw = mint("invoice", invoice)
     mint("invoice", invoice, email="second@other.example.uz", name="Second")

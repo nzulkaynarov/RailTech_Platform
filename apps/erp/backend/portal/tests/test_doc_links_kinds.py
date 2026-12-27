@@ -478,6 +478,18 @@ class TestLetters:
         finance.save()
         assert [email for email, _ in doc_links.deal_recipients(deal)] == [client_contact.email]
 
+    def test_a_recipient_who_moved_to_another_company_gets_nothing_more(
+        self, deal, invoice, client_contact, client_company
+    ):
+        from parties.models import Company, Contact
+
+        finance = Contact.objects.create(company=client_company, name="Финансы", email="finance@new.example.uz")
+        mint("invoice", invoice, email=finance.email, name=finance.name)
+        finance.company = Company.objects.create(name="Other company")
+        finance.email = "finance@other-company.example"
+        finance.save()
+        assert [email for email, _ in doc_links.deal_recipients(deal)] == [client_contact.email]
+
     def test_a_deal_without_a_chosen_contact_falls_back_to_the_primary_contact(self, deal, client_contact):
         deal.contact = None
         deal.save()
