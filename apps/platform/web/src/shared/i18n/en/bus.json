@@ -122,7 +122,7 @@
   },
   "inboxView": {
     "caption": "Received events whose processing failed",
-    "hint": "Events the domain received but could not apply: processing is retried automatically (30 s, 2 min, 10 min), then stays with an error. After the fix — “Retry processing”.",
+    "hint": "Events the domain received but could not apply: processing is retried automatically (30 s, 2\u00a0min, 10\u00a0min), then stays with an error. After the fix — “Retry processing”.",
     "columns": {
       "time": "Received",
       "domain": "Receiver",
@@ -200,9 +200,9 @@
   },
   "age": {
     "seconds": "{{count}} s",
-    "minutes": "{{count}} min",
-    "hours": "{{count}} h",
-    "days": "{{count}} d"
+    "minutes": "{{count}}\u00a0min",
+    "hours": "{{count}}\u00a0h",
+    "days": "{{count}}\u00a0d"
   },
   "loadError": {
     "title": "Could not load the journal",

@@ -22,7 +22,7 @@
       "number": "Loyiha",
       "client": "Mijoz",
       "step": "Qadam",
-      "status": "Mijozga körinadi",
+      "status": "Holat",
       "documents": "Hujjatlar",
       "due": "Muddat",
       "responsible": "Masʼul",
@@ -47,7 +47,7 @@
   },
   "clientStatus": {
     "contract_preparing": "Şartnomani tayyorlayapmiz",
-    "contract_review": "Şartnoma matnini kelişib oling",
+    "contract_review": "Mijozni kutyapmiz: şartnoma tahririni kelişiş",
     "contract_signing": "Şartnoma imzolanmoqda",
     "awaiting_payment": "Tölov kutilmoqda",
     "fulfilling": "Bajarilmoqda",
@@ -260,7 +260,7 @@
         "channel": "Manba",
         "channelHint": "Majburiy emas: xat, qönğiroq, hujjat",
         "file": "Yetkazib beriş tasdiği",
-        "fileHint": "Imzolangan yuk xati yoki rasm, 20 MB gaça. Majburiy emas",
+        "fileHint": "Imzolangan yuk xati yoki rasm, 20\u00a0MB gaça. Majburiy emas",
         "consequence": {
           "in_transit": "Mijoz kabinetda yetkazib beriş yölda ekanini köradi.",
           "delivered": "Mijoz «Yetkazildi»ni köradi va qabul qilişi yoki eʼtiroz yozişi mumkin."
@@ -309,9 +309,9 @@
       },
       "resolved": "Yopildi: {{outcome}}. {{note}}",
       "file": "Fayl",
-      "fileHint": "Xat, rasm yoki PDF, 20 MB gaça. Majburiy emas",
+      "fileHint": "Xat, rasm yoki PDF, 20\u00a0MB gaça. Majburiy emas",
       "scan": "Skan",
-      "scanHint": "PDF yoki rasm, 20 MB gaça",
+      "scanHint": "PDF yoki rasm, 20\u00a0MB gaça",
       "actAccepted": "Mijoz qabul qildi",
       "done": {
         "accept": "Yozildi: mijoz qabul qildi",
@@ -642,7 +642,7 @@
         "comment": "Mijoz izohlari",
         "commentRequired": "Izohlarni sözlar bilan yozing.",
         "file": "Mijozning öz tahriri",
-        "fileHint": "Agar mijoz yuborgan bölsa: DOCX yoki XLSX, 20 MB gaça. Nima özgarganini köratamiz.",
+        "fileHint": "Agar mijoz yuborgan bölsa: DOCX yoki XLSX, 20\u00a0MB gaça. Nima özgarganini köratamiz.",
         "submit": "Izohlarni yozib qöyiş"
       },
       "record_client_decline": {
@@ -732,7 +732,7 @@
     },
     "scan": {
       "label": "Imzolangan dalolatnoma skani",
-      "hint": "PDF, JPG, PNG yoki WEBP, 20 MB gaça.",
+      "hint": "PDF, JPG, PNG yoki WEBP, 20\u00a0MB gaça.",
       "submit": "Skanni biriktiriş",
       "choose": "Skan faylini tanlang — tugma faollaşadi."
     },
@@ -799,7 +799,7 @@
   "files": {
     "choose": "Fayl tanlaş",
     "selected": "Tanlangan fayl: {{name}}, {{size}}",
-    "tooLarge": "Fayl 20 MB dan katta.",
+    "tooLarge": "Fayl 20\u00a0MB dan katta.",
     "wrongType": "PDF yoki rasm kerak: JPG, PNG, WEBP.",
     "generating": "Fayl hali tayyorlanmoqda. Bir neça soniyadan keyin qayta urinib köring.",
     "remove": "Faylni olib taşlaş"
@@ -830,13 +830,13 @@
     "invoice_line_description_required": "Hisob maqsadini körsating.",
     "invoice_line_product_invalid": "Hisobdagi katalog pozitsiyasi topilmadi: uni qayta tanlang.",
     "reason_required": "Sababni yozing.",
-    "scan_invalid": "Fayl skanga öxşamaydi: 20 MB gaça PDF yoki rasm kerak.",
+    "scan_invalid": "Fayl skanga öxşamaydi: 20\u00a0MB gaça PDF yoki rasm kerak.",
     "scan_required": "Skan faylini tanlang.",
     "no_file_provided": "Skan faylini tanlang.",
     "forbidden": "Sizda bunday imkoniyat yöq.",
     "forbiddenPart": "sizda bunday imkoniyat yöq",
     "unavailable": "Maʼlumotlar yuklanmadi. Keyinroq qayta urinib köring.",
-    "payload": "Fayl 20 MB dan katta.",
+    "payload": "Fayl 20\u00a0MB dan katta.",
     "unknown": "Bajarilmadi. Qayta urinib köring.",
     "failed": "Bajarilmadi: {{reason}}",
     "contract_deviation_pending": "Çetlaniş «Huquq» qarorini kutmoqda.",
@@ -868,7 +868,7 @@
     "occurred_on_in_future": "Sanani kiriting, bugundan keç emas.",
     "occurred_on_invalid": "Sanani kiriting, bugundan keç emas.",
     "comment_required": "Izohlarni sözlar bilan yozing.",
-    "file_invalid": "Fayl mos emas: DOCX yoki XLSX, 20 MB gaça.",
+    "file_invalid": "Fayl mos emas: DOCX yoki XLSX, 20\u00a0MB gaça.",
     "signer_choice_required": "Imzolaşga bir neça odam vakolatli. Imzolovçini tanlang.",
     "signing_off_system": "Imzo tizimdan taşqarida qöyiladi: imzolangan asl nusxani kiriting.",
     "signer_not_authorized": "Bu odam imzolaşga vakolatli emas.",
@@ -943,7 +943,7 @@
     "none": "Vakolatli odam yöq",
     "signedOn": "Imzolangan sana",
     "scan": "Skan",
-    "scanHint": "PDF yoki rasm, 20 MB gaça, ikkala imzo",
+    "scanHint": "PDF yoki rasm, 20\u00a0MB gaça, ikkala imzo",
     "visasSkipped": "Vizalar yiğilmagan.",
     "fields": {
       "signer": "Imzolagan",

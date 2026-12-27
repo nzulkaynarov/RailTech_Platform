@@ -52,8 +52,8 @@ test.describe("Главная: что ждёт вас", () => {
     await loginAndWait(page, "director@demo.example");
     const waiting = page.getByRole("region", { name: /^Вы ждёте других/ });
     await expect(waiting).toBeVisible();
-    await expect(waiting.getByText(/на подписи у Рустам Каримов · 3 ч/)).toBeVisible();
-    await expect(waiting.getByText(/на согласовании: Бухгалтер · 1 д/)).toBeVisible();
+    await expect(waiting.getByText(/на подписи у Рустам Каримов · 3\sч/)).toBeVisible();
+    await expect(waiting.getByText(/на согласовании: Бухгалтер · 1\sд/)).toBeVisible();
 
     const remind = waiting.getByRole("button", { name: "Напомнить: Ответ на требование" });
     await remind.click();

@@ -51,7 +51,9 @@ for (const { width, height } of SIZES) {
         await push(page, { tab: "clients", needs_action: false, title, subtitle: "Демо-Трейд" });
       }
       const toasts = page.locator(".ant-notification-notice");
-      await expect(toasts.first()).toBeVisible();
+      // на телефоне поверх открытой карточки всплывающих окон нет (UI-SMALLS-2): они ждут её закрытия
+      if (width > 600) await expect(toasts.first()).toBeVisible();
+      else await expect(toasts.first()).toBeHidden();
       expect(await toasts.count()).toBeLessThanOrEqual(2);
       await page.waitForTimeout(500);
 
@@ -67,10 +69,17 @@ for (const { width, height } of SIZES) {
       await expectNoViolations(page, `карточка лида и окна ${String(width)}`);
       await settledScreenshot(page, `toast-lead-${String(width)}`);
 
+      // карточка на телефоне закрыта — окна на виду
+      if (width <= 600) {
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+        await expect(toasts.first()).toBeVisible();
+      }
+
       // информационные окна гаснут сами; всё осталось в колокольчике
       await expect(toasts).toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByRole("button", { name: /^Центр уведомлений, \d+ нов/ })).toBeVisible();
-      await ask.click();
+      if (width > 600) await ask.click();
     });
 
     test("окно «требует решения» остаётся, но кнопок карточки не закрывает", async ({ page }) => {
@@ -80,14 +89,22 @@ for (const { width, height } of SIZES) {
       await ready(page);
       await push(page, { tab: "decisions", needs_action: true, title: "Нужно ваше решение" });
       const toast = page.locator(".ant-notification-notice", { hasText: "Нужно ваше решение" });
-      await expect(toast).toBeVisible();
+      // на телефоне окно ждёт, пока открыта карточка, и не истекает; на столе видно сразу
+      if (width > 600) await expect(toast).toBeVisible();
+      else await expect(toast).toBeHidden();
       await page.waitForTimeout(7_500);
-      await expect(toast).toBeVisible();
+      if (width > 600) await expect(toast).toBeVisible();
+      else await expect(toast).toHaveCount(1);
       const card =
         width > 600
           ? page.locator("#pf-context-panel")
           : page.getByRole("dialog", { name: "Карточка лида" });
       await leadActionHandle(page, card, "Запросить номер").click({ trial: true });
+      if (width <= 600) {
+        await page.keyboard.press("Escape");
+        await expect(card).toBeHidden();
+        await expect(toast).toBeVisible();
+      }
     });
 
     test("окно события и «Платформа обновлена» видны вместе и не перекрываются", async ({

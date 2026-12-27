@@ -63,7 +63,8 @@
     "noChanges": "This action does not record before and after values.",
     "from": "was",
     "to": "now",
-    "open": "Open: {{name}}"
+    "open": "Open: {{name}}",
+    "code": "Action code"
   },
   "values": {
     "yes": "Yes",
@@ -173,7 +174,16 @@
     "auth": {
       "login": "Sign-in",
       "login_failed": "Failed sign-in",
-      "factor_change_failed": "Wrong code while changing sign-in setup"
+      "factor_change_failed": "Wrong code while changing sign-in setup",
+      "backup_code_used": "Signed in with a backup code",
+      "enrollment_required": "Sign-in stopped: a code has to be set up",
+      "second_factor_disabled": "Turned off sign-in with a code",
+      "second_factor_enabled": "Turned on sign-in with a code",
+      "second_factor_failed": "Wrong code at sign-in",
+      "second_factor_reset": "Reset sign-in with a code",
+      "second_factor_setup": "Started setting up sign-in with a code",
+      "step_up": "Confirmed an action with a code",
+      "step_up_failed": "Wrong code while confirming an action"
     },
     "sso": {
       "exchange": "Sign-in via SSO (from ERP)"
@@ -203,14 +213,33 @@
       "hand_over": "Handed a lead to a manager with a note",
       "hand_over_partner": "Handed the lead over as a partner",
       "hand_to_partner": "Handed the lead to a partner",
-      "start_deal_rejected": "Request link rejected"
+      "bot_link": "Gave a lead the bot link",
+      "create_mail": "A lead from a letter",
+      "create_request": "Created a request for a lead",
+      "discard_duplicate": "Closed a lead as a duplicate",
+      "discard_spam": "Closed a lead as spam",
+      "discard_test": "Closed a lead as a test",
+      "phone_request": "Asked a lead for a phone number",
+      "phone_shared": "A lead shared a phone number",
+      "possible_duplicate": "A possible duplicate lead was found",
+      "previous_linked": "A lead was linked to an earlier request",
+      "start_deal_rejected": "A request link in the bot was rejected",
+      "start_link_bot_answers": "The bot took over answering a website request",
+      "start_link_bound": "The bot chat was linked to a request",
+      "start_link_rebound": "The bot chat moved to a new request",
+      "start_origin": "Recorded where a bot visit came from",
+      "start_web": "A lead came to the bot from the website",
+      "update_contacts": "Changed a lead's contacts"
     },
     "deal": {
       "create": "Created a deal",
       "update": "Updated a deal",
       "open": "Opened a deal",
       "won": "Deal won",
-      "lost": "Deal lost"
+      "lost": "Deal lost",
+      "erp_request_done": "Request handed over to work",
+      "erp_request_failed": "The request could not be handed over to work",
+      "erp_request_retry": "Handed the request over to work again"
     },
     "user": {
       "create": "Created an employee",
@@ -231,7 +260,13 @@
       "deputy_set": "Assigned a deputy while away",
       "deputy_cleared": "Removed the deputy",
       "access_update": "Changed an employee’s capabilities",
-      "onboarding_done": "Closed the welcome in the Platform"
+      "onboarding_done": "Closed the welcome in the Platform",
+      "erp_resync": "Sent the employee's data to the sections again",
+      "position_link": "Linked an employee's position to the directory",
+      "team_channel_joined": "Joined the team channel",
+      "telegram_chats_checked": "Checked the chats of a disabled employee",
+      "telegram_chats_removed": "An employee was removed from chats",
+      "telegram_check": "Checked Telegram delivery"
     },
     "setup": {
       "admin_created": "First administrator (setup wizard)"
@@ -266,7 +301,11 @@
       "close_request": "Closed a service request",
       "contact_create": "Added a client contact",
       "contact_update": "Updated a client contact",
-      "contact_delete": "Deleted a client contact"
+      "contact_delete": "Deleted a client contact",
+      "create_request": "Created a client request",
+      "invite_resend": "Sent the client portal invitation again",
+      "invite_revoke": "Revoked a client portal invitation",
+      "role_removed": "The «client» mark was removed from the company"
     },
     "document": {
       "upload": "Uploaded a document",
@@ -304,7 +343,11 @@
       "erp": "Configured the ERP connector",
       "smtp": "Configured the Mail connector",
       "erp_pair": "Paired with ERP",
-      "erp_rotate": "Rotated ERP pairing keys"
+      "erp_rotate": "Rotated ERP pairing keys",
+      "imap": "Configured incoming mail",
+      "offsite_gdrive": "Configured the off-site copy of backups",
+      "offsite_yandex": "Configured the off-site copy of backups",
+      "smtp_missed_sent": "Sent the e-mails that had not gone out"
     },
     "export": {
       "leads": "Exported leads to CSV",
@@ -318,7 +361,8 @@
     "staff_ticket": {
       "create": "Wrote to the administrator",
       "reply": "Replied to a staff request",
-      "status": "Changed a staff request status"
+      "status": "Changed a staff request status",
+      "label": "Changed a staff request label"
     },
     "company_article": {
       "create": "Created a company article",
@@ -335,6 +379,77 @@
       "update": "Changed a responsibility zone",
       "deactivate": "Turned off a responsibility zone",
       "activate": "Turned on a responsibility zone"
+    },
+    "ai": {
+      "mail_assist": "AI analysed a letter",
+      "mail_assist_decision": "Decided on the AI suggestion for a letter"
+    },
+    "bus": {
+      "dead_retried": "Retried undelivered events",
+      "delivery_retried": "Retried an event delivery",
+      "inbox_retried": "Retried processing an incoming event"
+    },
+    "contact": {
+      "reveal": "Revealed a person's phone and e-mail"
+    },
+    "dictionary": {
+      "created": "Added a directory value",
+      "deleted": "Deleted a directory value",
+      "hidden": "Hid a directory value",
+      "imported": "Imported directory values",
+      "reordered": "Reordered a directory",
+      "shown": "Showed a directory value again",
+      "updated": "Changed a directory value"
+    },
+    "email": {
+      "bounce": "An e-mail was not delivered"
+    },
+    "inbound_mail": {
+      "archive": "Archived a letter",
+      "complete": "Removed a finished letter from the queue",
+      "discard": "Discarded a suspicious letter",
+      "handover": "Handed a letter to an employee",
+      "history": "Loaded past correspondence",
+      "import": "Imported letters by hand",
+      "lead": "Turned a letter into a lead",
+      "lead_link": "A letter was linked to a lead",
+      "not_spam": "Marked a letter as not spam",
+      "personal": "A personal letter went to its addressee",
+      "price": "Marked the price list from a letter as loaded",
+      "register_cancel": "Cancelled registering a letter",
+      "register_start": "Started registering a letter",
+      "release": "Returned a letter to the queue",
+      "reply": "Replied to a letter",
+      "suspicious": "Moved a letter to suspicious",
+      "take": "Took a letter",
+      "takeover": "Took a letter over from a colleague",
+      "thread_reply": "A reply arrived in a thread",
+      "type": "Changed a letter's type"
+    },
+    "mail": {
+      "body_view": "Opened the text of a sent e-mail",
+      "resend": "Sent an e-mail again"
+    },
+    "mail_rule": {
+      "created": "Created a mail rule",
+      "deleted": "Deleted a mail rule"
+    },
+    "me": {
+      "calendar_link_issued": "Got a link to their calendar"
+    },
+    "team_channel": {
+      "join_declined": "A request to join the team channel was declined",
+      "unban_done": "The chat ban was lifted after removal",
+      "unban_pending": "Removal from a chat started"
+    },
+    "telegram_group": {
+      "bind": "Connected a client group",
+      "bind_failed": "Connecting a client group failed",
+      "settings": "Changed group settings",
+      "unbind": "Disconnected a client group"
+    },
+    "unowned": {
+      "hand_over": "Assigned a responsible person"
     }
   },
   "entities": {
@@ -361,7 +476,20 @@
     "staff_ticket": "Staff request",
     "company_article": "Company article",
     "console": "Service console",
-    "responsibility_zone": "Responsibility zone"
+    "responsibility_zone": "Responsibility zone",
+    "bus_delivery": "Event delivery",
+    "bus_inbox": "Incoming event",
+    "bus_subscriber": "Event subscriber",
+    "email_log": "Sent e-mail",
+    "erp_contact": "Company contact",
+    "inbound_mail": "Incoming letter",
+    "inbound_mail_import": "Letter import",
+    "mail": "Letter without an owner",
+    "mail_rule": "Mail rule",
+    "mail_type": "Letter type",
+    "staff": "Employee contacts",
+    "telegram_chat": "Telegram chat",
+    "telegram_group": "Client group"
   },
   "fields": {
     "email": "Email",
@@ -396,5 +524,7 @@
     "decision": "Decision",
     "reason": "Reason",
     "reason_text": "Reason"
-  }
+  },
+  "unknownAction": "Action in the system",
+  "unknownEntity": "Record"
 }

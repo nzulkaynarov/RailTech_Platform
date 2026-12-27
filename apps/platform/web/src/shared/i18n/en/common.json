@@ -1,5 +1,5 @@
 {
-  "accountLockedRetryIn": "Too many wrong attempts. The account is temporarily locked — try again in {{minutes}} min.",
+  "accountLockedRetryIn": "Too many wrong attempts. The account is temporarily locked — try again in {{minutes}}\u00a0min.",
   "app": {
     "title": "Platform"
   },
@@ -32,7 +32,7 @@
     "delivery_date_in_future": "The delivery date cannot be in the future.",
     "delivery_required": "Mark the delivery first.",
     "document_not_available": "The document is not there yet: it appears once the quote is issued.",
-    "evidence_invalid": "The file does not fit: an image, a PDF or a document up to 20 MB.",
+    "evidence_invalid": "The file does not fit: an image, a PDF or a document up to 20\u00a0MB.",
     "evidence_required": "Attach the client's confirmation: a letter, a conversation or a scan.",
     "fx_base_currency": "No rate is set for the base currency.",
     "fx_currency_required": "Choose a currency.",
@@ -67,7 +67,7 @@
     "parse_in_progress": "A parse is already running: wait for it to finish.",
     "pdf_generation_failed": "The PDF could not be built. Try again later.",
     "precondition_failed_stale_write": "Someone has already changed the data. Refresh the page and retry.",
-    "proof_invalid": "The file does not fit: an image, a PDF or a document up to 20 MB.",
+    "proof_invalid": "The file does not fit: an image, a PDF or a document up to 20\u00a0MB.",
     "purchase_amount_invalid": "Check the purchase amount: it must be greater than zero.",
     "purchase_currency_not_in_quote": "The purchase currency is not in the quote. Choose the quote currency.",
     "purchase_date_in_future": "The purchase date cannot be in the future.",

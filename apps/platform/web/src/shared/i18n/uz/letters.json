@@ -399,7 +399,7 @@
     "urgent": "Şoşilinç",
     "files": {
       "label": "Hujjat fayli",
-      "hint": "Xat skani yoki fayli majburiy. PDF, rasmlar, Word, Excel va PowerPoint fayllari, 25 MB gaça. Pasport va şaxsiy hujjatlarni yuklamang."
+      "hint": "Xat skani yoki fayli majburiy. PDF, rasmlar, Word, Excel va PowerPoint fayllari, 25\u00a0MB gaça. Pasport va şaxsiy hujjatlarni yuklamang."
     },
     "deal": {
       "label": "Ariza yoki loyiha bilan boğlaş",
@@ -475,7 +475,7 @@
       "link": "Boğlaş",
       "errors": {
         "scan_recognition_disabled": "Bu skan yoki foto: yordamçi hozir ularni öqimaydi. Qölda töldiring.",
-        "file_too_large": "Fayl 5 MB dan katta — yordamçi uni öqimaydi. Qölda töldiring.",
+        "file_too_large": "Fayl 5\u00a0MB dan katta — yordamçi uni öqimaydi. Qölda töldiring.",
         "ai_unavailable": "Yordamçi hozir javob bermadi. Qölda töldiring yoki keyinroq urinib köring.",
         "ai_budget_exceeded": "Yordamçining kunlik limiti tugadi. Qölda töldiring.",
         "nothing_recognized": "Yordamçi faylda heç narsa topmadi. Qölda töldiring.",
@@ -831,10 +831,10 @@
     "skipped": "Qabul qilinmadi: {{name}} — {{reason}}",
     "skippedReason": {
       "type": "bunday fayl turi qabul qilinmaydi",
-      "size": "25 MB dan katta",
+      "size": "25\u00a0MB dan katta",
       "count": "20 tadan köp fayl"
     },
-    "tooLarge": "Xat 60 MB dan katta: faqat sarlavhalar saqlandi — uni poçtada oçing.",
+    "tooLarge": "Xat 60\u00a0MB dan katta: faqat sarlavhalar saqlandi — uni poçtada oçing.",
     "actions": {
       "title": "Nima qiliş kerak",
       "what": "Nima böladi",
@@ -958,7 +958,7 @@
     "takeDone": "Xat sizning işingizda",
     "ownHint": "Xatni boşqa xodim yuritadi yoki u faqat maʼlumot uçun: oçib öqiş mumkin.",
     "registering": "Kiruvçi raqam yaratilmoqda…",
-    "registeringWaiting": "Tasdiq kutilmoqda: röyxatga oliş 10 daqiqada tasdiqlanmadi.",
+    "registeringWaiting": "Tasdiq kutilmoqda: röyxatga oliş 10\u00a0daqiqada tasdiqlanmadi.",
     "refresh": "Yangilaş",
     "busy": {
       "title": "Xat allaqaçon {{name}} işida, {{time}} dan",
@@ -1057,15 +1057,15 @@
       "busy": "Tekşirilmoqda…",
       "never": "Hali tekşirilmagan",
       "justNow": "Hozirgina tekşirildi",
-      "minutes": "{{count}} daqiqa oldin tekşirildi",
-      "hours": "{{count}} soat oldin tekşirildi",
+      "minutes": "{{count}}\u00a0daqiqa oldin tekşirildi",
+      "hours": "{{count}}\u00a0soat oldin tekşirildi",
       "date": "Tekşirilgan sana: {{date}}",
       "found": "Yangi xatlar: {{count}}",
       "none": "Yangi xat yöq",
       "off": "Poçta sozlanmagan —",
       "settings": "Sozlamalar · Poçta",
       "checking": "Tekşiruv davom etmoqda — xatlar röyxatda özi paydo böladi",
-      "tooSoon": "Yana {{count}} soniyadan keyin tekşiriş mumkin",
+      "tooSoon": "Yana {{count}}\u00a0soniyadan keyin tekşiriş mumkin",
       "error": {
         "default": "Poçta serveriga ulanib bölmadi",
         "auth_failed": "Poçta serveri login yoki parolni qabul qilmadi",
@@ -1155,7 +1155,7 @@
       "yes": "Ha",
       "no": "—",
       "generalRule": "umumiy qoida böyiça",
-      "dueHint": "Böş — şoşilinç 3 kun, oddiy 10 kun.",
+      "dueHint": "Böş — şoşilinç 3\u00a0kun, oddiy 10\u00a0kun.",
       "addTitle": "Yangi qiymat",
       "editTitle": "Qiymatni özgartiriş",
       "save": "Saqlaş",
@@ -1271,10 +1271,10 @@
       "personal": "Faqat {{name}}",
       "addressee": "Xat adresati",
       "chooseLater": "Rezolyutsiyada tanlaş",
-      "days_one": "{{count}} kun",
-      "days_few": "{{count}} kun",
-      "days_many": "{{count}} kun",
-      "days_other": "{{count}} kun",
+      "days_one": "{{count}}\u00a0kun",
+      "days_few": "{{count}}\u00a0kun",
+      "days_many": "{{count}}\u00a0kun",
+      "days_other": "{{count}}\u00a0kun",
       "dueDays": "Muddat, kun",
       "dueHint": "Böş — xat muddati maslahati.",
       "addTitle": "Yangi rezolyutsiya şabloni",

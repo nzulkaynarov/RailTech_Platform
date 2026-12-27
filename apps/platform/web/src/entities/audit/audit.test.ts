@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { resources } from "../../shared/i18n";
+import i18n, { resources } from "../../shared/i18n";
 import { auditChanges, scalarText } from "./changes";
-import { AUDIT_ACTIONS, AUDIT_ENTITIES, actionKey } from "./labels";
+import {
+  AUDIT_ACTIONS,
+  AUDIT_ENTITIES,
+  actionKey,
+  actionLabel,
+  entityLabel,
+  unlabelledCode,
+} from "./labels";
 
 describe("слова к кодам журнала", () => {
   const lookup = (tree: unknown, path: string): unknown =>
@@ -22,6 +29,30 @@ describe("слова к кодам журнала", () => {
       }
     },
   );
+
+  it.each(["ru", "uz", "en"] as const)(
+    "%s: the dictionary has no word for a code that is not listed",
+    (lng) => {
+      const listed = new Set(AUDIT_ACTIONS.map(actionKey));
+      const actions = resources[lng].audit.actions as Record<string, Record<string, string>>;
+      const written = Object.entries(actions).flatMap(([group, verbs]) =>
+        Object.keys(verbs).map((verb) => `${group}.${verb}`),
+      );
+      expect(written.filter((key) => !listed.has(key))).toEqual([]);
+      const types = new Set<string>(AUDIT_ENTITIES);
+      expect(Object.keys(resources[lng].audit.entities).filter((type) => !types.has(type))).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("an unknown code gets a neutral phrase, not the code", () => {
+    const t = i18n.getFixedT("ru");
+    expect(actionLabel(t, "future.thing")).toBe("Действие в системе");
+    expect(entityLabel(t, "future_thing")).toBe("Запись");
+    expect(unlabelledCode("future.thing")).toBe("future.thing");
+    expect(unlabelledCode("auth.step_up")).toBeNull();
+  });
 
   it("лишние точки в коде заменяются, чтобы ключ не вложился глубже", () => {
     expect(actionKey("integrations.erp.pair")).toBe("integrations.erp_pair");

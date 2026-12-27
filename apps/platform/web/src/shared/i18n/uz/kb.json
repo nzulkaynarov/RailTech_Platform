@@ -133,7 +133,7 @@
     "upload": {
       "title": "Markdown fayl yuklaş",
       "file": ".md fayl",
-      "fileHint": "Bilimlar bazasi formatidagi bitta .md fayl, 25 MB dan oşmasin.",
+      "fileHint": "Bilimlar bazasi formatidagi bitta .md fayl, 25\u00a0MB dan oşmasin.",
       "submit": "Hujjatni yuklaş"
     },
     "manual": {
@@ -150,7 +150,7 @@
     "errors": {
       "notMarkdown": "Faqat Markdown (.md) fayllar qabul qilinadi.",
       "empty": "Fayl böş.",
-      "tooLarge": "Fayl 25 MB dan katta."
+      "tooLarge": "Fayl 25\u00a0MB dan katta."
     }
   },
   "format": {
@@ -160,7 +160,7 @@
       "Boşida --- qatorlari orasida front matter bloki: title, language (ru, uz yoki en), source (hujjat manbasi), updated (YYYY-MM-DD); ixtiyoriy tags va audience.",
       "Bitta hujjat — bitta mavzu. Bitta «# …» sarlavha, keyin «##» va «###» bölimlar: bot matnni şular böyiça parçalarga böladi.",
       "Jadvallar GFM formatida, töliq. Rasmlar va fayllarga havolalarsiz: rasm maʼnosini söz bilan yozing.",
-      "Mijozlarning şaxsiy maʼlumotlari va içki tannarxsiz. 100 KB dan oşmasin, UTF-8 kodlaş."
+      "Mijozlarning şaxsiy maʼlumotlari va içki tannarxsiz. 100\u00a0KB dan oşmasin, UTF-8 kodlaş."
     ],
     "spec": "Töliq spetsifikatsiya",
     "specTitle": "Bilimlar bazasi hujjati formati",
@@ -313,7 +313,7 @@
       "kb_markdown_only": "Bilimlar bazasi formatidagi faqat Markdown (.md) fayllar qabul qilinadi.",
       "kb_format": "Fayl bilimlar bazasi formatiga mos emas: «Faylni qanday tayyorlaş kerak» bölimiga qarang.",
       "file_empty": "Fayl böş.",
-      "file_too_large": "Fayl 25 MB dan katta — uni mavzular böyiça bir neçta hujjatga böling.",
+      "file_too_large": "Fayl 25\u00a0MB dan katta — uni mavzular böyiça bir neçta hujjatga böling.",
       "multipart_required": "Fayl yuklaş formasi orqali yuborilişi kerak.",
       "document_indexing": "Hujjat allaqaçon indekslaş navbatida yoki indekslanmoqda. Bir daqiqa kutib, qayta urinib köring.",
       "unknown_product": "Bunday mahsulot röyxatda yöq.",

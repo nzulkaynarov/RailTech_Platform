@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import { actionLabel } from "../../../entities/audit/labels";
+import { actionLabel, unlabelledCode } from "../../../entities/audit/labels";
 import { auditChanges, scalarText } from "../../../entities/audit/changes";
 import { RoleChangeSummary } from "../../../entities/role/RoleChangeSummary";
 import type { AuditEntry, RoleChange, RoleSnapshot } from "../../../shared/api/generated/model";
@@ -88,6 +88,7 @@ export function AuditEntryCard({
   const href = entityHref(entry);
   const object = entityText(t, entry, names);
   const roleChange = roleChangeOf(entry);
+  const code = unlabelledCode(entry.action);
   return (
     <div className="pf-panel-stack">
       <h3 style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 600 }}>
@@ -112,6 +113,7 @@ export function AuditEntryCard({
             ),
           },
           { label: t("card.ip"), value: entry.ip },
+          ...(code ? [{ label: t("card.code"), value: code }] : []),
         ]}
       />
       <h4 style={{ margin: 0, fontSize: 14, lineHeight: "22px", fontWeight: 600 }}>

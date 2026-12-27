@@ -68,14 +68,14 @@
     "BACKEND_UNAVAILABLE": "Data did not load. Try again later.",
     "TOO_MANY_REQUESTS": "Limit reached. Try again later.",
     "tooMany": {
-      "minutes_one": "Limit reached. Try again in {{count}} minute.",
-      "minutes_few": "Limit reached. Try again in {{count}} minutes.",
-      "minutes_many": "Limit reached. Try again in {{count}} minutes.",
-      "minutes_other": "Limit reached. Try again in {{count}} minutes.",
-      "hours_one": "Limit reached. Try again in {{count}} hour.",
-      "hours_few": "Limit reached. Try again in {{count}} hours.",
-      "hours_many": "Limit reached. Try again in {{count}} hours.",
-      "hours_other": "Limit reached. Try again in {{count}} hours."
+      "minutes_one": "Limit reached. Try again in {{count}}\u00a0minute.",
+      "minutes_few": "Limit reached. Try again in {{count}}\u00a0minutes.",
+      "minutes_many": "Limit reached. Try again in {{count}}\u00a0minutes.",
+      "minutes_other": "Limit reached. Try again in {{count}}\u00a0minutes.",
+      "hours_one": "Limit reached. Try again in {{count}}\u00a0hour.",
+      "hours_few": "Limit reached. Try again in {{count}}\u00a0hours.",
+      "hours_many": "Limit reached. Try again in {{count}}\u00a0hours.",
+      "hours_other": "Limit reached. Try again in {{count}}\u00a0hours."
     },
     "reason": {
       "merge_same_product": "Choose another card to merge with.",
@@ -101,7 +101,7 @@
       "manufacturer_exists": "This manufacturer is already in the list.",
       "already_pending": "A request for this category is already pending.",
       "category_request_name_required": "Enter the category name.",
-      "file_too_large": "The file is larger than 20 MB.",
+      "file_too_large": "The file is larger than 20\u00a0MB.",
       "file_type_not_allowed": "PDF, PNG, JPEG, Word and Excel files are accepted.",
       "file_content_mismatch": "The file content does not match its extension.",
       "no_file_provided": "Choose a file.",
@@ -163,7 +163,7 @@
       "contract_not_prepared": "Prepare the contract first.",
       "contract_approval_pending": "The contract is waiting for the Legal zone holder.",
       "contract_approval_returned": "The contract was returned for revision: prepare a new version.",
-      "contract_file_invalid": "The file was not accepted: PDF or DOCX up to 20 MB.",
+      "contract_file_invalid": "The file was not accepted: PDF or DOCX up to 20\u00a0MB.",
       "contract_deviations_disabled": "The company rule does not allow own files or deviations from the template.",
       "contract_already_sent": "The contract has already been sent to the candidate.",
       "contract_language_invalid": "Choose the contract language from the list.",
@@ -299,10 +299,10 @@
     "inactive": "Inactive",
     "priceHidden": "hidden",
     "pricesNote": "",
-    "quotaValue": "{{qty}} pcs, from {{min}}",
-    "leadValue": "from stock {{stock}} d, to order {{order}} d",
-    "leadStock": "from stock {{count}} d",
-    "leadOrder": "to order {{count}} d",
+    "quotaValue": "{{qty}}\u00a0pcs, from {{min}}",
+    "leadValue": "from stock {{stock}}\u00a0d, to order {{order}}\u00a0d",
+    "leadStock": "from stock {{count}}\u00a0d",
+    "leadOrder": "to order {{count}}\u00a0d",
     "minOnly": "from {{min}}",
     "openSupplier": "Open partner {{name}}",
     "openProduct": "Open item {{name}}",
@@ -631,7 +631,7 @@
       "title": "Upload file",
       "ok": "Upload",
       "file": "File",
-      "fileHint": "PDF, PNG, JPEG, Word or Excel, up to 20 MB.",
+      "fileHint": "PDF, PNG, JPEG, Word or Excel, up to 20\u00a0MB.",
       "kind": "Kind",
       "name": "Name",
       "product": "Catalogue item",
@@ -854,7 +854,7 @@
     "currency": "Currency",
     "basis": "Delivery basis (Incoterms)",
     "lead": "Lead time",
-    "leadHint": "As in the price list, e.g. “30 days”",
+    "leadHint": "As in the price list, e.g. “30\u00a0days”",
     "source": "Price source"
   },
   "offerSource": {
@@ -913,7 +913,7 @@
   "photos": {
     "title": "Photos",
     "count": "{{count}} of {{max}}",
-    "hint": "Best: a square from 900 px on a light background. JPEG, PNG or WebP, up to 5 MB.",
+    "hint": "Best: a square from 900 px on a light background. JPEG, PNG or WebP, up to 5\u00a0MB.",
     "empty": "No photos. Add the first one — it becomes the main photo.",
     "add": "Add photo",
     "limit": "Limit reached: {{max}} photos. Delete one first.",
@@ -1164,7 +1164,7 @@
       "needFields": "Enter the contract number, the counterparty signature (scan or note) and the company choice to enable the button.",
       "needReason": "The button becomes available once you give a reason.",
       "scanLabel": "Signed scan",
-      "scanHint": "PDF or image, up to 20 MB",
+      "scanHint": "PDF or image, up to 20\u00a0MB",
       "noteLabel": "Note instead of a scan",
       "notePlaceholder": "e.g.: signed on our side, the original is in the contracts folder",
       "hintOverride": "The candidate has not agreed the contract yet. You can approve only with a reason, recorded in the log.",
@@ -1237,7 +1237,7 @@
       "templatePlaceholder": "Choose a template",
       "templateOption": "{{name}} · ed. {{edition}}",
       "file": "Contract file",
-      "fileHint": "PDF or DOCX, up to 20 MB",
+      "fileHint": "PDF or DOCX, up to 20\u00a0MB",
       "language": "Contract language",
       "languages": {
         "ru": "Russian",
@@ -1295,7 +1295,7 @@
       "numberPlaceholder": "The old number; empty — a new one is assigned",
       "ownDate": "Own date (if different)",
       "scan": "Scan",
-      "scanHint": "Optional: PDF or image up to 20 MB"
+      "scanHint": "Optional: PDF or image up to 20\u00a0MB"
     }
   },
   "provenance": {

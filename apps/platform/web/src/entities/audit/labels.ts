@@ -1,8 +1,9 @@
 import type { TFunction } from "i18next";
 
 /**
- * Слова к кодам журнала аудита CRM (`action`, `entity_type`): код приходит из API, слова — из словаря `audit`
- * (ru/uz/en). Неизвестный код показывается как есть, а не пропадает. Ключ действия — `группа.глагол`, где лишние
+ * Words for the codes of the CRM audit journal (`action`, `entity_type`): the code comes from the API, the words from
+ * the `audit` dictionary (ru/uz/en). Every code the CRM writes must be listed here
+ * (`apps/crm/backend/tests/unit/test_audit_words.py`); an unknown one gets a neutral phrase, never the raw code. Ключ действия — `группа.глагол`, где лишние
  * точки заменены на «_» (`integrations.erp.pair` -> `integrations.erp_pair`): иначе i18next вложил бы ключ глубже.
  */
 export const AUDIT_ACTIONS = [
@@ -20,7 +21,6 @@ export const AUDIT_ACTIONS = [
   "lead.return_to_bot",
   "lead.close_won",
   "lead.close_lost",
-  "lead.start_deal_rejected",
   "lead.make_customer",
   "lead.consent_recorded",
   "lead.new_deal",
@@ -126,6 +126,97 @@ export const AUDIT_ACTIONS = [
   "responsibility_zone.update",
   "responsibility_zone.deactivate",
   "responsibility_zone.activate",
+  "ai.mail_assist",
+  "ai.mail_assist.decision",
+  "auth.backup_code_used",
+  "auth.enrollment_required",
+  "auth.second_factor_disabled",
+  "auth.second_factor_enabled",
+  "auth.second_factor_failed",
+  "auth.second_factor_reset",
+  "auth.second_factor_setup",
+  "auth.step_up",
+  "auth.step_up_failed",
+  "bus.dead_retried",
+  "bus.delivery_retried",
+  "bus.inbox_retried",
+  "client.create_request",
+  "client.invite_resend",
+  "client.invite_revoke",
+  "client.role_removed",
+  "contact.reveal",
+  "deal.erp_request_done",
+  "deal.erp_request_failed",
+  "deal.erp_request_retry",
+  "dictionary.created",
+  "dictionary.deleted",
+  "dictionary.hidden",
+  "dictionary.imported",
+  "dictionary.reordered",
+  "dictionary.shown",
+  "dictionary.updated",
+  "email.bounce",
+  "inbound_mail.archive",
+  "inbound_mail.complete",
+  "inbound_mail.discard",
+  "inbound_mail.handover",
+  "inbound_mail.history",
+  "inbound_mail.import",
+  "inbound_mail.lead",
+  "inbound_mail.lead_link",
+  "inbound_mail.not_spam",
+  "inbound_mail.personal",
+  "inbound_mail.price",
+  "inbound_mail.register_cancel",
+  "inbound_mail.register_start",
+  "inbound_mail.release",
+  "inbound_mail.reply",
+  "inbound_mail.suspicious",
+  "inbound_mail.take",
+  "inbound_mail.takeover",
+  "inbound_mail.thread_reply",
+  "inbound_mail.type",
+  "integrations.imap",
+  "integrations.offsite_gdrive",
+  "integrations.offsite_yandex",
+  "integrations.smtp.missed_sent",
+  "lead.bot_link",
+  "lead.create_mail",
+  "lead.create_request",
+  "lead.discard_duplicate",
+  "lead.discard_spam",
+  "lead.discard_test",
+  "lead.phone_request",
+  "lead.phone_shared",
+  "lead.possible_duplicate",
+  "lead.previous_linked",
+  "lead.start_deal_rejected",
+  "lead.start_link_bot_answers",
+  "lead.start_link_bound",
+  "lead.start_link_rebound",
+  "lead.start_origin",
+  "lead.start_web",
+  "lead.update_contacts",
+  "mail.body_view",
+  "mail.resend",
+  "mail_rule.created",
+  "mail_rule.deleted",
+  "me.calendar_link_issued",
+  "staff_ticket.label",
+  "team_channel.join_declined",
+  "team_channel.unban_done",
+  "team_channel.unban_pending",
+  "telegram_group.bind",
+  "telegram_group.bind_failed",
+  "telegram_group.settings",
+  "telegram_group.unbind",
+  "unowned.hand_over",
+  "user.erp_resync",
+  "user.position_link",
+  "user.team_channel_joined",
+  "user.telegram_chats_checked",
+  "user.telegram_chats_removed",
+  "user.telegram_check",
 ] as const;
 
 export const AUDIT_ENTITIES = [
@@ -153,6 +244,19 @@ export const AUDIT_ENTITIES = [
   "sandbox",
   "export",
   "responsibility_zone",
+  "bus_delivery",
+  "bus_inbox",
+  "bus_subscriber",
+  "email_log",
+  "erp_contact",
+  "inbound_mail",
+  "inbound_mail_import",
+  "mail",
+  "mail_rule",
+  "mail_type",
+  "staff",
+  "telegram_chat",
+  "telegram_group",
 ] as const;
 
 export function actionKey(code: string): string {
@@ -162,9 +266,14 @@ export function actionKey(code: string): string {
 }
 
 export function actionLabel(t: TFunction, code: string): string {
-  return t(`audit:actions.${actionKey(code)}`, { defaultValue: code });
+  return t(`audit:actions.${actionKey(code)}`, { defaultValue: t("audit:unknownAction") });
+}
+
+/** The code of an action that has no word yet — for the technical line of an entry; otherwise null. */
+export function unlabelledCode(code: string): string | null {
+  return (AUDIT_ACTIONS as readonly string[]).includes(code) ? null : code;
 }
 
 export function entityLabel(t: TFunction, type: string): string {
-  return t(`audit:entities.${type}`, { defaultValue: type });
+  return t(`audit:entities.${type}`, { defaultValue: t("audit:unknownEntity") });
 }
