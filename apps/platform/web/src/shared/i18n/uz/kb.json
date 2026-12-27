@@ -279,15 +279,6 @@
       "none": "topilmadi",
       "triggers": "Uzatiş qoidalari işladi",
       "priority": "Ustuvorlik"
-    },
-    "decisions": {
-      "answer": "bilimlar bazasi böyiça javob",
-      "fallback": "bilimlar bazasida javob yöq",
-      "handoff": "menejerga uzatiş",
-      "deliver_document": "hujjat yuboriş",
-      "choose_document": "hujjatni tugmalar bilan tanlaş",
-      "silent": "javobsiz",
-      "system": "xizmat javobi"
     }
   },
   "triggers": {

@@ -400,7 +400,7 @@ describe("CRM · База знаний: песочница", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Отправить боту/ }));
     expect(await within(log).findByText(/Передаю ваш вопрос менеджеру/)).toBeVisible();
     fireEvent.click(within(log).getAllByText("Почему бот ответил так")[1] as HTMLElement);
-    expect(within(log).getByText("передача менеджеру")).toBeVisible();
+    expect(within(log).getByText("передача человеку")).toBeVisible();
     expect(within(log).getByText("Цена или условия — нет в базе")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Начать заново" }));

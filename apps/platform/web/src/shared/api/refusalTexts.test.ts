@@ -106,6 +106,7 @@ describe("тексты кодов отказа", () => {
     const shown = actionReason(fixed("ru"), refused, "ui");
     expect(shown).toContain(ru.actionError.not_company_owner);
     expect(shown).toContain("Анна Каримова");
+    expect(shown).not.toContain(ru.actionWhere.not_company_owner);
   });
 
   it("экраны со своим разбором (компания, каталог) берут тот же общий текст", () => {
@@ -113,7 +114,9 @@ describe("тексты кодов отказа", () => {
     const refused = new ApiError(403, "FORBIDDEN", "x", "erp", {
       backend_code: "SETTINGS_EDIT_REQUIRED",
     });
-    expect(companyErrorText(t, refused)).toBe(ru.actionError.settings_edit_required);
+    expect(companyErrorText(t, refused)).toBe(
+      `${ru.actionError.settings_edit_required} ${ru.actionWhere.settings_edit_required}`,
+    );
     const taken = new ApiError(409, "CONFLICT", "x", "erp", { backend_code: "COMPANY_EXISTS" });
     expect(catalogErrorText(t, taken)).toBe(ru.actionError.company_exists);
   });

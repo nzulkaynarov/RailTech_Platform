@@ -373,7 +373,11 @@ describe("Проект: карточка", () => {
     renderAt(PR(105));
     const panel = await screen.findByRole("region", { name: "Документы проекта" });
     await click(panel, "На подпись");
-    const shown = await screen.findByText(new RegExp(`Не удалось отправить на подпись: ${text}`));
+    const shown = await screen.findByText(
+      new RegExp(
+        `Не удалось отправить на подпись: ${text.charAt(0).toLowerCase()}${text.slice(1)}`,
+      ),
+    );
     expect(shown).toBeVisible();
     expect(shown.textContent).not.toMatch(/уже в другом статусе/);
   });
@@ -889,7 +893,7 @@ describe("Проект: договор (строка документа)", () =>
     writeProject({ ...stale, contract: { ...stale.contract, visas: "pending" } });
     fireEvent.click(button);
     await confirmWindow();
-    expect(await screen.findByText(/Сначала нужны визы/)).toBeInTheDocument();
+    expect(await screen.findByText(/сначала нужны визы/i)).toBeInTheDocument();
     expect(readProjects().find((p) => p.id === 111)?.contract?.sent_to_client).toBe(false);
   });
 
@@ -984,7 +988,7 @@ describe("Проект: договор (строка документа)", () =>
 
     expect(
       await within(panel).findByText(
-        "Не получилось: Договор уже в другом статусе. Обновите страницу.",
+        "Не получилось: договор уже в другом статусе. Обновите страницу.",
       ),
     ).toBeVisible();
     expect(within(panel).getByText(/Договор у контрагента\./)).toBeVisible();

@@ -215,5 +215,14 @@
     "BACKEND_UNAVAILABLE": "The domain is not responding. Try again later.",
     "VALIDATION_FAILED": "Check the filters.",
     "DEFAULT": "The action failed. Please try again."
+  },
+  "handlerError": {
+    "server": "The receiver failed",
+    "denied": "The receiver refused the event: no access",
+    "rejected": "The receiver did not accept the event",
+    "unreachable": "The receiver is not responding",
+    "other": "The handler could not accept the event",
+    "deferred": "Delivery is postponed: the receiver is off or not set up",
+    "unhandled": "The receiver does not process such events"
   }
 }
