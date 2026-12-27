@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 
 from accounts.models import CustomUser
+from accounts.testing import as_platform_employee
 from crm.models import Deal
 from crm.services import deal_notifications, request_executor
 from crm.tests.test_calc import _api, _staff, _url, world  # noqa: F401 — фикстура world
@@ -22,6 +23,7 @@ SELLERS = ["quote.send", "quote.build"]
 
 def _service(world, email="svc@demo.test", permissions=SELLERS):  # noqa: F811
     user = _staff(world["seller"], email, permissions)
+    as_platform_employee(user)
     CustomUser.objects.filter(pk=user.pk).update(is_service=True)
     user.refresh_from_db()
     return user
@@ -57,7 +59,7 @@ def test_a_service_account_is_not_offered_as_executor_and_cannot_receive_the_req
 
 def test_a_service_account_gets_no_bell_and_no_mail(world):  # noqa: F811
     service = _service(world)
-    person = _staff(world["seller"], "person@demo.test", SELLERS)
+    person = as_platform_employee(_staff(world["seller"], "person@demo.test", SELLERS))
     assert not Notification.objects.create(user=service, title="x", message="y").pk
     assert Notification.objects.create(user=person, title="x", message="y").pk
     assert deliverable(Notification(user=service, title="x", message="y")) is False
@@ -66,7 +68,7 @@ def test_a_service_account_gets_no_bell_and_no_mail(world):  # noqa: F811
 
 def test_a_service_account_with_the_right_is_not_named_in_who_can_lists(world):  # noqa: F811
     service = _service(world, permissions=["finance.invoice", *SELLERS])
-    person = _staff(world["seller"], "finance@demo.test", ["finance.invoice"])
+    person = as_platform_employee(_staff(world["seller"], "finance@demo.test", ["finance.invoice"]))
     holders = deal_notifications.permission_holder_user_ids("finance.invoice")
     assert person.pk in holders and service.pk not in holders
 
@@ -75,7 +77,9 @@ def test_a_service_account_is_not_assigned_to_a_request_by_a_colleague(world):  
     from crm.services.assignment import assign_deal
 
     service = _service(world)
-    head = _staff(world["seller"], "head-assign@demo.test", ["deal.assign"])  # RESP-3: распоряжается держатель по роли
+    head = as_platform_employee(
+        _staff(world["seller"], "head-assign@demo.test", ["deal.assign"])
+    )  # RESP-3: распоряжается держатель по роли
     _, error = assign_deal(world["deal"].pk, head, service.pk)
     assert error == "ASSIGNEE_NOT_IN_OWN_COMPANY"
 
@@ -85,7 +89,7 @@ def test_a_service_account_holding_a_zone_right_is_not_a_zone_holder_or_named(wo
 
     perm = zone_access.zone_permission("goods")
     service = _service(world, permissions=[perm])
-    person = _staff(world["seller"], "zone@demo.test", [perm])
+    person = as_platform_employee(_staff(world["seller"], "zone@demo.test", [perm]))
     ids = zone_access.holder_ids(perm)
     assert person.pk in ids and service.pk not in ids
     assert service.pk not in {u.pk for u in zone_access.zone_holders("goods")}

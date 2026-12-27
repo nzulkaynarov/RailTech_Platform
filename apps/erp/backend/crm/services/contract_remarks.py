@@ -41,6 +41,7 @@ REVIEW_PERMISSIONS = ("contract.approve_template", DECIDE_PERMISSION)
 
 
 def _holders(permission: str) -> list:
+    """Who holds the right: may answer and their answer is counted. Names and bells are narrowed by `told`."""
     from accounts.models import CustomUser as User
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
@@ -50,6 +51,14 @@ def _holders(permission: str) -> list:
         is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
     ).distinct()
     return [u for u in users if member_has_permission(u, company_id, permission)]
+
+
+def told(people: list) -> list:
+    """Those of `people` who are named on a screen and get a bell: Platform employees (RESP-2). Never a right check."""
+    from .zone_access import provisioned_ids
+
+    employees = provisioned_ids(person.pk for person in people)
+    return [person for person in people if person.pk in employees]
 
 
 def deciders(contract) -> list:
@@ -282,7 +291,7 @@ def _notify_reviewers(contract, remark) -> None:
         if remark.source
         else ""
     )
-    for person in reviewers(contract):
+    for person in told(reviewers(contract)):
         notify_user(
             user=person,
             title=f"Замечания к договору {contract.number}",
@@ -361,7 +370,7 @@ def vote(contract_id: int, user, *, agree: bool, comment: str = "") -> Tuple[Opt
 def _notify_deciders(contract) -> None:
     from notifications.services import notify_user
 
-    for person in deciders(contract):
+    for person in told(deciders(contract)):
         notify_user(
             user=person,
             title=f"Разногласие по договору {contract.number}",

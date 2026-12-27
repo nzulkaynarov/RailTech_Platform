@@ -570,6 +570,20 @@ class TestReviewFixes:
         # другой держатель решает
         assert post(client_for(other), app, "contract-decision", {"decision": "approve"}).status_code == 200
 
+    def test_an_erp_only_holder_is_counted_but_not_named(self, world, director):
+        from integration.models import CrmUserMapping
+
+        from catalog.tests.desk_world import make_staff
+
+        other = make_staff(world["own"], "director", label="second-holder")
+        CrmUserMapping.objects.filter(user=other).delete()  # RESP-2: the right stays, the name is not shown
+        app = self._own_file(director)
+
+        assert director.get(f"{DESK}/{app.pk}/").json()["contract_approvers"] == []
+        response = post(director, app, "contract-decision", {"decision": "approve", "confirm_self": True})
+        assert response.json()["detail"] == "SELF_APPROVAL_NOT_ALLOWED"
+        assert post(client_for(other), app, "contract-decision", {"decision": "approve"}).status_code == 200
+
     def test_sole_holder_decides_after_explicit_confirmation_with_warning(self, world, director):
         app = self._own_file(director)
 

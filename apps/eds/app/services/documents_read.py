@@ -30,6 +30,7 @@ from app.schemas.pagination import decode_cursor
 from app.schemas.registry import RegistryStage
 from app.services import (
     access,
+    content_mark,
     delivery,
     documents,
     files,
@@ -98,7 +99,9 @@ async def payment_of(session: AsyncSession, document: Document) -> PaymentOut | 
     )
 
 
-async def letter_of(session: AsyncSession, document: Document) -> OutgoingLetter | None:
+async def letter_of(
+    session: AsyncSession, document: Document, mark: str | None, preview: str | None
+) -> OutgoingLetter | None:
     """Письмо на бланке (P4): тело и реквизиты, последний PDF, журнал отправки, передача на регистрацию."""
     if document.kind != DocumentKind.LETTER_OUT.value:
         return None
@@ -119,7 +122,9 @@ async def letter_of(session: AsyncSession, document: Document) -> OutgoingLetter
         signatory_name=document.signatory_name,
         signatory_position=document.signatory_position,
         signer_crm_user_id=document.chosen_signer_crm_user_id,
-        pdf=renders.present(render) if render and not renders.is_unmarked_draft(render) else None,
+        pdf=renders.present(render, mark if render.hash == preview else None)
+        if render and not renders.is_unmarked_draft(render)
+        else None,
         mailings=[
             DocumentMailing(
                 id=m.id,
@@ -199,7 +204,12 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         if document.verification_code
         else None
     )
+    attachments = await files.refs_for(session, document_id=document.id)
+    preview = await content_mark.preview_hash(session, document)
+    mark = content_mark.digest(document, attachments, preview)
     return DocumentOut(
+        content_mark=mark,
+        content_changed_at=await content_mark.changed_at(session, document),
         id=document.id,
         kind=DocumentKind(document.kind),
         number=document.number,
@@ -215,14 +225,14 @@ async def present(session: AsyncSession, document: Document, viewer: Employee | 
         amount=money_of(document),
         due_date=document.due_date,
         invoice_later=bool(document.invoice_later),
-        files=await files.refs_for(session, document_id=document.id),
+        files=attachments,
         source_message_id=document.source_message_id,
         erp_deal_id=document.erp_deal_id,
         deal_number=document.deal_number,
         recipient=recipient,
         in_reply_to=document.in_reply_to,
         reply_to=await reply.reply_to_ref(session, document.in_reply_to),
-        letter=await letter_of(session, document),
+        letter=await letter_of(session, document, mark if preview else None, preview),
         approval_id=route_id if route_open else None,
         payment=await payment_of(session, document),
         decisions=decisions,

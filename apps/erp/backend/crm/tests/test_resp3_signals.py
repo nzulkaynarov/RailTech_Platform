@@ -311,7 +311,7 @@ def test_another_client_closes_the_row_of_the_previous_manager(
     _mapped(buyer[0])
     other = Company.objects.create(name="Other buyer", inn="7700000077")
     other.types.add(CompanyType.objects.get(code="CLIENT"))
-    CrmUserMapping.objects.create(crm_user_id=202, user=team["assigner"])
+    CrmUserMapping.objects.update_or_create(user=team["assigner"], defaults={"crm_user_id": 202})
     CrmClientMapping.objects.create(crm_client_id=56, company=other, owner_crm_user_id=202)
     api = _seller_api(team)
     draft = api.post("/api/v1/crm/deals/", {"without_client": True, "title": "Draft"}, format="json").json()

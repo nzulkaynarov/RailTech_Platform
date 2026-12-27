@@ -705,8 +705,8 @@ def _remark_card(contract, user) -> Optional[dict]:
             }
             for v in tally["votes"]
         ],
-        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in waiting],
-        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in deciders],
+        "awaiting": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(waiting)],
+        "deciders": [{"id": u.pk, "name": u.get_full_name() or u.get_username()} for u in remarks.told(deciders)],
         "dispute": dispute,
         "actions": actions,
         "on_behalf": on_behalf_source(remark.source, remark.source_person, remark.occurred_on, remark.recorded_by),

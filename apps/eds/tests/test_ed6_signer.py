@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app import clock
 from app.container import Container
 from tests.domain import Person
+from tests.signing import post_sign
 from tests.test_letterhead_letters import PAIR, deliver_letterhead
 from tests.test_reply_path import reply_draft, tasks_of
 from tests.test_sc9_signing import card, grant, hand_over
@@ -201,9 +202,7 @@ async def test_position_for_acting_signer_is_kept_on_the_document_after_signing(
     doc = await draft_with(client, staff["manager"], DIRECTOR, signatory_position="И. о. генерального директора")
     assert doc["letter"]["signatory_position"] == "И. о. генерального директора"
     await hand_over(client, staff["manager"], doc["id"])
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["director"].headers
-    )
+    signed = await post_sign(client, staff["director"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
     assert (await card(client, staff["director"], doc["id"]))["letter"]["signatory_position"] == (
         "И. о. генерального директора"

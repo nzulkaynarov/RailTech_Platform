@@ -31,3 +31,12 @@ def make_cashier(email="cashier@erp.test"):
     if user is None:
         user = CustomUser.objects.create_superuser(email=email, username=email, password="x")
     return user
+
+
+def as_platform_employee(user):
+    """Make `user` a Platform employee (CRM provisioned them): only such a person is named, handed to or told (RESP-2).
+    A test that names its own CRM id maps the account itself instead."""
+    from integration.models import CrmUserMapping
+
+    CrmUserMapping.objects.get_or_create(user=user, defaults={"crm_user_id": 900_000 + user.pk})
+    return user

@@ -85,7 +85,7 @@ class TestRequest:
     def test_invite_publishes_the_request_with_company_contacts_and_inviter(self, world, supplier, contact):
         staff = world["users"]["supply"] if "users" in world else None
         if staff is not None:
-            CrmUserMapping.objects.create(crm_user_id=7, user=staff)
+            CrmUserMapping.objects.update_or_create(user=staff, defaults={"crm_user_id": 7})
 
         assert invite(world, contact).status_code == 200
 

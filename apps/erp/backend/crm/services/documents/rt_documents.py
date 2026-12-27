@@ -343,9 +343,9 @@ def _quote_issue_moment(quote):
 def _quote_manager(quote):
     """Менеджер КП для клиента — менеджер сделки (продавец), а не сотрудник, считавший себестоимость (`prepared_by`).
     Сделка без менеджера — ответственный, взявший заявку; нет и его — строки менеджера в КП нет."""
-    from crm.services.request_executor import executor_of
+    from crm.services.request_executor import shown_executor
 
-    return executor_of(quote.deal)
+    return shown_executor(quote.deal)
 
 
 def _executor_phone(executor) -> str:
@@ -373,9 +373,9 @@ def _executor_rows(person, lang: str = "ru", *, group: int = 2) -> list:
 
 
 def _deal_executor(deal):
-    from crm.services.request_executor import executor_of
+    from crm.services.request_executor import shown_executor
 
-    return executor_of(deal)
+    return shown_executor(deal)
 
 
 def _item_lines(items) -> list:

@@ -18,6 +18,7 @@ from app.models import Employee
 from app.services import documents
 from tests.domain import Person, outbox
 from tests.helpers import EVENTS
+from tests.signing import post_sign
 from tests.test_documents import WITH_AMOUNT, create, decide, submit
 from tests.test_letterhead_letters import deliver_letterhead, letter_json
 from tests.test_outbox_atomicity import rolled_back
@@ -193,9 +194,7 @@ async def test_author_learns_that_someone_else_signed_the_letter(
     await deliver_letterhead(client, container)
     await authorise(client, staff)
     doc = await hand_over(client, staff["manager"])
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["director"].headers
-    )
+    signed = await post_sign(client, staff["director"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
 
     [notice] = await notices(container, "letter_signed")
@@ -238,8 +237,6 @@ async def test_signed_reply_is_announced_by_the_sign_request_only(
     incoming = await incoming_for(client, staff)
     doc = await reply_draft(client, staff["manager"], incoming["id"])
     await client.post(f"/api/v1/documents/{doc['id']}/registration-request", headers=staff["manager"].headers)
-    signed = await client.post(
-        f"/api/v1/documents/{doc['id']}/sign", json={"send": False}, headers=staff["director"].headers
-    )
+    signed = await post_sign(client, staff["director"], doc["id"], send=False)
     assert signed.status_code == 200, signed.text
     assert [n["kind"] for n in await notices(container)] == ["letter_sign_requested"]  # «Зарегистрируйте» больше нет

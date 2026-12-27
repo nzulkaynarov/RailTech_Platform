@@ -141,6 +141,9 @@ export function AuthorityDrawer({
   const today = companyToday();
   const authority: SigningAuthorityDetail | null = detail.data ?? null;
   const readOnly = authority?.status === "revoked";
+  // The scan of an authority in force stays as it was accepted; a replacement is a new authority.
+  const inForce = Boolean(authority) && (authority?.valid_from ?? today) <= today;
+  const fileLocked = inForce && Boolean(authority?.file);
   const basis =
     (Form.useWatch("basis", form) as FormValues["basis"] | undefined) ?? "power_of_attorney";
   const basisDate = (Form.useWatch("basisDate", form) as string | undefined) ?? "";
@@ -397,7 +400,7 @@ export function AuthorityDrawer({
               ) : null}
               <div className="pf-sign-pair">
                 <Form.Item name="validFrom" label={t("form.validFrom")} rules={required}>
-                  <DateField />
+                  <DateField disabled={inForce} />
                 </Form.Item>
                 <Form.Item
                   name="validTo"
@@ -448,7 +451,10 @@ export function AuthorityDrawer({
               <Form.Item name="note" label={t("form.note")}>
                 <Input.TextArea maxLength={2000} autoSize={{ minRows: 2, maxRows: 5 }} />
               </Form.Item>
-              <Form.Item label={t("form.file")} extra={t("form.fileHint")}>
+              <Form.Item
+                label={t("form.file")}
+                {...(readOnly || fileLocked ? {} : { extra: t("form.fileHint") })}
+              >
                 <div className="pf-sign-file">
                   {authority?.file ? (
                     <a
@@ -467,7 +473,10 @@ export function AuthorityDrawer({
                       {t("form.fileVersion", { version: authority.file.version })}
                     </span>
                   ) : null}
-                  {readOnly ? null : (
+                  {fileLocked && !readOnly ? (
+                    <span className="pf-hint">{t("form.fileLocked")}</span>
+                  ) : null}
+                  {readOnly || fileLocked ? null : (
                     <FilePicker
                       accept="application/pdf,image/*"
                       inputLabel={t("form.file")}

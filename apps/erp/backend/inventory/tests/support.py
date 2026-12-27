@@ -13,6 +13,7 @@ from integration.tests.world import add_contract, add_invoice
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from accounts.testing import as_platform_employee
 from catalog.models import DomainType, Product
 from crm.constants import DealStageCode, QuoteStatusCode
 from crm.models import CalcLine, Deal, DealStage, Quote, QuoteItem, QuoteStatus
@@ -60,7 +61,7 @@ def staff(seller: Company, email: str, permissions: list[str]) -> CustomUser:
         is_active=True,
         can_sell=False,
     )
-    return account
+    return as_platform_employee(account)
 
 
 def api(account: CustomUser) -> APIClient:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — EDS API (электронный документооборот)
-  version: 0.32.0
+  version: 0.33.0
   summary: Пространство `/api/v1/` сервиса EDS — вызывает BFF Платформы от имени сотрудника.
   description: |
     Контракт сервиса EDS (`apps/eds`, ADR-0015; `docs/history/runbooks/wave12-eds-c1.md` §2). EDS — владелец реестра документов и
@@ -1935,6 +1935,7 @@ paths:
       operationId: uploadSigningBasisFile
       summary: Приложить файл основания (скан доверенности, приказа)
       description: |
+        Файл действующего полномочия не заменяется (409 `authority_in_force`): выдаётся новое полномочие.
         `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
         хранилище EDS; повторная загрузка добавляет версию, прежние остаются. Скачивает только держатель `signing.manage`.
       x-rt-permissions: [signing.manage]
@@ -2631,6 +2632,10 @@ paths:
         и `send = true` запускается отправка адресату.
         Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
         в реестре; иначе 403 `no_permission` или `no_authority`.
+        Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
+        содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
+        Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
+        очередь). В обоих случаях ничего не подписано.
       x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/DocumentId'
@@ -2714,7 +2719,9 @@ paths:
         Черновик — без номера и даты регистрации (`final = false`), зарегистрированное письмо — с `ИСХ-NNN/ГГ` и датой
         (`final = true`, тот же файл уходит адресату). Бланк компании ещё не получен из ERP — 409 (`details.reason =
         letterhead_missing`, «Бланк компании не задан — Настройки · Компания и бланки»).
-      x-rt-permissions: [memos.create, letters.register]
+        Права: `memos.create` или `letters.register`; без них — только тот, кто вправе подписать это письмо
+        (`Document.signing.can_sign`), раздел прав не нужен. Иначе 403.
+      x-rt-permissions: []
       parameters:
         - $ref: '#/components/parameters/DocumentId'
       responses:
@@ -3447,6 +3454,9 @@ paths:
         `multipart/form-data`: `file` и необязательный `version_of` (id файла — новая версия той же цепочки; прежние версии
         остаются). Не больше 25 МБ (413), типы — PDF, изображения, документы Office (415). Файл привязывается к документу
         полем `file_ids` при создании или отправке; непривязанный видит только загрузивший.
+        Новая версия принимается, пока редактируется объект-владелец (документ — `draft`/`returned`, письмо —
+        `awaiting_resolution`/`returned`, поручение — `in_work`); исходный файл импорта и скан основания полномочия так
+        не меняются. Иначе 409 `CONFLICT` (`details.reason = invalid_state`). Принятая версия пишется в журнал.
       x-rt-permissions: [letters.register, letters.resolve, memos.create, memos.approve, approvals.decide, files.upload]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -3469,6 +3479,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           description: '`PAYLOAD_TOO_LARGE`'
           content:
@@ -7112,6 +7124,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PersonRef'
             - type: 'null'
+        changed_at:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          description: Когда автор последний раз изменил письмо после передачи на подпись
     LetterTasks:
       type: object
       additionalProperties: false
@@ -7430,6 +7448,9 @@ components:
         ready_at:
           type: [string, 'null']
           format: date-time
+        content_mark:
+          type: [string, 'null']
+          description: '`Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого'
     DocumentMailing:
       type: object
       additionalProperties: false
@@ -7633,6 +7654,10 @@ components:
       additionalProperties: false
       description: Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)
       properties:
+        content_mark:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: '`Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`)'
         authority_id:
           oneOf:
             - $ref: '#/components/schemas/Uuid'
@@ -7815,6 +7840,7 @@ components:
       additionalProperties: false
       required:
         - id
+        - content_mark
         - kind
         - number
         - previous_number
@@ -7995,6 +8021,16 @@ components:
           description: |
             Исходящее письмо передано на подпись и не подписано (СЦ-8): `status = draft` и есть `letter.registration_requested`.
             Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
+        content_mark:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: |
+            Отметка содержимого: всё, что видит подписант и что уходит адресату (текст, тема, получатель, сумма,
+            подписант, вложения с номерами последних версий). `POST …/sign` требует её обратно.
+        content_changed_at:
+          type: [string, 'null']
+          format: date-time
+          description: Когда автор последний раз изменил письмо на подписи; иначе `null`
 
     DocumentSigning:
       type: object

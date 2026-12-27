@@ -31,7 +31,7 @@ from app.schemas.letters import (
     SignatureTask,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import access, instructions, signing_resolve, signing_state
+from app.services import access, content_mark, instructions, signing_resolve, signing_state
 from app.services.people import load_directory
 
 REPLIES_LIMIT = 10
@@ -166,6 +166,7 @@ async def signing_tasks(session: AsyncSession, employee: Employee, today: dt.dat
                 requested_by=directory.person(document.registration_requested_by),
                 requested_at=document.registration_requested_at,
                 acting_for=signer.acting_for[0] if signer.acting_for else None,
+                changed_at=await content_mark.changed_at(session, document),
             )
         )
     return tasks

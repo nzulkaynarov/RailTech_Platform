@@ -279,6 +279,7 @@ describe("formModel", () => {
   it("черновик -> форма: сумма без «.00», вложения закреплены, связь с проектом подписана номером", () => {
     const values = fromDocument({
       id: "d-1",
+      content_mark: "0".repeat(64),
       kind: "memo",
       number: "СЗ-2026/033",
       status: "draft",

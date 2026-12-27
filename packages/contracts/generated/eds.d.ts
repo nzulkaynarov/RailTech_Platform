@@ -1092,7 +1092,8 @@ export interface paths {
     put?: never;
     /**
      * Приложить файл основания (скан доверенности, приказа)
-     * @description `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
+     * @description Файл действующего полномочия не заменяется (409 `authority_in_force`): выдаётся новое полномочие.
+     *     `multipart/form-data`: `file` (PDF или изображение, как у файлов документов, до 25 МБ). Файл хранится приватно в
      *     хранилище EDS; повторная загрузка добавляет версию, прежние остаются. Скачивает только держатель `signing.manage`.
      */
     post: operations["uploadSigningBasisFile"];
@@ -1522,6 +1523,10 @@ export interface paths {
      *     и `send = true` запускается отправка адресату.
      *     Раздел прав (`letters.register`, `memos.approve`) не нужен: подписывает тот, у кого есть действующее полномочие
      *     в реестре; иначе 403 `no_permission` или `no_authority`.
+     *     Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
+     *     содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
+     *     Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
+     *     очередь). В обоих случаях ничего не подписано.
      */
     post: operations["signDocument"];
     delete?: never;
@@ -1582,6 +1587,8 @@ export interface paths {
      *     Черновик — без номера и даты регистрации (`final = false`), зарегистрированное письмо — с `ИСХ-NNN/ГГ` и датой
      *     (`final = true`, тот же файл уходит адресату). Бланк компании ещё не получен из ERP — 409 (`details.reason =
      *     letterhead_missing`, «Бланк компании не задан — Настройки · Компания и бланки»).
+     *     Права: `memos.create` или `letters.register`; без них — только тот, кто вправе подписать это письмо
+     *     (`Document.signing.can_sign`), раздел прав не нужен. Иначе 403.
      */
     post: operations["requestDocumentPdf"];
     delete?: never;
@@ -2079,6 +2086,9 @@ export interface paths {
      * @description `multipart/form-data`: `file` и необязательный `version_of` (id файла — новая версия той же цепочки; прежние версии
      *     остаются). Не больше 25 МБ (413), типы — PDF, изображения, документы Office (415). Файл привязывается к документу
      *     полем `file_ids` при создании или отправке; непривязанный видит только загрузивший.
+     *     Новая версия принимается, пока редактируется объект-владелец (документ — `draft`/`returned`, письмо —
+     *     `awaiting_resolution`/`returned`, поручение — `in_work`); исходный файл импорта и скан основания полномочия так
+     *     не меняются. Иначе 409 `CONFLICT` (`details.reason = invalid_state`). Принятая версия пишется в журнал.
      */
     post: operations["uploadFile"];
     delete?: never;
@@ -3992,6 +4002,8 @@ export interface components {
       /** Format: date-time */
       requested_at: string;
       acting_for: components["schemas"]["PersonRef"] | null;
+      /** @description Когда автор последний раз изменил письмо после передачи на подпись */
+      changed_at?: string | null;
     };
     LetterTasks: {
       /**
@@ -4205,6 +4217,8 @@ export interface components {
       requested_at: string;
       /** Format: date-time */
       ready_at: string | null;
+      /** @description `Document.content_mark`, которому соответствует этот PDF; `null` — PDF не текущего содержимого */
+      content_mark?: string | null;
     };
     /** @description Строка журнала отправки письма адресату (почтовый сервис CRM) */
     DocumentMailing: {
@@ -4315,6 +4329,8 @@ export interface components {
     DispatchMethod: "email" | "paper" | "courier" | "edo" | "other";
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     DocumentSignIn: {
+      /** @description `Document.content_mark` карточки, которую видел подписант; без неё подпись не принимается (409 `content_changed`) */
+      content_mark?: string | null;
       /**
        * @description Идентификатор полномочия из реестра `signing_authorities`. Если не передан (`null`), система
        *     автоматически подбирает действующее полномочие текущего пользователя по виду документа и сумме.
@@ -4495,6 +4511,16 @@ export interface components {
        *     Слово «На подписи»; без передачи — «Черновик»; после `POST …/sign` — `sent`. У остальных видов — `false`.
        */
       awaiting_signature?: boolean;
+      /**
+       * @description Отметка содержимого: всё, что видит подписант и что уходит адресату (текст, тема, получатель, сумма,
+       *     подписант, вложения с номерами последних версий). `POST …/sign` требует её обратно.
+       */
+      content_mark: string;
+      /**
+       * Format: date-time
+       * @description Когда автор последний раз изменил письмо на подписи; иначе `null`
+       */
+      content_changed_at?: string | null;
     };
     DocumentSigning: {
       can_sign: boolean;
@@ -7709,6 +7735,7 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
       /** @description `PAYLOAD_TOO_LARGE` */
       413: {
         headers: {

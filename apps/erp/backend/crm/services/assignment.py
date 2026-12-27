@@ -42,6 +42,8 @@ def leader_can_act(person: Optional[CustomUser]) -> bool:
 
     if person is None or not person.is_active or getattr(person, "is_service", False):
         return False
+    if getattr(person, "crm_user_mapping", None) is None:  # RESP-2: ERP-only, cannot sign in to the Platform
+        return False
     return is_seller(person)
 
 
@@ -126,7 +128,6 @@ def release_deal(deal_id: int, actor: CustomUser) -> Tuple[Optional[Deal], Optio
 def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Optional[Deal], Optional[str]]:
     """A holder of `deal.assign` by role in the own company assigns the deal to a colleague — an active
     member of the own company; never to an outsider (a client account or a foreign company)."""
-    from accounts.services import is_seller
 
     assignee = CustomUser.objects.filter(pk=assignee_id).first()
     if assignee is None:
@@ -136,7 +137,7 @@ def assign_deal(deal_id: int, actor: CustomUser, assignee_id: int) -> Tuple[Opti
     deal = _locked_deal(deal_id)
     if deal is None:
         return None, "DEAL_NOT_FOUND"
-    if not is_seller(assignee) or assignee.is_service:  # RESP-2: служебную запись людьми не назначают
+    if not leader_can_act(assignee):  # RESP-2: a working Platform employee only
         return None, "ASSIGNEE_NOT_IN_OWN_COMPANY"
     deal.assigned_to = assignee
     deal.assigned_at = timezone.now()

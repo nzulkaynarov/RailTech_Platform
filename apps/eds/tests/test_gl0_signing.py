@@ -10,6 +10,7 @@ from app.container import Container
 from app.services import signing_resolve
 from tests.conftest import FakeClock
 from tests.domain import Person
+from tests.signing import post_sign
 from tests.test_api_auth import assert_error
 from tests.test_document_notices import notices
 from tests.test_ed6_signer import DIRECTOR, REGISTRAR, draft_with
@@ -31,7 +32,7 @@ async def set_rule(client: httpx.AsyncClient, staff: dict[str, Person], *, autho
 
 
 async def sign(client: httpx.AsyncClient, who: Person, document_id: str) -> httpx.Response:
-    return await client.post(f"/api/v1/documents/{document_id}/sign", json={"send": False}, headers=who.headers)
+    return await post_sign(client, who, document_id, send=False)
 
 
 # --- setting ---------------------------------------------------------------------------------------------------

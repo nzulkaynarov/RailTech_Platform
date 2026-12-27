@@ -15,6 +15,7 @@ from integration.tests.eds_support import assign_calc
 
 from accounts.constants import Permission
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
+from accounts.testing import as_platform_employee
 from accounts.tests.read_roles import viewer_roles
 from crm.models import ActivityLog, Deal, DealStage, Quote, QuoteStatus
 from crm.models.approvals import StepParticipation, StepStatus, StepTrigger
@@ -46,6 +47,7 @@ def _user(email):
 
 
 def _member(company, user, *, workspace_role=None, company_roles=()):
+    as_platform_employee(user)
     return CompanyMember.objects.create(
         user=user,
         company=company,

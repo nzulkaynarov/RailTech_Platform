@@ -2294,7 +2294,7 @@ export interface paths {
     put?: never;
     /**
      * EDS · Письмо на бланке: построить PDF (предпросмотр)
-     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам.
+     * @description EDS `POST /documents/{id}/pdf` (P4). PDF строит фоновый воркер EDS (`rt-docs`), ответ сразу — состояние `pending` или `ready` (кэш по хешу тела и бланка); экран опрашивает `GET /eds/documents/{id}/pdf`. Только письмо с телом (`letter.body`). Бланк компании ещё не получен — 409 `CONFLICT` (`details.reason = letterhead_missing`): админ сохраняет «Компания и бланки» (Настройки), и бланк приходит в EDS сам. Кто вправе построить, решает EDS: тому, кто вправе подписать это письмо, раздел «Создать документ» не нужен.
      */
     post: operations["requestEdsDocumentPdf"];
     delete?: never;
@@ -15470,6 +15470,13 @@ export interface components {
       number: string | null;
     };
     EdsDocument: {
+      /** @description Отметка содержимого для подписи (EDS `content_mark`) */
+      content_mark?: string | null;
+      /**
+       * Format: date-time
+       * @description Когда автор изменил письмо на подписи
+       */
+      content_changed_at?: string | null;
       /** Format: uuid */
       id: string;
       kind: components["schemas"]["EdsDocumentKind"];
@@ -15581,6 +15588,8 @@ export interface components {
     };
     /** @description Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024) */
     EdsDocumentSignIn: {
+      /** @description Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed` */
+      content_mark?: string | null;
       /** Format: uuid */
       authority_id?: string | null;
       /**
@@ -15701,6 +15710,8 @@ export interface components {
       requested_at: string;
       /** Format: date-time */
       ready_at: string | null;
+      /** @description Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого */
+      content_mark?: string | null;
     };
     /** @description Строка журнала отправки письма адресату */
     EdsDocumentMailing: {

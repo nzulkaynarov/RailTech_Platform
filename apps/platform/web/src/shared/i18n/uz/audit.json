@@ -390,6 +390,7 @@
       "inbox_retried": "Kiruvçi hodisani qayta işladi"
     },
     "contact": {
+      "lead_telegram_confirmed": "Lid messenjeri şu kontaktga tegişli ekanini tasdiqladi",
       "reveal": "Şaxsning telefoni va poçtasini oçdi"
     },
     "dictionary": {
@@ -456,6 +457,7 @@
     "lead": "Lid",
     "user": "Xodim",
     "client": "Mijoz",
+    "client_contact": "Mijoz kontakti",
     "document": "Mijoz hujjati",
     "kb_document": "Bilimlar bazasi hujjati",
     "kb_gap": "Bilim böşliği",

@@ -241,7 +241,12 @@
       "changeSignerTitle": "Who signs the letter",
       "changeSignerSave": "Change",
       "changeSignerPlaceholder": "Choose a signer",
-      "signerChanged": "Signer changed"
+      "signerChanged": "Signer changed",
+      "changedByAuthor": "Changed by the author {{date}}",
+      "signWaits": "The letter is being updated — sign when the new version opens",
+      "signNoPreview": "The PDF could not be built: {{reason}}",
+      "signNoPreviewPlain": "The PDF could not be built — press «Retry»",
+      "reread": "Read the letter again"
     },
     "replyTo": "In reply to",
     "mailFailed": "Not sent",

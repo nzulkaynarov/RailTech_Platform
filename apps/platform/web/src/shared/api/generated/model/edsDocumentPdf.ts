@@ -22,4 +22,9 @@ export interface EdsDocumentPdf {
   requested_at: string;
   /** @nullable */
   ready_at: string | null;
+  /**
+   * Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого
+   * @nullable
+   */
+  content_mark?: string | null;
 }

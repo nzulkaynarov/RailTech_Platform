@@ -46,6 +46,9 @@ def file_ref(file_id: str = FILE_ID, **over: Any) -> dict[str, Any]:
     }
 
 
+MARK = "a" * 64
+
+
 def document(doc_id: str = DOC_ID, **over: Any) -> dict[str, Any]:
     return {
         "id": doc_id,
@@ -68,6 +71,7 @@ def document(doc_id: str = DOC_ID, **over: Any) -> dict[str, Any]:
         "approval_id": None,
         "decisions": [],
         "journal": [],
+        "content_mark": MARK,
         "created_at": EARLIER,
         "updated_at": NOW,
         "archived_at": None,

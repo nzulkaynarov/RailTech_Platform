@@ -48,6 +48,7 @@ from app.services import (
     persons,
     project_documents,
     quotes,
+    renders,
     test_companies,
     user_handover,
 )
@@ -140,6 +141,8 @@ async def on_letterhead(event: Event, session: AsyncSession) -> None:
     """Бланк своей компании из ERP (P4): проекция; более старый снимок не применяется."""
     data = letterhead.LetterheadUpdated.model_validate(event.data)
     applied = await letterhead.apply(session, data, moment=parse_time(event.time))
+    if applied:
+        await renders.refresh_previews(session)  # the queue is filled by the sweep
     log.info("letterhead_projection", erp_company_id=data.erp_company_id, applied=applied, event_id=event.id)
 
 

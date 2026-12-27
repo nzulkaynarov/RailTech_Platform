@@ -22,7 +22,7 @@ from portal.services.access import (
 )
 from portal.services.invitation import invite_contact
 from portal.services.roles import CLIENT_MODULES, ROLE_DEFAULT_MODULES, ROLE_MODULES
-from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient, forbidden_json, make_portal_session
+from portal.tests.conftest import LOCMEM_BACKEND, PortalAPIClient, forbidden_json, join_own_company, make_portal_session
 from portal.tests.contract_support import OpenApiContract, component
 from rest_framework import status
 
@@ -489,11 +489,14 @@ class TestEndpointsFollowModules:
         assert partner_client.post(PREFIX + "/requests", body, format="json").status_code == 201
         assert partner_client.post(PREFIX + "/uploads", {}, format="json").status_code != 403
 
-    def test_partner_request_without_crm_mapping_is_not_lost(self, partner_client, supplier_company, django_user_model):
+    def test_partner_request_without_crm_mapping_is_not_lost(
+        self, partner_client, supplier_company, django_user_model, seller_company
+    ):
         """Компания не сопоставлена клиенту CRM, `request.created` не уходит: ответственный сотрудник получает уведомление."""
         from notifications.models import Notification
 
         staff = django_user_model.objects.create_user(email="supply-resp@d2-3.test", username="resp", password="x")
+        join_own_company(staff, seller_company)
         CompanyRelationship.objects.filter(company=supplier_company).update(responsible=staff)
         body = {"summary": "Нужен кабель", "lines": [{"text": "Кабель"}]}
 

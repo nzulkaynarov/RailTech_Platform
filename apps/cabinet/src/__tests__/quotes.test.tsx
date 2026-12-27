@@ -46,9 +46,7 @@ describe("КП", () => {
     // ЕД-4: позиция каталога — миниатюра с версией фото; код один, как в PDF (обозначение в описании), внутреннего рядом нет
     expect(within(lines).queryByText("RT-01001")).not.toBeInTheDocument();
     expect(
-      lines.querySelector(
-        'img[src*="/api/portal/v1/items/1001/thumbnail?v=1"]',
-      ),
+      lines.querySelector('img[src*="/api/portal/v1/items/1001/thumbnail?v=1"]'),
     ).not.toBeNull();
     expect(within(lines).getByText("200 шт")).toBeInTheDocument();
     expect(within(lines).getByText("165 000 сум")).toBeInTheDocument();
@@ -263,13 +261,11 @@ describe("КП", () => {
     );
     expect(
       await within(dialog).findByText(
-        "Код не отправлен. Напишите менеджеру — он поможет.",
+        'Код не отправлен. Напишите менеджеру — он поможет.',
       ),
     ).toBeInTheDocument();
     // устройство нашей почты клиенту не показываем
-    expect(
-      within(dialog).queryByText(/smtp|почтов|почта компании/i),
-    ).toBeNull();
+    expect(within(dialog).queryByText(/smtp|почтов|почта компании/i)).toBeNull();
     expect(within(dialog).queryByText(/Код отправлен на/)).toBeNull();
   });
 
@@ -553,9 +549,7 @@ describe("КП", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Отклонить предложение" }),
     );
-    expect(
-      await screen.findByText("Предложение отклонено"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Предложение отклонено")).toBeInTheDocument();
     expect(screen.getByText("Причина: Дорого")).toBeInTheDocument();
     expect(body.current).toEqual({ reason: "Дорого" });
   });
@@ -564,9 +558,7 @@ describe("КП", () => {
     signedIn();
     renderApp("/quotes/330");
     await heading("Коммерческое предложение KP-2026-0033");
-    expect(
-      screen.getByText("Срок действия предложения истёк"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Срок действия предложения истёк")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Принять" }),
     ).not.toBeInTheDocument();
@@ -588,9 +580,7 @@ describe("КП", () => {
     await user.click(accept);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // действие не начинается
     const reason = await screen.findByTestId("no-right");
-    expect(reason).toHaveTextContent(
-      "Кто может: Алишер Каримов, Нигора Рахимова",
-    );
+    expect(reason).toHaveTextContent("Кто может: Алишер Каримов, Нигора Рахимова");
     expect(reason).not.toHaveTextContent(/@|\+998/); // только имена
     expect(
       screen.queryByRole("button", { name: "Получить код" }),
@@ -627,22 +617,12 @@ describe("КП", () => {
     };
     const listItem = (quote: Schemas["Quote"]) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const {
-        lines,
-        public_url,
-        pdf_document_id,
-        rejected_reason,
-        comments,
-        previous_version,
-        ...item
-      } = quote;
+      const { lines, public_url, pdf_document_id, rejected_reason, comments, previous_version, ...item } = quote;
       return item;
     };
     const serve = (all: Array<Schemas["Quote"]>) =>
       portalServer.use(
-        http.get("*/api/portal/v1/quotes", () =>
-          HttpResponse.json(all.map(listItem)),
-        ),
+        http.get("*/api/portal/v1/quotes", () => HttpResponse.json(all.map(listItem))),
         http.get("*/api/portal/v1/quotes/:id", ({ params }) => {
           const found = all.find((quote) => quote.id === Number(params.id));
           return found
@@ -659,9 +639,7 @@ describe("КП", () => {
       expect(
         await screen.findByText("Отозвано — готовится новая версия"),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/ждут? вашего решения/),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/ждут? вашего решения/)).not.toBeInTheDocument();
     });
 
     it("страница отозванной версии открывается на чтение: без «Принять» и без «Страница не найдена»", async () => {
@@ -705,10 +683,7 @@ describe("КП", () => {
 
     it("страница новой версии: ссылка «Версия 1 — заменена» ведёт на старую, принять новую можно", async () => {
       const current = { ...v2, previous_version: { id: 340, version: 1 } };
-      serve([
-        current,
-        { ...v1, status: "superseded", replaced_by: { id: 341, version: 2 } },
-      ]);
+      serve([current, { ...v1, status: "superseded", replaced_by: { id: 341, version: 2 } }]);
       signedIn();
       renderApp("/quotes/341");
       await heading("Коммерческое предложение KP-2026-0060");
@@ -754,9 +729,7 @@ describe("КП", () => {
     await heading("Коммерческое предложение KP-2026-0042");
     const lines = screen.getByRole("list", { name: "Состав предложения" });
     expect(within(lines).getByText("до 30 дней")).toBeInTheDocument();
-    expect(
-      within(lines).queryByText("5 нояб. 2026 г."),
-    ).not.toBeInTheDocument();
+    expect(within(lines).queryByText("5 нояб. 2026 г.")).not.toBeInTheDocument();
     expect(within(lines).getByText("Уточняется")).toBeInTheDocument();
   });
 
@@ -852,12 +825,8 @@ describe("КП", () => {
     window.localStorage.setItem("cabinet.language", "ru");
     renderApp("/quotes/310");
     await heading("Коммерческое предложение KP-2026-0057");
-    expect(
-      screen.queryByText("Комментариев пока нет."),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("region", { name: "Комментарии" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Комментариев пока нет.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Комментарии" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Ваш комментарий")).not.toBeInTheDocument();
   });
 
