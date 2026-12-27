@@ -687,7 +687,7 @@
       "requestCodeText": "Summa {{total}}. «Kod oliş» tugmasini bosing — kodni Telegram yoki e-mail orqali yuboramiz. Şartnoma «Şartnomalar» bölimida paydo böladi.",
       "requestCode": "Kod oliş",
       "codeSent": {
-        "email": "Kod {{to}} pochtasiga yuborildi. {{minutes}}\u00a0daqiqa amal qiladi."
+        "email": "Kod {{to}} poçtasiga yuborildi. {{minutes}}\u00a0daqiqa amal qiladi."
       },
       "resendCode": "Kodni qayta yuboriş",
       "comments": "Izohlar",

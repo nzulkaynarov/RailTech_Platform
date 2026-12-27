@@ -11737,6 +11737,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    MessengerHolder: {
+      contact_id: number;
+      contact_name: string;
+      client_name: string;
+    };
     Error: {
       /**
        * @description Стабильный код (`INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `CSRF_FAILED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `TOO_MANY_REQUESTS`, `BACKEND_UNAVAILABLE`, `NO_PLATFORM_ROLE`, `USER_DISABLED`, `ACCOUNT_LOCKED`, `CONFLICT`, `WRONG_PASSWORD`, `EMAIL_EXISTS`, `LAST_ADMIN`, `LAST_DIRECTOR`, `ROLE_IN_USE`, `ROLE_SYSTEM`, `ROLES_REQUIRED`, `STEP_UP_REQUIRED`, `NOT_CONFIGURED`, `SECRETS_KEY_MISSING`, `SERVICE_NOT_SWITCHABLE`, `INTEGRATION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `COMPANY_NOT_SET`, `SETUP_DONE`, `SETUP_CODE_INVALID`, `SETUP_CODE_EXPIRED`, `SETUP_LOCKED`, `OWN_COMPANY_ALREADY_EXISTS`, `ERP_NOT_CONNECTED`, `INTERNAL_ERROR`, `BAD_REQUEST`, `METHOD_NOT_ALLOWED`, `HTTP_<статус>`)
@@ -22600,6 +22605,8 @@ export interface components {
       client_contact?: number | null;
       /** @description Компания, контактом которой лид себя называет (набранные данные), это не подтверждено */
       unconfirmed_company?: string | null;
+      /** @description Мессенджер лида уже у этого контакта: отметка `use_lead_telegram` другому контакту его не даст */
+      messenger_holder?: components["schemas"]["MessengerHolder"] | null;
       confirmation: components["schemas"]["LeadNotice"] | null;
       /** @description Срок первого ответа на запрос с сайта (D1-9) */
       first_response: {
