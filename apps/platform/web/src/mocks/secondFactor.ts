@@ -259,6 +259,8 @@ export const secondFactorHandlers = [
   http.post("*/admin/users/:id/second-factor/reset", async ({ params, request }) => {
     const session = readSession();
     if (!session) return new HttpResponse(null, { status: 401 });
+    const proof = stepUpRefusal(request);
+    if (proof) return proof;
     const body = (await request.json()) as { reason: string };
     if (params["id"] === session.userId) {
       return HttpResponse.json(

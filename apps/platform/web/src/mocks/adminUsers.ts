@@ -247,9 +247,11 @@ export const adminUsersHandlers = [
     );
   }),
 
-  http.post("*/admin/users/:id/temporary-password", ({ params }) => {
+  http.post("*/admin/users/:id/temporary-password", ({ request, params }) => {
     const denied = guard("full");
     if (denied) return denied;
+    const proof = stepUpRefusal(request);
+    if (proof) return proof;
     const session = readSession();
     if (session && session.userId === params["id"]) {
       return failure(409, "CONFLICT", "Свой пароль меняется в профиле.", "bff", {
@@ -329,9 +331,11 @@ export const adminUsersHandlers = [
     return HttpResponse.json(toEmployee(employee), { status: 201 });
   }),
 
-  http.post("*/admin/users/:id/invite", ({ params }) => {
+  http.post("*/admin/users/:id/invite", ({ request, params }) => {
     const denied = guard("full");
     if (denied) return denied;
+    const proof = stepUpRefusal(request);
+    if (proof) return proof;
     const employee = readEmployees().find((e) => e.id === params["id"]);
     if (!employee) return failure(404, "NOT_FOUND", "Не найдено.", "crm");
     if (employee.email.startsWith("nomail@")) {
@@ -371,6 +375,12 @@ export const adminUsersHandlers = [
     if (body.role_ids?.some((id) => !current.role_ids.includes(id))) {
       const refusal = stepUpRefusal(request);
       if (refusal) return refusal;
+    }
+    // Включение отключённого и замещение за другого — тоже со свежим кодом
+    const enables = body.is_active === true && current.status === "disabled";
+    if (enables || (body.deputy && current.id !== readSession()?.userId)) {
+      const proof = stepUpRefusal(request);
+      if (proof) return proof;
     }
     // СОТР-1: замещение за сотрудника — те же правила и журнал, что у «Профиля»; `null` снимает
     if (body.deputy !== undefined) {

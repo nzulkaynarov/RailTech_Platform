@@ -67,6 +67,7 @@ __all__ = [
     "erp_catalog_fingerprint",
     "erp_permissions_for",
     "exceeding",
+    "keep_narrowed",
     "legacy_code",
     "matrix_from_base_roles",
     "merge_access",
@@ -191,6 +192,27 @@ def merge_access(grants: Iterable[RoleGrant]) -> dict[str, str]:
             if _LEVEL_RANK.get(level, 0) > _LEVEL_RANK.get(merged.get(resource, ""), 0):
                 merged[resource] = level
     return {key: merged[key] for key in RESOURCE_KEYS if key in merged}
+
+
+def keep_narrowed(
+    row: tuple[Mapping[str, str], Sequence[str]],
+    base: tuple[Mapping[str, str], Sequence[str]],
+    new: tuple[Mapping[str, str], Sequence[str]],
+) -> tuple[dict[str, str], list[str]]:
+    """Личная строка после правки набора: `row` — строка до правки, `base` и `new` — объединение
+    наборов человека до и после. Где строка не ниже `base`, она следует за наборами; суженное
+    вручную (раздел ниже `base`, снятое поле) остаётся не выше прежнего — правка набора не
+    возвращает отнятое, это делает только запись прав человека."""
+    access: dict[str, str] = {}
+    for resource, level in new[0].items():
+        have = row[0].get(resource, "")
+        rank = _LEVEL_RANK.get(have, 0)
+        if rank >= _LEVEL_RANK.get(base[0].get(resource, ""), 0) or rank >= _LEVEL_RANK[level]:
+            access[resource] = level
+        elif rank:
+            access[resource] = have
+    fields = [f for f in new[1] if f in row[1] or f not in base[1]]
+    return access, fields
 
 
 # Минимальные матрицы базовых ролей CRM: по каждому разделу наименьший уровень, при котором права
