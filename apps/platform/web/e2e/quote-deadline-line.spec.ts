@@ -32,7 +32,7 @@ test.describe("КП: строка срока клиента на одобрен�
       await expect(form).toBeVisible();
       const checklist = form.getByRole("list", { name: "Чек-лист одобрения" });
       await expect(
-        checklist.getByText(/Срок клиента просрочен на 2 дня · до 26\.10\.2026/),
+        checklist.getByText(/Срок клиента просрочен на 2\sдня · до 26\.10\.2026/),
       ).toBeVisible();
       await expect(form.getByText("— — просрочен")).toHaveCount(0);
       await waitForMotionEnd(page);

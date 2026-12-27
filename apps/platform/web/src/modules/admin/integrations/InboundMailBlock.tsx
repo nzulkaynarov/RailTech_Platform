@@ -270,9 +270,6 @@ function InboundBody({ imap, editable }: { imap: ImapConnector; editable: boolea
           { label: t("mail.inbound.lastPoll"), value: last },
         ]}
       />
-      {health === "fail" && imap.last_error_kind ? (
-        <Alert type="error" showIcon message={reason(imap.last_error_kind)} />
-      ) : null}
       {editable ? (
         <>
           <div className="pf-int-row">

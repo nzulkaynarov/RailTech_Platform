@@ -2,18 +2,6 @@
  * Стили каркаса, которым нужны :hover и :focus-visible (inline-стили их не умеют). Значения — токены темы
  * (docs/architecture/platform-frontend.md §3): переменные --ant-* живут только внутри компонентов antd, поэтому здесь литералы.
  */
-.pf-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .pf-skip-link {
   position: absolute;
   left: 8px;
@@ -370,4 +358,27 @@
   box-shadow:
     0 0 0 2px var(--rt-color-surface-background),
     0 0 0 4px var(--rt-color-primary-default);
+}
+
+/* A side window laid over the page must not cover the right edge of the setup banner and its buttons. */
+.pf-setup-banner {
+  margin-inline-end: var(--pf-overlay-inset, 0px);
+}
+
+/* A phone toast is the full width with equal margins, and its title keeps room for the cross (UI-SMALLS-2). */
+@media (max-width: 47.9375em) {
+  .ant-notification.ant-notification-bottomRight.ant-notification {
+    margin-inline: 0;
+  }
+  .ant-notification.ant-notification-bottomRight
+    :is(.ant-notification-notice-wrapper, .ant-notification-notice).ant-notification-notice-wrapper,
+  .ant-notification.ant-notification-bottomRight .ant-notification-notice.ant-notification-notice {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+  }
+  .ant-notification.ant-notification-bottomRight
+    .ant-notification-notice-message.ant-notification-notice-message {
+    padding-inline-end: 2.5em;
+  }
 }

@@ -47,6 +47,12 @@ def now() -> float:
     return time.time()
 
 
+def redis_text(value: bytes | str) -> str:
+    """A value read from Redis as text. The client is created without `decode_responses`, so reads
+    give bytes, and `str()` of bytes is not the value: use this wherever it becomes a key part."""
+    return value.decode() if isinstance(value, bytes) else value
+
+
 class BackendTokens(BaseModel):
     access: str = Field(repr=False)
     access_exp: float

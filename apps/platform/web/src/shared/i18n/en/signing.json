@@ -54,10 +54,10 @@
     "from": "from {{date}}",
     "until": "until {{date}}",
     "open": "no end date",
-    "expires_one": "expires in {{count}} day",
-    "expires_few": "expires in {{count}} days",
-    "expires_many": "expires in {{count}} days",
-    "expires_other": "expires in {{count}} days",
+    "expires_one": "expires in {{count}}\u00a0day",
+    "expires_few": "expires in {{count}}\u00a0days",
+    "expires_many": "expires in {{count}}\u00a0days",
+    "expires_other": "expires in {{count}}\u00a0days",
     "today": "expires today"
   },
   "status": {
@@ -96,7 +96,7 @@
     "vakolatHint": "Optional: the entry in the register of powers of attorney",
     "note": "Note",
     "file": "Basis file",
-    "fileHint": "Scan or photo, PDF or image up to 25 MB",
+    "fileHint": "Scan or photo, PDF or image up to 25\u00a0MB",
     "fileChoose": "Choose file",
     "fileReplace": "Replace file",
     "fileNone": "No file attached",
@@ -108,13 +108,14 @@
     "saved": "Saved",
     "savedFileFailed": "The authority was saved but the file was not attached. Choose it again.",
     "revoke": "Revoke",
-    "offSystem": "outside the system"
+    "offSystem": "outside the system",
+    "fileLocked": "The file of an authority that has come into force does not change: issue a new authority to replace it"
   },
   "errors": {
     "DEFAULT": "Could not save. Try again.",
     "revoked": "The authority is already revoked.",
     "invalid": "Check the highlighted fields.",
-    "PAYLOAD_TOO_LARGE": "The file is larger than 25 MB.",
+    "PAYLOAD_TOO_LARGE": "The file is larger than 25\u00a0MB.",
     "UNSUPPORTED_MEDIA_TYPE": "A PDF or an image is required.",
     "field": {
       "crm_user_id": "The employee was not found or is deactivated.",

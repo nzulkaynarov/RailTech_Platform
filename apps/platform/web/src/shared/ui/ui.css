@@ -3,18 +3,6 @@
  * компонентов antd, поэтому здесь литералы токенов (#1668dc primary, #0958d9 текст на #e6f4ff, #595959 вторичный,
  * #6e6e6e третий, #f0f0f0 разделитель, #d9d9d9 рамка).
  */
-.pf-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .pf-num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

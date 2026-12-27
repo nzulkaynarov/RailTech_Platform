@@ -21,7 +21,7 @@ test('экран кода входа по ссылке: «Код передан 
   await page.goto('/d/live-token-0123456789');
   await page.getByRole('button', { name: 'Принять предложение' }).click();
   const dialog = page.getByRole('dialog', { name: 'Подтвердите, что это вы' });
-  await expect(dialog.getByText(/Код передан на p\*\*\*@vostok-trans\.uz\. Он действует 10 минут\./)).toBeVisible();
+  await expect(dialog.getByText(/Код передан на p\*\*\*@vostok-trans\.uz\. Он действует 10\sминут\./)).toBeVisible();
   await expect(dialog.getByText(/Отправили код/)).toHaveCount(0);
   await snap(page, 'cabinet-code-dialog', { widths: WIDTHS });
 });

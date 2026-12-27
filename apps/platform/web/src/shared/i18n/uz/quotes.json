@@ -74,7 +74,7 @@
     "optional": "ixtiyoriy",
     "askedName": "Mijoz yozuvi: {{name}}",
     "lineMismatch": "{{unit}} mos kelmaydi: mijoz {{asked}}, katalog {{card}}",
-    "days": "{{count}} kun",
+    "days": "{{count}}\u00a0kun",
     "columns": {
       "position": "№",
       "name": "Nomi",
@@ -298,7 +298,7 @@
       "file": "Fayl",
       "documents": "Mahsulot hujjatlari",
       "documentsTooMany": "Xatda {{max}} tadan ortiq hujjat bölmaydi — bir qismidan belgini olib taşlang",
-      "documentsTooLarge": "Ilovalar {{max}} MB dan katta — bir qism hujjatlardan belgini olib taşlang",
+      "documentsTooLarge": "Ilovalar {{max}}\u00a0MB dan katta — bir qism hujjatlardan belgini olib taşlang",
       "sizeKb": "{{n}} KB",
       "sizeMb": "{{n}} MB"
     }
@@ -343,10 +343,10 @@
       "margin": "Marja rezolyutsiya çegarasidan past emas",
       "due": "Mijoz muddati saqlangan",
       "dueOk": "Mijoz muddati saqlangan · {{date}} gaça",
-      "dueLate_one": "Mijoz muddati {{count}} kunga ötgan · {{date}} gaça",
-      "dueLate_few": "Mijoz muddati {{count}} kunga ötgan · {{date}} gaça",
-      "dueLate_many": "Mijoz muddati {{count}} kunga ötgan · {{date}} gaça",
-      "dueLate_other": "Mijoz muddati {{count}} kunga ötgan · {{date}} gaça",
+      "dueLate_one": "Mijoz muddati {{count}}\u00a0kunga ötgan · {{date}} gaça",
+      "dueLate_few": "Mijoz muddati {{count}}\u00a0kunga ötgan · {{date}} gaça",
+      "dueLate_many": "Mijoz muddati {{count}}\u00a0kunga ötgan · {{date}} gaça",
+      "dueLate_other": "Mijoz muddati {{count}}\u00a0kunga ötgan · {{date}} gaça",
       "warning": "muddat ötgan, bu ogohlantiriş",
       "lateNote": "TT hisob-kitob muddatidan ({{due}}) keyin tayyor böldi. Tasdiqlaş mumkin: jurnalda «keçikiş bilan tasdiqlangan» belgisi paydo böladi."
     },

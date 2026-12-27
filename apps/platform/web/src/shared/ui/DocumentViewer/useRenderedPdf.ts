@@ -54,6 +54,8 @@ export function useRenderedPdf({
   if (query.data && query.data !== shown) setShown(query.data);
   return {
     data: query.data ?? shown,
+    /** `data` — файл этого `queryKey`, а не прежний, удерживаемый на время построения */
+    isCurrent: Boolean(query.data),
     isFetching: query.isFetching,
     isError: query.isError,
     refetch: query.refetch,

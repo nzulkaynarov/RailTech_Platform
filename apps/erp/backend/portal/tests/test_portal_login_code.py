@@ -17,7 +17,7 @@ from django.utils import timezone
 from portal.models import MagicLinkToken, PortalSession
 from portal.services import login_code
 from portal.services.login_code import LOGIN_CODE_MAX_ATTEMPTS, LOGIN_LINK_TTL, hash_login_code
-from portal.tests.conftest import LOCMEM_BACKEND
+from portal.tests.conftest import LOCMEM_BACKEND, join_own_company
 from rest_framework import status
 
 from notifications.models import EmailLog
@@ -228,7 +228,7 @@ class TestLoginCode:
 
 class TestReplyTo:
     def test_login_letter_replies_to_the_manager_of_the_latest_deal(
-        self, client_contact, client_company, anon_portal_client
+        self, client_contact, client_company, anon_portal_client, seller_company, settings
     ):
         from sales.models import Deal
 
@@ -237,6 +237,8 @@ class TestReplyTo:
         manager = CustomUser.objects.create_user(
             username="manager-mail1", email="manager.mail1@example.test", password="x-Strong-Pass-1"
         )
+        settings.OWN_COMPANY_ID = seller_company.pk
+        join_own_company(manager, seller_company)
         Deal.objects.create(company=client_company, manager=manager, title="Поставка")
 
         request_link(anon_portal_client, client_contact.email)

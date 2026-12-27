@@ -8,6 +8,8 @@ the code + params land on the ActivityLog row so the client can localize the tim
 
 import pytest
 
+from accounts.testing import as_platform_employee
+
 
 @pytest.fixture
 def rfq_lookups(db):
@@ -44,7 +46,7 @@ def _make_member(company, email, *, can_sell=False):
         can_sell=can_sell,
         is_primary=True,
     )
-    return user
+    return as_platform_employee(user)
 
 
 # ── assignment.py ───────────────────────────────────────────────────────────────────────────

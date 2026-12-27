@@ -74,7 +74,7 @@
     "optional": "optional",
     "askedName": "Client wording: {{name}}",
     "lineMismatch": "{{unit}} differs: client {{asked}}, catalogue {{card}}",
-    "days": "{{count}} d.",
+    "days": "{{count}}\u00a0d.",
     "columns": {
       "position": "No.",
       "name": "Item",
@@ -298,7 +298,7 @@
       "file": "File",
       "documents": "Product documents",
       "documentsTooMany": "A letter holds at most {{max}} documents — uncheck some",
-      "documentsTooLarge": "Attachments exceed {{max}} MB — uncheck some documents",
+      "documentsTooLarge": "Attachments exceed {{max}}\u00a0MB — uncheck some documents",
       "sizeKb": "{{n}} KB",
       "sizeMb": "{{n}} MB"
     }
@@ -343,10 +343,10 @@
       "margin": "Margin not below the resolution threshold",
       "due": "Client deadline met",
       "dueOk": "Client deadline met · by {{date}}",
-      "dueLate_one": "Client deadline overdue by {{count}} day · due {{date}}",
-      "dueLate_few": "Client deadline overdue by {{count}} days · due {{date}}",
-      "dueLate_many": "Client deadline overdue by {{count}} days · due {{date}}",
-      "dueLate_other": "Client deadline overdue by {{count}} days · due {{date}}",
+      "dueLate_one": "Client deadline overdue by {{count}}\u00a0day · due {{date}}",
+      "dueLate_few": "Client deadline overdue by {{count}}\u00a0days · due {{date}}",
+      "dueLate_many": "Client deadline overdue by {{count}}\u00a0days · due {{date}}",
+      "dueLate_other": "Client deadline overdue by {{count}}\u00a0days · due {{date}}",
       "warning": "overdue, this is a warning",
       "lateNote": "The quote was ready after the costing due date ({{due}}). You can approve: the journal will note \"approved late\"."
     },

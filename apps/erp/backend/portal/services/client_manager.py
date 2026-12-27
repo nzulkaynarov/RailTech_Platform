@@ -2,7 +2,7 @@
 
 The owner of the client in CRM (the owner's decision of 2026-11-21 (4)); without one, for a supplier partner, the
 responsible of the partner relationship. A person who cannot act (`leader_can_act`: disabled, service, not a member of
-the own company) is not shown, and nobody is substituted for them (DECISIONS 2026-12-14).
+the own company, not a Platform employee) is not shown, and nobody is substituted for them (DECISIONS 2026-12-14).
 """
 
 from __future__ import annotations
@@ -20,6 +20,12 @@ def client_owner(company):
     """The ERP user who owns the client in CRM; `None` without a mapping."""
     owner_id = CrmClientMapping.objects.filter(company=company).values_list("owner_crm_user_id", flat=True).first()
     return manager_for(owner_id)
+
+
+def working_owner(company):
+    """The client's owner when a new request may be assigned to them (`leader_can_act`, RESP-2), else `None`."""
+    owner = client_owner(company)
+    return owner if leader_can_act(owner) else None
 
 
 def client_responsible(company):

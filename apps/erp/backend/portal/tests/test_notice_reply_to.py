@@ -5,6 +5,7 @@
 import pytest
 from django.core import mail
 from portal.services import notices
+from portal.tests.conftest import join_own_company
 from portal.tests.test_doc_links_kinds import deal, quote  # noqa: F401  (fixtures)
 from portal.tests.test_portal_notifications import _due_now, locmem, no_tg_contact  # noqa: F401  (fixtures)
 
@@ -31,9 +32,11 @@ def _send(kind, object_id, client_company, contact):
 
 
 def test_a_document_notice_asks_the_executor_and_carries_the_document_mark(
-    locmem, client_company, no_tg_contact, deal, quote
+    locmem, client_company, no_tg_contact, deal, quote, seller_company, settings
 ):
+    settings.OWN_COMPANY_ID = seller_company.pk
     manager = CustomUser.objects.create_user(email="manager@own.example", username="m-own", password="x")
+    join_own_company(manager, seller_company)
     deal.manager = manager
     deal.save(update_fields=["manager"])
     message = _send("quote_sent", quote.pk, client_company, no_tg_contact)

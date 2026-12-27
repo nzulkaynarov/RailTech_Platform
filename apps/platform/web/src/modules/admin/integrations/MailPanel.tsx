@@ -7,6 +7,7 @@ import type {
   ListMailLogStatus,
   MailLogItem,
   MailLogItemStatus,
+  SmtpCheck,
   SmtpConnector,
 } from "../../../shared/api/generated/model";
 import {
@@ -62,6 +63,33 @@ function usePurpose() {
     const key = `mail.purpose.${code}`;
     return i18n.exists(key, { ns: "integrations" }) ? t(key) : t("mail.purpose.other");
   };
+}
+
+/** «Проверить связь»: the outcome in our words; the server's own name and timing sit under «Подробности» unless all is well. */
+function CheckResult({ data, username }: { data: SmtpCheck; username: string | null }) {
+  const { t } = useTranslation("integrations");
+  const details = t("mail.check.details", { server: data.server, ms: data.latency_ms });
+  const noLogin = !data.authenticated && !username;
+  return (
+    <Alert
+      type={data.authenticated ? "success" : "error"}
+      showIcon
+      role="status"
+      message={t(
+        data.authenticated ? "mail.check.ok" : noLogin ? "mail.check.noLogin" : "mail.check.noAuth",
+      )}
+      description={
+        data.authenticated ? (
+          details
+        ) : (
+          <details>
+            <summary>{t("mail.check.more")}</summary>
+            {details}
+          </details>
+        )
+      }
+    />
+  );
 }
 
 function SettingsForm({ smtp, onDone }: { smtp: SmtpConnector; onDone: () => void }) {
@@ -419,18 +447,7 @@ function MailBody({ smtp, editable }: { smtp: SmtpConnector; editable: boolean }
               {t("mail.test.button")}
             </Button>
           </div>
-          {check.data ? (
-            <Alert
-              type={check.data.authenticated ? "success" : "error"}
-              showIcon
-              role="status"
-              message={t(check.data.authenticated ? "mail.check.ok" : "mail.check.noAuth")}
-              description={t("mail.check.details", {
-                server: check.data.server,
-                ms: check.data.latency_ms,
-              })}
-            />
-          ) : null}
+          {check.data ? <CheckResult data={check.data} username={smtp.username} /> : null}
           {test.data ? (
             <TestResult
               key={test.data.email_log_id}

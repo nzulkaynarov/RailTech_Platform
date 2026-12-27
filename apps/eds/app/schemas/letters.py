@@ -570,6 +570,8 @@ class SignatureTask(BaseModel):
     requested_by: PersonRef
     requested_at: dt.datetime
     acting_for: PersonRef | None
+    #: When the author last changed the letter after handing it over
+    changed_at: dt.datetime | None = None
 
 
 class LetterTasks(BaseModel):

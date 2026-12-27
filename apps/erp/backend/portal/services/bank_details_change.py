@@ -191,20 +191,17 @@ def _audit_requested(request: BankDetailsChangeRequest, actor, party: str = "par
 
 def _notify_staff(company: Company) -> None:
     """Сотрудникам с правом подтверждать — в колокольчик Платформы; нет таких — администраторам платформы."""
-    from accounts.models import CustomUser
     from core.tenant import own_company_id
+    from crm.services.zone_access import platform_employees
     from notifications.services import notify_platform_admins, notify_user
 
     title = f"Запрос на смену банковских реквизитов: {company.name}"
     message = "Сверьте новый счёт с компанией и подтвердите или отклоните запрос."
     params = {"company": company.name}
-    recipients = CustomUser.objects.filter(
-        is_active=True,
-        is_service=False,
+    recipients = platform_employees(own_company_id()).filter(
         memberships__company_id=own_company_id(),
-        memberships__is_active=True,
         memberships__company_roles__permissions__contains=["finance.payment"],
-    ).distinct()
+    )
     if not recipients:
         notify_platform_admins(
             title=title,

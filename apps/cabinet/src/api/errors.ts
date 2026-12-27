@@ -96,3 +96,14 @@ export function loginErrorText(error: unknown, t: TFunction): string {
   }
   return t(loginErrorKey(error));
 }
+
+/**
+ * Отказ на просьбу прислать письмо входа. Часовой предел писем на адрес приходит без `Retry-After` (429 с `Retry-After` —
+ * лимит с одного узла): письмо уже у человека, поэтому называем его ссылку и менеджера, а не «попробуйте позже».
+ */
+export function loginLetterErrorText(error: unknown, t: TFunction): string {
+  if (isPortalApiError(error, 429) && error.code === 'TOO_MANY_REQUESTS' && !(error.retryAfter !== null && error.retryAfter > 0)) {
+    return t('auth.errors.LETTER_HOUR_LIMIT');
+  }
+  return loginErrorText(error, t);
+}

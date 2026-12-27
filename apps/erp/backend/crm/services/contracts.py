@@ -560,10 +560,10 @@ def _client_agreed_recipients(contract) -> list:
     """Кому сообщить, что клиент согласовал редакцию: автор КП, ответственный по сделке и те, кто отмечает договор
     подписанным (держатели `contract.sign`), по одному разу. Раньше — только автор КП: нет автора — не узнавал никто, и
     договор после «Принять редакцию» стоял без хода (проход глазами 2026-11-27)."""
-    from .contract_remarks import deciders
+    from .contract_remarks import deciders, told
 
     deal = contract.deal
-    candidates = [_contract_seller_recipient(contract), deal.assigned_to, deal.manager, *deciders(contract)]
+    candidates = [_contract_seller_recipient(contract), deal.assigned_to, deal.manager, *told(deciders(contract))]
     people, seen = [], set()
     for user in candidates:
         if user is not None and user.is_active and user.pk not in seen:

@@ -2925,6 +2925,8 @@ schemas:
     used_by: {"request": [], "response": ["changeEdsDocumentSigner", "createEdsDocument", "getEdsDocument", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "content_mark": {"description": "Отметка содержимого для подписи (EDS `content_mark`)", "nullable": true, "required": false, "type": "string"}
+      "content_changed_at": {"description": "Когда автор изменил письмо на подписи", "format": "date-time", "nullable": true, "required": false, "type": "string"}
       "id": {"format": "uuid", "required": true, "type": "string"}
       "kind": {"ref": "EdsDocumentKind", "required": true}
       "number": {"nullable": true, "required": true, "type": "string"}
@@ -2982,6 +2984,7 @@ schemas:
     used_by: {"request": ["signEdsDocument"], "response": []}
     meta: {"additionalProperties": false, "description": "Параметры подписания документа уполномоченным лицом (SIGN-3, ADR-0024)", "type": "object"}
     properties:
+      "content_mark": {"description": "Отметка `EdsDocument.content_mark` того, что видел подписант; нет или изменилась — 409 `content_changed`", "nullable": true, "pattern": "^[0-9a-f]{64}$", "required": false, "type": "string"}
       "authority_id": {"format": "uuid", "nullable": true, "required": false, "type": "string"}
       "dispatch_method": {"default": "email", "enum": ["email", "paper", "courier", "edo", "other"], "required": false, "type": "string"}
       "send": {"default": true, "required": false, "type": "boolean"}
@@ -3069,6 +3072,7 @@ schemas:
       "pages": {"minimum": 1, "nullable": true, "required": true, "type": "integer"}
       "requested_at": {"format": "date-time", "required": true, "type": "string"}
       "ready_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
+      "content_mark": {"description": "Отметка, которой соответствует этот PDF; `null` — PDF не текущего содержимого", "nullable": true, "required": false, "type": "string"}
   "EdsDocumentMailing":
     used_by: {"request": [], "response": ["changeEdsDocumentSigner", "createEdsDocument", "getEdsDocument", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
     meta: {"additionalProperties": false, "description": "Строка журнала отправки письма адресату", "type": "object"}

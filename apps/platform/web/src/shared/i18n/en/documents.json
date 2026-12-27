@@ -241,7 +241,12 @@
       "changeSignerTitle": "Who signs the letter",
       "changeSignerSave": "Change",
       "changeSignerPlaceholder": "Choose a signer",
-      "signerChanged": "Signer changed"
+      "signerChanged": "Signer changed",
+      "changedByAuthor": "Changed by the author {{date}}",
+      "signWaits": "The letter is being updated — sign when the new version opens",
+      "signNoPreview": "The PDF could not be built: {{reason}}",
+      "signNoPreviewPlain": "The PDF could not be built — press «Retry»",
+      "reread": "Read the letter again"
     },
     "replyTo": "In reply to",
     "mailFailed": "Not sent",
@@ -291,13 +296,13 @@
     },
     "files": {
       "label": "Attachments",
-      "hint": "PDF, images and Word, Excel and PowerPoint files, each up to 25 MB.",
+      "hint": "PDF, images and Word, Excel and PowerPoint files, each up to 25\u00a0MB.",
       "list": "Attached files",
       "uploading": "uploading…",
       "uploaded": "uploaded",
       "attached": "already in the document",
       "remove": "Remove file {{name}}",
-      "tooLarge": "The file is larger than 25 MB.",
+      "tooLarge": "The file is larger than 25\u00a0MB.",
       "unsupported": "PDF, images and Word, Excel and PowerPoint files are accepted.",
       "failed": "Not uploaded: {{reason}}",
       "invoiceLater": "The partner's invoice will come later"
@@ -364,7 +369,7 @@
         "invalid_state": "the document is already sent or closed, refresh the page",
         "VALIDATION_FAILED": "check the fields",
         "BACKEND_UNAVAILABLE": "the documents service is not responding, try again later",
-        "PAYLOAD_TOO_LARGE": "the file is larger than 25 MB",
+        "PAYLOAD_TOO_LARGE": "the file is larger than 25\u00a0MB",
         "UNSUPPORTED_MEDIA_TYPE": "PDF, images and Word, Excel and PowerPoint files are accepted",
         "REQUEST_TIMEOUT": "the server did not respond in time",
         "DEFAULT": "the server returned an error, try again",

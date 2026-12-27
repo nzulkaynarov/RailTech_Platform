@@ -52,7 +52,14 @@ class FakePubSub:
             self.redis.subscribers.remove(self)
 
 
+def _text(key: str | bytes) -> str:
+    return key.decode() if isinstance(key, bytes) else key
+
+
 class FakeRedis:
+    """Reads answer with bytes, as the real client does (no `decode_responses`); `values` holds text
+    so that a test can look into it."""
+
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
         self.values: dict[str, str] = {}
@@ -71,8 +78,8 @@ class FakeRedis:
     async def ping(self) -> bool:
         return True
 
-    async def get(self, key: str) -> str | None:
-        return self.values[key] if self._alive(key) else None
+    async def get(self, key: str) -> bytes | None:
+        return self.values[key].encode() if self._alive(key) else None
 
     async def set(
         self,
@@ -84,7 +91,7 @@ class FakeRedis:
     ) -> bool | None:
         if nx and self._alive(key):
             return None
-        self.values[key] = str(value)
+        self.values[key] = value.decode() if isinstance(value, bytes) else str(value)
         self.expires.pop(key, None)
         if ex is not None:
             self.expires[key] = self.clock.t + ex
@@ -92,9 +99,9 @@ class FakeRedis:
             self.expires[key] = self.clock.t + px / 1000
         return True
 
-    async def delete(self, *keys: str) -> int:
+    async def delete(self, *keys: str | bytes) -> int:
         removed = 0
-        for key in keys:
+        for key in map(_text, keys):
             if self._alive(key):
                 removed += 1
             self.values.pop(key, None)
@@ -145,11 +152,11 @@ class FakeRedis:
     def pubsub(self) -> FakePubSub:
         return FakePubSub(self)
 
-    async def scan_iter(self, match: str, count: int = 10) -> AsyncIterator[str]:
+    async def scan_iter(self, match: str, count: int = 10) -> AsyncIterator[bytes]:
         prefix = match.removesuffix("*")
         for key in list(self.values):
             if key.startswith(prefix) and self._alive(key):
-                yield key
+                yield key.encode()
 
     # --- помощники тестов ---
     def session_keys(self) -> list[str]:

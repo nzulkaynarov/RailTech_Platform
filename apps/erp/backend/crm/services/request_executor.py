@@ -16,6 +16,7 @@ from accounts.models import CustomUser
 from accounts.services.staff_position import position_of
 from crm.services import calculation as calc
 from crm.services import zone_access
+from crm.services.assignment import leader_can_act
 from crm.services.calc_tasks import reconcile_request
 from notifications.mail_address import clean_address
 
@@ -28,22 +29,33 @@ def executor_of(deal):
     return getattr(deal, "manager", None) or getattr(deal, "assigned_to", None)
 
 
+def shown_executor(deal):
+    """Whom the client is shown as ours on this request (RESP-2): the executor (`executor_of`) while a working Platform
+    employee (`leader_can_act`), else nobody — no one is substituted. One rule for the documents, the letters, the
+    «Отправка» window and Reply-To."""
+    person = executor_of(deal) if deal is not None else None
+    # not an account — the invented person of a template preview (`documents.sample`), shown as is
+    if person is None or (isinstance(person, CustomUser) and not leader_can_act(person)):
+        return None
+    return person
+
+
 def signature_by(person) -> dict[str, Any]:
     """Подпись письма с документом (SIG-1, стандарт документов §9): ERP её не собирает, а называет CRM только, кто подписывает
     (идентификатор сотрудника в CRM) и что письмо несёт документ; подпись — имя, должность, телефон, почта — строит CRM
     из своих данных сотрудника, на языке письма. Нет сотрудника, он отключён или не сопоставлен с CRM — `executor_id` пуст:
     подпишет компания, без имени."""
     crm_id = None
-    if person is not None and getattr(person, "pk", None) and person.is_active:
+    if leader_can_act(person):
         mapping = getattr(person, "crm_user_mapping", None)
         crm_id = mapping.crm_user_id if mapping is not None else None
     return {"kind": "document", "executor_id": crm_id}
 
 
 def signature_request(deal) -> dict[str, Any]:
-    """Подпись письма с документом заявки: подписывает исполнитель заявки (`executor_of`), не автор документа — клиенту он не
+    """Подпись письма с документом заявки: подписывает исполнитель заявки (`shown_executor`), не автор документа — клиенту он не
     показан (`_quote_manager`)."""
-    return signature_by(executor_of(deal) if deal is not None else None)
+    return signature_by(shown_executor(deal))
 
 
 def reply_to_for(deal) -> list[str]:
@@ -51,8 +63,8 @@ def reply_to_for(deal) -> list[str]:
     того, чьё имя напечатано в документе. Нет исполнителя, он отключён или у него нет (или негодная) почта — пусто: автор
     документа не подставляется (клиенту он не показан, `_quote_manager`). Общий ящик компании добавляет почтовый сервис CRM
     при отправке письма документа. Единственное место правила на стороне ERP — все письма документов зовут это."""
-    person = executor_of(deal) if deal is not None else None
-    if person is None or not getattr(person, "is_active", False):
+    person = shown_executor(deal)
+    if person is None:
         return []
     address = clean_address(getattr(person, "email", ""))
     return [address] if address else []
