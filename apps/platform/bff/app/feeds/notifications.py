@@ -187,7 +187,7 @@ def _at_client_link(row: dict[str, Any], obj: ObjectRef | None) -> ObjectRef | N
 
 
 #: WAY-OUT-3: what is left to do about a closed link, where the send is not the way (ru, uz, en)
-_LINK_DONE = ("отправлять не нужно", "yuborish shart emas", "nothing to send")
+_LINK_DONE = ("отправлять не нужно", "yuboriş şart emas", "nothing to send")
 _LINK_NEW_REQUEST = ("создайте новый запрос", "yangi sörov yarating", "create a new request")
 
 

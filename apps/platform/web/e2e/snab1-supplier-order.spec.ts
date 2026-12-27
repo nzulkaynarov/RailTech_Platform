@@ -5,7 +5,7 @@ import { expectNoViolations } from "./support/axe";
 import { chooseOrAddAddressee } from "./support/fields";
 
 // СНАБ-1: «Создать заказ на дефицит заявки» с партнёром, которого заказ не принял, говорит причину словами и держит её на
-// экране; отправленный заказ, чьё письмо не ушло, называется «Не отправлен» с причиной и «Отправить ещё раз».
+// экране; отправленный заказ, чьё письмо не ушло, называется «Не отправлен» с причиной и «Отправить повторно».
 // Снимки 1512 и 390 и axe — E2E_SCREENSHOT_DIR.
 const LONG_PARTNER =
   "Northern Industrial Components and Mechanical Equipment — Regional Supply Partner (Central Asia) LLC";
@@ -75,7 +75,7 @@ for (const width of [1512, 390] as const) {
       await expect(page.getByText("Оформлен", { exact: true })).toBeVisible();
       await expect(page.getByText("Отправлен", { exact: true })).toBeHidden();
     }
-    await expect(page.getByRole("button", { name: "Отправить ещё раз" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Отправить повторно" })).toBeVisible();
     await settledScreenshot(page, `snab1-order-not-sent-${String(width)}`);
     await expectNoViolations(page, `заказ, письмо не ушло, ${String(width)}`);
 
