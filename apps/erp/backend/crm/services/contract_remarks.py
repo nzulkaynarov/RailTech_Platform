@@ -41,16 +41,22 @@ REVIEW_PERMISSIONS = ("contract.approve_template", DECIDE_PERMISSION)
 
 
 def _holders(permission: str) -> list:
-    """Who holds the right: may answer and their answer is counted. Names and bells are narrowed by `told`."""
+    """Who holds the right: may answer and their answer is counted. Names and bells are narrowed by `told`.
+    Every employee is checked one by one, so a list reads it once (`zone_access.cached_holders`)."""
     from accounts.models import CustomUser as User
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
 
-    company_id = own_company_id()
-    users = User.objects.filter(
-        is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
-    ).distinct()
-    return [u for u in users if member_has_permission(u, company_id, permission)]
+    from .zone_access import cached
+
+    def read() -> list:
+        company_id = own_company_id()
+        users = User.objects.filter(
+            is_active=True, is_service=False, memberships__company_id=company_id, memberships__is_active=True
+        ).distinct()
+        return [u for u in users if member_has_permission(u, company_id, permission)]
+
+    return list(cached(("contract", permission), read))
 
 
 def told(people: list) -> list:

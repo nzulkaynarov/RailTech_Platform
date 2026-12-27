@@ -50,7 +50,11 @@ def is_approver(user) -> bool:
     from accounts.services.permissions import member_has_permission
     from core.tenant import own_company_id
 
-    return member_has_permission(user, own_company_id(), APPROVE_PERMISSION)
+    from .zone_access import cached
+
+    return cached(
+        ("contract_approver", user.pk), lambda: member_has_permission(user, own_company_id(), APPROVE_PERMISSION)
+    )
 
 
 def _may_manage(user) -> bool:

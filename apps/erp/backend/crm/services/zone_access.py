@@ -102,10 +102,15 @@ def provisioned_ids(user_ids: Iterable[int]) -> set[int]:
     never told (ZONE-EXEC-2). Rights (`holder_ids`) are a different question and do not depend on it."""
     from integration.models import CrmUserMapping
 
-    ids = list(user_ids)
+    ids = frozenset(user_ids)
     if not ids:
         return set()
-    return set(CrmUserMapping.objects.filter(user_id__in=ids).values_list("user_id", flat=True))
+    return set(
+        cached(
+            ("provisioned", ids),
+            lambda: set(CrmUserMapping.objects.filter(user_id__in=ids).values_list("user_id", flat=True)),
+        )
+    )
 
 
 def platform_employees(company_id: Optional[int] = None):
