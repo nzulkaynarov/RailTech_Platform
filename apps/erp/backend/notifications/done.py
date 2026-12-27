@@ -258,6 +258,20 @@ class ClaimAnswer:
         return [{"name": person["name"], "assign": bool(person.get("assign"))} for person in mark_holders()]
 
 
+def _nothing_to_send(row: Notification) -> bool:
+    """A price request is excluded: its recipient still has work — to create a new one."""
+    from portal.models import DocumentLink
+    from portal.services.doc_links import resend_possible
+
+    kind = row.event_code.removesuffix(".link_closed")
+    doc_id = _param(row, "doc_id")
+    if kind == "price_request" or doc_id is None:
+        return False
+    model = DocumentLink._meta.get_field(kind).related_model
+    doc = model.objects.filter(pk=doc_id).first()
+    return doc is not None and not resend_possible(kind, doc)
+
+
 def open_work(row: Notification, claims: ClaimAnswer) -> bool | None:
     """CLAIM-LATE-2: does the row stay open until its own fact closes it (`_GONE`), whatever the project step?
     `None` — no rule of its own (the reader of the list decides), or the row is already read and asks for nothing;
@@ -265,6 +279,9 @@ def open_work(row: Notification, claims: ClaimAnswer) -> bool | None:
     from crm.constants import FulfillmentStatusCode
 
     code = row.event_code
+    if code.endswith(".link_closed"):
+        # WAY-OUT-3: nothing to send any more — the row is news, not a task
+        return False if _nothing_to_send(row) else None
     if row.is_read or code not in _GONE:
         return None
     if code == "fulfillment.status_changed" and _param(row, "status_code") != FulfillmentStatusCode.DISPUTED:

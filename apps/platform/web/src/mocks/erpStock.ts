@@ -137,6 +137,7 @@ function partnerLinksOf(state: MockStock, key: string, sent: boolean) {
       last_opened_at: l.openedAt,
       expires_at: l.expiresAt,
       state: l.state,
+      resend_due: l.state !== "active" && !links.some((o) => o.state === "active"),
     })),
     can_revoke: links.some((l) => l.state === "active"),
   };
@@ -158,6 +159,8 @@ function revokePartnerLinks(state: MockStock, key: string, sent: boolean) {
   state.partnerLinks[key] = current.map((l) =>
     l.state === "active" ? { ...l, state: "revoked" } : l,
   );
+  const order = state.orders.find((o) => `order:${o.number}` === key);
+  if (order) order.linkDead = true;
   write(state);
   return partnerLinksOf(state, key, sent);
 }
@@ -516,6 +519,9 @@ function sendGaps(order: MockOrder): { prices: number; date: boolean } {
 /** Автозаказ принятого КП «Поставщик не выбран» (supplier в ответе — null): у такого черновика `supplierId` равен 0. */
 const NO_SUPPLIER = 0;
 
+const resendDue = (order: MockOrder) =>
+  order.status === "sent" && (order.mail?.state === "failed" || order.linkDead === true);
+
 function actionsOf(order: MockOrder, user: Me) {
   const manage = level(user, "erp.stock") === "full";
   const live = order.status === "draft" || order.status === "sent" || order.status === "confirmed";
@@ -533,8 +539,8 @@ function actionsOf(order: MockOrder, user: Me) {
       order.status === "draft" &&
       order.supplierId !== NO_SUPPLIER &&
       sendGaps(order).prices > 0,
-    // письмо партнёру отправленного заказа не ушло — «Отправить ещё раз» (Б-5)
-    resend: manage && order.status === "sent" && order.mail?.state === "failed",
+    // письмо партнёру не ушло (Б-5) или ссылка отозвана и заказ после этого не уходил (WAY-OUT-3)
+    resend: manage && resendDue(order),
     confirm: manage && order.status === "sent",
     ship: manage && order.status === "confirmed",
     receive: manage && order.status === "confirmed",
@@ -1583,7 +1589,7 @@ export const erpStockHandlers = [
     const state = read();
     const order = findOrder(state, String(params["number"]));
     if (!order) return orderMissing();
-    const resend = order.status === "sent" && order.mail?.state === "failed";
+    const resend = resendDue(order);
     if (order.status !== "draft" && !resend) return transitionError(order);
     const gaps = sendGaps(order);
     if (!resend && (gaps.prices > 0 || gaps.date)) {
@@ -1619,6 +1625,13 @@ export const erpStockHandlers = [
     order.status = "sent";
     order.sentAt = new Date().toISOString();
     order.sentTo = email;
+    order.linkDead = false;
+    // the partner contact with Cabinet access gets a new link; a typed address gets the letter without one
+    const key = `order:${order.number}`;
+    const links = state.partnerLinks?.[key];
+    if (resend && links && email === supplier?.email) {
+      (state.partnerLinks ??= {})[key] = [seedPartnerLink(), ...links];
+    }
     // письмо уходит через почтовый сервис — сразу после отправки итога ещё нет (0.10, FR-12)
     order.mail = { state: "queued", reason: null };
     log(order, held.user, "sent", email);

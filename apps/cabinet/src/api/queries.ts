@@ -489,15 +489,30 @@ export const useDocLink = (token: string) =>
     refetchOnWindowFocus: false,
   });
 
-export const useRequestDocLinkCode = (token: string) => useMutation({ mutationFn: () => portal.requestDocLinkCode(token) });
+/**
+ * WAY-OUT-3: the link may be revoked, expired or superseded while the page is open — any 410 re-reads the document, and
+ * the page shows that one state instead of the content with errors over it.
+ */
+function useLinkGone(token: string) {
+  const queryClient = useQueryClient();
+  return (error: unknown) => {
+    if (portal.isPortalApiError(error, 410)) void queryClient.invalidateQueries({ queryKey: keys.docLink(token) });
+  };
+}
 
-export const useVerifyDocLinkCode = (token: string) =>
-  useMutation({ mutationFn: (code: string) => portal.verifyDocLinkCode(token, code) });
+export function useRequestDocLinkCode(token: string) {
+  return useMutation({ mutationFn: () => portal.requestDocLinkCode(token), onError: useLinkGone(token) });
+}
+
+export function useVerifyDocLinkCode(token: string) {
+  return useMutation({ mutationFn: (code: string) => portal.verifyDocLinkCode(token, code), onError: useLinkGone(token) });
+}
 
 /** Действие по ссылке; ответ — документ после действия, он кладётся в кэш, прочие списки кабинета устаревают. */
 export function useActOnDocLink(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    onError: useLinkGone(token),
     mutationFn: ({ action, text, extra }: { action: portal.DocLinkAction; text?: string; extra?: portal.DocLinkActExtra }) =>
       portal.actOnDocLink(token, action, text, extra),
     onSuccess: (view) => {

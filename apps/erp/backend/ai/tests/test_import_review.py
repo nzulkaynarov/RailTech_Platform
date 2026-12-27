@@ -859,16 +859,51 @@ def test_access_follows_the_same_gate_as_the_review_window(client, user_factory,
     api_reader.force_authenticate(reader)
     api_author.force_authenticate(author)
     monkeypatch.setattr(views_imports, "staff_has_permission", lambda user, perms: user == reader)
-    assert client.get(url("access/")).json() == {"can_review": True}  # суперпользователь
+    assert client.get(url("access/")).json()["can_review"] is True  # суперпользователь
     monkeypatch.setattr(views_imports, "can_view_supplier_prices", lambda user: False)
 
-    assert api_author.get(url("access/")).json() == {"can_review": True}
-    assert api_reader.get(url("access/")).json() == {"can_review": False}  # прайс без цен поставщика
+    assert api_author.get(url("access/")).json()["can_review"] is True
+    assert api_reader.get(url("access/")).json()["can_review"] is False  # прайс без цен поставщика
     assert api_reader.get(url("review/")).status_code == 403  # окно отказывает так же
     draft.proposed_type_code = "request"
     draft.save()
-    assert api_reader.get(url("access/")).json() == {"can_review": True}
+    assert api_reader.get(url("access/")).json()["can_review"] is True
     assert client.get(f"/api/v1/ai/imports/{uuid.uuid4()}/access/").status_code == 404
+
+
+def test_a_refusal_names_who_can_review_this_import(user_factory, monkeypatch):
+    """WAY-OUT-3: the clerk who uploaded «Заявка клиента» and may not create a request is told who reviews it — the
+    holders of the type's right, by name."""
+    from ai import views_imports
+    from integration.models import CrmUserMapping
+
+    draft = make_draft(row(), type_code="request")
+    clerk = user_factory(email="clerk@example.com", username="clerk")
+    boss = user_factory(email="calc@example.com", username="calc", first_name="Вера", last_name="Расчётова")
+    CrmUserMapping.objects.create(user=clerk, crm_user_id=5)
+    api = APIClient()
+    api.force_authenticate(clerk)
+    monkeypatch.setattr(views_imports, "staff_has_permission", lambda user, perms: False)
+    asked = []
+    monkeypatch.setattr(views_imports, "holders_of", lambda perm: asked.append(perm) or [boss])
+
+    body = api.get(url("access/")).json()
+
+    assert body["can_review"] is False
+    assert [person["name"] for person in body["who_can"]] == ["Вера Расчётова"]
+    assert asked == ["quote.build"]
+    assert api.get(url("review/")).status_code == 403
+    draft.proposed_type_code = "price_list"
+    draft.save()
+    asked.clear()
+    monkeypatch.setattr(views_imports, "can_view_supplier_prices", lambda user: False)
+    monkeypatch.setattr(views_imports, "assigners", lambda: [clerk])
+    # a price list: a holder without purchase prices cannot review, so the one who can give the right is named
+    # (the author opens their own price list, so a stranger asks here)
+    stranger = APIClient()
+    stranger.force_authenticate(user_factory(email="other@example.com", username="other"))
+    body = stranger.get(url("access/")).json()
+    assert asked == ["supply.manage"] and body["who_can"][0]["assign"] is True
 
 
 def test_pulse_from_the_wrapper_thread_reaches_the_task_and_never_lands_over_the_result(monkeypatch, admin):

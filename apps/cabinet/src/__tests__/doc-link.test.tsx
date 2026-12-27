@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 
 import { setMockLegal } from '@/mocks/handlers';
 import { portalServer } from '@/mocks/server';
@@ -94,6 +95,22 @@ describe('документ по ссылке: гость', () => {
     expect(screen.queryByText('ООО «РейлТех»')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Принять предложение' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Скачать PDF/ })).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
+  it('ссылку отозвали на открытой странице: вместо документа и ошибок — одно состояние (WAY-OUT-3)', async () => {
+    const user = userEvent.setup();
+    open();
+    await quoteHeading();
+    const revoked = () => HttpResponse.json({ detail: 'DOC_LINK_REVOKED', code: 'DOC_LINK_REVOKED' }, { status: 410 });
+    portalServer.use(http.post('*/doc-links/open', revoked), http.post('*/doc-links/code', revoked));
+
+    await user.click(screen.getByRole('button', { name: 'Принять предложение' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ссылка отозвана' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('ООО «РейлТех»')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Принять|Отправить ещё раз|Скачать PDF/ })).not.toBeInTheDocument();
     await expectNoAxeViolations();
   });
 

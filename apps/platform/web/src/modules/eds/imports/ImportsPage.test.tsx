@@ -159,6 +159,18 @@ describe("«Документы → Импорт»: архив (доска 150)",
     expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
   });
 
+  it("WAY-OUT-3: автор, которому окно не открывается, видит, кто разбирает", async () => {
+    sessionStorage.setItem("rt.mock.import-reviewers", "Вера Расчётова");
+    await openArchive();
+    fireEvent.click(screen.getByRole("link", { name: /Открыть импорт IMP-\d+-0144/ }));
+    const panel = await panelEl();
+    expect(await within(panel).findByTestId("import-review-by")).toHaveTextContent(
+      "Разобрать могут: Вера Расчётова.",
+    );
+    expect(within(panel).queryByRole("link", { name: "Открыть проверку" })).toBeNull();
+    sessionStorage.removeItem("rt.mock.import-reviewers");
+  });
+
   it("N2: право раздела есть, но ERP окно не откроет (`can_review: false`) — кнопки нет, как бы ни считал клиент", async () => {
     grantRegistrarReview();
     handOverImport("c0000000-0000-4000-8000-000000000144");

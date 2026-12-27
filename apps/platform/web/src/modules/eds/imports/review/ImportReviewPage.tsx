@@ -8,6 +8,7 @@ import { useMediaQuery } from "../../../../app/shell/useViewport";
 import { useAuth } from "../../../../app/auth/useAuth";
 import { canEdit } from "../../../../app/access";
 import { RefLink, RefWho } from "../../../../features/capabilities/RefLink";
+import { doersSentence } from "../../../../features/capabilities/holders";
 import { actionReason } from "../../../../shared/api/actionError";
 import { ApiError } from "../../../../shared/api/errors";
 import type { ImportReview, ImportReviewRow } from "../../../../shared/api/generated/model";
@@ -652,6 +653,10 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
     error.source === "erp" &&
     error.details["reason"] === "import_not_found";
   const noAccess = error !== null && (error.status === 403 || (error.status === 404 && !noDraft));
+  // WAY-OUT-3: the refusal names who can review; the registry answer carries the ERP list
+  const card = useGetEdsImport(id, { query: { enabled: noAccess, retry: false } });
+  const reviewers = card.data?.review_who_can ?? [];
+  const { t: tc } = useTranslation("capabilities");
   return (
     <PageFrame layout="object">
       <div className="pf-rv">
@@ -676,7 +681,14 @@ export function ImportReviewPage({ id, onClose }: { id: string; onClose: () => v
             }
           />
         ) : noAccess ? (
-          <EmptyState title={labels.forbidden.title} text={labels.forbidden.text} />
+          <EmptyState
+            title={labels.forbidden.title}
+            text={
+              reviewers.length > 0
+                ? doersSentence(tc, reviewers, "imports:panel.reviewers")
+                : labels.forbidden.text
+            }
+          />
         ) : (
           <QueryState query={query} labels={labels}>
             {(data) =>

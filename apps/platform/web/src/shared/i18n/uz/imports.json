@@ -120,6 +120,7 @@
     "downloadFailed": "Fayl yüklanmadi.",
     "createdMore": "va yana {{count}}",
     "continue": "Davom ettiriş",
+    "reviewers": "Tekşira oladi: {{names}}.",
     "reviewBy": "Tekşiradi: {{name}}.",
     "openCalc": "Hisob-kitobni oçiş",
     "openReview": "Tekşiruvni oçiş",

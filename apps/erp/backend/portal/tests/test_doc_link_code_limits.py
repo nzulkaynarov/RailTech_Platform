@@ -64,7 +64,9 @@ def test_the_sender_sees_the_revoked_row_and_the_reason_and_sends_again(quote, m
     assert DocumentLinkEvent.objects.filter(link=link, event="revoked", action="wrong_codes").count() == 1
     assert client_contact.pk in doc_links.document_contact_ids(quote.deal)
     rows = Notification.objects.filter(event_code="quote.link_closed")
-    assert [(row.user_id, row.event_params) for row in rows] == [(quote.deal.manager_id, {"number": "КП-2026-001"})]
+    assert [(row.user_id, row.event_params) for row in rows] == [
+        (quote.deal.manager_id, {"number": "КП-2026-001", "doc_id": quote.pk})
+    ]
     fresh, fresh_raw = doc_links.mint_quote_link(quote)
     assert post("code", {"token": fresh_raw}).status_code == 202
     assert post("verify", {"token": fresh_raw, "code": sent_code()}).status_code == 200

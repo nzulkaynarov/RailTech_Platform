@@ -13,6 +13,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.feeds.models import PersonRef
+from app.refusal import RefusalPerson
 from app.schemas import initials_of
 
 ImportState = Literal[
@@ -97,6 +98,9 @@ class ImportDetail(ImportRow):
     #: «Открыть проверку» только при `true`. `null` — ERP не спросили или он не ответил (состояние
     #: без окна проверки, сбой): клиент судит по правам раздела
     can_review: bool | None = None
+    #: WAY-OUT-3: кто может разобрать, когда спросившему ERP окно не открывает (имя и должность;
+    #: `assign` — права не держит никто, названный может его выдать). `null` — ERP не назвала
+    review_who_can: list[RefusalPerson] | None = None
     #: Только в ответе регистрации: тот же файл от того же источника уже импортирован (не запрет)
     duplicate_of: ImportDuplicate | None = None
     #: Номер расчёта, под которым читался «Разбор заявки»: ставит маршрут,
