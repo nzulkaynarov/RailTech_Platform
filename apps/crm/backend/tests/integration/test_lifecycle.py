@@ -86,6 +86,7 @@ async def test_customer_gets_documents_right_after_make_customer(
     await leads.close(who, lead_id, "won", "договор подписан")
 
     client_id = await ClientService(sessions).make_customer(who, lead_id, None, "Альфа")
+    await ClientService(sessions).link_identity(who, client_id, USER)  # the employee's mark
     async with sessions() as session, session.begin():
         session.add(
             Document(
@@ -119,6 +120,7 @@ async def test_several_documents_are_offered_as_buttons_of_own_client_only(
     await leads.take(who, lead_id)
     await leads.close(who, lead_id, "won", None)
     client_id = await ClientService(sessions).make_customer(who, lead_id, None, "Альфа")
+    await ClientService(sessions).link_identity(who, client_id, USER)  # the employee's mark
     async with sessions() as session, session.begin():
         stranger = Client(name="Бета")
         session.add(stranger)
@@ -161,6 +163,7 @@ async def test_make_customer_does_not_silently_move_telegram_to_another_client(
     await leads.close(who, lead_id, "won", None)
     clients = ClientService(sessions)
     first = await clients.make_customer(who, lead_id, None, "Альфа")
+    await clients.link_identity(who, first, USER)  # the employee's mark
     async with sessions() as session, session.begin():
         other = Client(name="Бета")
         session.add(other)

@@ -307,7 +307,6 @@ class ClientService:
                 )
         if not handoff.call_erp and not handoff.changed and client_id is not None:
             return _CustomerResult(client_id)
-        founded = client_id is None  # the company is born from this very lead
         if client_id is None:
             client = Client(name=(new_name or "").strip(), owner_user_id=who.user_id)
             session.add(client)
@@ -321,7 +320,7 @@ class ClientService:
         if previous_client_id != client_id:
             await bus_events.lead_updated(session, lead, who.actor, ["crm_client_id"])
         if handoff.changed:  # повторная передача в ERP (resync) привязки не трогает
-            await _bind_identities(session, lead_id, client_id, who, founded=founded)
+            await _bind_identities(session, lead_id, client_id, who)
         if handoff.call_erp:
             # Передачу делает задача после коммита; повтор после сбоя не теряет заявку.
             client.erp_handoff_request = client.erp_handoff_request or not handoff.resync
@@ -504,11 +503,10 @@ async def _detach_lead(
 
 
 async def _bind_identities(
-    session: AsyncSession, lead_id: int, client_id: int, who: Principal, *, founded: bool = False
+    session: AsyncSession, lead_id: int, client_id: int, who: Principal
 ) -> None:
-    """Telegram лида → клиент с подтверждением, когда есть основание: компания заведена из этого
-    самого лида (`founded`, «Сделать клиентом») или `proves_company`. Без основания чат остаётся
-    непроверенным. Чужая привязка не перезаписывается молча."""
+    """Telegram лида → клиент с подтверждением, когда есть основание (`proves_company`); без него
+    чат остаётся непроверенным. Чужая привязка не перезаписывается молча."""
     identities = (
         await session.scalars(
             select(TelegramIdentity).where(TelegramIdentity.lead_id == lead_id).with_for_update()
@@ -522,7 +520,7 @@ async def _bind_identities(
                 client_id=identity.client_id,
             )
     for identity in identities:
-        if not founded and not await proves_company(session, identity, client_id):
+        if not await proves_company(session, identity, client_id):
             continue
         identity.client_id = client_id
         identity.verified_by_user_id, identity.verified_at = who.user_id, datetime.now(UTC)

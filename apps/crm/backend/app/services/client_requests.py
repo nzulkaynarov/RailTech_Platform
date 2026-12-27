@@ -333,6 +333,10 @@ class ClientRequestService:
             await _bind_identities(session, lead.id, client.id, who)
             lead.client_id = client.id
             await bus_events.lead_updated(session, lead, who.actor, ["crm_client_id"])
+        elif body.contact.use_lead_telegram:
+            # The lead is already this company's: the tick still is the employee's statement that
+            # verifies the chat.
+            await _bind_identities(session, lead.id, client.id, who)
         await _become_customer(session, lead, who)
         if preview:
             raise _InvitePreview(await _invite_target(session, client))

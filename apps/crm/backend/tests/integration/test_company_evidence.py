@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.bus import snapshots
 from app.bus.notice_mail import client_chats
 from app.config import Settings
 from app.domain.company_conversation import CLAIM_KEY, MARK_KEY
@@ -536,3 +537,111 @@ async def test_making_a_lead_a_client_of_an_existing_company_needs_the_same_basi
         verified,
         verified,
     )
+
+
+async def lead_with_chat(
+    sessions: async_sessionmaker[AsyncSession], owner: int, tg_user_id: int
+) -> int:
+    """A lead writing from a chat whose number Telegram never gave."""
+    async with sessions() as session, session.begin():
+        lead = Lead(
+            display_name="Демо",
+            source="telegram",
+            stage="won",
+            owner_mode="human",
+            assigned_user_id=owner,
+            consent_given_at=datetime.now(UTC),
+            consent_version="v3",
+        )
+        session.add(lead)
+        await session.flush()
+        session.add(TelegramIdentity(tg_user_id=tg_user_id, lead_id=lead.id))
+        return lead.id
+
+
+async def add_document(sessions: async_sessionmaker[AsyncSession], client_id: int) -> None:
+    async with sessions() as session, session.begin():
+        session.add(
+            Document(
+                client_id=client_id,
+                title="Договор",
+                type="contract",
+                mime="application/pdf",
+                size_bytes=1,
+                is_visible_to_client=True,
+                filename="a.pdf",
+                storage_key="demo",
+            )
+        )
+
+
+async def test_a_company_made_from_a_lead_does_not_open_its_documents_to_that_chat(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    """Another person who types the same name joins the card; its documents are not the first
+    chat's by the mere fact that the card began with it."""
+    account, _ = await make_user(sessions, "owner@example.test", ["manager"])
+    who = Principal(account.id, "Менеджер", ("manager",))
+    first = await lead_with_chat(sessions, account.id, 8805)
+    made = await _service(sessions, Queue(sessions)).make_customer(who, first, None, "Демо Партнёр")
+    second = await lead_with_chat(sessions, account.id, 8806)
+    result = await request_service(sessions).create_from_lead(
+        who,
+        second,
+        request_body(
+            company={"name": "Демо Партнёр", "inn": "301234567"},
+            contact={"full_name": "Демо Другой", "phone": TYPED},
+        ),
+    )
+    assert result.client_id == made
+    await add_document(sessions, made)
+
+    bot = ClientBotService(sessions, SettingsService(sessions, ttl_s=0))
+    assert await bot.documents(8805) is None
+
+
+async def test_the_tick_verifies_the_chat_of_a_lead_that_is_already_the_companys(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    account, _ = await make_user(sessions, "owner@example.test", ["manager"])
+    who = Principal(account.id, "Менеджер", ("manager",))
+    lead_id = await lead_with_chat(sessions, account.id, 8807)
+    made = await _service(sessions, Queue(sessions)).make_customer(who, lead_id, None, "Демо Новая")
+    await add_document(sessions, made)
+    bot = ClientBotService(sessions, SettingsService(sessions, ttl_s=0))
+    assert await bot.documents(8807) is None
+
+    await request_service(sessions).create_from_lead(
+        who,
+        lead_id,
+        request_body(
+            company=None,
+            client_id=made,
+            contact={"full_name": "Демо Контакт", "use_lead_telegram": True},
+        ),
+    )
+
+    assert await bot.documents(8807) is not None
+
+
+async def test_a_contact_known_by_the_number_alone_keeps_its_messenger_in_erp(
+    sessions: async_sessionmaker[AsyncSession],
+) -> None:
+    account, _ = await make_user(sessions, "owner@example.test", ["manager"])
+    client_id = await company(sessions, account.id)
+    async with sessions() as session, session.begin():
+        session.add(
+            TelegramIdentity(
+                tg_user_id=8808,
+                client_id=client_id,
+                verified_at=datetime.now(UTC),
+                phone_e164=PHONE,
+            )
+        )
+    contact = (await contacts(sessions, client_id))[0]
+    async with sessions() as session:
+        row = await session.get(ClientContact, contact.id)
+        assert row is not None
+        snapshot = await snapshots.contact_snapshot(session, row)
+
+    assert snapshot["telegram_user_id"] == 8808
