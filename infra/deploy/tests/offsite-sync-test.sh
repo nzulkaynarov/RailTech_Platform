@@ -293,8 +293,11 @@ echo $((t - 1900)) > /t/sched/last_attempt
 [ "$(ok)" = due ] || { echo "сбой: через 30 минут — повтор"; exit 1; }
 echo ok > /t/sched/last_result; echo $((t - 90000)) > /t/sched/last_success
 [ "$(ok)" = due ] || { echo "успех старше суток — копировать сразу"; exit 1; }
-sched=$(date -u -d "$(date -u +%Y-%m-%d) $(date -u -d @$((t - 60)) +%H:%M)" +%s)
-AT_UTC=$(date -u -d @$((t - 60)) +%H:%M); echo $((sched - 3600)) > /t/sched/last_success
+# Время расписания — минута назад; в первую минуту суток (UTC) минута назад была вчера, а due считает расписание на сегодня:
+# тогда берём текущую минуту (её начало уже наступило, due сравнивает через «не раньше»).
+m=$((t - 60)); [ "$(date -u -d @$m +%Y-%m-%d)" = "$(date -u -d @$t +%Y-%m-%d)" ] || m=$t
+sched=$(date -u -d "$(date -u -d @$t +%Y-%m-%d) $(date -u -d @$m +%H:%M)" +%s)
+AT_UTC=$(date -u -d @$m +%H:%M); echo $((sched - 3600)) > /t/sched/last_success
 [ "$(ok)" = due ] || { echo "время по расписанию наступило — копировать"; exit 1; }
 echo $((sched + 1)) > /t/sched/last_success
 [ "$(ok)" = wait ] || { echo "уже скопировано после времени расписания — ждать завтра"; exit 1; }

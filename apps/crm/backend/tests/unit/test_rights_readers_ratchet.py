@@ -34,7 +34,6 @@ ALLOWED = {
     "services/platform_roles.py::PlatformRoleService.update",
     "services/platform_roles.py::PlatformRoleService.delete",
     "services/platform_roles.py::_guard_holders_of_set",
-    "services/platform_roles.py::_recompute_holders",
     "services/platform_roles.py::_impact",
     # карточка: «какие наборы назначены», выдача наборов, коды наборов в событии
     "services/users.py::UserService.list_all",
