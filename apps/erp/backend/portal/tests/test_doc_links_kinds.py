@@ -449,6 +449,47 @@ class TestLetters:
         assert emails == [client_contact.email]
         assert "typo@stranger.example" not in emails
 
+    def test_a_corrected_contact_address_replaces_the_old_one_at_once(self, deal, contract, invoice, client_contact):
+        """DOC-ADDRESS-1: links of other documents still hold the old address; it gets nothing of the deal any more."""
+        old = client_contact.email
+        mint("contract", contract)
+        mint("invoice", invoice)
+        doc_links.revoke_document_links("invoice", invoice, None)
+        client_contact.email = "Right@new.example.uz"
+        client_contact.save()
+        deal.refresh_from_db()
+
+        assert doc_links.deal_recipients(deal) == [("right@new.example.uz", client_contact.name)]
+        assert old not in notice_sources._legacy_buyer_emails(deal)
+
+    def test_a_corrected_recipient_who_is_not_the_deal_contact_gets_one_letter(
+        self, deal, invoice, client_contact, client_company
+    ):
+        from parties.models import Contact
+
+        finance = Contact.objects.create(company=client_company, name="Финансы", email="typo@stranger.example")
+        mint("invoice", invoice, email=finance.email, name=finance.name)
+        finance.email = "finance@new.example.uz"
+        finance.save()
+        emails = [email for email, _ in doc_links.deal_recipients(deal)]
+        assert emails == [client_contact.email, "finance@new.example.uz"]
+
+        finance.email = ""  # the address is taken off the card: nowhere to write, the old one is not a way back
+        finance.save()
+        assert [email for email, _ in doc_links.deal_recipients(deal)] == [client_contact.email]
+
+    def test_a_recipient_who_moved_to_another_company_gets_nothing_more(
+        self, deal, invoice, client_contact, client_company
+    ):
+        from parties.models import Company, Contact
+
+        finance = Contact.objects.create(company=client_company, name="Финансы", email="finance@new.example.uz")
+        mint("invoice", invoice, email=finance.email, name=finance.name)
+        finance.company = Company.objects.create(name="Other company")
+        finance.email = "finance@other-company.example"
+        finance.save()
+        assert [email for email, _ in doc_links.deal_recipients(deal)] == [client_contact.email]
+
     def test_a_deal_without_a_chosen_contact_falls_back_to_the_primary_contact(self, deal, client_contact):
         deal.contact = None
         deal.save()

@@ -202,9 +202,12 @@ def mint_document_link(kind: str, doc, email: str, name: str, *, created_by=None
 def deal_recipients(deal) -> list[tuple[str, str]]:
     """Кому уходят документы и письма сделки: `(адрес, имя)` без повторов (ДК-3, ADR-0030 п. 8).
 
-    Контакт сделки и каждый контакт компании, кому уже уходил документ сделки (получатель КП, договора, счёта, акта); адрес без контакта сюда не входит; если таких нет —
-    основной контакт компании, затем зарегистрированный покупатель. Прежние участники компании в ERP письма о документах
-    не получают.
+    Контакт сделки и каждый контакт компании, кому уже уходил документ сделки (получатель КП, договора, счёта, акта);
+    адрес без контакта сюда не входит; если таких нет — основной контакт компании, затем зарегистрированный покупатель.
+    Прежние участники компании в ERP письма о документах не получают.
+
+    Ссылка говорит, КОМУ уходил документ, а адрес всегда берётся из карточки контакта: исправленная почта действует сразу,
+    прежний адрес следующих документов не получает (DOC-ADDRESS-1).
     """
     found: dict[str, str] = {}
 
@@ -220,7 +223,10 @@ def deal_recipients(deal) -> list[tuple[str, str]]:
         # Адрес без контакта (опечатка, пересылка) следующих документов сделки не получает (В-1, ADR-0030 п. 4)
         if link.contact is None or link.contact.is_archived:
             continue
-        add(link.recipient_email, link.contact.name)
+        # Перешёл в другую компанию: адрес в карточке уже оттуда, документы прежней ему не идут
+        if link.contact.company_id != deal.company_id:
+            continue
+        add(link.contact.email, link.contact.name)
     if not found and deal.company_id is not None:
         primary = (
             Contact.objects.filter(active_contact_q(), company_id=deal.company_id)
@@ -909,10 +915,14 @@ def _resend_due(link: DocumentLink, links: list[DocumentLink]) -> bool:
         return False
     if link.revoked_at is not None and link.revoked_by_id is not None:
         return not any(other.created_at >= link.revoked_at for other in links)
-    who = link.recipient_email or link.contact_id
-    return not any(
-        other.created_at > link.created_at and (other.recipient_email or other.contact_id) == who for other in links
-    )
+    return not any(other.created_at > link.created_at and _same_recipient(link, other) for other in links)
+
+
+def _same_recipient(link: DocumentLink, other: DocumentLink) -> bool:
+    """The same contact, whatever the address was then, or the same address, whatever contact card stood behind it."""
+    if link.contact_id is not None and link.contact_id == other.contact_id:
+        return True
+    return bool(link.recipient_email) and link.recipient_email == other.recipient_email
 
 
 def _contact_name(link: DocumentLink) -> str:
