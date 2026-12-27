@@ -52,21 +52,26 @@ def _currency(kind: str, doc: Any) -> str:
     return doc.currency.code if doc.currency_id else BASE_CURRENCY
 
 
-def revoked_editions(requests: Iterable[CommercialSigningRequest]) -> set[str]:
-    """Editions the company had signed before the contract went back to work (`contract_flow._drop_company_stamp`)."""
-    stale = CommercialSigningRequest.Status.STALE
-    return {request.fingerprint for request in requests if request.status == stale and request.signer_name}
+def closed_editions(requests: Iterable[CommercialSigningRequest]) -> set[str]:
+    """Editions whose request is closed here and has no live one. EDS may hold a signature on such an edition, even one
+    that arrives after the return to work, and then refuses it forever."""
+    Status = CommercialSigningRequest.Status
+    by_status: dict[str, set[str]] = {}
+    for request in requests:
+        by_status.setdefault(request.status, set()).add(request.fingerprint)
+    live = by_status.get(Status.PENDING, set()) | by_status.get(Status.SIGNED, set())
+    return by_status.get(Status.STALE, set()) - live
 
 
-def fingerprint(kind: str, doc: Any, *, revoked: Optional[set[str]] = None) -> str:
+def fingerprint(kind: str, doc: Any, *, closed: Optional[set[str]] = None) -> str:
     """Отпечаток редакции: любое изменение документа после запроса меняет `updated_at`.
 
     У договора — по содержанию, не по `updated_at` (Х-1, ADR-0025): отправка клиенту, отклонение и «Доработать» меняют
     статус, но не редакцию; иначе визы и подпись, собранные до отправки, пропадали бы от самого маршрута.
 
-    SIGN-AGAIN-1: a contract returned to work after our signature is a new edition even with the same text. The signature
-    is revoked here, but EDS keeps its signed route and refuses that version forever. A changed text is a new edition by
-    itself and its fingerprint stays plain. `revoked` — `revoked_editions`, when the caller has already read the requests.
+    SIGN-AGAIN-1: a contract returned to work goes to EDS as a new edition even with the same text: EDS keeps its signed
+    route and refuses that version forever. A changed text is a new edition by itself and its fingerprint stays plain.
+    `closed` — `closed_editions`, when the caller has already read the requests.
     """
     if kind == "contract":
         body = json.dumps(
@@ -82,10 +87,10 @@ def fingerprint(kind: str, doc: Any, *, revoked: Optional[set[str]] = None) -> s
         )
         content = hashlib.sha256(body.encode()).hexdigest()
         raw = f"{kind}|{doc.pk}|{doc.number}|{_amount(doc)}|{_currency(kind, doc)}|{content}"
-        if revoked is None:
-            revoked = revoked_editions(CommercialSigningRequest.objects.filter(kind=kind, object_id=doc.pk))
+        if closed is None:
+            closed = closed_editions(CommercialSigningRequest.objects.filter(kind=kind, object_id=doc.pk))
         print_, times = hashlib.sha256(raw.encode()).hexdigest(), 0
-        while print_ in revoked:
+        while print_ in closed:
             times += 1
             print_ = hashlib.sha256(f"{raw}|{times}".encode()).hexdigest()
         return print_
