@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import structlog
-from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
@@ -30,7 +29,7 @@ from app.domain.errors import (
     StepUpRequiredError,
 )
 from app.domain.platform_roles import RoleGrant, merge_access
-from app.models.auth import RefreshToken, User
+from app.models.auth import User
 from app.repositories import platform_roles as prepo
 from app.repositories import users as repo
 from app.security import audit, reauth, second_factor
@@ -39,6 +38,7 @@ from app.security.second_factor import FactorClaims
 from app.security.secrets_store import SecretCipher, SecretsKeyError
 from app.security.tokens import TokenError, password_version
 from app.services.user_platform import role_refs
+from app.services.users import close_sessions
 
 logger = structlog.get_logger(__name__)
 
@@ -229,7 +229,6 @@ class SecondFactorService:
             raise ConflictError(
                 "reset your own factor is not allowed", reason=SECOND_FACTOR_SELF_RESET
             )
-        now = datetime.now(UTC)
         async with self._sessions() as session, session.begin():
             user = await repo.get(session, user_id, for_update=True)
             if user is None:
@@ -240,11 +239,7 @@ class SecondFactorService:
             user.totp_enabled_at = user.totp_last_step = None
             user.totp_backup_codes = []
             user.failed_codes = 0
-            await session.execute(
-                update(RefreshToken)
-                .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-                .values(revoked_at=now)
-            )
+            await close_sessions(session, user_id)  # access и свежий код — тоже сразу
             await audit.record(
                 session,
                 actor,

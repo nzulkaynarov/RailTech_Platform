@@ -304,7 +304,8 @@ class UserService:
             )
             matrix, owner_after = await patch_state(session, user, requested)
             await guard_patch_holder(session, user, patch, matrix, owner_after)
-            if step_up is not None and await _adds_roles(session, user_id, patch):
+            reenables = patch.is_active is True and not user.is_active
+            if step_up is not None and (reenables or await _adds_roles(session, user_id, patch)):
                 await step_up()
             patch = resolve_patch(matrix, patch)
             if patch.roles is not None:

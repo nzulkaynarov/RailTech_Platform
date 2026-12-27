@@ -226,16 +226,22 @@ class CrmUsers:
         )
         return written
 
-    async def reset_second_factor(self, user_id: str, reason: str) -> None:
+    async def reset_second_factor(
+        self, user_id: str, reason: str, step_up: str | None = None
+    ) -> None:
         """Сбросить второй фактор сотрудника (ДВ-4б): причина — в журнале CRM, сессии сотрудника
         закрываются, при следующем входе он настраивает фактор заново."""
         await self._json(
-            "POST", f"/api/v1/users/{user_id}/second-factor/reset", 204, json={"reason": reason}
+            "POST",
+            f"/api/v1/users/{user_id}/second-factor/reset",
+            204,
+            json={"reason": reason},
+            step_up=step_up,
         )
 
-    async def invite(self, user_id: str) -> None:
+    async def invite(self, user_id: str, step_up: str | None = None) -> None:
         """Письмо-приглашение с одноразовой ссылкой «Задайте пароль» (коннектор «Почта» CRM)."""
-        await self._json("POST", f"/api/v1/users/{user_id}/invite", 200)
+        await self._json("POST", f"/api/v1/users/{user_id}/invite", 200, step_up=step_up)
 
     async def erp_sync(self, user_id: str) -> dict[str, Any]:
         """Повторить выдачу доступа в ERP (или отзыв): CRM ставит задачу, ответ — карточка."""
@@ -254,7 +260,9 @@ class CrmUsers:
         state: dict[str, Any] = await self._json("GET", "/api/v1/users/telegram-signal", 200)
         return state
 
-    async def reset_password_email(self, user_id: str) -> dict[str, Any]:
+    async def reset_password_email(
+        self, user_id: str, step_up: str | None = None
+    ) -> dict[str, Any]:
         """Письмо со ссылкой на новый пароль (коннектор «Почта» CRM); сессии сотрудника гаснут.
 
         Ошибки переводит `integration_error`: «почта не подключена» -> 409 `NOT_CONFIGURED`,
@@ -262,7 +270,10 @@ class CrmUsers:
         """
         backend: Backend = "crm"
         response = await self._call(
-            backend, "POST", f"/api/v1/users/{user_id}/reset-password/email"
+            backend,
+            "POST",
+            f"/api/v1/users/{user_id}/reset-password/email",
+            headers={STEP_UP_HEADER: step_up} if step_up else None,
         )
         if response.status_code != 200:
             raise integration_error(response)

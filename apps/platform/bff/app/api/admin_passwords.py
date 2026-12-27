@@ -63,9 +63,10 @@ async def create_employee(
     operation_id="issueTemporaryPassword",
 )
 async def issue_temporary_password(
-    id: EmployeeId, authed: Writer, response: Response
+    id: EmployeeId, authed: Writer, response: Response, step_up: StepUpDep = None
 ) -> EmployeeCredentials:
-    """Новый временный пароль (CRM `reset-password`); прежний пароль и сессии не действуют."""
+    """Новый временный пароль (CRM `reset-password`); прежний пароль и сессии не действуют.
+    Нужен свежий код второго фактора (`X-Step-Up-Token`)."""
     # Сравнение числом остаётся страховкой к шаблону пути: «07» и «7» — один сотрудник.
     if int(id) == authed.data.user_id:
         raise PlatformError(
@@ -76,7 +77,7 @@ async def issue_temporary_password(
         )
     users = CrmUsers(authed.call)
     before = await users.get(id)
-    password = await crm_setup.reset_user_password(authed.call, id, crm_error)
+    password = await crm_setup.reset_user_password(authed.call, id, crm_error, step_up)
     # Пароль уже выдан и больше нигде не хранится: сбой перечитывания сотрудника его не теряет.
     try:
         user = await users.get(id)

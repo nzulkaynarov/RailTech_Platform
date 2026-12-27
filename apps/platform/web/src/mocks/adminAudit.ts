@@ -9,6 +9,7 @@ import { failure, guard } from "./adminUsers";
 import { readAudit, recordAudit } from "./fixtures/audit";
 import { readEmployees } from "./fixtures/employees";
 import { buildMe, currentActor, readSession, sessionRoles } from "./mockSession";
+import { stepUpRefusal } from "./secondFactor";
 
 /**
  * Моки W13-A6: `GET /admin/audit`, `GET /admin/roles/:id/journal`, `POST /admin/users/:id/reset-password/email`,
@@ -122,9 +123,11 @@ export const adminAuditHandlers = [
     return HttpResponse.json({ items, total: rows.length });
   }),
 
-  http.post("*/admin/users/:id/reset-password/email", ({ params }) => {
+  http.post("*/admin/users/:id/reset-password/email", ({ request, params }) => {
     const denied = guard("full");
     if (denied) return denied;
+    const proof = stepUpRefusal(request);
+    if (proof) return proof;
     const id = String(params["id"]);
     if (id === currentUserId()) {
       return failure(
