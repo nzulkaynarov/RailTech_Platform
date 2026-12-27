@@ -116,6 +116,24 @@ export function busErrorText(t: TFunction, error: unknown): string {
   return t("bus:errors.DEFAULT");
 }
 
+/**
+ * Column widths of the journal tables, one rule for all of them: the error column holds the longest phrase in two
+ * lines, every other column but one is as wide as its content, and that one takes the rest. So the tables fit the
+ * frame beside the open settings menu (about 1100 px at 1440).
+ */
+export const BUS_COLUMN = {
+  time: 150,
+  domain: 80,
+  peer: 120,
+  status: 140,
+  attempts: 100,
+  subscriber: 170,
+  queue: 90,
+  dead: 130,
+  oldest: 110,
+  error: 260,
+} as const;
+
 export type HandlerFailure =
   "server" | "denied" | "rejected" | "unreachable" | "deferred" | "unhandled" | "other";
 

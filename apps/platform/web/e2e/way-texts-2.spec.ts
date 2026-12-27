@@ -68,7 +68,7 @@ test.describe("Метки бота словами", () => {
           .getByRole("button", { name: "На подпись" })
           .click();
         const note = page.locator(".ant-message-notice");
-        await expect(note).toContainText("У вас нет доступа к этому действию.");
+        await expect(note).toContainText("у вас нет доступа к этому действию.");
         await expect(note).toContainText(named ? "Анна Демова" : "Возможность выдают:");
         // where the right is given is said only when nobody is named
         await expect(note).not.toContainText("Доступ выдают на странице");
@@ -103,7 +103,50 @@ test.describe("Метки бота словами", () => {
       await settledScreenshot(page, `way-texts-2-subscribers-${String(width)}`);
       await toggle.click();
       await expect(page.locator(".pf-health-pre").first()).toContainText("HTTP");
+      // the open block keeps its distance from the action under it (a finger on a phone)
+      if (width === 390) {
+        const first = page
+          .locator(".pf-bus-list > li")
+          .filter({ has: page.locator(".pf-health-pre") });
+        const tech = await first.locator(".pf-health-tech").boundingBox();
+        const retry = await first.getByRole("button", { name: /Повторить все dead/ }).boundingBox();
+        expect((retry?.y ?? 0) - ((tech?.y ?? 0) + (tech?.height ?? 0))).toBeGreaterThanOrEqual(8);
+        await settledScreenshot(page, `way-texts-2-subscribers-open-${String(width)}`);
+      }
       await expectNoViolations(page, `subscribers ${String(width)}`);
     });
+
+    for (const view of ["deliveries", "dlq", "inbox"] as const) {
+      test(`${view} на ${String(width)}: фраза об ошибке цела, таблица не шире экрана`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await loginAndWait(page, "admin@demo.example");
+        await spaGoto(page, `/admin/bus?view=${view}`);
+        const errors = page.locator(".pf-bus-error");
+        await expect(errors.first()).toBeVisible();
+        if (view === "deliveries") {
+          // rt_bus postpones a delivery to a disabled subscriber with these very words in `last_error`
+          await expect(
+            page.getByText("Отправка отложена: получатель выключен или не настроен").first(),
+          ).toBeVisible();
+        }
+        const cut = await errors.evaluateAll((nodes) =>
+          nodes
+            .filter((node) => node.scrollHeight > node.clientHeight + 1)
+            .map((node) => node.textContent),
+        );
+        expect(cut).toEqual([]);
+        const wider = await page.evaluate(() =>
+          [document.documentElement, ...document.querySelectorAll("main, main .pf-fp-scroll")]
+            .filter((node) => node.scrollWidth > node.clientWidth + 1)
+            .map(
+              (node) => `${node.className} ${String(node.scrollWidth)}/${String(node.clientWidth)}`,
+            ),
+        );
+        expect(wider).toEqual([]);
+        await settledScreenshot(page, `way-texts-2-${view}-${String(width)}`);
+      });
+    }
   }
 });

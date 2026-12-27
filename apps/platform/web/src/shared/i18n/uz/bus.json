@@ -223,6 +223,6 @@
     "unreachable": "Qabul qiluvçi javob bermayapti",
     "other": "Işlovçi hodisani qabul qila olmadi",
     "deferred": "Yuboriş keyinga qoldirildi: qabul qiluvçi öçirilgan yoki sozlanmagan",
-    "unhandled": "Qabul qiluvçiga bunday hodisalar kerak emas"
+    "unhandled": "Qabul qiluvçi bunday hodisalarni qayta işlamaydi"
   }
 }

@@ -223,6 +223,6 @@
     "unreachable": "The receiver is not responding",
     "other": "The handler could not accept the event",
     "deferred": "Delivery is postponed: the receiver is off or not set up",
-    "unhandled": "The receiver does not use such events"
+    "unhandled": "The receiver does not process such events"
   }
 }

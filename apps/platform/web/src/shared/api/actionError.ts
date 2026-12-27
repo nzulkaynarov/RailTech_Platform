@@ -205,8 +205,8 @@ export function useDescribeAction(
   const { t: tc } = useTranslation("capabilities");
   const client = useQueryClient();
   const { conflict, grantors = false } = options;
-  return useCallback(
-    async (error, inSentence) => {
+  const reason = useCallback(
+    async (error: unknown, inSentence: boolean): Promise<string> => {
       if (!grantors || !(error instanceof ApiError) || error.status !== 403) {
         return actionReason(t, error, ns, conflict);
       }
@@ -247,6 +247,26 @@ export function useDescribeAction(
     },
     [t, tc, client, ns, conflict, grantors],
   );
+  return useCallback(
+    async (error: unknown, inSentence: boolean) => {
+      const text = await reason(error, inSentence);
+      return inSentence ? afterColon(text) : text;
+    },
+    [reason],
+  );
+}
+
+/** Names that keep their capital in the middle of a sentence. */
+const PROPER_START = /^(?:Telegram|Didox|Кабинет|Платформ)/;
+
+/**
+ * A reason that goes after «Не получилось: » starts with a small letter; an abbreviation («КП», «PDF») and a name
+ * stay as they are.
+ */
+function afterColon(text: string): string {
+  const [first = "", second = ""] = text;
+  if (PROPER_START.test(text) || second !== second.toLowerCase()) return text;
+  return first.toLowerCase() + text.slice(1);
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   subscriberName,
   troubledSources,
   handlerErrorText,
+  BUS_COLUMN,
 } from "./format";
 import { BusSourcesNote, FilterSelect } from "./parts";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -231,13 +232,13 @@ export function DeliveriesView({ mode, subscribers, selectedKey, onOpen }: Deliv
             {
               id: "time",
               header: t("deliveries.columns.time"),
-              width: null,
+              width: BUS_COLUMN.time,
               cell: (d) => <span className="pf-num">{date(d.created_at, "datetime")}</span>,
             },
             {
               id: "domain",
               header: t("deliveries.columns.domain"),
-              width: null,
+              width: BUS_COLUMN.domain,
               cell: (d) => domainName(t, d.domain),
             },
             {
@@ -267,13 +268,13 @@ export function DeliveriesView({ mode, subscribers, selectedKey, onOpen }: Deliv
             {
               id: "subscriber",
               header: t("deliveries.columns.subscriber"),
-              width: null,
+              width: BUS_COLUMN.peer,
               cell: (d) => subscriberName(t, d.subscriber),
             },
             {
               id: "status",
               header: t("deliveries.columns.status"),
-              width: null,
+              width: BUS_COLUMN.status,
               cell: (d) => {
                 const word = deliveryWord(d);
                 return (
@@ -286,14 +287,14 @@ export function DeliveriesView({ mode, subscribers, selectedKey, onOpen }: Deliv
             {
               id: "attempts",
               header: t("deliveries.columns.attempts"),
-              width: null,
+              width: BUS_COLUMN.attempts,
               numeric: true,
               cell: (d) => <span className="pf-num">{number(d.attempts)}</span>,
             },
             {
               id: "answer",
               header: t("deliveries.columns.answer"),
-              width: null,
+              width: BUS_COLUMN.error,
               cell: (d) => (
                 <span className="pf-bus-error">
                   {d.last_error ? handlerErrorText(t, d.last_error) : "—"}

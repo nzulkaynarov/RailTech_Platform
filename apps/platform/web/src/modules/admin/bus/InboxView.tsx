@@ -26,6 +26,7 @@ import {
   subscriberName,
   troubledSources,
   handlerErrorText,
+  BUS_COLUMN,
 } from "./format";
 import { BusSourcesNote, FilterSelect } from "./parts";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
@@ -181,13 +182,13 @@ export function InboxView({ selectedKey, onOpen }: InboxViewProps) {
             {
               id: "time",
               header: t("inboxView.columns.time"),
-              width: null,
+              width: BUS_COLUMN.time,
               cell: (e) => <span className="pf-num">{date(e.received_at, "datetime")}</span>,
             },
             {
               id: "domain",
               header: t("inboxView.columns.domain"),
-              width: null,
+              width: BUS_COLUMN.domain,
               cell: (e) => domainName(t, e.domain),
             },
             {
@@ -217,13 +218,13 @@ export function InboxView({ selectedKey, onOpen }: InboxViewProps) {
             {
               id: "publisher",
               header: t("inboxView.columns.publisher"),
-              width: null,
+              width: BUS_COLUMN.peer,
               cell: (e) => subscriberName(t, e.publisher),
             },
             {
               id: "status",
               header: t("inboxView.columns.status"),
-              width: null,
+              width: BUS_COLUMN.status,
               cell: (e) => {
                 const word = inboxWord(e);
                 return (
@@ -236,14 +237,14 @@ export function InboxView({ selectedKey, onOpen }: InboxViewProps) {
             {
               id: "attempts",
               header: t("inboxView.columns.attempts"),
-              width: null,
+              width: BUS_COLUMN.attempts,
               numeric: true,
               cell: (e) => <span className="pf-num">{number(e.attempts)}</span>,
             },
             {
               id: "error",
               header: t("inboxView.columns.error"),
-              width: null,
+              width: BUS_COLUMN.error,
               cell: (e) => (
                 <span className="pf-bus-error">{e.error ? handlerErrorText(t, e.error) : "—"}</span>
               ),

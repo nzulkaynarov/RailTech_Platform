@@ -9,7 +9,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
-import { ageText, domainName, subscriberName } from "./format";
+import { ageText, domainName, subscriberName, BUS_COLUMN } from "./format";
 import { HandlerError } from "./HandlerError";
 import { DataTable } from "../../../shared/ui/DataTable/DataTable";
 
@@ -159,7 +159,7 @@ function DomainCard({
           {
             id: "name",
             header: t("subscribers.columns.subscriber"),
-            width: 200,
+            width: BUS_COLUMN.subscriber,
             cell: (s) => <SubscriberName subscriber={s} />,
           },
           {
@@ -171,7 +171,7 @@ function DomainCard({
           {
             id: "queue",
             header: t("subscribers.columns.queue"),
-            width: null,
+            width: BUS_COLUMN.queue,
             numeric: true,
             cell: (s) => (
               <div className="pf-bus-cell-stack">
@@ -185,7 +185,7 @@ function DomainCard({
           {
             id: "dead",
             header: t("subscribers.columns.dead"),
-            width: null,
+            width: BUS_COLUMN.dead,
             numeric: true,
             cell: (s) => (
               <span className="pf-bus-dead">
@@ -202,7 +202,7 @@ function DomainCard({
           {
             id: "oldest",
             header: t("subscribers.columns.oldest"),
-            width: null,
+            width: BUS_COLUMN.oldest,
             cell: (s) => (
               <span className="pf-num">{ageText(t, s.oldest_undelivered_age_seconds) ?? "—"}</span>
             ),
@@ -210,8 +210,7 @@ function DomainCard({
           {
             id: "error",
             header: t("subscribers.columns.lastError"),
-            // wide enough for the «Technical details» button: it is never cut
-            width: 260,
+            width: BUS_COLUMN.error,
             cell: (s) => <ErrorCell subscriber={s} />,
           },
         ]}
