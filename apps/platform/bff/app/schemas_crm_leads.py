@@ -213,6 +213,12 @@ class HandedToPartner(BaseModel):
     comment: str | None = None
 
 
+class MessengerHolder(BaseModel):
+    contact_id: int
+    contact_name: str
+    client_name: str
+
+
 class LeadCard(TestTagged):
     lead: str
     name: str
@@ -241,6 +247,8 @@ class LeadCard(TestTagged):
     client_contact: int | None = None
     # Лид называет себя контактом этой компании (набранные данные), это не подтверждено
     unconfirmed_company: str | None = None
+    # Мессенджер лида уже у этого контакта: другому контакту отметка его не даст
+    messenger_holder: MessengerHolder | None = None
     confirmation: LeadNotice | None
     first_response: LeadFirstResponse
     invitation: ClientInvitation | None

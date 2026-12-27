@@ -1785,6 +1785,7 @@ schemas:
       "lost_reason": {"nullable": true, "required": false, "type": "string"}
       "lost_reason_code": {"nullable": true, "required": false, "type": "string"}
       "lost_reason_names": {"nullable": true, "ref": "LocalizedName", "required": false}
+      "messenger_holder": {"nullable": true, "ref": "MessengerHolder", "required": false}
       "my_access": {"nullable": true, "ref": "LeadMyAccess", "required": false}
       "need_summary": {"nullable": true, "required": true, "type": "string"}
       "notes_count": {"required": true, "type": "integer"}
@@ -2108,6 +2109,13 @@ schemas:
       "role": {"required": true, "type": "string"}
       "sent_by_user_id": {"nullable": true, "required": true, "type": "integer"}
       "text": {"required": true, "type": "string"}
+  "MessengerHolder":
+    used_by: {"request": [], "response": ["get_lead"]}
+    meta: {"description": "The contact who already holds the lead's messenger account.", "type": "object"}
+    properties:
+      "client_name": {"required": true, "type": "string"}
+      "contact_id": {"required": true, "type": "integer"}
+      "contact_name": {"required": true, "type": "string"}
   "ModelChangeIn":
     used_by: {"request": ["change_model"], "response": []}
     meta: {"additionalProperties": false, "description": "Смена роли (ADR-0020). Ключ без значения — ключ провайдера из env сервера (`.env`).", "type": "object"}

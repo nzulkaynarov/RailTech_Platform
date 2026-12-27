@@ -25,7 +25,8 @@
     "telegram": "Lid Telegrami ({{username}})",
     "channelsHint": "Kamida bitta kanal kerak: Telegram, telefon yoki poçta",
     "person": "Kompaniya kartasidagi odam",
-    "telegramConfirm": "Şu lidning messenjeri bu insonning kabinetga kiriş vositasi böladi.",
+    "telegramConfirm": "Belgi bu odamga bildirişnomalar, lid messenjeridan kabinetga kiriş va botda kompaniya hujjatlarini beradi.",
+    "telegramHeld": "Bu lidning messenjeri allaqaçon «{{contact}}» kontaktida («{{company}}» kompaniyasi), belgi uni boşqa odamga bermaydi. Şu kontaktni tanlañ yoki avval uning kartasida messenjerni uzib qöyiñ.",
     "telegramNoName": "Lid messenjeri"
   },
   "summary": {

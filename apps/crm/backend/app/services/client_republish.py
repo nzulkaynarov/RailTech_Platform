@@ -15,20 +15,72 @@ older ones, so a repeat only gives a new event id.
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
 from app.domain.lead_sources import normalize_phone_e164
 from app.models.clients import Client, ClientContact
+from app.models.leads import Lead, TelegramIdentity
 from app.security.audit import Actor
 from app.services import contact_person
 
 logger = structlog.get_logger(__name__)
 
 BATCH_SIZE = 50
+
+
+@dataclass(frozen=True)
+class MessengerLinkReport:
+    contacts: int  # main contacts of handed-over companies with no Telegram of their own
+    without_email: int  # of them, those with no e-mail to send a code to
+
+
+async def messenger_link_report(
+    sessions: async_sessionmaker[AsyncSession],
+) -> MessengerLinkReport:
+    """Read-only count: the company has a Telegram account on record, but it is not this main
+    contact's by the rule of `contact_identity` (own binding, or the same Telegram-given number).
+    """
+    of_company = (
+        select(TelegramIdentity.id)
+        .outerjoin(Lead, Lead.id == TelegramIdentity.lead_id)
+        .correlate(ClientContact)
+    )
+    any_account = of_company.where(
+        or_(
+            TelegramIdentity.client_id == ClientContact.client_id,
+            Lead.client_id == ClientContact.client_id,
+        )
+    )
+    same_number = of_company.where(
+        or_(
+            TelegramIdentity.client_id == ClientContact.client_id,
+            TelegramIdentity.client_id.is_(None) & (Lead.client_id == ClientContact.client_id),
+        ),
+        TelegramIdentity.phone_e164 == ClientContact.phone_e164,
+    )
+    query = (
+        select(
+            func.count(ClientContact.id),
+            func.count(ClientContact.id).filter(func.coalesce(ClientContact.email, "") == ""),
+        )
+        .join(Client, Client.id == ClientContact.client_id)
+        .where(
+            ClientContact.is_primary,
+            ClientContact.telegram_identity_id.is_(None),
+            Client.is_active,
+            Client.erp_company_id.is_not(None),
+            any_account.exists(),
+            ~same_number.exists(),
+        )
+    )
+    async with sessions() as session:
+        contacts, without_email = (await session.execute(query)).one()
+    return MessengerLinkReport(contacts=contacts, without_email=without_email)
 
 
 @dataclass(frozen=True)
@@ -79,6 +131,18 @@ def _phone_state(raw: str | None) -> tuple[str | None, bool]:
         return None, False
     value = normalize_phone_e164(raw)
     return value, value is None
+
+
+async def republish_contact(sessions: async_sessionmaker[AsyncSession], contact_id: int) -> None:
+    """Publish a fresh `contact.updated` of one contact, so ERP takes what CRM holds now. The
+    `updated_at` is moved: ERP skips a snapshot of a moment it has already applied."""
+    async with sessions() as session, session.begin():
+        contact = await session.get(ClientContact, contact_id, with_for_update=True)
+        if contact is None:
+            return
+        contact.updated_at = datetime.now(UTC)
+        await session.flush()
+        await bus_events.contact_updated(session, contact, Actor.system())
 
 
 async def republish_contacts_of_client(

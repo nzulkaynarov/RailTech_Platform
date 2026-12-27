@@ -50,24 +50,53 @@ test.describe("SEC-CRM-4: неподтверждённая компания", ()
   }
 });
 
-test("1280: форма заявки — пометка «не подтверждено» и отметка Telegram снята", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "десктоп");
-  await page.setViewportSize({ width: 1280, height: 800 });
+async function openRequest(page: Page): Promise<void> {
   await openCard(page);
   await spaGoto(page, "/crm/leads?lead=L-2046&create=1&panel=open&tab=card");
+}
+
+/** Шаг «Контакт» с отметкой мессенджера и состояние «Осталось» с выключенной «Создать заявку». */
+async function checkRequest(page: Page, width: number): Promise<void> {
+  await openRequest(page);
   const form = page.getByRole("form", { name: "Создать заявку" });
   await form.getByRole("button", { name: /^Контакт/, expanded: false }).click();
   await expect(form.getByText(/это не подтверждено/).last()).toBeVisible();
   const tick = form.getByRole("checkbox", { name: /^Telegram лида/ });
   await expect(tick).not.toBeChecked();
-  await tick.check();
-  await expect(form.getByText(/станет входом этого человека/)).toBeVisible();
+  await expect(
+    form.getByText(/уведомления, вход в кабинет из мессенджера лида и документы компании/),
+  ).toBeVisible();
+  await tick.scrollIntoViewIfNeeded();
   await settledScreenshot(page, "request-contact");
-  await expectNoViolations(page, "форма заявки 1280");
-});
+  await expectNoViolations(page, `форма заявки ${String(width)}`);
+  // выключенная «Создать заявку» с причиной — на шаге «Проверка и отправка»
+  await form.getByRole("button", { name: /^Проверка и отправка/, expanded: false }).click();
+  const submit = form.getByRole("button", { name: /Создать заявку/ });
+  await expect(submit).toBeDisabled();
+  await expect(form.getByText(/Осталось/).first()).toBeVisible();
+  await submit.scrollIntoViewIfNeeded();
+  await settledScreenshot(page, "request-remaining");
+}
+
+for (const [width, height] of [
+  [1512, 982],
+  [1280, 800],
+] as const) {
+  test(`${String(width)}: форма заявки — «Контакт» и «Осталось»`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "десктоп");
+    await page.setViewportSize({ width, height });
+    await checkRequest(page, width);
+  });
+}
+
+test(
+  "390: форма заявки — «Контакт» и «Осталось»",
+  { tag: "@mobile" },
+  async ({ page, isMobile }) => {
+    test.skip(!isMobile, "узкий экран — проект mobile");
+    await checkRequest(page, 390);
+  },
+);
 
 test("390: строка «Компания», axe 0", { tag: "@mobile" }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "узкий экран — проект mobile");

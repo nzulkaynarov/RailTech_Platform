@@ -17,13 +17,15 @@ from app.config import Settings
 from app.domain.company_conversation import CLAIM_KEY, MARK_KEY
 from app.domain.start_link import issue_lead_link
 from app.models.auth import AuditLog
-from app.models.clients import Client, ClientContact
+from app.models.clients import Client, ClientContact, Document
 from app.models.leads import Lead, TelegramIdentity
 from app.repositories import leads as repo
 from app.security.principal import Principal
+from app.services.client_bot import ClientBotService
 from app.services.erp_acceptance_code import contact_telegram
 from app.services.erp_handoff import ErpHandoffService
 from app.services.lead_merge import merge_by_phone
+from app.services.settings import SettingsService
 from app.services.start_links import StartLinkService
 from tests.integration.crm_helpers import login, make_user
 from tests.integration.test_client_requests import _body as request_body
@@ -162,8 +164,18 @@ async def test_the_answer_and_the_letter_do_not_depend_on_a_named_company(
     assert letters[0] == letters[1]
 
 
-async def test_the_employee_confirms_by_creating_the_request_for_the_company(
-    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+@pytest.mark.parametrize(
+    ("tick", "tg_phone", "verified"),
+    [(False, None, False), (False, TYPED, False), (True, None, True), (False, PHONE, True)],
+    ids=["no-basis", "other-number", "employee-tick", "companys-number"],
+)
+async def test_the_request_opens_company_documents_only_on_a_basis(
+    client: TestClient,
+    sessions: async_sessionmaker[AsyncSession],
+    live_settings: Settings,
+    tick: bool,
+    tg_phone: str | None,
+    verified: bool,
 ) -> None:
     account, _ = await make_user(sessions, "owner@example.test", ["manager"])
     who = Principal(account.id, "Менеджер", ("manager",))
@@ -173,20 +185,41 @@ async def test_the_employee_confirms_by_creating_the_request_for_the_company(
     assert claimed.client_id is None
     assert claimed.qualification[CLAIM_KEY]["client_id"] == client_id
     async with sessions() as session, session.begin():
-        session.add(TelegramIdentity(tg_user_id=8801, lead_id=lead_id))
+        session.add(TelegramIdentity(tg_user_id=8801, lead_id=lead_id, phone_e164=tg_phone))
+        session.add(
+            Document(
+                client_id=client_id,
+                title="Договор",
+                type="contract",
+                mime="application/pdf",
+                size_bytes=1,
+                is_visible_to_client=True,
+                filename="a.pdf",
+                storage_key="demo",
+            )
+        )
     contact = (await contacts(sessions, client_id))[0]
+    bot = ClientBotService(sessions, SettingsService(sessions, ttl_s=0))
+    assert await bot.documents(8801) is None
 
     await request_service(sessions).create_from_lead(
         who,
         lead_id,
-        request_body(company=None, client_id=client_id, contact={"contact_id": contact.id}),
+        request_body(
+            company=None,
+            client_id=client_id,
+            contact={"contact_id": contact.id, "use_lead_telegram": tick},
+        ),
     )
 
     assert (await lead_by_id(sessions, lead_id)).client_id == client_id
     async with sessions() as session:
         identity = await repo.get_identity(session, 8801)
     assert identity is not None
-    assert (identity.client_id, identity.verified_at is not None) == (client_id, True)
+    assert (identity.client_id, identity.verified_at is not None) == (
+        (client_id, True) if verified else (None, False)
+    )
+    assert (await bot.documents(8801) is not None) is verified
 
 
 async def contacts(
@@ -368,9 +401,13 @@ async def test_the_leads_telegram_goes_to_one_new_person_at_most(
     }
 
 
+@pytest.mark.parametrize("source", ["web", "telegram"])
 @pytest.mark.parametrize(("tg_phone", "handed"), [(None, None), (PHONE, 8802)])
-async def test_a_company_with_no_contacts_takes_a_web_leads_telegram_by_its_own_number_only(
-    sessions: async_sessionmaker[AsyncSession], tg_phone: str | None, handed: int | None
+async def test_a_company_with_no_contacts_takes_a_leads_telegram_by_its_own_number_only(
+    sessions: async_sessionmaker[AsyncSession],
+    source: str,
+    tg_phone: str | None,
+    handed: int | None,
 ) -> None:
     account, _ = await make_user(sessions, "owner@example.test", ["manager"])
     who = Principal(account.id, "Менеджер", ("manager",))
@@ -380,7 +417,7 @@ async def test_a_company_with_no_contacts_takes_a_web_leads_telegram_by_its_own_
         await session.flush()
         lead = Lead(
             display_name="Демо",
-            source="web",
+            source=source,
             stage="in_progress",
             owner_mode="human",
             assigned_user_id=account.id,
@@ -440,3 +477,62 @@ async def test_no_link_is_offered_for_a_request_of_a_company(
 
     assert refused.status_code == 409
     assert refused.json()["details"]["reason"] == "company_lead_no_link"
+
+
+async def test_the_card_names_who_already_holds_the_leads_telegram(
+    client: TestClient, sessions: async_sessionmaker[AsyncSession], live_settings: Settings
+) -> None:
+    owner, password = await make_user(sessions, "owner@example.test", ["manager"])
+    client_id = await company(sessions, owner.id)
+    lead_id = post(client, live_settings, phone=TYPED)["lead_id"]
+    async with sessions() as session, session.begin():
+        identity = TelegramIdentity(tg_user_id=8803, lead_id=lead_id)
+        session.add(identity)
+    auth = login(client, owner.email, password)
+    assert client.get(f"/api/v1/leads/{lead_id}", headers=auth).json()["messenger_holder"] is None
+    contact = (await contacts(sessions, client_id))[0]
+    async with sessions() as session, session.begin():
+        row = await session.get(ClientContact, contact.id)
+        assert row is not None
+        row.telegram_identity_id = identity.id
+
+    card = client.get(f"/api/v1/leads/{lead_id}", headers=auth).json()
+
+    assert card["messenger_holder"] == {
+        "contact_id": contact.id,
+        "contact_name": "Демо Контакт",
+        "client_name": "Демо Партнёр",
+    }
+
+
+@pytest.mark.parametrize(("tg_phone", "verified"), [(None, False), (PHONE, True)])
+async def test_making_a_lead_a_client_of_an_existing_company_needs_the_same_basis(
+    sessions: async_sessionmaker[AsyncSession], tg_phone: str | None, verified: bool
+) -> None:
+    account, _ = await make_user(sessions, "owner@example.test", ["manager"])
+    who = Principal(account.id, "Менеджер", ("manager",))
+    client_id = await company(sessions, account.id)
+    async with sessions() as session, session.begin():
+        lead = Lead(
+            display_name="Демо",
+            source="web",
+            stage="won",
+            owner_mode="human",
+            assigned_user_id=account.id,
+            consent_given_at=datetime.now(UTC),
+            consent_version="v3",
+        )
+        session.add(lead)
+        await session.flush()
+        session.add(TelegramIdentity(tg_user_id=8804, lead_id=lead.id, phone_e164=tg_phone))
+        lead_id = lead.id
+
+    await _service(sessions, Queue(sessions)).make_customer(who, lead_id, client_id, None)
+
+    async with sessions() as session:
+        identity = await repo.get_identity(session, 8804)
+    assert identity is not None
+    assert (identity.client_id is not None, identity.verified_at is not None) == (
+        verified,
+        verified,
+    )

@@ -128,6 +128,23 @@ async def lead_person_contact(
     return found[0] if found else None
 
 
+async def messenger_holder(session: AsyncSession, lead: Lead) -> tuple[int, str, str] | None:
+    """(contact id, contact name, company name) of whoever holds the lead's account."""
+    identity = await lead_identity(session, lead)
+    if identity is None:
+        return None
+    row = (
+        await session.execute(
+            select(ClientContact.id, ClientContact.full_name, Client.name)
+            .join(Client, Client.id == ClientContact.client_id)
+            .where(ClientContact.telegram_identity_id == identity.id)
+            .order_by(ClientContact.id)
+            .limit(1)
+        )
+    ).first()
+    return None if row is None else (row[0], row[1], row[2])
+
+
 async def request_contact(
     session: AsyncSession, client: Client, lead: Lead | None, data: RequestContactIn, who: Principal
 ) -> ClientContact:

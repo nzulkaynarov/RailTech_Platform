@@ -46,6 +46,7 @@ from app.repositories import leads as leads_repo
 from app.security import audit
 from app.security.principal import Principal
 from app.services import lead_acting, lead_parts, stages
+from app.services.contact_identity import proves_company
 from app.services.escalation import OPEN_STATUSES
 from app.services.lead_messenger import LeadMessenger
 from app.services.leads import LANGUAGES, ChatsChanged, notify_chats
@@ -306,6 +307,7 @@ class ClientService:
                 )
         if not handoff.call_erp and not handoff.changed and client_id is not None:
             return _CustomerResult(client_id)
+        founded = client_id is None  # the company is born from this very lead
         if client_id is None:
             client = Client(name=(new_name or "").strip(), owner_user_id=who.user_id)
             session.add(client)
@@ -319,7 +321,7 @@ class ClientService:
         if previous_client_id != client_id:
             await bus_events.lead_updated(session, lead, who.actor, ["crm_client_id"])
         if handoff.changed:  # повторная передача в ERP (resync) привязки не трогает
-            await _bind_identities(session, lead_id, client_id, who)
+            await _bind_identities(session, lead_id, client_id, who, founded=founded)
         if handoff.call_erp:
             # Передачу делает задача после коммита; повтор после сбоя не теряет заявку.
             client.erp_handoff_request = client.erp_handoff_request or not handoff.resync
@@ -502,9 +504,11 @@ async def _detach_lead(
 
 
 async def _bind_identities(
-    session: AsyncSession, lead_id: int, client_id: int, who: Principal
+    session: AsyncSession, lead_id: int, client_id: int, who: Principal, *, founded: bool = False
 ) -> None:
-    """Telegram лида → клиент с подтверждением; чужая привязка не перезаписывается молча."""
+    """Telegram лида → клиент с подтверждением, когда есть основание: компания заведена из этого
+    самого лида (`founded`, «Сделать клиентом») или `proves_company`. Без основания чат остаётся
+    непроверенным. Чужая привязка не перезаписывается молча."""
     identities = (
         await session.scalars(
             select(TelegramIdentity).where(TelegramIdentity.lead_id == lead_id).with_for_update()
@@ -518,6 +522,8 @@ async def _bind_identities(
                 client_id=identity.client_id,
             )
     for identity in identities:
+        if not founded and not await proves_company(session, identity, client_id):
+            continue
         identity.client_id = client_id
         identity.verified_by_user_id, identity.verified_at = who.user_id, datetime.now(UTC)
         # `notifications_off_at` не трогаем: «Сделать клиентом» и заявка привязывают Telegram лида

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform ERP — Portal API (Cabinet → ERP)
-  version: 0.31.0
+  version: 0.32.0
   summary: Пространство `/api/portal/v1/` — вызывает Cabinet SPA от имени клиента.
   description: |
     Контракт по `docs/architecture/CONTRACTS.md` §4 и ADR-0004 (Cabinet без бэкенда). Версия 0 (M0-INF-02):
@@ -1087,6 +1087,9 @@ paths:
       description: |
         0.10 (FR-12): Cabinet не пишет «код отправлен» заранее — после `request-code` он опрашивает итог письма (раз в 2 с,
         не дольше минуты). Только письмо с кодом контакта этой сессии; чужое — 404.
+        0.32: `delivery` = `0` — код передан боту мессенджера. Бот об успехе не сообщает, поэтому `sent` не бывает: `queued`,
+        пока у контакта есть мессенджер; `failed` с `messenger_unavailable` (есть e-mail: новый запрос уйдёт на почту) или
+        `no_channel` (e-mail нет: к менеджеру), когда CRM сообщила, что мессенджера у контакта нет.
       parameters:
         - $ref: '#/components/parameters/Id'
         - name: delivery
@@ -5953,7 +5956,7 @@ components:
           pattern: '^[0-9]+$'
           description: >-
             Письмо с кодом (0.10, FR-12): по нему Cabinet узнаёт итог доставки — `GET /quotes/{id}/code-delivery/{delivery}`.
-            `null` — канал без журнала доставки (Telegram) или письмо передать не удалось.
+            `0` — код передан боту мессенджера (0.32); `null` — письмо передать не удалось.
       additionalProperties: false
 
     CodeDelivery:

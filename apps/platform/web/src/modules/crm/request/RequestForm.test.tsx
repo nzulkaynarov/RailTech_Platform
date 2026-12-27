@@ -259,10 +259,16 @@ describe("«Создать заявку» из лида и из клиента (
     expect(within(panel).getByLabelText("Имя")).toHaveValue("Азиз Демо");
     const tick = within(panel).getByRole("checkbox", { name: "Telegram лида (@aziz_demo)" });
     expect(tick).not.toBeChecked();
-    expect(within(panel).queryByText(/станет входом этого человека/)).toBeNull();
+    expect(
+      within(panel).getByText(
+        /уведомления, вход в кабинет из мессенджера лида и документы компании/,
+      ),
+    ).toBeVisible();
     fireEvent.click(tick);
     expect(
-      within(panel).getByText("Мессенджер этого лида станет входом этого человека в кабинет."),
+      within(panel).getByText(
+        /уведомления, вход в кабинет из мессенджера лида и документы компании/,
+      ),
     ).toBeVisible();
     open(panel, "Запрос");
     expect(within(panel).getByLabelText("Суть запроса")).toHaveValue("Насосы Н65, 40 т");
@@ -1941,6 +1947,37 @@ describe("Telegram лида и названная им компания", () => 
   it("выбранный контакт компании получает Telegram лида только по отметке, и без @имени тоже", () => {
     expect(sent(false)).toEqual({ contact_id: 41 });
     expect(sent(true)).toEqual({ contact_id: 41, use_lead_telegram: true });
+  });
+
+  it("у отметки сказано всё, что она даёт, — и без названной компании", async () => {
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card", false);
+    open(panel, "Контакт");
+    expect(
+      within(panel).getByText(
+        /уведомления, вход в кабинет из мессенджера лида и документы компании/,
+      ),
+    ).toBeVisible();
+  });
+
+  it("мессенджер лида уже у другого контакта: отметки нет, сказано у кого и что делать", async () => {
+    const state = readLeads();
+    const lead = state.leads.find((l) => l.row.lead === "L-2041");
+    if (!lead) throw new Error("нет L-2041");
+    lead.card.messenger_holder = {
+      contact_id: 9999,
+      contact_name: "Демо Держатель",
+      client_name: "Демо Компания",
+    };
+    writeLeads(state);
+
+    const panel = await openForm("/crm/leads?lead=L-2041&create=1&panel=open&tab=card", false);
+    open(panel, "Контакт");
+    expect(
+      within(panel).getByText(/уже у контакта «Демо Держатель» \(компания «Демо Компания»\)/),
+    ).toBeVisible();
+    expect(
+      within(panel).queryByRole("checkbox", { name: /Telegram лида|Мессенджер лида/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("сотрудник видит, что компанию человек назвал сам: на шагах формы и в «Контактах»", async () => {

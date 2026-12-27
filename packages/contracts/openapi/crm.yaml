@@ -6715,6 +6715,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/LocalizedName'
           - type: 'null'
+        messenger_holder:
+          anyOf:
+          - $ref: '#/components/schemas/MessengerHolder'
+          - type: 'null'
         my_access:
           anyOf:
           - $ref: '#/components/schemas/LeadMyAccess'
@@ -8031,6 +8035,24 @@ components:
       - created_at
       - meta
       title: MessageOut
+      type: object
+    MessengerHolder:
+      description: The contact who already holds the lead's messenger account.
+      properties:
+        client_name:
+          title: Client Name
+          type: string
+        contact_id:
+          title: Contact Id
+          type: integer
+        contact_name:
+          title: Contact Name
+          type: string
+      required:
+      - contact_id
+      - contact_name
+      - client_name
+      title: MessengerHolder
       type: object
     ModelChangeIn:
       additionalProperties: false

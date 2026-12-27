@@ -299,10 +299,9 @@ async def _contacts_payload(
             if primary_identity and primary_identity.phone_e164
             else lead.phone_e164,
             email=lead.email,
-            # The new contact is the lead's own person, but a web lead's Telegram is his only
-            # when Telegram itself gave the number; a lead that began in the bot is that account.
+            # The lead's Telegram is this new contact's only when Telegram itself gave the number.
             telegram_identity_id=primary_identity.id
-            if primary_identity and (primary_identity.phone_e164 or lead.source == "telegram")
+            if primary_identity and primary_identity.phone_e164
             else None,
             is_primary=True,
         )

@@ -17,7 +17,9 @@ import re
 import pytest
 from django.conf import settings as django_settings
 from django.core import mail
+from django.utils import timezone
 from integration.models import CrmClientMapping, CrmContactMapping
+from integration.services import crm_projections
 from integration.services import events as bus_events
 from integration.tests import bus_support
 from parties.models import Contact
@@ -79,8 +81,8 @@ def test_telegram_contact_matched_in_crm_gets_the_event_and_no_email(
     response = post(portal_client, f"/quotes/{sent_quote.pk}/request-code")
 
     assert response.status_code == 202
-    # у Telegram журнала доставки нет — `delivery: null` (0.10)
-    assert response.json() == {"channel": "telegram", "sent_to": "@a***", "expires_in": 900, "delivery": None}
+    # журнала доставки у мессенджера нет: `delivery: "0"` — спросить, есть ли он у контакта (0.32)
+    assert response.json() == {"channel": "telegram", "sent_to": "@a***", "expires_in": 900, "delivery": "0"}
     assert not mail.outbox and not EmailLog.objects.filter(template="quote_acceptance_code").exists()
     event = bus_support.only(CODE_EVENT)
     assert event["type"] == "uz.railtech.erp.quote.acceptance_code_requested.v1"
@@ -363,3 +365,55 @@ def test_a_failed_publication_without_an_email_leaves_no_orphan_code(
         post(portal_client, f"/quotes/{sent_quote.pk}/request-code")
 
     assert not QuoteAcceptanceCode.objects.filter(quote=sent_quote).exists()
+
+
+# ── Мессенджера у контакта на самом деле нет: CRM сообщает это снимком контакта ─────────────────────────────────────
+
+
+def crm_says_no_messenger(contact):
+    """Снимок CRM после несостоявшейся доставки кода: у контакта нет мессенджера."""
+    crm_projections.apply_contact_snapshot(
+        {
+            "contact": {
+                "crm_contact_id": CRM_CONTACT_ID,
+                "crm_client_id": CRM_CLIENT_ID,
+                "full_name": contact.name,
+                "phone_e164": None,
+                "email": contact.email or None,
+                "telegram_user_id": None,
+                "is_primary": contact.is_primary,
+                "updated_at": timezone.now().isoformat(),
+            }
+        }
+    )
+
+
+@pytest.mark.parametrize(("has_email", "reason"), [(True, "messenger_unavailable"), (False, "no_channel")])
+def test_a_code_the_bot_could_not_send_is_never_reported_as_sent(
+    sent_quote, portal_client, mapped, contact_mapped, client_contact, has_email, reason
+):
+    if not has_email:
+        Contact.objects.filter(pk=client_contact.pk).update(email="")  # без сигналов: сессия кабинета остаётся
+        client_contact.refresh_from_db()
+    email = client_contact.email
+    response = post(portal_client, f"/quotes/{sent_quote.pk}/request-code")
+    assert response.status_code == 202, response.content
+    first = response.json()
+    url = f"{API}/quotes/{sent_quote.pk}/code-delivery/{first['delivery']}"
+    assert portal_client.get(url).json() == {"state": "queued", "reason": None}
+
+    crm_says_no_messenger(client_contact)
+
+    client_contact.refresh_from_db()
+    assert client_contact.telegram_user_id is None
+    assert portal_client.get(url).json() == {"state": "failed", "reason": reason}
+    again = post(portal_client, f"/quotes/{sent_quote.pk}/request-code")
+    if has_email:
+        assert again.status_code == 202 and again.json()["channel"] == "email"
+        assert [m.to for m in mail.outbox] == [[email]]
+    else:
+        assert again.status_code == 422 and again.json() == {"detail": "CONTACT_CHANNEL_REQUIRED"}
+
+
+def test_the_messenger_delivery_of_a_quote_with_no_code_is_not_found(sent_quote, portal_client):
+    assert portal_client.get(f"{API}/quotes/{sent_quote.pk}/code-delivery/0").status_code == 404

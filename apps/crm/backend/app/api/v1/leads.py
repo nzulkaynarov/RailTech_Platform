@@ -65,6 +65,7 @@ from app.schemas.leads import (
     LeadViewCounts,
     MessageContextOut,
     MessageOut,
+    MessengerHolder,
     NoteCreate,
     NoteOut,
     PhoneRequestOut,
@@ -525,6 +526,7 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
             if client is not None
             else None
         )
+        holder = await request_contacts.messenger_holder(session, lead)
         confirmation = await container.client_notice_service.latest(
             session, lead_id, "web_confirmation"
         )
@@ -577,6 +579,11 @@ async def get_lead(lead_id: int, who: Reader, container: ContainerDep) -> LeadDe
         reply_to="telegram" if lead.reply_to == "telegram" else "email" if lead.reply_to else None,
         phone_requested_at=phone_asked_at,
         client_contact_id=person.id if person is not None else None,
+        messenger_holder=MessengerHolder(
+            contact_id=holder[0], contact_name=holder[1], client_name=holder[2]
+        )
+        if holder is not None
+        else None,
         notes_count=lead.notes_count,
         snoozed_until=lead.snoozed_until,
         open_service_request_id=request_id,

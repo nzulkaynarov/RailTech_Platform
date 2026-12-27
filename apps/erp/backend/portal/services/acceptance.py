@@ -27,6 +27,23 @@ class ContactChannelRequired(Exception):
     """У контакта нет канала, по которому можно отправить код."""
 
 
+#: `delivery` of a code handed to the messenger bot: there is no delivery journal, only the question
+#: whether the contact still has a messenger (CRM owns that field and may say there is none).
+MESSENGER_DELIVERY = "0"
+
+
+def messenger_delivery(quote, contact) -> dict:
+    """`CodeDelivery` of a messenger code. The bot does not report success, so never `sent`."""
+    from sales.models.acceptance import QuoteAcceptanceCode
+
+    if not QuoteAcceptanceCode.objects.filter(quote=quote, contact=contact).exists():
+        raise QuoteAcceptanceCode.DoesNotExist
+    if contact.telegram_user_id:
+        return {"state": "queued", "reason": None}
+    reason = "messenger_unavailable" if (contact.email or "").strip() else "no_channel"
+    return {"state": "failed", "reason": reason}
+
+
 def mask_email(email: str) -> str:
     """`i***@example.com`: первая буква локальной части и домен целиком."""
     local, _, domain = email.partition("@")
@@ -92,7 +109,7 @@ def request_acceptance_code(quote, contact, request_ip: str = "") -> dict:
                 "channel": "telegram",
                 "sent_to": mask_telegram(contact),
                 "expires_in": expires_in,
-                "delivery": None,  # бот CRM; журнала доставки у Telegram нет
+                "delivery": MESSENGER_DELIVERY,  # бот CRM; журнала доставки у мессенджера нет
             }
         # Событие не выпущено (контакт или клиент не сопоставлены с CRM): откат на e-mail, если он есть.
         if not email:

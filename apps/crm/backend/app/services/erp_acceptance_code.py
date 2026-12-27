@@ -23,6 +23,7 @@ from app.bus.erp_event import ErpEvent
 from app.config import Settings
 from app.models.clients import Client, ClientContact
 from app.models.leads import Lead
+from app.services.client_republish import republish_contact
 from app.services.contact_identity import contact_identity
 from app.services.erp_bot_messages import acceptance_code_message, pick_language
 from app.services.erp_event_handlers import aware
@@ -83,6 +84,10 @@ class AcceptanceCodeDelivery:
                 return "failed", f"Contact #{payload.crm_contact_id} not found"
             tg_user_id = await contact_telegram(session, contact)
             if tg_user_id is None:
+                if await contact_identity(session, contact) is None:
+                    # ERP may still hold a messenger id for this contact: tell it there is none,
+                    # so the next request of the code goes to the e-mail.
+                    await republish_contact(self._sessions, contact.id)
                 return "failed", "contact has no telegram"
             lead = await session.scalar(
                 select(Lead).where(Lead.client_id == client.id).order_by(Lead.id.desc()).limit(1)

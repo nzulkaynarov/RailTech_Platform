@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -154,7 +154,9 @@ export function QuotesPage() {
                 cell: (row) => (
                   <span className="inline-flex flex-col">
                     {formatDate(row.valid_until)}
-                    {quoteAwaitsDecision(row, now) ? <TimeLeft date={row.valid_until} now={now} /> : null}
+                    {quoteAwaitsDecision(row, now) ? (
+                      <TimeLeft date={row.valid_until} now={now} />
+                    ) : null}
                   </span>
                 ),
               },
@@ -315,7 +317,9 @@ function QuoteCard({ quote }: { quote: Quote }) {
                   value: (
                     <span className="inline-flex flex-wrap items-baseline gap-2">
                       {formatDate(quote.valid_until)}
-                      {awaiting ? <TimeLeft date={quote.valid_until} now={now} /> : null}
+                      {awaiting ? (
+                        <TimeLeft date={quote.valid_until} now={now} />
+                      ) : null}
                     </span>
                   ),
                 },
@@ -594,7 +598,9 @@ function QuoteLines({
                 <dd className="text-right tabular-nums font-medium">
                   {formatMoney(line.total)}
                 </dd>
-                {line.promised_date || line.lead_time_days || line.lead_pending ? (
+                {line.promised_date ||
+                line.lead_time_days ||
+                line.lead_pending ? (
                   <>
                     <dt className="text-muted-foreground">
                       {t("pages.quoteDetail.columns.date")}
@@ -635,9 +641,7 @@ function LineTerm({ line }: { line: QuoteLine }) {
   const { t } = useTranslation();
   if (line.lead_time_days) {
     return (
-      <>
-        {t("pages.quoteDetail.deliveryDays", { count: line.lead_time_days })}
-      </>
+      <>{t("pages.quoteDetail.deliveryDays", { count: line.lead_time_days })}</>
     );
   }
   if (line.lead_pending) return <>{t("pages.quoteDetail.leadPending")}</>;
@@ -705,7 +709,13 @@ function AcceptedPanel({ dealId }: { dealId: number }) {
           </div>
         </div>
         <Button asChild className="shrink-0">
-          <Link to={contract ? recordPath("contract", contract.id) : recordSection("contract")}>
+          <Link
+            to={
+              contract
+                ? recordPath("contract", contract.id)
+                : recordSection("contract")
+            }
+          >
             <FileSignature aria-hidden="true" />
             {t("pages.quoteDetail.toContracts")}
           </Link>
@@ -719,8 +729,9 @@ type T = ReturnType<typeof useTranslation>["t"];
 const KNOWN_REASONS = ["smtp_not_configured", "rejected", "unavailable"];
 
 /**
- * Строка о коде (0.10, FR-12): письмо ушло — «Код отправлен»; Telegram без журнала доставки — «Код передан»; в очереди — «Отправляем код…», дольше минуты — подсказка;
- * не ушло — причина словами и куда обратиться. Telegram (без журнала доставки) — как раньше.
+ * Строка о коде (0.10, FR-12): письмо ушло — «Код отправлен»; в очереди — «Отправляем код…», дольше минуты — подсказка;
+ * не ушло — причина словами и куда обратиться. Код в мессенджере (`delivery` = «0») не называется отправленным: бот об
+ * успехе не сообщает.
  */
 function codeStatusText(
   t: T,
@@ -729,9 +740,12 @@ function codeStatusText(
   waitedTooLong: boolean,
 ): string {
   const minutes = Math.max(1, Math.round(sent.expires_in / 60));
-  if (sent.channel !== "email" || delivery?.state === "sent")
-    return t(codeSentKey(sent), { to: sent.sent_to, minutes });
+  const messenger = sent.channel === "telegram";
+  if (delivery?.state === "sent" || (!messenger && sent.delivery === null)) {
+    return t("pages.quoteDetail.codeSent.email", { to: sent.sent_to, minutes });
+  }
   if (delivery?.state === "failed") {
+    if (messenger) return t("pages.quoteDetail.codeDelivery.messengerFailed");
     const reason =
       delivery.reason && KNOWN_REASONS.includes(delivery.reason)
         ? delivery.reason
@@ -740,18 +754,16 @@ function codeStatusText(
       reason: t(`pages.quoteDetail.codeDelivery.reasons.${reason}`),
     });
   }
-  if (sent.delivery !== null && delivery?.state === "queued" && waitedTooLong) {
-    return t("pages.quoteDetail.codeDelivery.queuedLong");
+  if (delivery?.state === "queued" && waitedTooLong) {
+    return t(
+      messenger
+        ? "pages.quoteDetail.codeDelivery.messengerLong"
+        : "pages.quoteDetail.codeDelivery.queuedLong",
+    );
   }
-  return t("pages.quoteDetail.codeDelivery.sending", { to: sent.sent_to });
-}
-
-/** Текст про отправленный код: у Telegram адрес бывает просто «Telegram» — не повторяем его дважды. */
-function codeSentKey(sent: AcceptanceCodeSent): string {
-  if (sent.channel === "email") return "pages.quoteDetail.codeSent.email";
-  return sent.sent_to === "Telegram"
-    ? "pages.quoteDetail.codeSent.telegram"
-    : "pages.quoteDetail.codeSent.telegramTo";
+  return messenger
+    ? t("pages.quoteDetail.codeDelivery.messengerSending", { minutes })
+    : t("pages.quoteDetail.codeDelivery.sending", { to: sent.sent_to });
 }
 
 /**
@@ -806,6 +818,14 @@ function AcceptDialog({
       },
     });
   };
+
+  // Мессенджера у контакта нет, а e-mail есть: тот же запрос повторяется и уходит на почту.
+  const goesToEmail = delivery.data?.reason === "messenger_unavailable";
+  useEffect(() => {
+    if (goesToEmail) getCode();
+    // Один раз на ответ «не ушло»: новый запрос меняет канал и сбрасывает признак.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goesToEmail]);
 
   const submit = () => {
     if (!sent) {

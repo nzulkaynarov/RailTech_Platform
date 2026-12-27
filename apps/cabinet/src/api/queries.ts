@@ -201,7 +201,7 @@ const CODE_POLL_MS = 2000;
 const CODE_POLL_LIMIT_MS = 60_000;
 export const useQuoteCodeDelivery = (id: number, delivery: string | null, since: number) =>
   useQuery({
-    queryKey: ['quote-code-delivery', id, delivery],
+    queryKey: ['quote-code-delivery', id, delivery, since],
     queryFn: () => portal.getQuoteCodeDelivery(id, delivery ?? ''),
     enabled: delivery !== null,
     refetchInterval: (query) =>

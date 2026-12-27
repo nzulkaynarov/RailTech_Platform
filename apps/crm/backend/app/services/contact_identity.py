@@ -30,6 +30,19 @@ async def company_has_number(session: AsyncSession, client_id: int, phone: str) 
     return await session.scalar(found.limit(1)) is not None
 
 
+async def proves_company(session: AsyncSession, identity: TelegramIdentity, client_id: int) -> bool:
+    """Whether the chat may be treated as verified for the company (access to its documents in
+    the bot): a contact of this company is bound to the account (the employee's own statement), or
+    the number Telegram itself gave for the account is a contact's number. Nothing else counts."""
+    bound = select(ClientContact.id).where(
+        ClientContact.client_id == client_id, ClientContact.telegram_identity_id == identity.id
+    )
+    if await session.scalar(bound.limit(1)) is not None:
+        return True
+    phone = identity.phone_e164
+    return bool(phone) and await company_has_number(session, client_id, phone or "")
+
+
 async def contact_identity(
     session: AsyncSession, contact: ClientContact
 ) -> TelegramIdentity | None:

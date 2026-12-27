@@ -198,7 +198,17 @@ class LeadMyAccess(BaseModel):
     led_by_name: str | None = None
 
 
+class MessengerHolder(BaseModel):
+    """The contact who already holds the lead's messenger account."""
+
+    contact_id: int
+    contact_name: str
+    client_name: str
+
+
 class LeadDetail(LeadOut):
+    # The lead's messenger already belongs to this contact: it cannot be given to another one.
+    messenger_holder: MessengerHolder | None = None
     qualification: dict[str, Any]
     consent_given_at: datetime | None
     # Как получено согласие, если его отметил сотрудник: phone | email | paper (D-8); у согласия

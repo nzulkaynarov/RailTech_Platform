@@ -423,7 +423,9 @@ export function RequestForm({
     lead: lead?.lead ?? null,
     leadChannel: lead?.channel ?? null,
     // "" — Telegram у лида есть, а @имени нет; отметить «это его Telegram» можно и тогда
-    leadTelegram: lead?.contacts.telegram ?? (lead?.channel === "telegram" ? "" : null),
+    leadTelegram: lead?.messenger_holder
+      ? null
+      : (lead?.contacts.telegram ?? (lead?.channel === "telegram" ? "" : null)),
     // Без лида согласия нет у новой компании без карточки клиента: отметку ставит сотрудник (D-8), CRM её не выдумывает
     consentGiven: lead === null ? state.clientId !== null : lead.consent.given_at !== null,
     contacts,
@@ -665,8 +667,23 @@ export function RequestForm({
 
   const leadTelegram = ctx.leadTelegram;
   // Выключена, пока сотрудник сам не скажет «это Telegram этого человека»: по нему человек войдёт в кабинет.
+  // Мессенджер лида уже у контакта: отметка бы не подействовала — вместо неё сказано, у кого он и что делать.
+  const holder = lead?.messenger_holder ?? null;
+  const holderNote =
+    holder && holder.contact_id !== form.contactId ? (
+      <Alert
+        type="info"
+        showIcon
+        message={t("request:contact.telegramHeld", {
+          contact: holder.contact_name,
+          company: holder.client_name,
+        })}
+      />
+    ) : null;
   const telegramTick =
-    leadTelegram !== null ? (
+    leadTelegram === null ? (
+      holderNote
+    ) : (
       <div>
         <Checkbox
           checked={state.useLeadTelegram}
@@ -683,11 +700,9 @@ export function RequestForm({
             ? t("request:contact.telegram", { username: `@${leadTelegram}` })
             : t("request:contact.telegramNoName")}
         </Checkbox>
-        {state.useLeadTelegram ? (
-          <p className="pf-hint">{t("request:contact.telegramConfirm")}</p>
-        ) : null}
+        <p className="pf-hint">{t("request:contact.telegramConfirm")}</p>
       </div>
-    ) : null;
+    );
   // Компанию человек назвал сам: сотрудник видит это там, где выбирает компанию и контакт.
   const claimed = lead !== null && lead.client == null ? lead.unconfirmed_company : null;
   const claimedNote = claimed ? (
