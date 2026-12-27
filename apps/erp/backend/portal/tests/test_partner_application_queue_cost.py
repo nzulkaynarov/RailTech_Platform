@@ -84,9 +84,12 @@ def test_the_queue_costs_the_same_for_one_row_and_for_eleven(who):
                 contract_source=PartnerContractSource.UPLOAD,
                 contract_approval=PartnerContractApproval.REQUESTED,
                 contract_approval_requested_by=requester,
+                remarks_source="phone",
+                remarks_recorded_by=requester,
             )
         totals[rows], items = queries(viewer)
         assert [item["contract_approval"] for item in items] == [PartnerContractApproval.REQUESTED] * rows
+        assert all(item["remarks_by_staff"]["recorded_by"] for item in items)
         assert all(item["contract_waiting_for"] == items[0]["contract_waiting_for"] for item in items)
 
     assert totals[11] == totals[1], totals

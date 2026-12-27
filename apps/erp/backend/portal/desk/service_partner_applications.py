@@ -374,6 +374,7 @@ def list_applications(status_filter: str | None = None, viewer=None) -> dict:
             "contract_template",
             "contract_approval_requested_by",
             "contract_approval_decided_by",
+            "remarks_recorded_by",
         )
         .prefetch_related("package_documents")
         .order_by("-created_at")
