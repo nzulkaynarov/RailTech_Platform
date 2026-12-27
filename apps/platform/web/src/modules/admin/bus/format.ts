@@ -115,3 +115,51 @@ export function busErrorText(t: TFunction, error: unknown): string {
   }
   return t("bus:errors.DEFAULT");
 }
+
+/**
+ * Column widths of the journal tables, one rule for all of them: the error column holds the longest phrase in two
+ * lines, every other column but one is as wide as its content, and that one takes the rest. So the tables fit the
+ * frame beside the open settings menu (about 1100 px at 1440).
+ */
+export const BUS_COLUMN = {
+  time: 150,
+  domain: 80,
+  peer: 120,
+  status: 140,
+  attempts: 100,
+  subscriber: 170,
+  queue: 90,
+  dead: 130,
+  oldest: 110,
+  error: 260,
+} as const;
+
+export type HandlerFailure =
+  "server" | "denied" | "rejected" | "unreachable" | "deferred" | "unhandled" | "other";
+
+/** A failed attempt is named by its exception class (`rt_bus`: `"ConnectError: …"`), matched at the start only. */
+const UNREACHABLE =
+  /^(?:DeadlineExceeded|TimeoutError|TimeoutException|ConnectTimeout|ReadTimeout|WriteTimeout|PoolTimeout|ConnectError|ReadError|WriteError|CloseError|NetworkError|RemoteProtocolError|ProxyError|ConnectionError|ConnectionRefusedError|ConnectionResetError|InvalidURL|UnsupportedProtocol|OSError)\b/;
+
+/**
+ * What the raw `last_error` / `error` of the journal stands for. The strings are the ones `rt_bus` writes:
+ * an HTTP answer, an exception of the attempt or of the handler, a postponement or a skip with its reason.
+ */
+export function handlerFailure(raw: string): HandlerFailure {
+  const last = raw.replace(/^retries exhausted after \d+ attempts?; last: /, "");
+  const status = /^HTTP (\d{3})\b/.exec(last)?.[1];
+  if (status) {
+    if (status === "401" || status === "403") return "denied";
+    return status.startsWith("5") ? "server" : "rejected";
+  }
+  if (/^subscriber '[^']*' (?:is disabled|not in subscriptions)|^no secret /.test(last)) {
+    return "deferred";
+  }
+  if (/^(?:no handler for|unknown type) /.test(last)) return "unhandled";
+  if (/^(?:invalid data:|ValidationError\b)/.test(last)) return "rejected";
+  return UNREACHABLE.test(last) ? "unreachable" : "other";
+}
+
+export function handlerErrorText(t: TFunction, raw: string): string {
+  return t(`bus:handlerError.${handlerFailure(raw)}`);
+}

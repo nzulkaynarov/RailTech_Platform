@@ -464,3 +464,21 @@ async def test_a_lead_crm_does_not_let_this_person_take_gives_no_take_row(
 
     assert "lead:5:take_lead" in items
     assert "lead:7:take_lead" not in items
+
+
+async def test_a_call_back_request_does_not_give_the_answered_turn_as_the_reason(
+    web: Web, fb: FeedBackends
+) -> None:
+    # «Перезвоните мне» reads as small talk to the dialog policy: that is not why the lead is here
+    fb.state["inbox"] = {
+        "escalations": [
+            lead(1, "Демо-Трейд", escalation=escalation(reason="dialog: smalltalk", taken_by=7)),
+        ],
+        "mine": [],
+        "unassigned": [],
+    }
+    await web.login(["MANAGER"])
+
+    items = await rows(web)
+
+    assert items["lead:1:answer_lead"]["reason"] == "ваш клиент ждёт ответа"

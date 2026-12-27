@@ -93,7 +93,8 @@ describe("Admin · Журнал интеграций: доставки, DLQ и �
     });
     expect(within(table).getAllByText("Не доставлено")).toHaveLength(4);
     // Тела событий нет — только тип, объект, ответ
-    expect(within(table).getAllByText("HTTP 404: Not Found")).toHaveLength(3);
+    expect(within(table).getAllByText("Получатель не принял событие")).toHaveLength(4);
+    expect(within(table).queryByText("HTTP 404: Not Found")).toBeNull();
 
     fireEvent.click(
       within(table).getByRole("button", { name: "Подробнее: erp.invoice.issued → CRM" }),
@@ -101,6 +102,9 @@ describe("Admin · Журнал интеграций: доставки, DLQ и �
     const panel = await panelEl();
     expect(await within(panel).findByText("uz.railtech.erp.invoice.issued.v1")).toBeVisible();
     expect(within(panel).getByText(/Тело события в журнал не выводится/)).toBeVisible();
+    // the raw handler text is one click away
+    fireEvent.click(within(panel).getByRole("button", { name: "Технические подробности" }));
+    expect(within(panel).getByText("HTTP 422: payload.amount is not a string")).toBeVisible();
     fireEvent.click(within(panel).getByRole("button", { name: /Повторить доставку/ }));
     expect(await within(panel).findByText(/Поставлено на повтор/)).toBeVisible();
     await waitFor(() => {

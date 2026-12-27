@@ -173,7 +173,7 @@
 }
 .pf-kb-why-list {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: fit-content(40%) 1fr;
   gap: 2px 12px;
   margin: 6px 0 0;
 }
