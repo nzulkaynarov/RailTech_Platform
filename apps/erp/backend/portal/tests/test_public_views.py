@@ -92,12 +92,13 @@ def public_document(db, public_company, public_deal):
 
 
 @pytest.mark.django_db
-def test_public_quote_html_page_served_for_browser(public_sent_quote):
+def test_public_quote_browser_is_redirected_to_the_cabinet(public_sent_quote, settings):
+    settings.CABINET_URL = "http://cabinet.localhost"
     client = APIClient()
     url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/"
     resp = client.get(url, HTTP_ACCEPT="text/html,application/xhtml+xml", SERVER_NAME="localhost")
-    assert resp.status_code == 200
-    assert "text/html" in resp["Content-Type"]
+    assert resp.status_code == 302
+    assert resp["Location"].startswith("http://cabinet.localhost/")
 
 
 @pytest.mark.django_db
@@ -163,48 +164,39 @@ def test_public_quote_expired_returns_410(public_sent_quote):
 
 
 @pytest.mark.django_db
-def test_public_quote_viewed_beacon(public_sent_quote):
+def test_public_quote_viewed_beacon_answers_and_records_nothing(public_sent_quote):
     client = APIClient()
     url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/viewed/"
     resp = client.post(url)
     assert resp.status_code == 204
     public_sent_quote.refresh_from_db()
-    assert public_sent_quote.first_viewed_at is not None
+    assert public_sent_quote.first_viewed_at is None
 
 
 @pytest.mark.django_db
-def test_public_quote_request_code_and_accept_flow(public_sent_quote):
-    client = APIClient()
-    req_code_url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/request-code/"
-    resp_code = client.post(req_code_url)
-    assert resp_code.status_code == 200
+@pytest.mark.parametrize(
+    "action, body",
+    [("request-code", {}), ("accept", {"code": "123456"}), ("reject", {"reason": "Цена не устраивает"})],
+)
+def test_public_quote_decision_is_taken_in_the_cabinet(public_sent_quote, settings, action, body):
+    from django.core import mail
 
-    accept_url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/accept/"
-    # Invalid code -> 400
-    resp_invalid = client.post(accept_url, {"code": "000000"}, format="json")
-    assert resp_invalid.status_code == 400
+    from crm.models import QuoteAcceptanceCode
 
-    # With verified code mock
-    with mock.patch("crm.services.public_page.verify_code_and_accept") as mock_verify:
-        mock_verify.return_value = (public_sent_quote, None)
-        resp_valid = client.post(accept_url, {"code": "123456"}, format="json")
-    assert resp_valid.status_code == 200
-    assert resp_valid.data["detail"] == "ACCEPTED"
+    settings.CABINET_URL = "http://cabinet.localhost"
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    mail.outbox.clear()
+    token = public_sent_quote.public_access_token
 
+    resp = APIClient().post(f"/api/v1/public/quotes/{token}/{action}/", body, format="json")
 
-@pytest.mark.django_db
-def test_public_quote_reject_flow(public_sent_quote):
-    client = APIClient()
-    reject_url = f"/api/v1/public/quotes/{public_sent_quote.public_access_token}/reject/"
-
-    # Empty reason -> 400 REASON_REQUIRED
-    resp_empty = client.post(reject_url, {"reason": ""}, format="json")
-    assert resp_empty.status_code == 400
-
-    # Valid reason -> 200 REJECTED
-    resp_ok = client.post(reject_url, {"reason": "Цена не устраивает"}, format="json")
-    assert resp_ok.status_code == 200
-    assert resp_ok.data["detail"] == "REJECTED"
+    assert resp.status_code == 410
+    assert resp.data["detail"] == "QUOTE_DECISION_IN_CABINET"
+    assert resp.data["cabinet_url"].startswith("http://cabinet.localhost/")
+    public_sent_quote.refresh_from_db()
+    assert public_sent_quote.status.code == QuoteStatusCode.SENT
+    assert not QuoteAcceptanceCode.objects.filter(quote=public_sent_quote).exists()
+    assert not mail.outbox
 
 
 # ── 3. Public Document View & Script ──────────────────────────────────────────
@@ -240,11 +232,3 @@ def test_public_document_returns_202_when_pdf_missing(public_document):
     assert resp["Retry-After"] == "2"
     assert resp.data["detail"] == "GENERATING"
     render_delay.assert_called_once_with("generated", public_document.id)
-
-
-@pytest.mark.django_db
-def test_public_quote_page_script_view():
-    client = APIClient()
-    resp = client.get("/api/v1/public/quote-page.js")
-    assert resp.status_code == 200
-    assert "javascript" in resp["Content-Type"]

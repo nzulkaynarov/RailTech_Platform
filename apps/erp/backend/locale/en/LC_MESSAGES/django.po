@@ -6449,11 +6449,8 @@ msgid "коммерческое предложение № %(quote_number)s (в�
 msgstr "quote No. %(quote_number)s (version %(quote_version)s)."
 
 #: templates/emails/quote_sent.txt:10
-msgid ""
-"Открыть предложение онлайн (без регистрации) — там же его можно принять:"
-msgstr ""
-"Open the quote online (no registration required) — you can accept it right "
-"there:"
+msgid "Открыть предложение онлайн — там же его можно принять:"
+msgstr "Open the quote online — you can accept it right there:"
 
 #: templates/emails/quote_sent_subject.txt:1
 #, python-format

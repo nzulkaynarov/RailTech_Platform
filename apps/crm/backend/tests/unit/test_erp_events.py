@@ -292,6 +292,27 @@ async def test_deal_won_closes_the_mirror_and_writes_the_feed_and_messages_nobod
 
 
 @pytest.mark.asyncio
+async def test_quote_sent_staff_note_carries_no_client_address() -> None:
+    _, _, _, session = _world()
+    service, _notices = _service()
+    address = "https://cabinet.example.com/d/abc"
+    payload = {
+        "erp_quote_id": 42,
+        "version": 1,
+        "public_url": address,
+        "total": "100.00",
+        "currency": "UZS",
+    }
+
+    await service.apply(session, _event("quote.sent", _data(stage="quote_sent", payload=payload)))
+
+    (note,) = [item for item in session.added if isinstance(item, LeadNote)]
+    assert "КП" in note.text
+    assert address not in note.text
+    assert "Ссылка" not in note.text
+
+
+@pytest.mark.asyncio
 async def test_quote_sent_prepares_a_client_message_with_the_link_button() -> None:
     _, _, deal, session = _world()
     service, notices = _service()
