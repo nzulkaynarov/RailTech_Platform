@@ -237,9 +237,9 @@
       "open": "Bitimni oçdi",
       "won": "Bitim yutildi",
       "lost": "Bitim yutqazildi",
-      "erp_request_done": "Buyurtma ERP da yaratildi",
-      "erp_request_failed": "Buyurtmani ERP da yaratib bölmadi",
-      "erp_request_retry": "Buyurtmani ERP ga qayta yubordi"
+      "erp_request_done": "Buyurtma işga uzatildi",
+      "erp_request_failed": "Buyurtmani işga uzatib bölmadi",
+      "erp_request_retry": "Buyurtmani işga qayta uzatdi"
     },
     "user": {
       "create": "Xodim yaratdi",
@@ -261,7 +261,7 @@
       "deputy_cleared": "Örinbosarlikni olib taşladi",
       "access_update": "Xodimning imkoniyatlarini özgartirdi",
       "onboarding_done": "Platformadagi xuş kelibsiz oynasini yopdi",
-      "erp_resync": "Xodimni ERP ga qayta uzatdi",
+      "erp_resync": "Xodim maʼlumotini bölimlarga qayta uzatdi",
       "position_link": "Xodim lavozimini maʼlumotnoma bilan boğladi",
       "team_channel_joined": "Jamoa kanaliga qöşildi",
       "telegram_chats_checked": "Öçirilgan xodimning çatlari tekşirildi",
@@ -305,7 +305,7 @@
       "create_request": "Mijoz buyurtmasini yaratdi",
       "invite_resend": "Kabinetga taklifni qayta yubordi",
       "invite_revoke": "Kabinetga taklifni bekor qildi",
-      "role_removed": "ERP maʼlumotiga köra mijoz holati olib taşlandi"
+      "role_removed": "Kompaniyadan «mijoz» belgisi olib taşlandi"
     },
     "document": {
       "upload": "Hujjat yukladi",
@@ -345,8 +345,8 @@
       "erp_pair": "ERP bilan juftlaştirdi",
       "erp_rotate": "ERP juftlaş kalitlarini almaştirdi",
       "imap": "Xatlarni qabul qilişni sozladi",
-      "offsite_gdrive": "Google Diskdagi taşqi nusxa omborini sozladi",
-      "offsite_yandex": "Yandex Diskdagi taşqi nusxa omborini sozladi",
+      "offsite_gdrive": "Zaxira nusxalarining taşqi nusxasini sozladi",
+      "offsite_yandex": "Zaxira nusxalarining taşqi nusxasini sozladi",
       "smtp_missed_sent": "Avval ketmagan xatlarni yubordi"
     },
     "export": {
@@ -390,7 +390,7 @@
       "inbox_retried": "Kiruvçi hodisani qayta işladi"
     },
     "contact": {
-      "reveal": "Şaxsning telefoni va pöçtasini oçdi"
+      "reveal": "Şaxsning telefoni va poçtasini oçdi"
     },
     "dictionary": {
       "created": "Maʼlumotnomaga qiymat qöşdi",

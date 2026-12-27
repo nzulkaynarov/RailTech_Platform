@@ -237,9 +237,9 @@
       "open": "Opened a deal",
       "won": "Deal won",
       "lost": "Deal lost",
-      "erp_request_done": "Request created in ERP",
-      "erp_request_failed": "The request could not be created in ERP",
-      "erp_request_retry": "Sent the request to ERP again"
+      "erp_request_done": "Request handed over to work",
+      "erp_request_failed": "The request could not be handed over to work",
+      "erp_request_retry": "Handed the request over to work again"
     },
     "user": {
       "create": "Created an employee",
@@ -261,7 +261,7 @@
       "deputy_cleared": "Removed the deputy",
       "access_update": "Changed an employee’s capabilities",
       "onboarding_done": "Closed the welcome in the Platform",
-      "erp_resync": "Sent an employee to ERP again",
+      "erp_resync": "Sent the employee's data to the sections again",
       "position_link": "Linked an employee's position to the directory",
       "team_channel_joined": "Joined the team channel",
       "telegram_chats_checked": "Checked the chats of a disabled employee",
@@ -305,7 +305,7 @@
       "create_request": "Created a client request",
       "invite_resend": "Sent the client portal invitation again",
       "invite_revoke": "Revoked a client portal invitation",
-      "role_removed": "Client status removed by ERP data"
+      "role_removed": "The «client» mark was removed from the company"
     },
     "document": {
       "upload": "Uploaded a document",
@@ -345,8 +345,8 @@
       "erp_pair": "Paired with ERP",
       "erp_rotate": "Rotated ERP pairing keys",
       "imap": "Configured incoming mail",
-      "offsite_gdrive": "Configured off-site copies on Google Drive",
-      "offsite_yandex": "Configured off-site copies on Yandex Disk",
+      "offsite_gdrive": "Configured the off-site copy of backups",
+      "offsite_yandex": "Configured the off-site copy of backups",
       "smtp_missed_sent": "Sent the e-mails that had not gone out"
     },
     "export": {
