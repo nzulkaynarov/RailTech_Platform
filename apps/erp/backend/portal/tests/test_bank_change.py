@@ -19,7 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts.models import CompanyMember, CompanyRole, CustomUser, WorkspaceRole
 from accounts.services.bank_accounts import set_uzs_account
-from accounts.testing import make_own_company
+from accounts.testing import as_platform_employee, make_own_company
 
 pytestmark = pytest.mark.django_db
 
@@ -100,6 +100,7 @@ def _staff(email, permissions):
         is_active=True,
         is_primary=True,
     )
+    as_platform_employee(user)
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
     return client

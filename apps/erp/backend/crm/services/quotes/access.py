@@ -217,7 +217,7 @@ def quote_senders(quote) -> list[dict]:
     from accounts.models import CustomUser
     from crm.services import zone_access
 
-    holders = CustomUser.objects.filter(pk__in=zone_access.holder_ids("quote.send")).order_by(
+    holders = CustomUser.objects.filter(pk__in=zone_access.taker_ids("quote.send")).order_by(
         "first_name", "last_name", "email"
     )
     senders = [user for user in holders if can_send_quote_to_client(user, quote)]

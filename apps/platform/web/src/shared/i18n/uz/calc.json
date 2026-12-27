@@ -404,6 +404,7 @@
     "comment_required": "Izoh kiriting.",
     "request_not_closable": "Arizani endi yopib bölmaydi: u yopilgan yoki loyihaga aylangan.",
     "executor_not_eligible": "Bu xodim arizalarni yurita olmaydi.",
+    "assignee_not_in_own_company": "Bu odamni tayinlab bölmaydi. «Sözlamalar · Odamlar va ruxsatlar · Xodimlar»dagi faol xodim tayinlanadi: u yerda bölmasa, avval qöşing.",
     "request_not_editable": "Ariza yopilgan yoki loyihaga aylangan: ijroçini almaştirib bölmaydi.",
     "reason_not_allowed_after_quote": "TT mijozda: boşqa sabab tanlang.",
     "offer_not_available": "Hamkor narxi endi amal qilmaydi: boşqasini tanlang yoki narx sörang.",

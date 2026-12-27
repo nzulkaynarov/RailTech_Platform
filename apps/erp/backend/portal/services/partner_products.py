@@ -558,16 +558,13 @@ def submit_for_review(*, company, contact, ids) -> tuple[list[int], list[dict]]:
 
 def catalog_reviewers():
     """Кому сообщить об отправке: ответственный сотрудник отношения — иначе тем, у кого право публикации каталога."""
-    from accounts.models import CustomUser
+    from crm.services.zone_access import platform_employees
 
     own_id = own_company_id()
-    return CustomUser.objects.filter(
-        is_active=True,
-        is_service=False,
+    return platform_employees(own_id).filter(
         memberships__company_id=own_id,
-        memberships__is_active=True,
         memberships__company_roles__permissions__contains=["catalog.publish"],
-    ).distinct()
+    )
 
 
 def notify_submitted(company, count: int) -> None:
@@ -578,6 +575,7 @@ def notify_submitted(company, count: int) -> None:
     """
     from parties.models import CompanyRelationship, RelationshipRole
 
+    from crm.services.assignment import leader_can_act
     from notifications.services import notify_platform_admins, notify_user
 
     if count <= 0:
@@ -590,9 +588,8 @@ def notify_submitted(company, count: int) -> None:
         .select_related("responsible")
         .first()
     )
-    recipients = (
-        [relationship.responsible] if relationship and relationship.responsible_id else list(catalog_reviewers())
-    )
+    responsible = relationship.responsible if relationship else None
+    recipients = [responsible] if leader_can_act(responsible) else list(catalog_reviewers())
     if not recipients:
         notify_platform_admins(
             title=title, message=message, type_code="INFO", event_code=NOTIFY_EVENT, event_params=params

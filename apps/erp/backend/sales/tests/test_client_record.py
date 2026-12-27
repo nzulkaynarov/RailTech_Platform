@@ -19,6 +19,7 @@ from sales.services import delivery_lines
 from sales.services.client_record import ClientRecord, record_client_delivery
 
 from accounts.models import CompanyMember, CustomUser, WorkspaceRole
+from accounts.testing import as_platform_employee
 from crm.constants import ActStatusCode as A
 from crm.constants import ContractStatusCode, DealStageCode
 from crm.constants import FulfillmentStatusCode as F
@@ -40,7 +41,7 @@ def storekeeper(pw, grant):  # noqa: F811
     )
     CompanyMember.objects.create(user=user, company=pw.own, role=owner, is_active=True, is_primary=True)
     grant(user, "fulfillment.manage", "supply.manage")
-    return user
+    return as_platform_employee(user)
 
 
 @pytest.fixture
@@ -52,7 +53,7 @@ def colleague(pw, grant, storekeeper):  # noqa: F811
     role = WorkspaceRole.objects.get(code="OWNER")
     CompanyMember.objects.create(user=user, company=pw.own, role=role, is_active=True, is_primary=True)
     grant(user, "fulfillment.manage", "supply.manage")
-    return user
+    return as_platform_employee(user)
 
 
 @pytest.fixture

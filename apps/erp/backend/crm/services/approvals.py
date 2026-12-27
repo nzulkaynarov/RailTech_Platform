@@ -189,7 +189,9 @@ def visa_plan(quote: Quote, company_id: int, author_id: Optional[int], *, persis
         if author_id and author_id in holders:
             continue
         candidates = list(
-            CompanyMember.objects.filter(company_id=company_id, is_active=True, user_id__in=holders)
+            CompanyMember.objects.filter(
+                company_id=company_id, is_active=True, user_id__in=zone_access.provisioned_ids(holders)
+            )
             .select_related("user")
             .order_by("user__first_name", "user__last_name", "user__email")
         )

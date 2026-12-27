@@ -19,9 +19,11 @@ from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.test import override_settings
 from django.utils import timezone
+from portal.tests.conftest import join_own_company
 from rest_framework.test import APIClient
 
 from accounts.models import Company, Contact, CustomUser
+from accounts.testing import make_own_company
 from crm.models import (
     ActivityLog,
     Contract,
@@ -182,6 +184,9 @@ def _issue(quote) -> str:
 def test_full_accept_flow_materializes_contract(lookups, settings):
     settings.CABINET_URL = "http://cabinet.localhost"
     quote, seller_user = _make_sent_quote(token="tok_accept_ok")
+    # RESP-2: only a working Platform employee of the own company is named to the client
+    settings.OWN_COMPANY_ID = make_own_company(quote.seller_company).pk
+    join_own_company(seller_user, quote.seller_company)
     code = _issue(quote)
 
     accepted, error = verify_code_and_accept(quote, code)
@@ -210,6 +215,18 @@ def test_full_accept_flow_materializes_contract(lookups, settings):
 
     # Code is single-use → consumed.
     assert QuoteAcceptanceCode.objects.get(quote=quote).consumed_at is not None
+
+
+@pytest.mark.django_db
+def test_accept_letter_names_no_manager_who_is_not_a_platform_employee(lookups):
+    quote, seller_user = _make_sent_quote(token="tok_accept_erp_only")
+    accepted, error = verify_code_and_accept(quote, _issue(quote))
+    assert error is None and accepted is not None
+
+    letter = next(m for m in mail.outbox[1:] if "buyer@acme.uz" in m.to)
+    assert "Ваш менеджер" not in letter.body and "Aziz" not in letter.body and seller_user.email not in letter.body
+    assert "\n\n\n" not in letter.body.split("С уважением")[0], "no hole where the manager line was"
+    assert "Открыть предложение онлайн" in letter.body
 
 
 @pytest.mark.django_db
