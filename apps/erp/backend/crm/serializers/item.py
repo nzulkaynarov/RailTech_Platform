@@ -16,6 +16,7 @@ from crm.models import QuoteItem
 from master_data.models import Currency
 
 from .calc import CalcMismatchSerializer
+from .viewer import sees_costs
 
 
 class QuoteItemSerializer(serializers.ModelSerializer):
@@ -282,18 +283,8 @@ class QuoteItemSerializer(serializers.ModelSerializer):
     )
 
     def _can_see_costs(self, quote) -> bool:
-        # Per-quote (C1): cost/margin gate (`can_view_quote_costs_for`). Cached by quote id
-        # so a list of items on one quote doesn't re-query the preparer's memberships.
-        cache = getattr(self, "_cost_cache", None)
-        if cache is None:
-            cache = self._cost_cache = {}
-        qid = getattr(quote, "id", None)
-        if qid not in cache:
-            user = getattr(self.context.get("request"), "user", None)
-            from accounts.services.permissions import can_view_quote_costs_for
-
-            cache[qid] = bool(user and quote is not None and can_view_quote_costs_for(user, quote))
-        return cache[qid]
+        # Per-quote (C1) cost/margin gate, asked once per response.
+        return sees_costs(self.context, quote)
 
     # Внутренний слой каталога (M1-ERP-07): какой поставщик стоит за строкой — знание бэк-офиса.
     # Сотрудник видит его независимо от права на себестоимость; клиент (покупательский аккаунт до
