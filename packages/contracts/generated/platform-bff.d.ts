@@ -5948,8 +5948,8 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Курс не загружается: строка на «Задачах»
-     * @description Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — `null`, пока автозагрузка курса ЦБ работает или у каждой валюты новейшему курсу меньше двух дней; даты — по валюте, которая остановится первой; нет права `settings.edit` в ERP — тоже `null`.
+     * Курс не обновляется: строка на «Задачах»
+     * @description Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — не `null`, когда у включённой валюты курса уже нет или не будет через 2 дня, либо автозагрузка не проходит, а курсу 2 дня и больше; даты — по валютам, которые остановятся первыми. Нет права `settings.edit` в ERP — `null`.
      */
     get: operations["getFxRateNotice"];
     put?: never;
@@ -17974,7 +17974,7 @@ export interface components {
     FxRateNoticeDates: {
       /**
        * Format: date
-       * @description Дата новейшего курса валюты, которая остановится первой
+       * @description Дата новейшего курса у валют, которые остановятся первыми
        */
       last_rate_date: string;
       /**
@@ -17984,7 +17984,7 @@ export interface components {
       stops_on: string;
       /** @description `stops_on` уже наступил */
       stopped: boolean;
-      /** @description Коды затронутых валют; пусто — затронуты все */
+      /** @description Коды валют, к которым относятся даты; пусто — это все валюты с курсом */
       currencies: string[];
     };
     FxRateIn: {

@@ -211,19 +211,25 @@ def fetch_cbu_rates(timeout: int = 15) -> int:
         raise ValueError("CBU: no rates in the answer")
     sync_currencies(rows)
     active = {c.code: c for c in Currency.objects.filter(is_active=True).exclude(code=BASE_CURRENCY)}
-    upserted = 0
+    upserted = answered = 0
     for row in rows:
         currency = active.get(row.code)
         if currency is None:
             continue
+        answered += 1
         rate = row.rate_per_unit.quantize(RATE_QUANT, rounding=ROUND_HALF_UP)
         if _apply_cbu_rate(currency, row.rate_date or timezone.localdate(), rate):
             upserted += 1
+    # An answer with nothing for the enabled currencies loads nothing (a kept manual rate still counts as answered).
+    if active and not answered:
+        raise ValueError("CBU: no rate for any enabled currency in the answer")
     return upserted
 
 
-#: Loading «fails» is shown to people once a currency's newest rate is this many days old (a weekend alone is not a failure).
+#: While loading fails, a currency is mentioned once its newest rate is this many days old (a weekend alone is not).
 NOTICE_RATE_AGE_DAYS = 2
+#: Whatever the last call said, a currency is mentioned once it has no rate already or in this many days.
+NOTICE_STOPS_WITHIN_DAYS = 2
 
 
 def loading_failing() -> bool:
@@ -234,40 +240,72 @@ def loading_failing() -> bool:
     return last_err is not None and (last_ok is None or last_err > last_ok)
 
 
-def rate_notice(today: Optional[datetime.date] = None) -> Optional[dict]:
-    """What to tell those who can enter a rate, or `None` (FX-RETRY-1).
-
-    Only while automatic loading fails. A currency is affected when its newest rate (CBU or manual) is
-    `NOTICE_RATE_AGE_DAYS` or more days old; enabled currencies that never had a rate are ignored. The dates are those
-    of the currency that stops first; `currencies` names the affected ones and is empty when all of them are.
-    `stops_on` is the first day `resolve_rate` finds no rate.
-    """
+def _newest_rate_dates(today: datetime.date) -> dict[str, datetime.date]:
+    """Newest rate date per enabled currency; currencies that never had a rate are absent."""
     from django.db.models import Max
 
     from core.models import ExchangeRate
 
-    if not loading_failing():
-        return None
-    today = today or timezone.localdate()
     rows = (
         ExchangeRate.objects.filter(currency__is_active=True, rate_date__lte=today)
         .exclude(currency__code=BASE_CURRENCY)
         .order_by()
-        .values("currency__code")
+        .values("currency__code", "currency__sort_order")
         .annotate(newest=Max("rate_date"))
         .order_by("currency__sort_order", "currency__code")
     )
-    newest = {row["currency__code"]: row["newest"] for row in rows}
-    old = {code: day for code, day in newest.items() if (today - day).days >= NOTICE_RATE_AGE_DAYS}
-    if not old:
+    return {row["currency__code"]: row["newest"] for row in rows}
+
+
+def _stops_on(newest: datetime.date, max_age: int) -> datetime.date:
+    """The first day `resolve_rate` finds no rate."""
+    return newest + datetime.timedelta(days=max_age + 1)
+
+
+def _stopping_soon(newest: dict[str, datetime.date], today: datetime.date, max_age: int) -> list[str]:
+    limit = today + datetime.timedelta(days=NOTICE_STOPS_WITHIN_DAYS)
+    return [code for code, day in newest.items() if _stops_on(day, max_age) <= limit]
+
+
+def day_is_loaded(today: Optional[datetime.date] = None) -> bool:
+    """Nothing left to ask the site for today (FX-RETRY-1).
+
+    Today's load succeeded, no later call failed, and no enabled currency with rates has stopped or is about to: a stale
+    or partial answer keeps the hourly runs asking.
+    """
+    from core.external_status import last_marks
+
+    today = today or timezone.localdate()
+    last_ok = last_marks("cbu_rates")[0]
+    if last_ok is None or timezone.localdate(last_ok) != today or loading_failing():
+        return False
+    return not _stopping_soon(_newest_rate_dates(today), today, max_rate_age_days())
+
+
+def rate_notice(today: Optional[datetime.date] = None) -> Optional[dict]:
+    """What to tell those who can enter a rate, or `None` (FX-RETRY-1).
+
+    A currency is affected when loading fails and its newest rate (CBU or manual) is `NOTICE_RATE_AGE_DAYS` or more
+    days old, or when it has stopped or stops within `NOTICE_STOPS_WITHIN_DAYS` — also after a successful call and
+    with loading switched off. The dates are those of the currencies that stop first; `currencies` names them and is
+    empty only when they are all the currencies that have rates.
+    """
+    today = today or timezone.localdate()
+    newest = _newest_rate_dates(today)
+    max_age = max_rate_age_days()
+    affected = set(_stopping_soon(newest, today, max_age))
+    if loading_failing():
+        affected.update(code for code, day in newest.items() if (today - day).days >= NOTICE_RATE_AGE_DAYS)
+    if not affected:
         return None
-    oldest = min(old.values())
-    stops_on = oldest + datetime.timedelta(days=max_rate_age_days() + 1)
+    first = min(newest[code] for code in affected)
+    group = [code for code, day in newest.items() if code in affected and day == first]
+    stops_on = _stops_on(first, max_age)
     return {
-        "last_rate_date": oldest,
+        "last_rate_date": first,
         "stops_on": stops_on,
         "stopped": stops_on <= today,
-        "currencies": [] if len(old) == len(newest) else list(old),
+        "currencies": [] if len(group) == len(newest) else group,
     }
 
 

@@ -7893,7 +7893,7 @@ schemas:
       "last_rate_date": {"format": "date", "required": true, "type": "string"}
       "stops_on": {"description": "First day on which there is no rate: foreign prices are not calculated.", "format": "date", "required": true, "type": "string"}
       "stopped": {"description": "`stops_on` has already come.", "required": true, "type": "boolean"}
-      "currencies": {"description": "Codes of the affected currencies; empty when all are affected.", "items": {"type": "string"}, "required": true, "type": "array"}
+      "currencies": {"description": "Codes the dates belong to; empty when they are all the currencies that have rates.", "items": {"type": "string"}, "required": true, "type": "array"}
   "_RenderFailureDetails":
     used_by: {"request": [], "response": ["admin_email_templates_preview_create", "settings_email_templates_preview_create"]}
     meta: {"type": "object"}

@@ -14,7 +14,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
 from core.celery import app
-from core.external_status import record_failure, record_success
+from core.external_status import record_failure, record_success, set_enabled
 from core.seeds.beat import seed_beat_tasks
 from master_data.models import Currency, ExchangeRate
 from master_data.tasks import refresh_exchange_rates
@@ -198,18 +198,78 @@ def test_a_manual_entry_of_one_currency_leaves_the_others_named(usd, django_user
     rate(eur, 3)
     rate(cny, 5)
     record_failure("cbu_rates", "down")
-    assert rate_notice()["currencies"] == []  # every currency that has rates is old
+    assert rate_notice()["currencies"] == ["CNY"]  # old all three, but CNY stops first
     admin = django_user_model.objects.create_superuser(email="root@fx.test", username="root@fx.test", password="x")
 
     set_manual_rate(currency_code="USD", rate_date=today(), rate="12100", actor=admin)
     notice = rate_notice()
-    assert sorted(notice["currencies"]) == ["CNY", "EUR"]
-    assert notice["last_rate_date"] == today() - datetime.timedelta(days=5)  # the one that stops first
+    assert notice["currencies"] == ["CNY"]  # the one that stops first; EUR is the next group
+    assert notice["last_rate_date"] == today() - datetime.timedelta(days=5)
     assert notice["stops_on"] == today() + datetime.timedelta(days=3)
 
-    for code in ("EUR", "CNY"):
-        set_manual_rate(currency_code=code, rate_date=today(), rate="100", actor=admin)
+    set_manual_rate(currency_code="CNY", rate_date=today(), rate="100", actor=admin)
+    assert rate_notice()["currencies"] == ["EUR"]
+    set_manual_rate(currency_code="EUR", rate_date=today(), rate="100", actor=admin)
     assert rate_notice() is None
+
+
+def test_different_dates_never_claim_every_currency(usd):
+    eur = Currency.objects.get_or_create(code="EUR", defaults={"name": "Евро", "sort_order": 2})[0]
+    rate(usd, 2)
+    rate(eur, 9)
+    record_failure("cbu_rates", "down")
+    notice = rate_notice()
+    assert (notice["currencies"], notice["stopped"]) == (["EUR"], True)
+
+
+def test_a_stale_answer_keeps_the_runs_and_shows_the_line(usd, monkeypatch):
+    site = _Site(monkeypatch, rate_date=today() - datetime.timedelta(days=8))
+    assert refresh_exchange_rates.apply().get() == 1
+    assert rate_notice()["stopped"] is True
+    refresh_exchange_rates.apply().get()  # the next hourly run asks again
+    assert site.calls == 2
+
+
+def test_a_partial_answer_keeps_the_runs_and_names_the_missing_currency(usd, monkeypatch):
+    eur = Currency.objects.get_or_create(code="EUR", defaults={"name": "Евро", "sort_order": 2})[0]
+    rate(eur, 8)
+    site = _Site(monkeypatch)  # USD only
+    refresh_exchange_rates.apply().get()
+    assert rate_notice()["currencies"] == ["EUR"]
+    refresh_exchange_rates.apply().get()
+    assert site.calls == 2
+
+
+@pytest.mark.parametrize(("days_ago", "shown"), [(5, False), (6, True)])
+def test_a_rate_about_to_stop_is_shown_even_with_loading_switched_off(usd, days_ago, shown):
+    rate(usd, days_ago)  # 7 days of validity: 6 days old stops in 2 days
+    set_enabled("cbu_rates", False, "test")
+    assert (rate_notice() is not None) is shown
+
+
+def test_an_answer_without_any_enabled_currency_is_a_failure(usd, monkeypatch):
+    site = _Site(monkeypatch)
+    site.payload = [{"Ccy": "XYZ", "Rate": "1", "Date": today().strftime("%d.%m.%Y")}]
+    assert refresh_exchange_rates.apply().failed()
+
+
+def test_with_no_enabled_currency_there_is_nothing_to_fail(usd, monkeypatch):
+    Currency.objects.update(is_active=False)
+    site = _Site(monkeypatch)
+    site.payload = [{"Ccy": "XYZ", "Rate": "1", "Date": today().strftime("%d.%m.%Y")}]
+    assert refresh_exchange_rates.apply().get() == 0
+
+
+def test_a_failed_refresh_after_a_success_is_retried_the_same_day(usd, monkeypatch):
+    site = _Site(monkeypatch)
+    refresh_exchange_rates.apply().get()
+    site.down = True
+    assert refresh_exchange_rates.apply(kwargs={"force": True}).failed()
+    site.down = False
+    calls = site.calls
+    assert refresh_exchange_rates.apply().get() == 1
+    assert site.calls == calls + 1
+    assert refresh_exchange_rates.apply().get() == 0
 
 
 def test_notice_is_for_those_who_can_enter_a_rate(usd):

@@ -7,9 +7,9 @@ import i18n from "../../shared/i18n";
 import { renderApp, signInAs } from "../../test/renderApp";
 import { server } from "../../test/server";
 
-/** FX-RETRY-1: строка «курс не загружается» — тем, кто может ввести курс, и пока причина есть. */
-const AHEAD = /Курс ЦБ не загружается\. Последний курс — .*цены в валюте не посчитаются\./;
-const STOPPED = /Курс ЦБ не загружается\. Последний курс — .*цены в валюте не считаются с /;
+/** FX-RETRY-1: строка «курс не обновляется» — тем, кто может ввести курс, и пока причина есть. */
+const AHEAD = /Курс не обновляется\. Последний — .*цены в валюте не посчитаются\./;
+const STOPPED = /Курс не обновляется\. Последний — .*цены в валюте не считаются с /;
 
 let notice: {
   last_rate_date: string;
@@ -77,7 +77,28 @@ describe("Строка о курсе на «Задачах»", () => {
       currencies: ["EUR", "RUB"],
     };
     await open("director@demo.example");
-    expect(await screen.findByText(/Не обновлён курс EUR, RUB, /)).toBeInTheDocument();
+    expect(await screen.findByText(/Курс не обновляется: EUR, RUB\./)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["сервер отвечает 500", () => HttpResponse.json({ code: "INTERNAL" }, { status: 500 })],
+    ["сеть не отвечает", () => HttpResponse.error()],
+  ])("%s: «Задачи» работают, ни строки, ни текста ошибки", async (_case, answer) => {
+    server.use(
+      http.get("*/admin/company/fx-rate/notice", () => {
+        calls += 1;
+        return answer();
+      }),
+    );
+    await open("director@demo.example");
+    await waitFor(() => {
+      expect(calls).toBeGreaterThan(0);
+    });
+    expect((await screen.findAllByRole("listitem")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Курс не обновляется/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ввести курс" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/ошибк|не удалось/i)).toBeNull();
   });
 
   it("без права ввести курс строки нет и запроса нет", async () => {

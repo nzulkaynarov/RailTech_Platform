@@ -63,7 +63,8 @@ class _RateNoticeSerializer(serializers.Serializer):
     )
     stopped = serializers.BooleanField(help_text="`stops_on` has already come.")
     currencies = serializers.ListField(
-        child=serializers.CharField(), help_text="Codes of the affected currencies; empty when all are affected."
+        child=serializers.CharField(),
+        help_text="Codes the dates belong to; empty when they are all the currencies that have rates.",
     )
 
 
@@ -209,16 +210,16 @@ class ExchangeRateJournalView(APIView):
 
 
 class RateNoticeView(APIView):
-    """GET /api/v1/exchange-rates/notice/ — CBU loading fails and the rate is getting old."""
+    """GET /api/v1/exchange-rates/notice/ — a rate is about to stop calculations or loading fails."""
 
     permission_classes = [permissions.IsAuthenticated, CanReadRateJournal]
 
     @extend_schema(
         summary="Exchange rate loading notice",
         description=(
-            "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless "
-            "automatic CBU loading is failing and the newest rate of some enabled currency is 2 or more days old; "
-            "the dates are those of the currency that stops first."
+            "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless some "
+            "enabled currency has no rate or loses it within 2 days, or automatic loading is failing and a rate is 2 "
+            "or more days old. The dates are those of the currencies that stop first."
         ),
         responses={200: RateNoticeSerializer},
         tags=["Finance"],

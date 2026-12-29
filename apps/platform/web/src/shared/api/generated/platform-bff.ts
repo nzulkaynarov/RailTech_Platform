@@ -41852,8 +41852,8 @@ export const getGetFxRateNoticeUrl = () => {
 };
 
 /**
- * Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — `null`, пока автозагрузка курса ЦБ работает или у каждой валюты новейшему курсу меньше двух дней; даты — по валюте, которая остановится первой; нет права `settings.edit` в ERP — тоже `null`.
- * @summary Курс не загружается: строка на «Задачах»
+ * Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — не `null`, когда у включённой валюты курса уже нет или не будет через 2 дня, либо автозагрузка не проходит, а курсу 2 дня и больше; даты — по валютам, которые остановятся первыми. Нет права `settings.edit` в ERP — `null`.
+ * @summary Курс не обновляется: строка на «Задачах»
  */
 export const getFxRateNotice = async (
   options?: Parameters<typeof http>[1],
@@ -41939,7 +41939,7 @@ export function useGetFxRateNotice<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Курс не загружается: строка на «Задачах»
+ * @summary Курс не обновляется: строка на «Задачах»
  */
 
 export function useGetFxRateNotice<

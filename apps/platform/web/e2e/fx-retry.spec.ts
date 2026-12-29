@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 import { login, settledScreenshot } from "./support/app";
 import { expectNoViolations } from "./support/axe";
 
-// FX-RETRY-1 на MSW: «Задачи» того, кто может ввести курс, когда автозагрузка курса ЦБ не проходит. Снимки
+// FX-RETRY-1 на MSW: «Задачи» того, кто может ввести курс, когда курс не обновляется. Снимки
 // 1512, 1280, 390 и 1920 и axe 0 (`E2E_SCREENSHOT_DIR=docs/screens/fx-retry-1`).
 const WIDTHS = [1512, 1280, 390, 1920] as const;
-const LINE = /Курс ЦБ не загружается\. Последний курс — /;
+const LINE = /Курс не обновляется\. Последний — /;
 
-test.describe("Курс ЦБ не загружается", () => {
+test.describe("Курс не обновляется", () => {
   test.skip(({ isMobile }) => isMobile, "ширины задаёт сам сценарий");
 
   test("строка на «Задачах» ведёт к вводу курса", async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe("Курс ЦБ не загружается", () => {
       );
     });
     await page.reload();
-    const some = page.getByRole("note").filter({ hasText: "Не обновлён курс EUR, CNY, RUB" });
+    const some = page.getByRole("note").filter({ hasText: "Курс не обновляется: EUR, CNY, RUB" });
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await expect(some).toBeVisible();
