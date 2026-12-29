@@ -11,13 +11,18 @@ import { server } from "../../test/server";
 const AHEAD = /Курс ЦБ не загружается\. Последний курс — .*цены в валюте не посчитаются\./;
 const STOPPED = /Курс ЦБ не загружается\. Последний курс — .*цены в валюте не считаются с /;
 
-let notice: { last_rate_date: string; stops_on: string; stopped: boolean } | null;
+let notice: {
+  last_rate_date: string;
+  stops_on: string;
+  stopped: boolean;
+  currencies: string[];
+} | null;
 let calls: number;
 
 beforeEach(() => {
   window.localStorage.clear();
   void i18n.changeLanguage("ru");
-  notice = { last_rate_date: "2026-10-24", stops_on: "2026-11-01", stopped: false };
+  notice = { last_rate_date: "2026-10-24", stops_on: "2026-11-01", stopped: false, currencies: [] };
   calls = 0;
   server.use(
     http.get("*/admin/company/fx-rate/notice", () => {
@@ -54,9 +59,25 @@ describe("Строка о курсе на «Задачах»", () => {
   });
 
   it("расчёты уже остановились — строка говорит об этом", async () => {
-    notice = { last_rate_date: "2026-10-10", stops_on: "2026-10-18", stopped: true };
+    notice = {
+      last_rate_date: "2026-10-10",
+      stops_on: "2026-10-18",
+      stopped: true,
+      currencies: [],
+    };
     await open("director@demo.example");
     expect(await screen.findByText(STOPPED)).toBeInTheDocument();
+  });
+
+  it("затронуты не все валюты — строка называет их коды", async () => {
+    notice = {
+      last_rate_date: "2026-10-24",
+      stops_on: "2026-11-01",
+      stopped: false,
+      currencies: ["EUR", "RUB"],
+    };
+    await open("director@demo.example");
+    expect(await screen.findByText(/Не обновлён курс EUR, RUB, /)).toBeInTheDocument();
   });
 
   it("без права ввести курс строки нет и запроса нет", async () => {

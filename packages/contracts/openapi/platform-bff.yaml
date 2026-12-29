@@ -11082,7 +11082,7 @@ paths:
       summary: 'Курс не загружается: строка на «Задачах»'
       description: >-
         Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — `null`, пока автозагрузка курса ЦБ
-        работает или новейшему курсу меньше двух дней; нет права `settings.edit` в ERP — тоже `null`.
+        работает или у каждой валюты новейшему курсу меньше двух дней; даты — по валюте, которая остановится первой; нет права `settings.edit` в ERP — тоже `null`.
       responses:
         '200':
           description: Что показать (или ничего)
@@ -31356,12 +31356,12 @@ components:
     FxRateNoticeDates:
       type: object
       additionalProperties: false
-      required: [last_rate_date, stops_on, stopped]
+      required: [last_rate_date, stops_on, stopped, currencies]
       properties:
         last_rate_date:
           type: string
           format: date
-          description: Дата новейшего курса
+          description: Дата новейшего курса валюты, которая остановится первой
         stops_on:
           type: string
           format: date
@@ -31369,6 +31369,11 @@ components:
         stopped:
           type: boolean
           description: '`stops_on` уже наступил'
+        currencies:
+          type: array
+          items:
+            type: string
+          description: Коды затронутых валют; пусто — затронуты все
     FxRateIn:
       type: object
       additionalProperties: false

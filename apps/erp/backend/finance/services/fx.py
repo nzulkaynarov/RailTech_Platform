@@ -222,7 +222,7 @@ def fetch_cbu_rates(timeout: int = 15) -> int:
     return upserted
 
 
-#: Loading «fails» is shown to people once the newest rate is this many days old (a weekend alone is not a failure).
+#: Loading «fails» is shown to people once a currency's newest rate is this many days old (a weekend alone is not a failure).
 NOTICE_RATE_AGE_DAYS = 2
 
 
@@ -237,25 +237,38 @@ def loading_failing() -> bool:
 def rate_notice(today: Optional[datetime.date] = None) -> Optional[dict]:
     """What to tell those who can enter a rate, or `None` (FX-RETRY-1).
 
-    Only while automatic loading fails and the newest rate of any enabled currency (CBU or manual) is
-    `NOTICE_RATE_AGE_DAYS` or more days old. `stops_on` is the first day `resolve_rate` finds no rate.
+    Only while automatic loading fails. A currency is affected when its newest rate (CBU or manual) is
+    `NOTICE_RATE_AGE_DAYS` or more days old; enabled currencies that never had a rate are ignored. The dates are those
+    of the currency that stops first; `currencies` names the affected ones and is empty when all of them are.
+    `stops_on` is the first day `resolve_rate` finds no rate.
     """
+    from django.db.models import Max
+
     from core.models import ExchangeRate
 
     if not loading_failing():
         return None
     today = today or timezone.localdate()
-    newest = (
+    rows = (
         ExchangeRate.objects.filter(currency__is_active=True, rate_date__lte=today)
         .exclude(currency__code=BASE_CURRENCY)
-        .order_by("-rate_date")
-        .values_list("rate_date", flat=True)
-        .first()
+        .order_by()
+        .values("currency__code")
+        .annotate(newest=Max("rate_date"))
+        .order_by("currency__sort_order", "currency__code")
     )
-    if newest is None or (today - newest).days < NOTICE_RATE_AGE_DAYS:
+    newest = {row["currency__code"]: row["newest"] for row in rows}
+    old = {code: day for code, day in newest.items() if (today - day).days >= NOTICE_RATE_AGE_DAYS}
+    if not old:
         return None
-    stops_on = newest + datetime.timedelta(days=max_rate_age_days() + 1)
-    return {"last_rate_date": newest, "stops_on": stops_on, "stopped": stops_on <= today}
+    oldest = min(old.values())
+    stops_on = oldest + datetime.timedelta(days=max_rate_age_days() + 1)
+    return {
+        "last_rate_date": oldest,
+        "stops_on": stops_on,
+        "stopped": stops_on <= today,
+        "currencies": [] if len(old) == len(newest) else list(old),
+    }
 
 
 def get_rate_to_uzs(currency_code: str, on_date=None, *, max_age_days: Optional[int] = None) -> Optional[Decimal]:

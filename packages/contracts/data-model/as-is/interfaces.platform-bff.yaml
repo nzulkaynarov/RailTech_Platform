@@ -4685,9 +4685,10 @@ schemas:
     used_by: {"request": [], "response": ["getFxRateNotice"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "last_rate_date": {"description": "Дата новейшего курса", "format": "date", "required": true, "type": "string"}
+      "last_rate_date": {"description": "Дата новейшего курса валюты, которая остановится первой", "format": "date", "required": true, "type": "string"}
       "stops_on": {"description": "Первый день без курса — с него цены в валюте не считаются", "format": "date", "required": true, "type": "string"}
       "stopped": {"description": "`stops_on` уже наступил", "required": true, "type": "boolean"}
+      "currencies": {"description": "Коды затронутых валют; пусто — затронуты все", "items": {"type": "string"}, "required": true, "type": "array"}
   "FxRateIn":
     used_by: {"request": ["createFxRate"], "response": []}
     meta: {"additionalProperties": false, "type": "object"}

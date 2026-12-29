@@ -4,10 +4,12 @@
  */
 
 export interface FxRateNoticeDates {
-  /** Дата новейшего курса */
+  /** Дата новейшего курса валюты, которая остановится первой */
   last_rate_date: string;
   /** Первый день без курса — с него цены в валюте не считаются */
   stops_on: string;
   /** `stops_on` уже наступил */
   stopped: boolean;
+  /** Коды затронутых валют; пусто — затронуты все */
+  currencies: string[];
 }

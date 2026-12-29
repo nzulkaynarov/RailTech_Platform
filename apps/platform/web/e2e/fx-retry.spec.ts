@@ -16,7 +16,12 @@ test.describe("Курс ЦБ не загружается", () => {
     await page.evaluate(() => {
       window.localStorage.setItem(
         "rt-pf-mock-fx-notice",
-        JSON.stringify({ last_rate_date: "2026-10-24", stops_on: "2026-11-01", stopped: false }),
+        JSON.stringify({
+          last_rate_date: "2026-10-24",
+          stops_on: "2026-11-01",
+          stopped: false,
+          currencies: [],
+        }),
       );
     });
     await page.goto("/dashboard/queue");
@@ -32,8 +37,29 @@ test.describe("Курс ЦБ не загружается", () => {
       await settledScreenshot(page, `queue-fx-rate`);
     }
 
+    // затронуты не все валюты: строка называет их
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        "rt-pf-mock-fx-notice",
+        JSON.stringify({
+          last_rate_date: "2026-10-24",
+          stops_on: "2026-11-01",
+          stopped: false,
+          currencies: ["EUR", "CNY", "RUB"],
+        }),
+      );
+    });
+    await page.reload();
+    const some = page.getByRole("note").filter({ hasText: "Не обновлён курс EUR, CNY, RUB" });
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expect(some).toBeVisible();
+      await expectNoViolations(page, `queue-fx-rate-some ${String(width)}`);
+      await settledScreenshot(page, `queue-fx-rate-some`);
+    }
+
     await page.setViewportSize({ width: 1512, height: 900 });
-    await line.getByRole("link", { name: "Ввести курс" }).click();
+    await some.getByRole("link", { name: "Ввести курс" }).click();
     await expect(page).toHaveURL(/\/admin\/taxes/);
   });
 });

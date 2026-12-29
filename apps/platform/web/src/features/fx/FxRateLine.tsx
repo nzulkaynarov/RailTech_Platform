@@ -29,8 +29,9 @@ export function useFxRatePending(): boolean {
 
 /**
  * Жёлтая строка на «Задачах» (FX-RETRY-1) тому, кто может ввести курс: автозагрузка курса ЦБ не проходит, а новейшему
- * курсу два дня и больше. Называет дату курса и день, с которого цены в валюте не считаются. Закрыть нельзя: уйдёт сама
- * после загрузки или ручного ввода; пока данные грузятся и при сбое чтения строки нет.
+ * курсу валюты два дня и больше. Называет дату курса и день, с которого цены в валюте не считаются; затронуты не все
+ * валюты — и их коды. Закрыть нельзя: уйдёт сама после загрузки или ручного ввода; пока данные грузятся и при сбое
+ * чтения строки нет.
  */
 export function FxRateLine() {
   const { t } = useTranslation("modules");
@@ -38,7 +39,10 @@ export function FxRateLine() {
   const { canEnter, state } = useFxNotice();
   const notice = state.data?.notice;
   if (!canEnter || !notice) return null;
-  const dates = {
+  const some = notice.currencies.length > 0;
+  const key = notice.stopped ? (some ? "stoppedSome" : "stopped") : some ? "aheadSome" : "ahead";
+  const values = {
+    codes: notice.currencies.join(", "),
     last: format.date(notice.last_rate_date, "short"),
     stops: format.date(notice.stops_on, "short"),
   };
@@ -47,12 +51,7 @@ export function FxRateLine() {
       <span className="pf-tg-nudge-icon">
         <WarningIcon size={16} />
       </span>
-      <span className="pf-tg-nudge-text">
-        {t(
-          notice.stopped ? "dashboard.queue.fxRate.stopped" : "dashboard.queue.fxRate.ahead",
-          dates,
-        )}
-      </span>
+      <span className="pf-tg-nudge-text">{t(`dashboard.queue.fxRate.${key}`, values)}</span>
       <Link className="pf-tg-nudge-link" to={FX_RATE_HREF}>
         {t("dashboard.queue.fxRate.link")}
       </Link>

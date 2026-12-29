@@ -156,6 +156,7 @@ def test_notice_names_the_last_rate_and_the_day_calculations_stop(usd):
         "last_rate_date": today() - datetime.timedelta(days=3),
         "stops_on": today() + datetime.timedelta(days=5),  # 7 days of validity, the 8th has no rate
         "stopped": False,
+        "currencies": [],
     }
 
 
@@ -186,6 +187,28 @@ def test_notice_is_gone_after_a_manual_entry(usd, django_user_model):
     admin = django_user_model.objects.create_superuser(email="root@fx.test", username="root@fx.test", password="x")
     _, error = set_manual_rate(currency_code="USD", rate_date=today(), rate="12100", actor=admin)
     assert error is None
+    assert rate_notice() is None
+
+
+def test_a_manual_entry_of_one_currency_leaves_the_others_named(usd, django_user_model):
+    eur = Currency.objects.get_or_create(code="EUR", defaults={"name": "Евро", "sort_order": 2})[0]
+    cny = Currency.objects.get_or_create(code="CNY", defaults={"name": "Юань", "sort_order": 3})[0]
+    Currency.objects.get_or_create(code="RUB", defaults={"name": "Рубль", "sort_order": 4})  # never had a rate
+    rate(usd, 3)
+    rate(eur, 3)
+    rate(cny, 5)
+    record_failure("cbu_rates", "down")
+    assert rate_notice()["currencies"] == []  # every currency that has rates is old
+    admin = django_user_model.objects.create_superuser(email="root@fx.test", username="root@fx.test", password="x")
+
+    set_manual_rate(currency_code="USD", rate_date=today(), rate="12100", actor=admin)
+    notice = rate_notice()
+    assert sorted(notice["currencies"]) == ["CNY", "EUR"]
+    assert notice["last_rate_date"] == today() - datetime.timedelta(days=5)  # the one that stops first
+    assert notice["stops_on"] == today() + datetime.timedelta(days=3)
+
+    for code in ("EUR", "CNY"):
+        set_manual_rate(currency_code=code, rate_date=today(), rate="100", actor=admin)
     assert rate_notice() is None
 
 

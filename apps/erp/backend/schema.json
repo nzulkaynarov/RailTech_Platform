@@ -35807,7 +35807,7 @@
         "/api/v1/exchange-rates/notice/": {
             "get": {
                 "operationId": "exchange_rates_notice_retrieve",
-                "description": "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless automatic CBU loading is failing and the newest rate is 2 or more days old.",
+                "description": "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless automatic CBU loading is failing and the newest rate of some enabled currency is 2 or more days old; the dates are those of the currency that stops first.",
                 "summary": "Exchange rate loading notice",
                 "tags": [
                     "Finance"
@@ -79111,9 +79111,17 @@
                     "stopped": {
                         "type": "boolean",
                         "description": "`stops_on` has already come."
+                    },
+                    "currencies": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Codes of the affected currencies; empty when all are affected."
                     }
                 },
                 "required": [
+                    "currencies",
                     "last_rate_date",
                     "stopped",
                     "stops_on"

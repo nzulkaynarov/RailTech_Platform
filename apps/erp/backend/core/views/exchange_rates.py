@@ -62,6 +62,9 @@ class _RateNoticeSerializer(serializers.Serializer):
         help_text="First day on which there is no rate: foreign prices are not calculated."
     )
     stopped = serializers.BooleanField(help_text="`stops_on` has already come.")
+    currencies = serializers.ListField(
+        child=serializers.CharField(), help_text="Codes of the affected currencies; empty when all are affected."
+    )
 
 
 class RateNoticeSerializer(serializers.Serializer):
@@ -214,7 +217,8 @@ class RateNoticeView(APIView):
         summary="Exchange rate loading notice",
         description=(
             "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless "
-            "automatic CBU loading is failing and the newest rate is 2 or more days old."
+            "automatic CBU loading is failing and the newest rate of some enabled currency is 2 or more days old; "
+            "the dates are those of the currency that stops first."
         ),
         responses={200: RateNoticeSerializer},
         tags=["Finance"],

@@ -2325,10 +2325,16 @@ def fx_erp(erp: respx.MockRouter, current: dict[str, Any] | None = None) -> dict
                         "last_rate_date": "2026-10-24",
                         "stops_on": "2026-11-01",
                         "stopped": False,
+                        "currencies": ["EUR", "RUB"],
                     }
                 },
             ),
-            {"last_rate_date": "2026-10-24", "stops_on": "2026-11-01", "stopped": False},
+            {
+                "last_rate_date": "2026-10-24",
+                "stops_on": "2026-11-01",
+                "stopped": False,
+                "currencies": ["EUR", "RUB"],
+            },
         ),
         (httpx.Response(200, json={"notice": None}), None),
         (httpx.Response(403, json={"detail": "SETTINGS_EDIT_REQUIRED"}), None),

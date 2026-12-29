@@ -35588,6 +35588,9 @@ export const getGetFxRateNoticeResponseFxRateNoticeDatesMock = (
     last_rate_date: faker.date.past().toISOString().slice(0, 10),
     stops_on: faker.date.past().toISOString().slice(0, 10),
     stopped: faker.datatype.boolean(),
+    currencies: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
   },
   ...overrideResponse,
 });

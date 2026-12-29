@@ -1375,6 +1375,7 @@ class FxRateNoticeDates(BaseModel):
     last_rate_date: str
     stops_on: str
     stopped: bool
+    currencies: list[str]
 
 
 class FxRateNotice(BaseModel):
@@ -1404,6 +1405,7 @@ def to_fx_notice(raw: Mapping[str, Any]) -> FxRateNotice:
             last_rate_date=text(row.get("last_rate_date")),
             stops_on=text(row.get("stops_on")),
             stopped=bool(row.get("stopped")),
+            currencies=[text(code) for code in row.get("currencies") or []],
         )
     )
 
