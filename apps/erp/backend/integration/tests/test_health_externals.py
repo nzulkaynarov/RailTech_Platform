@@ -156,7 +156,7 @@ def test_refresh_exchange_rates_task_reports_its_outcome(client, monkeypatch):
         raise ConnectionError("cbu down")
 
     monkeypatch.setattr("finance.services.fx.fetch_cbu_rates", down)
-    assert refresh_exchange_rates.apply().failed()
+    assert refresh_exchange_rates.apply(kwargs={"force": True}).failed()
     row = externals(client)["cbu_rates"]
     assert row["errors_24h"] >= 1 and row["last_error"].startswith("ConnectionError")
 

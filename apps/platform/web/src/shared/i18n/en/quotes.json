@@ -160,7 +160,7 @@
         "mail_not_configured": "email is not set up — Settings · Connections · Email",
         "mail_failed": "the email did not go out",
         "below_cost": "the price is below cost",
-        "fx_missing": "no exchange rate",
+        "fx_missing": "no exchange rate — anyone with access to “Settings · Taxes & currencies” can enter it",
         "unpriced_lines": "some lines have no price",
         "below_floor": "the margin is below the minimum, a justification is needed",
         "not_claimed": "the quote has no seller company",
@@ -280,7 +280,7 @@
       "open": "Open PDF",
       "reason": {
         "below_cost": "Cannot build the PDF: price is below cost.",
-        "fx_missing": "Cannot build the PDF: no exchange rate.",
+        "fx_missing": "Cannot build the PDF: no exchange rate. Anyone with access to “Settings · Taxes & currencies” can enter it.",
         "not_claimed": "Cannot build the PDF: the quote has no seller assigned.",
         "other": "Cannot build the PDF: check the quote."
       }

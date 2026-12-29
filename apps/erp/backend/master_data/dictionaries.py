@@ -622,7 +622,10 @@ def sync(kind: str) -> dict[str, Any]:
         raise DictionaryError(404, "NOT_FOUND", "У этого справочника нет источника.")
     from .tasks import refresh_bank_codes, refresh_exchange_rates
 
-    (refresh_bank_codes if spec.model is Bank else refresh_exchange_rates).delay()
+    if spec.model is Bank:
+        refresh_bank_codes.delay()
+    else:
+        refresh_exchange_rates.delay(force=True)  # asked by a person: today's earlier load does not count
     return {"queued": True}
 
 

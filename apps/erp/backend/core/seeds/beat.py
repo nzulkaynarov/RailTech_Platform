@@ -13,9 +13,10 @@ def seed_beat_tasks(apps=None, schema_editor=None):
     except LookupError:
         return
 
-    # 1. CBU FX refresh: 09:30 daily
+    # 1. CBU FX refresh: hourly 09:30–20:30; after the day's first successful load the runs do nothing
+    #    (master_data/tasks.py). Existing databases are moved by the `beat_schedule` entry in core/celery.py (same name).
     fx_sched, _ = CrontabSchedule.objects.get_or_create(
-        minute="30", hour="9", day_of_week="*", day_of_month="*", month_of_year="*"
+        minute="30", hour="9-20", day_of_week="*", day_of_month="*", month_of_year="*"
     )
     PeriodicTask.objects.get_or_create(
         name="Refresh CBU exchange rates",
@@ -23,7 +24,7 @@ def seed_beat_tasks(apps=None, schema_editor=None):
             "crontab": fx_sched,
             "task": "master_data.tasks.refresh_exchange_rates",
             "enabled": True,
-            "description": "Ежедневный импорт курсов валют с ЦБ РУз (cbu.uz).",
+            "description": "Курсы валют ЦБ РУз (cbu.uz): каждый час с 09:30 до 20:30, пока день не загружен.",
         },
     )
 

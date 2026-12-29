@@ -66,6 +66,12 @@ app.conf.beat_schedule = {
     # HS-SYNC-2: обход классификатора ТН ВЭД по частям раз в сутки в 03:00 (суточный лимит сайта ~500 запросов, полный
     # обход ~6 тыс.). Имя — то же, что у записи сида (core/seeds/beat.py): DatabaseScheduler при старте обновляет
     # существующую еженедельную запись на суточную, миграции не нужно.
+    # FX-RETRY-1: the CBU load runs hourly during the day until it succeeds; the same entry name as the seed, so the
+    # DatabaseScheduler moves the existing 09:30 row at startup.
+    "Refresh CBU exchange rates": {
+        "task": "master_data.tasks.refresh_exchange_rates",
+        "schedule": crontab(minute=30, hour="9-20"),
+    },
     "Sync TN VED classifier": {
         "task": "master_data.tasks.refresh_tnved_codes",
         "schedule": crontab(minute=0, hour=3),
