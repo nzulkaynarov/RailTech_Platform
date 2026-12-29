@@ -107,6 +107,9 @@ async def download_sent_letter_pdf(
             render = await renders.ensure_final(session, document)
             await session.commit()
             await container.defer_render(renders.take_pending(session))
+        if render is not None and renders.gave_up(render):
+            # asked again above, but it has failed every attempt: ERP must not tell the recipient to wait
+            raise conflict("pdf_failed", "PDF письма подготовить не удалось.")
         if render is None or not render.final or render.status != "ready":
             raise conflict("pdf_not_ready", "PDF письма ещё готовится.")
     return await _pdf_response(renders.stream(storage, render), number, render.hash)

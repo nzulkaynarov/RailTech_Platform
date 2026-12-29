@@ -961,6 +961,7 @@
         "in": "Yours"
       },
       "fileUnavailable": "This letter has no file",
+      "fileFailed": "The file of this letter could not be prepared. Write to your manager to receive the letter.",
       "fileRetryLater": "The letter file cannot be loaded right now. Try again later.",
       "searchPlaceholder": "Number or subject…",
       "searchLabel": "Search letters",
