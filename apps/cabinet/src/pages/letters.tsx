@@ -32,10 +32,11 @@ const STATE_TONE: Record<PortalLetter['state'], StatusTone> = {
   sent: 'neutral',
 };
 
-/** Почему файл письма не скачался: 404 — у письма нет файла (и не будет), 503 — хранилище писем недоступно или PDF ещё строится; остальное — общий текст. */
+/** Почему файл письма не скачался: 404 — у письма нет файла (и не будет), 503 — хранилище писем недоступно или PDF ещё строится, 409 — PDF построить не удалось; остальное — общий текст. */
 function fileErrorKey(error: unknown): string {
   if (isPortalApiError(error, 404)) return 'pages.letters.fileUnavailable';
   if (isPortalApiError(error, 503) && error.code === 'LETTER_FILE_UNAVAILABLE') return 'pages.letters.fileRetryLater';
+  if (isPortalApiError(error, 409) && error.code === 'LETTER_FILE_FAILED') return 'pages.letters.fileFailed';
   return apiErrorKey(error);
 }
 
@@ -58,7 +59,7 @@ function LetterFileButton({ letter }: { letter: PortalLetter }) {
     }
   };
   return (
-    <span className="flex flex-col items-start gap-1">
+    <span className="flex flex-col items-start gap-1 md:items-end">
       <Button
         type="button"
         size="sm"
@@ -71,7 +72,7 @@ function LetterFileButton({ letter }: { letter: PortalLetter }) {
         {t('documents.download')}
       </Button>
       {reason ? (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="max-w-56 whitespace-normal text-xs text-destructive">
           {reason}
         </span>
       ) : null}

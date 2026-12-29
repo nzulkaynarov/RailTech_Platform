@@ -11,7 +11,7 @@ import datetime
 from urllib.parse import quote
 
 from django.http import Http404, HttpResponse
-from portal.exceptions import PortalUnavailable, PortalValidationError
+from portal.exceptions import PortalConflict, PortalUnavailable, PortalValidationError
 from portal.models import LetterDirection
 from portal.serializers import PortalLetterSerializer
 from portal.services import letters as portal_letters
@@ -85,6 +85,8 @@ class LetterFileView(BasePortalView):
             pdf = portal_letters.letter_pdf(letter)
         except portal_letters.LetterFileUnavailable:
             raise PortalUnavailable("LETTER_FILE_UNAVAILABLE") from None
+        except portal_letters.LetterFileFailed:
+            raise PortalConflict("LETTER_FILE_FAILED") from None
         if pdf is None:
             raise Http404
         name = quote(f"{letter.number.replace('/', '-')}.pdf")
