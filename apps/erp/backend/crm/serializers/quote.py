@@ -23,6 +23,7 @@ from .quote_client_decision import (
     client_decision_of,
     withdrawal_of,
 )
+from .viewer import sees_costs
 
 
 class QuoteClientLinkSerializer(serializers.Serializer):
@@ -355,7 +356,8 @@ class QuoteSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(QuoteWithdrawalSerializer(allow_null=True))
     def get_withdrawn(self, obj) -> dict | None:
-        return withdrawal_of(obj)
+        loaded = self.context.get("withdrawals")  # the list reads them for all rows at once
+        return loaded[obj.pk] if loaded is not None and obj.pk in loaded else withdrawal_of(obj)
 
     # ДК-1: ссылка клиента на КП в Кабинете (состояние, кому, открывали ли) — для «Отозвать ссылку» в Платформе.
     client_link = serializers.SerializerMethodField()
@@ -487,7 +489,13 @@ class QuoteSerializer(serializers.ModelSerializer):
     def get_effective_delivery_lead_time_days(self, obj) -> int:
         from crm.services import effective_quote_lead_time
 
-        return effective_quote_lead_time(obj)
+        # Lines loaded together with their calc rows are reused; otherwise the service reads them itself.
+        items = None
+        if "items" in getattr(obj, "_prefetched_objects_cache", {}):
+            loaded = obj.items.all()
+            if all("calc" in item._state.fields_cache for item in loaded):
+                items = loaded
+        return effective_quote_lead_time(obj, items)
 
     @extend_schema_field(QuoteClientCommentSerializer(many=True))
     def get_client_comments(self, obj) -> list:
@@ -648,18 +656,8 @@ class QuoteSerializer(serializers.ModelSerializer):
     )
 
     def _can_see_costs(self, quote) -> bool:
-        # Per-quote (C1): cost/margin gate (`can_view_quote_costs_for`). Cached by quote id
-        # so a list of items on one quote doesn't re-query the preparer's memberships.
-        cache = getattr(self, "_cost_cache", None)
-        if cache is None:
-            cache = self._cost_cache = {}
-        qid = getattr(quote, "id", None)
-        if qid not in cache:
-            user = getattr(self.context.get("request"), "user", None)
-            from accounts.services.permissions import can_view_quote_costs_for
-
-            cache[qid] = bool(user and quote is not None and can_view_quote_costs_for(user, quote))
-        return cache[qid]
+        # Per-quote (C1) cost/margin gate, asked once per response.
+        return sees_costs(self.context, quote)
 
     # Внутренняя кухня одобрения КП директором (C1-G-5): решение, комментарий и каналы — сотрудникам своей компании,
     # не покупателю. ИСХ-номер не скрываем: он печатается на КП, которое уходит клиенту.
