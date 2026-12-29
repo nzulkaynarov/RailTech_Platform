@@ -88,8 +88,8 @@
       },
       "onBehalf": "for {{name}}",
       "fxRate": {
-        "aheadSome": "The CBU rate is not loading. Not updated: {{codes}}, oldest rate {{last}}. From {{stops}}, prices in these currencies will stop being calculated.",
-        "stoppedSome": "The CBU rate is not loading. Not updated: {{codes}}, oldest rate {{last}}. Prices in these currencies stopped being calculated from {{stops}}.",
+        "aheadSome": "The CBU rate is not loading. Not updated: {{currencies}}, oldest rate {{last}}. From {{stops}}, prices in these currencies will stop being calculated.",
+        "stoppedSome": "The CBU rate is not loading. Not updated: {{currencies}}, oldest rate {{last}}. Prices in these currencies stopped being calculated from {{stops}}.",
         "ahead": "The CBU rate is not loading. Last rate: {{last}}. From {{stops}}, prices in foreign currency will not be calculated.",
         "stopped": "The CBU rate is not loading. Last rate: {{last}}. Prices in foreign currency have not been calculated since {{stops}}.",
         "link": "Enter a rate"

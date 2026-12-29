@@ -42,7 +42,7 @@ export function FxRateLine() {
   const some = notice.currencies.length > 0;
   const key = notice.stopped ? (some ? "stoppedSome" : "stopped") : some ? "aheadSome" : "ahead";
   const values = {
-    codes: notice.currencies.join(", "),
+    currencies: notice.currencies.join(", "),
     last: format.date(notice.last_rate_date, "short"),
     stops: format.date(notice.stops_on, "short"),
   };

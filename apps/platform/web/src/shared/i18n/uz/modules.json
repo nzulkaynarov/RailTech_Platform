@@ -88,8 +88,8 @@
       },
       "onBehalf": "{{name}} uçun",
       "fxRate": {
-        "aheadSome": "MB kursi yuklanmayapti. {{codes}} kursi yangilanmagan, eng eskisi — {{last}}: {{stops}} dan bu valyutalardagi narxlar hisoblanmay qoladi.",
-        "stoppedSome": "MB kursi yuklanmayapti. {{codes}} kursi yangilanmagan, eng eskisi — {{last}}: bu valyutalardagi narxlar {{stops}} dan boşlab hisoblanmayapti.",
+        "aheadSome": "MB kursi yuklanmayapti. {{currencies}} kursi yangilanmagan, eng eskisi — {{last}}: {{stops}} dan bu valyutalardagi narxlar hisoblanmay qoladi.",
+        "stoppedSome": "MB kursi yuklanmayapti. {{currencies}} kursi yangilanmagan, eng eskisi — {{last}}: bu valyutalardagi narxlar {{stops}} dan boşlab hisoblanmayapti.",
         "ahead": "MB kursi yuklanmayapti. Oxirgi kurs — {{last}}, {{stops}} dan valyutadagi narxlar hisoblanmaydi.",
         "stopped": "MB kursi yuklanmayapti. Oxirgi kurs — {{last}}, valyutadagi narxlar {{stops}} dan beri hisoblanmayapti.",
         "link": "Kursni kiritiş"
