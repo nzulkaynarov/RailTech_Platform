@@ -833,7 +833,9 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         </section>
         {awaitingLine}
         {signersLine}
-        {awaiting?.block ? <SigningBlockNote block={awaiting.block} /> : null}
+        {awaiting?.block ? (
+          <SigningBlockNote key={awaiting.block.signer.id} block={awaiting.block} />
+        ) : null}
         {(card.deputy_visas ?? []).map((put) => (
           <p
             key={put.visa}

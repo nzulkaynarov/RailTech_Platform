@@ -142,6 +142,7 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
         onTo={setTo}
       />
       <ReplacementGapNote
+        key={employee.id}
         holder={{ id: employee.id, name: employee.name }}
         deputy={options.find((o) => o.id === who)}
         from={from}

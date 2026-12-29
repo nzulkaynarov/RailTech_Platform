@@ -60,12 +60,38 @@ const SEED: Step[] = [
   },
 ];
 
-/** Stalled steps outlive a reload: the deputy's list is read by a fresh page (SIGN-DEPUTY-2) */
+/**
+ * A stalled signature outlives a reload: the deputy's list is read by a fresh page (SIGN-DEPUTY-2). Only the fact is
+ * stored, the step itself is this fixed demo one — no person's data goes to the browser storage.
+ */
 const STALLED_KEY = "rt-pf-mock-stalled-signing";
 
+/** The mock session's ids are strings, the contract's are numbers (`String(id)` is compared). */
+const mockId = (id: string) => id as unknown as number;
+
+const STALLED: Step = {
+  id: "d2a00000-0000-4000-8000-000000000001",
+  signer: SIGNER,
+  kind: "contract",
+  action: "sign",
+  step: "Подписать",
+  number: "CT-2026-111",
+  title: "Договор поставки · ООО «Демо-Трейд»",
+  amount: "38000000.00",
+  currency: "UZS",
+  created_at: "2026-11-20T12:00:00Z",
+  block: {
+    signer: { id: mockId(SIGNER), name: "Демо Директоров" },
+    deputy: { id: mockId("u-demo-supply"), name: "Демо Снабженцев" },
+    until: "2026-12-31",
+    cause: "no_authority",
+    grant_by: [{ id: 9, name: "Демо Хранителев" }],
+  },
+};
+
 function seed(): Step[] {
-  const stalled = window.localStorage.getItem(STALLED_KEY);
-  return [...SEED.map((s) => ({ ...s })), ...(stalled ? (JSON.parse(stalled) as Step[]) : [])];
+  const stalled = window.localStorage.getItem(STALLED_KEY) !== null;
+  return [...SEED, ...(stalled ? [STALLED] : [])].map((s) => ({ ...s }));
 }
 
 let steps: Step[] = seed();
@@ -79,7 +105,7 @@ export function resetEdsSigningMock(): void {
 export function addMockSigningStep(step: Omit<Step, "signer">): void {
   const signer = readSession()?.userId ?? SIGNER;
   steps = [...steps.filter((s) => s.id !== step.id), { ...step, signer }];
-  if (step.block) window.localStorage.setItem(STALLED_KEY, JSON.stringify([{ ...step, signer }]));
+  if (step.block) window.localStorage.setItem(STALLED_KEY, "1");
 }
 
 const NOUN = { quote: "КП", contract: "договор", invoice: "счёт", act: "акт" } as const;

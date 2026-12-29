@@ -170,7 +170,7 @@ export function SigningButton({
             setBlock(null);
           }}
         >
-          <SigningBlockNote block={block} />
+          <SigningBlockNote key={block.signer.id} block={block} />
         </Dialog>
       )}
       {dialog === "offSystem" ? <OffSystemDialog onOriginal={original} onCancel={close} /> : null}

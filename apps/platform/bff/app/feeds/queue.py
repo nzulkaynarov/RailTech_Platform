@@ -790,7 +790,7 @@ def _signing_row_title(verb: str, kind: str, number: str, *, stalled: bool) -> s
     noun = tr(*SIGNING_NOUN[kind])
     if not stalled:
         return f"{verb} {noun} {number}"
-    why = tr("подписать пока некому", "hozircha imzolaydigan odam yöq", "no one can sign yet")
+    why = tr("подписать пока некому", "hozirça imzolaydigan odam yöq", "no one can sign yet")
     return f"{noun[:1].upper()}{noun[1:]} {number}: {why}"
 
 

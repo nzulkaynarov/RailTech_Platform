@@ -106,6 +106,7 @@ export function DeputySection({ profile }: { profile: Profile }) {
         onTo={setTo}
       />
       <ReplacementGapNote
+        key={me.id}
         holder={{ id: me.id, name: me.name }}
         deputy={candidates.data?.find((c) => c.id === who)}
         from={from}

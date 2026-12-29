@@ -165,7 +165,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   if (block !== null && me.id !== String(block.signer.id)) {
     return (
       <FormSheet layer="drawer" wide readOnly title={row.title} onCancel={close}>
-        <SigningBlockNote block={block} />
+        <SigningBlockNote key={block.signer.id} block={block} />
       </FormSheet>
     );
   }
@@ -249,7 +249,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       }
     >
       {block === null ? <p className="pf-hint">{row.step}</p> : null}
-      {block === null ? null : <SigningBlockNote block={block} />}
+      {block === null ? null : <SigningBlockNote key={block.signer.id} block={block} />}
       {facts}
       <SigningFile key={`file-${row.id}`} id={row.id} name={row.title} />
     </FormSheet>

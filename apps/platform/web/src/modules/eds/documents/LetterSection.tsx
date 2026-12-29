@@ -401,7 +401,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
         <DefinitionList items={definitionItems} />
         {unmatched ? <Alert type="info" showIcon message={t("panel.letter.unmatched")} /> : null}
         <OnSigning doc={doc} letter={letter} />
-        {block ? <SigningBlockNote block={block} /> : null}
+        {block ? <SigningBlockNote key={block.signer.id} block={block} /> : null}
       </div>
       {letter.body ? (
         <div className="pf-fp-block">
