@@ -326,6 +326,7 @@ async def test_a_stalled_signature_row_promises_no_signing(
     check(response, "/queue", "get")
     [row] = [i for i in response.json()["items"] if i["kind"] == "sign_document"]
     assert row["action_label"] == "Открыть"
+    assert row["blocked"] is True
     assert row["title"] == "Договор CT-2026-014: подписать пока некому"
     assert reason in row["reason"]
     assert "Подписать договор" not in row["title"]

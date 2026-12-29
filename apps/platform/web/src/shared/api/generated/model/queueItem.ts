@@ -29,6 +29,8 @@ export interface QueueItem {
   category?: QueueCategory;
   /** ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
   action_label?: string;
+  /** SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают */
+  blocked?: boolean;
   /** ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
   take_zones?: QueueItemTakeZonesItem[];
 }

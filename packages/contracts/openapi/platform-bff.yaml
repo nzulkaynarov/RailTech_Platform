@@ -25975,6 +25975,9 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        blocked:
+          type: boolean
+          description: 'SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают'
         take_zones:
           type: array
           items: {type: string, enum: [goods, services]}

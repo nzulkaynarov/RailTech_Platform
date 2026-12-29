@@ -120,6 +120,7 @@ export function signingQueueItems(view: readonly MockRole[]): QueueItem[] {
       ...(s.block
         ? {
             action_label: "Открыть",
+            blocked: true,
             reason:
               String(s.block.signer.id) === readSession()?.userId
                 ? "вы замещены и подписать не можете"

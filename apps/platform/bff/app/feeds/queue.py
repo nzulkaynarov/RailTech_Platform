@@ -851,6 +851,7 @@ def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> lis
             # Виза — тот же вид строки: новое значение `kind` ломало бы клиентов контракта
             category="approve" if visa else "sign",
             action_label=verb,
+            blocked=True if stalled else None,
             reason=join(
                 tr(
                     *_VISA_REASON.get(

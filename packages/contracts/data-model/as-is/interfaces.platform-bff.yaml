@@ -2171,6 +2171,7 @@ schemas:
       "group": {"ref": "QueueGroup", "required": false}
       "category": {"ref": "QueueCategory", "required": false}
       "action_label": {"description": "ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»", "required": false, "type": "string"}
+      "blocked": {"description": "SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают", "required": false, "type": "boolean"}
       "take_zones": {"description": "ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт»", "items": {"enum": ["goods", "services"], "type": "string"}, "required": false, "type": "array"}
   "QueueGroup":
     used_by: {"request": [], "response": ["getQueue"]}
