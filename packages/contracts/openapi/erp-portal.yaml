@@ -2282,7 +2282,8 @@ paths:
         Только исходящее (`direction = out`) с `has_file`. Файл входящего письма — у самой компании, здесь не отдаётся (404).
         404 у исходящего — файла у письма нет и не будет (письмо внесено без текста и без PDF): ERP запоминает это, дальше
         у письма `has_file = false`. Хранилище писем недоступно или PDF ещё строится из текста письма — 503
-        `LETTER_FILE_UNAVAILABLE`, повторить позже.
+        `LETTER_FILE_UNAVAILABLE`, повторить позже. PDF из текста письма не построился ни с одной автоматической попытки —
+        409 `LETTER_FILE_FAILED`: ждать нечего, текст для получателя не обещает, что файл появится.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -2299,6 +2300,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: PDF письма подготовить не удалось (`LETTER_FILE_FAILED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '503':
@@ -4338,6 +4345,7 @@ components:
         - TECH_DOC_DATE_INVALID
         - TECH_DOC_VALIDITY_RANGE_INVALID
         - LETTER_FILE_UNAVAILABLE
+        - LETTER_FILE_FAILED
         - BANK_COUNTRY_INVALID
         - BANK_CURRENCY_INVALID
         - BANK_ACCOUNT_INVALID

@@ -90,6 +90,14 @@ def test_file_only_for_outgoing_via_eds(portal_client, client_company, settings,
     out.refresh_from_db()
     assert out.has_file is True
 
+    # EDS не смог построить PDF ни с одной попытки — не «попробуйте позже»; файл у письма по-прежнему числится.
+    failed = httpx.Response(409, json={"code": "CONFLICT", "details": {"reason": "pdf_failed"}})
+    monkeypatch.setattr(letters.httpx, "get", lambda url, headers, timeout: failed)
+    broken = portal_client.get(f"{API}/letters/{out.pk}/file")
+    assert (broken.status_code, broken.json()["detail"]) == (409, "LETTER_FILE_FAILED")
+    out.refresh_from_db()
+    assert out.has_file is True
+
     def boom(url, headers, timeout):
         raise httpx.ConnectError("eds down")
 

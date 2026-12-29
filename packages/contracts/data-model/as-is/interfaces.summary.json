@@ -587,7 +587,7 @@
         "ContractConflict": 19,
         "DocumentTemplateError": 12,
         "EmailTemplateRenderError": 2,
-        "Error": 3922,
+        "Error": 3924,
         "ErrorDetail": 1602,
         "ErrorOut": 287,
         "Health": 2,

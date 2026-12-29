@@ -46,6 +46,19 @@ test('у письма нет файла — после попытки кнопк
   }
 });
 
+test('PDF построить не удалось — причина без обещания, кнопка остаётся', async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(() => window.sessionStorage.setItem('cabinet.mock.letterFile', 'failed'));
+  for (const size of [{ width: 1920, height: 1000 }, { width: 1512, height: 982 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/letters');
+    await h1(page);
+    await page.getByRole('button', { name: /^Скачать/ }).first().click();
+    await expect(page.getByText('Файл этого письма подготовить не удалось').first()).toBeVisible();
+    await snap(page, 'letters-file-failed', { widths: [size] });
+  }
+});
+
 test('пустой раздел — понятное пустое состояние', async ({ page }) => {
   await signIn(page, 'empty');
   await page.goto('/letters');

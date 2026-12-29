@@ -167,6 +167,18 @@ class LetterFileUnavailable(Exception):
     """EDS не отдал файл (нет токена, сеть, 5xx): кабинет получает 503 и повторяет позже."""
 
 
+class LetterFileFailed(Exception):
+    """EDS не смог построить PDF ни с одной попытки: «позже» получателю не обещаем."""
+
+
+def _reason(response: httpx.Response) -> str:
+    """`details.reason` тела ошибки EDS; тело не разобрать — пусто."""
+    try:
+        return str(response.json()["details"]["reason"])
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
 class LetterPartyRouteMissing(Exception):
     """У EDS нет пути стороны письма (старая версия или не тот адрес): перепроверять не по чему."""
 
@@ -235,7 +247,8 @@ def letter_party(letter: PortalLetter) -> Optional[tuple[Optional[int], Optional
 
 def letter_pdf(letter: PortalLetter) -> Optional[bytes]:
     """PDF нашего исходящего у EDS по сервисному токену (ADR-0026 п. 4). `None` — у письма файла нет и не будет (404:
-    внесено без текста и без PDF), это запоминается в `has_file`. EDS ещё строит PDF из текста (409) — как недоступность.
+    внесено без текста и без PDF), это запоминается в `has_file`. EDS ещё строит PDF из текста (409) — как недоступность;
+    409 `pdf_failed` — построить не удалось (`LetterFileFailed`).
     """
     token = settings.SERVICE_TOKEN_ERP_TO_EDS
     if not token:
@@ -249,6 +262,9 @@ def letter_pdf(letter: PortalLetter) -> Optional[bytes]:
         if letter.has_file:
             PortalLetter.objects.filter(pk=letter.pk).update(has_file=False)
         return None
+    if response.status_code == 409 and _reason(response) == "pdf_failed":
+        logger.error("eds letter pdf %s: cannot be built", letter.eds_id)
+        raise LetterFileFailed(letter.eds_id)
     if response.status_code != 200:
         logger.warning("eds letter pdf %s: HTTP %s", letter.eds_id, response.status_code)
         raise LetterFileUnavailable(f"HTTP {response.status_code}")

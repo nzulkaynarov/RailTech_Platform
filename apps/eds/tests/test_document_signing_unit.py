@@ -2,6 +2,8 @@
 
 from datetime import date
 
+from rt_docs import validate_body
+
 from app.services import documents, renders
 from app.services.signing_resolve import basis_text
 
@@ -28,23 +30,12 @@ def test_basis_text_formulations() -> None:
     )
 
 
-def test_with_signature_includes_basis() -> None:
-    body = {"doc": {"type": "doc", "content": []}}
-    # Без основания
-    signed_no_basis = renders._with_signature(body, "А. Т. Рахимов", "Директор")
-    parties = signed_no_basis["doc"]["content"][0]["attrs"]["parties"]
-    assert parties[0] == {"position": "Директор", "name": "А. Т. Рахимов"}
-
-    # С основанием по доверенности
-    signed_with_basis = renders._with_signature(
-        body,
-        "Б. Х. Каримов",
-        "Заместитель директора",
-        basis_text="Действует по доверенности № 5 от 10.01.2026",
-    )
-    parties = signed_with_basis["doc"]["content"][0]["attrs"]["parties"]
-    assert parties[0] == {
-        "position": "Заместитель директора",
-        "name": "Б. Х. Каримов",
-        "basis": "Действует по доверенности № 5 от 10.01.2026",
-    }
+def test_signature_block_holds_only_what_the_body_contract_allows() -> None:
+    """The basis of authority is not part of the party: it reaches the renderer as `meta.basis_text`
+    (`test_letter_pdf_basis`, on the payload of a signed letter); in the body it made the PDF unbuildable."""
+    empty = {"version": 1, "lang": "ru", "doc": {"type": "doc", "content": [{"type": "paragraph"}]}}
+    built = renders._with_signature(empty, "Б. Х. Каримов", "Заместитель директора")
+    assert built["doc"]["content"][-1]["attrs"]["parties"] == [
+        {"position": "Заместитель директора", "name": "Б. Х. Каримов"}
+    ]
+    validate_body(built)

@@ -1159,7 +1159,7 @@ export interface paths {
         };
         /**
          * PDF нашего исходящего письма (поток)
-         * @description Только исходящее (`direction = out`) с `has_file`. Файл входящего письма — у самой компании, здесь не отдаётся (404). 404 у исходящего — файла у письма нет и не будет (письмо внесено без текста и без PDF): ERP запоминает это, дальше у письма `has_file = false`. Хранилище писем недоступно или PDF ещё строится из текста письма — 503 `LETTER_FILE_UNAVAILABLE`, повторить позже.
+         * @description Только исходящее (`direction = out`) с `has_file`. Файл входящего письма — у самой компании, здесь не отдаётся (404). 404 у исходящего — файла у письма нет и не будет (письмо внесено без текста и без PDF): ERP запоминает это, дальше у письма `has_file = false`. Хранилище писем недоступно или PDF ещё строится из текста письма — 503 `LETTER_FILE_UNAVAILABLE`, повторить позже. PDF из текста письма не построился ни с одной автоматической попытки — 409 `LETTER_FILE_FAILED`: ждать нечего, текст для получателя не обещает, что файл появится.
          */
         get: operations["getLetterFile"];
         put?: never;
@@ -6470,6 +6470,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description PDF письма подготовить не удалось (`LETTER_FILE_FAILED`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
             /** @description Файл временно недоступен — повторить позже */
             503: {
