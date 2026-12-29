@@ -43,6 +43,8 @@ def _seller_name(seller, profile) -> str:
 
 
 def _default_bank(seller):
+    if hasattr(seller, "frozen_account"):
+        return seller.frozen_account
     accounts = getattr(seller, "bank_accounts", None)
     if accounts is None:
         return None
@@ -809,17 +811,16 @@ def _pep(signer, signed_at, *, staff: bool) -> list[dict[str, Any]]:
     ]
 
 
-def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> list[dict[str, Any]]:
+def _contract_tail(contract, sheet, article_no: str, frame=None) -> list[dict[str, Any]]:
     """Блок `{{doc.requisites_and_signatures}}`: статья «Реквизиты и подписи Сторон», реквизиты обеих сторон, подписи
     (официальная — с кодом проверки, ПЭП — с идентификацией) и оговорка о ПЭП."""
     from .contract_frame import supply_frame
-    from .contract_signers import client_signer, our_signer
 
     frame = frame or supply_frame()
-    company = contract.deal.company
+    company, seller, profile = sheet.company, sheet.seller, sheet.profile
     seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or frame.first_party).strip()
     seller_details: list[dict[str, Any]] = []
-    ours, theirs = our_signer(contract, profile), client_signer(contract)
+    ours, theirs = sheet.ours, sheet.theirs
     if contract.verification_code:
         position = contract.signatory_position + (
             f" · {contract.signatory_basis_text}" if contract.signatory_basis_text else ""
@@ -827,15 +828,22 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
         seller_details = [
             _para(f"{_('Официальная подпись')} · {_moment(contract.signed_at)}"),
             *([_para(position)] if position.strip() else []),
+            *([_para(_("Подписал: %(name)s") % {"name": sheet.signed_by})] if sheet.signed_by else []),
         ]
     elif contract.manager_signer_id:
         seller_details = _pep(contract.manager_signer, contract.manager_signed_at, staff=True)
     buyer_details = (
         _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
     )
+    if theirs.accepted_by:
+        buyer_details = [*buyer_details, _para(_("Согласовано в кабинете: %(name)s") % {"name": theirs.accepted_by})]
     signatures = _signatures(
         [
-            _signing_party(frame.first_sign, position=ours.position if not seller_details else "", name=ours.name),
+            _signing_party(
+                frame.first_sign,
+                position=ours.position if not seller_details or sheet.signed_by else "",
+                name=ours.name,
+            ),
             _signing_party(frame.second_sign, position=theirs.position, name=theirs.name),
         ],
         [seller_details, buyer_details],
@@ -886,23 +894,19 @@ def contract_pdf(
     from rt_docs.pdf import render_pdf
 
     from crm.document_wording import resolve_wording_selected
-    from crm.services.document_blocks import (
-        BLANK,
-        _contract_delivery_terms,
-        _draft_scalars,
-        contract_payment_terms,
-        format_document_date,
-        without_dateline,
-    )
+    from crm.services.document_blocks import BLANK, _draft_scalars, format_document_date, without_dateline
     from crm.services.document_placeholders import extract_placeholders
 
     from .blank import city_of, place_line
     from .contract_frame import frame_of
-    from .projection import line_unit
+    from .contract_sheet import sheet_of
 
     lang = "ru"
     frame = frame_of(template if template is not None else getattr(contract, "template", None))
-    seller, profile = brand.get("seller"), brand.get("seller_profile")
+    sheet = sheet_of(contract, items, seller=brand.get("seller"), seller_profile=brand.get("seller_profile"))
+    seller, profile, items = sheet.seller, sheet.profile, sheet.items
+    if sheet.body and not contract.frozen_template_body:
+        body_html = sheet.body
     ccy = totals.get("ccy") or "UZS"
     quote = contract.quote if contract.quote_id else None
     selections = getattr(contract, "wording_selections", None)
@@ -913,11 +917,11 @@ def contract_pdf(
     extra_terms = resolve_wording_selected(selections, profile, "contract_extra_terms_text").strip()
     lines = [
         Line(
-            name=(it.product.name if it.product_id else it.imported_raw_name) or "—",
+            name=it.printed_name or "—",
             quantity=Decimal(it.quantity),
             price=Decimal(it.final_price_excl_vat or 0),
             amount=Decimal(it.line_total or 0),
-            unit=line_unit(it),
+            unit=it.printed_unit,
         )
         for it in items
     ]
@@ -925,14 +929,15 @@ def contract_pdf(
     if grid:
         from rt_docs.commercial import grid_totals_block, stacked_items_table
 
-        lines = [replace(line, designation=_designation_of(it)) for line, it in zip(lines, items, strict=True)]
+        lines = [replace(line, designation=it.printed_designation) for line, it in zip(lines, items, strict=True)]
         # «/ 1 шт» is printed under every price or under none
-        spec = stacked_items_table(lines, ccy, lang, per_unit=all(line.unit for line in lines))
+        per_unit = sheet.legacy or all(line.unit for line in lines)
+        spec = stacked_items_table(lines, ccy, lang, per_unit=per_unit)
         totals_nodes = grid_totals_block(_sums(totals), ccy, lang)
     else:
         spec = items_table(lines, ccy, lang, with_unit=True)
         totals_nodes = totals_block(_sums(totals), ccy, lang)
-    payment = contract_payment_terms(quote)
+    payment = sheet.payment_terms
     if payment and "doc.payment_terms" not in extract_placeholders(body_html):
         totals_nodes = [*totals_nodes, _para(f"{quote_label('payment', lang)}: {payment}")]
     blocks: dict[str, Any] = {
@@ -956,9 +961,7 @@ def contract_pdf(
             if (contract.notes or "").strip()
             else [_para()]
         ),
-        "doc.requisites_and_signatures": _contract_tail(
-            contract, seller, profile, "11" if extra_terms else "10", frame
-        ),
+        "doc.requisites_and_signatures": _contract_tail(contract, sheet, "11" if extra_terms else "10", frame),
     }
     vat_rate = getattr(quote, "vat_rate", None) if quote is not None else None
     scalars = _draft_scalars(
@@ -969,8 +972,8 @@ def contract_pdf(
             "doc.total": format_money(Money(Decimal(contract.total_amount or 0), ccy), lang),
             "doc.currency": ccy,
             "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",
-            "doc.delivery_terms": _contract_delivery_terms(quote),
-            "doc.payment_terms": payment or BLANK,
+            "doc.delivery_terms": sheet.delivery_terms,
+            **({} if sheet.legacy else {"doc.payment_terms": payment or BLANK}),
             "doc.valid_from": (
                 _("с %(day)s") % {"day": _date_text(contract.valid_from)}
                 if contract.valid_from
@@ -985,10 +988,13 @@ def contract_pdf(
         draft,
     )
     # The sheet header already carries the date and the city: the template's own date line is not printed twice.
-    body = _template_body(without_dateline(body_html) if grid else body_html, scalars=scalars, blocks=blocks, lang=lang)
-    body["doc"]["content"] = [
-        _parties(seller, profile, contract.deal.company, frame.second_party, frame.first_party)
-    ] + body["doc"]["content"]
+    if grid and sheet.supply and not sheet.legacy:
+        city = city_of(getattr(profile, "legal_address", "") or getattr(seller, "legal_address", ""))
+        body_html = without_dateline(body_html, city)
+    body = _template_body(body_html, scalars=scalars, blocks=blocks, lang=lang)
+    body["doc"]["content"] = [_parties(seller, profile, sheet.company, frame.second_party, frame.first_party)] + body[
+        "doc"
+    ]["content"]
     code = "" if draft else (contract.verification_code or "")
     cabinet = (getattr(django_settings, "CABINET_URL", "") or "").rstrip("/")
     result = render_pdf(
@@ -1003,6 +1009,7 @@ def contract_pdf(
             code=code,
             cabinet=cabinet,
             frame=frame,
+            executor=sheet.executor,
             place=city_of(getattr(profile, "legal_address", "") or getattr(seller, "legal_address", "")),
         ),
         blocks=blocks,
@@ -1013,7 +1020,9 @@ def contract_pdf(
     return _pdf_bytes(result, "contract", contract.number)
 
 
-def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame, place: str = ""):
+def _contract_meta(
+    contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame, executor, place: str = ""
+):
     """Договор: в сетке — вид и инфоблок (номер, дата, место, основание, проект) без окна конверта; стороны — в теле."""
     from rt_docs import DocumentMeta, InfoRow
 
@@ -1035,7 +1044,7 @@ def _contract_meta(contract, quote, *, draft: bool, grid: bool, code: str, cabin
         info.append(InfoRow(_("Основание"), _("Коммерческое предложение № %(number)s") % {"number": quote.number}))
     if getattr(contract.deal, "number", ""):
         info.append(InfoRow(_("Проект"), contract.deal.number, code=True))
-    info += _executor_rows(_deal_executor(contract.deal))
+    info += _executor_rows(executor)
     return DocumentMeta(
         kind_label=frame.title,
         number=contract.number,

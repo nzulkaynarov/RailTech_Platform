@@ -5,13 +5,13 @@ Only recorded facts, never a guess: a side with no known person keeps an empty l
 
 from dataclasses import dataclass
 
-from ...constants import ContractStatusCode
-
 
 @dataclass(frozen=True)
 class Signer:
     name: str = ""
     position: str = ""
+    #: who accepted the edition in the Cabinet, when it is not the person printed at the line
+    accepted_by: str = ""
 
 
 NOBODY = Signer()
@@ -34,23 +34,13 @@ def our_signer(contract, profile) -> Signer:
     return Signer(name, _text(profile, "signatory_position")) if name else NOBODY
 
 
-def client_signer(contract) -> Signer:
-    """The client's side: who accepted this edition in the Cabinet, otherwise the contact with the right to act for the
-    company (`Contact.can_act`) — the deal's contact when it has the right, or the only one who has it."""
-    if getattr(contract, "client_signer", None) is not None:
-        return NOBODY  # the electronic signature block names the person
-    if getattr(contract, "client_signed_at", None):
-        return _accepted_by(contract)
-    if getattr(contract, "status_code", None) == ContractStatusCode.SIGNED:
-        return NOBODY  # signed outside the platform: who signed is not recorded
-    return _authorised(contract.deal)
-
-
-def _authorised(deal) -> Signer:
+def authorised_signer(deal) -> Signer:
+    """The client's side: the contact with the right to act for the company (`Contact.can_act`) — the deal's contact when
+    it has the right, or the only one who has it."""
     from parties.models import Company
     from parties.models.contacts import active_contact_q
 
-    company = deal.company
+    company = getattr(deal, "company", None)
     if not isinstance(company, Company) or company.pk is None:
         return NOBODY  # sample previews pass a stand-in without contacts
     able = company.contacts.filter(active_contact_q(), can_act=True)
@@ -61,17 +51,24 @@ def _authorised(deal) -> Signer:
     return Signer(_text(chosen, "name"), _text(chosen, "position")) if chosen is not None else NOBODY
 
 
-def _accepted_by(contract) -> Signer:
+def accepted_by(contract) -> Signer:
+    """Who accepted THIS edition in the Cabinet: an acceptance older than the last «Доработать» belongs to the previous
+    edition. A click signature (`client_signer`) names its person in its own block."""
+    if not getattr(contract, "client_signed_at", None) or getattr(contract, "client_signer", None) is not None:
+        return NOBODY
     from ...models import ActivityLog
     from ..contract_flow import TRANSITIONS
 
+    agreed = TRANSITIONS["client_agreed"].event_code
     entry = (
         ActivityLog.objects.filter(
-            entity_type="contract", entity_id=contract.pk, event_code=TRANSITIONS["client_agreed"].event_code
+            entity_type="contract",
+            entity_id=contract.pk,
+            event_code__in=[agreed, TRANSITIONS["revise"].event_code],
         )
         .select_related("contact")
         .order_by("-pk")
         .first()
     )
-    contact = entry.contact if entry is not None else None
+    contact = entry.contact if entry is not None and entry.event_code == agreed else None
     return Signer(_text(contact, "name"), _text(contact, "position")) if contact is not None else NOBODY

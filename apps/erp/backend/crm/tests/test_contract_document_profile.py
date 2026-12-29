@@ -53,6 +53,9 @@ def _render(quote, buyer, supplier, profile):
         "total_amount": Decimal("240.00"),
         "notes": "",
     }
+    items = list(quote.items.all())
+    for item in items:  # what the sheet prints for a line (`documents.contract_sheet`)
+        item.printed_name, item.printed_unit = item.imported_raw_name, ""
     return render_to_string(
         "crm/contract_pdf.html",
         {
@@ -62,7 +65,7 @@ def _render(quote, buyer, supplier, profile):
             "seller": supplier,
             "seller_profile": profile,
             "quote": quote,
-            "items": quote.items.all(),
+            "items": items,
         },
     )
 

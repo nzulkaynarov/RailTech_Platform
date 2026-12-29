@@ -38,6 +38,7 @@ from core.validators import validate_scan_upload
 from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract
 from .document_verification import revoke_verification
+from .documents.contract_sheet import freeze_on_issue
 
 #: Слово SPEC → коды ERP (обратное сопоставление — `contract_v3_status`).
 V3_STATUS = {
@@ -461,6 +462,8 @@ def apply_transition(
     was_sent = contract_sent_to_client(contract)
     now = timezone.now()
     fields = ["status", "updated_at"]
+    if action == "send_to_client":
+        freeze_on_issue(contract)
     with document_events.watch_document_issue(
         "contract", contract
     ):  # `document.created` — когда договор стал виден клиенту
@@ -469,7 +472,9 @@ def apply_transition(
             contract.client_signed_at = now
             fields.append("client_signed_at")
         elif action == "revise":
-            # Новая редакция: прежние подписи (клиента и продавца) не переносятся.
+            # Новая редакция: прежние подписи (клиента и продавца) не переносятся, факты листа берутся заново.
+            contract.sheet_snapshot = None
+            fields.append("sheet_snapshot")
             contract.client_signed_at = None
             contract.client_signer = None
             contract.manager_signed_at = None

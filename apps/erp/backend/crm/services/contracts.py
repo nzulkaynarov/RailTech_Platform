@@ -12,6 +12,7 @@ from notifications.text_format import deal_ref
 from ..constants import ContractStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Quote
 from .contract_flow import publish_current_status
+from .documents.contract_sheet import freeze_on_issue
 
 # ──────────────────────────────────────────────────────────────────────────
 # Contracts
@@ -196,6 +197,7 @@ def _generate_contract_from_quote(
     with document_events.watch_document_issue("contract", contract):  # document.created на выпуске (шина rt_bus)
         if was_draft and send_now:
             contract.status = _cstatus(ContractStatusCode.PENDING_CLIENT)
+            freeze_on_issue(contract)  # it goes out at once
         contract.save(update_fields=["status", "updated_at"])
 
     from ..tasks import render_document_pdf
@@ -308,7 +310,6 @@ def _render_contract_pdf(contract, *, store=None) -> None:
     # document profile (shared document_brand_context, mirroring the КП PDF). NEVER a hardcoded
     # platform identity: a contract is a legal document and must name the real counterparty.
     from ..document_wording import document_wording_context
-    from .document_blocks import _contract_delivery_terms, contract_payment_terms
     from .documents import (
         brand_context_for_pdf,
         contract_is_draft,
@@ -318,7 +319,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
         remember_pdf_state,
     )
     from .documents.blank import place_line
-    from .documents.contract_signers import client_signer, our_signer
+    from .documents.contract_sheet import sheet_of
     from .quotes import _quote_seller_company
 
     # SIGN-1: договор в DRAFT — проект («ПРОЕКТ», без номера и даты); с отправкой клиенту — документ как прежде.
@@ -349,6 +350,8 @@ def _render_contract_pdf(contract, *, store=None) -> None:
     from .documents.projection import client_billable_lines
 
     items = client_billable_lines(contract.quote)
+    sheet = sheet_of(contract, items, seller=brand.get("seller"), seller_profile=brand.get("seller_profile"))
+    sheet_brand = {**brand, "seller": sheet.seller, "seller_profile": sheet.profile}
 
     # E1b: шаблон компании (или платформенный образец) — тем же механизмом, что акт. Компания
     # правит статьи договора, структурные блоки собирает сервер. Шаблона нет → путь из кода.
@@ -380,7 +383,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
             "crm/contract_pdf_templated.html",
             {
                 "contract": contract,
-                "company": contract.deal.company,
+                "company": sheet.company,
                 "body_html": render_contract_body(
                     contract,
                     items,
@@ -392,8 +395,12 @@ def _render_contract_pdf(contract, *, store=None) -> None:
                     body_html=frozen_body or None,
                     draft=is_draft,
                 ),
-                "dated_in_body": "doc.date" in (frozen_body or contract_template.body_html),
-                **brand_context_for_pdf(brand),
+                "dated_in_body": (
+                    sheet.supply
+                    and not sheet.legacy
+                    and "doc.date" in (frozen_body or sheet.body or contract_template.body_html)
+                ),
+                **brand_context_for_pdf(sheet_brand),
                 **draft_context(is_draft, signing=signing),
             },
         )
@@ -407,23 +414,25 @@ def _render_contract_pdf(contract, *, store=None) -> None:
         {
             "contract": contract,
             "deal": contract.deal,
-            "company": contract.deal.company,
+            "company": sheet.company,
             "quote": contract.quote,
             "totals": totals,
             # A signed contract's specification (Приложение № 1) is the LEGALLY agreed goods:
             # only billable lines (non-optional ITEM). SECTION/NOTE are not payable line items and
             # optional lines were quoted outside the offer — printing them here as numbered priced
             # rows would misstate what the buyer contracted to pay. billable() = the single filter.
-            "items": items,
-            "place": place_line(brand.get("seller"), brand.get("seller_profile")),
-            "delivery_terms": _contract_delivery_terms(contract.quote),
-            "payment_terms": contract_payment_terms(contract.quote),
-            "ours": our_signer(contract, brand.get("seller_profile")),
-            "theirs": client_signer(contract),
-            **brand_context_for_pdf(brand),
+            "items": sheet.items,
+            "legacy": sheet.legacy,
+            # before CONTRACT-SHEET-1 this preamble had the city typed in
+            "place": "г. Ташкент" if sheet.legacy else place_line(sheet.seller, sheet.profile),
+            "delivery_terms": sheet.delivery_terms,
+            "payment_terms": sheet.payment_terms,
+            "ours": sheet.ours,
+            "theirs": sheet.theirs,
+            **brand_context_for_pdf(sheet_brand),
             **draft_context(is_draft, signing=signing),
             # Формулировки договора: компании либо платформенные (spec-documents-editable).
-            **document_wording_context(brand.get("seller_profile")),
+            **document_wording_context(sheet.profile),
         },
     )
     buf = BytesIO()
@@ -469,12 +478,22 @@ def viewer_can_sign_manager(user, contract) -> bool:
 def _rerender_pdf_after_signature(contract) -> None:
     """Перерисовать PDF договора ПОСЛЕ подписи (off-thread, после коммита).
 
+    CONTRACT-SHEET-1: клиент читал этот файл. Согласие, которому нечего к нему добавить, его не трогает.
+
     PDF рендерится при создании и кэшируется; подпись меняет только строки модели. Без
     перерисовки скачанный «подписанный» договор печатал ПУСТЫЕ линии подписи, хотя шаблон
     ставит ПЭП-штампы (кто/когда/идентификация). Найдено прогоном глазами 2026-08-17: файл
     12:46, подписи 13:05, скачивание — старый файл. Тот же рендер, что и при создании."""
     from ..tasks import render_document_pdf
+    from .documents import contract_is_draft, pdf_is_stale
+    from .documents.contract_sheet import adds_to_the_file
 
+    if (
+        contract.pdf_file
+        and not pdf_is_stale("contract", contract.pk, contract.pdf_file, contract_is_draft(contract))
+        and not adds_to_the_file(contract)
+    ):
+        return
     contract_id = contract.id
     transaction.on_commit(lambda: render_document_pdf.delay("contract", contract_id))
 
@@ -521,6 +540,8 @@ def sign_contract_by_client(
 
     before = contract.status_code
     with document_events.watch_document_issue("contract", contract):  # document.created на выпуске (шина rt_bus)
+        if before == ContractStatusCode.DRAFT:
+            freeze_on_issue(contract)
         contract.client_signer = client_user
         contract.client_signed_at = timezone.now()
         # D2-5: согласие клиента никогда не даёт «Подписан» само: договор подписывают вне платформы (у оператора ЭДО),

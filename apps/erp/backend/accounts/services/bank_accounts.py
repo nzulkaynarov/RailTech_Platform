@@ -48,6 +48,8 @@ def default_account(company: Optional[Company], currency_code: Optional[str] = N
     """Основной действующий счёт валюты; нет — основной в сумах; нет и его — `None`."""
     if company is None or company.pk is None:
         return None
+    if hasattr(company, "frozen_account"):
+        return company.frozen_account  # an issued contract prints the account it went out with (`contract_sheet`)
     active = CompanyBankAccount.objects.filter(company=company, is_active=True).select_related(
         "currency", "bank_country"
     )

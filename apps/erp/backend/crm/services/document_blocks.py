@@ -196,7 +196,7 @@ def invoice_block_values(invoice, items, totals, ccy: str, *, seller=None, selle
 
 
 def contract_block_values(
-    contract, items, totals, ccy: str, *, seller=None, seller_profile=None, payment_line: bool = True
+    contract, items, totals, ccy: str, *, seller=None, seller_profile=None, payment_line: bool = True, sheet=None
 ) -> dict:
     """HTML блоков для договора: спецификация, итоги, особые условия, реквизиты и подписи.
 
@@ -205,8 +205,10 @@ def contract_block_values(
     случай — как это делал код-шаблон, без «дыры» в нумерации.
     """
     from ..document_wording import resolve_wording_selected
-    from .documents.contract_signers import client_signer, our_signer
+    from .documents.contract_sheet import sheet_of
 
+    sheet = sheet or sheet_of(contract, items, seller=seller, seller_profile=seller_profile)
+    items, seller, seller_profile = sheet.items, sheet.seller, sheet.profile
     # E4: формулировки ЭТОГО договора (выбор менеджера + снапшот) важнее живого профиля.
     selections = getattr(contract, "wording_selections", None)
     extra_terms = resolve_wording_selected(selections, seller_profile, "contract_extra_terms_text")
@@ -216,7 +218,7 @@ def contract_block_values(
             "crm/blocks/_extra_terms_article.html", {"heading": "10. Особые условия", "text": extra_terms}
         )
     requisites_no = "11" if extra_terms.strip() else "10"
-    payment = contract_payment_terms(contract.quote if contract.quote_id else None) if payment_line else ""
+    payment = sheet.payment_terms if payment_line else ""
     return {
         "doc.spec_table": mark_safe(render_to_string("crm/blocks/_spec_table.html", {"items": items, "ccy": ccy})),
         "doc.totals": mark_safe(
@@ -236,10 +238,10 @@ def contract_block_values(
                     "contract": contract,
                     "seller": seller,
                     "seller_profile": seller_profile,
-                    "company": contract.deal.company,
+                    "company": sheet.company,
                     "article_no": requisites_no,
-                    "ours": our_signer(contract, seller_profile),
-                    "theirs": client_signer(contract),
+                    "ours": sheet.ours,
+                    "theirs": sheet.theirs,
                 },
             )
         ),
@@ -367,45 +369,61 @@ _DESTINATION_TERMS = ("CPT", "CIP", "DAP", "DPU", "DDP")
 _DATELINE_RE = re.compile(r"<p\b[^>]*>(?:(?!</p>).)*?</p>", re.S | re.I)
 
 
-def without_dateline(body_html: str) -> str:
+def without_dateline(body_html: str, city: str = "") -> str:
     """The template body without the paragraph that holds only the place and the date of the contract — for a sheet
-    whose header already prints both. A paragraph with any other words is left as it is."""
+    whose header already prints both. The place is `{{doc.place}}` or the seller's city typed by hand (templates copied
+    from the earlier sample). A paragraph with any other words, or with an image, is left as it is."""
     from .document_placeholders import PLACEHOLDER_RE
 
     def keep(match) -> str:
         paragraph = match.group(0)
-        if "doc.date" not in paragraph:
+        if "doc.date" not in paragraph or "<img" in paragraph.lower():
             return paragraph
         rest = PLACEHOLDER_RE.sub(
             lambda m: "" if m.group(1) in ("doc.date", "doc.place") else m.group(0), re.sub(r"<[^>]+>", "", paragraph)
         )
-        rest = rest.replace("&nbsp;", " ").replace("г.", "")
-        return "" if not rest.strip(" \t\r\n,.;—–-\u00a0") else paragraph
+        rest = rest.replace("&nbsp;", " ").replace("г.", "").strip(" \t\r\n,.;—–-\u00a0")
+        return "" if not rest or rest.casefold() == city.casefold() else paragraph
 
     return _DATELINE_RE.sub(keep, body_html or "")
 
 
 def contract_payment_terms(quote) -> str:
-    """Payment terms of the accepted quote — the same value its sheet prints; unknown is empty."""
+    """Payment terms of the accepted quote — the same value its sheet prints; unknown is empty. It is a value, not a
+    template: braces typed into it are printed, never filled."""
     if quote is None:
         return ""
-    own = (getattr(quote, "payment_terms", "") or "").strip()
+    text = (getattr(quote, "payment_terms", "") or "").strip()
     seller_id = getattr(quote, "seller_company_id", None)
-    if own or not seller_id:
-        return own
-    from accounts.models import CompanySettings
+    if not text and seller_id:
+        from accounts.models import CompanySettings
 
-    settings_row = CompanySettings.objects.filter(company_id=seller_id).first()
-    return (getattr(settings_row, "default_payment_terms", "") or "").strip()
+        settings_row = CompanySettings.objects.filter(company_id=seller_id).first()
+        text = (getattr(settings_row, "default_payment_terms", "") or "").strip()
+    return text.replace("{{", "{\u200b{").replace("}}", "}\u200b}")
+
+
+def _delivery_phrase(quote) -> str:
+    lead = getattr(quote, "effective_delivery_lead_time_days", None) if quote is not None else None
+    if lead:
+        return f"в срок до {lead} календарных дней с момента возникновения обязательства по поставке"
+    return "в сроки, согласованные Сторонами"
+
+
+def legacy_delivery_terms(quote) -> str:
+    """The article 3 phrase of a contract issued before CONTRACT-SHEET-1: the basis with its name, no place."""
+    phrase = _delivery_phrase(quote)
+    basis = getattr(quote, "delivery_basis", None) if quote is not None else None
+    if basis is not None:
+        phrase += f" на условиях поставки {basis.code}"
+        if basis.name:
+            phrase += f" ({basis.name})"
+    return phrase
 
 
 def _contract_delivery_terms(quote) -> str:
     """Фраза статьи 3 — та же логика ветвления, что была в код-шаблоне."""
-    lead = getattr(quote, "effective_delivery_lead_time_days", None) if quote is not None else None
-    if lead:
-        phrase = f"в срок до {lead} календарных дней с момента возникновения обязательства по поставке"
-    else:
-        phrase = "в сроки, согласованные Сторонами"
+    phrase = _delivery_phrase(quote)
     basis = getattr(quote, "delivery_basis", None) if quote is not None else None
     if basis is not None:
         from .documents.blank import basis_text, quote_place
@@ -436,28 +454,27 @@ def render_contract_body(
         if contract.valid_until
         else "до полного исполнения Сторонами своих обязательств"
     )
+    from crm.services.documents.contract_sheet import sheet_of
+
+    sheet = sheet_of(contract, items, seller=seller, seller_profile=seller_profile)
     body = body_html if body_html else template.body_html
+    if sheet.body and not getattr(contract, "frozen_template_body", ""):
+        body = sheet.body
     return render_document_body(
         body,
         blocks=contract_block_values(
-            contract,
-            items,
-            totals,
-            ccy,
-            seller=seller,
-            seller_profile=seller_profile,
-            payment_line="doc.payment_terms" not in body,
+            contract, items, totals, ccy, sheet=sheet, payment_line="doc.payment_terms" not in body
         ),
         scalars=_draft_scalars(
             {
                 "doc.number": contract.number,
                 "doc.date": format_document_date(contract.created_at),
-                "doc.place": place_line(seller, seller_profile),
+                "doc.place": place_line(sheet.seller, sheet.profile),
                 "doc.total": money(contract.total_amount, ccy),
                 "doc.currency": ccy,
                 "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",
-                "doc.delivery_terms": _contract_delivery_terms(quote),
-                "doc.payment_terms": contract_payment_terms(quote) or BLANK,
+                "doc.delivery_terms": sheet.delivery_terms,
+                **({} if sheet.legacy else {"doc.payment_terms": sheet.payment_terms or BLANK}),
                 "doc.valid_from": valid_from,
                 "doc.valid_until": valid_until,
             },

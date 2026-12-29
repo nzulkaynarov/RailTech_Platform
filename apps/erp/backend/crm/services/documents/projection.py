@@ -192,21 +192,28 @@ class ClientBillableLine:
         return getattr(self._item, name)
 
 
-def line_unit(item) -> str:
-    """The unit of a contract line: as written in the quote line, else by its unit code, else the catalogue card's.
-    Nothing recorded — empty, no unit is assumed."""
-    unit = (getattr(item, "unit", "") or "").strip()
-    if unit:
-        return unit
-    code = (getattr(item, "unit_code", "") or "").strip()
-    if code:
-        from core.models import UnitOfMeasure
+def line_units(items: list) -> list[str]:
+    """The unit of each line: its own, else by its unit code, else the product's; unknown stays empty. One query."""
+    from django.db.models import Q
 
-        name = UnitOfMeasure.objects.filter(code=code).values_list("name", flat=True).first()
-        if name:
-            return name
-    uom = getattr(getattr(item, "product", None), "uom", None)
-    return (getattr(uom, "name", "") or "").strip()
+    from core.models import UnitOfMeasure
+
+    def read(item, field):
+        return item.get(field) if isinstance(item, dict) else getattr(item, field, None)
+
+    codes = {read(item, "unit_code") for item in items if not read(item, "unit") and read(item, "unit_code")}
+    ids = {getattr(read(item, "product"), "uom_id", None) for item in items if not read(item, "unit")} - {None}
+    by_code, by_id = {}, {}
+    if codes or ids:
+        for row in UnitOfMeasure.objects.filter(Q(code__in=codes) | Q(pk__in=ids)):
+            by_code[row.code], by_id[row.pk] = row.name, row.name
+    return [
+        read(item, "unit")
+        or by_code.get(read(item, "unit_code"))
+        or by_id.get(getattr(read(item, "product"), "uom_id", None))
+        or ""
+        for item in items
+    ]
 
 
 def client_billable_lines(quote) -> list:

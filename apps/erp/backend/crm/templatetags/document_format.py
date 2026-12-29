@@ -87,14 +87,6 @@ def qty(value, unit=None):
     return number
 
 
-@register.filter
-def line_unit(item):
-    """Единица строки договора: из строки КП, иначе из карточки каталога; не записана — пусто."""
-    from crm.services.documents.projection import line_unit as unit_of
-
-    return unit_of(item)
-
-
 @register.simple_tag
 def verification_qr(code):
     """QR публичной проверки документа (`<кабинет>/v/<код>`, ADR-0024 п. 5) как data-URI; без кода — пусто."""
