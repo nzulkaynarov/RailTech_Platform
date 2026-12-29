@@ -1371,6 +1371,17 @@ class FxRateOverview(BaseModel):
     journal_available: bool = True
 
 
+class FxRateNoticeDates(BaseModel):
+    last_rate_date: str
+    stops_on: str
+    stopped: bool
+    currencies: list[str]
+
+
+class FxRateNotice(BaseModel):
+    notice: FxRateNoticeDates | None
+
+
 class FxRateIn(Body):
     currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
     rate_date: datetime.date
@@ -1382,6 +1393,21 @@ class FxRateIn(Body):
             "rate_date": self.rate_date.isoformat(),
             "rate_to_uzs": self.rate_to_uzs,
         }
+
+
+def to_fx_notice(raw: Mapping[str, Any]) -> FxRateNotice:
+    """Ответ ERP `exchange-rates/notice/` -> `FxRateNotice`."""
+    row = raw.get("notice")
+    if not isinstance(row, Mapping):
+        return FxRateNotice(notice=None)
+    return FxRateNotice(
+        notice=FxRateNoticeDates(
+            last_rate_date=text(row.get("last_rate_date")),
+            stops_on=text(row.get("stops_on")),
+            stopped=bool(row.get("stopped")),
+            currencies=[text(code) for code in row.get("currencies") or []],
+        )
+    )
 
 
 def _fx_source(value: Any) -> Literal["auto", "manual"]:

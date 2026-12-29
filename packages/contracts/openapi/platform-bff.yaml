@@ -11074,6 +11074,28 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationFailed'
 
+  /admin/company/fx-rate/notice:
+    get:
+      tags:
+        - admin
+      operationId: getFxRateNotice
+      summary: 'Курс не обновляется: строка на «Задачах»'
+      description: >-
+        Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — не `null`, когда у включённой валюты
+        курса уже нет или не будет через 2 дня, либо автозагрузка не проходит, а курсу 2 дня и больше; даты — по валютам,
+        которые остановятся первыми. Нет права `settings.edit` в ERP — `null`.
+      responses:
+        '200':
+          description: Что показать (или ничего)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FxRateNotice'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /crm/kb/documents:
     get:
       tags: [kb]
@@ -31421,6 +31443,36 @@ components:
         journal_available:
           type: boolean
           description: '`false` — журнал недоступен без права `settings.edit` в ERP (имена и почта коллег); `journal` тогда пуст, SPA секцию журнала не показывает'
+    FxRateNotice:
+      type: object
+      additionalProperties: false
+      required: [notice]
+      properties:
+        notice:
+          oneOf:
+            - $ref: '#/components/schemas/FxRateNoticeDates'
+            - type: 'null'
+    FxRateNoticeDates:
+      type: object
+      additionalProperties: false
+      required: [last_rate_date, stops_on, stopped, currencies]
+      properties:
+        last_rate_date:
+          type: string
+          format: date
+          description: Дата новейшего курса у валют, которые остановятся первыми
+        stops_on:
+          type: string
+          format: date
+          description: Первый день без курса — с него цены в валюте не считаются
+        stopped:
+          type: boolean
+          description: '`stops_on` уже наступил'
+        currencies:
+          type: array
+          items:
+            type: string
+          description: Коды валют, к которым относятся даты; пусто — это все валюты с курсом
     FxRateIn:
       type: object
       additionalProperties: false

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import type { FxRate, FxRateJournalEntry } from "../../../../shared/api/generated/model";
 import {
+  getGetFxRateNoticeQueryKey,
   getGetFxRateQueryKey,
   getGetPlatformSettingsQueryKey,
   useCreateFxRate,
@@ -143,6 +144,7 @@ function FxForm({ currency }: { currency: string }) {
       onSuccess: (next) => {
         queryClient.setQueryData(getGetFxRateQueryKey({ currency }), next);
         void queryClient.invalidateQueries({ queryKey: getGetPlatformSettingsQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getGetFxRateNoticeQueryKey() });
         form.setFieldValue("rate_to_uzs", "");
         void message.success(t("platform.fx.saved"));
       },

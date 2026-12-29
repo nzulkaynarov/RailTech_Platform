@@ -20316,6 +20316,28 @@ paths:
           $ref: '#/components/responses/UnauthorizedResponse'
         '403':
           $ref: '#/components/responses/ForbiddenResponse'
+  /api/v1/exchange-rates/notice/:
+    get:
+      operationId: exchange_rates_notice_retrieve
+      description: 'Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless some
+        enabled currency has no rate or loses it within 2 days, or automatic loading is failing and a rate is 2 or more days
+        old. The dates are those of the currencies that stop first.'
+      summary: Exchange rate loading notice
+      tags:
+      - Finance
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateNotice'
+          description: ''
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
   /api/v1/finance/bank-changes/:
     get:
       operationId: finance_bank_changes_list
@@ -48945,6 +48967,15 @@ components:
       - at
       - by_name
       - reason
+    RateNotice:
+      type: object
+      properties:
+        notice:
+          allOf:
+          - $ref: '#/components/schemas/_RateNotice'
+          nullable: true
+      required:
+      - notice
     ReassignProductRequest:
       type: object
       properties:
@@ -52424,6 +52455,29 @@ components:
       - rate_date
       - rate_to_uzs
       - source
+    _RateNotice:
+      type: object
+      properties:
+        last_rate_date:
+          type: string
+          format: date
+        stops_on:
+          type: string
+          format: date
+          description: 'First day on which there is no rate: foreign prices are not calculated.'
+        stopped:
+          type: boolean
+          description: '`stops_on` has already come.'
+        currencies:
+          type: array
+          items:
+            type: string
+          description: Codes the dates belong to; empty when they are all the currencies that have rates.
+      required:
+      - currencies
+      - last_rate_date
+      - stopped
+      - stops_on
     _RenderFailureDetails:
       type: object
       properties:

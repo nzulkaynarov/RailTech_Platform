@@ -279,6 +279,8 @@ import type {
   ExternalServiceList,
   ForgotPasswordAccepted,
   FxRate,
+  FxRateNotice,
+  FxRateNoticeDates,
   FxRateOverview,
   HandedLeadRows,
   HandedToPartner,
@@ -36345,6 +36347,30 @@ export const getCreateFxRateResponseMock = (
     }),
   ),
   journal_available: faker.datatype.boolean(),
+  ...overrideResponse,
+});
+
+export const getGetFxRateNoticeResponseFxRateNoticeDatesMock = (
+  overrideResponse: Partial<FxRateNoticeDates> = {},
+): FxRateNoticeDates => ({
+  ...{
+    last_rate_date: faker.date.past().toISOString().slice(0, 10),
+    stops_on: faker.date.past().toISOString().slice(0, 10),
+    stopped: faker.datatype.boolean(),
+    currencies: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getGetFxRateNoticeResponseMock = (
+  overrideResponse: Partial<Extract<FxRateNotice, object>> = {},
+): FxRateNotice => ({
+  notice: faker.helpers.arrayElement([
+    { ...getGetFxRateNoticeResponseFxRateNoticeDatesMock() },
+    null,
+  ]),
   ...overrideResponse,
 });
 
@@ -81505,6 +81531,30 @@ export const getCreateFxRateMockHandler = (
   );
 };
 
+export const getGetFxRateNoticeMockHandler = (
+  overrideResponse?:
+    | FxRateNotice
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<FxRateNotice> | FxRateNotice),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/admin/company/fx-rate/notice",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetFxRateNoticeResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getListKbDocumentsMockHandler = (
   overrideResponse?:
     | KbDocumentList
@@ -89503,6 +89553,7 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getUpdatePlatformSettingsMockHandler(),
   getGetFxRateMockHandler(),
   getCreateFxRateMockHandler(),
+  getGetFxRateNoticeMockHandler(),
   getListKbDocumentsMockHandler(),
   getUploadKbDocumentMockHandler(),
   getCreateManualKbDocumentMockHandler(),

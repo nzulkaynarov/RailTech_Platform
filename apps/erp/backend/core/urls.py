@@ -139,6 +139,7 @@ from core.views import (
     ManualRateView,
     PageStatsView,
     PlatformDashboardView,
+    RateNoticeView,
     SystemSettingsView,
 )
 from crm.views import (
@@ -623,6 +624,7 @@ urlpatterns = (
         path("api/v1/system-settings/", SystemSettingsView.as_view(), name="system-settings"),
         path("api/v1/exchange-rates/current/", CurrentRateView.as_view(), name="exchange-rate-current"),
         path("api/v1/exchange-rates/journal/", ExchangeRateJournalView.as_view(), name="exchange-rate-journal"),
+        path("api/v1/exchange-rates/notice/", RateNoticeView.as_view(), name="exchange-rate-notice"),
         path("api/v1/exchange-rates/manual/", ManualRateView.as_view(), name="exchange-rate-manual"),
         path("api/v1/accounts/me/", MeView.as_view(), name="current-user"),
         path("api/v1/setup/status/", SetupStatusView.as_view(), name="setup-status"),

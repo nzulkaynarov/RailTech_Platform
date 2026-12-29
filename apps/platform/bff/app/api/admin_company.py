@@ -65,6 +65,7 @@ from app.schemas_company import (
     EmailTemplatePreview,
     EmailTemplateUpdate,
     FxRateIn,
+    FxRateNotice,
     FxRateOverview,
     NumberingPreview,
     NumberingPreviewIn,
@@ -96,6 +97,7 @@ from app.schemas_company import (
     to_company,
     to_document_template,
     to_email_template,
+    to_fx_notice,
     to_fx_overview,
     to_numbering,
     to_numbering_preview,
@@ -1061,6 +1063,21 @@ async def get_fx_rate(
     currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$")] = "USD",
 ) -> FxRateOverview:
     return await _fx_overview(_erp(authed), currency)
+
+
+@router.get(
+    "/admin/company/fx-rate/notice",
+    response_model=FxRateNotice,
+    operation_id="getFxRateNotice",
+)
+async def get_fx_rate_notice(authed: Writer) -> FxRateNotice:
+    try:
+        raw = await _erp(authed).data("GET", "exchange-rates/notice/")
+    except PlatformError as error:
+        if error.status_code != 403:  # ERP без права `settings.edit` — вводить курс нечем
+            raise
+        return FxRateNotice(notice=None)
+    return to_fx_notice(raw if isinstance(raw, dict) else {})
 
 
 @router.post(

@@ -5940,6 +5940,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/company/fx-rate/notice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Курс не обновляется: строка на «Задачах»
+     * @description Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — не `null`, когда у включённой валюты курса уже нет или не будет через 2 дня, либо автозагрузка не проходит, а курсу 2 дня и больше; даты — по валютам, которые остановятся первыми. Нет права `settings.edit` в ERP — `null`.
+     */
+    get: operations["getFxRateNotice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/kb/documents": {
     parameters: {
       query?: never;
@@ -18014,6 +18034,25 @@ export interface components {
       journal: components["schemas"]["FxRateJournalEntry"][];
       /** @description `false` — журнал недоступен без права `settings.edit` в ERP (имена и почта коллег); `journal` тогда пуст, SPA секцию журнала не показывает */
       journal_available: boolean;
+    };
+    FxRateNotice: {
+      notice: components["schemas"]["FxRateNoticeDates"] | null;
+    };
+    FxRateNoticeDates: {
+      /**
+       * Format: date
+       * @description Дата новейшего курса у валют, которые остановятся первыми
+       */
+      last_rate_date: string;
+      /**
+       * Format: date
+       * @description Первый день без курса — с него цены в валюте не считаются
+       */
+      stops_on: string;
+      /** @description `stops_on` уже наступил */
+      stopped: boolean;
+      /** @description Коды валют, к которым относятся даты; пусто — это все валюты с курсом */
+      currencies: string[];
     };
     FxRateIn: {
       /**
@@ -36000,6 +36039,28 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getFxRateNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Что показать (или ничего) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FxRateNotice"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
     };
   };
   listKbDocuments: {
