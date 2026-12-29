@@ -2,7 +2,7 @@
 # Обновить: make data-model-as-is-interfaces. Формат — packages/contracts/data-model/README.interfaces.md
 openapi: "3.1.0"
 source: "openapi/eds.yaml"
-operations: {"total": 118, "with_operation_id": 118}
+operations: {"total": 119, "with_operation_id": 119}
 extensions:
   "/components/schemas/OutgoingLetterIn/properties/signatory_name": {"x-record-snapshot-of": "signer_crm_user_id"}
   "/components/schemas/OutgoingLetterIn/properties/signatory_position": {"x-free-text": "должность в письме вписывают по смыслу («и. о.»)"}
@@ -102,6 +102,7 @@ extensions:
   "/paths//api/v1/signing/authorities/{authority_id}/revoke/post": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/mine/get": {"x-rt-permissions": []}
   "/paths//api/v1/signing/people/get": {"x-rt-permissions": ["signing.manage"]}
+  "/paths//api/v1/signing/replacement-gap/get": {"x-rt-permissions": []}
   "/paths//api/v1/signing/resolve/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/setup-hint/get": {"x-rt-permissions": ["signing.manage"]}
   "/paths//api/v1/signing/waiting/get": {"x-rt-permissions": []}
@@ -134,7 +135,7 @@ schemas:
     properties:
       "items": {"items": {"ref": "NumberLabelItem"}, "required": true, "type": "array"}
   "Error":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterPartyForErp", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningSetupHint", "getSigningWaiting", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSigningPeople", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "reassignApprovalStep", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "assistLetterText", "busDeliveries", "busInbox", "busOverview", "busRetryDead", "busRetryDelivery", "busRetryInbox", "changeDocumentSigner", "checkLetterDuplicates", "checkPaperSignerForErp", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDictionaryItem", "createDocument", "createLetterTemplate", "createResolutionTemplate", "createSigningAuthority", "decideAiSuggestion", "decideApproval", "decideInstructionExtension", "deleteDictionaryItem", "deleteLetterTemplate", "deleteResolutionTemplate", "downloadDocumentPdf", "downloadFile", "downloadImportFileForErp", "downloadImportSource", "downloadLetterTemplatePreview", "downloadRequestFileForErp", "downloadSentLetterPdfForErp", "downloadSigningBasisFile", "exportRegistry", "findLetterDuplicates", "getApproval", "getCallNote", "getDocflowSettings", "getDocument", "getDocumentPdf", "getImport", "getImportCounts", "getLetter", "getLetterPartyForErp", "getLetterTemplate", "getLetterTemplatePreview", "getLetterhead", "getMe", "getNumberLabels", "getSigningAuthority", "getSigningReplacementGap", "getSigningSetupHint", "getSigningWaiting", "importDictionaryItems", "listActiveEmployees", "listApprovals", "listDictionaries", "listDictionaryItems", "listDocuments", "listFileVersions", "listImports", "listLetterKinds", "listLetterSigners", "listLetterTemplates", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listSigningPeople", "listSimilarLetters", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "previewLetterTemplate", "reassignApprovalStep", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "remindWaitingOnOthers", "reopenLetter", "reorderDictionaryItems", "requestDocumentPdf", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resetLetterTemplate", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "ssoExchange", "submitDocument", "suggestLetterFromFile", "updateDictionaryItem", "updateDocflowSettings", "updateDocument", "updateImport", "updateLetterTemplate", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "code": {"description": "Стабильный код (`UNAUTHORIZED`, `INVALID_SSO_TOKEN`, `USER_NOT_PROVISIONED`, `USER_INACTIVE`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`, `CONFLICT`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `BAD_REQUEST`, `INTERNAL_ERROR`)", "required": true, "type": "string"}
@@ -368,7 +369,7 @@ schemas:
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "decideApproval", "getApproval", "getDocument", "listApprovals", "listDocuments", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"description": "Служебная записка, заявление, отчёт — `<обозначение>-ГГГГ/NNN`, исходящее письмо — `<обозначение>-NNN/ГГ`; обозначения задаёт владелец (задача «Н»; по умолчанию `MEMO`, `APP`, `REP`, `OUT`; выданные раньше — `СЗ`, `ЗЯ`, `ОТ`, `ИСХ`)", "pattern": "^[^\\s/\\-]{1,16}-(\\d{3,}/\\d{2}|\\d{4}/\\d{3,})$", "type": "string"}
   "PersonRef":
-    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningSetupHint", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    used_by: {"request": [], "response": ["acknowledgeLetter", "addCoExecutor", "changeDocumentSigner", "closeInstruction", "closeLetterWithoutReply", "completeInstruction", "createCallNote", "createDocument", "createResolutionTemplate", "createSigningAuthority", "decideApproval", "decideInstructionExtension", "getApproval", "getCallNote", "getDocument", "getImport", "getLetter", "getSigningAuthority", "getSigningReplacementGap", "getSigningSetupHint", "getSigningWaiting", "listApprovals", "listDocuments", "listFileVersions", "listImports", "listLetters", "listMyLetterTasks", "listMySigningAuthorities", "listOrphans", "listPaperSignersForErp", "listRegistry", "listResolutionTemplates", "listSigningAuthorities", "listWaitingOnOthers", "markLetterDuplicate", "payDocument", "reassignInstruction", "registerImport", "registerLetter", "rejectLetter", "remindDocumentSigner", "reopenLetter", "requestDocumentRegistration", "requestInstructionExtension", "rereadImport", "resolveLetter", "resolveOfficeLetter", "resolveSigners", "resubmitLetter", "returnInstructionToAuthor", "returnLetter", "revokeSigningAuthority", "saveResolutionDraft", "sendDocument", "signDocument", "submitDocument", "updateDocument", "updateImport", "updateResolutionTemplate", "updateSigningAuthority", "uploadFile", "uploadSigningBasisFile", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
       "crm_user_id": {"required": true, "type": "integer"}
@@ -982,6 +983,22 @@ schemas:
       "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
       "full_name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+  "SigningBlock":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "getSigningWaiting", "listApprovals", "listPaperSignersForErp", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать", "type": "object"}
+    properties:
+      "signer": {"ref": "PersonRef", "required": true}
+      "deputy": {"ref": "PersonRef", "required": true}
+      "until": {"description": "Последний день замещения", "format": "date", "required": true, "type": "string"}
+      "deputy_authorized": {"description": "У заместителя есть своё право подписи, но шаг назначен отсутствующему лично", "required": true, "type": "boolean"}
+      "grant_by": {"description": "Кто может выдать право подписи (`signing.manage`)", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
+      "message": {"description": "Отказ целиком словами: причина, кто может исправить, что сделать", "required": true, "type": "string"}
+  "SigningReplacementGap":
+    used_by: {"request": [], "response": ["getSigningReplacementGap"]}
+    meta: {"additionalProperties": false, "type": "object"}
+    properties:
+      "gap": {"description": "У замещаемого есть право подписи, которого нет у выбранного заместителя (предупреждение, не запрет)", "required": true, "type": "boolean"}
+      "grant_by": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
   "SigningDeputyVisa":
     used_by: {"request": [], "response": ["getSigningWaiting"]}
     meta: {"description": "SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя", "type": "object"}
@@ -999,6 +1016,7 @@ schemas:
     used_by: {"request": [], "response": ["getSigningWaiting"]}
     meta: {"type": "object"}
     properties:
+      "block": {"description": "SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
       "deputies": {"items": {"ref": "SigningWaitingPerson"}, "required": true, "type": "array"}
       "visas": {"items": {"ref": "SigningDeputyVisa"}, "required": true, "type": "array"}
       "approval_id": {"description": "SIGN-NEXT-1: маршрут, по которому вызывающий вправе решить сейчас; `null` — шаг не его", "format": "uuid", "nullable": true, "required": true, "type": "string"}
@@ -1165,6 +1183,7 @@ schemas:
     used_by: {"request": [], "response": ["listPaperSignersForErp"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "blocked": {"description": "SIGN-DEPUTY-2: держатели, которые не могут подписать из-за замещения, а у заместителя права нет", "items": {"ref": "SigningBlock"}, "required": false, "type": "array"}
       "kind": {"required": true, "type": "string"}
       "on_date": {"format": "date", "required": true, "type": "string"}
       "signers": {"items": {"ref": "SigningPaperSigner"}, "required": true, "type": "array"}
@@ -1836,6 +1855,7 @@ schemas:
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
+      "block": {"description": "SIGN-DEPUTY-2: письмо стоит из-за замещения; `null` — не стоит", "nullable": true, "ref": "SigningBlock", "required": false}
       "can_sign": {"required": true, "type": "boolean"}
       "reason": {"description": "Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,", "nullable": true, "required": true, "type": "string"}
       "signer": {"description": "Кто подпишет по реестру полномочий (выбранный автором или первый, кто не автор); `null` — подписать некому", "nullable": true, "ref": "PersonRef", "required": true}
@@ -1948,6 +1968,7 @@ schemas:
       "current_step": {"description": "`null` — маршрут закрыт", "nullable": true, "ref": "ApprovalStep", "required": true}
       "acting_for": {"description": "СЦ-9: пометка «за <имя>» — шаг решает действующий заместитель за замещаемого (подпись и оплата не переходят); `null` — свой шаг", "nullable": true, "ref": "PersonRef", "required": false}
       "handed_to_deputy": {"description": "SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому", "required": false, "type": "boolean"}
+      "block": {"description": "SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может", "nullable": true, "ref": "SigningBlock", "required": false}
       "created_at": {"format": "date-time", "required": true, "type": "string"}
       "is_test": {"description": "ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false", "required": false, "type": "boolean"}
   "ApprovalPage":
