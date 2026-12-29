@@ -87,6 +87,11 @@
         "text": "Some tasks are hidden because a source did not respond. Try again in a moment."
       },
       "onBehalf": "for {{name}}",
+      "fxRate": {
+        "ahead": "The CBU rate is not loading. Last rate: {{last}}. From {{stops}}, prices in foreign currency will not be calculated.",
+        "stopped": "The CBU rate is not loading. Last rate: {{last}}. Prices in foreign currency have not been calculated since {{stops}}.",
+        "link": "Enter a rate"
+      },
       "covering": {
         "banner": "You are covering for {{name}} until {{date}}",
         "filterAll": "All",

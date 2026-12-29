@@ -5940,6 +5940,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/company/fx-rate/notice": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Курс не загружается: строка на «Задачах»
+     * @description Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — `null`, пока автозагрузка курса ЦБ работает или новейшему курсу меньше двух дней; нет права `settings.edit` в ERP — тоже `null`.
+     */
+    get: operations["getFxRateNotice"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/crm/kb/documents": {
     parameters: {
       query?: never;
@@ -17947,6 +17967,23 @@ export interface components {
       journal: components["schemas"]["FxRateJournalEntry"][];
       /** @description `false` — журнал недоступен без права `settings.edit` в ERP (имена и почта коллег); `journal` тогда пуст, SPA секцию журнала не показывает */
       journal_available: boolean;
+    };
+    FxRateNotice: {
+      notice: components["schemas"]["FxRateNoticeDates"] | null;
+    };
+    FxRateNoticeDates: {
+      /**
+       * Format: date
+       * @description Дата новейшего курса
+       */
+      last_rate_date: string;
+      /**
+       * Format: date
+       * @description Первый день без курса — с него цены в валюте не считаются
+       */
+      stops_on: string;
+      /** @description `stops_on` уже наступил */
+      stopped: boolean;
     };
     FxRateIn: {
       /**
@@ -35933,6 +35970,28 @@ export interface operations {
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
       422: components["responses"]["ValidationFailed"];
+    };
+  };
+  getFxRateNotice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Что показать (или ничего) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FxRateNotice"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
     };
   };
   listKbDocuments: {

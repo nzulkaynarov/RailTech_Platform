@@ -149,5 +149,5 @@ def test_catalog_and_rows_show_the_source_and_refresh_queues_the_job(operator, u
     with mock.patch("master_data.tasks.refresh_exchange_rates.delay") as delay:
         queued = api.post(f"{BASE}/currencies/sync")
         assert (queued.status_code, queued.json()) == (202, {"queued": True})
-        delay.assert_called_once_with()
+        delay.assert_called_once_with(force=True)
         assert api.post(f"{BASE}/units/sync").status_code == 404

@@ -1,6 +1,7 @@
 import logging
 
 from celery import shared_task
+from django.utils import timezone
 
 from .cbu_banks import BankFileError
 
@@ -14,12 +15,18 @@ logger = logging.getLogger(__name__)
     autoretry_for=(Exception,),
     retry_backoff=True,
 )
-def refresh_exchange_rates():
-    """Daily Celery-beat job: pull CBU FX rates into ExchangeRate."""
+def refresh_exchange_rates(force: bool = False):
+    """Celery-beat job, hourly during the day: pull CBU FX rates into ExchangeRate until today's load succeeds.
+
+    `force` — the «Обновить» button: ask the site even if today has already loaded.
+    """
     from finance.services.fx import fetch_cbu_rates
 
-    from core.external_status import ExternalSwitchedOff, external_call
+    from core.external_status import ExternalSwitchedOff, external_call, last_marks
 
+    last_ok = last_marks("cbu_rates")[0]
+    if not force and last_ok is not None and timezone.localdate(last_ok) == timezone.localdate():
+        return 0
     try:
         # M3-ERP-06: исход — в состояние сервиса «курсы ЦБ» (`/health` integration); выключатель из CRM пропускает прогон.
         with external_call("cbu_rates"):

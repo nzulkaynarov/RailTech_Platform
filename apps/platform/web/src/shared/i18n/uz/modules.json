@@ -87,6 +87,11 @@
         "text": "Manba javob bermagani uçun vazifalarning bir qismi körinmayapti. Birozdan keyin qayta urinib köring."
       },
       "onBehalf": "{{name}} uçun",
+      "fxRate": {
+        "ahead": "MB kursi yuklanmayapti. Oxirgi kurs — {{last}}, {{stops}} dan valyutadagi narxlar hisoblanmaydi.",
+        "stopped": "MB kursi yuklanmayapti. Oxirgi kurs — {{last}}, valyutadagi narxlar {{stops}} dan beri hisoblanmayapti.",
+        "link": "Kursni kiritiş"
+      },
       "covering": {
         "banner": "Siz {{name}}ni {{date}} gaça almaştirasiz",
         "filterAll": "Hammasi",

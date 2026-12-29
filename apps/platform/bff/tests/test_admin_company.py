@@ -168,6 +168,8 @@ WRITES: tuple[tuple[str, str], ...] = (
     ("POST", "/admin/company/category-requests/5/reject"),
     ("PATCH", "/admin/company/platform-settings"),
     ("POST", "/admin/company/fx-rate"),
+    # чтение, но только тем, кто может ввести курс (`full`)
+    ("GET", "/admin/company/fx-rate/notice"),
 )
 
 
@@ -2310,6 +2312,43 @@ def fx_erp(erp: respx.MockRouter, current: dict[str, Any] | None = None) -> dict
             return_value=httpx.Response(200, json=FX_JOURNAL)
         ),
     }
+
+
+@pytest.mark.parametrize(
+    ("answer", "shown"),
+    [
+        (
+            httpx.Response(
+                200,
+                json={
+                    "notice": {
+                        "last_rate_date": "2026-10-24",
+                        "stops_on": "2026-11-01",
+                        "stopped": False,
+                    }
+                },
+            ),
+            {"last_rate_date": "2026-10-24", "stops_on": "2026-11-01", "stopped": False},
+        ),
+        (httpx.Response(200, json={"notice": None}), None),
+        (httpx.Response(403, json={"detail": "SETTINGS_EDIT_REQUIRED"}), None),
+    ],
+)
+async def test_fx_rate_notice(
+    web: Web,
+    erp: respx.MockRouter,
+    check: ContractChecker,
+    answer: httpx.Response,
+    shown: dict[str, Any] | None,
+) -> None:
+    await web.login(["DIRECTOR"])
+    erp.get(f"{API}/exchange-rates/notice/").mock(return_value=answer)
+
+    response = await web.client.get("/api/v1/admin/company/fx-rate/notice")
+
+    assert response.status_code == 200
+    check(response, "/admin/company/fx-rate/notice", "get")
+    assert response.json() == {"notice": shown}
 
 
 async def test_fx_rate_get_shows_current_rate_source_and_journal(

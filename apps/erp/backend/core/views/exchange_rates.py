@@ -14,6 +14,7 @@ from finance.services.fx import (
     is_tracked,
     max_rate_age_days,
     normalize_code,
+    rate_notice,
     rate_to_str,
     resolve_rate,
     set_manual_rate,
@@ -53,6 +54,18 @@ class CurrentRateSerializer(serializers.Serializer):
         allow_null=True, help_text="Курс на сегодня по правилу «не старше лимита»; null — курса нет."
     )
     max_age_days = serializers.IntegerField()
+
+
+class _RateNoticeSerializer(serializers.Serializer):
+    last_rate_date = serializers.DateField()
+    stops_on = serializers.DateField(
+        help_text="First day on which there is no rate: foreign prices are not calculated."
+    )
+    stopped = serializers.BooleanField(help_text="`stops_on` has already come.")
+
+
+class RateNoticeSerializer(serializers.Serializer):
+    notice = _RateNoticeSerializer(allow_null=True)
 
 
 class ManualRateInSerializer(serializers.Serializer):
@@ -190,6 +203,24 @@ class ExchangeRateJournalView(APIView):
             limit = JOURNAL_DEFAULT_LIMIT
         limit = max(1, min(limit, JOURNAL_MAX_LIMIT))
         return Response(JournalEntrySerializer([_entry(log) for log in fx_journal(code, limit)], many=True).data)
+
+
+class RateNoticeView(APIView):
+    """GET /api/v1/exchange-rates/notice/ — CBU loading fails and the rate is getting old."""
+
+    permission_classes = [permissions.IsAuthenticated, CanReadRateJournal]
+
+    @extend_schema(
+        summary="Exchange rate loading notice",
+        description=(
+            "Needs `settings.edit` or administrator: the people who can enter a rate. `notice` is null unless "
+            "automatic CBU loading is failing and the newest rate is 2 or more days old."
+        ),
+        responses={200: RateNoticeSerializer},
+        tags=["Finance"],
+    )
+    def get(self, request):
+        return Response(RateNoticeSerializer({"notice": rate_notice()}).data)
 
 
 class ManualRateView(RoleGatedViewMixin, APIView):

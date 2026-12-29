@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { canSee } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
+import { FxRateLine, useFxRatePending } from "../../features/fx/FxRateLine";
 import {
   useGetProfile,
   useGetQueue,
@@ -164,15 +165,18 @@ export function QueuePage() {
 
   // Полосы над содержимым (HOME-SHIFT-1): экран ждёт их ответы не дольше предела; опоздавшая встаёт под содержимым.
   // Плашка «часть данных не загрузилась» — всегда сверху: неполный список нельзя выдать за полный, это важнее сдвига.
+  const fxPending = useFxRatePending();
   const signalPending = useTelegramSignalPending();
   const nudgePending = useTelegramNudgePending();
-  const pageKnown = useKnownWithin(signalPending || nudgePending || profile.isPending);
+  const pageKnown = useKnownWithin(fxPending || signalPending || nudgePending || profile.isPending);
+  const fxLate = useLateOnPath(pageKnown, fxPending);
   const signalLate = useLateOnPath(pageKnown, signalPending);
   const nudgeLate = useLateOnPath(pageKnown, nudgePending);
   const coveringLate = useLateOnPath(pageKnown, profile.isPending);
-  const settled = useScreenSettled(signalLate || nudgeLate || coveringLate);
+  const settled = useScreenSettled(fxLate || signalLate || nudgeLate || coveringLate);
   const strips = (late: boolean) => (
     <>
+      {fxLate === late ? <FxRateLine /> : null}
       {signalLate === late ? <TelegramSignalLine /> : null}
       {nudgeLate === late ? <TelegramNudge /> : null}
       {coveringLate === late
