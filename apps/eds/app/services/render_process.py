@@ -81,6 +81,28 @@ def render_inputs(payload: dict[str, Any], logo: bytes | None, logo_mime: str | 
     return letterhead, document
 
 
+def check_payload(payload: dict[str, Any]) -> None:
+    """Everything `render_payload` can refuse in the input itself, without the layout engine (no pango): the letterhead,
+    the body by the contract, the substitutions → `RenderError` with the same codes."""
+    from rt_docs import BodyError, Layout, LetterheadError
+    from rt_docs.prepare import prepare
+
+    try:
+        letterhead, meta = render_inputs(payload, None, None)
+        prepare(
+            payload["body"],
+            letterhead=letterhead,
+            layout=Layout(payload["layout"]),
+            meta=meta,
+            highlight_missing=False,
+            draft=bool(payload.get("draft")),
+        )
+    except BodyError as exc:
+        raise RenderError(BODY, str(exc)) from None
+    except LetterheadError as exc:
+        raise RenderError(LETTERHEAD, str(exc)) from None
+
+
 def render_payload(payload: dict[str, Any], logo: bytes | None, logo_mime: str | None) -> dict[str, Any]:
     """Функция процесса пула: ввод рендера → `{pdf, pages, last_page_fill, warnings}` или `RenderError`."""
     from rt_docs import BodyError, Layout, LetterheadError, RenderTimeoutError

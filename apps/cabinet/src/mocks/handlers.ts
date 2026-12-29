@@ -1560,6 +1560,8 @@ export const handlers = [
         letter.has_file = false;
         return error(404, 'NOT_FOUND');
       }
+      // dev, снимки: `= 'failed'` — PDF письма построить не удалось (409).
+      if (readSessionFlag('cabinet.mock.letterFile') === 'failed') return error(409, 'LETTER_FILE_FAILED');
       const fileName = `${letter.number.replace('/', '-')}.pdf`;
       return new HttpResponse('%PDF-1.4\n% mock letter\n', {
         headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${fileName}` },

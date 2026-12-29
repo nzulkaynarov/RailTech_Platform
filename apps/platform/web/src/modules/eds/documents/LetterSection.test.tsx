@@ -1,5 +1,6 @@
 import { focusManager } from "@tanstack/react-query";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,6 +11,7 @@ import {
 } from "../../../mocks/fixtures/edsDocuments";
 import { findModal } from "../../../test/catalogKit";
 import { panelEl, renderAt, setupEdsTests, signIn } from "../../../test/edsKit";
+import { server } from "../../../test/server";
 
 setupEdsTests();
 
@@ -378,6 +380,35 @@ describe("EDS · a signature belongs to the content the signer saw (SEC-EDS-1)",
     fireEvent.click(again.getByRole("button", { name: "Подписать письмо" }));
     await waitFor(() => {
       expect(readEds().documents.find((d) => d.id === ID)?.status).toBe("sent");
+    });
+  });
+
+  it("a letter whose PDF cannot be built is refused: the window closes, the card says what to check", async () => {
+    seed({ can_sign: true });
+    server.use(
+      http.post("*/eds/documents/:id/sign", () =>
+        HttpResponse.json(
+          {
+            code: "CONFLICT",
+            message: "Письмо не подписано.",
+            details: { reason: "letter_pdf_unbuildable" },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const card = await openCard("director@demo.example");
+    await pressSign(card);
+    const modal = within(await findModal("Подписание исходящего письма"));
+    fireEvent.click(modal.getByRole("button", { name: "Подписать письмо" }));
+
+    expect(
+      await card.findByText(
+        "Не выполнено: Письмо не подписано: из него не собирается PDF. Проверьте текст письма, должность и имя подписанта и бланк компании",
+      ),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Подписать письмо" })).toBeNull();
     });
   });
 

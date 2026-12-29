@@ -49,6 +49,21 @@ describe('Письма (ЛИД-8, ADR-0026)', () => {
     await expectNoAxeViolations();
   });
 
+  it('PDF построить не удалось (409) — не обещаем, что появится позже', async () => {
+    portalServer.use(
+      http.get('*/api/portal/v1/letters/:id/file', () => HttpResponse.json({ detail: 'LETTER_FILE_FAILED' }, { status: 409 })),
+    );
+    signedIn();
+    const user = userEvent.setup();
+    renderApp('/letters');
+    await heading('Письма');
+    await user.click((await screen.findAllByRole('button', { name: /^Скачать/ }))[0]);
+    const text = 'Файл этого письма подготовить не удалось. Напишите вашему менеджеру — он пришлёт письмо.';
+    expect((await screen.findAllByRole('alert')).some((node) => node.textContent === text)).toBe(true);
+    expect(screen.queryByText(/Попробуйте позже/)).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+  });
+
   it('у письма нет файла (has_file = false) — кнопки нет, написано почему; 404 при скачивании убирает кнопку', async () => {
     let missing = false;
     portalServer.use(
