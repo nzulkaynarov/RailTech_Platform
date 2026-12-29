@@ -136,7 +136,8 @@ def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
     lines = data["lines"]
     printed = []
     for item in items:
-        line = lines.get(str(_get(item, "id")))
+        key = _get(item, "id")  # a stand-in line of a sample has none
+        line = lines.get(str(key)) if key is not None else None
         printed.append(_printed(item, **line) if line else _printed(item, **_line(item, _unit_of(item))))
 
     ours = Signer(*data["ours"])

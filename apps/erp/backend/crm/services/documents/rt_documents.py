@@ -1021,7 +1021,7 @@ def contract_pdf(
 
 
 def _contract_meta(
-    contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame, executor, place: str = ""
+    contract, quote, *, draft: bool, grid: bool, code: str, cabinet: str, frame, executor=None, place: str = ""
 ):
     """Договор: в сетке — вид и инфоблок (номер, дата, место, основание, проект) без окна конверта; стороны — в теле."""
     from rt_docs import DocumentMeta, InfoRow
