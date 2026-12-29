@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from typing import Any, Final
 
 import structlog
+from rt_docs import BodyError, validate_body
 from rt_docs.labels import grid_label
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -33,7 +34,7 @@ from app.models import Document, DocumentRender, Employee, FileVersion, Letter, 
 from app.schemas.documents import DocumentPdf
 from app.services import letterhead
 from app.services.people import load_directory
-from app.services.render_process import BODY, LETTERHEAD, TIMEOUT, RenderError
+from app.services.render_process import BODY, LETTERHEAD, TIMEOUT, RenderError, check_payload
 from app.services.storage import ObjectStorage
 
 log = structlog.get_logger(__name__)
@@ -44,6 +45,7 @@ RENDERER_VERSION: Final = (
 LAYOUT: Final = "letter"
 DEFAULT_ACCENT: Final = "#15294d"
 SWEEP_AFTER: Final = timedelta(minutes=1)
+GIVE_UP_AFTER: Final = 3  # failed attempts after which the hourly sweep stops building the same input
 _PENDING_KEY: Final = "rt_eds_render_defer"
 
 LETTERHEAD_MISSING: Final = "Бланк компании не задан — администратор сохраняет Настройки · Компания и бланки."
@@ -85,11 +87,12 @@ def error_text(failure: RenderError) -> str:
     return _ERRORS.get(failure.code, _ERROR_OTHER)
 
 
-def _with_signature(body: dict[str, Any], name: str, position: str, basis_text: str | None = None) -> dict[str, Any]:
-    """Тело письма + подпись (одна сторона) в конце: подпись ставит система, не редактор."""
+def _with_signature(body: dict[str, Any], name: str, position: str) -> dict[str, Any]:
+    """Тело письма + подпись (одна сторона) в конце: подпись ставит система, не редактор.
+
+    Сторона — только поля контракта тела (`position`, `name`): основание полномочия идёт в `meta.basis_text`, его
+    печатает рендер; лишний ключ здесь делает тело негодным по схеме, и PDF не строится (LETTER-PDF-1)."""
     party: dict[str, Any] = {key: value for key, value in (("position", position), ("name", name)) if value}
-    if basis_text:
-        party["basis"] = basis_text
     if not party:
         return body
     doc = dict(body.get("doc") or {"type": "doc", "content": []})
@@ -209,7 +212,7 @@ async def build_payload(session: AsyncSession, document: Document) -> tuple[dict
     payload: dict[str, Any] = {
         "renderer": RENDERER_VERSION,
         "layout": LAYOUT,
-        "body": _with_signature(document.body, name, position, basis_text=basis_text),
+        "body": _with_signature(document.body, name, position),
         "meta": {
             "number": document.number if final else None,
             "date": day,
@@ -378,6 +381,30 @@ async def refresh_previews(session: AsyncSession) -> None:
         await refresh(session, document)
 
 
+async def require_printable(session: AsyncSession, document: Document) -> None:
+    """A letter is not sent unless the PDF it would be sent as can be built: the same input as the final render, checked
+    here without the layout engine (the preview differs — no number, no signature mark — so it does not prove this)."""
+    payload, _ = await build_payload(session, document)
+    try:
+        check_payload(payload)
+    except RenderError as failure:
+        log.warning("letter_unprintable", document_id=str(document.id), code=failure.code, detail=failure.detail[:300])
+        raise conflict("letter_pdf_unbuildable", _unprintable_text(document, failure)) from None
+
+
+def _unprintable_text(document: Document, failure: RenderError) -> str:
+    """What is wrong and what to do, for the one who presses «Подписать»."""
+    if failure.code == LETTERHEAD:
+        fix = _ERRORS[LETTERHEAD]
+    else:
+        try:
+            validate_body(document.body)
+            fix = "Мешает блок подписи — проверьте должность и имя подписанта."
+        except BodyError:
+            fix = "Мешает текст письма — откройте его, проверьте списки и таблицы и сохраните."
+    return f"Письмо не подписано и осталось черновиком: из него не собирается PDF. {fix}"
+
+
 async def require_shown(session: AsyncSession, document: Document) -> None:
     """One signs only what one has been shown: the preview of the current content has to be built."""
     payload, _ = await build_payload(session, document)
@@ -421,9 +448,45 @@ async def has_letter_file(session: AsyncSession, document: Document) -> bool:
     return document.body is not None or await attached_pdf(session, document) is not None
 
 
+def gave_up(row: DocumentRender) -> bool:
+    """The final PDF failed every automatic attempt and is still not there: waiting will not help."""
+    return row.final and row.status != "ready" and row.attempts >= GIVE_UP_AFTER
+
+
+async def _changed_since_giving_up(session: AsyncSession, limit: int) -> list[uuid.UUID]:
+    """Letters given up on whose render input is different now (a fixed writer, letterhead, renderer version): they are
+    worth building again. The same input would fail the same way and is left alone."""
+    rows = await session.execute(
+        select(Document)
+        .join(DocumentRender, DocumentRender.hash == Document.pdf_hash)
+        .where(
+            Document.kind == "letter_out",
+            Document.status == "sent",
+            Document.number.is_not(None),
+            Document.body.is_not(None),
+            DocumentRender.final.is_(True),
+            DocumentRender.status == "failed",
+            DocumentRender.attempts >= GIVE_UP_AFTER,
+        )
+        .order_by(Document.created_at)
+    )
+    found: list[uuid.UUID] = []
+    for document in rows.scalars():
+        try:
+            payload, _ = await build_payload(session, document)
+        except EdsError:
+            continue
+        if digest(payload) != document.pdf_hash:
+            found.append(document.id)
+            if len(found) == limit:
+                break
+    return found
+
+
 async def missing_final_ids(session: AsyncSession, limit: int = 20) -> list[uuid.UUID]:
     """Отправленные исходящие с текстом, у которых нет готового итогового PDF (старые письма, сбой рендера).
-    Те, чей итоговый рендер упал три раза подряд, не берутся — их строит только явный запрос ERP."""
+    Те, чей итоговый рендер упал три раза подряд, берутся снова, только когда изменился ввод рендера; с тем же вводом
+    их строит лишь явный запрос ERP."""
     rows = await session.execute(
         select(Document.id)
         .outerjoin(DocumentRender, DocumentRender.hash == Document.pdf_hash)
@@ -438,12 +501,17 @@ async def missing_final_ids(session: AsyncSession, limit: int = 20) -> list[uuid
                 DocumentRender.final.is_(False),
                 DocumentRender.status != "ready",
             ),
-            or_(DocumentRender.hash.is_(None), DocumentRender.status != "failed", DocumentRender.attempts < 3),
+            or_(
+                DocumentRender.hash.is_(None),
+                DocumentRender.status != "failed",
+                DocumentRender.attempts < GIVE_UP_AFTER,
+            ),
         )
         .order_by(Document.created_at)
         .limit(limit)
     )
-    return list(rows.scalars())
+    ids = list(rows.scalars())
+    return ids + await _changed_since_giving_up(session, limit - len(ids)) if len(ids) < limit else ids
 
 
 def is_draft_render(row: DocumentRender) -> bool:

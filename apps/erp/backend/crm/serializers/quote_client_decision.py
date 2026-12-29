@@ -45,17 +45,24 @@ class QuoteWithdrawalSerializer(serializers.Serializer):
 
 def withdrawal_of(quote) -> dict | None:
     """Отзыв КП нами — из журнала КП (`quote.withdrawn`); `None`, если КП не отозвано."""
-    if not quote.status_id or quote.status.code != "WITHDRAWN":
-        return None
+    return withdrawals_of([quote])[quote.pk]
+
+
+def withdrawals_of(quotes) -> dict[int, dict | None]:
+    """`withdrawal_of` for many quotes with one query: `{quote_id: withdrawal or None}`."""
+    found: dict[int, dict | None] = {quote.pk: None for quote in quotes}
+    ids = [quote.pk for quote in quotes if quote.status_id and quote.status.code == "WITHDRAWN"]
+    if not ids:
+        return found
     from crm.models import ActivityLog
 
-    entry = (
-        ActivityLog.objects.filter(entity_type="quote", entity_id=quote.pk, event_code="quote.withdrawn")
-        .select_related("user")
-        .order_by("-id")
-        .first()
-    )
-    if entry is None:
-        return None
-    params = entry.event_params or {}
-    return {"reason": params.get("reason") or "", "by_name": params.get("by") or "", "at": entry.timestamp}
+    entries = ActivityLog.objects.filter(entity_type="quote", entity_id__in=ids, event_code="quote.withdrawn")
+    for entry in entries.order_by("-id"):
+        if found[entry.entity_id] is None:  # the latest record wins
+            params = entry.event_params or {}
+            found[entry.entity_id] = {
+                "reason": params.get("reason") or "",
+                "by_name": params.get("by") or "",
+                "at": entry.timestamp,
+            }
+    return found

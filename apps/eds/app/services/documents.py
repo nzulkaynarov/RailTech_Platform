@@ -621,6 +621,8 @@ async def sign(
     document.signatory_name = candidate.signer.full_name
     if document.chosen_signer_crm_user_id != employee.crm_user_id or not document.signatory_position:
         document.signatory_position = candidate.position  # «и. о.», вписанное автором, остаётся
+    if document.body is not None:
+        await renders.require_printable(session, document)  # raising here rolls the number and the signature back
 
     await journal.record(
         session,

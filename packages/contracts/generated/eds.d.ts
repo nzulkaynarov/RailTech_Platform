@@ -1547,7 +1547,8 @@ export interface paths {
      *     Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
      *     содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
      *     Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
-     *     очередь). В обоих случаях ничего не подписано.
+     *     очередь). PDF, с которым письмо ушло бы, не собирается (бланк, блок подписи или текст письма) — 409
+     *     `letter_pdf_unbuildable`. Во всех трёх случаях ничего не подписано.
      */
     post: operations["signDocument"];
     delete?: never;
@@ -1650,7 +1651,9 @@ export interface paths {
      * PDF отправленного исходящего письма — для кабинета контрагента через ERP (ADR-0026)
      * @description Сервисный путь, не сотрудника: зовёт только ERP по `Authorization: Bearer <SERVICE_TOKEN_ERP_TO_EDS>` (до двух
      *     действующих токенов для ротации). Отдаёт только итоговый PDF исходящего письма (`letter_out`) с номером ИСХ;
-     *     черновик, проект, другой вид документа или неготовый PDF — 404. Токен не задан или неверный — 401.
+     *     черновик, проект или другой вид документа — 404. Итоговый PDF ещё строится — 409 (`details.reason = pdf_not_ready`);
+     *     не построился ни с одной автоматической попытки — 409 (`details.reason = pdf_failed`; запрос всё равно ставит
+     *     новую попытку). Токен не задан или неверный — 401.
      */
     get: operations["downloadSentLetterPdfForErp"];
     put?: never;
@@ -7277,6 +7280,7 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   getLetterPartyForErp: {

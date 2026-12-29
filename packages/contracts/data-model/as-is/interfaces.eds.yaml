@@ -983,6 +983,9 @@ schemas:
       "erp_person_id": {"minimum": 1, "required": true, "type": "integer"}
       "full_name": {"required": true, "type": "string"}
       "position": {"nullable": true, "required": true, "type": "string"}
+  "SigningBlockCause":
+    used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "getSigningReplacementGap", "getSigningWaiting", "listApprovals", "listPaperSignersForErp", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
+    meta: {"description": "Что на самом деле мешает заместителю: нет права подписи на вид документа; его лимит меньше суммы или в другой валюте; сам отсутствует (в том числе взаимное замещение) или отключён; `assigned` — право есть, но шаг назначен отсутствующему лично", "enum": ["no_authority", "limit", "currency", "deputy_absent", "deputy_disabled", "assigned"], "type": "string"}
   "SigningBlock":
     used_by: {"request": [], "response": ["changeDocumentSigner", "createDocument", "getDocument", "getSigningWaiting", "listApprovals", "listPaperSignersForErp", "payDocument", "remindDocumentSigner", "requestDocumentRegistration", "sendDocument", "signDocument", "submitDocument", "updateDocument", "waiveDocumentMail", "withdrawDocumentFromSigning"]}
     meta: {"additionalProperties": false, "description": "SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать", "type": "object"}
@@ -990,14 +993,19 @@ schemas:
       "signer": {"ref": "PersonRef", "required": true}
       "deputy": {"ref": "PersonRef", "required": true}
       "until": {"description": "Последний день замещения", "format": "date", "required": true, "type": "string"}
-      "deputy_authorized": {"description": "У заместителя есть своё право подписи, но шаг назначен отсутствующему лично", "required": true, "type": "boolean"}
+      "cause": {"ref": "SigningBlockCause", "required": true}
+      "limit_amount": {"description": "Лимит заместителя при `limit` и `currency`", "nullable": true, "required": false, "type": "string"}
+      "limit_currency": {"nullable": true, "required": false, "type": "string"}
       "grant_by": {"description": "Кто может выдать право подписи (`signing.manage`)", "items": {"ref": "PersonRef"}, "required": true, "type": "array"}
       "message": {"description": "Отказ целиком словами: причина, кто может исправить, что сделать", "required": true, "type": "string"}
   "SigningReplacementGap":
     used_by: {"request": [], "response": ["getSigningReplacementGap"]}
     meta: {"additionalProperties": false, "type": "object"}
     properties:
-      "gap": {"description": "У замещаемого есть право подписи, которого нет у выбранного заместителя (предупреждение, не запрет)", "required": true, "type": "boolean"}
+      "gap": {"description": "В период замещения заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет)", "required": true, "type": "boolean"}
+      "cause": {"nullable": true, "ref": "SigningBlockCause", "required": false}
+      "limit_amount": {"nullable": true, "required": false, "type": "string"}
+      "limit_currency": {"nullable": true, "required": false, "type": "string"}
       "grant_by": {"items": {"ref": "PersonRef"}, "required": true, "type": "array"}
   "SigningDeputyVisa":
     used_by: {"request": [], "response": ["getSigningWaiting"]}

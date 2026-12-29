@@ -16,13 +16,35 @@ from rest_framework.response import Response
 
 from core.permissions import ADMIN_ONLY, IsCompanyMemberOrPlatformAdmin, RoleGatedViewMixin
 from crm.constants import DealStageCode
-from crm.models import Deal, DealStage, Quote, QuoteItem
+from crm.models import Act, Deal, DealStage, Invoice, Quote, QuoteCharge, QuoteItem
 from crm.serializers import DealDetailSerializer, DealListSerializer
 from crm.services import register_new_deal, transition_deal_stage
 
 from .ai import DealAiActionsMixin
 from .search import DealSearchFilter
 from .workflow import DealWorkflowActionsMixin
+
+
+def _with_list_facts(queryset, quotes_qs, quote_items_qs):
+    """Everything `DealListSerializer` reads, loaded for the whole page (DEALS-LIST-1): the list costs the same number of
+    queries for any number of deals. Only for the list: actions on one deal change these rows before they serialize it.
+    """
+    items = quote_items_qs.select_related("calc", "product__uom")
+    quotes = quotes_qs.select_related("delivery_basis", "quote_currency", "cost_currency_default").prefetch_related(
+        None
+    )
+    charges = QuoteCharge.objects.select_related("charge_type")
+    return (
+        queryset.select_related("contact")
+        .prefetch_related(None)
+        .prefetch_related(
+            Prefetch(
+                "quotes", queryset=quotes.prefetch_related(Prefetch("items", items), Prefetch("charges", charges))
+            ),
+            Prefetch("invoices", queryset=Invoice.objects.select_related("status")),
+            Prefetch("acts", queryset=Act.objects.select_related("status")),
+        )
+    )
 
 
 @extend_schema_view(
@@ -115,6 +137,9 @@ class DealViewSet(
             .select_related("client", "manager", "company", "stage", "assigned_to")
             .prefetch_related(Prefetch("quotes", queryset=quotes_qs))
         )
+
+        if self.action == "list":
+            queryset = _with_list_facts(queryset, quotes_qs, quote_items_qs)
 
         from accounts.services.permissions import sees_all_deals
 

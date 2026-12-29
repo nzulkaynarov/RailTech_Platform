@@ -270,6 +270,10 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       } else if (failure instanceof ApiError && failure.details["reason"] === "content_changed") {
         setStale(reasonText(t, failure));
       } else {
+        // The fix is in the letter itself: the window goes, the reason stays on the card.
+        if (failure instanceof ApiError && failure.details["reason"] === "letter_pdf_unbuildable") {
+          closeSign();
+        }
         setError(t("panel.letter.actionFailed", { reason: reasonText(t, failure) }));
       }
     } finally {
