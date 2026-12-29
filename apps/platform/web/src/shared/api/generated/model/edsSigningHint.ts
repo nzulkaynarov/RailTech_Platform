@@ -3,11 +3,14 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { EdsPerson } from "./edsPerson";
+import type { SigningBlock } from "./signingBlock";
 
 /**
  * Подсказка о подписи письма (СЦ-9)
  */
 export interface EdsSigningHint {
+  /** SIGN-DEPUTY-2: письмо некому подписать из-за замещения; `null` — не стоит */
+  block?: SigningBlock | null;
   /**
    * Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
    * `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,

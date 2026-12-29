@@ -34,6 +34,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 import { AwaitingLine } from "./AwaitingLine";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { SigningDecision } from "../approvals/SigningDecision";
@@ -748,15 +749,23 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   }, []);
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет
   // (у закрытой кнопки причину и имена называет её собственная строка).
+  // SIGN-DEPUTY-2: a stalled signature is only opened (to read why, or to refuse), never promised
+  const stalled = Boolean(awaiting?.block) && awaiting?.signing_step === "sign";
   const myAction =
     myStep === null ? undefined : (
       <Button
-        type="primary"
+        type={stalled ? "default" : "primary"}
         onClick={() => {
           setSigningId(myStep);
         }}
       >
-        {t(awaiting?.signing_step === "visa" ? "card.awaiting.visa" : "card.awaiting.sign")}
+        {t(
+          stalled
+            ? "card.awaiting.open"
+            : awaiting?.signing_step === "visa"
+              ? "card.awaiting.visa"
+              : "card.awaiting.sign",
+        )}
       </Button>
     );
   // SIGN-NEXT-1: строка говорит о клиенте, а маршрут подписи ещё открыт — чью подпись ждут, видят все, рядом с кнопкой
@@ -824,6 +833,9 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         </section>
         {awaitingLine}
         {signersLine}
+        {awaiting?.block ? (
+          <SigningBlockNote key={awaiting.block.signer.id} block={awaiting.block} />
+        ) : null}
         {(card.deputy_visas ?? []).map((put) => (
           <p
             key={put.visa}

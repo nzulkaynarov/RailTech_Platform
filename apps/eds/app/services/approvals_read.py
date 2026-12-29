@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import not_found
@@ -23,7 +23,7 @@ from app.schemas.approvals import ApprovalStep as StepOut
 from app.schemas.common import PersonRef
 from app.schemas.pagination import decode_cursor
 from app.security.permissions import EdsPermission as P
-from app.services import access, approvals, checklist, paging, test_companies
+from app.services import access, approvals, checklist, commercial_signing, paging, test_companies
 from app.services.people import Directory, load_directory
 
 
@@ -195,6 +195,18 @@ async def present(session: AsyncSession, employee: Employee, route: ApprovalRout
     )
 
 
+def _others_signature(
+    route: ApprovalRoute, current: dict[tuple[uuid.UUID, int], ApprovalStep], employee: Employee
+) -> bool:
+    step = None if route.current_step is None else current.get((route.id, route.current_step))
+    return (
+        route.template == ApprovalTemplate.SIGNING.value
+        and step is not None
+        and step.assignee_permission is None
+        and step.assignee_crm_user_id != employee.crm_user_id
+    )
+
+
 async def list_page(
     session: AsyncSession,
     employee: Employee,
@@ -219,7 +231,25 @@ async def list_page(
                 access.step_open_to(employee),
             )
         )
-        stmt = stmt.where(ApprovalRoute.status == RouteStatus.OPEN.value, waiting)
+        # SIGN-DEPUTY-2: a signature never passes to the deputy, yet he sees that it stands and what to do
+        today = access.deputy_today()
+        replaced = select(Employee.crm_user_id).where(
+            Employee.deputy_crm_user_id == employee.crm_user_id,
+            Employee.deputy_from <= today,
+            Employee.deputy_to >= today,
+        )
+        stalled = and_(
+            ApprovalRoute.template == ApprovalTemplate.SIGNING.value,
+            exists(
+                select(1).where(
+                    ApprovalStep.approval_id == ApprovalRoute.id,
+                    ApprovalStep.index == ApprovalRoute.current_step,
+                    ApprovalStep.assignee_permission.is_(None),
+                    ApprovalStep.assignee_crm_user_id.in_(replaced),
+                )
+            ),
+        )
+        stmt = stmt.where(ApprovalRoute.status == RouteStatus.OPEN.value, or_(waiting, stalled))
     else:
         stmt = stmt.where(access.route_visible(employee))
     if decided:  # SIGN-DEPUTY-1: routes on which the caller has already made a decision
@@ -260,6 +290,11 @@ async def list_page(
     newer = await newer_versions(session, page)
     # SIGN-DEPUTY-1: while a deputy covers the caller, a visa row is the deputy's; the caller may still decide
     covered_today = mine and bool(await access.deputies_of(session, Employee.crm_user_id == employee.crm_user_id))
+    blocks = {
+        r.id: await commercial_signing.step_block(session, r, step)
+        for r in page
+        if mine and r.current_step is not None and (step := current_steps.get((r.id, r.current_step))) is not None
+    }
     tests = await test_companies.marked(session, test, (r.erp_company_id for r in page))
     acting = {
         r.id: await _acting_for(session, employee, r, current_steps[(r.id, r.current_step)], directory, covered)
@@ -280,6 +315,7 @@ async def list_page(
             acting_for=acting.get(r.id),
             created_at=r.created_at,
             is_test=r.erp_company_id in tests,
+            block=blocks.get(r.id),
             # Only one's OWN visa: a row held for somebody else stays, replacement is not transitive
             handed_to_deputy=covered_today
             and acting.get(r.id) is None
@@ -288,5 +324,7 @@ async def list_page(
             and current_steps[(r.id, r.current_step)].assignee_permission in access.VISA_PERMISSIONS,
         )
         for r in page
+        # a replaced holder's signature row is of use to his deputy only while it really stands because of that
+        if not (mine and _others_signature(r, current_steps, employee) and blocks.get(r.id) is None)
     ]
     return ApprovalPage(items=items, next_cursor=next_cursor)

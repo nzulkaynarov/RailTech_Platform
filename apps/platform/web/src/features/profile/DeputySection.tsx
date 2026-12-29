@@ -4,6 +4,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useAuth } from "../../app/auth/useAuth";
 import type { Profile } from "../../shared/api/generated/model";
 import {
   getGetProfileQueryKey,
@@ -14,6 +15,7 @@ import {
 import { useFormat } from "../../shared/lib/useFormat";
 import { ActionRow } from "../../shared/ui/FormParts";
 import { ContextualSaveBar } from "../../shared/ui/ContextualSaveBar";
+import { ReplacementGapNote } from "../signing-block/ReplacementGapNote";
 import { DEPUTY_ISO as ISO, DeputyFields } from "./DeputyFields";
 import { profileErrorText } from "./errors";
 import { Section } from "./Section";
@@ -28,6 +30,7 @@ export function DeputySection({ profile }: { profile: Profile }) {
   const format = useFormat();
   const queryClient = useQueryClient();
   const base = useId();
+  const { me } = useAuth();
   const candidates = useListDeputyCandidates();
   const deputy = profile.deputy;
   const [who, setWho] = useState<string | undefined>(deputy?.user_id);
@@ -101,6 +104,13 @@ export function DeputySection({ profile }: { profile: Profile }) {
         onWho={setWho}
         onFrom={setFrom}
         onTo={setTo}
+      />
+      <ReplacementGapNote
+        key={me.id}
+        holder={{ id: me.id, name: me.name }}
+        deputy={candidates.data?.find((c) => c.id === who)}
+        from={from}
+        to={to}
       />
       <ContextualSaveBar
         className="pf-profile-save-dock"

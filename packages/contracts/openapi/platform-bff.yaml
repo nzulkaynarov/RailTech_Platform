@@ -13947,6 +13947,47 @@ paths:
         '503':
           $ref: '#/components/responses/BackendUnavailable'
 
+  /eds/signing/replacement-gap:
+    get:
+      tags: [signing]
+      operationId: getSigningReplacementGap
+      summary: 'EDS · Останется ли подпись без подписанта при таком замещении'
+      description: >-
+        SIGN-DEPUTY-2, EDS `GET /signing/replacement-gap`: предупреждение при сохранении замещения. О себе — любой сотрудник,
+        о коллеге — тот, кто может назначить ему замещение (`admin`, полный). Замещение не запрещается.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema: {type: string, pattern: '^[1-9][0-9]*$'}
+        - name: deputy_id
+          in: query
+          required: true
+          schema: {type: string, pattern: '^[1-9][0-9]*$'}
+        - name: date_from
+          in: query
+          required: false
+          schema: {type: string, format: date}
+        - name: date_to
+          in: query
+          required: false
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningReplacementGap'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+
   /eds/signing/setup-hint:
     get:
       tags: [signing]
@@ -21846,7 +21887,8 @@ components:
         (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку.
         OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только
         человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх
-        `details.signers` — уполномоченные (`ProjectSigner`)
+        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) —
+        `details.block` (`SigningBlock`), в `message` причина словами
       content:
         application/json:
           schema:
@@ -25955,6 +25997,9 @@ components:
         action_label:
           type: string
           description: 'ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть»'
+        blocked:
+          type: boolean
+          description: 'SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают'
         take_zones:
           type: array
           items: {type: string, enum: [goods, services]}
@@ -26320,6 +26365,9 @@ components:
     ProjectAwaiting:
       type: object
       properties:
+        block:
+          description: 'SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит'
+          oneOf: [{$ref: '#/components/schemas/SigningBlock'}, {type: 'null'}]
         waits_for:
           enum: [request_signing, visas, sign, sign_ours, deviation, send_to_client, client, mark_signed]
           type: string
@@ -27803,6 +27851,9 @@ components:
       additionalProperties: false
       description: Подсказка о подписи письма (СЦ-9)
       properties:
+        block:
+          description: 'SIGN-DEPUTY-2: письмо некому подписать из-за замещения; `null` — не стоит'
+          oneOf: [{$ref: '#/components/schemas/SigningBlock'}, {type: 'null'}]
         reason:
           type: [string, 'null']
           description: |
@@ -29518,6 +29569,49 @@ components:
         can_revoke:
           type: boolean
           description: Есть живая ссылка, и у сотрудника есть право отправлять этот документ
+    SigningBlockPerson:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+    SigningBlockCause:
+      type: string
+      enum: [no_authority, limit, currency, deputy_absent, deputy_disabled, assigned]
+      description: 'EDS `SigningBlockCause`: что мешает заместителю'
+    SigningBlock:
+      type: object
+      additionalProperties: false
+      description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает)'
+      required: [signer, deputy, until, cause, grant_by]
+      properties:
+        signer: {$ref: '#/components/schemas/SigningBlockPerson'}
+        deputy: {$ref: '#/components/schemas/SigningBlockPerson'}
+        until: {type: string, format: date, description: 'Последний день замещения'}
+        cause: {$ref: '#/components/schemas/SigningBlockCause'}
+        deputy_away: {type: boolean, description: 'Заместитель тоже замещён: помогает только снятие замещения подписанта'}
+        grant_by:
+          type: array
+          description: 'Кто может выдать право подписи заместителю'
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
+    SigningReplacementGap:
+      type: object
+      additionalProperties: false
+      required: [gap, grant_by]
+      properties:
+        gap:
+          type: boolean
+          description: 'Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет)'
+        cause:
+          anyOf:
+            - {$ref: '#/components/schemas/SigningBlockCause'}
+            - {type: 'null'}
+        partial: {type: boolean, description: 'Право подписи заместителя действует только на часть дней замещения'}
+        deputy_away: {type: boolean, description: 'Заместитель тоже замещён: помогает только снятие замещения подписанта'}
+        grant_by:
+          type: array
+          items: {$ref: '#/components/schemas/SigningBlockPerson'}
     SigningApprovalRow:
       type: object
       additionalProperties: false
@@ -29547,6 +29641,9 @@ components:
         created_at:
           type: string
           format: date-time
+        block:
+          description: 'SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит'
+          oneOf: [{$ref: '#/components/schemas/SigningBlock'}, {type: 'null'}]
     SigningDocument:
       type: object
       required: [kind, number, client_name, deal_number]

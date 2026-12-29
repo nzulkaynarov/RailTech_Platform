@@ -188,5 +188,55 @@
     "off": "The author does not sign their own letter while someone else can. If only the author holds the signing right, the author signs.",
     "saved": "Rule saved",
     "error": "Could not save the rule"
+  },
+  "block": {
+    "title": "No one can sign yet",
+    "why": {
+      "no_authority": "{{signer}} is away until {{date}} and cannot sign, and the deputy {{deputy}} has no signing authority.",
+      "limit": "{{signer}} is away until {{date}} and cannot sign, and the signing limit of the deputy {{deputy}} is below the document amount.",
+      "currency": "{{signer}} is away until {{date}} and cannot sign, and the signing limit of the deputy {{deputy}} is in another currency.",
+      "deputy_absent": "{{signer}} is away until {{date}} and cannot sign, and the deputy {{deputy}} is away too.",
+      "deputy_disabled": "{{signer}} is away until {{date}} and cannot sign, and the account of the deputy {{deputy}} is disabled.",
+      "assigned": "{{signer}} is away until {{date}} and cannot sign. The step is assigned personally: the deputy {{deputy}} will not sign it."
+    },
+    "whyMine": {
+      "no_authority": "You are replaced until {{date}} and cannot sign, and your deputy {{deputy}} has no signing authority.",
+      "limit": "You are replaced until {{date}} and cannot sign, and the signing limit of your deputy {{deputy}} is below the document amount.",
+      "currency": "You are replaced until {{date}} and cannot sign, and the signing limit of your deputy {{deputy}} is in another currency.",
+      "deputy_absent": "You are replaced until {{date}} and cannot sign, and your deputy {{deputy}} is away too.",
+      "deputy_disabled": "You are replaced until {{date}} and cannot sign, and the account of your deputy {{deputy}} is disabled.",
+      "assigned": "You are replaced until {{date}} and cannot sign. The step is assigned to you: your deputy {{deputy}} will not sign it."
+    },
+    "grant": "Give a signing authority to {{deputy}}",
+    "grantBy": "A signing authority for the deputy can be given by: {{names}}",
+    "raise": "Raise the signing limit of {{deputy}}",
+    "raiseBy": "The limit of the deputy can be raised by: {{names}}",
+    "endOwn": "End my replacement",
+    "changeOwn": "Choose another deputy",
+    "endOf": "End the replacement of {{signer}}",
+    "changeOf": "Choose another deputy for {{signer}}",
+    "endBy": "{{signer}} can end the replacement in “Profile”.",
+    "changeBy": "{{signer}} can choose another deputy in “Profile”.",
+    "endEither": "Ending one of the two replacements is enough: {{signer}} and {{deputy}} each end their own in “Profile”.",
+    "resend": "Or {{signer}} refuses to sign: then the document is sent again and goes to the deputy.",
+    "resendMine": "Or refuse to sign: then the document is sent again and goes to the deputy."
+  },
+  "gap": {
+    "own": {
+      "no_authority": "Your deputy {{deputy}} has no signing authority: while the replacement lasts, neither you nor {{deputy}} can sign.",
+      "limit": "The signing limit of your deputy {{deputy}} is below yours: no one will be able to sign larger documents.",
+      "currency": "The signing limit of your deputy {{deputy}} is in another currency: no one will be able to sign some documents.",
+      "partial": "The signing authority of your deputy {{deputy}} does not cover all days of the replacement: on the others neither you nor {{deputy}} can sign.",
+      "deputy_absent": "Your deputy {{deputy}} is away on these days: while the replacements overlap, no one can sign.",
+      "deputy_disabled": "The account of your deputy {{deputy}} is disabled: no one will be able to sign. Choose another one."
+    },
+    "other": {
+      "no_authority": "The deputy {{deputy}} has no signing authority: while the replacement lasts, neither {{holder}} nor {{deputy}} can sign.",
+      "limit": "The signing limit of the deputy {{deputy}} is below that of {{holder}}: no one will be able to sign larger documents.",
+      "currency": "The signing limit of the deputy {{deputy}} is in another currency: no one will be able to sign some documents.",
+      "partial": "The signing authority of the deputy {{deputy}} does not cover all days of the replacement: on the others neither {{holder}} nor {{deputy}} can sign.",
+      "deputy_absent": "The deputy {{deputy}} is away on these days: while the replacements overlap, no one can sign.",
+      "deputy_disabled": "The account of the deputy {{deputy}} is disabled: no one will be able to sign. Choose another one."
+    }
   }
 }

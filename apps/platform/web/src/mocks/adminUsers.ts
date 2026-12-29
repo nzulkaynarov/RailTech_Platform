@@ -361,6 +361,15 @@ export const adminUsersHandlers = [
     return HttpResponse.json(toEmployee(next));
   }),
 
+  // Карточка одного сотрудника: CRM всегда отвечает, вправе ли читающий его править (`can_manage`)
+  http.get("*/admin/users/:id", ({ params }) => {
+    const denied = guard("read");
+    if (denied) return denied;
+    const found = readEmployees().find((e) => e.id === params["id"]);
+    if (!found) return failure(404, "NOT_FOUND", "Не найдено.", "crm");
+    return HttpResponse.json({ can_manage: true, ...toEmployee(found) });
+  }),
+
   http.patch("*/admin/users/:id", async ({ request, params }) => {
     const denied = guard("full");
     if (denied) return denied;

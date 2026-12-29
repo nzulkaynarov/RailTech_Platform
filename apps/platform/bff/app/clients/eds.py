@@ -15,6 +15,7 @@ import httpx
 
 from app.clients.base import BackendClient
 from app.errors import PlatformError, backend_unavailable
+from app.schemas_signing_block import to_block
 
 
 class EdsClient(BackendClient):
@@ -77,6 +78,8 @@ def eds_error(response: httpx.Response) -> PlatformError:
     for key in ("reason", "permission"):
         if isinstance(eds_details.get(key), str):
             details[key] = eds_details[key]
+    if (block := to_block(eds_details.get("block"))) is not None:  # SIGN-DEPUTY-2
+        details["block"] = block.model_dump(mode="json")
     _duplicate_details(eds_details, details)
     if response.status_code == 422:
         raw_fields = eds_details.get("fields")

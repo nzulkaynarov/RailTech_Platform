@@ -1172,6 +1172,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/signing/replacement-gap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Останется ли подпись без подписанта при таком замещении (SIGN-DEPUTY-2)
+     * @description Для предупреждения при сохранении замещения: есть ли у замещаемого действующее право подписи на вид документа, которого
+     *     нет у заместителя. Не запрещает замещение. Отдаёт только признак и имена тех, кто выдаёт права.
+     */
+    get: operations["getSigningReplacementGap"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/signing/setup-hint": {
     parameters: {
       query?: never;
@@ -3440,6 +3461,44 @@ export interface components {
       full_name: string;
       position: string | null;
     };
+    /**
+     * @description Что на самом деле мешает заместителю: нет права подписи на вид документа; его лимит меньше суммы или в другой валюте; сам отсутствует (в том числе взаимное замещение) или отключён; `assigned` — право есть, но шаг назначен отсутствующему лично
+     * @enum {string}
+     */
+    SigningBlockCause:
+      | "no_authority"
+      | "limit"
+      | "currency"
+      | "deputy_absent"
+      | "deputy_disabled"
+      | "assigned";
+    /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать */
+    SigningBlock: {
+      signer: components["schemas"]["PersonRef"];
+      deputy: components["schemas"]["PersonRef"];
+      /**
+       * Format: date
+       * @description Последний день замещения
+       */
+      until: string;
+      cause: components["schemas"]["SigningBlockCause"];
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
+      /** @description Кто может выдать право подписи (`signing.manage`) */
+      grant_by: components["schemas"]["PersonRef"][];
+      /** @description Отказ целиком словами: причина, кто может исправить, что сделать */
+      message: string;
+    };
+    SigningReplacementGap: {
+      /** @description В период замещения заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
+      gap: boolean;
+      cause?: components["schemas"]["SigningBlockCause"] | null;
+      /** @description Право подписи заместителя действует только на часть дней замещения */
+      partial?: boolean;
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
+      grant_by: components["schemas"]["PersonRef"][];
+    };
     /** @description SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя */
     SigningDeputyVisa: {
       /** @description Право визы (`approvals.visa_finance`, `approvals.visa_legal`) */
@@ -3452,6 +3511,8 @@ export interface components {
       full_name: string;
     };
     SigningWaiting: {
+      /** @description SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       deputies: components["schemas"]["SigningWaitingPerson"][];
       visas: components["schemas"]["SigningDeputyVisa"][];
       /**
@@ -3634,6 +3695,8 @@ export interface components {
       basis_text: string | null;
     };
     SigningPaperSignerOptions: {
+      /** @description SIGN-DEPUTY-2: держатели, которые не могут подписать из-за замещения, а у заместителя права нет */
+      blocked?: components["schemas"]["SigningBlock"][];
       kind: string;
       /** Format: date */
       on_date: string;
@@ -4526,6 +4589,8 @@ export interface components {
       content_changed_at?: string | null;
     };
     DocumentSigning: {
+      /** @description SIGN-DEPUTY-2: письмо стоит из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       can_sign: boolean;
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
@@ -4670,6 +4735,8 @@ export interface components {
       acting_for?: components["schemas"]["PersonRef"] | null;
       /** @description SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому */
       handed_to_deputy?: boolean;
+      /** @description SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может */
+      block?: components["schemas"]["SigningBlock"] | null;
       /** Format: date-time */
       created_at: string;
       /** @description ТЕСТ-2. Запись тестовой компании; `true` только при `?test=all` (метка «Тестовая»), по умолчанию false */
@@ -6578,6 +6645,35 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  getSigningReplacementGap: {
+    parameters: {
+      query: {
+        crm_user_id: number;
+        deputy_crm_user_id: number;
+        /** @description Первый день замещения; нет — сегодня */
+        date_from?: string;
+        /** @description Последний день замещения; нет — один день */
+        date_to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ответ */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningReplacementGap"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      422: components["responses"]["ValidationFailed"];
     };
   };
   getSigningSetupHint: {

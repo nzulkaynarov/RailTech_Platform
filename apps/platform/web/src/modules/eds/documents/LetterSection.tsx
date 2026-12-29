@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
@@ -30,6 +31,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { DefinitionList, type DefinitionItem } from "../../../shared/ui/DefinitionList";
 import { EmployeePicker } from "../../../shared/ui/EmployeePicker";
 import { History, type HistoryItem } from "../../../shared/ui/History";
+import type { SigningBlock } from "../../../shared/api/generated/model";
 import { reasonText } from "./errors";
 import { LetterPdfPanel } from "./LetterPdfPanel";
 import { useRefreshDocuments } from "./params";
@@ -102,6 +104,15 @@ function registerBody(doc: EdsDocument, letter: EdsLetter, send: boolean) {
 function SignerHint({ hint }: { hint: EdsSigningHint }) {
   const { t } = useTranslation("documents");
   const { me } = useAuth();
+  if (hint.signer && hint.reason === "absent") {
+    // SIGN-DEPUTY-2: two facts — the reader is replaced, and who signs instead
+    return (
+      <span className="pf-fp-sub" role="status">
+        {t("panel.letter.refusal.absent")}{" "}
+        {t("panel.letter.signer", { name: hint.signer.full_name })}
+      </span>
+    );
+  }
   if (hint.signer) {
     const reasonKey = `panel.letter.refusal.${hint.reason ?? "none"}`;
     const known = hint.reason ? t(reasonKey, { defaultValue: "" }) : "";
@@ -175,6 +186,8 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
     "register" | "handover" | "send" | "sign" | "remind" | "withdraw" | "signer" | null
   >(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [refused, setRefused] = useState<SigningBlock | null>(null);
+  const block = doc.signing_hint?.block ?? refused;
   const [pickedSigner, setPickedSigner] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   // «Подписать и отправить» из формы письма открывает карточку с `?sign=1`: окно «Способ отправки» уже на экране (Б-8)
@@ -236,6 +249,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
 
   const handleSign = async () => {
     setError(null);
+    setRefused(null);
     setBusy("sign");
     try {
       const result = await signEdsDocument(doc.id, {
@@ -247,7 +261,13 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
       closeSign();
       refresh();
     } catch (failure) {
-      if (failure instanceof ApiError && failure.details["reason"] === "content_changed") {
+      const stalled = failure instanceof ApiError ? failure.details["block"] : null;
+      if (typeof stalled === "object" && stalled !== null) {
+        // SIGN-DEPUTY-2: the note on the card says why and what to do; the window has nothing to offer
+        setRefused(stalled as SigningBlock);
+        closeSign();
+        refresh();
+      } else if (failure instanceof ApiError && failure.details["reason"] === "content_changed") {
         setStale(reasonText(t, failure));
       } else {
         // The fix is in the letter itself: the window goes, the reason stays on the card.
@@ -381,6 +401,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
         <DefinitionList items={definitionItems} />
         {unmatched ? <Alert type="info" showIcon message={t("panel.letter.unmatched")} /> : null}
         <OnSigning doc={doc} letter={letter} />
+        {block ? <SigningBlockNote key={block.signer.id} block={block} /> : null}
       </div>
       {letter.body ? (
         <div className="pf-fp-block">
@@ -420,7 +441,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
           </Button>
         ) : null}
         {doc.can_sign && needsPreview && !shownMark ? <p className="pf-hint">{waiting}</p> : null}
-        {!doc.can_sign && doc.signing_hint ? <SignerHint hint={doc.signing_hint} /> : null}
+        {!doc.can_sign && doc.signing_hint && !block ? (
+          <SignerHint hint={doc.signing_hint} />
+        ) : null}
         {doc.can_manage_handover ? (
           <>
             <Button

@@ -1227,6 +1227,12 @@ export function signedByUs(c: MutableContract): boolean {
 
 /** Чего ждёт сделка по договору (как `projects.awaiting_step` ERP); имена — демо-сотрудники с правом шага. */
 export function awaitingOf(c: MutableContract | null): ProjectAwaiting | null {
+  const step = stepAwaited(c);
+  // Как сервер: поле есть всегда, без остановки подписи — `null` (SIGN-DEPUTY-2)
+  return step && { ...step, block: step.block ?? null };
+}
+
+function stepAwaited(c: MutableContract | null): ProjectAwaiting | null {
   if (!c) return null;
   if (c.mock_awaiting) return c.mock_awaiting;
   const holders = c.awaiting_who ?? [ACCOUNTANT, DIRECTOR];

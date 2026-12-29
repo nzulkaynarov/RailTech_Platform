@@ -147,9 +147,9 @@ def conflict(reason: str, message: str, **details: Any) -> EdsError:
     return EdsError("CONFLICT", message, status_code=status.HTTP_409_CONFLICT, details={"reason": reason, **details})
 
 
-def forbidden_reason(reason: str, message: str) -> EdsError:
+def forbidden_reason(reason: str, message: str, **details: Any) -> EdsError:
     """403 `FORBIDDEN` с `details.reason` — действие не положено сотруднику при наличии права на операцию."""
-    return EdsError("FORBIDDEN", message, status_code=status.HTTP_403_FORBIDDEN, details={"reason": reason})
+    return EdsError("FORBIDDEN", message, status_code=status.HTTP_403_FORBIDDEN, details={"reason": reason, **details})
 
 
 def invalid_fields(message: str, **fields: str) -> EdsError:

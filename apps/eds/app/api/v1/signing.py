@@ -30,6 +30,7 @@ from app.schemas.signing import (
     SigningAuthorityPatch,
     SigningDeputyVisa,
     SigningPeople,
+    SigningReplacementGap,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
@@ -211,10 +212,35 @@ async def get_waiting(
         people=[person(p) for p in waiting.people],
         approval_id=waiting.approval_id,
         deputies=[person(p) for p in waiting.deputies],
+        block=waiting.block,
         visas=[
             SigningDeputyVisa(permission=v.permission, by=person(v.by), on_behalf_of=person(v.on_behalf_of))
             for v in waiting.visas
         ],
+    )
+
+
+@router.get("/replacement-gap", response_model=SigningReplacementGap, operation_id="getSigningReplacementGap")
+async def get_replacement_gap(
+    _: AnyEmployee,
+    session: Session,
+    crm_user_id: Annotated[int, Query(ge=1)],
+    deputy_crm_user_id: Annotated[int, Query(ge=1)],
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
+) -> SigningReplacementGap:
+    start = date_from or signing_registry.today()
+    gap = await signing_resolve.replacement_gap(
+        session, crm_user_id, deputy_crm_user_id, start, max(start, date_to or start)
+    )
+    if gap is None:
+        return SigningReplacementGap(gap=False, grant_by=[])
+    return SigningReplacementGap(
+        gap=True,
+        cause=gap.cause,
+        partial=gap.partial,
+        deputy_away=gap.deputy_away,
+        grant_by=await signing_resolve.grant_managers(session),
     )
 
 

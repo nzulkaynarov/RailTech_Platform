@@ -234,3 +234,11 @@ describe("actionKeyOf: подпись кнопки строки — из i18n п
     await i18n.changeLanguage("ru");
   });
 });
+
+describe("SIGN-DEPUTY-2: застрявшая подпись", () => {
+  it("строку открывают: «Подписать» на ней нет", () => {
+    const row = { kind: "sign_document", category: "sign" } as const;
+    expect(actionKeyOf({ ...row, action_label: "Открыть", blocked: true })).toBeNull();
+    expect(actionKeyOf({ ...row, action_label: "Подписать" })).toBe("sign_document");
+  });
+});

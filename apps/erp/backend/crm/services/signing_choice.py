@@ -7,6 +7,8 @@
 * держатель один — берётся сам, подписант в событие не пишется;
 * держатель с учётной записью один нет, а вне системы есть — `SIGNING_OFF_SYSTEM`: кликом подписать некому, путь —
   «подписано вне системы + скан» (`record-original` у договора);
+* подписать некому, потому что держатель замещён, а у заместителя нет права подписи — `SIGNER_ABSENT` с причиной,
+  тем, кто это исправит, и что сделать (SIGN-DEPUTY-2): иначе отправка молча вернулась бы отказом EDS;
 * назван подписант — он обязан быть в списке держателей с учётной записью, иначе `SIGNER_NOT_AUTHORIZED` с причиной.
 
 Реестр недоступен — запрос уходит как раньше, решает EDS: тупика «реестр не ответил» нет.
@@ -28,6 +30,7 @@ from .signing_outbound import SigningRequestError, _amount, _currency
 SIGNER_CHOICE_REQUIRED = "SIGNER_CHOICE_REQUIRED"
 SIGNING_OFF_SYSTEM = "SIGNING_OFF_SYSTEM"
 SIGNER_NOT_AUTHORIZED = "SIGNER_NOT_AUTHORIZED"
+SIGNER_ABSENT = "SIGNER_ABSENT"
 OFF_SYSTEM_WORDS = (
     "Подписать вправе только человек без учётной записи: подпись ставится вне системы. "
     "Внесите подписанный оригинал со сканом."
@@ -75,7 +78,22 @@ def choose_signer(kind: str, doc: Any, signer_crm_user_id: Optional[int]) -> Opt
         )
     if not with_account and holders:
         raise SigningRequestError(SIGNING_OFF_SYSTEM, OFF_SYSTEM_WORDS, extra={"signers": holders})
+    if not holders:
+        _refuse_absent(kind, doc)
     return None
+
+
+def _refuse_absent(kind: str, doc: Any) -> None:
+    amount = _amount(doc)
+    try:
+        blocked = eds_signing.signing_blocks(
+            kind, amount if amount else None, _currency(kind, doc) if amount else None, timezone.localdate()
+        )
+    except eds_signing.EdsSigningUnavailable as error:
+        eds_signing.log_unavailable(f"blocks:{kind}", error)  # the request goes on, EDS decides
+        return
+    if blocked:
+        raise SigningRequestError(SIGNER_ABSENT, blocked[0]["message"], extra={"block": blocked[0]})
 
 
 def _named_without_registry(signer_crm_user_id: Optional[int]) -> Optional[CustomUser]:

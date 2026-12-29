@@ -11,6 +11,7 @@ import type {
   EdsRecipient,
   EdsRegistryKind,
   QuoteLifecycle,
+  SigningBlock,
 } from "../../shared/api/generated/model";
 import { MOCK_USER_CRM_ID } from "./approvals";
 import { companyDayIn } from "./dates";
@@ -70,6 +71,8 @@ export interface MockDocument {
     can_sign: boolean;
     reason: string | null;
     signer_id: string | null;
+    /** SIGN-DEPUTY-2: nobody can sign because of a replacement */
+    block?: SigningBlock;
     signer_position?: string | null;
   };
 }

@@ -10,6 +10,7 @@ import { useFormat } from "../../shared/lib/useFormat";
 import { AboveYourAccess } from "../assign-role/AboveYourAccess";
 import { isAboveYou } from "../assign-role/aboveYou";
 import { useEmployeeUpdate } from "../assign-role/useEmployeeMutations";
+import { ReplacementGapNote } from "../signing-block/ReplacementGapNote";
 import { isStepUpError, useStepUp } from "../step-up/useStepUp";
 import { DEPUTY_ISO as ISO, DeputyFields } from "../profile/DeputyFields";
 
@@ -139,6 +140,13 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
         onWho={setWho}
         onFrom={setFrom}
         onTo={setTo}
+      />
+      <ReplacementGapNote
+        key={employee.id}
+        holder={{ id: employee.id, name: employee.name }}
+        deputy={options.find((o) => o.id === who)}
+        from={from}
+        to={to}
       />
       <Button
         type="primary"

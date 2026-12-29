@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, PositiveInt, model_validator
 from app.schemas.approvals import Decision
 from app.schemas.common import FileRef, JournalEntry, LetterRecipient, Money, PersonRef, Strict
 from app.schemas.letters import FileIds, ReplyToLetter, Subject
+from app.schemas.signing import SigningBlock
 
 DocText = Annotated[str, Field(min_length=1, max_length=20000)]
 # Почта адресата письма: один адрес без пробелов (формат `email` контракта; доставку проверяет почтовый сервис CRM).
@@ -235,6 +236,8 @@ class DocumentSigning(BaseModel):
     signer: PersonRef | None
     #: ГЛ-0: должность подписанта по реестру полномочий («На подписи у …, должность»)
     signer_position: str | None = None
+    #: SIGN-DEPUTY-2: nobody can sign because of a replacement
+    block: SigningBlock | None = None
 
 
 class Document(BaseModel):

@@ -35,7 +35,7 @@ from app.schemas.documents import (
     DocumentUpdate,
     OutgoingLetterIn,
 )
-from app.schemas.signing import SignerCandidate
+from app.schemas.signing import SignerCandidate, SigningBlock
 from app.security.permissions import EdsPermission as P
 from app.services import (
     access,
@@ -485,12 +485,14 @@ class SignCheck:
     candidate: SignerCandidate | None  # полномочие самого спросившего, если он вправе
     state_conflict: bool = False  # отказ из-за состояния документа или правила «автор ≠ подписант» (409), иначе 403
     status: str | None = None  # статус документа при отказе по состоянию (уходит в details.status)
+    block: SigningBlock | None = None  # SIGN-DEPUTY-2: письмо стоит из-за замещения
 
     def error(self) -> EdsError:
         reason = self.reason or "no_authority"
         if self.state_conflict:
             return conflict(reason, self.message, **({} if self.status is None else {"status": self.status}))
-        return forbidden_reason(reason, self.message)
+        details = {} if self.block is None else {"block": self.block.model_dump(mode="json")}
+        return forbidden_reason(reason, self.message, **details)
 
 
 async def sign_check(session: AsyncSession, employee: Employee, document: Document, today: date) -> SignCheck:
@@ -511,13 +513,28 @@ async def sign_check(session: AsyncSession, employee: Employee, document: Docume
         result, document.author_crm_user_id, openers, document.chosen_signer_crm_user_id, author_may_sign=may_sign_own
     )
     own = signing_resolve.signer_check(result, employee.crm_user_id)
+    block = None
+    # SIGN-DEPUTY-2: the holder who appointed a deputy hears why, not «вправе подписывать с правом подписи»
+    if signer is not None and own.reason == "absent":
+        message = "Вы замещены и подписать не можете, пока действует замещение."
+        return SignCheck(False, "absent", message, signer, None)
+    if signer is None:  # the block is said only when nobody can sign
+        terms: Any = {"kind": document.kind, "amount": document.amount, "currency": document.currency, "on_date": today}
+        block = await signing_resolve.standing_block(session, **terms)
+        if own.reason == "absent":
+            mine = await signing_resolve.block_for(session, employee.crm_user_id, **terms)
+            if mine is not None and mine.cause != "assigned":
+                message = signing_resolve.block_text(mine, own=True)
+                mine = mine.model_copy(update={"message": message})
+                return SignCheck(False, "absent", message, signer, None, block=mine)
     # Право подписи письма — полномочие из реестра «Права подписи»; разделы `letters.register` и `memos.approve` для
     # держателя полномочия не нужны (иначе реестр выдаёт полномочие, а подписать нельзя).
     holder = own.allowed and own.candidate is not None
     if not (holder or access.has(employee, P.LETTERS_REGISTER) or access.has(employee, P.MEMOS_APPROVE)):
-        return SignCheck(False, "no_permission", "Подписывать письма может сотрудник с правом подписи.", signer, None)
+        message = "Подписывать письма может сотрудник с правом подписи."
+        return SignCheck(False, "no_permission", message, signer, None, block=block)
     if not own.allowed or own.candidate is None:
-        return SignCheck(False, own.reason or "no_authority", own.message, signer, None)
+        return SignCheck(False, own.reason or "no_authority", own.message, signer, None, block=block)
     # Тот же круг, что и у вычисленного подписанта (ГЛ-0): иначе автор становится подписантом и получает отказ
     pool = signing_resolve.letter_pool(result, openers)
     if signing_resolve.author_blocked(

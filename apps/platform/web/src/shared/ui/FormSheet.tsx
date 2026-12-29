@@ -29,6 +29,7 @@ export function FormSheet({
   dirty = false,
   readOnly = false,
   submitDisabled = false,
+  noSubmit = false,
   layer = "panel",
   wide = false,
   secondary,
@@ -49,6 +50,8 @@ export function FormSheet({
   /** Просмотр без права на изменение: вместо «Отмена» и главной кнопки — «Закрыть» */
   readOnly?: boolean;
   submitDisabled?: boolean;
+  /** Главное действие сейчас невозможно: в подвале только «Отмена» и второе действие */
+  noSubmit?: boolean;
   /**
    * Где открыть форму: `panel` — боковое окно каркаса (форма о строке списка); `drawer` — выезжающая панель 480 px
    * поверх всего, для формы из карточки объекта, которая сама открыта выезжающим окном.
@@ -87,15 +90,17 @@ export function FormSheet({
     <>
       <Button onClick={close}>{t("formSheet.cancel")}</Button>
       {secondary}
-      <Button
-        type="primary"
-        loading={saving}
-        disabled={submitDisabled}
-        {...(formId ? { htmlType: "submit" as const, form: formId } : {})}
-        {...(onSubmit ? { onClick: onSubmit } : {})}
-      >
-        {submitLabel}
-      </Button>
+      {noSubmit ? null : (
+        <Button
+          type="primary"
+          loading={saving}
+          disabled={submitDisabled}
+          {...(formId ? { htmlType: "submit" as const, form: formId } : {})}
+          {...(onSubmit ? { onClick: onSubmit } : {})}
+        >
+          {submitLabel}
+        </Button>
+      )}
     </>
   );
   if (layer === "drawer") {
