@@ -10,6 +10,8 @@ from rest_framework import serializers
 from crm.models import ChargeTemplate, ChargeType, QuoteCharge
 from master_data.models import DeliveryBasis
 
+from .viewer import sees_costs
+
 
 class ChargeTypeSerializer(serializers.ModelSerializer):
     """Read-only lookup feed for the КП charge-type dropdown."""
@@ -124,11 +126,7 @@ class QuoteChargeSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        request = self.context.get("request")
-        user = getattr(request, "user", None)
-        from accounts.services.permissions import can_view_quote_costs_for
-
-        if not (user and can_view_quote_costs_for(user, instance.quote)):
+        if not sees_costs(self.context, instance.quote):
             for field_name in self._COST_FIELDS:
                 data.pop(field_name, None)
         return data
