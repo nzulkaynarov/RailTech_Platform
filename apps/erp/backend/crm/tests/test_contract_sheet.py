@@ -506,6 +506,7 @@ def test_sending_freezes_and_a_new_edition_drops_the_snapshot(issued):
 
 @pytest.mark.django_db
 def test_a_draft_sent_to_signature_keeps_what_the_signer_saw(issued):
+    from integration.models import CommercialSigningRequest as Request
     from integration.models import CrmUserMapping
 
     from crm.services.documents.contract_sheet import freeze_on_issue
@@ -520,6 +521,9 @@ def test_a_draft_sent_to_signature_keeps_what_the_signer_saw(issued):
     _everything_changes(issued)
     freeze_on_issue(shown)  # sending while on signature, or after it
     assert Contract.objects.get(pk=contract.pk).sheet_snapshot["ours"][0] == "Петров П. П."
+    assert "Петров П. П." in str(_render(shown)["kwargs"]["blocks"])
+    Request.objects.filter(object_id=contract.pk).update(status=Request.Status.REJECTED)
+    assert "Новиков Н. Н." in str(_render(shown)["kwargs"]["blocks"])  # refused: a draft in work again
 
 
 @pytest.mark.django_db

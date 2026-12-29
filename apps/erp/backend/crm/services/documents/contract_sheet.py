@@ -84,6 +84,15 @@ def is_legacy(contract) -> bool:
     return _signing_requested(contract)
 
 
+def _still_being_prepared(contract) -> bool:
+    """A draft nobody has signed and nobody is signing (the signer refused, the request went stale): live again."""
+    return (
+        getattr(contract, "status_code", None) == ContractStatusCode.DRAFT
+        and contract.manager_signed_at is None
+        and not _signing_requested(contract)
+    )
+
+
 def _signing_requested(contract) -> bool:
     from integration.models import CommercialSigningRequest as Request
 
@@ -116,7 +125,9 @@ def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
     supply = frame_of(getattr(contract, "template", None)).supply
     if is_legacy(contract):
         return _legacy_sheet(contract, items, seller, seller_profile, supply)
-    data = getattr(contract, "sheet_snapshot", None) or _capture(contract, seller, seller_profile, items)
+    data = getattr(contract, "sheet_snapshot", None)
+    if data is None or _still_being_prepared(contract):
+        data = _capture(contract, seller, seller_profile, items)
 
     banks = data["banks"]
     seller = _overlay(seller, data["seller"], banks["seller"])
