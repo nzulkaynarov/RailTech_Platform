@@ -2128,6 +2128,16 @@ paths:
           in: query
           required: true
           schema: { type: integer, minimum: 1 }
+        - name: date_from
+          in: query
+          required: false
+          description: 'Первый день замещения; нет — сегодня'
+          schema: { type: string, format: date }
+        - name: date_to
+          in: query
+          required: false
+          description: 'Последний день замещения; нет — один день'
+          schema: { type: string, format: date }
       responses:
         '200':
           description: Ответ
@@ -6158,18 +6168,24 @@ components:
         erp_person_id: { type: integer, minimum: 1 }
         full_name: { type: string }
         position: { type: [string, 'null'] }
+    SigningBlockCause:
+      type: string
+      enum: [no_authority, limit, currency, deputy_absent, deputy_disabled, assigned]
+      description: >-
+        Что на самом деле мешает заместителю: нет права подписи на вид документа; его лимит меньше суммы или в другой валюте;
+        сам отсутствует (в том числе взаимное замещение) или отключён; `assigned` — право есть, но шаг назначен отсутствующему лично
     SigningBlock:
       type: object
       additionalProperties: false
       description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать'
-      required: [signer, deputy, until, deputy_authorized, grant_by, message]
+      required: [signer, deputy, until, cause, grant_by, message]
       properties:
         signer: { $ref: '#/components/schemas/PersonRef' }
         deputy: { $ref: '#/components/schemas/PersonRef' }
         until: { type: string, format: date, description: 'Последний день замещения' }
-        deputy_authorized:
-          type: boolean
-          description: 'У заместителя есть своё право подписи, но шаг назначен отсутствующему лично'
+        cause: { $ref: '#/components/schemas/SigningBlockCause' }
+        limit_amount: { type: [string, 'null'], description: 'Лимит заместителя при `limit` и `currency`' }
+        limit_currency: { type: [string, 'null'] }
         grant_by:
           type: array
           description: 'Кто может выдать право подписи (`signing.manage`)'
@@ -6182,7 +6198,13 @@ components:
       properties:
         gap:
           type: boolean
-          description: 'У замещаемого есть право подписи, которого нет у выбранного заместителя (предупреждение, не запрет)'
+          description: 'В период замещения заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет)'
+        cause:
+          anyOf:
+            - { $ref: '#/components/schemas/SigningBlockCause' }
+            - { type: 'null' }
+        limit_amount: { type: [string, 'null'] }
+        limit_currency: { type: [string, 'null'] }
         grant_by:
           type: array
           items: { $ref: '#/components/schemas/PersonRef' }

@@ -144,6 +144,8 @@ export function EmployeeDeputy({ employee, selfId }: EmployeeDeputyProps) {
       <ReplacementGapNote
         holder={{ id: employee.id, name: employee.name }}
         deputy={options.find((o) => o.id === who)}
+        from={from}
+        to={to}
       />
       <Button
         type="primary"

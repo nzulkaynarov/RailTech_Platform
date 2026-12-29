@@ -192,12 +192,23 @@ async def revoke_authority(
     operation_id="getSigningReplacementGap",
 )
 async def get_replacement_gap(
-    authed: AuthedDep, user_id: UserId, deputy_id: UserId
+    authed: AuthedDep,
+    user_id: UserId,
+    deputy_id: UserId,
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
 ) -> SigningReplacementGap:
     """SIGN-DEPUTY-2: about oneself — anyone; about a colleague — who may set his replacement."""
     if int(user_id) != authed.data.user_id and not allows(authed.access, "admin", "full"):
         raise await forbidden_for(authed.call, "admin", "full")
-    params = {"crm_user_id": int(user_id), "deputy_crm_user_id": int(deputy_id)}
+    params: dict[str, str | int] = {
+        "crm_user_id": int(user_id),
+        "deputy_crm_user_id": int(deputy_id),
+    }
+    if date_from is not None:
+        params["date_from"] = date_from.isoformat()
+    if date_to is not None:
+        params["date_to"] = date_to.isoformat()
     raw = await _proxy(authed).request("GET", f"{BASE}/replacement-gap", params=params)
     return _safe(to_gap, raw)
 

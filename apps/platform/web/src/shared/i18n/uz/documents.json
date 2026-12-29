@@ -231,6 +231,7 @@
       "youSign": "Siz imzolaysiz. {{date}} dan beri imzoda",
       "signSelf": "Özim imzolayman",
       "refusal": {
+        "absent": "Sizni almaştirişmoqda: almaştiruv amalda ekan, imzolay olmaysiz.",
         "author_cannot_sign": "Siz xat muallifisiz. Kompaniyada qoida yoqilgan: muallif öz xatini imzolamaydi. Imzolaşi mümkin: {{name}}."
       },
       "remind": "Eslatiş",
@@ -389,7 +390,7 @@
         "currency_mismatch": "valyuta vakolatga kirmaydi",
         "holder_inactive": "vakolat egasi kompaniyada endi işlamaydi",
         "holder_unlinked": "vakolat egasi endi taşkilot bilan boğlanmagan",
-        "absent": "imzolovçi yöq",
+        "absent": "sizni almaştirişmoqda, imzolay olmaysiz",
         "deputy_without_authority": "örinbosarda imzo vakolati yöq",
         "deputy_loop": "almaştiriş öz-özidan aylanib qolgan",
         "no_permission": "imzolaş huquqingiz yöq",

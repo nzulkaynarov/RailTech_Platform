@@ -338,6 +338,7 @@
       "signBy": "Imzo kutilmoqda: {{names}}",
       "orDeputy": "yoki örinbosar: {{names}}",
       "sign": "Imzolaş",
+      "open": "Oçiş",
       "visa": "Vizalaş",
       "more": "yana {{n}} ta",
       "fewer": "kamaytiriş"
@@ -805,6 +806,7 @@
     "remove": "Faylni olib taşlaş"
   },
   "errors": {
+    "signer_absent": "Imzolovçini almaştirişmoqda, uning örniga hozirça imzolaydigan odam yöq.",
     "contract_transition_not_allowed": "Şartnoma allaqaçon boşqa holatda. Sahifani yangilang.",
     "act_sign_not_allowed": "Dalolatnoma allaqaçon boşqa holatda. Sahifani yangilang.",
     "send_link_failed": "Havolani yaratib bölmadi, hujjat yuborilmadi. Qaytadan urinib köring.",

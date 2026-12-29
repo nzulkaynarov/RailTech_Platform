@@ -1924,7 +1924,7 @@ async def test_signing_refused_because_of_a_replacement_says_who_and_why(
         "signer": person,
         "deputy": {"crm_user_id": 4, "full_name": "Демо Заместителев"},
         "until": "2026-12-31",
-        "deputy_authorized": False,
+        "cause": "no_authority",
         "grant_by": [{"crm_user_id": 9, "full_name": "Демо Хранителев"}],
         "message": "Подписать некому: причина и что сделать.",
     }

@@ -60,16 +60,26 @@ const SEED: Step[] = [
   },
 ];
 
-let steps: Step[] = SEED.map((s) => ({ ...s }));
+/** Stalled steps outlive a reload: the deputy's list is read by a fresh page (SIGN-DEPUTY-2) */
+const STALLED_KEY = "rt-pf-mock-stalled-signing";
+
+function seed(): Step[] {
+  const stalled = window.localStorage.getItem(STALLED_KEY);
+  return [...SEED.map((s) => ({ ...s })), ...(stalled ? (JSON.parse(stalled) as Step[]) : [])];
+}
+
+let steps: Step[] = seed();
 
 export function resetEdsSigningMock(): void {
-  steps = SEED.map((s) => ({ ...s }));
+  window.localStorage.removeItem(STALLED_KEY);
+  steps = seed();
 }
 
 /** A step of one project's contract for the signed-in employee (the card scenarios of SIGN-NEXT-1). */
 export function addMockSigningStep(step: Omit<Step, "signer">): void {
   const signer = readSession()?.userId ?? SIGNER;
   steps = [...steps.filter((s) => s.id !== step.id), { ...step, signer }];
+  if (step.block) window.localStorage.setItem(STALLED_KEY, JSON.stringify([{ ...step, signer }]));
 }
 
 const NOUN = { quote: "КП", contract: "договор", invoice: "счёт", act: "акт" } as const;
@@ -77,7 +87,10 @@ const NBSP = " ";
 
 function mine(): Step[] {
   const userId = readSession()?.userId;
-  return steps.filter((s) => s.signer === userId);
+  return steps.filter(
+    // SIGN-DEPUTY-2: a stalled signature is seen by the deputy too, though he cannot sign it
+    (s) => s.signer === userId || String(s.block?.deputy.id) === userId,
+  );
 }
 
 function money(amount: string, currency: string | null): string {
@@ -92,14 +105,27 @@ function money(amount: string, currency: string | null): string {
 export function signingQueueItems(view: readonly MockRole[]): QueueItem[] {
   const need = QUEUE["sign_document"];
   const role = view.find((r) => allows(r.access, need.resource, need.level));
-  if (!role) return [];
+  // SIGN-DEPUTY-2: the deputy sees a stalled signature whatever signing rights he has
+  if (!role && !mine().some((s) => s.block)) return [];
+  const roleId = (role ?? view[0])?.id ?? "";
   return mine()
     .filter((s) => s.action === "sign")
     .map((s) => ({
       id: `sign_document:${s.id}`,
-      role_id: role.id,
+      role_id: roleId,
       kind: "sign_document" as const,
-      title: `Подписать ${NOUN[s.kind]} ${s.number}`,
+      title: s.block
+        ? `${NOUN[s.kind].replace(/^./, (c) => c.toUpperCase())} ${s.number}: подписать пока некому`
+        : `Подписать ${NOUN[s.kind]} ${s.number}`,
+      ...(s.block
+        ? {
+            action_label: "Открыть",
+            reason:
+              String(s.block.signer.id) === readSession()?.userId
+                ? "вы замещены и подписать не можете"
+                : `${s.block.signer.name} отсутствует`,
+          }
+        : {}),
       subtitle: [s.title, s.amount ? money(s.amount, s.currency) : null]
         .filter(Boolean)
         .join(" · "),

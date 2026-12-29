@@ -8,6 +8,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import { holderNames } from "../../../features/capabilities/holders";
 import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 
+import type { SigningBlock } from "../../../shared/api/generated/model";
 import {
   useDecideSigningApproval,
   useGetSigningDocument,
@@ -41,6 +42,11 @@ function replacedHolder(failure: unknown): string | null {
   return typeof holder === "string" ? holder : null;
 }
 
+function refusedBlock(failure: unknown): SigningBlock | null {
+  const block = failure instanceof ApiError ? failure.details["block"] : null;
+  return typeof block === "object" && block !== null ? (block as SigningBlock) : null;
+}
+
 type Props = {
   onClose: () => void;
   /** Held by the project card of this very document: there is nowhere to lead, only close and say it */
@@ -59,6 +65,8 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   // Шаги окна сменяют друг друга в одном окне: вопрос «подписать?» и причина отказа не стоят поверх основного
   const [step, setStep] = useState<"main" | "confirm" | "reject">("main");
   const [reason, setReason] = useState("");
+  // SIGN-DEPUTY-2: the server refused because of a replacement — the window says why before the list is read again
+  const [refused, setRefused] = useState<SigningBlock | null>(null);
   const row = list.data?.items.find((item) => item.id === id);
   const close = () => {
     setStep("main");
@@ -81,6 +89,13 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
         if (isTerminal(failure)) {
           alreadyDecided();
           close();
+          void refresh();
+          return;
+        }
+        const stalled = refusedBlock(failure);
+        if (stalled !== null) {
+          setRefused(stalled);
+          setStep("main");
           void refresh();
           return;
         }
@@ -146,7 +161,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
     );
   }
   // SIGN-DEPUTY-2: the signer is replaced, so the step stands; his deputy sees why and has nothing to decide
-  const block = row.block ?? null;
+  const block = row.block ?? refused;
   if (block !== null && me.id !== String(block.signer.id)) {
     return (
       <FormSheet layer="drawer" wide readOnly title={row.title} onCancel={close}>
@@ -158,7 +173,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
   const facts = (
-    <SigningFacts key={row.id} id={row.id} amount={row.amount} currency={row.currency} />
+    <SigningFacts key={`facts-${row.id}`} id={row.id} amount={row.amount} currency={row.currency} />
   );
 
   if (step === "reject") {
@@ -216,7 +231,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       title={row.title}
       submitLabel={yes}
       saving={decide.isPending}
-      submitDisabled={block !== null}
+      noSubmit={block !== null}
       onCancel={close}
       onSubmit={() => {
         // визу обратимо — решение уходит сразу; подпись — через окно подтверждения
@@ -233,10 +248,10 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
         </Button>
       }
     >
-      <p className="pf-hint">{row.step}</p>
+      {block === null ? <p className="pf-hint">{row.step}</p> : null}
       {block === null ? null : <SigningBlockNote block={block} />}
       {facts}
-      <SigningFile key={row.id} id={row.id} name={row.title} />
+      <SigningFile key={`file-${row.id}`} id={row.id} name={row.title} />
     </FormSheet>
   );
 }

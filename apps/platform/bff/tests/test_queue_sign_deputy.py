@@ -306,3 +306,26 @@ async def test_signature_row_says_when_the_author_last_edited(web: Web, fb: Feed
     items = (await web.client.get("/api/v1/queue")).json()["items"]
     [row] = [i for i in items if i["kind"] == "sign_document"]
     assert "изменено автором" in row["reason"]
+
+
+@pytest.mark.parametrize(
+    ("signer_id", "reason"),
+    [(12, "Мадина Р. отсутствует"), (None, "вы замещены и подписать не можете")],
+)
+async def test_a_stalled_signature_row_promises_no_signing(
+    web: Web, fb: FeedBackends, check: ContractChecker, signer_id: int | None, reason: str
+) -> None:
+    """SIGN-DEPUTY-2: neither the title nor the action of the row says «Подписать»."""
+    await web.login(["DIRECTOR"])
+    me = int((await web.client.get("/api/v1/me")).json()["id"])
+    signer = {**MADINA, "crm_user_id": signer_id or me}
+    fb.state["signing"] = page(signing_route(block={"signer": signer}))
+
+    response = await web.client.get("/api/v1/queue")
+
+    check(response, "/queue", "get")
+    [row] = [i for i in response.json()["items"] if i["kind"] == "sign_document"]
+    assert row["action_label"] == "Открыть"
+    assert row["title"] == "Договор CT-2026-014: подписать пока некому"
+    assert reason in row["reason"]
+    assert "Подписать договор" not in row["title"]

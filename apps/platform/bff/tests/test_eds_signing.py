@@ -540,7 +540,8 @@ async def test_replacement_gap_is_asked_about_oneself_or_by_whoever_sets_replace
     )
     assert own.status_code == 200, own.text
     check(own, "/eds/signing/replacement-gap", "get")
-    assert own.json() == {"gap": True, "grant_by": [{"id": 9, "name": "Админ Админов"}]}
+    assert own.json()["gap"] is True
+    assert own.json()["grant_by"] == [{"id": 9, "name": "Админ Админов"}]
 
     other = await web.client.get(
         f"{BASE}/replacement-gap", params={"user_id": colleague, "deputy_id": me}

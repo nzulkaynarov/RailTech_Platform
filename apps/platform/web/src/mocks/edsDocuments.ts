@@ -368,6 +368,7 @@ function letterFields(doc: MockDocument, me: string): Partial<EdsDocument> {
           signer: signing.signer_id ? personOf(signing.signer_id) : null,
           signer_position: signing.signer_position ?? null,
           signer_is_you: signing.signer_id === me,
+          ...(signing.block ? { block: signing.block } : {}),
         }
       : null,
     can_manage_handover: draft && doc.ownerId === me && Boolean(letter?.registration_requested),

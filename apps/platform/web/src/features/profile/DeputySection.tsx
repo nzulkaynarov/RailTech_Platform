@@ -108,6 +108,8 @@ export function DeputySection({ profile }: { profile: Profile }) {
       <ReplacementGapNote
         holder={{ id: me.id, name: me.name }}
         deputy={candidates.data?.find((c) => c.id === who)}
+        from={from}
+        to={to}
       />
       <ContextualSaveBar
         className="pf-profile-save-dock"

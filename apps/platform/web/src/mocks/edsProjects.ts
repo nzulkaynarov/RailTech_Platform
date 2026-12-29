@@ -80,7 +80,9 @@ const MOCK_HOLDERS = [
     signs_off_system: true,
   },
 ];
-let signerMode: "one" | "several" | "off_system" = "one";
+let signerMode: "one" | "several" | "off_system" | "absent" = "one";
+/** SIGN-DEPUTY-2: the block the `absent` mode refuses with */
+let absentBlock: unknown = null;
 let registryMode: "ok" | "unavailable" | "not_configured" = "ok";
 
 function guard(need: Level) {
@@ -989,7 +991,9 @@ export const edsProjectsHandlers = [
 
   // Только мок: сколько держателей полномочия у реестра (`several` — двое, `off_system` — один без учётной записи)
   http.post("*/eds/projects/:ref/mock/signer-mode", async ({ request }) => {
-    signerMode = ((await request.json()) as { mode: typeof signerMode }).mode;
+    const set = (await request.json()) as { mode: typeof signerMode; block?: unknown };
+    signerMode = set.mode;
+    absentBlock = set.block ?? null;
     return HttpResponse.json({ ok: true });
   }),
 
@@ -1050,6 +1054,12 @@ export const edsProjectsHandlers = [
       });
     }
     const c = p.contract;
+    if (signerMode === "absent") {
+      return failure(409, "CONFLICT", "Подписать пока некому.", "erp", {
+        reason: "signer_absent",
+        block: absentBlock,
+      });
+    }
     if (body.kind === "contract" && signerMode !== "one" && body.signer_crm_user_id === undefined) {
       const several = signerMode === "several";
       return failure(409, "CONFLICT", "Подписать вправе несколько человек.", "erp", {

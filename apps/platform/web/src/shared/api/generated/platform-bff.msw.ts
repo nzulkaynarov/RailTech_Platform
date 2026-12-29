@@ -102,6 +102,7 @@ import {
   SetupStepState,
   SigningAuthorityStatus,
   SigningBasis,
+  SigningBlockCause,
   SourceState,
   StatusSource,
   StatusState,
@@ -3627,7 +3628,15 @@ export const getCreateEdsDocumentResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -3981,7 +3990,15 @@ export const getGetEdsDocumentResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -4326,7 +4343,15 @@ export const getUpdateEdsDocumentResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -4707,7 +4732,15 @@ export const getGetEdsProjectResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -5828,7 +5861,15 @@ export const getCreateEdsProjectContractResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -6991,7 +7032,15 @@ export const getActEdsProjectContractResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -8191,7 +8240,15 @@ export const getScanEdsProjectContractResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -9367,7 +9424,15 @@ export const getRecordEdsProjectContractOriginalResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -10530,7 +10595,15 @@ export const getRecordEdsProjectContractRemarksResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -11693,7 +11766,15 @@ export const getUploadEdsProjectContractRemarksFileResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -12856,7 +12937,15 @@ export const getRequestEdsProjectSigningResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -13994,7 +14083,15 @@ export const getListSigningApprovalsResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -14085,7 +14182,15 @@ export const getCreateEdsProjectInvoiceResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -15248,7 +15353,15 @@ export const getCancelEdsProjectInvoiceResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -16411,7 +16524,15 @@ export const getActEdsProjectActResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -17587,7 +17708,15 @@ export const getScanEdsProjectActResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -18738,7 +18867,15 @@ export const getMarkEdsProjectDeliveryResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -19898,7 +20035,15 @@ export const getRecordEdsProjectDeliveryClientResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -21061,7 +21206,15 @@ export const getAcceptEdsProjectActResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -22590,7 +22743,15 @@ export const getRequestEdsDocumentRegistrationResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -22968,7 +23129,15 @@ export const getRemindEdsDocumentSignerResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -23346,7 +23515,15 @@ export const getWithdrawEdsDocumentFromSigningResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -23724,7 +23901,15 @@ export const getChangeEdsDocumentSignerResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -24102,7 +24287,15 @@ export const getWaiveEdsDocumentMailResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -24468,7 +24661,15 @@ export const getSendEdsDocumentResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -24819,7 +25020,15 @@ export const getSignEdsDocumentResponseSigningBlockMock = (
     signer: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     deputy: { id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     until: faker.date.past().toISOString().slice(0, 10),
-    deputy_authorized: faker.datatype.boolean(),
+    cause: faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    limit_amount: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    limit_currency: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
     grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         id: faker.number.int(),
@@ -45973,6 +46182,18 @@ export const getGetSigningReplacementGapResponseMock = (
   overrideResponse: Partial<Extract<SigningReplacementGap, object>> = {},
 ): SigningReplacementGap => ({
   gap: faker.datatype.boolean(),
+  cause: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(Object.values(SigningBlockCause)),
+    null,
+  ]),
+  limit_amount: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  limit_currency: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   grant_by: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({ id: faker.number.int(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) }),
   ),

@@ -786,7 +786,15 @@ _VISA_REASON = {
 }
 
 
-def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
+def _signing_row_title(verb: str, kind: str, number: str, *, stalled: bool) -> str:
+    noun = tr(*SIGNING_NOUN[kind])
+    if not stalled:
+        return f"{verb} {noun} {number}"
+    why = tr("подписать пока некому", "hozircha imzolaydigan odam yöq", "no one can sign yet")
+    return f"{noun[:1].upper()}{noun[1:]} {number}: {why}"
+
+
+def signing_rows(snap: Snapshot, user_id: int, now: datetime, view: View) -> list[Row]:
     """«Подписать договор CT-…», счёт, акт, КП (СЦ-9): открытые шаги подписи на мне, из списка
     (`GET /approvals?mine&template=signing`), что раньше был отдельным блоком. Виза бухгалтера или
     юриста — тоже строка (категория «согласовать», своя причина). Кому подписывать, решает EDS
@@ -831,6 +839,11 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
             tr("Завизировать", "Vizalaş", "Endorse") if visa else tr("Подписать", "Imzolaş", "Sign")
         )
         absent = _text(_dict(block.get("signer")).get("full_name"))
+        # SIGN-DEPUTY-2: a stalled signature is opened, never promised: nobody can sign it now
+        stalled = bool(block) and not visa
+        mine = stalled and _dict(block.get("signer")).get("crm_user_id") == user_id
+        if stalled:
+            verb = tr("Открыть", "Oçiş", "Open")
         item = QueueItem(
             id=f"sign_document:{route_id}",
             role_id=_role_id_for(view, "sign_document", owner),
@@ -851,9 +864,15 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
                 )
                 if visa
                 else tr(
-                    f"подпись стоит: {absent} отсутствует",
-                    f"imzo töxtab turibdi: {absent} yöq",
-                    f"signature on hold: {absent} is away",
+                    "вы замещены и подписать не можете",
+                    "sizni almaştirişmoqda, imzolay olmaysiz",
+                    "you are replaced and cannot sign",
+                )
+                if mine
+                else tr(
+                    f"{absent} отсутствует",
+                    f"{absent} yöq",
+                    f"{absent} is away",
                 )
                 if absent
                 else tr(
@@ -869,7 +888,7 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
                 if created
                 else None,
             ),
-            title=f"{verb} {tr(*SIGNING_NOUN[kind])} {number}",
+            title=_signing_row_title(verb, kind, number, stalled=stalled),
             subtitle=join(amount, ago(created, now)),
             # Срока у подписи и визы нет: «сегодня» не выдумываем, возраст — в «почему у вас»
             due_label="later",
@@ -1330,7 +1349,7 @@ def build_queue(feed: Feed, view: View, snap: Snapshot) -> list[QueueItem]:
     if wants_letters(view):
         rows_ += letter_rows(snap, now, view)
     rows_ += letter_task_rows(snap, now, view)
-    rows_ += signing_rows(snap, now, view)
+    rows_ += signing_rows(snap, feed.authed.data.user_id, now, view)
     rows_ += memo_rows(snap, now, view)
     if wants_tickets(view):
         rows_ += ticket_rows(snap, now, view)

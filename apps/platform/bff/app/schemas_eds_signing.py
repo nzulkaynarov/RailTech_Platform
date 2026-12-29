@@ -15,7 +15,7 @@ from app.errors import backend_unavailable
 from app.feeds.models import PersonRef
 from app.schemas import initials_of
 from app.schemas_eds_documents import EdsMoney
-from app.schemas_signing_block import SigningBlockPerson, block_person
+from app.schemas_signing_block import SigningBlockCause, SigningBlockPerson, block_person
 
 Basis = Literal["charter", "order", "power_of_attorney"]
 AuthorityStatus = Literal["active", "expiring", "scheduled", "expired", "revoked"]
@@ -311,6 +311,9 @@ class SigningReplacementGap(BaseModel):
     """SIGN-DEPUTY-2: a warning on saving a replacement, never a ban."""
 
     gap: bool
+    cause: SigningBlockCause | None = None
+    limit_amount: str | None = None
+    limit_currency: str | None = None
     grant_by: list[SigningBlockPerson]
 
 
@@ -326,7 +329,11 @@ def to_gap(raw: Any) -> SigningReplacementGap:
     if not isinstance(raw, dict):
         raise backend_unavailable("eds", "bad_signing")
     return SigningReplacementGap(
-        gap=raw.get("gap") is True, grant_by=[block_person(p) for p in raw.get("grant_by", [])]
+        gap=raw.get("gap") is True,
+        cause=raw.get("cause"),
+        limit_amount=raw.get("limit_amount"),
+        limit_currency=raw.get("limit_currency"),
+        grant_by=[block_person(p) for p in raw.get("grant_by", [])],
     )
 
 

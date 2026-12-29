@@ -218,7 +218,8 @@ class CommercialSigningMixin(SigningCardMixin):
             "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — "
             "берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком "
             "`signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне "
-            "списка — 409 `SIGNER_NOT_AUTHORIZED`."
+            "списка — 409 `SIGNER_NOT_AUTHORIZED`; подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — "
+            "причина словами, в `block` — кто замещён, кем, по какой день, причина (`cause`) и кто может исправить."
         ),
         request=ContractSignerInSerializer,
         tags=["CRM"],

@@ -123,7 +123,7 @@ async def _no_signer_words(session: AsyncSession, document: Document, today: dt.
     )
     if block is None:
         return "Подписанта нет"
-    return f"{block.signer.full_name} отсутствует, у заместителя {block.deputy.full_name} нет права подписи"
+    return f"{block.signer.full_name} отсутствует, {signing_resolve.short_why(block)}"
 
 
 async def _approvals(session: AsyncSession, employee: Employee) -> tuple[list[WaitingItem], bool]:

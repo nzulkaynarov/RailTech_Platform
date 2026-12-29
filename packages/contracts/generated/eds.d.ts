@@ -3458,6 +3458,17 @@ export interface components {
       full_name: string;
       position: string | null;
     };
+    /**
+     * @description Что на самом деле мешает заместителю: нет права подписи на вид документа; его лимит меньше суммы или в другой валюте; сам отсутствует (в том числе взаимное замещение) или отключён; `assigned` — право есть, но шаг назначен отсутствующему лично
+     * @enum {string}
+     */
+    SigningBlockCause:
+      | "no_authority"
+      | "limit"
+      | "currency"
+      | "deputy_absent"
+      | "deputy_disabled"
+      | "assigned";
     /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать */
     SigningBlock: {
       signer: components["schemas"]["PersonRef"];
@@ -3467,16 +3478,21 @@ export interface components {
        * @description Последний день замещения
        */
       until: string;
-      /** @description У заместителя есть своё право подписи, но шаг назначен отсутствующему лично */
-      deputy_authorized: boolean;
+      cause: components["schemas"]["SigningBlockCause"];
+      /** @description Лимит заместителя при `limit` и `currency` */
+      limit_amount?: string | null;
+      limit_currency?: string | null;
       /** @description Кто может выдать право подписи (`signing.manage`) */
       grant_by: components["schemas"]["PersonRef"][];
       /** @description Отказ целиком словами: причина, кто может исправить, что сделать */
       message: string;
     };
     SigningReplacementGap: {
-      /** @description У замещаемого есть право подписи, которого нет у выбранного заместителя (предупреждение, не запрет) */
+      /** @description В период замещения заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
       gap: boolean;
+      cause?: components["schemas"]["SigningBlockCause"] | null;
+      limit_amount?: string | null;
+      limit_currency?: string | null;
       grant_by: components["schemas"]["PersonRef"][];
     };
     /** @description SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя */
@@ -6632,6 +6648,10 @@ export interface operations {
       query: {
         crm_user_id: number;
         deputy_crm_user_id: number;
+        /** @description Первый день замещения; нет — сегодня */
+        date_from?: string;
+        /** @description Последний день замещения; нет — один день */
+        date_to?: string;
       };
       header?: never;
       path?: never;

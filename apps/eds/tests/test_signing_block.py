@@ -26,6 +26,13 @@ def assert_words(message: str, signer: Person, deputy: Person, keeper: Person) -
     assert "снимите замещение" in message and "в «Профиле»" in message  # the other way out
 
 
+def assert_own_words(message: str, deputy: Person, keeper: Person) -> None:
+    """To the replaced signer himself: the second person."""
+    assert "Вы замещены по 26.10.2026" in message
+    assert f"у вашего заместителя {deputy.name} нет права подписи" in message
+    assert keeper.name in message and "в «Профиле»" in message
+
+
 async def _decide(client: httpx.AsyncClient, who: Person, approval_id: str) -> httpx.Response:
     return await client.post(
         f"/api/v1/approvals/{approval_id}/decision", json={"decision": "approve"}, headers=who.headers
@@ -81,7 +88,7 @@ async def test_the_open_step_says_why_it_stands_to_the_signer_the_sender_and_the
     for who in (director, staff["manager"]):  # the signer's card and the sender's view
         block = (await _waiting(client, who))["block"]
         assert (block["signer"]["crm_user_id"], block["deputy"]["crm_user_id"]) == (director.id, deputy.id)
-        assert block["until"] == "2026-10-26" and block["deputy_authorized"] is False
+        assert block["until"] == "2026-10-26" and block["cause"] == "no_authority"
         assert [p["crm_user_id"] for p in block["grant_by"]] == [keeper.id]
 
     for who in (director, deputy):  # the signer's task and the deputy's one
@@ -93,7 +100,7 @@ async def test_the_open_step_says_why_it_stands_to_the_signer_the_sender_and_the
     assert refused.status_code == 409, refused.text
     assert refused.json()["details"]["reason"] == "no_signing_authority"
     assert refused.json()["details"]["block"]["deputy"]["full_name"] == deputy.name
-    assert_words(refused.json()["message"], director, deputy, keeper)
+    assert_own_words(refused.json()["message"], deputy, keeper)
     assert (await _decide(client, deputy, approval_id)).status_code in (403, 404)
     assert await outbox(container, "signing.decided") == []
 
@@ -113,8 +120,8 @@ async def test_a_deputy_with_authority_is_told_the_step_stays_with_the_absent_ho
 
     block = (await _waiting(client, staff["manager"]))["block"]
 
-    assert block["deputy_authorized"] is True
-    assert "назначен лично" in block["message"] and "отправьте на подпись снова" in block["message"]
+    assert block["cause"] == "assigned"
+    assert "назначен лично" in block["message"] and "отправят снова" in block["message"]
 
 
 async def test_the_block_ends_with_the_replacement(
@@ -158,7 +165,7 @@ async def test_a_letter_says_why_nobody_can_sign_it(
     for who in (author, director):
         signing = (await card(client, who, doc["id"]))["signing"]
         assert signing["can_sign"] is False and signing["signer"] is None
-        assert_words(signing["block"]["message"], director, deputy, staff["admin"])
+        assert signing["block"]["cause"] == "no_authority"
     assert (await card(client, director, doc["id"]))["signing"]["reason"] == "absent"
 
     refused = await client.post(
@@ -166,7 +173,7 @@ async def test_a_letter_says_why_nobody_can_sign_it(
     )
     assert refused.status_code == 403, refused.text
     assert refused.json()["details"]["reason"] == "absent"
-    assert_words(refused.json()["message"], director, deputy, staff["admin"])
+    assert_own_words(refused.json()["message"], deputy, staff["admin"])
 
     waiting = await client.get("/api/v1/waiting", headers=author.headers)
     [row] = waiting.json()["items"]
@@ -213,3 +220,21 @@ async def test_an_ended_replacement_never_sends_the_deputy_to_a_disabled_holder(
 
     assert refused.status_code == 403, refused.text
     assert refused.json()["details"].get("holder") is None
+
+
+async def test_a_letter_somebody_else_can_sign_has_no_block(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    director, deputy, author, other = staff["director"], staff["registrar"], staff["manager"], staff["accountant"]
+    await grant(client, staff, "director")
+    await grant(client, staff, "accountant")
+    doc = await draft_of(client, author)
+    await hand_over(client, author, doc["id"])
+    await cover(container, director.id, deputy.id)
+
+    for who in (author, director):
+        signing = (await card(client, who, doc["id"]))["signing"]
+        assert signing["block"] is None
+        assert signing["signer"]["crm_user_id"] == other.id
+    own = (await card(client, director, doc["id"]))["signing"]
+    assert own["can_sign"] is False and own["reason"] == "absent"

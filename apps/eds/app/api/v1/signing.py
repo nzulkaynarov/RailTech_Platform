@@ -226,9 +226,22 @@ async def get_replacement_gap(
     session: Session,
     crm_user_id: Annotated[int, Query(ge=1)],
     deputy_crm_user_id: Annotated[int, Query(ge=1)],
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
 ) -> SigningReplacementGap:
-    gap = await signing_resolve.replacement_gap(session, crm_user_id, deputy_crm_user_id, signing_registry.today())
-    return SigningReplacementGap(gap=gap, grant_by=await signing_resolve.grant_managers(session) if gap else [])
+    start = date_from or signing_registry.today()
+    gap = await signing_resolve.replacement_gap(
+        session, crm_user_id, deputy_crm_user_id, start, max(start, date_to or start)
+    )
+    if gap is None:
+        return SigningReplacementGap(gap=False, grant_by=[])
+    return SigningReplacementGap(
+        gap=True,
+        cause=gap.cause,
+        limit_amount=None if gap.limit_amount is None else f"{gap.limit_amount:.2f}",
+        limit_currency=gap.limit_currency,
+        grant_by=await signing_resolve.grant_managers(session),
+    )
 
 
 @router.get("/setup-hint", response_model=SigningSetupHint, operation_id="getSigningSetupHint")

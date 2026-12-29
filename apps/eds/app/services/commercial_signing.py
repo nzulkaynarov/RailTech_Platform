@@ -374,6 +374,8 @@ async def handle_signing_request(
                 currency=obj.currency,
                 on_date=today,
             )
+            if block is not None and block.cause == "assigned":
+                block = None  # nothing is assigned yet: the plain words name the one to choose instead
             words = block.message if block else check.message or "Нет полномочий подписать документ."
             return await _publish_rejected(session, bus, snap, fallback, words, None)
         signer_id = check.candidate.signer.crm_user_id
@@ -525,7 +527,9 @@ async def decide(
     if not (check.allowed and check.candidate):
         block = await step_block(session, route, current)
         if block is not None:
-            raise conflict("no_signing_authority", block.message, block=block.model_dump(mode="json"))
+            words = signing_resolve.block_text(block, own=block.signer.crm_user_id == employee.crm_user_id)
+            block = block.model_copy(update={"message": words})
+            raise conflict("no_signing_authority", words, block=block.model_dump(mode="json"))
         raise conflict("no_signing_authority", check.message or "Нет действующего полномочия на подпись.")
 
     result = await approvals.complete_step(session, bus, employee, route, steps, current, body)

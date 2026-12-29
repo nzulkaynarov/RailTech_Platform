@@ -68,7 +68,7 @@ async def paper_signers(
         kind=kind,
         on_date=on_date,
         signers=paper_signers_of(result),
-        blocked=[b for b in blocked if not b.deputy_authorized],
+        blocked=[b for b in blocked if b.cause != "assigned"],
     )
 
 

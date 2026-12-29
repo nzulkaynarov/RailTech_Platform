@@ -290,6 +290,11 @@ class SigningWaitingPerson(BaseModel):
     full_name: str
 
 
+#: `no_authority` of this kind; the deputy's `limit` or its `currency`; the deputy is away too or disabled;
+#: `assigned`: he has an authority, but the step is assigned to the absent holder personally
+SigningBlockCause = Literal["no_authority", "limit", "currency", "deputy_absent", "deputy_disabled", "assigned"]
+
+
 class SigningBlock(BaseModel):
     """SIGN-DEPUTY-2: the signature stands because of a replacement: why, who can fix it, what to do."""
 
@@ -297,8 +302,11 @@ class SigningBlock(BaseModel):
     deputy: PersonRef
     #: last day of the replacement
     until: dt.date
-    #: the deputy holds an authority of his own, but the step is assigned to the absent holder personally
-    deputy_authorized: bool
+    #: what actually stops the deputy; the advice follows it
+    cause: SigningBlockCause
+    #: the deputy's own limit, for `limit` and `currency`
+    limit_amount: str | None = None
+    limit_currency: str | None = None
     #: who can give the deputy a signing authority (`signing.manage`)
     grant_by: list[PersonRef]
     #: the whole refusal in words
@@ -308,8 +316,11 @@ class SigningBlock(BaseModel):
 class SigningReplacementGap(BaseModel):
     """SIGN-DEPUTY-2: a warning on saving a replacement, never a ban."""
 
-    #: the holder has a signing authority the chosen deputy does not have
+    #: the deputy cannot sign something the holder signs in the period of the replacement
     gap: bool
+    cause: SigningBlockCause | None = None
+    limit_amount: str | None = None
+    limit_currency: str | None = None
     grant_by: list[PersonRef]
 
 

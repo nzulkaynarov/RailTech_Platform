@@ -17015,6 +17015,17 @@ export interface components {
       id: number;
       name: string;
     };
+    /**
+     * @description EDS `SigningBlockCause`: что мешает заместителю
+     * @enum {string}
+     */
+    SigningBlockCause:
+      | "no_authority"
+      | "limit"
+      | "currency"
+      | "deputy_absent"
+      | "deputy_disabled"
+      | "assigned";
     /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает) */
     SigningBlock: {
       signer: components["schemas"]["SigningBlockPerson"];
@@ -17024,14 +17035,19 @@ export interface components {
        * @description Последний день замещения
        */
       until: string;
-      /** @description У заместителя есть своё право подписи, но шаг назначен отсутствующему лично */
-      deputy_authorized: boolean;
+      cause: components["schemas"]["SigningBlockCause"];
+      /** @description Лимит заместителя при `limit` и `currency` */
+      limit_amount?: string | null;
+      limit_currency?: string | null;
       /** @description Кто может выдать право подписи заместителю */
       grant_by: components["schemas"]["SigningBlockPerson"][];
     };
     SigningReplacementGap: {
-      /** @description У замещаемого есть право подписи, которого нет у заместителя (предупреждение, не запрет) */
+      /** @description Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
       gap: boolean;
+      cause?: components["schemas"]["SigningBlockCause"] | null;
+      limit_amount?: string | null;
+      limit_currency?: string | null;
       grant_by: components["schemas"]["SigningBlockPerson"][];
     };
     SigningApprovalRow: {
@@ -25207,7 +25223,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`) */
+    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) — `details.block` (`SigningBlock`), в `message` причина словами */
     ProjectConflict: {
       headers: {
         [name: string]: unknown;
@@ -38706,6 +38722,8 @@ export interface operations {
       query: {
         user_id: string;
         deputy_id: string;
+        date_from?: string;
+        date_to?: string;
       };
       header?: never;
       path?: never;

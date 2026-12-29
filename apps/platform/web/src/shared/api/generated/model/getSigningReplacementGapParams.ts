@@ -12,4 +12,6 @@ export type GetSigningReplacementGapParams = {
    * @pattern ^[1-9][0-9]*$
    */
   deputy_id: string;
+  date_from?: string;
+  date_to?: string;
 };

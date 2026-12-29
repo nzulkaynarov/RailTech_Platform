@@ -86,11 +86,16 @@ export function actionKeyOf(
   item: Pick<QueueItem, "kind" | "category" | "action_label">,
 ): string | null {
   if (item.kind === "sign_document" && item.category === "approve") return "visa";
+  // SIGN-DEPUTY-2: a stalled signature is only opened, the BFF's verb says so — no «Подписать» on it
+  if (item.kind === "sign_document" && OPEN_VERBS.has(item.action_label ?? "")) return null;
   if (item.kind === "instruction" && item.action_label === "Подготовить ответ") {
     return "instruction_reply";
   }
   return ACTION_KINDS.has(item.kind) ? item.kind : null;
 }
+
+/** The BFF's «open» in the three languages (`feeds/queue.py`) */
+const OPEN_VERBS: ReadonlySet<string> = new Set(["Открыть", "Oçiş", "Open"]);
 
 const ACTION_KINDS: ReadonlySet<string> = new Set([
   "sign_document",

@@ -245,7 +245,8 @@ async def letter_handed_over(
         )
         why = "Настройки → Права подписи"
         if block is not None:
-            why = f"У заместителя {block.deputy.full_name} нет права подписи"
+            why = signing_resolve.short_why(block)
+            why = why[0].upper() + why[1:]
         await _publish(
             session,
             bus,

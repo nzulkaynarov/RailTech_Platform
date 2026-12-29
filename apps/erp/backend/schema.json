@@ -22362,7 +22362,7 @@
         "/api/v1/crm/acts/{id}/request-signing/": {
             "post": {
                 "operationId": "crm_acts_request_signing_create",
-                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.",
+                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`; подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем, по какой день, причина (`cause`) и кто может исправить.",
                 "summary": "Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)",
                 "parameters": [
                     {
@@ -25421,7 +25421,7 @@
         "/api/v1/crm/contracts/{id}/request-signing/": {
             "post": {
                 "operationId": "crm_contracts_request_signing_create",
-                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.",
+                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`; подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем, по какой день, причина (`cause`) и кто может исправить.",
                 "summary": "Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)",
                 "parameters": [
                     {
@@ -30339,7 +30339,7 @@
         "/api/v1/crm/invoices/{id}/request-signing/": {
             "post": {
                 "operationId": "crm_invoices_request_signing_create",
-                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`.",
+                "description": "`signer_crm_user_id` — кто подписывает, из списка уполномоченных (`GET …/paper-signers/`). Держатель один — берётся сам; держателей несколько и подписант не назван — 409 `SIGNER_CHOICE_REQUIRED` со списком `signers`; подписать вправе только человек без учётной записи — 409 `SIGNING_OFF_SYSTEM`; названный вне списка — 409 `SIGNER_NOT_AUTHORIZED`; подписать некому из-за замещения — 409 `SIGNER_ABSENT`: в `detail` — причина словами, в `block` — кто замещён, кем, по какой день, причина (`cause`) и кто может исправить.",
                 "summary": "Отправить на подпись уполномоченному в EDS; подписанта называет отправитель (OBL-1b)",
                 "parameters": [
                     {

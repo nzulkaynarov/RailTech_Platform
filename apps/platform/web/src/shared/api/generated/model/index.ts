@@ -1513,6 +1513,7 @@ export * from "./signingAuthorityPatch";
 export * from "./signingAuthorityStatus";
 export * from "./signingBasis";
 export * from "./signingBlock";
+export * from "./signingBlockCause";
 export * from "./signingBlockPerson";
 export * from "./signingChange";
 export * from "./signingDecisionIn";

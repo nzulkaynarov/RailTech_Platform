@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import dayjs from "dayjs";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -13,7 +14,7 @@ const BLOCK: SigningBlock = {
   signer: { id: 3, name: "Демо Директоров" },
   deputy: { id: 4, name: "Демо Заместителев" },
   until: "2026-12-31",
-  deputy_authorized: false,
+  cause: "no_authority",
   grant_by: [{ id: 9, name: "Демо Хранителев" }],
 };
 
@@ -30,20 +31,40 @@ function show(ui: React.ReactElement, id: string, resources: Record<string, stri
   );
 }
 
-describe("Подпись стоит из-за замещения (SIGN-DEPUTY-2)", () => {
-  it("с правом: причина и ссылки туда, где это исправляют", () => {
+/** CRM отвечает, вправе ли вошедший администратор править подписанта (`can_manage`). */
+function signerCard(canManage: boolean) {
+  server.use(
+    http.get("*/admin/users/:id", () =>
+      HttpResponse.json({ id: "3", name: "Демо Директоров", can_manage: canManage }),
+    ),
+  );
+}
+
+describe("Подписать пока некому из-за замещения (SIGN-DEPUTY-2)", () => {
+  it("с правом: причина и ссылки туда, где это исправляют", async () => {
+    signerCard(true);
     show(<SigningBlockNote block={BLOCK} />, "7", { "eds.signing.manage": "full", admin: "full" });
 
     const note = screen.getByTestId("signing-block");
-    expect(note).toHaveTextContent("Демо Директоров отсутствует по");
+    expect(note).toHaveTextContent("Подписать пока некому");
     expect(note).toHaveTextContent("у заместителя Демо Заместителев нет права подписи");
     expect(
-      screen.getByRole("link", { name: "Выдать право подписи: Демо Заместителев" }),
+      screen.getByRole("link", { name: "Выдать право подписи заместителю Демо Заместителев" }),
     ).toHaveAttribute("href", "/admin/signing");
-    expect(screen.getByRole("link", { name: "Снять замещение: Демо Директоров" })).toHaveAttribute(
-      "href",
-      "/admin/org/3",
+    expect(
+      await screen.findByRole("link", { name: "Снять замещение: Демо Директоров" }),
+    ).toHaveAttribute("href", "/admin/org/3");
+  });
+
+  it("администратору, которому CRM не даёт править подписанта, ссылки на его карточку нет", async () => {
+    signerCard(false);
+    show(<SigningBlockNote block={BLOCK} />, "7", { admin: "full" });
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByTestId("signing-block")).toHaveTextContent(
+      "Снять замещение может сам Демо Директоров в «Профиле».",
     );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("без права: тех, кто может, называет по именам и никуда не ведёт", () => {
@@ -51,40 +72,62 @@ describe("Подпись стоит из-за замещения (SIGN-DEPUTY-2)
 
     const note = screen.getByTestId("signing-block");
     expect(note).toHaveTextContent("Выдать заместителю право подписи может: Демо Хранителев");
-    expect(note).toHaveTextContent("Или снять замещение может: Демо Директоров");
+    expect(note).toHaveTextContent("Снять замещение может сам Демо Директоров");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("самому подписанту: «вы», и путь к своему замещению", () => {
     show(<SigningBlockNote block={BLOCK} />, "3", {});
 
-    expect(screen.getByTestId("signing-block")).toHaveTextContent("вы подписать не можете");
+    expect(screen.getByTestId("signing-block")).toHaveTextContent(
+      "Вы замещены по 31.12.2026 и подписать не можете, а у вашего заместителя",
+    );
     expect(screen.getByRole("link", { name: "Снять своё замещение" })).toHaveAttribute(
       "href",
       "/me?part=deputy",
     );
   });
 
-  it("заместитель с правом: выдавать нечего, шаг назначен лично", () => {
-    show(<SigningBlockNote block={{ ...BLOCK, deputy_authorized: true }} />, "7", {
-      "eds.signing.manage": "full",
-    });
+  it("мешает лимит: называет его и предлагает поднять, а не выдать право", () => {
+    const block: SigningBlock = {
+      ...BLOCK,
+      cause: "limit",
+      limit_amount: "5000000.00",
+      limit_currency: "UZS",
+    };
+    show(<SigningBlockNote block={block} />, "7", { "eds.signing.manage": "full" });
 
-    expect(screen.getByTestId("signing-block")).toHaveTextContent("Шаг назначен лично");
-    expect(screen.getByTestId("signing-block")).toHaveTextContent("отправьте на подпись снова");
+    expect(screen.getByTestId("signing-block")).toHaveTextContent("меньше суммы документа");
+    expect(screen.getByTestId("signing-block")).toHaveTextContent(/5\s000\s000/);
+    expect(screen.getByRole("link", { name: /Поднять лимит права подписи/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["deputy_absent", "тоже отсутствует", "одно из двух замещений"],
+    ["deputy_disabled", "отключена", "Выбрать другого заместителя может сам"],
+    ["assigned", "Шаг назначен лично", "откажет в подписи"],
+  ] as const)("причина %s — свой совет, выдавать нечего", (cause, why, advice) => {
+    show(<SigningBlockNote block={{ ...BLOCK, cause }} />, "7", { "eds.signing.manage": "full" });
+
+    expect(screen.getByTestId("signing-block")).toHaveTextContent(why);
+    expect(screen.getByTestId("signing-block")).toHaveTextContent(advice);
     expect(screen.queryByRole("link", { name: /Выдать право/ })).not.toBeInTheDocument();
   });
 
-  it("при сохранении замещения предупреждает, но не запрещает", async () => {
+  it("при сохранении замещения предупреждает, но не запрещает, и спрашивает про даты формы", async () => {
+    const asked: string[] = [];
     server.use(
-      http.get("*/eds/signing/replacement-gap", () =>
-        HttpResponse.json({ gap: true, grant_by: BLOCK.grant_by }),
-      ),
+      http.get("*/eds/signing/replacement-gap", ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json({ gap: true, cause: "no_authority", grant_by: BLOCK.grant_by });
+      }),
     );
     show(
       <ReplacementGapNote
         holder={{ id: "3", name: "Демо Директоров" }}
         deputy={{ id: "4", name: "Демо Заместителев" }}
+        from={dayjs("2027-01-10")}
+        to={dayjs("2027-01-20")}
       />,
       "7",
       {},
@@ -94,5 +137,6 @@ describe("Подпись стоит из-за замещения (SIGN-DEPUTY-2)
       "подписать не сможет ни Демо Директоров, ни Демо Заместителев",
     );
     expect(screen.getByTestId("replacement-gap")).toHaveTextContent("может: Демо Хранителев");
+    expect(asked[0]).toContain("date_from=2027-01-10&date_to=2027-01-20");
   });
 });

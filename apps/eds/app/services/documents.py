@@ -514,14 +514,19 @@ async def sign_check(session: AsyncSession, employee: Employee, document: Docume
     )
     own = signing_resolve.signer_check(result, employee.crm_user_id)
     block = None
-    if signer is None or own.reason == "absent":
+    # SIGN-DEPUTY-2: the holder who appointed a deputy hears why, not «вправе подписывать с правом подписи»
+    if signer is not None and own.reason == "absent":
+        message = "Вы замещены и подписать не можете, пока действует замещение."
+        return SignCheck(False, "absent", message, signer, None)
+    if signer is None:  # the block is said only when nobody can sign
         terms: Any = {"kind": document.kind, "amount": document.amount, "currency": document.currency, "on_date": today}
         block = await signing_resolve.standing_block(session, **terms)
         if own.reason == "absent":
             mine = await signing_resolve.block_for(session, employee.crm_user_id, **terms)
-            # SIGN-DEPUTY-2: the holder who appointed a deputy hears why, not «вправе подписывать с правом подписи»
-            if mine is not None and not mine.deputy_authorized:
-                return SignCheck(False, "absent", mine.message, signer, None, block=mine)
+            if mine is not None and mine.cause != "assigned":
+                message = signing_resolve.block_text(mine, own=True)
+                mine = mine.model_copy(update={"message": message})
+                return SignCheck(False, "absent", message, signer, None, block=mine)
     # Право подписи письма — полномочие из реестра «Права подписи»; разделы `letters.register` и `memos.approve` для
     # держателя полномочия не нужны (иначе реестр выдаёт полномочие, а подписать нельзя).
     holder = own.allowed and own.candidate is not None

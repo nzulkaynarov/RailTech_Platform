@@ -784,7 +784,11 @@ export const signingHandlers = [
     const deputy = kindsOf(query.get("deputy_id"));
     const gap = [...kindsOf(query.get("user_id"))].some((kind) => !deputy.has(kind));
     const keeper = personOf("u-demo-admin")?.name ?? "";
-    return HttpResponse.json({ gap, grant_by: gap ? [{ id: 9, name: keeper }] : [] });
+    return HttpResponse.json({
+      gap,
+      ...(gap ? { cause: "no_authority" } : {}),
+      grant_by: gap ? [{ id: 9, name: keeper }] : [],
+    });
   }),
 
   http.get("*/eds/signing/setup-hint", () => {

@@ -4,13 +4,15 @@ import { Link } from "react-router";
 
 import { canEdit } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
+import { useGetEmployee } from "../../shared/api/generated/platform-bff";
 import type { SigningBlock } from "../../shared/api/generated/model";
 import { useFormat } from "../../shared/lib/useFormat";
-import { holderNames, useHolders } from "../capabilities/holders";
+import { holderNames } from "../capabilities/holders";
 
 /**
- * «Подпись стоит» (SIGN-DEPUTY-2): подписант замещён, а подписать вместо него некому. Почему стоит, кто это исправит и что
- * сделать — с путём туда у того, кто вправе, и с именем того, кто может, у остальных. Само правило замещения не меняется.
+ * «Подписать пока некому» (SIGN-DEPUTY-2): подписант замещён, а подписать вместо него некому. Что именно мешает, кто это
+ * исправит и что сделать — с путём туда у того, у кого действие получится, и с именем того, кто может, у остальных. Само
+ * правило замещения не меняется.
  */
 export function SigningBlockNote({ block }: { block: SigningBlock }) {
   const { t } = useTranslation("signing");
@@ -18,25 +20,38 @@ export function SigningBlockNote({ block }: { block: SigningBlock }) {
   const { me } = useAuth();
   const format = useFormat();
   const mine = me.id === String(block.signer.id);
+  const isDeputy = me.id === String(block.deputy.id);
   const manages = canEdit(me, "eds.signing.manage");
-  const administers = canEdit(me, "admin");
-  // кто ещё может снять замещение: называется только тому, кто сам этого не может
-  const admins = useHolders("admin", "full", !mine && !administers);
+  // Чужое замещение снимает администратор, только если CRM разрешает ему править этого сотрудника (`can_manage`)
+  const signerCard = useGetEmployee(String(block.signer.id), {
+    query: { enabled: !mine && canEdit(me, "admin"), retry: false },
+  });
+  const managesSigner = signerCard.data?.can_manage === true;
   const values = {
     signer: block.signer.name,
     deputy: block.deputy.name,
     date: format.date(block.until, "date"),
+    limit:
+      block.limit_amount && block.limit_currency
+        ? format.money(block.limit_amount, { currency: block.limit_currency })
+        : "",
   };
-  const why = block.deputy_authorized
-    ? mine
-      ? "block.whyMineAssigned"
-      : "block.whyAssigned"
-    : mine
-      ? "block.whyMine"
-      : "block.why";
-  const enders = [block.signer, ...(admins.data?.items ?? [])].filter(
-    (person, i, all) => all.findIndex((other) => other.name === person.name) === i,
+  const rights =
+    block.cause === "no_authority"
+      ? { link: "block.grant", by: "block.grantBy" }
+      : block.cause === "limit" || block.cause === "currency"
+        ? { link: "block.raise", by: "block.raiseBy" }
+        : null;
+  const another = block.cause === "deputy_disabled";
+  const ownLink = (
+    <Link to="/me?part=deputy">{t(another ? "block.changeOwn" : "block.endOwn")}</Link>
   );
+  const signerLink = (
+    <Link to={`/admin/org/${String(block.signer.id)}`}>
+      {t(another ? "block.changeOf" : "block.endOf", values)}
+    </Link>
+  );
+  const either = block.cause === "deputy_absent";
   return (
     <Alert
       type="info"
@@ -45,24 +60,25 @@ export function SigningBlockNote({ block }: { block: SigningBlock }) {
       message={t("block.title")}
       description={
         <Space direction="vertical" size="small">
-          <span>{t(why, values)}</span>
-          {block.deputy_authorized ? null : manages ? (
+          <span>{t(`${mine ? "block.whyMine" : "block.why"}.${block.cause}`, values)}</span>
+          {rights === null ? null : manages ? (
             <span>
-              <Link to="/admin/signing">{t("block.grant", values)}</Link>
+              <Link to="/admin/signing">{t(rights.link, values)}</Link>
             </span>
           ) : block.grant_by.length > 0 ? (
-            <span>{t("block.grantBy", { names: holderNames(tc, block.grant_by) })}</span>
+            <span>{t(rights.by, { names: holderNames(tc, block.grant_by) })}</span>
           ) : null}
-          <span>
-            {mine ? (
-              <Link to="/me?part=deputy">{t("block.endOwn")}</Link>
-            ) : administers ? (
-              <Link to={`/admin/org/${String(block.signer.id)}`}>{t("block.endOf", values)}</Link>
-            ) : (
-              t("block.endBy", { names: holderNames(tc, enders) })
-            )}
-          </span>
-          {block.deputy_authorized ? <span>{t("block.resend")}</span> : null}
+          {either ? <span>{t("block.endEither", values)}</span> : null}
+          {mine || (either && isDeputy) ? (
+            <span>{ownLink}</span>
+          ) : managesSigner ? (
+            <span>{signerLink}</span>
+          ) : either ? null : (
+            <span>{t(another ? "block.changeBy" : "block.endBy", values)}</span>
+          )}
+          {block.cause === "assigned" ? (
+            <span>{t(mine ? "block.resendMine" : "block.resend", values)}</span>
+          ) : null}
         </Space>
       }
     />

@@ -92,6 +92,9 @@ def eds_error(response: httpx.Response) -> PlatformError:
     raw = body.get("details")
     details: dict[str, Any] = {"backend_status": status}
     if isinstance(raw, dict):
+        # SIGN-DEPUTY-2: why the signature stands goes on as a typed block, the screen shows it
+        if (block := to_block(raw.get("block"))) is not None:
+            details["block"] = block.model_dump(mode="json")
         for key in ("reason", "permission", "max_bytes", "status", "holder"):
             value = raw.get(key)
             if isinstance(value, (str, int)) and not isinstance(value, bool):

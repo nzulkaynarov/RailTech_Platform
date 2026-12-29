@@ -5,9 +5,13 @@ The rule and its words are EDS's; here only ids and names, the screen speaks the
 """
 
 import datetime as dt
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
+
+SigningBlockCause = Literal[
+    "no_authority", "limit", "currency", "deputy_absent", "deputy_disabled", "assigned"
+]
 
 
 class SigningBlockPerson(BaseModel):
@@ -20,8 +24,10 @@ class SigningBlock(BaseModel):
     deputy: SigningBlockPerson
     #: last day of the replacement
     until: dt.date
-    #: the deputy has an authority of his own, but the step is assigned to the absent signer
-    deputy_authorized: bool
+    cause: SigningBlockCause
+    #: the deputy's own limit, for `limit` and `currency`
+    limit_amount: str | None = None
+    limit_currency: str | None = None
     #: who can give the deputy a signing authority
     grant_by: list[SigningBlockPerson]
 
@@ -39,7 +45,9 @@ def to_block(raw: Any) -> SigningBlock | None:
             signer=block_person(raw["signer"]),
             deputy=block_person(raw["deputy"]),
             until=raw["until"],
-            deputy_authorized=raw["deputy_authorized"],
+            cause=raw["cause"],
+            limit_amount=raw.get("limit_amount"),
+            limit_currency=raw.get("limit_currency"),
             grant_by=[block_person(p) for p in raw["grant_by"]],
         )
     except (KeyError, TypeError, ValueError):

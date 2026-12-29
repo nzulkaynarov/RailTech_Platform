@@ -231,6 +231,7 @@
       "youSign": "You are signing. Awaiting signature since {{date}}",
       "signSelf": "Sign it myself",
       "refusal": {
+        "absent": "You are replaced: you cannot sign while the replacement lasts.",
         "author_cannot_sign": "You are the author of this letter. The company rule is on: the author does not sign their own letter. {{name}} can sign it."
       },
       "remind": "Remind",
@@ -389,7 +390,7 @@
         "currency_mismatch": "the currency is not covered by the authority",
         "holder_inactive": "the authority holder no longer works at the company",
         "holder_unlinked": "the authority holder is no longer linked to the company",
-        "absent": "the signer is absent",
+        "absent": "you are replaced and cannot sign",
         "deputy_without_authority": "the deputy has no signing authority",
         "deputy_loop": "the substitution loops back to itself",
         "no_permission": "you have no right to sign",

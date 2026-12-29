@@ -13942,6 +13942,14 @@ paths:
           in: query
           required: true
           schema: {type: string, pattern: '^[1-9][0-9]*$'}
+        - name: date_from
+          in: query
+          required: false
+          schema: {type: string, format: date}
+        - name: date_to
+          in: query
+          required: false
+          schema: {type: string, format: date}
       responses:
         '200':
           description: Ответ
@@ -21857,7 +21865,8 @@ components:
         (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку.
         OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только
         человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх
-        `details.signers` — уполномоченные (`ProjectSigner`)
+        `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) —
+        `details.block` (`SigningBlock`), в `message` причина словами
       content:
         application/json:
           schema:
@@ -29542,18 +29551,22 @@ components:
       properties:
         id: {type: integer}
         name: {type: string}
+    SigningBlockCause:
+      type: string
+      enum: [no_authority, limit, currency, deputy_absent, deputy_disabled, assigned]
+      description: 'EDS `SigningBlockCause`: что мешает заместителю'
     SigningBlock:
       type: object
       additionalProperties: false
       description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает)'
-      required: [signer, deputy, until, deputy_authorized, grant_by]
+      required: [signer, deputy, until, cause, grant_by]
       properties:
         signer: {$ref: '#/components/schemas/SigningBlockPerson'}
         deputy: {$ref: '#/components/schemas/SigningBlockPerson'}
         until: {type: string, format: date, description: 'Последний день замещения'}
-        deputy_authorized:
-          type: boolean
-          description: 'У заместителя есть своё право подписи, но шаг назначен отсутствующему лично'
+        cause: {$ref: '#/components/schemas/SigningBlockCause'}
+        limit_amount: {type: [string, 'null'], description: 'Лимит заместителя при `limit` и `currency`'}
+        limit_currency: {type: [string, 'null']}
         grant_by:
           type: array
           description: 'Кто может выдать право подписи заместителю'
@@ -29565,7 +29578,13 @@ components:
       properties:
         gap:
           type: boolean
-          description: 'У замещаемого есть право подписи, которого нет у заместителя (предупреждение, не запрет)'
+          description: 'Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет)'
+        cause:
+          anyOf:
+            - {$ref: '#/components/schemas/SigningBlockCause'}
+            - {type: 'null'}
+        limit_amount: {type: [string, 'null']}
+        limit_currency: {type: [string, 'null']}
         grant_by:
           type: array
           items: {$ref: '#/components/schemas/SigningBlockPerson'}
