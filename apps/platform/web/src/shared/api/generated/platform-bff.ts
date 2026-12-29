@@ -254,6 +254,7 @@ import type {
   ForgotPasswordAccepted,
   ForgotPasswordIn,
   FxRateIn,
+  FxRateNotice,
   FxRateOverview,
   GetAiSpendReportParams,
   GetCapabilityHoldersParams,
@@ -41845,6 +41846,120 @@ export const useCreateFxRate = <
 > => {
   return useMutation(getCreateFxRateMutationOptions(options), queryClient);
 };
+
+export const getGetFxRateNoticeUrl = () => {
+  return `/api/v1/admin/company/fx-rate/notice`;
+};
+
+/**
+ * Раздел `company.settings` — полный (те, кто может ввести курс). `notice` — не `null`, когда у включённой валюты курса уже нет или не будет через 2 дня, либо автозагрузка не проходит, а курсу 2 дня и больше; даты — по валютам, которые остановятся первыми. Нет права `settings.edit` в ERP — `null`.
+ * @summary Курс не обновляется: строка на «Задачах»
+ */
+export const getFxRateNotice = async (
+  options?: Parameters<typeof http>[1],
+): Promise<FxRateNotice> => {
+  return http<FxRateNotice>(getGetFxRateNoticeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFxRateNoticeQueryKey = () => {
+  return [`/api/v1/admin/company/fx-rate/notice`] as const;
+};
+
+export const getGetFxRateNoticeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFxRateNotice>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFxRateNotice>>, TError, TData>>;
+  request?: SecondParameter<typeof http>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFxRateNoticeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFxRateNotice>>> = ({ signal }) =>
+    getFxRateNotice({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFxRateNotice>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetFxRateNoticeQueryResult = NonNullable<Awaited<ReturnType<typeof getFxRateNotice>>>;
+export type GetFxRateNoticeQueryError = ErrorType<SessionExpiredResponse | ForbiddenResponse>;
+
+export function useGetFxRateNotice<
+  TData = Awaited<ReturnType<typeof getFxRateNotice>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFxRateNotice>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFxRateNotice>>,
+          TError,
+          Awaited<ReturnType<typeof getFxRateNotice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFxRateNotice<
+  TData = Awaited<ReturnType<typeof getFxRateNotice>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFxRateNotice>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFxRateNotice>>,
+          TError,
+          Awaited<ReturnType<typeof getFxRateNotice>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetFxRateNotice<
+  TData = Awaited<ReturnType<typeof getFxRateNotice>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFxRateNotice>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Курс не обновляется: строка на «Задачах»
+ */
+
+export function useGetFxRateNotice<
+  TData = Awaited<ReturnType<typeof getFxRateNotice>>,
+  TError = ErrorType<SessionExpiredResponse | ForbiddenResponse>,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getFxRateNotice>>, TError, TData>>;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetFxRateNoticeQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListKbDocumentsUrl = (params?: ListKbDocumentsParams) => {
   const normalizedParams = new URLSearchParams();

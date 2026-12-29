@@ -39,7 +39,7 @@
     "fx_currency_unknown": "Bunday valyuta maʼlumotnomada yöq.",
     "fx_override_reason_required": "Öz kursingiz sababini kiriting.",
     "fx_override_reason_too_long": "Sabab juda uzun: uni qisqartiring.",
-    "fx_rate_missing": "Bu sanaga valyuta kursi yöq: uni kurslar maʼlumotnomasida belgilang.",
+    "fx_rate_missing": "Bu sanaga valyuta kursi yöq. Uni «Sozlamalar · Soliqlar va valyutalar»ga ruxsati bor xodim kiritadi.",
     "fx_rate_must_be_positive": "Kurs noldan katta bölişi kerak.",
     "goods_have_no_crew": "Tovarda brigada yöq: u faqat xizmatda bölada.",
     "how_invalid": "Qanday topşirilganini tanlang.",

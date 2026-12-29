@@ -615,6 +615,8 @@ export * from "./fxRateIn";
 export * from "./fxRateJournalEntry";
 export * from "./fxRateJournalEntryKind";
 export * from "./fxRateJournalEntryPreviousSource";
+export * from "./fxRateNotice";
+export * from "./fxRateNoticeDates";
 export * from "./fxRateOverview";
 export * from "./fxRateSource";
 export * from "./getAiSpendReportGroup";

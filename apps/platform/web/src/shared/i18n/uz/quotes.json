@@ -160,7 +160,7 @@
         "mail_not_configured": "poçta sozlanmagan — Sozlamalar · Ulanişlar · Poçta",
         "mail_failed": "xat ketmadi",
         "below_cost": "narx tannarxdan past",
-        "fx_missing": "valyuta kursi yöq",
+        "fx_missing": "valyuta kursi yöq — uni «Sozlamalar · Soliqlar va valyutalar»ga ruxsati bor xodim kiritadi",
         "unpriced_lines": "narxsiz pozitsiyalar bor",
         "below_floor": "marja minimaldan past, asoslaş kerak",
         "not_claimed": "TTda sotuvçi kompaniya yöq",
@@ -280,7 +280,7 @@
       "open": "PDF oçiş",
       "reason": {
         "below_cost": "PDF tayyorlanmadi: narx tannarxdan past.",
-        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yöq.",
+        "fx_missing": "PDF tayyorlanmadi: valyuta kursi yöq. Uni «Sozlamalar · Soliqlar va valyutalar»ga ruxsati bor xodim kiritadi.",
         "not_claimed": "PDF tayyorlanmadi: KT sotuvçiga biriktirilmagan.",
         "other": "PDF tayyorlanmadi: KT ni tekşiring."
       }

@@ -48,7 +48,7 @@ REASON_TEXT = {
     "EMAIL_DELIVERY_FAILED": "письмо не ушло",
     "smtp_not_configured": "почта не настроена (Настройки · Подключения · Почта)",
     "QUOTE_BELOW_COST": "цена ниже себестоимости",
-    "FX_RATE_MISSING": "нет курса валюты",
+    "FX_RATE_MISSING": "нет курса валюты — ввести может тот, у кого есть доступ к «Настройки · Налоги и валюты»",
     "QUOTE_HAS_UNPRICED_LINES": "есть позиции без цены",
     "BELOW_FLOOR_JUSTIFICATION_REQUIRED": "маржа ниже минимальной, нужно обоснование",
     "QUOTE_NOT_CLAIMED": "у КП нет компании-продавца",

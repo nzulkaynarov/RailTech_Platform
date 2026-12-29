@@ -39,7 +39,7 @@
     "fx_currency_unknown": "This currency is not in the directory.",
     "fx_override_reason_required": "Enter the reason for your own rate.",
     "fx_override_reason_too_long": "The reason is too long: shorten it.",
-    "fx_rate_missing": "There is no currency rate for this date: set it in the rates directory.",
+    "fx_rate_missing": "There is no currency rate for this date. Anyone with access to “Settings · Taxes & currencies” can enter it.",
     "fx_rate_must_be_positive": "The rate must be greater than zero.",
     "goods_have_no_crew": "A goods line has no crew: only a service line does.",
     "how_invalid": "Choose how it was handed over.",

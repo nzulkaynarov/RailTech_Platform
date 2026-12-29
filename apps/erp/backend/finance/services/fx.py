@@ -1,7 +1,7 @@
 """Курсы валют к UZS — единая точка истины ERP (M1-ERP-08; перенесено из `master_data.fx`).
 
 Откуда курсы: справочник `core.ExchangeRate` (1 единица валюты = `rate_to_uzs` сум). Его наполняет
-ежедневная задача Beat `master_data.tasks.refresh_exchange_rates` из открытого JSON ЦБ РУз
+задача Beat `master_data.tasks.refresh_exchange_rates` (каждый час днём, пока день не загружен) из открытого JSON ЦБ РУз
 (`fetch_cbu_rates`, источник `CBU`) — по каждой включённой валюте справочника, с делением на номинал ЦБ; тот же ответ
 обновляет и сам список валют (`master_data.cbu`, решение владельца 2026-11-11); оператор может ввести курс вручную (`set_manual_rate`, источник `MANUAL`,
 экран «Компания» Платформы, W13C-F6) — на случай, когда автозагрузка не сработала. Ручной курс на дату автозагрузка
@@ -207,17 +207,107 @@ def fetch_cbu_rates(timeout: int = 15) -> int:
     response = httpx.get(CBU_URL, timeout=timeout)
     response.raise_for_status()
     rows = parse(response.json())
+    if not rows:  # an empty or unreadable answer is not the day's load: the next hourly run tries again
+        raise ValueError("CBU: no rates in the answer")
     sync_currencies(rows)
     active = {c.code: c for c in Currency.objects.filter(is_active=True).exclude(code=BASE_CURRENCY)}
-    upserted = 0
+    upserted = answered = 0
     for row in rows:
         currency = active.get(row.code)
         if currency is None:
             continue
+        answered += 1
         rate = row.rate_per_unit.quantize(RATE_QUANT, rounding=ROUND_HALF_UP)
         if _apply_cbu_rate(currency, row.rate_date or timezone.localdate(), rate):
             upserted += 1
+    # An answer with nothing for the enabled currencies loads nothing (a kept manual rate still counts as answered).
+    if active and not answered:
+        raise ValueError("CBU: no rate for any enabled currency in the answer")
     return upserted
+
+
+#: While loading fails, a currency is mentioned once its newest rate is this many days old (a weekend alone is not).
+NOTICE_RATE_AGE_DAYS = 2
+#: Whatever the last call said, a currency is mentioned once it has no rate already or in this many days.
+NOTICE_STOPS_WITHIN_DAYS = 2
+
+
+def loading_failing() -> bool:
+    """The last CBU call failed: there is an error mark newer than the last success."""
+    from core.external_status import last_marks
+
+    last_ok, last_err, _ = last_marks("cbu_rates")
+    return last_err is not None and (last_ok is None or last_err > last_ok)
+
+
+def _newest_rate_dates(today: datetime.date) -> dict[str, datetime.date]:
+    """Newest rate date per enabled currency; currencies that never had a rate are absent."""
+    from django.db.models import Max
+
+    from core.models import ExchangeRate
+
+    rows = (
+        ExchangeRate.objects.filter(currency__is_active=True, rate_date__lte=today)
+        .exclude(currency__code=BASE_CURRENCY)
+        .order_by()
+        .values("currency__code", "currency__sort_order")
+        .annotate(newest=Max("rate_date"))
+        .order_by("currency__sort_order", "currency__code")
+    )
+    return {row["currency__code"]: row["newest"] for row in rows}
+
+
+def _stops_on(newest: datetime.date, max_age: int) -> datetime.date:
+    """The first day `resolve_rate` finds no rate."""
+    return newest + datetime.timedelta(days=max_age + 1)
+
+
+def _stopping_soon(newest: dict[str, datetime.date], today: datetime.date, max_age: int) -> list[str]:
+    limit = today + datetime.timedelta(days=NOTICE_STOPS_WITHIN_DAYS)
+    # A rate dated today is never «stopping»: with a 1-day limit it would otherwise stay so forever.
+    return [code for code, day in newest.items() if day < today and _stops_on(day, max_age) <= limit]
+
+
+def day_is_loaded(today: Optional[datetime.date] = None) -> bool:
+    """Nothing left to ask the site for today (FX-RETRY-1).
+
+    Today's load succeeded, no later call failed, and no enabled currency with rates has stopped or is about to: a stale
+    or partial answer keeps the hourly runs asking.
+    """
+    from core.external_status import last_marks
+
+    today = today or timezone.localdate()
+    last_ok = last_marks("cbu_rates")[0]
+    if last_ok is None or timezone.localdate(last_ok) != today or loading_failing():
+        return False
+    return not _stopping_soon(_newest_rate_dates(today), today, max_rate_age_days())
+
+
+def rate_notice(today: Optional[datetime.date] = None) -> Optional[dict]:
+    """What to tell those who can enter a rate, or `None` (FX-RETRY-1).
+
+    A currency is affected when loading fails and its newest rate (CBU or manual) is `NOTICE_RATE_AGE_DAYS` or more
+    days old, or when it has stopped or stops within `NOTICE_STOPS_WITHIN_DAYS` — also after a successful call and
+    with loading switched off. The dates are those of the currencies that stop first; `currencies` names them and is
+    empty only when they are all the currencies that have rates.
+    """
+    today = today or timezone.localdate()
+    newest = _newest_rate_dates(today)
+    max_age = max_rate_age_days()
+    affected = set(_stopping_soon(newest, today, max_age))
+    if loading_failing():
+        affected.update(code for code, day in newest.items() if (today - day).days >= NOTICE_RATE_AGE_DAYS)
+    if not affected:
+        return None
+    first = min(newest[code] for code in affected)
+    group = [code for code, day in newest.items() if code in affected and day == first]
+    stops_on = _stops_on(first, max_age)
+    return {
+        "last_rate_date": first,
+        "stops_on": stops_on,
+        "stopped": stops_on <= today,
+        "currencies": [] if len(group) == len(newest) else group,
+    }
 
 
 def get_rate_to_uzs(currency_code: str, on_date=None, *, max_age_days: Optional[int] = None) -> Optional[Decimal]:

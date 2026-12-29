@@ -74,7 +74,7 @@ docker compose -f infra/compose/base.yml -f infra/compose/dev.yml --env-file .en
 docker compose -f infra/compose/base.yml -f infra/compose/dev.yml --env-file .env exec erp-backend python manage.py shell -c "
 from finance.services.fx import resolve_rate
 from master_data.tasks import refresh_exchange_rates
-res = refresh_exchange_rates()
+res = refresh_exchange_rates(force=True)  # without force the job does nothing once the day is loaded
 print('Rates refreshed:', res)
 usd = resolve_rate('USD')
 print('Current USD rate:', usd)

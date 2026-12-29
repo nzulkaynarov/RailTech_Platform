@@ -1166,6 +1166,11 @@ export const adminCompanyHandlers = [
   ),
 
   // --- курс USD→UZS: ручной ввод и журнал (W13C-F6)
+  // FX-RETRY-1: по умолчанию курс загружается; e2e включает строку «курс не обновляется» ключом хранилища
+  http.get("*/admin/company/fx-rate/notice", () => {
+    const stored = window.localStorage.getItem("rt-pf-mock-fx-notice");
+    return HttpResponse.json({ notice: stored ? (JSON.parse(stored) as unknown) : null });
+  }),
   http.get("*/admin/company/fx-rate", ({ request }) => {
     const currency = new URL(request.url).searchParams.get("currency") ?? "USD";
     return read("read", (_c, s) => fxOverview(s, currency));
