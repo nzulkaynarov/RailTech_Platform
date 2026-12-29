@@ -2110,6 +2110,36 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/v1/signing/replacement-gap:
+    get:
+      tags: [signing]
+      operationId: getSigningReplacementGap
+      summary: Останется ли подпись без подписанта при таком замещении (SIGN-DEPUTY-2)
+      description: |
+        Для предупреждения при сохранении замещения: есть ли у замещаемого действующее право подписи на вид документа, которого
+        нет у заместителя. Не запрещает замещение. Отдаёт только признак и имена тех, кто выдаёт права.
+      x-rt-permissions: []
+      parameters:
+        - name: crm_user_id
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: deputy_crm_user_id
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningReplacementGap'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
   /api/v1/signing/setup-hint:
     get:
       tags: [signing]
@@ -6128,6 +6158,34 @@ components:
         erp_person_id: { type: integer, minimum: 1 }
         full_name: { type: string }
         position: { type: [string, 'null'] }
+    SigningBlock:
+      type: object
+      additionalProperties: false
+      description: 'SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает): почему, кто исправит и что сделать'
+      required: [signer, deputy, until, deputy_authorized, grant_by, message]
+      properties:
+        signer: { $ref: '#/components/schemas/PersonRef' }
+        deputy: { $ref: '#/components/schemas/PersonRef' }
+        until: { type: string, format: date, description: 'Последний день замещения' }
+        deputy_authorized:
+          type: boolean
+          description: 'У заместителя есть своё право подписи, но шаг назначен отсутствующему лично'
+        grant_by:
+          type: array
+          description: 'Кто может выдать право подписи (`signing.manage`)'
+          items: { $ref: '#/components/schemas/PersonRef' }
+        message: { type: string, description: 'Отказ целиком словами: причина, кто может исправить, что сделать' }
+    SigningReplacementGap:
+      type: object
+      additionalProperties: false
+      required: [gap, grant_by]
+      properties:
+        gap:
+          type: boolean
+          description: 'У замещаемого есть право подписи, которого нет у выбранного заместителя (предупреждение, не запрет)'
+        grant_by:
+          type: array
+          items: { $ref: '#/components/schemas/PersonRef' }
     SigningDeputyVisa:
       type: object
       description: 'SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя'
@@ -6154,6 +6212,9 @@ components:
       type: object
       required: [step, people, approval_id, deputies, visas]
       properties:
+        block:
+          description: 'SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; `null` — не стоит'
+          oneOf: [{ $ref: '#/components/schemas/SigningBlock' }, { type: 'null' }]
         deputies:
           type: array
           items:
@@ -6403,6 +6464,10 @@ components:
       additionalProperties: false
       required: [kind, on_date, signers]
       properties:
+        blocked:
+          type: array
+          description: 'SIGN-DEPUTY-2: держатели, которые не могут подписать из-за замещения, а у заместителя права нет'
+          items: { $ref: '#/components/schemas/SigningBlock' }
         kind: { type: string }
         on_date: { type: string, format: date }
         signers:
@@ -8037,6 +8102,9 @@ components:
       additionalProperties: false
       required: [can_sign, reason, signer]
       properties:
+        block:
+          description: 'SIGN-DEPUTY-2: письмо стоит из-за замещения; `null` — не стоит'
+          oneOf: [{ $ref: '#/components/schemas/SigningBlock' }, { type: 'null' }]
         can_sign:
           type: boolean
         reason:
@@ -8338,6 +8406,9 @@ components:
         handed_to_deputy:
           type: boolean
           description: 'SIGN-DEPUTY-1: своя виза, пока вызывающего замещают (`mine=1`) — строка работы у заместителя; решить можно и самому'
+        block:
+          description: 'SIGN-DEPUTY-2: шаг подписи стоит из-за замещения; строку видит и заместитель, решить не может'
+          oneOf: [{ $ref: '#/components/schemas/SigningBlock' }, { type: 'null' }]
         created_at:
           type: string
           format: date-time

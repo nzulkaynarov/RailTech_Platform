@@ -131,7 +131,11 @@ async def ended_replacement(
         return None
     former = await session.execute(
         select(Employee)
-        .where(Employee.deputy_crm_user_id == employee.crm_user_id, Employee.deputy_to < (today or deputy_today()))
+        .where(
+            Employee.deputy_crm_user_id == employee.crm_user_id,
+            Employee.deputy_to < (today or deputy_today()),
+            Employee.is_active.is_(True),  # a disabled holder puts no visa: do not send the deputy to him
+        )
         .order_by(Employee.deputy_to.desc(), Employee.crm_user_id)
     )
     return next((e for e in former.scalars() if permission in known_permissions(e.permissions_eds)), None)

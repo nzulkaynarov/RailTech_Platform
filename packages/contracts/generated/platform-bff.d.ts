@@ -7445,6 +7445,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/signing/replacement-gap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Останется ли подпись без подписанта при таком замещении
+     * @description SIGN-DEPUTY-2, EDS `GET /signing/replacement-gap`: предупреждение при сохранении замещения. О себе — любой сотрудник, о коллеге — тот, кто может назначить ему замещение (`admin`, полный). Замещение не запрещается.
+     */
+    get: operations["getSigningReplacementGap"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/signing/setup-hint": {
     parameters: {
       query?: never;
@@ -14539,6 +14559,8 @@ export interface components {
       version: number;
     };
     ProjectAwaiting: {
+      /** @description SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       /** @enum {string} */
       waits_for:
         | "request_signing"
@@ -15569,6 +15591,8 @@ export interface components {
     };
     /** @description Подсказка о подписи письма (СЦ-9) */
     EdsSigningHint: {
+      /** @description SIGN-DEPUTY-2: письмо некому подписать из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
@@ -16987,6 +17011,29 @@ export interface components {
       /** @description Есть живая ссылка, и у сотрудника есть право отправлять этот документ */
       can_revoke: boolean;
     };
+    SigningBlockPerson: {
+      id: number;
+      name: string;
+    };
+    /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает) */
+    SigningBlock: {
+      signer: components["schemas"]["SigningBlockPerson"];
+      deputy: components["schemas"]["SigningBlockPerson"];
+      /**
+       * Format: date
+       * @description Последний день замещения
+       */
+      until: string;
+      /** @description У заместителя есть своё право подписи, но шаг назначен отсутствующему лично */
+      deputy_authorized: boolean;
+      /** @description Кто может выдать право подписи заместителю */
+      grant_by: components["schemas"]["SigningBlockPerson"][];
+    };
+    SigningReplacementGap: {
+      /** @description У замещаемого есть право подписи, которого нет у заместителя (предупреждение, не запрет) */
+      gap: boolean;
+      grant_by: components["schemas"]["SigningBlockPerson"][];
+    };
     SigningApprovalRow: {
       /** Format: uuid */
       id: string;
@@ -17005,6 +17052,8 @@ export interface components {
       currency: string | null;
       /** Format: date-time */
       created_at: string;
+      /** @description SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
     };
     SigningDocument: {
       /** @enum {string} */
@@ -38649,6 +38698,33 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getSigningReplacementGap: {
+    parameters: {
+      query: {
+        user_id: string;
+        deputy_id: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ответ */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningReplacementGap"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

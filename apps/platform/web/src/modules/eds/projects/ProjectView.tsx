@@ -34,6 +34,7 @@ import { LinkButton } from "../../../shared/ui/LinkButton";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { RequestSteps } from "../../../shared/ui/RequestSteps";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 import { AwaitingLine } from "./AwaitingLine";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { SigningDecision } from "../approvals/SigningDecision";
@@ -824,6 +825,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
         </section>
         {awaitingLine}
         {signersLine}
+        {awaiting?.block ? <SigningBlockNote block={awaiting.block} /> : null}
         {(card.deputy_visas ?? []).map((put) => (
           <p
             key={put.visa}

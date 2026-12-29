@@ -11,9 +11,11 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.errors import backend_unavailable
 from app.feeds.models import PersonRef
 from app.schemas import initials_of
 from app.schemas_eds_documents import EdsMoney
+from app.schemas_signing_block import SigningBlockPerson, block_person
 
 Basis = Literal["charter", "order", "power_of_attorney"]
 AuthorityStatus = Literal["active", "expiring", "scheduled", "expired", "revoked"]
@@ -305,12 +307,27 @@ class SigningPerson(BaseModel):
     position: str | None
 
 
+class SigningReplacementGap(BaseModel):
+    """SIGN-DEPUTY-2: a warning on saving a replacement, never a ban."""
+
+    gap: bool
+    grant_by: list[SigningBlockPerson]
+
+
 class SigningPeople(BaseModel):
     items: list[SigningPerson]
 
 
 class _EdsPeople(BaseModel):
     items: list[_EdsOffSystemHolder]
+
+
+def to_gap(raw: Any) -> SigningReplacementGap:
+    if not isinstance(raw, dict):
+        raise backend_unavailable("eds", "bad_signing")
+    return SigningReplacementGap(
+        gap=raw.get("gap") is True, grant_by=[block_person(p) for p in raw.get("grant_by", [])]
+    )
 
 
 def to_people(raw: dict[str, Any]) -> SigningPeople:

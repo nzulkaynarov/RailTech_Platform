@@ -27,6 +27,7 @@ from app.config import get_settings
 from app.errors import conflict
 from app.models import ApprovalRoute, ApprovalStep, Employee, JournalEntry
 from app.schemas.approvals import ApprovalTemplate, Decision, DecisionIn, RouteStatus
+from app.schemas.signing import SigningBlock
 from app.security.permissions import EdsPermission
 from app.services import access, approvals, documents, events, journal, signing_resolve, task_notices
 from app.services.people import load_directory
@@ -159,6 +160,7 @@ class Waiting:
     people: tuple[tuple[int, str], ...] = ()  # those who can take the step, by name
     deputies: tuple[tuple[int, str], ...] = ()  # who puts this visa for an absent one of them
     approval_id: uuid.UUID | None = None  # SIGN-NEXT-1: the route the viewer may decide on right now
+    block: SigningBlock | None = None  # SIGN-DEPUTY-2: the signature stands because of a replacement
     visas: tuple[DeputyVisa, ...] = ()  # visas a deputy has put on the latest round
 
 
@@ -194,6 +196,23 @@ async def _deputy_visas(session: AsyncSession, route: ApprovalRoute) -> tuple[De
         )
         for step, behalf in pairs
         if behalf is not None
+    )
+
+
+async def step_block(session: AsyncSession, route: ApprovalRoute, step: ApprovalStep) -> SigningBlock | None:
+    """Why the «Sign» step of this route stands: its holder is replaced and so cannot sign (SIGN-DEPUTY-2)."""
+    if route.template != ApprovalTemplate.SIGNING.value or step.assignee_permission is not None:
+        return None
+    if step.assignee_crm_user_id is None:
+        return None
+    snap = route.signing_snapshot or {}
+    return await signing_resolve.block_for(
+        session,
+        step.assignee_crm_user_id,
+        kind=snap["kind"],
+        amount=_amount(snap),
+        currency=snap.get("currency"),
+        on_date=clock.now().date(),  # the date `decide` checks the authority on
     )
 
 
@@ -242,6 +261,7 @@ async def waiting_on(session: AsyncSession, viewer: Employee, kind: str, erp_id:
         people=people,
         deputies=tuple(sorted(deputies.items(), key=lambda d: (d[1], d[0]))),
         approval_id=route.id if mine else None,
+        block=await step_block(session, route, step),
         visas=visas,
     )
 
@@ -346,9 +366,16 @@ async def handle_signing_request(
     if data.requested_signer is not None:
         check = signing_resolve.signer_check(resolution, data.requested_signer.crm_user_id)
         if not (check.allowed and check.candidate):
-            return await _publish_rejected(
-                session, bus, snap, fallback, check.message or "Нет полномочий подписать документ.", None
+            block = await signing_resolve.block_for(
+                session,
+                data.requested_signer.crm_user_id,
+                kind=obj.kind,
+                amount=amount,
+                currency=obj.currency,
+                on_date=today,
             )
+            words = block.message if block else check.message or "Нет полномочий подписать документ."
+            return await _publish_rejected(session, bus, snap, fallback, words, None)
         signer_id = check.candidate.signer.crm_user_id
     elif len(resolution.candidates) + len(resolution.off_system) > 1:
         # OBL-1b: подписанта не выбирает порядок в списке — его называет отправитель (ERP передаёт `requested_signer`).
@@ -379,14 +406,11 @@ async def handle_signing_request(
             None,
         )
     else:
-        return await _publish_rejected(
-            session,
-            bus,
-            snap,
-            fallback,
-            "Нет сотрудника с полномочием подписать этот документ. Проверьте реестр.",
-            None,
+        block = await signing_resolve.standing_block(
+            session, kind=obj.kind, amount=amount, currency=obj.currency, on_date=today
         )
+        words = block.message if block else "Нет сотрудника с полномочием подписать этот документ. Проверьте реестр."
+        return await _publish_rejected(session, bus, snap, fallback, words, None)
 
     missing = await _missing_visa_role(session, obj.kind)
     if missing is not None:
@@ -499,6 +523,9 @@ async def decide(
         on_date=now.date(),
     )
     if not (check.allowed and check.candidate):
+        block = await step_block(session, route, current)
+        if block is not None:
+            raise conflict("no_signing_authority", block.message, block=block.model_dump(mode="json"))
         raise conflict("no_signing_authority", check.message or "Нет действующего полномочия на подпись.")
 
     result = await approvals.complete_step(session, bus, employee, route, steps, current, body)

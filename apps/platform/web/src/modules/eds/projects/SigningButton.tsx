@@ -4,11 +4,17 @@ import { useTranslation } from "react-i18next";
 
 import { holderNames } from "../../../features/capabilities/holders";
 
-import type { ProjectSigner, ProjectSigningInKind } from "../../../shared/api/generated/model";
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
+import type {
+  ProjectSigner,
+  ProjectSigningInKind,
+  SigningBlock,
+} from "../../../shared/api/generated/model";
 import { useRequestEdsProjectSigning } from "../../../shared/api/generated/platform-bff";
 import { useDeniedReason } from "../../../features/capabilities/useDeniedReason";
 import { projectRef } from "./api";
 import { ApiError } from "../../../shared/api/errors";
+import { Dialog } from "../../../shared/ui/Dialog";
 import { useActionError } from "./errors";
 import { OffSystemDialog, OriginalDialog, SignerChoiceDialog } from "./SignerDialogs";
 import { useApplyCard } from "./useProjectMutations";
@@ -60,6 +66,8 @@ export function SigningButton({
   // OBL-1b: подписать вправе несколько человек или только человек без учётной записи — окно вместо текста отказа
   const [dialog, setDialog] = useState<"choose" | "offSystem" | "original" | null>(null);
   const [signers, setSigners] = useState<readonly ProjectSigner[]>([]);
+  // SIGN-DEPUTY-2: nobody can sign because the signer is replaced — why, who fixes it, what to do
+  const [block, setBlock] = useState<SigningBlock | null>(null);
   const request = useRequestEdsProjectSigning({
     mutation: {
       onSuccess: (card) => {
@@ -71,6 +79,11 @@ export function SigningButton({
         const reason = error instanceof ApiError ? error.details["reason"] : null;
         if (error instanceof ApiError && typeof reason === "string") {
           const list = error.details["signers"];
+          const stalled = error.details["block"];
+          if (reason === "signer_absent" && typeof stalled === "object" && stalled !== null) {
+            setBlock(stalled as SigningBlock);
+            return;
+          }
           if (reason === "signer_choice_required" || reason === "signing_off_system") {
             setSigners(Array.isArray(list) ? (list as ProjectSigner[]) : []);
             setDialog(reason === "signer_choice_required" ? "choose" : "offSystem");
@@ -150,6 +163,16 @@ export function SigningButton({
           onCancel={close}
         />
       ) : null}
+      {block === null ? null : (
+        <Dialog
+          title={t("signing.action")}
+          onCancel={() => {
+            setBlock(null);
+          }}
+        >
+          <SigningBlockNote block={block} />
+        </Dialog>
+      )}
       {dialog === "offSystem" ? <OffSystemDialog onOriginal={original} onCancel={close} /> : null}
       {dialog === "original" ? (
         <OriginalDialog

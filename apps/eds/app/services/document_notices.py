@@ -240,6 +240,12 @@ async def letter_handed_over(
     signer = await signing_resolve.letter_signer(session, document, today)
     directory = await load_directory(session, [document.author_crm_user_id])
     if signer is None:
+        block = await signing_resolve.standing_block(
+            session, kind=document.kind, amount=document.amount, currency=document.currency, on_date=today
+        )
+        why = "Настройки → Права подписи"
+        if block is not None:
+            why = f"У заместителя {block.deputy.full_name} нет права подписи"
         await _publish(
             session,
             bus,
@@ -248,7 +254,7 @@ async def letter_handed_over(
             key=f"document:{document.id}:letter_signer_missing{_again(again)}",
             recipients=await signing_reminders.manage_holder_ids(session),
             title="Подписать некому",
-            subtitle=f"Настройки → Права подписи · {document.subject}"[:200],
+            subtitle=f"{why} · {document.subject}"[:200],
             actor_id=actor_id,
         )
         return

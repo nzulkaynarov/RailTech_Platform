@@ -35,6 +35,7 @@ from app.schemas_eds_documents import (
     EdsSigningHint,
 )
 from app.schemas_eds_letters import letter_path
+from app.schemas_signing_block import to_block
 
 log = structlog.get_logger()
 
@@ -231,6 +232,7 @@ class _RawSigning(BaseModel):
     reason: str | None = None
     signer: EdsPerson | None = None
     signer_position: str | None = None
+    block: dict[str, Any] | None = None
 
 
 class _RawDocument(BaseModel):
@@ -443,6 +445,7 @@ def _letter_flags(raw: "_RawDocument", *, me: int) -> dict[str, Any]:
             signer=signing.signer,
             signer_position=signing.signer_position,
             signer_is_you=signing.signer is not None and signing.signer.crm_user_id == me,
+            block=to_block(signing.block),
         )
         if draft and signing is not None
         else None,

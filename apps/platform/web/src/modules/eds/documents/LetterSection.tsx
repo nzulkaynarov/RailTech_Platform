@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 import { canEdit } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { ApiError } from "../../../shared/api/errors";
@@ -377,6 +378,7 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
         <DefinitionList items={definitionItems} />
         {unmatched ? <Alert type="info" showIcon message={t("panel.letter.unmatched")} /> : null}
         <OnSigning doc={doc} letter={letter} />
+        {doc.signing_hint?.block ? <SigningBlockNote block={doc.signing_hint.block} /> : null}
       </div>
       {letter.body ? (
         <div className="pf-fp-block">
@@ -416,7 +418,9 @@ export function LetterSection({ doc }: { doc: EdsDocument }) {
           </Button>
         ) : null}
         {doc.can_sign && needsPreview && !shownMark ? <p className="pf-hint">{waiting}</p> : null}
-        {!doc.can_sign && doc.signing_hint ? <SignerHint hint={doc.signing_hint} /> : null}
+        {!doc.can_sign && doc.signing_hint && !doc.signing_hint.block ? (
+          <SignerHint hint={doc.signing_hint} />
+        ) : null}
         {doc.can_manage_handover ? (
           <>
             <Button

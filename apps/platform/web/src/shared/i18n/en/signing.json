@@ -188,5 +188,22 @@
     "off": "The author does not sign their own letter while someone else can. If only the author holds the signing right, the author signs.",
     "saved": "Rule saved",
     "error": "Could not save the rule"
+  },
+  "block": {
+    "title": "Signature on hold",
+    "why": "{{signer}} is away until {{date}} and cannot sign, and the deputy {{deputy}} has no signing authority.",
+    "whyMine": "You appointed a deputy until {{date}}: while the replacement lasts you cannot sign, and {{deputy}} has no signing authority.",
+    "whyAssigned": "{{signer}} is away until {{date}} and cannot sign. The step is assigned personally: the deputy {{deputy}} will not sign it.",
+    "whyMineAssigned": "You appointed a deputy until {{date}}: while the replacement lasts you cannot sign. The step is assigned to you: {{deputy}} will not sign it.",
+    "grant": "Give a signing authority to {{deputy}}",
+    "grantBy": "A signing authority for the deputy can be given by: {{names}}",
+    "endOwn": "End my replacement",
+    "endOf": "End the replacement of {{signer}}",
+    "endBy": "Or the replacement can be ended by: {{names}}",
+    "resend": "Or return the document and send it for signature again: it will go to the deputy."
+  },
+  "gap": {
+    "own": "{{deputy}} has no signing authority: while the replacement lasts, neither you nor {{deputy}} can sign.",
+    "other": "{{deputy}} has no signing authority: while the replacement lasts, neither {{holder}} nor {{deputy}} can sign."
   }
 }

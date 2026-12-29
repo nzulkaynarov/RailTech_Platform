@@ -106,7 +106,7 @@ async def _signatures(session: AsyncSession, employee: Employee, today: dt.date)
                 number=document.number,
                 title=document.subject,
                 waiting_on=signer.signer if signer else None,
-                waiting_label=None if signer else "Подписанта нет",
+                waiting_label=None if signer else await _no_signer_words(session, document, today),
                 since=document.registration_requested_at,
                 due=None,
                 remind_available_at=until,
@@ -115,6 +115,15 @@ async def _signatures(session: AsyncSession, employee: Employee, today: dt.date)
             )
         )
     return out, more
+
+
+async def _no_signer_words(session: AsyncSession, document: Document, today: dt.date) -> str:
+    block = await signing_resolve.standing_block(
+        session, kind=document.kind, amount=document.amount, currency=document.currency, on_date=today
+    )
+    if block is None:
+        return "Подписанта нет"
+    return f"{block.signer.full_name} отсутствует, у заместителя {block.deputy.full_name} нет права подписи"
 
 
 async def _approvals(session: AsyncSession, employee: Employee) -> tuple[list[WaitingItem], bool]:

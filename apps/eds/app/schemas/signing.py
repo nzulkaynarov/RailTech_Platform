@@ -275,6 +275,8 @@ class PaperSignerOptions(BaseModel):
     kind: str
     on_date: dt.date
     signers: list[PaperSigner]
+    #: SIGN-DEPUTY-2: holders who cannot sign because of a replacement and whose deputy has no authority
+    blocked: list["SigningBlock"] = Field(default_factory=list)
 
 
 class SigningPeople(BaseModel):
@@ -286,6 +288,29 @@ class SigningPeople(BaseModel):
 class SigningWaitingPerson(BaseModel):
     crm_user_id: int
     full_name: str
+
+
+class SigningBlock(BaseModel):
+    """SIGN-DEPUTY-2: the signature stands because of a replacement: why, who can fix it, what to do."""
+
+    signer: PersonRef
+    deputy: PersonRef
+    #: last day of the replacement
+    until: dt.date
+    #: the deputy holds an authority of his own, but the step is assigned to the absent holder personally
+    deputy_authorized: bool
+    #: who can give the deputy a signing authority (`signing.manage`)
+    grant_by: list[PersonRef]
+    #: the whole refusal in words
+    message: str
+
+
+class SigningReplacementGap(BaseModel):
+    """SIGN-DEPUTY-2: a warning on saving a replacement, never a ban."""
+
+    #: the holder has a signing authority the chosen deputy does not have
+    gap: bool
+    grant_by: list[PersonRef]
 
 
 class SigningDeputyVisa(BaseModel):
@@ -307,3 +332,5 @@ class SigningWaiting(BaseModel):
     deputies: list[SigningWaitingPerson]
     #: SIGN-DEPUTY-1: visas of the latest round that a deputy put.
     visas: list[SigningDeputyVisa]
+    #: SIGN-DEPUTY-2: the awaited signature stands because its holder is replaced.
+    block: "SigningBlock | None" = None

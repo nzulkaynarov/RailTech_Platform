@@ -30,6 +30,7 @@ from app.schemas.signing import (
     SigningAuthorityPatch,
     SigningDeputyVisa,
     SigningPeople,
+    SigningReplacementGap,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
@@ -211,11 +212,23 @@ async def get_waiting(
         people=[person(p) for p in waiting.people],
         approval_id=waiting.approval_id,
         deputies=[person(p) for p in waiting.deputies],
+        block=waiting.block,
         visas=[
             SigningDeputyVisa(permission=v.permission, by=person(v.by), on_behalf_of=person(v.on_behalf_of))
             for v in waiting.visas
         ],
     )
+
+
+@router.get("/replacement-gap", response_model=SigningReplacementGap, operation_id="getSigningReplacementGap")
+async def get_replacement_gap(
+    _: AnyEmployee,
+    session: Session,
+    crm_user_id: Annotated[int, Query(ge=1)],
+    deputy_crm_user_id: Annotated[int, Query(ge=1)],
+) -> SigningReplacementGap:
+    gap = await signing_resolve.replacement_gap(session, crm_user_id, deputy_crm_user_id, signing_registry.today())
+    return SigningReplacementGap(gap=gap, grant_by=await signing_resolve.grant_managers(session) if gap else [])
 
 
 @router.get("/setup-hint", response_model=SigningSetupHint, operation_id="getSigningSetupHint")

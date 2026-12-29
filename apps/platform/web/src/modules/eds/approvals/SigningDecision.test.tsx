@@ -506,4 +506,27 @@ describe("SIGN-NEXT-2: the window held by the project card never stays armed", (
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("подписант замещён (SIGN-DEPUTY-2): заместитель видит, почему стоит, а решать ему нечего", async () => {
+    listWith({
+      action: "sign",
+      step: "Подписать",
+      block: {
+        signer: { id: 3, name: "Демо Директоров" },
+        deputy: { id: 4, name: "Демо Заместителев" },
+        until: "2026-12-31",
+        deputy_authorized: false,
+        grant_by: [{ id: 9, name: "Демо Хранителев" }],
+      },
+    });
+    server.use(
+      http.get("*/capabilities/holders", () => HttpResponse.json({ known: true, items: [] })),
+    );
+    renderUi(<SigningDecision id={ID} onClose={vi.fn()} />);
+
+    const note = await screen.findByTestId("signing-block");
+    expect(note).toHaveTextContent("у заместителя Демо Заместителев нет права подписи");
+    expect(note).toHaveTextContent("может: Демо Хранителев");
+    expect(screen.queryByRole("button", { name: "Подписать" })).not.toBeInTheDocument();
+  });
 });

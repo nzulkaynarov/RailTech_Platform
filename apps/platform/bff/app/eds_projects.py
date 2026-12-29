@@ -47,6 +47,7 @@ from app.schemas_eds_projects import (
     RawRow,
     parse,
 )
+from app.schemas_signing_block import to_block
 
 log = structlog.get_logger()
 
@@ -64,6 +65,8 @@ _ERP_REASONS: dict[str, str] = {
     "SIGNER_CHOICE_REQUIRED": "Подписать вправе несколько человек: выберите подписанта.",
     "SIGNING_OFF_SYSTEM": "Подписать вправе только человек вне системы: внесите оригинал.",
     "SIGNER_NOT_AUTHORIZED": "Этот человек не вправе подписать: выберите из списка уполномоченных.",
+    # SIGN-DEPUTY-2: the words with the names come from EDS (`_SIGNER_CODES`)
+    "SIGNER_ABSENT": "Подписать некому из-за замещения: у заместителя нет права подписи.",
     "SIGNER_REQUIRED": "Выберите, кто подписал от нашей стороны.",
     "SIGNED_ON_INVALID": "Укажите дату подписания.",
     "SIGNED_ON_IN_FUTURE": "Дата подписания не может быть в будущем.",
@@ -238,6 +241,19 @@ def deal_id_of_ref(ref: str) -> int | None:
     return int(text) if text.isdigit() and int(text) <= MAX_ID else None
 
 
+def _erp_block(response: httpx.Response) -> dict[str, Any] | None:
+    try:
+        block = response.json().get("block")
+    except (ValueError, AttributeError):
+        return None
+    return block if isinstance(block, dict) else None
+
+
+def _erp_block_words(response: httpx.Response) -> str | None:
+    words = (_erp_block(response) or {}).get("message")
+    return words if isinstance(words, str) and words else None
+
+
 def _erp_reason_text(response: httpx.Response) -> str | None:
     """Причина словами из тела отказа ERP (`reason`): «Нужны визы: бухгалтер, юрист»."""
     try:
@@ -330,6 +346,11 @@ def project_error(response: httpx.Response) -> PlatformError:
                 _erp_reason_text(response) if reason == "SIGNER_NOT_AUTHORIZED" else None
             ) or message
             details["signers"] = _signers_of(response)
+        if reason == "SIGNER_ABSENT":
+            message = _erp_block_words(response) or message
+            block = to_block(_erp_block(response))
+            if block is not None:
+                details["block"] = block.model_dump(mode="json")
         early = reason in ("CONTRACT_NOT_SIGNED", "INVOICE_NOT_ISSUED")
         project = response.json().get("project") if early else None
         # WAY-ACCEPT-1: кто уже решил строку поставки — или кто делает следующий шаг
@@ -420,6 +441,7 @@ class ErpProjects:
             waiting.signing_step = step
             waiting.signing_approval_id = body.get("approval_id")
             waiting.deputies = [person(raw) for raw in body.get("deputies", [])]
+            waiting.block = to_block(body.get("block"))
             if step == "visa" and waiting.waits_for in ("sign", "sign_ours", "send_to_client"):
                 waiting.waits_for = "visas"
             elif step == "sign" and waiting.waits_for in ("visas", "send_to_client"):

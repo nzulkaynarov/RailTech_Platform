@@ -770,6 +770,23 @@ export const signingHandlers = [
     });
   }),
 
+  // SIGN-DEPUTY-2: предупреждение при замещении — у замещаемого право есть, у заместителя нет
+  http.get("*/eds/signing/replacement-gap", ({ request }) => {
+    if (!who()) return expired();
+    const query = new URL(request.url).searchParams;
+    const kindsOf = (id: string | null) =>
+      new Set(
+        read()
+          .filter((item) => item.holderId === id)
+          .filter((item) => ["active", "expiring"].includes(statusOf(item, companyToday())))
+          .flatMap((item) => item.kinds),
+      );
+    const deputy = kindsOf(query.get("deputy_id"));
+    const gap = [...kindsOf(query.get("user_id"))].some((kind) => !deputy.has(kind));
+    const keeper = personOf("u-demo-admin")?.name ?? "";
+    return HttpResponse.json({ gap, grant_by: gap ? [{ id: 9, name: keeper }] : [] });
+  }),
+
   http.get("*/eds/signing/setup-hint", () => {
     const me = who();
     if (!me) return expired();

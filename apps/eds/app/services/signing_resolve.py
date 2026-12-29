@@ -12,7 +12,8 @@
 2. Замещение (период в проекции CRM) **переводит задачу**, но не права. Если держатель на дату D отсутствует, задача
    идёт его заместителю (цепочка заместителей, петля — отказ); подписать заместитель может, только если у него
    самого есть подходящее полномочие. Нет — отклонение `deputy_without_authority` с объяснением; держатель сам
-   подписать не может.
+   подписать не может. Такой стоп (`SigningBlock`) каждый отказ называет целиком: почему стоит, кто это исправит
+   и как (SIGN-DEPUTY-2); само правило от этого не меняется.
 3. Ответ — кандидаты по порядку (сначала сами держатели, устав выше приказа, приказ выше доверенности, затем по имени),
    отклонённые с причиной и пошаговое объяснение (по-русски) для экрана и помощника.
 """
@@ -39,10 +40,11 @@ from app.schemas.signing import (
     ResolveStep,
     SignerCandidate,
     SignerCheck,
+    SigningBlock,
     SigningResolution,
 )
 from app.security.permissions import EdsPermission as P
-from app.services import access, docflow_settings, persons
+from app.services import access, docflow_settings, persons, signing_reminders
 from app.services.persons import PersonInfo
 
 MAX_DEPUTY_CHAIN = 5
@@ -249,7 +251,8 @@ def evaluate(
         rejected.append(
             RejectedSigner(signer=person(target), authority_id=None, reason="deputy_without_authority", message=text)
         )
-        steps.append(ResolveStep(code="deputy_without_authority", crm_user_id=target, text=text))
+        fix = " Выдайте заместителю право подписи или снимите замещение."
+        steps.append(ResolveStep(code="deputy_without_authority", crm_user_id=target, text=text + fix))
 
     candidates = _candidates(eligible, covers, people, person)
     for found in candidates:
@@ -266,6 +269,63 @@ def evaluate(
         rejected=rejected,
         explanation=steps,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Stall:
+    """A holder who may sign, is absent on the day and therefore cannot (SIGN-DEPUTY-2)."""
+
+    signer_id: int
+    deputy_id: int
+    until: date
+    #: the deputy has an authority of his own: a new request goes to him, a step already assigned does not move
+    deputy_authorized: bool
+
+
+def stalls(
+    *,
+    kind: str,
+    amount: Decimal | None,
+    currency: str | None,
+    on_date: date,
+    grants: Sequence[Grant],
+    people: Mapping[int, Holder],
+) -> list[Stall]:
+    """Every absent holder of a suitable authority with the deputy who got the task; pure, like `evaluate`."""
+    eligible = {
+        g.crm_user_id
+        for g in grants
+        if kind in g.kinds
+        and _problem(g, on_date, amount, currency) is None
+        and (found := people.get(g.crm_user_id)) is not None
+        and found.is_active
+    }
+    result: list[Stall] = []
+    for user_id in sorted(eligible, key=lambda i: (people[i].full_name, i)):
+        holder = people[user_id]
+        if not holder.absent_on(on_date) or holder.deputy_id is None or holder.deputy_to is None:
+            continue
+        target = _deputy_target(user_id, people, on_date)
+        authorized = target is not None and target in eligible
+        deputy_id = holder.deputy_id if target is None else target  # a loop: the immediate deputy
+        result.append(Stall(user_id, deputy_id, holder.deputy_to, authorized))
+    return result
+
+
+def block_text(block: SigningBlock) -> str:
+    """Why the signature stands, who can fix it and what to do: the words of every refusal."""
+    signer, deputy = block.signer.full_name, block.deputy.full_name
+    why = f"{signer} отсутствует по {block.until:%d.%m.%Y} и подписать не может"
+    end = f"Снять замещение может {signer} в «Профиле» или администратор в карточке сотрудника."
+    if block.deputy_authorized:
+        return (
+            f"{why}, а шаг подписи назначен лично: заместитель {deputy} его не подпишет. {end} "
+            "Либо верните документ и отправьте на подпись снова, он придёт заместителю."
+        )
+    who = ", ".join(p.full_name for p in block.grant_by)
+    grant = "Выдайте заместителю право подписи («Настройки → Права подписи»)"
+    grant += f", это может {who}." if who else "."
+    return f"{why}, а у заместителя {deputy} нет права подписи. {grant} Или снимите замещение. {end}"
 
 
 def evaluate_off_system(
@@ -538,6 +598,83 @@ def _off_system_step(item: OffSystemSigner) -> ResolveStep:
     how = {BASIS_CHARTER: "по уставу", BASIS_ORDER: "по приказу"}.get(item.authority.basis, "по доверенности")
     text = f"{item.full_name} вправе подписать {how}: учётной записи нет, подписывает вне системы (бумагой)."
     return ResolveStep(code="candidate_off_system", crm_user_id=None, erp_person_id=item.erp_person_id, text=text)
+
+
+async def grant_managers(session: AsyncSession) -> list[PersonRef]:
+    """Who can give a signing authority (`signing.manage`), by name."""
+    ids = await signing_reminders.manage_holder_ids(session)
+    people = await load_holders(session, set(ids))
+    return [PersonRef(crm_user_id=i, full_name=people[i].full_name) for i in ids if i in people]
+
+
+async def blocks(
+    session: AsyncSession, *, kind: str, amount: Decimal | None, currency: str | None, on_date: date
+) -> list[SigningBlock]:
+    """`stalls` over the registry, with names and those who can grant an authority."""
+    grants, people = await load_registry(session, kind)
+    found = stalls(kind=kind, amount=amount, currency=currency, on_date=on_date, grants=grants, people=people)
+    if not found:
+        return []
+    managers = await grant_managers(session)
+    names = {**people, **await load_holders(session, {s.deputy_id for s in found})}
+
+    def person(user_id: int) -> PersonRef:
+        holder = names.get(user_id)
+        return PersonRef(crm_user_id=user_id, full_name=holder.full_name if holder else f"Сотрудник #{user_id}")
+
+    result = []
+    for stall in found:
+        block = SigningBlock(
+            signer=person(stall.signer_id),
+            deputy=person(stall.deputy_id),
+            until=stall.until,
+            deputy_authorized=stall.deputy_authorized,
+            grant_by=managers,
+            message="",
+        )
+        result.append(block.model_copy(update={"message": block_text(block)}))
+    return result
+
+
+async def block_for(
+    session: AsyncSession,
+    crm_user_id: int,
+    *,
+    kind: str,
+    amount: Decimal | None,
+    currency: str | None,
+    on_date: date,
+) -> SigningBlock | None:
+    """Why this very holder cannot sign because of his replacement; `None`: the replacement is not the reason."""
+    found = await blocks(session, kind=kind, amount=amount, currency=currency, on_date=on_date)
+    return next((b for b in found if b.signer.crm_user_id == crm_user_id), None)
+
+
+async def standing_block(
+    session: AsyncSession, *, kind: str, amount: Decimal | None, currency: str | None, on_date: date
+) -> SigningBlock | None:
+    """The block of a document nobody can sign: the first absent holder whose deputy has no authority."""
+    found = await blocks(session, kind=kind, amount=amount, currency=currency, on_date=on_date)
+    return next((b for b in found if not b.deputy_authorized), None)
+
+
+async def replacement_gap(session: AsyncSession, holder_id: int, deputy_id: int, on_date: date) -> bool:
+    """The holder signs some kind the chosen deputy has no authority for (a warning on saving a replacement)."""
+    rows = (
+        await session.execute(
+            select(SigningAuthority).where(
+                SigningAuthority.crm_user_id.in_((holder_id, deputy_id)),
+                SigningAuthority.revoked_at.is_(None),
+                SigningAuthority.valid_from <= on_date,
+                or_(SigningAuthority.valid_to.is_(None), SigningAuthority.valid_to >= on_date),
+            )
+        )
+    ).scalars()
+    kinds: dict[int, set[str]] = {holder_id: set(), deputy_id: set()}
+    for row in rows:
+        assert row.crm_user_id is not None  # noqa: S101 - the query filters by account
+        kinds[row.crm_user_id].update(row.kinds)
+    return bool(kinds[holder_id] - kinds[deputy_id])
 
 
 async def draft_openers(session: AsyncSession, ids: Collection[int], on_date: date | None = None) -> set[int]:

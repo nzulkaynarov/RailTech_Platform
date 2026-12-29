@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { canSee } from "../../../app/access";
 import { useAuth } from "../../../app/auth/useAuth";
 import { holderNames } from "../../../features/capabilities/holders";
+import { SigningBlockNote } from "../../../features/signing-block/SigningBlockNote";
 
 import {
   useDecideSigningApproval,
@@ -144,6 +145,15 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       </FormSheet>
     );
   }
+  // SIGN-DEPUTY-2: the signer is replaced, so the step stands; his deputy sees why and has nothing to decide
+  const block = row.block ?? null;
+  if (block !== null && me.id !== String(block.signer.id)) {
+    return (
+      <FormSheet layer="drawer" wide readOnly title={row.title} onCancel={close}>
+        <SigningBlockNote block={block} />
+      </FormSheet>
+    );
+  }
   const visa = row.action === "visa";
   const yes = visa ? t("signing.approve") : t("signing.sign");
   const no = visa ? t("signing.return") : t("signing.reject");
@@ -206,6 +216,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       title={row.title}
       submitLabel={yes}
       saving={decide.isPending}
+      submitDisabled={block !== null}
       onCancel={close}
       onSubmit={() => {
         // визу обратимо — решение уходит сразу; подпись — через окно подтверждения
@@ -223,6 +234,7 @@ function Decision({ id, onClose, onCard = false }: Props & { id: string }) {
       }
     >
       <p className="pf-hint">{row.step}</p>
+      {block === null ? null : <SigningBlockNote block={block} />}
       {facts}
       <SigningFile key={row.id} id={row.id} name={row.title} />
     </FormSheet>

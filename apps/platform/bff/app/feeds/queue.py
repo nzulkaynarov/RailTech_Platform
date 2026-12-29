@@ -800,7 +800,9 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
         # SIGN-DEPUTY-1: while I am covered, my visa row is the deputy's (EDS says so)
         if route.get("handed_to_deputy") is True and _acting(route) is None:
             continue
-        if _acting(route) is None and not wants_signing(view):
+        # SIGN-DEPUTY-2: the deputy sees a stalled signature too, though he cannot sign it
+        block = _dict(route.get("block"))
+        if _acting(route) is None and not wants_signing(view) and not block:
             continue
         route_id = route.get("id")
         obj = _dict(route.get("object"))
@@ -828,6 +830,7 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
         verb = (
             tr("Завизировать", "Vizalaş", "Endorse") if visa else tr("Подписать", "Imzolaş", "Sign")
         )
+        absent = _text(_dict(block.get("signer")).get("full_name"))
         item = QueueItem(
             id=f"sign_document:{route_id}",
             role_id=_role_id_for(view, "sign_document", owner),
@@ -847,6 +850,12 @@ def signing_rows(snap: Snapshot, now: datetime, view: View) -> list[Row]:
                     )
                 )
                 if visa
+                else tr(
+                    f"подпись стоит: {absent} отсутствует",
+                    f"imzo töxtab turibdi: {absent} yöq",
+                    f"signature on hold: {absent} is away",
+                )
+                if absent
                 else tr(
                     "вы подписант по реестру полномочий",
                     "siz vakolatlar reyestri böyiça imzolovçisiz",

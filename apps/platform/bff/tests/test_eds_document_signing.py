@@ -67,7 +67,13 @@ SIGNER = {"crm_user_id": 3, "full_name": "Рустам Директоров"}
         (
             {"can_sign": True, "reason": None, "signer": None},
             True,
-            {"reason": None, "signer": None, "signer_position": None, "signer_is_you": False},
+            {
+                "reason": None,
+                "signer": None,
+                "signer_position": None,
+                "signer_is_you": False,
+                "block": None,
+            },
         ),
         (
             {"can_sign": False, "reason": "no_authority", "signer": None},
@@ -77,6 +83,7 @@ SIGNER = {"crm_user_id": 3, "full_name": "Рустам Директоров"}
                 "signer": None,
                 "signer_position": None,
                 "signer_is_you": False,
+                "block": None,
             },
         ),
         (
@@ -87,6 +94,7 @@ SIGNER = {"crm_user_id": 3, "full_name": "Рустам Директоров"}
                 "signer": SIGNER,
                 "signer_position": None,
                 "signer_is_you": False,
+                "block": None,
             },
         ),
     ],
@@ -146,6 +154,7 @@ async def test_card_of_a_handed_over_letter_names_the_signer_and_gives_the_autho
         "signer": SIGNER,
         "signer_position": "Директор",
         "signer_is_you": False,
+        "block": None,
     }
 
     eds.answer("GET", f"documents/{DOC_ID}", 200, on_signing(signing, author=SIGNER))

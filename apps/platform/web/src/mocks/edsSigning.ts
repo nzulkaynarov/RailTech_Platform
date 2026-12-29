@@ -176,6 +176,7 @@ export const edsSigningHandlers = [
           amount: step.amount,
           currency: step.currency,
           created_at: step.created_at,
+          ...(step.block ? { block: step.block } : {}),
         };
         return row;
       }),

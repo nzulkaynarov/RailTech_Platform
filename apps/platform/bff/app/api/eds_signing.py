@@ -18,9 +18,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 
 from app.api.eds_documents import FileStream, _read_limited
-from app.deps import Authed, require
+from app.deps import Authed, AuthedDep, require
 from app.eds_documents import API, EdsProxy, eds_error
 from app.errors import PlatformError, backend_unavailable
+from app.rbac import allows
+from app.refusal import forbidden_for
 from app.schemas_eds_signing import (
     KindCode,
     SigningAuthorityDetail,
@@ -28,6 +30,7 @@ from app.schemas_eds_signing import (
     SigningAuthorityList,
     SigningAuthorityPatch,
     SigningPeople,
+    SigningReplacementGap,
     SigningResolution,
     SigningRevokeIn,
     SigningSetupHint,
@@ -35,6 +38,7 @@ from app.schemas_eds_signing import (
     UserId,
     to_authority,
     to_detail,
+    to_gap,
     to_hint,
     to_people,
     to_resolution,
@@ -180,6 +184,22 @@ async def revoke_authority(
         "POST", f"{BASE}/authorities/{authority_id}/revoke", json={"reason": body.reason}
     )
     return _safe(to_detail, raw)
+
+
+@router.get(
+    "/replacement-gap",
+    response_model=SigningReplacementGap,
+    operation_id="getSigningReplacementGap",
+)
+async def get_replacement_gap(
+    authed: AuthedDep, user_id: UserId, deputy_id: UserId
+) -> SigningReplacementGap:
+    """SIGN-DEPUTY-2: about oneself — anyone; about a colleague — who may set his replacement."""
+    if int(user_id) != authed.data.user_id and not allows(authed.access, "admin", "full"):
+        raise await forbidden_for(authed.call, "admin", "full")
+    params = {"crm_user_id": int(user_id), "deputy_crm_user_id": int(deputy_id)}
+    raw = await _proxy(authed).request("GET", f"{BASE}/replacement-gap", params=params)
+    return _safe(to_gap, raw)
 
 
 @router.post(

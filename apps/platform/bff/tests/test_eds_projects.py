@@ -223,6 +223,7 @@ async def test_card_passes_what_the_deal_waits_for_and_who_can(
         "signing_step": None,
         "signing_who": [],
         "deputies": [],
+        "block": None,
     }
     assert body["who_can"]["request_signing"] == shown
     assert body["contract"]["signed_by_us"] is False
@@ -1911,3 +1912,32 @@ async def test_the_open_signing_route_decides_the_step(
     assert awaiting["signing_approval_id"] == "a-1"
     # the line about somebody else: the route's people are named beside it
     assert [p["name"] for p in awaiting["signing_who"]] == ([] if named == "Person" else ["Person"])
+
+
+async def test_signing_refused_because_of_a_replacement_says_who_and_why(
+    web: Web, erp: ProjectsFake
+) -> None:
+    """SIGN-DEPUTY-2: the words of EDS reach the screen together with who can fix it."""
+    await _as(web, "ACCOUNTANT")
+    person = {"crm_user_id": 3, "full_name": "Демо Директоров"}
+    block = {
+        "signer": person,
+        "deputy": {"crm_user_id": 4, "full_name": "Демо Заместителев"},
+        "until": "2026-12-31",
+        "deputy_authorized": False,
+        "grant_by": [{"crm_user_id": 9, "full_name": "Демо Хранителев"}],
+        "message": "Подписать некому: причина и что сделать.",
+    }
+    erp.answer(
+        "POST",
+        rf"contracts/{CONTRACT_ID}/request-signing/",
+        httpx.Response(409, json={"code": "SIGNER_ABSENT", "detail": "x", "block": block}),
+    )
+    body = {"kind": "contract", "document_id": CONTRACT_ID}
+    response = await web.send("POST", f"{BASE}/{NUMBER}/signing", json=body)
+    assert response.status_code == 409, response.text
+    assert response.json()["message"] == block["message"]
+    details = response.json()["details"]
+    assert details["reason"] == "signer_absent"
+    assert details["block"]["deputy"] == {"id": 4, "name": "Демо Заместителев"}
+    assert details["block"]["grant_by"] == [{"id": 9, "name": "Демо Хранителев"}]

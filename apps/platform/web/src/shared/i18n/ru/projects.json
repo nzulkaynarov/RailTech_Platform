@@ -344,7 +344,7 @@
     },
     "deputyVisa": {
       "finance": "Виза по финансам: {{by}} за {{holder}}",
-      "legal": "Виза по праву: {{by}} за {{holder}}"
+      "legal": "Юридическая виза: {{by}} за {{holder}}"
     }
   },
   "journal": {

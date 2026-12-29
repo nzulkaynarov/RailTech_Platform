@@ -1,0 +1,7 @@
+.pf-signing-block p {
+  margin: 0 0 4px;
+}
+
+.pf-signing-block p:last-child {
+  margin-bottom: 0;
+}

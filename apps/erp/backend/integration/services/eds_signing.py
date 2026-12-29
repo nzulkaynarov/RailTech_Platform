@@ -76,6 +76,12 @@ def paper_signers(kind: str, amount: Optional[Decimal], currency: Optional[str],
     return list(_call("GET", "/paper-signers", params=params)["signers"])
 
 
+def signing_blocks(kind: str, amount: Optional[Decimal], currency: Optional[str], on_date: dt.date) -> list[dict]:
+    """SIGN-DEPUTY-2: holders stopped by a replacement whose deputy has no authority, with the words of the refusal."""
+    params = {"kind": kind, "on_date": on_date.isoformat(), **_money(amount, currency)}
+    return list(_call("GET", "/paper-signers", params=params).get("blocked") or [])
+
+
 def check_paper_signer(
     kind: str,
     amount: Optional[Decimal],

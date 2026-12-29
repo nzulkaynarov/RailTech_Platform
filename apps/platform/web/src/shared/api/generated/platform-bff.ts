@@ -267,6 +267,7 @@ import type {
   GetQueueCardsParams,
   GetQueueParams,
   GetRoleJournalParams,
+  GetSigningReplacementGapParams,
   GetSpendReportParams,
   HandLeadToPartnerIn,
   HandOverIn,
@@ -610,6 +611,7 @@ import type {
   SigningDecisionIn,
   SigningDocument,
   SigningPeople,
+  SigningReplacementGap,
   SigningResolution,
   SigningRevokeIn,
   SigningSetupHint,
@@ -53101,6 +53103,180 @@ export function useListSigningPeople<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListSigningPeopleQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetSigningReplacementGapUrl = (params: GetSigningReplacementGapParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/eds/signing/replacement-gap?${stringifiedParams}`
+    : `/api/v1/eds/signing/replacement-gap`;
+};
+
+/**
+ * SIGN-DEPUTY-2, EDS `GET /signing/replacement-gap`: предупреждение при сохранении замещения. О себе — любой сотрудник, о коллеге — тот, кто может назначить ему замещение (`admin`, полный). Замещение не запрещается.
+ * @summary EDS · Останется ли подпись без подписанта при таком замещении
+ */
+export const getSigningReplacementGap = async (
+  params: GetSigningReplacementGapParams,
+  options?: Parameters<typeof http>[1],
+): Promise<SigningReplacementGap> => {
+  return http<SigningReplacementGap>(getGetSigningReplacementGapUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSigningReplacementGapQueryKey = (params?: GetSigningReplacementGapParams) => {
+  return [`/api/v1/eds/signing/replacement-gap`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSigningReplacementGapQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSigningReplacementGap>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetSigningReplacementGapParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningReplacementGap>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSigningReplacementGapQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSigningReplacementGap>>> = ({
+    signal,
+  }) => getSigningReplacementGap(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSigningReplacementGap>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSigningReplacementGapQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSigningReplacementGap>>
+>;
+export type GetSigningReplacementGapQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useGetSigningReplacementGap<
+  TData = Awaited<ReturnType<typeof getSigningReplacementGap>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetSigningReplacementGapParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningReplacementGap>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningReplacementGap>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningReplacementGap>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetSigningReplacementGap<
+  TData = Awaited<ReturnType<typeof getSigningReplacementGap>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetSigningReplacementGapParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningReplacementGap>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSigningReplacementGap>>,
+          TError,
+          Awaited<ReturnType<typeof getSigningReplacementGap>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetSigningReplacementGap<
+  TData = Awaited<ReturnType<typeof getSigningReplacementGap>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetSigningReplacementGapParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningReplacementGap>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary EDS · Останется ли подпись без подписанта при таком замещении
+ */
+
+export function useGetSigningReplacementGap<
+  TData = Awaited<ReturnType<typeof getSigningReplacementGap>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetSigningReplacementGapParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getSigningReplacementGap>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetSigningReplacementGapQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

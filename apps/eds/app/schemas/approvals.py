@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, ValidationInfo, field_validator, model_serializer
 
 from app.schemas.common import Amount, Currency, MarginPct, PersonRef, Strict
+from app.schemas.signing import SigningBlock
 
 
 class ApprovalTemplate(StrEnum):
@@ -146,6 +147,8 @@ class ApprovalListItem(BaseModel):
     acting_for: PersonRef | None = None
     # SIGN-DEPUTY-1: своя виза, пока вызывающего замещают: строка работы — у заместителя, решить можно и самому
     handed_to_deputy: bool = False
+    # SIGN-DEPUTY-2: the signature stands because its holder is replaced; the deputy sees the row and cannot decide it
+    block: SigningBlock | None = None
     created_at: dt.datetime
     #: ТЕСТ-2: маршрут тестовой компании; `true` только при `?test=all` (метка «Тестовая»)
     is_test: bool = False

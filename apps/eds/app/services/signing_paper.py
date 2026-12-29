@@ -63,7 +63,13 @@ async def paper_signers(
     kind_label: str | None = None,
 ) -> PaperSignerOptions:
     result = await resolve(session, kind=kind, amount=amount, currency=currency, on_date=on_date, kind_label=kind_label)
-    return PaperSignerOptions(kind=kind, on_date=on_date, signers=paper_signers_of(result))
+    blocked = await signing_resolve.blocks(session, kind=kind, amount=amount, currency=currency, on_date=on_date)
+    return PaperSignerOptions(
+        kind=kind,
+        on_date=on_date,
+        signers=paper_signers_of(result),
+        blocked=[b for b in blocked if not b.deputy_authorized],
+    )
 
 
 def paper_signer_check(
