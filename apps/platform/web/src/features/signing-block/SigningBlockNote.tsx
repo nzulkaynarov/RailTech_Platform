@@ -1,4 +1,4 @@
-import { Alert } from "antd";
+import { Alert, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -7,8 +7,6 @@ import { useAuth } from "../../app/auth/useAuth";
 import type { SigningBlock } from "../../shared/api/generated/model";
 import { useFormat } from "../../shared/lib/useFormat";
 import { holderNames, useHolders } from "../capabilities/holders";
-
-import "./signing-block.css";
 
 /**
  * «Подпись стоит» (SIGN-DEPUTY-2): подписант замещён, а подписать вместо него некому. Почему стоит, кто это исправит и что
@@ -46,16 +44,16 @@ export function SigningBlockNote({ block }: { block: SigningBlock }) {
       data-testid="signing-block"
       message={t("block.title")}
       description={
-        <div className="pf-signing-block">
-          <p>{t(why, values)}</p>
+        <Space direction="vertical" size="small">
+          <span>{t(why, values)}</span>
           {block.deputy_authorized ? null : manages ? (
-            <p>
+            <span>
               <Link to="/admin/signing">{t("block.grant", values)}</Link>
-            </p>
+            </span>
           ) : block.grant_by.length > 0 ? (
-            <p>{t("block.grantBy", { names: holderNames(tc, block.grant_by) })}</p>
+            <span>{t("block.grantBy", { names: holderNames(tc, block.grant_by) })}</span>
           ) : null}
-          <p>
+          <span>
             {mine ? (
               <Link to="/me?part=deputy">{t("block.endOwn")}</Link>
             ) : administers ? (
@@ -63,9 +61,9 @@ export function SigningBlockNote({ block }: { block: SigningBlock }) {
             ) : (
               t("block.endBy", { names: holderNames(tc, enders) })
             )}
-          </p>
-          {block.deputy_authorized ? <p>{t("block.resend")}</p> : null}
-        </div>
+          </span>
+          {block.deputy_authorized ? <span>{t("block.resend")}</span> : null}
+        </Space>
       }
     />
   );
