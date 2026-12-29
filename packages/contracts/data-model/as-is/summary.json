@@ -14,7 +14,7 @@
     "erp": {
       "tables": 176,
       "views": 1,
-      "columns": 2337,
+      "columns": 2339,
       "foreign_keys": 430,
       "constraints": 163,
       "indexes": 27,
@@ -35,7 +35,7 @@
   "total": {
     "tables": 281,
     "views": 1,
-    "columns": 3591,
+    "columns": 3593,
     "foreign_keys": 554,
     "constraints": 305,
     "indexes": 175,

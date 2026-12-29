@@ -294,6 +294,7 @@ entities:
           deviation_decision: staff/none
           deviation_decided_by_id: staff/none
           deviation_decided_at: staff/none
+          sheet_snapshot: staff/none
           wording_selections: staff/client
           signed_file: staff/client
           client_signer_id: staff/none
