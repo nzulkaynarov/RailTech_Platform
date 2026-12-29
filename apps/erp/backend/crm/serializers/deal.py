@@ -10,9 +10,11 @@ from datetime import datetime
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from catalog.item_ref import main_photos
 from crm.models import Deal
 
 from .quote import QuoteSerializer
+from .quote_client_decision import withdrawals_of
 from .request_files import RequestFileSerializer
 
 
@@ -59,7 +61,7 @@ def _viewer_is_seller(obj, request) -> bool:
     return _viewer_is_staff(request)
 
 
-def _viewer_can_release(obj, request):
+def _viewer_can_release(obj, context):
     """Может ли зритель вернуть эту сделку в очередь.
 
     Считает СЕРВЕР тем же предикатом, что и `release_deal`: владелец записи ИЛИ сотрудник с
@@ -67,13 +69,30 @@ def _viewer_can_release(obj, request):
     """
     from accounts.services import holds_by_role
 
-    user = _authenticated_user(request)
+    user = _authenticated_user(context.get("request"))
     # Возвращать нечего, пока запись никем не взята.
     if user is None or not obj.assigned_to_id:
         return False
     if obj.assigned_to_id == user.id:
         return True
-    return holds_by_role(user, "deal.assign")  # RESP-3: по роли, администратора в правиле нет
+    cached = context.get("viewer_assigns")  # one answer for every row of the response
+    if cached is None:
+        cached = context["viewer_assigns"] = holds_by_role(user, "deal.assign")  # RESP-3: по роли, не администратор
+    return cached
+
+
+class DealRowsSerializer(serializers.ListSerializer):
+    """The page of the deals list: what every row would otherwise read on its own is read here once (DEALS-LIST-1).
+    Quotes, lines, charges, invoices and acts are prefetched by the view."""
+
+    def to_representation(self, data):
+        rows = list(data)
+        quotes = [quote for quote in (deal.active_quote for deal in rows) if quote is not None]
+        products = [item.product_id for quote in quotes for item in quote.items.all()]
+        photos = main_photos(products)
+        self.context["item_photos"] = {quote.pk: photos for quote in quotes}
+        self.context["withdrawals"] = withdrawals_of(quotes)
+        return super().to_representation(rows)
 
 
 class DealListSerializer(serializers.ModelSerializer):
@@ -108,7 +127,7 @@ class DealListSerializer(serializers.ModelSerializer):
         return obj.assigned_at
 
     def get_viewer_can_release(self, obj) -> bool:
-        return _viewer_can_release(obj, self.context.get("request"))
+        return _viewer_can_release(obj, self.context)
 
     def get_execution_complete(self, obj) -> bool:
         """Исполнение закрыто целиком (оплата + поставка + акт) — НЕ то же, что «сделка выиграна».
@@ -122,6 +141,7 @@ class DealListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Deal
+        list_serializer_class = DealRowsSerializer
         fields = [
             "id",
             "number",
@@ -188,7 +208,7 @@ class DealDetailSerializer(serializers.ModelSerializer):
         return obj.assigned_at
 
     def get_viewer_can_release(self, obj) -> bool:
-        return _viewer_can_release(obj, self.context.get("request"))
+        return _viewer_can_release(obj, self.context)
 
     def get_request_lines_count(self, obj) -> int:
         """Строки заявки клиента (портал / передача CRM / прежнее «КП заявки») — не позиции КП продавца."""
