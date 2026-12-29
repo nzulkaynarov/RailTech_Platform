@@ -145,3 +145,20 @@ def test_a_named_signer_without_account_is_refused_when_the_registry_is_down(map
     response = _send(mapped, contract, 987654)  # в CRM такого сотрудника нет
     assert response.status_code == 409 and response.json()["code"] == "SIGNER_NOT_AUTHORIZED"
     assert _requests(contract) == 0 and not _events()
+
+
+def test_a_replaced_holder_whose_deputy_has_no_authority_is_refused_with_the_way_out(
+    mapped, eds_registry, monkeypatch  # noqa: F811
+):
+    """SIGN-DEPUTY-2: nobody can sign, so the request says why, who can fix it and what to do, and is not sent."""
+    from integration.services import eds_signing
+
+    block = {"message": "Держатель отсутствует, у заместителя нет права подписи. Выдать право может Ведущий."}
+    monkeypatch.setattr(eds_signing, "signing_blocks", lambda *args: [block])
+    contract = contract_in(mapped, S.DRAFT)
+
+    response = _send(mapped, contract)
+
+    assert response.status_code == 409 and response.json()["code"] == "SIGNER_ABSENT"
+    assert response.json()["detail"] == block["message"] and response.json()["block"] == block
+    assert _requests(contract) == 0 and not _events()

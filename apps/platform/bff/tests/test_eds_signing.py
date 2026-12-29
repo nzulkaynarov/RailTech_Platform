@@ -519,3 +519,37 @@ async def test_people_picker_lists_people_without_contacts(
     assert response.json() == {
         "items": [{"erp_person_id": 17, "full_name": "Анна Пример", "position": "Директор"}]
     }
+
+
+async def test_replacement_gap_is_asked_about_oneself_or_by_whoever_sets_replacements(
+    web: Web, eds: EdsFake, check: ContractChecker
+) -> None:
+    """SIGN-DEPUTY-2: a warning, not a ban; a colleague's signing right is not told to anybody."""
+    keeper = {"crm_user_id": 9, "full_name": "Админ Админов"}
+    eds.answer(
+        "GET",
+        "signing/replacement-gap",
+        httpx.Response(200, json={"gap": True, "grant_by": [keeper]}),
+    )
+    assert (await web.login(["MANAGER"])).status_code == 200
+    me = (await web.client.get("/api/v1/me")).json()["id"]
+    colleague = str(int(me) + 1)
+
+    own = await web.client.get(
+        f"{BASE}/replacement-gap", params={"user_id": me, "deputy_id": colleague}
+    )
+    assert own.status_code == 200, own.text
+    check(own, "/eds/signing/replacement-gap", "get")
+    assert own.json()["gap"] is True
+    assert own.json()["grant_by"] == [{"id": 9, "name": "Админ Админов"}]
+
+    other = await web.client.get(
+        f"{BASE}/replacement-gap", params={"user_id": colleague, "deputy_id": me}
+    )
+    assert other.status_code == 403, other.text
+
+    assert (await web.login(["ADMIN"])).status_code == 200
+    admin = await web.client.get(
+        f"{BASE}/replacement-gap", params={"user_id": colleague, "deputy_id": me}
+    )
+    assert admin.status_code == 200, admin.text

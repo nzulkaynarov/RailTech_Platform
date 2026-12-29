@@ -338,6 +338,7 @@
       "signBy": "Waiting for the signature: {{names}}",
       "orDeputy": "or the deputy: {{names}}",
       "sign": "Sign",
+      "open": "Open",
       "visa": "Endorse",
       "more": "and {{n}} more",
       "fewer": "collapse"
@@ -805,6 +806,7 @@
     "remove": "Remove the file"
   },
   "errors": {
+    "signer_absent": "The signer is replaced, and no one can sign instead yet.",
     "contract_transition_not_allowed": "The contract is already in another status. Refresh the page.",
     "act_sign_not_allowed": "The act is already in another status. Refresh the page.",
     "send_link_failed": "Could not create the link, so the document was not sent. Try again.",

@@ -4,6 +4,7 @@
  */
 import type { SigningApprovalRowAction } from "./signingApprovalRowAction";
 import type { SigningApprovalRowKind } from "./signingApprovalRowKind";
+import type { SigningBlock } from "./signingBlock";
 
 export interface SigningApprovalRow {
   id: string;
@@ -19,4 +20,6 @@ export interface SigningApprovalRow {
   /** @nullable */
   currency: string | null;
   created_at: string;
+  /** SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит */
+  block?: SigningBlock | null;
 }

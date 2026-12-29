@@ -83,9 +83,11 @@ export function quickActionOf(
  * «согласовать» у `sign_document`, ответ по поручению — глагол BFF у `instruction`. Нет ключа — глагол BFF.
  */
 export function actionKeyOf(
-  item: Pick<QueueItem, "kind" | "category" | "action_label">,
+  item: Pick<QueueItem, "kind" | "category" | "action_label" | "blocked">,
 ): string | null {
   if (item.kind === "sign_document" && item.category === "approve") return "visa";
+  // SIGN-DEPUTY-2: nobody can act on a blocked row now — it is opened, not signed
+  if (item.blocked) return null;
   if (item.kind === "instruction" && item.action_label === "Подготовить ответ") {
     return "instruction_reply";
   }

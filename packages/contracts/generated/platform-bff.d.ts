@@ -7465,6 +7465,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/eds/signing/replacement-gap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * EDS · Останется ли подпись без подписанта при таком замещении
+     * @description SIGN-DEPUTY-2, EDS `GET /signing/replacement-gap`: предупреждение при сохранении замещения. О себе — любой сотрудник, о коллеге — тот, кто может назначить ему замещение (`admin`, полный). Замещение не запрещается.
+     */
+    get: operations["getSigningReplacementGap"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/eds/signing/setup-hint": {
     parameters: {
       query?: never;
@@ -14344,6 +14364,8 @@ export interface components {
       category?: components["schemas"]["QueueCategory"];
       /** @description ГЛ-1, глагол кнопки строки — «Подписать», «Согласовать», «Ознакомлен», «Взять»; нет — «Открыть» */
       action_label?: string;
+      /** @description SIGN-DEPUTY-2: действие строки сейчас невыполнимо (подписать пока некому) — строку только открывают */
+      blocked?: boolean;
       /** @description ZONE-EXEC-1: свободные зоны расчёта, которые строка даёт взять кнопкой «Взять расчёт» */
       take_zones?: ("goods" | "services")[];
     };
@@ -14559,6 +14581,8 @@ export interface components {
       version: number;
     };
     ProjectAwaiting: {
+      /** @description SIGN-DEPUTY-2: ждём подпись, а она стоит из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       /** @enum {string} */
       waits_for:
         | "request_signing"
@@ -15589,6 +15613,8 @@ export interface components {
     };
     /** @description Подсказка о подписи письма (СЦ-9) */
     EdsSigningHint: {
+      /** @description SIGN-DEPUTY-2: письмо некому подписать из-за замещения; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
       /**
        * @description Код отказа, как `details.reason` у `sign`: `no_permission`, `invalid_state`, `no_authority`,
        *     `author_cannot_sign`, `authority_mismatch`, `revoked`, `not_started`, `expired`, `limit_exceeded`,
@@ -17007,6 +17033,46 @@ export interface components {
       /** @description Есть живая ссылка, и у сотрудника есть право отправлять этот документ */
       can_revoke: boolean;
     };
+    SigningBlockPerson: {
+      id: number;
+      name: string;
+    };
+    /**
+     * @description EDS `SigningBlockCause`: что мешает заместителю
+     * @enum {string}
+     */
+    SigningBlockCause:
+      | "no_authority"
+      | "limit"
+      | "currency"
+      | "deputy_absent"
+      | "deputy_disabled"
+      | "assigned";
+    /** @description SIGN-DEPUTY-2: подпись стоит из-за замещения (отсутствующий не подписывает) */
+    SigningBlock: {
+      signer: components["schemas"]["SigningBlockPerson"];
+      deputy: components["schemas"]["SigningBlockPerson"];
+      /**
+       * Format: date
+       * @description Последний день замещения
+       */
+      until: string;
+      cause: components["schemas"]["SigningBlockCause"];
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
+      /** @description Кто может выдать право подписи заместителю */
+      grant_by: components["schemas"]["SigningBlockPerson"][];
+    };
+    SigningReplacementGap: {
+      /** @description Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
+      gap: boolean;
+      cause?: components["schemas"]["SigningBlockCause"] | null;
+      /** @description Право подписи заместителя действует только на часть дней замещения */
+      partial?: boolean;
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
+      grant_by: components["schemas"]["SigningBlockPerson"][];
+    };
     SigningApprovalRow: {
       /** Format: uuid */
       id: string;
@@ -17025,6 +17091,8 @@ export interface components {
       currency: string | null;
       /** Format: date-time */
       created_at: string;
+      /** @description SIGN-DEPUTY-2: подпись стоит; строку видит и заместитель подписанта; `null` — не стоит */
+      block?: components["schemas"]["SigningBlock"] | null;
     };
     SigningDocument: {
       /** @enum {string} */
@@ -25197,7 +25265,7 @@ export interface components {
         "application/json": components["schemas"]["Error"];
       };
     };
-    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`) */
+    /** @description 409 `CONFLICT` — `details.reason`: `contract_transition_not_allowed` (договор сейчас в другом статусе), `act_sign_not_allowed`, `act_already_exists`, `no_invoice`, `contract_exists`, `delivery_transition_not_allowed` (отметка доставки не подходит к статусу исполнения), `fulfillment_not_ready` (исполнения ещё нет); обновите карточку. OBL-1b: `signer_choice_required` (подписать вправе несколько человек — выберите), `signing_off_system` (вправе только человек без учётной записи — внесите подписанный оригинал), `signer_not_authorized` (назван не из списка); в этих трёх `details.signers` — уполномоченные (`ProjectSigner`). SIGN-DEPUTY-2: `signer_absent` (подписать некому из-за замещения) — `details.block` (`SigningBlock`), в `message` причина словами */
     ProjectConflict: {
       headers: {
         [name: string]: unknown;
@@ -38710,6 +38778,35 @@ export interface operations {
       };
       401: components["responses"]["SessionExpired"];
       403: components["responses"]["Forbidden"];
+      503: components["responses"]["BackendUnavailable"];
+    };
+  };
+  getSigningReplacementGap: {
+    parameters: {
+      query: {
+        user_id: string;
+        deputy_id: string;
+        date_from?: string;
+        date_to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ответ */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SigningReplacementGap"];
+        };
+      };
+      401: components["responses"]["SessionExpired"];
+      403: components["responses"]["Forbidden"];
+      422: components["responses"]["ValidationFailed"];
       503: components["responses"]["BackendUnavailable"];
     };
   };

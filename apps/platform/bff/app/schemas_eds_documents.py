@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.feeds.models import Sources
+from app.schemas_signing_block import SigningBlock
 from app.test_tag import TestTagged
 
 COMPANY_TZ = ZoneInfo("Asia/Tashkent")
@@ -60,6 +61,8 @@ class EdsSigningHint(BaseModel):
     signer_position: str | None = None
     #: ГЛ-0: подписант — сам спросивший (автор подписывает своё письмо): уведомления ему нет
     signer_is_you: bool = False
+    #: SIGN-DEPUTY-2: nobody can sign because of a replacement
+    block: SigningBlock | None = None
 
 
 class EdsMoney(BaseModel):

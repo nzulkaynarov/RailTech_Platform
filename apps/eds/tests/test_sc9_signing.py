@@ -59,6 +59,7 @@ async def test_sign_without_any_authority_is_refused_on_a_fresh_install(
         "reason": "no_authority",
         "signer": None,
         "signer_position": None,
+        "block": None,
     }
 
 
@@ -190,6 +191,7 @@ async def test_card_of_an_author_without_signing_right_still_names_the_signer(
         "reason": "no_permission",
         "signer": {"crm_user_id": 3, "full_name": "Рустам Директоров"},
         "signer_position": "Менеджер по продажам",
+        "block": None,
     }
     assert (await card(client, staff["manager"], doc["id"]))["signing"] == expected
     await hand_over(client, staff["manager"], doc["id"])

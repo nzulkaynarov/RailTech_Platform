@@ -88,7 +88,8 @@ async def test_the_deputy_never_signs(
     for who in (deputy, staff["lawyer"]):
         assert (await _decide(client, who, approval_id)).status_code == 200
 
-    assert await _rows(client, deputy) == []
+    [row] = await _rows(client, deputy)  # SIGN-DEPUTY-2: he sees why it stands, and still cannot decide it
+    assert row["block"]["signer"]["crm_user_id"] == staff["director"].id and row["acting_for"] is None
     waiting = await _waiting(client, deputy)
     assert (waiting["step"], waiting["approval_id"], waiting["deputies"]) == ("sign", None, [])
     refused = await _decide(client, deputy, approval_id)

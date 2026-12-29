@@ -35,6 +35,7 @@ from app.schemas_eds_documents import (
     EdsSigningHint,
 )
 from app.schemas_eds_letters import letter_path
+from app.schemas_signing_block import to_block
 
 log = structlog.get_logger()
 
@@ -91,6 +92,9 @@ def eds_error(response: httpx.Response) -> PlatformError:
     raw = body.get("details")
     details: dict[str, Any] = {"backend_status": status}
     if isinstance(raw, dict):
+        # SIGN-DEPUTY-2: why the signature stands goes on as a typed block, the screen shows it
+        if (block := to_block(raw.get("block"))) is not None:
+            details["block"] = block.model_dump(mode="json")
         for key in ("reason", "permission", "max_bytes", "status", "holder"):
             value = raw.get(key)
             if isinstance(value, (str, int)) and not isinstance(value, bool):
@@ -231,6 +235,7 @@ class _RawSigning(BaseModel):
     reason: str | None = None
     signer: EdsPerson | None = None
     signer_position: str | None = None
+    block: dict[str, Any] | None = None
 
 
 class _RawDocument(BaseModel):
@@ -443,6 +448,7 @@ def _letter_flags(raw: "_RawDocument", *, me: int) -> dict[str, Any]:
             signer=signing.signer,
             signer_position=signing.signer_position,
             signer_is_you=signing.signer is not None and signing.signer.crm_user_id == me,
+            block=to_block(signing.block),
         )
         if draft and signing is not None
         else None,
