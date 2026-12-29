@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from django_celery_beat.models import PeriodicTask
 from django_celery_beat.schedulers import ModelEntry
-from finance.services.fx import rate_notice, set_manual_rate
+from finance.services.fx import day_is_loaded, rate_notice, set_manual_rate
 from rest_framework.test import APIClient
 
 from accounts.models import Company, CompanyMember, CompanyRole, CompanyType, CustomUser, WorkspaceRole
@@ -245,6 +245,16 @@ def test_a_rate_about_to_stop_is_shown_even_with_loading_switched_off(usd, days_
     rate(usd, days_ago)  # 7 days of validity: 6 days old stops in 2 days
     set_enabled("cbu_rates", False, "test")
     assert (rate_notice() is not None) is shown
+
+
+def test_todays_rate_is_never_stopping_even_with_a_one_day_limit(usd, monkeypatch):
+    monkeypatch.setattr("finance.services.fx.max_rate_age_days", lambda company=None: 1)
+    site = _Site(monkeypatch)
+    refresh_exchange_rates.apply().get()
+    assert rate_notice() is None
+    assert day_is_loaded() is True
+    refresh_exchange_rates.apply().get()
+    assert site.calls == 1
 
 
 def test_an_answer_without_any_enabled_currency_is_a_failure(usd, monkeypatch):

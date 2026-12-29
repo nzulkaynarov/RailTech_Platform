@@ -264,7 +264,8 @@ def _stops_on(newest: datetime.date, max_age: int) -> datetime.date:
 
 def _stopping_soon(newest: dict[str, datetime.date], today: datetime.date, max_age: int) -> list[str]:
     limit = today + datetime.timedelta(days=NOTICE_STOPS_WITHIN_DAYS)
-    return [code for code, day in newest.items() if _stops_on(day, max_age) <= limit]
+    # A rate dated today is never «stopping»: with a 1-day limit it would otherwise stay so forever.
+    return [code for code, day in newest.items() if day < today and _stops_on(day, max_age) <= limit]
 
 
 def day_is_loaded(today: Optional[datetime.date] = None) -> bool:
