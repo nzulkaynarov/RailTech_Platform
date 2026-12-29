@@ -1,9 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 
 import { i18nResources } from '@/i18n/locales';
 import { setDownloadWait } from '@/lib/download';
+import { documents } from '@/mocks/fixtures';
 import { renderApp, signedIn } from '@/test/render';
+import { portalServer } from '@/mocks/server';
 import { expectNoAxeViolations, heading } from '@/test/screens';
 
 afterEach(() => setDownloadWait(null));
@@ -78,6 +81,16 @@ describe('Документы', () => {
     expect(within(screen.getByRole('list', { name: 'Документы' })).getAllByRole('listitem')).toHaveLength(1);
     await vi.waitFor(() => expect(router.state.location.search).toBe('?kind=invoice'));
     await expectNoAxeViolations();
+  });
+
+  it('файл ещё не собран — «готовится», а не «0 Б»', async () => {
+    const contract = documents.find((doc) => doc.title === 'Договор поставки № D-2026-0048');
+    portalServer.use(http.get('*/documents', () => HttpResponse.json([{ ...contract, size_bytes: 0 }])));
+    signedIn();
+    renderApp('/documents');
+    const list = await screen.findByRole('list', { name: 'Документы' });
+    expect(within(list).getByText('Документ готовится…')).toBeInTheDocument();
+    expect(within(list).queryByText(/^0\s/)).not.toBeInTheDocument();
   });
 
   it('скачать: 202 + Retry-After — «документ готовится», потом файл', async () => {

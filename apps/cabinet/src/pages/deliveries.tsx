@@ -392,7 +392,7 @@ export function DocumentsPage() {
       doc.number || '',
       doc.date || '',
       doc.deal?.number || '',
-      String(doc.size_bytes || 0),
+      doc.size_bytes ? String(doc.size_bytes) : '',
     ]);
     const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -491,7 +491,12 @@ export function DocumentsPage() {
           columns={[
             { id: 'kind', header: t('pages.documents.columns.kind'), cell: (row) => t(`documents.kinds.${row.kind}`) },
             { id: 'date', header: t('pages.documents.columns.date'), cell: (row) => <span className="whitespace-nowrap">{formatDate(row.date)}</span> },
-            { id: 'size', header: t('pages.documents.columns.size'), cell: (row) => formatFileSize(row.size_bytes) },
+            // 0 — the PDF is not built yet: the download waits for it (202), the list does not claim an empty file.
+            {
+              id: 'size',
+              header: t('pages.documents.columns.size'),
+              cell: (row) => (row.size_bytes ? formatFileSize(row.size_bytes) : t('documents.preparing')),
+            },
             { id: 'deal', header: t('pages.documents.columns.deal'), cell: (row) => <DealLink deal={row.deal} /> },
           ]}
           actions={{

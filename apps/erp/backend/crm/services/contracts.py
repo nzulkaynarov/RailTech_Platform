@@ -308,6 +308,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
     # document profile (shared document_brand_context, mirroring the КП PDF). NEVER a hardcoded
     # platform identity: a contract is a legal document and must name the real counterparty.
     from ..document_wording import document_wording_context
+    from .document_blocks import _contract_delivery_terms, contract_payment_terms
     from .documents import (
         brand_context_for_pdf,
         contract_is_draft,
@@ -316,6 +317,8 @@ def _render_contract_pdf(contract, *, store=None) -> None:
         draft_context,
         remember_pdf_state,
     )
+    from .documents.blank import place_line
+    from .documents.contract_signers import client_signer, our_signer
     from .quotes import _quote_seller_company
 
     # SIGN-1: договор в DRAFT — проект («ПРОЕКТ», без номера и даты); с отправкой клиенту — документ как прежде.
@@ -389,6 +392,7 @@ def _render_contract_pdf(contract, *, store=None) -> None:
                     body_html=frozen_body or None,
                     draft=is_draft,
                 ),
+                "dated_in_body": "doc.date" in (frozen_body or contract_template.body_html),
                 **brand_context_for_pdf(brand),
                 **draft_context(is_draft, signing=signing),
             },
@@ -411,6 +415,11 @@ def _render_contract_pdf(contract, *, store=None) -> None:
             # optional lines were quoted outside the offer — printing them here as numbered priced
             # rows would misstate what the buyer contracted to pay. billable() = the single filter.
             "items": items,
+            "place": place_line(brand.get("seller"), brand.get("seller_profile")),
+            "delivery_terms": _contract_delivery_terms(contract.quote),
+            "payment_terms": contract_payment_terms(contract.quote),
+            "ours": our_signer(contract, brand.get("seller_profile")),
+            "theirs": client_signer(contract),
             **brand_context_for_pdf(brand),
             **draft_context(is_draft, signing=signing),
             # Формулировки договора: компании либо платформенные (spec-documents-editable).

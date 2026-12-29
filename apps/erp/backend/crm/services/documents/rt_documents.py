@@ -813,14 +813,14 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
     """Блок `{{doc.requisites_and_signatures}}`: статья «Реквизиты и подписи Сторон», реквизиты обеих сторон, подписи
     (официальная — с кодом проверки, ПЭП — с идентификацией) и оговорка о ПЭП."""
     from .contract_frame import supply_frame
+    from .contract_signers import client_signer, our_signer
 
     frame = frame or supply_frame()
     company = contract.deal.company
     seller_name = (getattr(profile, "legal_name", "") or getattr(seller, "name", "") or frame.first_party).strip()
     seller_details: list[dict[str, Any]] = []
-    signer = ""
+    ours, theirs = our_signer(contract, profile), client_signer(contract)
     if contract.verification_code:
-        signer = contract.signatory_name
         position = contract.signatory_position + (
             f" · {contract.signatory_basis_text}" if contract.signatory_basis_text else ""
         )
@@ -834,7 +834,10 @@ def _contract_tail(contract, seller, profile, article_no: str, frame=None) -> li
         _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
     )
     signatures = _signatures(
-        [_signing_party(frame.first_sign, name=signer), _signing_party(frame.second_sign)],
+        [
+            _signing_party(frame.first_sign, position=ours.position if not seller_details else "", name=ours.name),
+            _signing_party(frame.second_sign, position=theirs.position, name=theirs.name),
+        ],
         [seller_details, buyer_details],
     )
     nodes = [
@@ -879,13 +882,23 @@ def contract_pdf(
     from django.conf import settings as django_settings
     from rt_docs import Layout, Money, format_money
     from rt_docs.commercial import Line, items_table, totals_block
+    from rt_docs.labels import quote_label
     from rt_docs.pdf import render_pdf
 
     from crm.document_wording import resolve_wording_selected
-    from crm.services.document_blocks import _contract_delivery_terms, _draft_scalars, format_document_date
+    from crm.services.document_blocks import (
+        BLANK,
+        _contract_delivery_terms,
+        _draft_scalars,
+        contract_payment_terms,
+        format_document_date,
+        without_dateline,
+    )
+    from crm.services.document_placeholders import extract_placeholders
 
     from .blank import city_of, place_line
     from .contract_frame import frame_of
+    from .projection import line_unit
 
     lang = "ru"
     frame = frame_of(template if template is not None else getattr(contract, "template", None))
@@ -904,7 +917,7 @@ def contract_pdf(
             quantity=Decimal(it.quantity),
             price=Decimal(it.final_price_excl_vat or 0),
             amount=Decimal(it.line_total or 0),
-            unit=it.unit or "",
+            unit=line_unit(it),
         )
         for it in items
     ]
@@ -913,11 +926,15 @@ def contract_pdf(
         from rt_docs.commercial import grid_totals_block, stacked_items_table
 
         lines = [replace(line, designation=_designation_of(it)) for line, it in zip(lines, items, strict=True)]
-        spec = stacked_items_table(lines, ccy, lang)
+        # «/ 1 шт» is printed under every price or under none
+        spec = stacked_items_table(lines, ccy, lang, per_unit=all(line.unit for line in lines))
         totals_nodes = grid_totals_block(_sums(totals), ccy, lang)
     else:
         spec = items_table(lines, ccy, lang, with_unit=True)
         totals_nodes = totals_block(_sums(totals), ccy, lang)
+    payment = contract_payment_terms(quote)
+    if payment and "doc.payment_terms" not in extract_placeholders(body_html):
+        totals_nodes = [*totals_nodes, _para(f"{quote_label('payment', lang)}: {payment}")]
     blocks: dict[str, Any] = {
         "doc.spec_table": [_para(_text(_("Приложение № 1. Спецификация"), bold=True)), *spec],
         "doc.totals": totals_nodes,
@@ -953,6 +970,7 @@ def contract_pdf(
             "doc.currency": ccy,
             "doc.vat_rate": f"{int(round(float(vat_rate)))}" if vat_rate is not None else "",
             "doc.delivery_terms": _contract_delivery_terms(quote),
+            "doc.payment_terms": payment or BLANK,
             "doc.valid_from": (
                 _("с %(day)s") % {"day": _date_text(contract.valid_from)}
                 if contract.valid_from
@@ -966,7 +984,8 @@ def contract_pdf(
         },
         draft,
     )
-    body = _template_body(body_html, scalars=scalars, blocks=blocks, lang=lang)
+    # The sheet header already carries the date and the city: the template's own date line is not printed twice.
+    body = _template_body(without_dateline(body_html) if grid else body_html, scalars=scalars, blocks=blocks, lang=lang)
     body["doc"]["content"] = [
         _parties(seller, profile, contract.deal.company, frame.second_party, frame.first_party)
     ] + body["doc"]["content"]

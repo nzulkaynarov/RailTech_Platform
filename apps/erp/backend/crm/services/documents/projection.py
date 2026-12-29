@@ -192,6 +192,23 @@ class ClientBillableLine:
         return getattr(self._item, name)
 
 
+def line_unit(item) -> str:
+    """The unit of a contract line: as written in the quote line, else by its unit code, else the catalogue card's.
+    Nothing recorded — empty, no unit is assumed."""
+    unit = (getattr(item, "unit", "") or "").strip()
+    if unit:
+        return unit
+    code = (getattr(item, "unit_code", "") or "").strip()
+    if code:
+        from core.models import UnitOfMeasure
+
+        name = UnitOfMeasure.objects.filter(code=code).values_list("name", flat=True).first()
+        if name:
+            return name
+    uom = getattr(getattr(item, "product", None), "uom", None)
+    return (getattr(uom, "name", "") or "").strip()
+
+
 def client_billable_lines(quote) -> list:
     """Billable lines (`quote.items.billable()` order) with charges spread into line prices — the SAME
     distribution as `client_projection_items`, so quote, contract specification, invoice and act show

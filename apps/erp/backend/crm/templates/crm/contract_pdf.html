@@ -11,7 +11,6 @@
 {% block doc_meta %}
   {% if document_draft %}<div class="doc-no-draft">{% translate "без номера" %}</div>{% else %}
   <div class="doc-no">{% blocktranslate with number=contract.number %}Договор № {{ number }}{% endblocktranslate %}</div>
-  {% with issued=contract.created_at|date:"d.m.Y" %}<div>{% blocktranslate %}от {{ issued }}{% endblocktranslate %}</div>{% endwith %}
   {% endif %}
 {% endblock %}
 
@@ -54,11 +53,10 @@
 {% block content %}
   {% with ccy=contract.currency.code|default:"UZS" %}
   {% comment %}
-    Преамбула договора (P2, стандарт СНГ): место заключения + дата. «г. Ташкент» — как и
-    остальной юр-бойлерплейт договора (§7 — право Республики Узбекистан), не бизнес-данные.
+    Преамбула договора (P2, стандарт СНГ): место заключения (город продавца из его карточки) и дата; в шапке даты нет.
   {% endcomment %}
   <p style="margin:0 0 12pt 0; font-size:9pt; color:var(--ink-soft);">
-    г. Ташкент{% if not document_draft %}<span style="float:right;">{{ contract.created_at|date:"d.m.Y" }} г.</span>{% endif %}
+    {{ place }}{% if not document_draft %}<span style="float:right;">{{ contract.created_at|date:"d.m.Y" }} г.</span>{% endif %}
   </p>
   <div class="legal-article">
     <h2>1. Предмет договора</h2>
@@ -83,7 +81,7 @@
       <tr>
         <td class="num">{{ forloop.counter }}</td>
         <td class="item-name">{% if item.product %}{{ item.product.name }}{% else %}{{ item.imported_raw_name }}{% endif %}</td>
-        <td class="center">{{ item.quantity|qty:item.unit }}</td>
+        <td class="center">{% with unit=item|line_unit %}{{ item.quantity|qty:unit }}{% endwith %}</td>
         <td class="num">{{ item.final_price_excl_vat|money }}</td>
         <td class="num">{{ item.line_total|money }}</td>
       </tr>
@@ -92,6 +90,7 @@
   </table>
 
   {% include "crm/_totals_block.html" %}
+  {% if payment_terms %}{% include "crm/blocks/_payment_terms.html" %}{% endif %}
 
   <div class="legal-article">
     <h2>2. Цена и порядок расчётов</h2>
@@ -104,10 +103,7 @@
 
   <div class="legal-article">
     <h2>3. Сроки и условия поставки</h2>
-    <p>Поставка осуществляется
-    {% if quote.effective_delivery_lead_time_days %}в срок до {{ quote.effective_delivery_lead_time_days }}
-    календарных дней с момента возникновения обязательства по поставке{% else %}в сроки, согласованные
-    Сторонами{% endif %}{% if quote.delivery_basis %} на условиях поставки {{ quote.delivery_basis.code }}{% if quote.delivery_basis.name %} ({{ quote.delivery_basis.name }}){% endif %}{% endif %}.
+    <p>Поставка осуществляется {{ delivery_terms }}.
     Право собственности на товар и риск случайной гибели переходят к Покупателю в момент передачи
     товара Покупателю (грузоперевозчику).</p>
   </div>
@@ -216,7 +212,7 @@
           <div class="role">{% translate "От Поставщика:" %}</div>
           {% if contract.manager_signer %}
             {% include "crm/blocks/_pep_signature.html" with signer=contract.manager_signer signed_at=contract.manager_signed_at staff=True only %}
-          {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
+          {% else %}{% include "crm/blocks/_contract_signer.html" with signer=ours only %}{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>
       </td>
@@ -225,7 +221,7 @@
           <div class="role">{% translate "От Покупателя:" %}</div>
           {% if contract.client_signer %}
             {% include "crm/blocks/_pep_signature.html" with signer=contract.client_signer signed_at=contract.client_signed_at staff=False only %}
-          {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
+          {% else %}{% include "crm/blocks/_contract_signer.html" with signer=theirs only %}{% endif %}
           <div class="seal">{% translate "М.П." %}</div>
         </div>
       </td>

@@ -250,6 +250,8 @@ def _contract(company, buyer, rows, totals, now, *, with_quote: bool = True) -> 
             vat_rate=_VAT_RATE,
             effective_delivery_lead_time_days=21,
             delivery_basis=SimpleNamespace(code="DAP", name="Ташкент"),
+            payment_terms="100 % предоплата",
+            deal=deal,
         )
         if with_quote
         else None

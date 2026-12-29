@@ -265,6 +265,9 @@ def _render_sample_contract_html(brand: dict) -> str:
         "manager_signer": None,
     }
     context = {
+        "place": "г. Ташкент",
+        "delivery_terms": "в срок до 21 календарных дней с момента возникновения обязательства по поставке "
+        "на условиях поставки DAP Ташкент, Incoterms 2020",
         "contract": sample_contract,
         "deal": {"id": 0},
         "company": _SAMPLE_BUYER,
