@@ -1526,7 +1526,8 @@ export interface paths {
      *     Подпись относится к тому содержимому, которое видел подписант: без `content_mark` карточки и после изменения
      *     содержимого (в том числе бланка и подписи на листе) — 409 `CONFLICT` (`details.reason = content_changed`).
      *     Пока PDF проекта для текущего содержимого не построен — 409 `preview_not_ready` (построение при этом ставится в
-     *     очередь). В обоих случаях ничего не подписано.
+     *     очередь). PDF, с которым письмо ушло бы, не собирается (бланк, блок подписи или текст письма) — 409
+     *     `letter_pdf_unbuildable`. Во всех трёх случаях ничего не подписано.
      */
     post: operations["signDocument"];
     delete?: never;
@@ -7184,6 +7185,7 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
     };
   };
   getLetterPartyForErp: {

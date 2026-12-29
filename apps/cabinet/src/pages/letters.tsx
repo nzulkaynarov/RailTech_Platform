@@ -59,7 +59,7 @@ function LetterFileButton({ letter }: { letter: PortalLetter }) {
     }
   };
   return (
-    <span className="flex flex-col items-start gap-1 md:items-end">
+    <span className="flex flex-col items-end gap-1 text-right">
       <Button
         type="button"
         size="sm"
