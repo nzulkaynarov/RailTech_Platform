@@ -9,9 +9,9 @@ export interface SigningReplacementGap {
   /** Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
   gap: boolean;
   cause?: SigningBlockCause | null;
-  /** @nullable */
-  limit_amount?: string | null;
-  /** @nullable */
-  limit_currency?: string | null;
+  /** Право подписи заместителя действует только на часть дней замещения */
+  partial?: boolean;
+  /** Заместитель тоже замещён: помогает только снятие замещения подписанта */
+  deputy_away?: boolean;
   grant_by: SigningBlockPerson[];
 }

@@ -477,6 +477,27 @@ describe("Проект: карточка", () => {
   });
 });
 
+describe("SIGN-DEPUTY-2: шаг подписи на карточке", () => {
+  it("сервер шлёт `block: null` — у подписанта есть «Подписать»", async () => {
+    const found = readProjects().find((p) => p.id === 97);
+    if (!found?.contract) throw new Error("нет проекта 97");
+    const awaiting: ProjectAwaiting = {
+      waits_for: "sign",
+      signing_step: "sign",
+      signing_approval_id: "d1a00000-0000-4000-8000-000000000001",
+      who: [{ id: 1, name: "Демо Директоров" }],
+      block: null,
+    };
+    writeProject({ ...found, contract: { ...found.contract, mock_awaiting: awaiting } });
+    signIn("director@demo.example");
+    renderAt(PR(97));
+
+    expect(await screen.findByRole("button", { name: "Подписать" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Открыть" })).toBeNull();
+    expect(screen.queryByTestId("signing-block")).toBeNull();
+  });
+});
+
 describe("Проект: договор (строка документа)", () => {
   it("весь путь: формирование проекта → у контрагента → согласован → ожидает подписания → одно окно «Внести подписанный оригинал»", async () => {
     // проект договора готов, визы бухгалтера и юриста собраны (Х-1) — его можно отправить клиенту

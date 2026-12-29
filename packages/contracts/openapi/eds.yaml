@@ -6189,8 +6189,7 @@ components:
         deputy: { $ref: '#/components/schemas/PersonRef' }
         until: { type: string, format: date, description: 'Последний день замещения' }
         cause: { $ref: '#/components/schemas/SigningBlockCause' }
-        limit_amount: { type: [string, 'null'], description: 'Лимит заместителя при `limit` и `currency`' }
-        limit_currency: { type: [string, 'null'] }
+        deputy_away: { type: boolean, description: 'Заместитель тоже замещён: помогает только снятие замещения подписанта' }
         grant_by:
           type: array
           description: 'Кто может выдать право подписи (`signing.manage`)'
@@ -6208,8 +6207,8 @@ components:
           anyOf:
             - { $ref: '#/components/schemas/SigningBlockCause' }
             - { type: 'null' }
-        limit_amount: { type: [string, 'null'] }
-        limit_currency: { type: [string, 'null'] }
+        partial: { type: boolean, description: 'Право подписи заместителя действует только на часть дней замещения' }
+        deputy_away: { type: boolean, description: 'Заместитель тоже замещён: помогает только снятие замещения подписанта' }
         grant_by:
           type: array
           items: { $ref: '#/components/schemas/PersonRef' }

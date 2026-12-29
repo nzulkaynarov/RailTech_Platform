@@ -31,13 +31,11 @@ export function SigningBlockNote({ block }: { block: SigningBlock }) {
     signer: block.signer.name,
     deputy: block.deputy.name,
     date: format.date(block.until, "date"),
-    limit:
-      block.limit_amount && block.limit_currency
-        ? format.money(block.limit_amount, { currency: block.limit_currency })
-        : "",
   };
-  const rights =
-    block.cause === "no_authority"
+  // Заместитель сам замещён: выданное ему право не поможет — только снять замещение подписанта
+  const rights = block.deputy_away
+    ? null
+    : block.cause === "no_authority"
       ? { link: "block.grant", by: "block.grantBy" }
       : block.cause === "limit" || block.cause === "currency"
         ? { link: "block.raise", by: "block.raiseBy" }

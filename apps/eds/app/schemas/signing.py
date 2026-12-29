@@ -304,9 +304,8 @@ class SigningBlock(BaseModel):
     until: dt.date
     #: what actually stops the deputy; the advice follows it
     cause: SigningBlockCause
-    #: the deputy's own limit, for `limit` and `currency`
-    limit_amount: str | None = None
-    limit_currency: str | None = None
+    #: the deputy is replaced too: only ending the signer's replacement helps
+    deputy_away: bool = False
     #: who can give the deputy a signing authority (`signing.manage`)
     grant_by: list[PersonRef]
     #: the whole refusal in words
@@ -319,8 +318,10 @@ class SigningReplacementGap(BaseModel):
     #: the deputy cannot sign something the holder signs in the period of the replacement
     gap: bool
     cause: SigningBlockCause | None = None
-    limit_amount: str | None = None
-    limit_currency: str | None = None
+    #: the deputy has the authority for a part of the days of the replacement only
+    partial: bool = False
+    #: the deputy is replaced on these days too: giving him a right would not help
+    deputy_away: bool = False
     grant_by: list[PersonRef]
 
 

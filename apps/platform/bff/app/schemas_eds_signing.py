@@ -312,8 +312,9 @@ class SigningReplacementGap(BaseModel):
 
     gap: bool
     cause: SigningBlockCause | None = None
-    limit_amount: str | None = None
-    limit_currency: str | None = None
+    #: the deputy's authority covers a part of the days only
+    partial: bool = False
+    deputy_away: bool = False
     grant_by: list[SigningBlockPerson]
 
 
@@ -331,8 +332,8 @@ def to_gap(raw: Any) -> SigningReplacementGap:
     return SigningReplacementGap(
         gap=raw.get("gap") is True,
         cause=raw.get("cause"),
-        limit_amount=raw.get("limit_amount"),
-        limit_currency=raw.get("limit_currency"),
+        partial=raw.get("partial") is True,
+        deputy_away=raw.get("deputy_away") is True,
         grant_by=[block_person(p) for p in raw.get("grant_by", [])],
     )
 

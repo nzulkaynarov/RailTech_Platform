@@ -3482,9 +3482,8 @@ export interface components {
        */
       until: string;
       cause: components["schemas"]["SigningBlockCause"];
-      /** @description Лимит заместителя при `limit` и `currency` */
-      limit_amount?: string | null;
-      limit_currency?: string | null;
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
       /** @description Кто может выдать право подписи (`signing.manage`) */
       grant_by: components["schemas"]["PersonRef"][];
       /** @description Отказ целиком словами: причина, кто может исправить, что сделать */
@@ -3494,8 +3493,10 @@ export interface components {
       /** @description В период замещения заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет) */
       gap: boolean;
       cause?: components["schemas"]["SigningBlockCause"] | null;
-      limit_amount?: string | null;
-      limit_currency?: string | null;
+      /** @description Право подписи заместителя действует только на часть дней замещения */
+      partial?: boolean;
+      /** @description Заместитель тоже замещён: помогает только снятие замещения подписанта */
+      deputy_away?: boolean;
       grant_by: components["schemas"]["PersonRef"][];
     };
     /** @description SIGN-DEPUTY-1: виза, поставленная заместителем за отсутствующего держателя */

@@ -46,7 +46,7 @@
         "in_transit_amount": 1,
         "in_transit_total": 1,
         "landed_cost": 1,
-        "limit_amount": 9,
+        "limit_amount": 5,
         "line_total": 2,
         "line_total_excl_vat": 2,
         "list_price": 3,
@@ -122,7 +122,7 @@
         "won_without_amount": 1,
         "zones_total": 2
       },
-      "occurrences": 511,
+      "occurrences": 507,
       "pattern": "(.*_)?(amount|sum|total|price|cost|summa|margin|balance|fee|tax|vat|debt|paid)(_.*)?"
     },
     "comment": {
@@ -202,7 +202,7 @@
         "default_cost_currency": 3,
         "default_cost_currency_code": 1,
         "frozen_currency": 3,
-        "limit_currency": 9,
+        "limit_currency": 5,
         "list_price_currency": 3,
         "list_price_currency_code": 1,
         "offer_currency": 2,
@@ -211,7 +211,7 @@
         "receivables_by_currency": 1,
         "signing_currency": 1
       },
-      "occurrences": 140,
+      "occurrences": 136,
       "pattern": "(.*_)?(currency|ccy|cur)(_.*)?"
     },
     "document_ref": {
@@ -525,9 +525,9 @@
     "openapi_schemas": 2834,
     "operations": 1837,
     "operations_with_operation_id": 1837,
-    "properties_all_nested": 15716,
+    "properties_all_nested": 15714,
     "properties_all_nested_events": 808,
-    "properties_with_description": 5431,
+    "properties_with_description": 5435,
     "properties_with_extension": 19,
     "properties_with_max_length": 1490,
     "properties_with_pattern": 431
@@ -639,7 +639,7 @@
         "ref:PaymentMoney": 7,
         "ref:ProjectMoney": 8,
         "ref:SupplierOrderPriceRequestState": 1,
-        "string": 84,
+        "string": 80,
         "string/date": 4,
         "string/decimal": 76
       },
@@ -657,9 +657,6 @@
         "amount,currency,note,purchased_on,rate": 1,
         "amount,currency,unit": 2,
         "basis,basis_date,basis_number,id,limit_amount,limit_currency,valid_to": 1,
-        "cause,deputy,grant_by,limit_amount,limit_currency,message,signer,until": 1,
-        "cause,deputy,grant_by,limit_amount,limit_currency,signer,until": 1,
-        "cause,gap,grant_by,limit_amount,limit_currency": 2,
         "channels,currency,erp_quote_id,public_url,total,valid_until,version": 1,
         "currency,in_transit_total,ordered_total,orders_count,received_total": 1,
         "currency,subtotal,total,vat_amount,vat_rate": 1,
@@ -777,8 +774,8 @@
       "openapi": "3.1.0",
       "operations": 119,
       "operations_with_operation_id": 119,
-      "properties_all_nested": 1035,
-      "properties_top_level": 1030,
+      "properties_all_nested": 1034,
+      "properties_top_level": 1029,
       "schemas": 235
     },
     "erp-integration": {
@@ -813,8 +810,8 @@
       "openapi": "3.1.0",
       "operations": 669,
       "operations_with_operation_id": 669,
-      "properties_all_nested": 5855,
-      "properties_top_level": 5696,
+      "properties_all_nested": 5854,
+      "properties_top_level": 5695,
       "schemas": 1141
     }
   }

@@ -3964,8 +3964,7 @@ schemas:
       "deputy": {"ref": "SigningBlockPerson", "required": true}
       "until": {"description": "Последний день замещения", "format": "date", "required": true, "type": "string"}
       "cause": {"ref": "SigningBlockCause", "required": true}
-      "limit_amount": {"description": "Лимит заместителя при `limit` и `currency`", "nullable": true, "required": false, "type": "string"}
-      "limit_currency": {"nullable": true, "required": false, "type": "string"}
+      "deputy_away": {"description": "Заместитель тоже замещён: помогает только снятие замещения подписанта", "required": false, "type": "boolean"}
       "grant_by": {"description": "Кто может выдать право подписи заместителю", "items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
   "SigningReplacementGap":
     used_by: {"request": [], "response": ["getSigningReplacementGap"]}
@@ -3973,8 +3972,8 @@ schemas:
     properties:
       "gap": {"description": "Заместитель не сможет подписать что-то из того, что подписывает замещаемый (предупреждение, не запрет)", "required": true, "type": "boolean"}
       "cause": {"nullable": true, "ref": "SigningBlockCause", "required": false}
-      "limit_amount": {"nullable": true, "required": false, "type": "string"}
-      "limit_currency": {"nullable": true, "required": false, "type": "string"}
+      "partial": {"description": "Право подписи заместителя действует только на часть дней замещения", "required": false, "type": "boolean"}
+      "deputy_away": {"description": "Заместитель тоже замещён: помогает только снятие замещения подписанта", "required": false, "type": "boolean"}
       "grant_by": {"items": {"ref": "SigningBlockPerson"}, "required": true, "type": "array"}
   "SigningApprovalRow":
     used_by: {"request": [], "response": ["listSigningApprovals"]}

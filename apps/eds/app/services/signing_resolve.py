@@ -20,8 +20,8 @@
 
 import uuid
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import any_, literal, or_, select
@@ -280,8 +280,27 @@ class Stall:
     deputy_id: int
     until: date
     cause: SigningBlockCause
-    limit_amount: Decimal | None = None
-    limit_currency: str | None = None
+    #: the deputy is replaced too, so only ending the signer's replacement helps
+    deputy_away: bool = False
+
+
+def _lacks(
+    user_id: int,
+    *,
+    grants: Sequence[Grant],
+    people: Mapping[int, Holder],
+    amount: Decimal | None,
+    currency: str | None,
+    on_date: date,
+) -> SigningBlockCause:
+    """Why this person may not sign this document himself; asked only about one who is not eligible."""
+    found = people.get(user_id)
+    if found is not None and not found.is_active:
+        return "deputy_disabled"
+    problems = {_problem(g, on_date, amount, currency) for g in grants if g.crm_user_id == user_id}
+    if "limit_exceeded" in problems:
+        return "limit"
+    return "currency" if "currency_mismatch" in problems else "no_authority"
 
 
 def _deputy_cause(
@@ -293,25 +312,18 @@ def _deputy_cause(
     amount: Decimal | None,
     currency: str | None,
     on_date: date,
-) -> tuple[int, SigningBlockCause, Grant | None]:
-    """What stops the one who got the task of the absent `holder`; `grants` are those of the kind."""
+) -> tuple[int, SigningBlockCause, bool]:
+    """What stops the one who got the task of the absent `holder`; `grants` are those of the kind. «End either
+    replacement» is offered only when the deputy could sign this very document himself."""
     immediate = holder.deputy_id or holder.crm_user_id
     target = _deputy_target(holder.crm_user_id, people, on_date)
-    if target is None:  # a loop: the replacements point back, mutual ones included
-        return immediate, "deputy_absent", None
     if target in eligible:  # a new request goes to him, a step already assigned does not move
-        return target, "assigned", None
-    if target != immediate and immediate in eligible:
-        return immediate, "deputy_absent", None
-    found = people.get(target)
-    if found is not None and not found.is_active:
-        return target, "deputy_disabled", None
-    own = [(g, _problem(g, on_date, amount, currency)) for g in grants if g.crm_user_id == target]
-    over = [g for g, problem in own if problem == "limit_exceeded"]
-    if over:
-        return target, "limit", max(over, key=lambda g: g.limit_amount or Decimal(0))
-    other = next((g for g, problem in own if problem == "currency_mismatch"), None)
-    return target, ("no_authority" if other is None else "currency"), other
+        return target or immediate, "assigned", False
+    if immediate in eligible:
+        return immediate, "deputy_absent", False
+    who = immediate if target is None else target  # `None`: the replacements point back, mutual ones included
+    cause = _lacks(who, grants=grants, people=people, amount=amount, currency=currency, on_date=on_date)
+    return who, cause, target is None
 
 
 def stalls(
@@ -337,7 +349,7 @@ def stalls(
         holder = people[user_id]
         if not holder.absent_on(on_date) or holder.deputy_id is None or holder.deputy_to is None:
             continue
-        deputy_id, cause, grant = _deputy_cause(
+        deputy_id, cause, away = _deputy_cause(
             holder,
             grants=of_kind,
             people=people,
@@ -346,13 +358,8 @@ def stalls(
             currency=currency,
             on_date=on_date,
         )
-        limit = (None, None) if grant is None else (grant.limit_amount, grant.limit_currency)
-        result.append(Stall(user_id, deputy_id, holder.deputy_to, cause, *limit))
+        result.append(Stall(user_id, deputy_id, holder.deputy_to, cause, away))
     return result
-
-
-def _limit_words(amount: str | None, currency: str | None) -> str:
-    return "" if amount is None or currency is None else money(Decimal(amount), currency)
 
 
 def block_text(block: SigningBlock, *, own: bool = False) -> str:
@@ -365,11 +372,10 @@ def block_text(block: SigningBlock, *, own: bool = False) -> str:
         else f"{signer} отсутствует по {until} и подписать не может"
     )
     whose = f"вашего заместителя {deputy}" if own else f"заместителя {deputy}"
-    limit = _limit_words(block.limit_amount, block.limit_currency)
     why = {
         "no_authority": f"а у {whose} нет права подписи",
-        "limit": f"а лимит права подписи {whose} ({limit}) меньше суммы документа",
-        "currency": f"а лимит права подписи {whose} ({limit}) задан в другой валюте, чем документ",
+        "limit": f"а лимит права подписи {whose} меньше суммы документа",
+        "currency": f"а лимит права подписи {whose} задан в другой валюте, чем документ",
         "deputy_absent": f"а {'ваш ' if own else ''}заместитель {deputy} тоже отсутствует",
         "deputy_disabled": f"а учётная запись {whose} отключена",
         "assigned": f"а шаг подписи назначен лично: заместитель {deputy} его не подпишет",
@@ -381,7 +387,9 @@ def block_text(block: SigningBlock, *, own: bool = False) -> str:
         if own
         else f"Снять или изменить замещение может {signer} в «Профиле»."
     )
-    if block.cause == "no_authority":
+    if block.deputy_away:  # nothing given to a deputy who is away would help
+        fix = f"Снимите замещение. {end}"
+    elif block.cause == "no_authority":
         fix = f"Выдайте заместителю право подписи («Настройки → Права подписи»){may}. Или снимите замещение. {end}"
     elif block.cause in ("limit", "currency"):
         fix = f"Поднимите лимит заместителя («Настройки → Права подписи»){may}. Или снимите замещение. {end}"
@@ -709,8 +717,7 @@ async def blocks(
             deputy=person(stall.deputy_id),
             until=stall.until,
             cause=stall.cause,
-            limit_amount=None if stall.limit_amount is None else f"{stall.limit_amount:.2f}",
-            limit_currency=stall.limit_currency,
+            deputy_away=stall.deputy_away,
             grant_by=managers,
             message="",
         )
@@ -745,12 +752,45 @@ class Gap:
     """What the chosen deputy will not be able to sign for the holder (a warning, never a ban)."""
 
     cause: SigningBlockCause
-    limit_amount: Decimal | None = None
-    limit_currency: str | None = None
+    #: the deputy has the authority for a part of the days only
+    partial: bool = False
+    deputy_away: bool = False
 
 
 def _within(grant: Grant, start: date, end: date) -> bool:
     return not grant.revoked and grant.valid_from <= end and (grant.valid_to is None or grant.valid_to >= start)
+
+
+def _covers(grants: Sequence[Grant], since: date, until: date) -> bool:
+    """Whether these authorities together cover every day of the period."""
+    day = since
+    for g in sorted(grants, key=lambda g: g.valid_from):
+        if g.valid_from > day:
+            return False
+        if g.valid_to is None or g.valid_to >= until:
+            return True
+        day = max(day, g.valid_to + timedelta(days=1))
+    return False
+
+
+def _lacking(theirs: Sequence[Grant], mine: Grant, since: date, until: date) -> Gap | None:
+    """What the deputy's authorities of one kind miss to replace `mine` from `since` to `until`."""
+    enough = [
+        g
+        for g in theirs
+        if g.limit_amount is None
+        or (
+            mine.limit_amount is not None
+            and g.limit_currency == mine.limit_currency
+            and g.limit_amount >= mine.limit_amount
+        )
+    ]
+    if _covers(enough, since, until):
+        return None
+    if _covers(theirs, since, until):
+        small = any(g.limit_currency == (mine.limit_currency or g.limit_currency) for g in theirs if g not in enough)
+        return Gap("limit" if small else "currency")
+    return Gap("no_authority", partial=any(_within(g, since, until) for g in theirs))
 
 
 def find_gap(
@@ -768,46 +808,23 @@ def find_gap(
         return None
     if deputy is not None and not deputy.is_active:
         return Gap("deputy_disabled")
-    if (
+    away = (
         deputy is not None
+        and deputy.deputy_id is not None
         and deputy.deputy_from is not None
         and deputy.deputy_to is not None
-        and deputy.deputy_id is not None
         and deputy.deputy_from <= end
         and deputy.deputy_to >= start
-    ):
-        return Gap("deputy_absent")
+    )
     theirs = [g for g in grants if g.crm_user_id == deputy_id and not g.revoked]
-    worst: Gap | None = None
     for mine in held:
         since = max(start, mine.valid_from)
         until = end if mine.valid_to is None else min(end, mine.valid_to)
         for kind in mine.kinds:
-            covering = [
-                g
-                for g in theirs
-                if kind in g.kinds and g.valid_from <= since and (g.valid_to is None or g.valid_to >= until)
-            ]
-            if not covering:
-                return Gap("no_authority")
-            if any(
-                g.limit_amount is None
-                or (
-                    mine.limit_amount is not None
-                    and g.limit_currency == mine.limit_currency
-                    and g.limit_amount >= mine.limit_amount
-                )
-                for g in covering
-            ):
-                continue
-            best = max(covering, key=lambda g: (g.limit_currency == mine.limit_currency, g.limit_amount or Decimal(0)))
-            cause: SigningBlockCause = (
-                "currency"
-                if mine.limit_currency is not None and best.limit_currency != mine.limit_currency
-                else "limit"
-            )
-            worst = Gap(cause, best.limit_amount, best.limit_currency)
-    return worst
+            lacking = _lacking([g for g in theirs if kind in g.kinds], mine, since, until)
+            if lacking is not None:
+                return replace(lacking, deputy_away=away)
+    return Gap("deputy_absent") if away else None
 
 
 async def replacement_gap(session: AsyncSession, holder_id: int, deputy_id: int, start: date, end: date) -> Gap | None:

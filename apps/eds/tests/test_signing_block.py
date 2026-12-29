@@ -124,6 +124,38 @@ async def test_a_deputy_with_authority_is_told_the_step_stays_with_the_absent_ho
     assert "назначен лично" in block["message"] and "отправят снова" in block["message"]
 
 
+async def test_the_deputys_limit_never_leaves_the_registry(
+    client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
+) -> None:
+    deputy = staff["registrar"]
+    body = {
+        "crm_user_id": deputy.id,
+        "kinds": ["quote", "contract", "invoice", "act"],
+        "basis": "charter",
+        "valid_from": "2026-01-01",
+        "limit_amount": "1234567.00",
+        "limit_currency": "UZS",
+    }
+    created = await client.post(URL_AUTHORITIES, json=body, headers=staff["admin"].headers)
+    assert created.status_code == 201, created.text
+    approval_id = await _open_then_replace(client, container, staff, "registrar")
+
+    waiting = await _waiting(client, staff["manager"])
+    refused = await _decide(client, staff["director"], approval_id)
+    gap = await client.get(
+        "/api/v1/signing/replacement-gap",
+        params={"crm_user_id": staff["director"].id, "deputy_crm_user_id": deputy.id},
+        headers=staff["manager"].headers,
+    )
+    await deliver_erp(client, container, {**_request(staff), "time": "2026-10-26T08:00:00Z"})
+    events = await outbox(container, "signing.decided")
+
+    assert waiting["block"]["cause"] == "limit" and gap.json()["cause"] == "limit"
+    assert "лимит права подписи вашего заместителя" in refused.json()["details"]["block"]["message"]
+    for told in (str(waiting), refused.text, gap.text, str(await _rows(client, deputy)), str(events)):
+        assert "1234567" not in told and "1 234 567" not in told and "1\xa0234\xa0567" not in told
+
+
 async def test_the_block_ends_with_the_replacement(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person]
 ) -> None:

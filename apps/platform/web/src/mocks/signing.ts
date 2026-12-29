@@ -786,7 +786,9 @@ export const signingHandlers = [
     const keeper = personOf("u-demo-admin")?.name ?? "";
     return HttpResponse.json({
       gap,
-      ...(gap ? { cause: "no_authority" } : {}),
+      cause: gap ? "no_authority" : null,
+      partial: false,
+      deputy_away: false,
       grant_by: gap ? [{ id: 9, name: keeper }] : [],
     });
   }),

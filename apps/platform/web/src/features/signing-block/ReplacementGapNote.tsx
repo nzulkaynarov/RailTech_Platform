@@ -6,7 +6,6 @@ import { Link } from "react-router";
 import { canEdit } from "../../app/access";
 import { useAuth } from "../../app/auth/useAuth";
 import { useGetSigningReplacementGap } from "../../shared/api/generated/platform-bff";
-import { useFormat } from "../../shared/lib/useFormat";
 import { holderNames } from "../capabilities/holders";
 import { DEPUTY_ISO } from "../profile/DeputyFields";
 
@@ -26,7 +25,6 @@ export function ReplacementGapNote({
   from: Dayjs | null;
   to: Dayjs | null;
 }) {
-  const format = useFormat();
   const { t } = useTranslation("signing");
   const { t: tc } = useTranslation("capabilities");
   const { me } = useAuth();
@@ -41,14 +39,10 @@ export function ReplacementGapNote({
   );
   if (deputy === undefined || gap.data?.gap !== true) return null;
   const cause = gap.data.cause ?? "no_authority";
-  const { limit_amount: amount, limit_currency: currency } = gap.data;
-  const values = {
-    holder: holder.name,
-    deputy: deputy.name,
-    limit: amount && currency ? format.money(amount, { currency }) : "",
-  };
-  const rights =
-    cause === "no_authority"
+  const values = { holder: holder.name, deputy: deputy.name };
+  const rights = gap.data.deputy_away
+    ? null
+    : cause === "no_authority"
       ? { link: "block.grant", by: "block.grantBy" }
       : cause === "limit" || cause === "currency"
         ? { link: "block.raise", by: "block.raiseBy" }
@@ -58,7 +52,10 @@ export function ReplacementGapNote({
       type="info"
       showIcon
       data-testid="replacement-gap"
-      message={t(`${me.id === holder.id ? "gap.own" : "gap.other"}.${cause}`, values)}
+      message={t(
+        `${me.id === holder.id ? "gap.own" : "gap.other"}.${gap.data.partial ? "partial" : cause}`,
+        values,
+      )}
       description={
         rights === null ? undefined : canEdit(me, "eds.signing.manage") ? (
           <Link to="/admin/signing">{t(rights.link, values)}</Link>

@@ -62,7 +62,7 @@ describe("Подписать пока некому из-за замещения 
 
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.getByTestId("signing-block")).toHaveTextContent(
-      "Снять замещение может сам Демо Директоров в «Профиле».",
+      "Снять замещение может Демо Директоров в «Профиле».",
     );
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe("Подписать пока некому из-за замещения 
 
     const note = screen.getByTestId("signing-block");
     expect(note).toHaveTextContent("Выдать заместителю право подписи может: Демо Хранителев");
-    expect(note).toHaveTextContent("Снять замещение может сам Демо Директоров");
+    expect(note).toHaveTextContent("Снять замещение может Демо Директоров");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -88,29 +88,35 @@ describe("Подписать пока некому из-за замещения 
     );
   });
 
-  it("мешает лимит: называет его и предлагает поднять, а не выдать право", () => {
+  it("мешает лимит: сумму не называет, предлагает поднять, а не выдать право", () => {
     const block: SigningBlock = {
       ...BLOCK,
       cause: "limit",
-      limit_amount: "5000000.00",
-      limit_currency: "UZS",
     };
     show(<SigningBlockNote block={block} />, "7", { "eds.signing.manage": "full" });
 
     expect(screen.getByTestId("signing-block")).toHaveTextContent("меньше суммы документа");
-    expect(screen.getByTestId("signing-block")).toHaveTextContent(/5\s000\s000/);
     expect(screen.getByRole("link", { name: /Поднять лимит права подписи/ })).toBeInTheDocument();
   });
 
   it.each([
     ["deputy_absent", "тоже отсутствует", "одно из двух замещений"],
-    ["deputy_disabled", "отключена", "Выбрать другого заместителя может сам"],
+    ["deputy_disabled", "отключена", "Выбрать другого заместителя может Демо Директоров"],
     ["assigned", "Шаг назначен лично", "откажет в подписи"],
   ] as const)("причина %s — свой совет, выдавать нечего", (cause, why, advice) => {
     show(<SigningBlockNote block={{ ...BLOCK, cause }} />, "7", { "eds.signing.manage": "full" });
 
     expect(screen.getByTestId("signing-block")).toHaveTextContent(why);
     expect(screen.getByTestId("signing-block")).toHaveTextContent(advice);
+    expect(screen.queryByRole("link", { name: /Выдать право/ })).not.toBeInTheDocument();
+  });
+
+  it("заместитель сам замещён и права не имеет — выдавать его не предлагают", () => {
+    show(<SigningBlockNote block={{ ...BLOCK, deputy_away: true }} />, "7", {
+      "eds.signing.manage": "full",
+    });
+
+    expect(screen.getByTestId("signing-block")).toHaveTextContent("нет права подписи");
     expect(screen.queryByRole("link", { name: /Выдать право/ })).not.toBeInTheDocument();
   });
 

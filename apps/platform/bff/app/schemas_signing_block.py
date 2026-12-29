@@ -25,9 +25,8 @@ class SigningBlock(BaseModel):
     #: last day of the replacement
     until: dt.date
     cause: SigningBlockCause
-    #: the deputy's own limit, for `limit` and `currency`
-    limit_amount: str | None = None
-    limit_currency: str | None = None
+    #: the deputy is replaced too: only ending the signer's replacement helps
+    deputy_away: bool = False
     #: who can give the deputy a signing authority
     grant_by: list[SigningBlockPerson]
 
@@ -46,8 +45,7 @@ def to_block(raw: Any) -> SigningBlock | None:
             deputy=block_person(raw["deputy"]),
             until=raw["until"],
             cause=raw["cause"],
-            limit_amount=raw.get("limit_amount"),
-            limit_currency=raw.get("limit_currency"),
+            deputy_away=raw.get("deputy_away") is True,
             grant_by=[block_person(p) for p in raw["grant_by"]],
         )
     except (KeyError, TypeError, ValueError):

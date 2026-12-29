@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from app.services.signing_resolve import Grant, Holder, find_gap, stalls
+from app.services.signing_resolve import Gap, Grant, Holder, find_gap, stalls
 
 DAY = date(2026, 10, 20)
 FIRST, LAST = date(2026, 10, 19), date(2026, 10, 26)
@@ -41,22 +41,24 @@ SIGNER = _person(1, deputy=2)
 
 
 @pytest.mark.parametrize(
-    ("people", "grants", "deputy_id", "cause", "limit"),
+    ("people", "grants", "deputy_id", "cause", "away"),
     [
-        ([_person(2)], [], 2, "no_authority", None),
-        ([_person(2)], [_grant(2, kinds=("act",))], 2, "no_authority", None),
-        ([_person(2)], [_grant(2, "100")], 2, "limit", Decimal(100)),
-        ([_person(2)], [_grant(2, "900", "USD")], 2, "currency", Decimal(900)),
-        ([_person(2, is_active=False)], [_grant(2)], 2, "deputy_disabled", None),
-        ([_person(2)], [_grant(2)], 2, "assigned", None),
-        ([_person(2, deputy=1)], [_grant(2)], 2, "deputy_absent", None),  # mutual
-        ([_person(2, deputy=3), _person(3)], [_grant(2)], 2, "deputy_absent", None),  # his task goes further
-        ([_person(2, deputy=3), _person(3)], [], 3, "no_authority", None),
-        ([_person(2, deputy=3), _person(3)], [_grant(3)], 3, "assigned", None),
+        ([_person(2)], [], 2, "no_authority", False),
+        ([_person(2)], [_grant(2, kinds=("act",))], 2, "no_authority", False),
+        ([_person(2)], [_grant(2, "100")], 2, "limit", False),
+        ([_person(2)], [_grant(2, "900", "USD")], 2, "currency", False),
+        ([_person(2, is_active=False)], [_grant(2)], 2, "deputy_disabled", False),
+        ([_person(2)], [_grant(2)], 2, "assigned", False),
+        ([_person(2, deputy=1)], [_grant(2)], 2, "deputy_absent", False),  # mutual, he could sign himself
+        ([_person(2, deputy=1)], [], 2, "no_authority", True),  # mutual, he could not
+        ([_person(2, deputy=1)], [_grant(2, "100")], 2, "limit", True),
+        ([_person(2, deputy=3), _person(3)], [_grant(2)], 2, "deputy_absent", False),  # his task goes further
+        ([_person(2, deputy=3), _person(3)], [], 3, "no_authority", False),
+        ([_person(2, deputy=3), _person(3)], [_grant(3)], 3, "assigned", False),
     ],
 )
 def test_the_cause_of_a_stall(
-    people: list[Holder], grants: list[Grant], deputy_id: int, cause: str, limit: Decimal | None
+    people: list[Holder], grants: list[Grant], deputy_id: int, cause: str, away: bool
 ) -> None:
     found = stalls(
         kind="contract",
@@ -68,24 +70,29 @@ def test_the_cause_of_a_stall(
     )
 
     stall = next(s for s in found if s.signer_id == 1)
-    assert (stall.deputy_id, stall.cause, stall.limit_amount) == (deputy_id, cause, limit)
+    assert (stall.deputy_id, stall.cause, stall.deputy_away) == (deputy_id, cause, away)
+
+
+def _until(day: int, **changes: Any) -> Grant:
+    return replace(_grant(2), valid_to=date(2026, 10, day), **changes)
+
+
+FROM_23 = replace(_grant(2), valid_from=date(2026, 10, 23))
 
 
 @pytest.mark.parametrize(
-    ("holder", "theirs", "deputy", "cause"),
+    ("holder", "theirs", "deputy", "expected"),
     [
-        (_grant(1), [], _person(2), "no_authority"),
-        (
-            _grant(1),
-            [replace(_grant(2), valid_to=date(2026, 10, 21))],
-            _person(2),
-            "no_authority",
-        ),  # not the whole period
-        (_grant(1, "500"), [_grant(2, "100")], _person(2), "limit"),
-        (_grant(1), [_grant(2, "100")], _person(2), "limit"),
-        (_grant(1, "500"), [_grant(2, "900", "USD")], _person(2), "currency"),
-        (_grant(1), [_grant(2)], _person(2, deputy=1), "deputy_absent"),
-        (_grant(1), [_grant(2)], _person(2, is_active=False), "deputy_disabled"),
+        (_grant(1), [], _person(2), Gap("no_authority")),
+        (_grant(1), [_until(21)], _person(2), Gap("no_authority", partial=True)),
+        (_grant(1), [_until(22), FROM_23], _person(2), None),  # two authorities cover the period together
+        (_grant(1), [_until(21), FROM_23], _person(2), Gap("no_authority", partial=True)),  # a day is left out
+        (_grant(1, "500"), [_grant(2, "100")], _person(2), Gap("limit")),
+        (_grant(1), [_grant(2, "100")], _person(2), Gap("limit")),
+        (_grant(1, "500"), [_grant(2, "900", "USD")], _person(2), Gap("currency")),
+        (_grant(1), [_grant(2)], _person(2, deputy=1), Gap("deputy_absent")),
+        (_grant(1), [], _person(2, deputy=1), Gap("no_authority", deputy_away=True)),
+        (_grant(1), [_grant(2)], _person(2, is_active=False), Gap("deputy_disabled")),
         (_grant(1, "500"), [_grant(2, "500")], _person(2), None),
         (
             _grant(1),
@@ -97,8 +104,6 @@ def test_the_cause_of_a_stall(
     ],
 )
 def test_the_warning_looks_at_the_period_of_the_replacement(
-    holder: Grant, theirs: list[Grant], deputy: Holder, cause: str | None
+    holder: Grant, theirs: list[Grant], deputy: Holder, expected: Gap | None
 ) -> None:
-    gap = find_gap(1, 2, grants=[holder, *theirs], deputy=deputy, start=FIRST, end=LAST)
-
-    assert (None if gap is None else gap.cause) == cause
+    assert find_gap(1, 2, grants=[holder, *theirs], deputy=deputy, start=FIRST, end=LAST) == expected

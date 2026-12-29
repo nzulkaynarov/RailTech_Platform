@@ -750,7 +750,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   // CONTRACT-ROLE (F2): «Ждём» с именами и указанием — тому, кто может действовать; без права «Проекты · Работать» строки нет
   // (у закрытой кнопки причину и имена называет её собственная строка).
   // SIGN-DEPUTY-2: a stalled signature is only opened (to read why, or to refuse), never promised
-  const stalled = awaiting?.block !== undefined && awaiting.signing_step === "sign";
+  const stalled = Boolean(awaiting?.block) && awaiting?.signing_step === "sign";
   const myAction =
     myStep === null ? undefined : (
       <Button

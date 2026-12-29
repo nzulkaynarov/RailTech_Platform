@@ -238,8 +238,8 @@ async def get_replacement_gap(
     return SigningReplacementGap(
         gap=True,
         cause=gap.cause,
-        limit_amount=None if gap.limit_amount is None else f"{gap.limit_amount:.2f}",
-        limit_currency=gap.limit_currency,
+        partial=gap.partial,
+        deputy_away=gap.deputy_away,
         grant_by=await signing_resolve.grant_managers(session),
     )
 

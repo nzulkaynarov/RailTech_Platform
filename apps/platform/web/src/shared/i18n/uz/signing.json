@@ -193,16 +193,16 @@
     "title": "Hozirça imzolaydigan odam yöq",
     "why": {
       "no_authority": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosari {{deputy}}da esa imzo huquqi yöq.",
-      "limit": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti — {{limit}} — hujjat summasidan kiçik.",
-      "currency": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti — {{limit}} — hujjatdan boşqa valyutada.",
+      "limit": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti hujjat summasidan kiçik.",
+      "currency": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning imzo limiti hujjatdan boşqa valyutada.",
       "deputy_absent": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}} ham yöq.",
       "deputy_disabled": "{{signer}} {{date}} gaça yöq va imzolay olmaydi, örinbosar {{deputy}}ning hisobi öçirilgan.",
       "assigned": "{{signer}} {{date}} gaça yöq va imzolay olmaydi. Qadam şaxsan biriktirilgan, örinbosar {{deputy}} uni imzolamaydi."
     },
     "whyMine": {
       "no_authority": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}da esa imzo huquqi yöq.",
-      "limit": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti — {{limit}} — hujjat summasidan kiçik.",
-      "currency": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti — {{limit}} — hujjatdan boşqa valyutada.",
+      "limit": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti hujjat summasidan kiçik.",
+      "currency": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning imzo limiti hujjatdan boşqa valyutada.",
       "deputy_absent": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}} ham yöq.",
       "deputy_disabled": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz, örinbosaringiz {{deputy}}ning hisobi öçirilgan.",
       "assigned": "Sizni {{date}} gaça almaştirişmoqda va imzolay olmaysiz. Qadam sizga şaxsan biriktirilgan, örinbosar {{deputy}} uni imzolamaydi."
@@ -224,15 +224,17 @@
   "gap": {
     "own": {
       "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, na siz, na {{deputy}} imzolay oladi.",
-      "limit": "Örinbosar {{deputy}}ning imzo limiti — {{limit}} — siznikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
-      "currency": "Örinbosar {{deputy}}ning imzo limiti — {{limit}} — boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
+      "limit": "Örinbosar {{deputy}}ning imzo limiti siznikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
+      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
+      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda na siz, na {{deputy}} imzolay oladi.",
       "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda imzolaydigan odam bölmaydi.",
       "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: imzolaydigan odam bölmaydi. Boşqasini tanlang."
     },
     "other": {
       "no_authority": "Örinbosar {{deputy}}da imzo huquqi yöq: almaştiruv amalda ekan, na {{holder}}, na {{deputy}} imzolay oladi.",
-      "limit": "Örinbosar {{deputy}}ning imzo limiti — {{limit}} — {{holder}}nikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
-      "currency": "Örinbosar {{deputy}}ning imzo limiti — {{limit}} — boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
+      "limit": "Örinbosar {{deputy}}ning imzo limiti {{holder}}nikidan past: kattaroq summali hujjatlarni imzolaydigan odam bölmaydi.",
+      "currency": "Örinbosar {{deputy}}ning imzo limiti boşqa valyutada: hujjatlarning bir qismini imzolaydigan odam bölmaydi.",
+      "partial": "Örinbosar {{deputy}}ning imzo huquqi almaştiruvning hamma kunlariga amal qilmaydi: qolgan kunlarda na {{holder}}, na {{deputy}} imzolay oladi.",
       "deputy_absent": "Örinbosar {{deputy}}ning özi şu kunlarda yöq: almaştiruvlar ustma-ust tuşganda imzolaydigan odam bölmaydi.",
       "deputy_disabled": "Örinbosar {{deputy}}ning hisobi öçirilgan: imzolaydigan odam bölmaydi. Boşqasini tanlang."
     }

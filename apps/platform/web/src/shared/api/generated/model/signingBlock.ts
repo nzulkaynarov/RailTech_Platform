@@ -14,13 +14,8 @@ export interface SigningBlock {
   /** Последний день замещения */
   until: string;
   cause: SigningBlockCause;
-  /**
-   * Лимит заместителя при `limit` и `currency`
-   * @nullable
-   */
-  limit_amount?: string | null;
-  /** @nullable */
-  limit_currency?: string | null;
+  /** Заместитель тоже замещён: помогает только снятие замещения подписанта */
+  deputy_away?: boolean;
   /** Кто может выдать право подписи заместителю */
   grant_by: SigningBlockPerson[];
 }
