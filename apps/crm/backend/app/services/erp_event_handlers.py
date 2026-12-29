@@ -40,6 +40,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bus.erp_event import ErpEvent, plain
+from app.domain.csv_export import TASHKENT
 from app.domain.deals import DealStage, plan_erp_outcome
 from app.models.clients import Client, ClientContact, Document
 from app.models.deals import Deal
@@ -298,7 +299,7 @@ async def _document_created(session: AsyncSession, env: ErpEvent, client: Client
         row = Document(
             client_id=client.id,
             erp_document_id=payload.erp_document_id,
-            doc_date=env.occurred_at.date(),
+            doc_date=env.occurred_at.astimezone(TASHKENT).date(),
             storage_key=None,
             mime="application/pdf",
             size_bytes=0,
