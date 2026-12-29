@@ -223,7 +223,6 @@ def test_contract_signature_block_is_the_same_style_without_the_code():
         profile=None,
         ours=NOBODY,
         theirs=NOBODY,
-        signed_by="",
     )
     nodes = rt_documents._contract_tail(contract, sheet, "10")
     sign = [n for n in nodes if n["type"] == "signature"]

@@ -12,6 +12,8 @@ class Signer:
     position: str = ""
     #: who accepted the edition in the Cabinet, when it is not the person printed at the line
     accepted_by: str = ""
+    #: who put the company's signature, when it is not the person printed at the line and no stamp block names them
+    signed_by: str = ""
 
 
 NOBODY = Signer()

@@ -21,7 +21,7 @@ from integration.services.event_builders import build_actor
 from accounts.models import CustomUser
 from core.currency import BASE_CURRENCY
 
-from .documents.contract_sheet import freeze_sheet
+from .documents.contract_sheet import freeze_sheet, frozen_facts
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ def fingerprint(kind: str, doc: Any, *, closed: Optional[set[str]] = None) -> st
                 str(doc.valid_until or ""),
                 doc.notes,
                 # a contract issued before the sheet was frozen has no snapshot and keeps its fingerprint
-                *([doc.sheet_snapshot] if doc.sheet_snapshot is not None else []),
+                *([doc.sheet_snapshot] if frozen_facts(doc.sheet_snapshot) else []),
             ],
             sort_keys=True,
             default=str,

@@ -38,7 +38,7 @@ from core.validators import validate_scan_upload
 from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract
 from .document_verification import revoke_verification
-from .documents.contract_sheet import freeze_on_issue
+from .documents.contract_sheet import save_issue
 
 #: Слово SPEC → коды ERP (обратное сопоставление — `contract_v3_status`).
 V3_STATUS = {
@@ -244,27 +244,34 @@ def send_blocker(contract) -> Optional[dict]:
 
 
 def _drop_company_stamp(contract) -> list:
-    """Х-1: «Доработать» — новая редакция, штамп подписи компании на ней не остаётся.
+    """Х-1: «Доработать» — новая редакция, подписи компании на ней не остаётся.
 
     Иначе договор, подписанный директором до отправки и отклонённый клиентом, не проходит маршрут заново: «На подпись»
     отвечает `ALREADY_SIGNED`, а визы прежней подписи пропускали бы новую редакцию. Запрос подписи закрывается как
-    устаревший, проверка по коду показывает «Отозван»; маршрут «визы → клиенту → подпись» идёт с начала.
+    устаревший, проверка по коду показывает «Отозван»; маршрут «визы → клиенту → подпись» идёт с начала. Подписант
+    снимается и там, где кода нет (подпись до отправки, внесённый оригинал): иначе новая редакция называла бы его.
     """
     from integration.models import CommercialSigningRequest as Request
 
-    code = contract.verification_code
-    if not code:
-        return []
-    revoke_verification(code, "Новая редакция договора")
+    if contract.verification_code:
+        revoke_verification(contract.verification_code, "Новая редакция договора")
     Request.objects.filter(kind="contract", object_id=contract.pk, status=Request.Status.SIGNED).update(
         status=Request.Status.STALE, comment="Новая редакция договора: подпись прежней не переносится."
     )
     contract.verification_code = ""
     contract.signatory_name = ""
     contract.signatory_position = ""
+    contract.signatory_basis = ""
     contract.signatory_basis_text = ""
     contract.signed_at = None
-    return ["verification_code", "signatory_name", "signatory_position", "signatory_basis_text", "signed_at"]
+    return [
+        "verification_code",
+        "signatory_name",
+        "signatory_position",
+        "signatory_basis",
+        "signatory_basis_text",
+        "signed_at",
+    ]
 
 
 def _close_open_request(contract) -> None:
@@ -462,8 +469,6 @@ def apply_transition(
     was_sent = contract_sent_to_client(contract)
     now = timezone.now()
     fields = ["status", "updated_at"]
-    if action == "send_to_client":
-        freeze_on_issue(contract)
     with document_events.watch_document_issue(
         "contract", contract
     ):  # `document.created` — когда договор стал виден клиенту
@@ -494,7 +499,10 @@ def apply_transition(
                 contract.client_signed_at = now
                 fields.append("client_signed_at")
             fields.append("manager_signed_at")
-        contract.save(update_fields=fields)
+        if action == "revise":
+            contract.save(update_fields=fields)  # back to a draft in work: the next issue takes its own facts
+        else:
+            save_issue(contract, fields)
     _journal(contract, transition, actor, reason=reason, note=note, before=before, on_behalf=on_behalf)
     _publish(contract, actor, reason=reason)
     if action == "send_to_client" and not was_sent:

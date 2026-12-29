@@ -394,11 +394,13 @@ def contract_payment_terms(quote) -> str:
     if quote is None:
         return ""
     text = (getattr(quote, "payment_terms", "") or "").strip()
-    seller_id = getattr(quote, "seller_company_id", None)
-    if not text and seller_id:
+    if not text and getattr(quote, "pk", None) is not None:
         from accounts.models import CompanySettings
 
-        settings_row = CompanySettings.objects.filter(company_id=seller_id).first()
+        from .quotes import _quote_seller_company
+
+        seller = _quote_seller_company(quote)  # the same seller the quote sheet takes its default from
+        settings_row = CompanySettings.objects.filter(company=seller).first() if seller else None
         text = (getattr(settings_row, "default_payment_terms", "") or "").strip()
     return text.replace("{{", "{\u200b{").replace("}}", "}\u200b}")
 

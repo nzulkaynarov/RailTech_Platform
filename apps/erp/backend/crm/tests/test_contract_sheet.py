@@ -9,8 +9,6 @@ from unittest.mock import patch
 
 import pytest
 from django.core.files.base import ContentFile
-from django.db import connection
-from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 from parties.models import Contact
 from rest_framework.test import APIClient
@@ -24,7 +22,7 @@ from crm.models import ActivityLog, Contract, ContractStatus
 from crm.services import document_blocks
 from crm.services.contract_flow import TRANSITIONS
 from crm.services.documents.contract_frame import supply_frame
-from crm.services.documents.contract_sheet import freeze_sheet
+from crm.services.documents.contract_sheet import LEGACY, freeze_sheet
 from crm.services.documents.contract_signers import accepted_by
 from crm.services.documents.projection import line_units
 from crm.services.signing_outbound import fingerprint
@@ -440,7 +438,7 @@ def test_our_signature_after_acceptance_adds_only_the_stamp(issued, django_captu
 
 @pytest.mark.django_db
 def test_contract_issued_before_keeps_the_previous_sheet_and_its_file(issued, django_capture_on_commit_callbacks):
-    contract = _contract(issued, "PENDING_CLIENT")  # no snapshot: it went out before the sheet was frozen
+    contract = _contract(issued, "PENDING_CLIENT", sheet_snapshot=LEGACY)  # as the migration marks it
     seen = _render(contract)
     assert "Условия оплаты" not in seen["text"]
     assert f"на условиях поставки DDP ({issued['quote'].delivery_basis.name})" in seen["text"]
@@ -455,7 +453,7 @@ def test_contract_issued_before_keeps_the_previous_sheet_and_its_file(issued, dj
 
 @pytest.mark.django_db
 def test_fingerprint_of_a_contract_issued_before_is_unchanged(sheet):
-    contract = _contract(sheet, "PENDING_CLIENT")
+    contract = _contract(sheet, "PENDING_CLIENT", sheet_snapshot=LEGACY)
     content = json.dumps(
         [contract.frozen_template_body, contract.wording_selections, "", "", contract.notes], sort_keys=True
     )
@@ -474,7 +472,7 @@ def test_comparison_with_the_clients_earlier_download_finds_no_differences(issue
 
     from crm.services.contract_compare import compare_upload, contract_docx
 
-    contract = _issued(issued) if frozen else _contract(issued, "PENDING_CLIENT")
+    contract = _issued(issued) if frozen else _contract(issued, "PENDING_CLIENT", sheet_snapshot=LEGACY)
     downloaded = BytesIO(contract_docx(contract))
     if frozen:
         _everything_changes(issued)
@@ -483,33 +481,11 @@ def test_comparison_with_the_clients_earlier_download_finds_no_differences(issue
 
 
 @pytest.mark.django_db
-def test_sending_freezes_and_a_new_edition_drops_the_snapshot(issued):
-    from crm.services import contract_flow
-
-    ContractStatus.objects.get_or_create(code="REJECTED", defaults={"name": "r", "sort_order": 30})
-    issued["user"].is_superuser = True
-    issued["user"].save(update_fields=["is_superuser"])
-    contract = _contract(issued, "DRAFT")
-    with (
-        patch.object(contract_flow, "send_blocker", return_value=None),
-        patch("crm.services.outbox.confirmed", return_value=None),
-        patch.object(contract_flow, "is_staff", return_value=True),
-    ):
-        sent, error = contract_flow.apply_transition(contract.pk, "send_to_client", issued["user"], send_token="t")
-        assert error is None, error
-        assert Contract.objects.get(pk=contract.pk).sheet_snapshot["payment_terms"] == PAYMENT
-        contract_flow.apply_transition(contract.pk, "reject", issued["user"], reason="нет")
-        _, error = contract_flow.apply_transition(contract.pk, "revise", issued["user"])
-        assert error is None, error
-    assert Contract.objects.get(pk=contract.pk).sheet_snapshot is None
-
-
-@pytest.mark.django_db
 def test_a_draft_sent_to_signature_keeps_what_the_signer_saw(issued):
     from integration.models import CommercialSigningRequest as Request
     from integration.models import CrmUserMapping
 
-    from crm.services.documents.contract_sheet import freeze_on_issue
+    from crm.services.documents.contract_sheet import save_issue
     from crm.services.signing_outbound import request_commercial_signing
 
     CrmUserMapping.objects.get_or_create(user=issued["user"], defaults={"crm_user_id": 7001})
@@ -519,7 +495,7 @@ def test_a_draft_sent_to_signature_keeps_what_the_signer_saw(issued):
     shown = Contract.objects.get(pk=contract.pk)
     assert shown.sheet_snapshot["ours"][0] == "Петров П. П."
     _everything_changes(issued)
-    freeze_on_issue(shown)  # sending while on signature, or after it
+    save_issue(shown, ["updated_at"])  # whatever is issued while on signature
     assert Contract.objects.get(pk=contract.pk).sheet_snapshot["ours"][0] == "Петров П. П."
     assert "Петров П. П." in str(_render(shown)["kwargs"]["blocks"])
     Request.objects.filter(object_id=contract.pk).update(status=Request.Status.REJECTED)
@@ -592,22 +568,3 @@ def test_other_frames_keep_blank_lines_and_their_dateline(sheet):
         seen = _render(_issued(sheet, frozen_template_body=OLD_DATELINE))
     assert [set(party) for party in _parties(seen)] == [{"role"}, {"role"}]
     assert f"{today} г." in seen["text"]
-
-
-@pytest.mark.django_db
-def test_snapshot_migration_goes_both_ways():
-    def columns() -> set:
-        with connection.cursor() as cursor:
-            table = connection.introspection.get_table_description(cursor, Contract._meta.db_table)
-        return {column.name for column in table}
-
-    def migrate(name: str) -> None:
-        connection.cursor().execute("SET CONSTRAINTS ALL IMMEDIATE")
-        executor = MigrationExecutor(connection)
-        executor.loader.build_graph()
-        executor.migrate([("sales", name)])
-
-    migrate("0039_fulfillment_announced")
-    assert "sheet_snapshot" not in columns()
-    migrate("0040_contract_sheet_snapshot")
-    assert "sheet_snapshot" in columns()

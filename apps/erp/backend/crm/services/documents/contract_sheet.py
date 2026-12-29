@@ -4,18 +4,21 @@ The client reads one file; acceptance and our signature render it again. So ever
 (company details, the client's address and contact, payment terms, units) is kept on the contract
 (`Contract.sheet_snapshot`) from the moment it goes out. «Доработать» drops it, and the next edition takes a new one.
 
-A contract issued before this has no snapshot and keeps the previous sheet (`legacy`): no payment line, the old delivery
-phrase, empty signature lines.
+Contracts issued before this are marked `LEGACY` by the migration and keep the previous sheet: no payment line, the old
+delivery phrase, empty signature lines.
 """
 
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import SimpleNamespace
 from typing import Any
 
 from ...constants import ContractStatusCode
 from .contract_frame import frame_of
 from .contract_signers import NOBODY, Signer, accepted_by, authorised_signer, our_signer
+
+#: `Contract.sheet_snapshot` of a contract issued before the migration (`sales/0040` writes it)
+LEGACY = {"legacy": True}
 
 _ORG_FIELDS = (
     "name",
@@ -68,20 +71,20 @@ class Sheet:
     payment_terms: str
     ours: Signer
     theirs: Signer
-    #: official signature by a person other than the one printed at our line
-    signed_by: str
     executor: Any
     #: template body of a contract that has no frozen one
     body: str
 
 
+def frozen_facts(snapshot) -> bool:
+    """The contract carries the facts of its sheet (not empty and not the mark of an earlier issue)."""
+    return snapshot is not None and not snapshot.get("legacy")
+
+
 def is_legacy(contract) -> bool:
     """Issued before the sheet was frozen: the file the parties have seen must stay as it was."""
-    if getattr(contract, "pk", None) is None or getattr(contract, "sheet_snapshot", None) is not None:
-        return False
-    if getattr(contract, "status_code", None) != ContractStatusCode.DRAFT or contract.manager_signed_at:
-        return True
-    return _signing_requested(contract)
+    snapshot = getattr(contract, "sheet_snapshot", None)
+    return snapshot is not None and bool(snapshot.get("legacy")) and not _still_being_prepared(contract)
 
 
 def _still_being_prepared(contract) -> bool:
@@ -93,30 +96,42 @@ def _still_being_prepared(contract) -> bool:
     )
 
 
-def _signing_requested(contract) -> bool:
+def _signing_requested(contract, statuses: tuple = ("pending", "signed")) -> bool:
     from integration.models import CommercialSigningRequest as Request
 
-    return Request.objects.filter(
-        kind="contract", object_id=contract.pk, status__in=[Request.Status.PENDING, Request.Status.SIGNED]
-    ).exists()
+    return Request.objects.filter(kind="contract", object_id=contract.pk, status__in=statuses).exists()
 
 
 def freeze_sheet(contract) -> None:
     """Take the snapshot of the facts as they are now and keep it on the contract."""
+    contract.sheet_snapshot = _facts_of(contract)
+    contract.save(update_fields=["sheet_snapshot"])
+
+
+def save_issue(contract, fields: list) -> None:
+    """THE way a contract leaves the unsigned draft or gets the company's signature: set the status and the signatory
+    on the instance, then save through here, so that the facts of the sheet are taken with them.
+
+    What was already issued, or is on signature right now, keeps the facts its reader was shown. A cancelled contract is
+    not issued and takes nothing."""
+    still_a_draft = contract.status_code == ContractStatusCode.DRAFT and contract.manager_signed_at is None
+    if not still_a_draft and contract.status_code != ContractStatusCode.CANCELLED:
+        stored = type(contract).objects.values("status__code", "manager_signed_at").get(pk=contract.pk)
+        unsigned_draft = stored["status__code"] == ContractStatusCode.DRAFT and stored["manager_signed_at"] is None
+        if contract.sheet_snapshot is None or (unsigned_draft and not _signing_requested(contract, ("pending",))):
+            contract.sheet_snapshot = _facts_of(contract)
+            fields = [*fields, "sheet_snapshot"]
+    contract.save(update_fields=fields)
+
+
+def _facts_of(contract) -> dict:
     from ..quotes import _quote_seller_company
     from .brand import document_brand_context
     from .projection import client_billable_lines
 
     brand = document_brand_context(_quote_seller_company(contract.quote))
     items = client_billable_lines(contract.quote) if contract.quote_id else []
-    contract.sheet_snapshot = _capture(contract, brand.get("seller"), brand.get("seller_profile"), items)
-    contract.save(update_fields=["sheet_snapshot"])
-
-
-def freeze_on_issue(contract) -> None:
-    """The contract goes out. What is already signed, or is on signature, keeps the facts the signer was shown."""
-    if contract.manager_signed_at is None and not _signing_requested(contract):
-        freeze_sheet(contract)
+    return _capture(contract, brand.get("seller"), brand.get("seller_profile"), items)
 
 
 def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
@@ -126,11 +141,11 @@ def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
     if is_legacy(contract):
         return _legacy_sheet(contract, items, seller, seller_profile, supply)
     data = getattr(contract, "sheet_snapshot", None)
-    if data is None or _still_being_prepared(contract):
+    if not frozen_facts(data) or _still_being_prepared(contract):
         data = _capture(contract, seller, seller_profile, items)
 
     banks = data["banks"]
-    seller = _overlay(seller, data["seller"], banks["seller"])
+    seller = _overlay(seller, data["seller"], banks["seller"], banks["seller_footer"])
     profile = _overlay(seller_profile, data["profile"])
     company = _overlay(getattr(contract.deal, "company", None), data["buyer"], banks["buyer"])
     lines = data["lines"]
@@ -141,11 +156,10 @@ def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
         printed.append(_printed(item, **line) if line else _printed(item, **_line(item, _unit_of(item))))
 
     ours = Signer(*data["ours"])
-    signed_by = ""
     stamped = (getattr(contract, "signatory_name", "") or "").strip()
     if stamped and stamped != ours.name:
         if ours.name:
-            signed_by = stamped
+            ours = replace(ours, signed_by=stamped)
         else:
             ours = Signer(stamped, (getattr(contract, "signatory_position", "") or "").strip())
     theirs = Signer(*data["theirs"])
@@ -165,7 +179,6 @@ def sheet_of(contract, items, *, seller, seller_profile) -> Sheet:
         payment_terms=data["payment_terms"],
         ours=ours,
         theirs=theirs,
-        signed_by=signed_by,
         executor=_person(executor) if executor else None,
         body=data["body"],
     )
@@ -175,7 +188,9 @@ def adds_to_the_file(contract) -> bool:
     """Would a render after the Cabinet acceptance print something the stored file does not have."""
     if getattr(contract, "client_signer", None) is not None:
         return True
-    if contract.sheet_snapshot is None or not frame_of(contract.template).supply:
+    if contract.sheet_snapshot is None:
+        return True
+    if contract.sheet_snapshot.get("legacy") or not frame_of(contract.template).supply:
         return False
     accepted = accepted_by(contract)
     return bool(accepted.name) and accepted.name != contract.sheet_snapshot["theirs"][0]
@@ -199,7 +214,6 @@ def _legacy_sheet(contract, items, seller, profile, supply: bool) -> Sheet:
         payment_terms="",
         ours=ours,
         theirs=NOBODY,
-        signed_by="",
         executor=_deal_executor(contract.deal),
         body="",
     )
@@ -211,7 +225,7 @@ def _capture(contract, seller, profile, items) -> dict:
 
     from ..document_blocks import _contract_delivery_terms, company_template_for, contract_payment_terms
     from .projection import line_units
-    from .rt_documents import _deal_executor, _executor_phone
+    from .rt_documents import _deal_executor, _default_bank, _executor_phone
 
     quote = contract.quote if getattr(contract, "quote_id", None) else getattr(contract, "quote", None)
     deal = getattr(contract, "deal", None)
@@ -240,6 +254,7 @@ def _capture(contract, seller, profile, items) -> dict:
         "buyer": _fields(company, _ORG_FIELDS),
         "banks": {
             "seller": _bank(default_account(seller) if _saved_company(seller) else None),
+            "seller_footer": _bank(_default_bank(seller) if _saved_company(seller) else None),
             "buyer": _bank(default_account(company) if _saved_company(company) else None),
         },
         "lines": {
@@ -319,7 +334,14 @@ def _bank(account) -> dict | None:
     }
 
 
-def _overlay(obj, values: dict | None, bank: dict | None = None):
+def _account(bank: dict | None):
+    if bank is None:
+        return None
+    fields = {name: bank[name] for name in _BANK_FIELDS}
+    return SimpleNamespace(bank_country=SimpleNamespace(code=bank["country"]), **fields)
+
+
+def _overlay(obj, values: dict | None, bank: dict | None = None, footer_bank: dict | None = None):
     """A copy of a live record, never saved, that reads the frozen values."""
     if values is None:
         return None
@@ -327,11 +349,8 @@ def _overlay(obj, values: dict | None, bank: dict | None = None):
     for name, value in values.items():
         setattr(clone, name, value)
     if _saved_company(clone):
-        account = None
-        if bank is not None:
-            fields = {name: bank[name] for name in _BANK_FIELDS}
-            account = SimpleNamespace(bank_country=SimpleNamespace(code=bank["country"]), **fields)
-        clone.frozen_account = account  # read by `default_account`
+        clone.frozen_account = _account(bank)  # read by `default_account`
+        clone.frozen_footer_account = _account(footer_bank)  # read by the letterhead footer
     return clone
 
 

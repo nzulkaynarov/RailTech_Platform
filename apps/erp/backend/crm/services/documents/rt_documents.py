@@ -43,8 +43,8 @@ def _seller_name(seller, profile) -> str:
 
 
 def _default_bank(seller):
-    if hasattr(seller, "frozen_account"):
-        return seller.frozen_account
+    if hasattr(seller, "frozen_footer_account"):
+        return seller.frozen_footer_account
     accounts = getattr(seller, "bank_accounts", None)
     if accounts is None:
         return None
@@ -828,10 +828,12 @@ def _contract_tail(contract, sheet, article_no: str, frame=None) -> list[dict[st
         seller_details = [
             _para(f"{_('Официальная подпись')} · {_moment(contract.signed_at)}"),
             *([_para(position)] if position.strip() else []),
-            *([_para(_("Подписал: %(name)s") % {"name": sheet.signed_by})] if sheet.signed_by else []),
+            *([_para(_("Подписал: %(name)s") % {"name": ours.signed_by})] if ours.signed_by else []),
         ]
     elif contract.manager_signer_id:
         seller_details = _pep(contract.manager_signer, contract.manager_signed_at, staff=True)
+    elif ours.signed_by:  # signed by a person without an account
+        seller_details = [_para(_("Подписал: %(name)s") % {"name": ours.signed_by})]
     buyer_details = (
         _pep(contract.client_signer, contract.client_signed_at, staff=False) if contract.client_signer_id else []
     )
@@ -841,7 +843,7 @@ def _contract_tail(contract, sheet, article_no: str, frame=None) -> list[dict[st
         [
             _signing_party(
                 frame.first_sign,
-                position=ours.position if not seller_details or sheet.signed_by else "",
+                position=ours.position if not seller_details or ours.signed_by else "",
                 name=ours.name,
             ),
             _signing_party(frame.second_sign, position=theirs.position, name=theirs.name),

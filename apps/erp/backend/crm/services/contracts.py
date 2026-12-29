@@ -12,7 +12,7 @@ from notifications.text_format import deal_ref
 from ..constants import ContractStatusCode, QuoteStatusCode
 from ..models import ActivityLog, Quote
 from .contract_flow import publish_current_status
-from .documents.contract_sheet import freeze_on_issue
+from .documents.contract_sheet import save_issue
 
 # ──────────────────────────────────────────────────────────────────────────
 # Contracts
@@ -197,8 +197,7 @@ def _generate_contract_from_quote(
     with document_events.watch_document_issue("contract", contract):  # document.created на выпуске (шина rt_bus)
         if was_draft and send_now:
             contract.status = _cstatus(ContractStatusCode.PENDING_CLIENT)
-            freeze_on_issue(contract)  # it goes out at once
-        contract.save(update_fields=["status", "updated_at"])
+        save_issue(contract, ["status", "updated_at"])
 
     from ..tasks import render_document_pdf
 
@@ -540,15 +539,13 @@ def sign_contract_by_client(
 
     before = contract.status_code
     with document_events.watch_document_issue("contract", contract):  # document.created на выпуске (шина rt_bus)
-        if before == ContractStatusCode.DRAFT:
-            freeze_on_issue(contract)
         contract.client_signer = client_user
         contract.client_signed_at = timezone.now()
         # D2-5: согласие клиента никогда не даёт «Подписан» само: договор подписывают вне платформы (у оператора ЭДО),
         # «Подписан» ставит только скан (`contract_flow.apply_transition("attach_scan")`). Раньше при уже стоявшей
         # подписи продавца статус сразу становился SIGNED — в обход «выставлен у оператора → скан».
         contract.status = _cstatus(ContractStatusCode.PENDING_MANAGER)
-        contract.save(update_fields=["client_signer", "client_signed_at", "status", "updated_at"])
+        save_issue(contract, ["client_signer", "client_signed_at", "status", "updated_at"])
     # Клиент в кабинете лишь СОГЛАСИЛ редакцию — это «Согласован клиентом», а не подпись: `contract.signed` по нему
     # не публикуется (решение владельца 2026-11-22), `contract.status_changed` (client_agreed) уходит ниже.
     publish_current_status(

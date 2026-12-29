@@ -26,6 +26,7 @@ from portal.services import notice_sources
 
 from crm.models import Deal
 from crm.services import calc_tasks, eds_quote_approval
+from crm.services.documents.contract_sheet import save_issue
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +227,16 @@ _STAMP_FIELDS = ["verification_code", "signatory_name", "signatory_position", "s
 _KIND_LABELS = {"quote": "КП", "contract": "договор", "invoice": "счёт", "act": "акт"}
 
 
+def _forget_sheet(kind: str, object_id) -> None:
+    """CONTRACT-SHEET-1: nobody signed what was shown — a draft takes its facts anew at the next issue."""
+    if kind == "contract":
+        from crm.models import Contract
+
+        Contract.objects.filter(pk=object_id, status__code="DRAFT", manager_signed_at__isnull=True).update(
+            sheet_snapshot=None
+        )
+
+
 def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None) -> Outcome:
     """`signing.decided` (SIGN-4, FX-10): итог подписи коммерческого документа в EDS.
 
@@ -266,6 +277,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             request.comment = data.get("comment") or "Отказ в подписании документа"
             request.save(update_fields=["status", "comment", "decided_at"])
             _notify_author(request, f"Отказ в подписи: {label}", request.comment)
+            _forget_sheet(kind, object_id)
             return Outcome(True, "rejected")
 
         doc = _signing_doc(kind, object_id)
@@ -279,6 +291,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             request.comment = "Документ изменён после отправки на подпись. Отправьте его заново."
             request.save(update_fields=["status", "comment", "decided_at"])
             _notify_author(request, f"Подпись не применена: {label}", request.comment)
+            _forget_sheet(kind, object_id)
             return Outcome(True, "stale")
 
         signer = data.get("signer") or {}
@@ -305,7 +318,9 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
         if kind == "contract":
             doc.manager_signed_at = signed_at
             fields.append("manager_signed_at")
-        doc.save(update_fields=fields)
+            save_issue(doc, fields)
+        else:
+            doc.save(update_fields=fields)
         _render_signed_pdf(kind, doc)
         doc.refresh_from_db()
         if kind == "contract":

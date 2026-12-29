@@ -24,6 +24,7 @@ from accounts.models import CustomUser
 from ..constants import ContractStatusCode as S
 from ..models import ActivityLog, Contract
 from . import contract_flow
+from .documents.contract_sheet import save_issue
 
 EVENT_CODE = "contract.original_recorded"
 TITLE = "Внесён подписанный оригинал договора"
@@ -278,7 +279,7 @@ def record_original(
         if contract.client_signed_at is None:
             contract.client_signed_at = moment
             fields.append("client_signed_at")
-        contract.save(update_fields=fields)
+        save_issue(contract, fields)
     _close_open_request(contract)
     ActivityLog.objects.create(
         action=TITLE,

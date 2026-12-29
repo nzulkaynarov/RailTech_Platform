@@ -5,10 +5,21 @@ import pgtrigger.migrations
 from django.db import migrations, models
 
 
+def mark_issued_before(apps, schema_editor):
+    """What the parties have already seen keeps the previous sheet: issued, signed by us, or on signature."""
+    Contract = apps.get_model("sales", "Contract")
+    Request = apps.get_model("integration", "CommercialSigningRequest")
+    on_signature = Request.objects.filter(kind="contract", status__in=["pending", "signed"]).values("object_id")
+    Contract.objects.filter(
+        ~models.Q(status__code="DRAFT") | models.Q(manager_signed_at__isnull=False) | models.Q(pk__in=on_signature)
+    ).update(sheet_snapshot={"legacy": True})
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
         ('sales', '0039_fulfillment_announced'),
+        ('integration', '0015_can_sell_from_permissions'),
     ]
 
     operations = [
@@ -38,4 +49,5 @@ class Migration(migrations.Migration):
             model_name='contract',
             trigger=pgtrigger.compiler.Trigger(name='contract_before_update_update', sql=pgtrigger.compiler.UpsertTriggerSql(condition='WHEN (OLD.* IS DISTINCT FROM NEW.*)', func='INSERT INTO "sales_contractevent" ("client_signed_at", "client_signer_id", "created_at", "created_by_id", "currency_id", "deal_id", "deviation_decided_at", "deviation_decided_by_id", "deviation_decision", "deviation_requested_at", "deviation_requested_by_id", "deviation_text", "frozen_template_body", "id", "last_notice_date", "manager_signed_at", "manager_signer_id", "notes", "notice_days", "number", "pdf_file", "pgh_context_id", "pgh_created_at", "pgh_label", "pgh_obj_id", "quote_id", "renewal_declined_at", "renewal_declined_by", "renewal_declined_occurred_on", "renewal_declined_person", "renewal_declined_recorded_by_id", "renewal_declined_source", "renewal_mode", "renewals_count", "sheet_snapshot", "signatory_basis", "signatory_basis_text", "signatory_name", "signatory_position", "signed_at", "signed_file", "status_id", "supersedes_id", "template_edition", "template_id", "term_foreign", "term_reminders", "term_rule", "total_amount", "updated_at", "valid_from", "valid_until", "verification_code", "wording_selections") VALUES (OLD."client_signed_at", OLD."client_signer_id", OLD."created_at", OLD."created_by_id", OLD."currency_id", OLD."deal_id", OLD."deviation_decided_at", OLD."deviation_decided_by_id", OLD."deviation_decision", OLD."deviation_requested_at", OLD."deviation_requested_by_id", OLD."deviation_text", OLD."frozen_template_body", OLD."id", OLD."last_notice_date", OLD."manager_signed_at", OLD."manager_signer_id", OLD."notes", OLD."notice_days", OLD."number", OLD."pdf_file", _pgh_attach_context(), NOW(), \'contract.before_update\', OLD."id", OLD."quote_id", OLD."renewal_declined_at", OLD."renewal_declined_by", OLD."renewal_declined_occurred_on", OLD."renewal_declined_person", OLD."renewal_declined_recorded_by_id", OLD."renewal_declined_source", OLD."renewal_mode", OLD."renewals_count", OLD."sheet_snapshot", OLD."signatory_basis", OLD."signatory_basis_text", OLD."signatory_name", OLD."signatory_position", OLD."signed_at", OLD."signed_file", OLD."status_id", OLD."supersedes_id", OLD."template_edition", OLD."template_id", OLD."term_foreign", OLD."term_reminders", OLD."term_rule", OLD."total_amount", OLD."updated_at", OLD."valid_from", OLD."valid_until", OLD."verification_code", OLD."wording_selections"); RETURN NULL;', hash='4dc601af8010c7ce51e25683c8208cebad52bafb', operation='UPDATE', pgid='pgtrigger_contract_before_update_update_6705b', table='sales_contract', when='AFTER')),
         ),
+        migrations.RunPython(mark_issued_before, migrations.RunPython.noop),
     ]

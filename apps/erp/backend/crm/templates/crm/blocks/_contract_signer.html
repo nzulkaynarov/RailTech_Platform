@@ -1,3 +1,4 @@
 {% load i18n %}{% if signer.position %}<div style="margin-top:3pt;">{{ signer.position }}</div>{% endif %}
 <div class="sign-line">{% translate "Подпись / дата" %}{% if signer.name %} · {{ signer.name }}{% endif %}</div>
 {% if signer.accepted_by %}<div style="margin-top:3pt;">{% blocktranslate with name=signer.accepted_by %}Согласовано в кабинете: {{ name }}{% endblocktranslate %}</div>{% endif %}
+{% if signer.signed_by %}<div style="margin-top:3pt;">{% blocktranslate with name=signer.signed_by %}Подписал: {{ name }}{% endblocktranslate %}</div>{% endif %}
