@@ -6,6 +6,8 @@ The remark, the decision on it and the answers of the signing route go through t
 from unittest.mock import patch
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from integration.models import CommercialSigningRequest as Request
 from integration.models import CrmUserMapping
 from integration.services.eds_inbound import apply_signing_decided
@@ -14,8 +16,9 @@ from portal.models_notices import PortalNotice
 
 from crm.constants import ContractStatusCode as S
 from crm.models import ActivityLog, Contract
-from crm.services import contract_flow, contract_remarks
+from crm.services import contract_flow, contract_remarks, signing_outbound
 from crm.services.documents.contract_sheet import freeze_sheet
+from crm.services.projects import project_queryset
 from crm.services.signing_outbound import SigningRequestError, request_commercial_signing, signing_refusal
 from crm.tests.projects_world import api, pw, scan  # noqa: F401
 from crm.tests.test_commercial_signing import SIGNED, _signed, _version_of
@@ -98,7 +101,7 @@ def test_an_accepted_client_edition_takes_our_signature_off(world, by, with_file
     assert signed.signatory_name not in contract.sheet_snapshot["ours"]
     card = _card(world)
     assert card["contract"]["signed_by_us"] is False
-    assert card["awaiting"]["waits_for"] == "mark_signed"
+    assert card["awaiting"]["waits_for"] == "new_edition"
     assert card["contract"]["signing_refusal"] == "AGREED_EDITION_OUTSIDE"
     assert card["contract"]["original_actions"] == ["record_original"]
     assert "reject" in card["contract"]["actions"]
@@ -246,3 +249,90 @@ def test_the_direct_new_edition_needs_an_accepted_one_and_the_right(world):  # n
 
     assert error == "MEMBER_REQUIRED_FOR_ACTION"
     assert _fresh(world).status.code == S.PENDING_MANAGER
+
+
+def test_acceptance_closes_the_request_that_waits_for_a_signature(world):  # noqa: F811
+    _ask(world)
+    _remark(world, with_file=False)
+
+    _accept(world, "director")
+
+    assert Request.objects.get().status == "stale"
+
+
+def test_after_the_new_edition_is_agreed_it_goes_to_signing_again(world):  # noqa: F811
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    _new_edition(world)
+    assert _card(world)["contract"]["agreed_remark"] is not None
+
+    with (
+        patch("crm.services.contract_flow.send_blocker", return_value=None),
+        patch("crm.services.outbox.confirmed", return_value=None),
+    ):
+        _, error = contract_flow.apply_transition(world.contract.pk, "send_to_client", world.accountant)
+    assert error is None, error
+    # the accepted edition is history once the new one has gone out
+    assert _card(world)["contract"]["agreed_remark"] is None
+    _, error = contract_flow.apply_transition(
+        world.contract.pk, "client_agreed", world.accountant, channel="phone", counterparty_person="Ш. Юсупов"
+    )
+    assert error is None, error
+
+    assert signing_refusal("contract", _fresh(world)) == ""
+    assert _card(world)["contract"]["our_turn"] is None
+
+
+def _row(world) -> dict:  # noqa: F811
+    rows = api(world.accountant).get("/api/v1/crm/projects/").json()["results"]
+    [row] = [r for r in rows if r["deal_id"] == world.contract.deal_id]
+    return row
+
+
+@pytest.mark.parametrize(("accepted", "turn"), [(False, "answer_remarks"), (True, "new_edition")])
+def test_the_list_and_the_header_say_that_the_next_step_is_ours(world, accepted, turn):  # noqa: F811
+    _remark(world, with_file=False)
+    if accepted:
+        _accept(world, "director")
+
+    card = _card(world)
+
+    assert _row(world)["documents"]["contract"]["our_turn"] == turn
+    assert card["contract"]["our_turn"] == turn
+    assert card["awaiting"]["waits_for"] == turn
+    assert card["awaiting"]["who"], "the header names who takes the step"
+
+
+@pytest.mark.parametrize("accepted", [False, True])
+def test_the_list_learns_whose_turn_it_is_without_a_query_per_contract(world, accepted):  # noqa: F811
+    _remark(world, with_file=False)
+    if accepted:
+        _accept(world, "director")
+    [deal] = [d for d in project_queryset() if d.pk == world.contract.deal_id]
+    contracts = list(deal.contracts.all())
+    for contract in contracts:
+        _ = contract.status_code  # joined by the list itself
+
+    with CaptureQueriesContext(connection) as asked:
+        turns = [signing_outbound.our_turn(contract) for contract in contracts]
+
+    assert turns == ["new_edition" if accepted else "answer_remarks"]
+    assert len(asked) == 0, [q["sql"] for q in asked]
+
+
+def test_the_accepted_edition_stays_history_when_the_sent_one_comes_back_to_work(world):  # noqa: F811
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    _new_edition(world)
+    with (
+        patch("crm.services.contract_flow.send_blocker", return_value=None),
+        patch("crm.services.outbox.confirmed", return_value=None),
+    ):
+        _, error = contract_flow.apply_transition(world.contract.pk, "send_to_client", world.accountant)
+    assert error is None, error
+
+    for action, extra in (("reject", {"reason": "Нужны правки"}), ("revise", {})):
+        _, error = contract_flow.apply_transition(world.contract.pk, action, world.accountant, **extra)
+        assert error is None, error
+
+    assert _card(world)["contract"]["agreed_remark"] is None

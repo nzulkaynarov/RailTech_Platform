@@ -32015,6 +32015,16 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SigningStateEnum'
           - $ref: '#/components/schemas/NullEnum'
+        our_turn:
+          nullable: true
+          description: |-
+            Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая
+
+            * `answer_remarks` - answer_remarks
+            * `new_edition` - new_edition
+          oneOf:
+          - $ref: '#/components/schemas/OurTurnEnum'
+          - $ref: '#/components/schemas/NullEnum'
         signed_by_us:
           type: boolean
           description: 'КОНТРАКТ-РОЛИ: наша подпись на договоре стоит. До неё «Отметить: подписан» и скан не предлагаются,
@@ -32465,6 +32475,16 @@ components:
             * `signed` - signed
           oneOf:
           - $ref: '#/components/schemas/SigningStateEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        our_turn:
+          nullable: true
+          description: |-
+            Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая
+
+            * `answer_remarks` - answer_remarks
+            * `new_edition` - new_edition
+          oneOf:
+          - $ref: '#/components/schemas/OurTurnEnum'
           - $ref: '#/components/schemas/NullEnum'
         signed_by_us:
           type: boolean
@@ -42093,6 +42113,14 @@ components:
       - record_original
       type: string
       description: '* `record_original` - record_original'
+    OurTurnEnum:
+      enum:
+      - answer_remarks
+      - new_edition
+      type: string
+      description: |-
+        * `answer_remarks` - answer_remarks
+        * `new_edition` - new_edition
     OutboxRecipient:
       type: object
       properties:

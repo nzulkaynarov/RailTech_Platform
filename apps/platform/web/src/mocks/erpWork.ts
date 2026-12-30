@@ -222,6 +222,20 @@ function contractStep(row: ProjectRow): [Kind, string, string] | null {
       ? ["issue_contract", "Сформировать проект договора по", "КП принято клиентом"]
       : null;
   }
+  if (c.our_turn === "answer_remarks") {
+    return [
+      "issue_contract",
+      `Ответить на замечания клиента по договору ${c.number} по`,
+      "замечания клиента ждут нашего ответа",
+    ];
+  }
+  if (c.our_turn === "new_edition") {
+    return [
+      "issue_contract",
+      `Подготовить новую редакцию договора ${c.number} по`,
+      "правка клиента принята, в тексте договора её нет",
+    ];
+  }
   if (c.status === "project" && !c.sent_to_client && c.send_blocker_code) {
     // Х-1: слово по факту блокировки ERP, не по статусу
     return c.send_blocker_code === "visas_pending"

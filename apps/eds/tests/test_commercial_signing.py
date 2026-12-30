@@ -526,7 +526,10 @@ async def test_a_cancelled_invoice_or_act_closes_its_open_signing_route(
     assert withdrawn == 1
 
 
-@pytest.mark.parametrize(("status", "closes"), [("signed", True), ("cancelled", True), ("project", False)])
+@pytest.mark.parametrize(
+    ("status", "closes"),
+    [("signed", True), ("cancelled", True), ("project", True), ("client_agreed", False)],
+)
 async def test_contract_status_closes_signing_only_when_final(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person], status: str, closes: bool
 ) -> None:
@@ -558,7 +561,7 @@ async def _open_versions(container: Container) -> list[str]:
         return [row[0] for row in rows]
 
 
-@pytest.mark.parametrize("status", ["rejected", "cancelled"])
+@pytest.mark.parametrize("status", ["rejected", "cancelled", "project"])
 async def test_a_late_status_leaves_the_route_of_a_newer_edition_open(
     client: httpx.AsyncClient, container: Container, staff: dict[str, Person], status: str
 ) -> None:

@@ -284,7 +284,9 @@ async def _supersede(session: AsyncSession, bus: AsyncBus, route: ApprovalRoute,
 
 #: Final ERP statuses of a project document (`project_documents.source_of`): nobody signs it any more (FR-30).
 FINAL_STATUSES: dict[str, frozenset[str]] = {
-    "contract": frozenset({"signed", "rejected", "cancelled"}),
+    # `project`: the contract went back to work (ERP publishes it at creation and at «revise» only, and at creation
+    # there is no route yet) — the edition that was asked about is closed
+    "contract": frozenset({"signed", "rejected", "cancelled", "project"}),
     "invoice": frozenset({"cancelled"}),  # a paid invoice may still be signed
     "act": frozenset({"signed", "cancelled"}),
 }
@@ -321,7 +323,11 @@ async def withdraw_finished(
             "approval.withdrawn",
             by=None,
             approval_id=route.id,
-            comment=f"{_TITLES.get(kind, kind)} уже в статусе «{status}» в ERP — подпись не нужна",
+            comment=(
+                f"{_TITLES.get(kind, kind)} вернули в работу в ERP — подпись прежней редакции не нужна"
+                if status == "project"
+                else f"{_TITLES.get(kind, kind)} уже в статусе «{status}» в ERP — подпись не нужна"
+            ),
             version=route.round,
         )
         closed += 1

@@ -52,7 +52,9 @@
     "awaiting_payment": "Tölov kutilmoqda",
     "fulfilling": "Bajarilmoqda",
     "awaiting_acceptance": "Dalolatnomani qabul qiliş kutilmoqda",
-    "done": "Bajarildi"
+    "done": "Bajarildi",
+    "answer_remarks": "Mijoz eʼtirozlari: javob bizdan",
+    "new_edition": "Şartnomaning yangi tahriri kerak"
   },
   "status": {
     "quote": {
@@ -337,7 +339,9 @@
         "deviation": "Kutilmoqda: «Huquq»ning qöşimça şartlar böyiça qarori",
         "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
         "client": "Kutilmoqda: mijozning roziligi",
-        "mark_signed": "Kutilmoqda: mijoz imzolagan skan"
+        "mark_signed": "Kutilmoqda: mijoz imzolagan skan",
+        "answer_remarks": "Kutilmoqda: mijoz eʼtirozlariga javobimiz",
+        "new_edition": "Kutilmoqda: şartnomaning yangi tahriri"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Imzo kutilmoqda: {{names}}",

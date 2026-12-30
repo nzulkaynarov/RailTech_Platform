@@ -52,7 +52,9 @@
     "awaiting_payment": "Awaiting payment",
     "fulfilling": "In progress",
     "awaiting_acceptance": "Awaiting acceptance of the act",
-    "done": "Completed"
+    "done": "Completed",
+    "answer_remarks": "Client remarks: we are to answer",
+    "new_edition": "A new contract edition is needed"
   },
   "status": {
     "quote": {
@@ -337,7 +339,9 @@
         "deviation": "Waiting for: the Legal decision on the additional conditions",
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
-        "mark_signed": "Waiting: the scan signed by the client"
+        "mark_signed": "Waiting: the scan signed by the client",
+        "answer_remarks": "Waiting for: our answer to the client's remarks",
+        "new_edition": "Waiting for: a new contract edition"
       },
       "withWho": "{{what}} — {{names}}",
       "signBy": "Waiting for the signature: {{names}}",

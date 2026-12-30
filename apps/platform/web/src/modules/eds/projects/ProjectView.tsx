@@ -45,7 +45,7 @@ import { ClientReceives } from "../../../shared/ui/ClientReceives";
 import { NextStep } from "./NextStep";
 import { MissingItems } from "./SupplyHints";
 import { useStateLabels } from "./labels";
-import { signingStep, actNotSent, partlyShipped } from "./model";
+import { signingStep, actNotSent, partlyShipped, clientStatusKey } from "./model";
 import { doersSentence, holderNames } from "../../../features/capabilities/holders";
 import { ActStatusTag, ContractStatusTag, ProjectStatusTag, QuoteAcceptedTag } from "./status";
 import { ActIssueButton, ActPanel } from "./ActPanel";
@@ -747,7 +747,7 @@ function Content({ card, objectId }: { card: ProjectCard; objectId: string }) {
   const headerWord = (): string => {
     if (actNotSent(card.act)) return t("act.notSentStatus");
     return signingStepNow === null
-      ? t(`clientStatus.${card.client_status}`)
+      ? t(`clientStatus.${clientStatusKey(card.client_status, card.contract)}`)
       : t(`signingStatus.${signingStepNow}`);
   };
   // КОНТРАКТ-РОЛИ: что сделка ждёт по договору и от кого — одна строка рядом с правилом «Выполнено»

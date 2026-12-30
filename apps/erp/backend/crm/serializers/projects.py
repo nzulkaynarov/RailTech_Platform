@@ -98,6 +98,12 @@ class ContractRefSerializer(serializers.Serializer):
             "`null` — запроса нет (черновик); «На подпись» повторно не предлагают"
         ),
     )
+    our_turn = serializers.ChoiceField(
+        choices=["answer_remarks", "new_edition"],
+        allow_null=True,
+        required=False,
+        help_text="Клиент высказался и ход за нами: замечания без ответа или редакция клиента принята и нужна новая",
+    )
     signed_by_us = serializers.BooleanField(
         required=False,
         help_text=(
