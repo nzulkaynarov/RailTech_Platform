@@ -5734,6 +5734,10 @@ export const getGetEdsProjectResponseMock = (
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getGetEdsProjectResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getGetEdsProjectResponseClientReceivesMock() },
       null,
@@ -6896,6 +6900,10 @@ export const getCreateEdsProjectContractResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getCreateEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -8088,6 +8096,10 @@ export const getActEdsProjectContractResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getActEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getActEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
@@ -9326,6 +9338,10 @@ export const getScanEdsProjectContractResponseMock = (
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getScanEdsProjectContractResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getScanEdsProjectContractResponseClientReceivesMock() },
       null,
@@ -10531,6 +10547,10 @@ export const getRecordEdsProjectContractOriginalResponseMock = (
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractOriginalResponseClientReceivesMock() },
       null,
@@ -11720,6 +11740,10 @@ export const getRecordEdsProjectContractRemarksResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getRecordEdsProjectContractRemarksResponseClientReceivesMock() },
       null,
     ]),
@@ -12915,6 +12939,10 @@ export const getUploadEdsProjectContractRemarksFileResponseMock = (
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getUploadEdsProjectContractRemarksFileResponseClientReceivesMock() },
       null,
@@ -14104,6 +14132,10 @@ export const getRequestEdsProjectSigningResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getRequestEdsProjectSigningResponseClientReceivesMock() },
       null,
     ]),
@@ -15389,6 +15421,10 @@ export const getCreateEdsProjectInvoiceResponseMock = (
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getCreateEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -16581,6 +16617,10 @@ export const getCancelEdsProjectInvoiceResponseMock = (
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getCancelEdsProjectInvoiceResponseClientReceivesMock() },
       null,
@@ -17758,6 +17798,10 @@ export const getActEdsProjectActResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getActEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getActEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
@@ -18981,6 +19025,10 @@ export const getScanEdsProjectActResponseMock = (
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getScanEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getScanEdsProjectActResponseClientReceivesMock() },
       null,
@@ -20161,6 +20209,10 @@ export const getMarkEdsProjectDeliveryResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getMarkEdsProjectDeliveryResponseClientReceivesMock() },
       null,
     ]),
@@ -21353,6 +21405,10 @@ export const getRecordEdsProjectDeliveryClientResponseMock = (
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
     ]),
+    remark_sign: faker.helpers.arrayElement([
+      { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
+      null,
+    ]),
     request_signing: faker.helpers.arrayElement([
       { ...getRecordEdsProjectDeliveryClientResponseClientReceivesMock() },
       null,
@@ -22542,6 +22598,10 @@ export const getAcceptEdsProjectActResponseMock = (
       null,
     ]),
     client_agreed: faker.helpers.arrayElement([
+      { ...getAcceptEdsProjectActResponseClientReceivesMock() },
+      null,
+    ]),
+    remark_sign: faker.helpers.arrayElement([
       { ...getAcceptEdsProjectActResponseClientReceivesMock() },
       null,
     ]),

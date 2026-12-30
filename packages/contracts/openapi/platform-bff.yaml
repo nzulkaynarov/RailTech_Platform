@@ -29204,6 +29204,12 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ClientReceives'
             - type: 'null'
+        remark_sign:
+          deprecated: true
+          description: 'Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
         request_signing:
           description: 'OUT-A2: «На подпись» — отметка появится после нашей подписи'
           oneOf:

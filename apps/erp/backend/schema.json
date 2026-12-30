@@ -72296,6 +72296,16 @@
                         "nullable": true,
                         "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи»."
                     },
+                    "remark_sign": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.",
+                        "deprecated": true
+                    },
                     "request_signing": {
                         "allOf": [
                             {
@@ -72325,6 +72335,7 @@
                     "record_original",
                     "remark_accept",
                     "remark_answer",
+                    "remark_sign",
                     "remark_vote",
                     "renew_by_agreement",
                     "request_signing",

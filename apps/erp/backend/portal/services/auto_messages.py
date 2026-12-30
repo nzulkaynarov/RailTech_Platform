@@ -448,6 +448,7 @@ ACTION_MESSAGES: dict[str, str] = {
     "remark_vote": "contract_awaiting_signature",
     "remark_answer": "contract_remark_answered",
     "client_agreed": "contract_your_signature",
+    "remark_sign": "contract_your_signature",
     "request_signing": "contract_your_signature",
     "record_original": "contract_signed",
     "publish_card": "partner_card_published",

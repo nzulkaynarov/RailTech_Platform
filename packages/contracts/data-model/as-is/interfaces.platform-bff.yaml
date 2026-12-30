@@ -3716,6 +3716,7 @@ schemas:
       "mark_in_transit": {"nullable": true, "ref": "ClientReceives", "required": false}
       "mark_delivery": {"nullable": true, "ref": "ClientReceives", "required": false}
       "client_agreed": {"description": "OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи»", "nullable": true, "ref": "ClientReceives", "required": false}
+      "remark_sign": {"deprecated": true, "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`", "nullable": true, "ref": "ClientReceives", "required": false}
       "request_signing": {"description": "OUT-A2: «На подпись» — отметка появится после нашей подписи", "nullable": true, "ref": "ClientReceives", "required": false}
       "record_original": {"description": "OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан»", "nullable": true, "ref": "ClientReceives", "required": false}
       "change_delivery_term": {"nullable": true, "ref": "ClientReceives", "required": false}

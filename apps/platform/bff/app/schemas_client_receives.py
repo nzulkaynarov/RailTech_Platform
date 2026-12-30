@@ -39,6 +39,7 @@ class ProjectClientReceives(BaseModel):
     change_delivery_term: ClientReceives | None = None
     # Отметки только в Кабинете: «ждёт вашей подписи» и «договор подписан»
     client_agreed: ClientReceives | None = None
+    remark_sign: ClientReceives | None = None
     request_signing: ClientReceives | None = None
     record_original: ClientReceives | None = None
 

@@ -1199,6 +1199,7 @@ def _client_receives(
         "mark_delivery": None,
         "change_delivery_term": None,
         "client_agreed": None,
+        "remark_sign": None,
         "request_signing": None,
         "record_original": None,
     }

@@ -16788,6 +16788,11 @@ export interface components {
       mark_delivery?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «Клиент согласен» при нашей подписи — отметка в Кабинете «ждёт вашей подписи» */
       client_agreed?: components["schemas"]["ClientReceives"] | null;
+      /**
+       * @deprecated
+       * @description Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`
+       */
+      remark_sign?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «На подпись» — отметка появится после нашей подписи */
       request_signing?: components["schemas"]["ClientReceives"] | null;
       /** @description OUT-A2: «Внести подписанный оригинал» — отметка «договор подписан» */
