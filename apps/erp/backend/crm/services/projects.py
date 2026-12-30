@@ -1209,7 +1209,7 @@ def _cabinet_marks(contract, card: dict, of) -> dict:
         ContractStatusCode.ISSUED_EXTERNAL,
     ):
         out["request_signing"] = am.describe_contract_mark("contract_your_signature", contract)
-    if "record_original" in card["original_actions"]:
+    if "record_original" in card.get("original_actions", ()):
         out["record_original"] = am.describe_contract_mark("contract_signed", contract)
     return out
 

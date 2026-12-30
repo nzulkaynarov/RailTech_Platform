@@ -173,7 +173,8 @@ def test_card_has_documents_history_and_actions_for_the_accountant(pw):  # noqa:
     assert card["contract"]["history"][0]["actor_name"] and card["contract"]["history"][0]["document"] == "contract"
     assert card["quote"]["number"] == "" or card["quote"]["status"] == "accepted"
     assert card["can_create_contract"] is False and card["act"] is None and card["act_blocker"] == "no_invoice"
-    assert card["journal"][0]["code"] == "contract.issued_external"
+    # OUT-A2: наша подпись стоит — отметка «ждёт вашей подписи» ушла клиенту и записана поверх самого шага
+    assert [e["code"] for e in card["journal"][:2]] == ["project.client_message_sent", "contract.issued_external"]
 
 
 def test_card_actions_are_empty_for_read_only_roles(pw):  # noqa: F811
