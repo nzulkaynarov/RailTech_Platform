@@ -94,3 +94,50 @@ describe("окно «Отправка»: отказы с выходом", () => 
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
+
+describe("окно «Отправка»: строка «Подпись» (SIG-3)", () => {
+  const person = (channels: OutboxWindow["recipients"][number]["channels"]) => ({
+    name: "Алия Демо",
+    address: "aliya@demo.example",
+    channels,
+    sees_in_portal: false,
+  });
+
+  it("письмо: названа подпись того, кто подпишет; спрашивается по адресам почты", async () => {
+    let asked = "";
+    server.use(
+      http.get("*/api/v1/mail-signature", ({ request }) => {
+        asked = new URL(request.url).search;
+        return HttpResponse.json({ selected: "direct", by_rule: "direct", options: [] });
+      }),
+    );
+    open(() =>
+      Promise.resolve({
+        ...window(),
+        recipients: [person(["email"])],
+        channels: ["email"],
+        reaches_nobody: false,
+        signature_executor_id: 41,
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Подпись: Прямой контакт" }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("в письме")).toBeInTheDocument();
+    expect(asked).toContain("to=aliya%40demo.example");
+    expect(asked).toContain("executor_id=41");
+  });
+
+  it("письма нет (только Telegram) — строки подписи нет", async () => {
+    open(() =>
+      Promise.resolve({
+        ...window(),
+        recipients: [person(["telegram"])],
+        channels: ["telegram"],
+        reaches_nobody: false,
+      }),
+    );
+    expect(await screen.findByText("Алия Демо", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Подпись")).toBeNull();
+  });
+});

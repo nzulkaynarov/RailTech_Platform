@@ -26,6 +26,7 @@ from app.integrations.smtp import MailAttachment, SmtpCheck, SmtpConnection, Smt
 from app.models.auth import User
 from app.models.email import EmailLog
 from app.models.letterhead import CompanyLetterhead
+from app.repositories import mail_signature_choices as choices
 from app.security.secrets_store import SecretCipher, SecretsStore
 from app.services.mail import MailService, can_resend
 from app.services.mail_content import MailContent, MailLink, seal
@@ -598,3 +599,27 @@ async def test_a_letter_with_a_document_and_no_executor_is_signed_by_the_company
     assert "anna" not in sent["body"]
     assert "Ромашка" in sent["body"]
     assert "T: +998 71 200-00-00" in sent["body"]
+
+
+async def test_a_remembered_choice_signs_the_letter_with_a_document(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """SIG-3: the set switched in the «Отправка» window is the one the accepted letter carries."""
+    executor = await _letterhead_and_executor(sessions)
+    async with sessions() as session, session.begin():
+        await choices.remember(session, ["buyer@example.com"], "company", executor)
+
+    fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+    body = MailContent(f"КП.\n{fallback_text}", f"<p>КП</p>{fallback_html}", ())
+    await stand.request(
+        key="erp:email_log:93",
+        content=body,
+        signature={"kind": "document", "executor_id": executor},
+    )
+    (row,) = await stand.rows()
+    assert await stand.mail.deliver(row.id) is True
+
+    (sent,) = stand.transport.sent
+    # the rule says «direct» for a letter with a document; the person switched to the company
+    assert "E: info@demo.example" in sent["body"]
+    assert "anna@demo.example" not in sent["body"]

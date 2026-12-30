@@ -14,14 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.domain.errors import ConflictError, Reason, ValidationFailedError
 from app.domain.inbound_mail import reply_subject, thread_references
 from app.domain.inbound_mail_flow import lead_reply_allowed, lead_reply_copy
-from app.domain.signature_sets import LetterFacts, SigSet
+from app.domain.signature_sets import SigSet
 from app.models.leads import Conversation, Lead, Message
 from app.repositories import crm as crm_repo
 from app.repositories import inbound_mail as mail_repo
 from app.repositories import lead_mail
 from app.services import bounces, company_letterhead, message_log
 from app.services.mail import LEAD_REPLY_TEMPLATE, MailService
-from app.services.mail_signature import Kind, known_counterparty, lead_has_deal, sign_letter
+from app.services.mail_signature import Kind, lead_letter_facts, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -176,16 +176,13 @@ async def send_reply(
                 session,
                 settings,
                 sent_by_user_id,
-                LetterFacts(
-                    is_lead=True,
-                    lead_has_deal=await lead_has_deal(session, lead),
-                    inbound_known=await known_counterparty(session, lead.email),
-                ),
+                await lead_letter_facts(session, lead),
                 kind,
                 lead.language,
                 text,
                 html,
                 manual=signature_set,
+                to=lead.email,
             )
         sent = await mail.send_rendered(
             TEMPLATE,

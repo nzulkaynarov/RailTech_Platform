@@ -49,7 +49,7 @@ from app.domain.inbound_mail_flow import can_see, chain_addresses, reply_all_cop
 from app.domain.language import detect_language
 from app.domain.lead_sources import MANUAL_SOURCES, LeadSource
 from app.domain.mail_body import MailBodyError, render_mail_body
-from app.domain.signature_sets import LetterFacts
+from app.domain.signature_sets import LetterFacts, SigSet
 from app.domain.stages import OwnerMode, Stage
 from app.models.inbound_mail import InboundMail
 from app.models.leads import Lead
@@ -68,7 +68,7 @@ from app.services.inbound_mail_assist import record_decision
 from app.services.lead_consent import apply_manual_consent
 from app.services.lead_email_reply import email_conversation
 from app.services.mail import MailService
-from app.services.mail_signature import known_counterparty, sign_letter
+from app.services.mail_signature import Preview, known_counterparty, preview, sign_letter
 from app.services.mail_templates import RenderedEmail
 from app.services.settings import SettingsService
 
@@ -82,6 +82,16 @@ SPAM_REASON = "Спам"
 #: Не больше, чем отдаёт маршрут файла сообщения лида (`MAX_ATTACHMENTS`).
 MAX_LETTER_FILES = 20
 _SUMMARY_MAX = 2000
+
+
+def _letter_language(latest: InboundMail) -> str:
+    """The language of the letter that is answered."""
+    return detect_language(f"{latest.subject}\n{latest.text}".strip(), default="ru")
+
+
+async def _reply_facts(session: AsyncSession, latest: InboundMail) -> LetterFacts:
+    """A counterparty from the base is a direct contact, a stranger the face of the company."""
+    return LetterFacts(inbound_known=await known_counterparty(session, latest.from_email))
 
 
 class Storage(Protocol):
@@ -342,6 +352,7 @@ class InboundMailService:
         awaiting: bool = False,
         to: str | None = None,
         body: dict[str, Any] | None = None,
+        signature_set: SigSet | None = None,
     ) -> dto.InboundMailReply:
         """Ответ на последнее входящее письмо записи; письмо берётся (первое действие) и после
         отправки — «Разобрано: ответ отправлен», если не «Ждём ответа»."""
@@ -379,16 +390,18 @@ class InboundMailService:
             # A reply inside an existing thread: the one-line footer; the set of the signature comes
             # from the facts (a counterparty from the base - a direct contact), in the language of
             # the letter that is answered.
-            lang = detect_language(f"{latest.subject}\n{latest.text}".strip(), default="ru")
+            lang = _letter_language(latest)
             plain, html = await sign_letter(
                 session,
                 self._settings,
                 who.user_id,
-                LetterFacts(inbound_known=await known_counterparty(session, latest.from_email)),
+                await _reply_facts(session, latest),
                 "short",
                 lang,
                 plain,
                 html,
+                manual=signature_set,
+                to=address,
             )
         sent = await self._mail.send_rendered(
             "inbound_reply",
@@ -410,6 +423,23 @@ class InboundMailService:
             sent_at=None,
             by=dto.InboundMailPerson(id=who.user_id, name=who.full_name),
         )
+
+    async def signature_preview(self, access: MailAccess, mail_id: int, to: str | None) -> Preview:
+        """The signature of an answer from the card: the same facts and language as `reply`."""
+        async with self._sessions() as session:
+            row = await self._visible_row(session, access, mail_id)
+            latest = await views.latest_incoming(session, row.id) or row
+            address = (to or "").strip().lower() or reply_default(
+                row.from_email.lower(), latest.from_email.lower(), latest.new_participant
+            )
+            return await preview(
+                session,
+                self._settings,
+                access.who.user_id,
+                await _reply_facts(session, latest),
+                _letter_language(latest),
+                [address],
+            )
 
     async def _after_reply(
         self, who: Principal, mail_id: int, now: datetime, awaiting: bool, copy: list[str]

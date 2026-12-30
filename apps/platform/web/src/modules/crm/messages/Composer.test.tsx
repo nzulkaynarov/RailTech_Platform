@@ -297,3 +297,40 @@ describe("Поле ответа лиду: один редактор для пи�
     expect(screen.queryByText("Копия:")).toBeNull();
   });
 });
+
+describe("Строка «Подпись» под «Отправить» (SIG-3)", () => {
+  beforeEach(() => {
+    window.localStorage.removeItem("rt-pf-mock-mail-signature");
+  });
+
+  it("письмо: названа подпись по правилу, переключение в одно нажатие уходит с письмом и запоминается", async () => {
+    let sent: { signature_set?: string } = {};
+    server.use(
+      http.post("*/crm/messages/:lead/reply", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({ id: 504 });
+      }),
+    );
+    const view = cardOf("L-2081");
+    show({ ...view, reply_cc: [] });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Подпись: Лицо компании" }));
+    expect(screen.getByText("по умолчанию")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Прямой контакт/ }));
+    expect(await screen.findByRole("button", { name: "Подпись: Прямой контакт" })).toBeVisible();
+
+    fireEvent.change(screen.getByTestId("body-editor"), { target: { value: "Ответ" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Отправить" })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отправить" }));
+    await waitFor(() => {
+      expect(sent.signature_set).toBe("direct");
+    });
+  });
+
+  it("ответ в Telegram — без строки подписи", () => {
+    show(cardOf("L-2050"));
+    expect(screen.queryByText("Подпись:")).toBeNull();
+  });
+});

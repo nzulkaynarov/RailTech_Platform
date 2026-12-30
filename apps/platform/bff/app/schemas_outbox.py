@@ -31,6 +31,7 @@ class OutboxWindow(BaseModel):
     unreachable: list[OutboxUnreachable] = Field(default_factory=list)
     last_sent_on: dt.date | None = None  # акт: когда отправляли в последний раз
     from_name: str = ""  # исполнитель сделки; пусто — подпишет компания
+    signature_executor_id: int | None = None  # CRM id того, кто подпишет письмо; нет — компания
     reply_to: list[str] = Field(default_factory=list)
     reply_to_company_mailbox: bool = True
     language: str = "ru"

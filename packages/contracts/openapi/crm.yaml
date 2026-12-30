@@ -5809,6 +5809,15 @@ components:
           description: '«Ответить всем»: копия — остальные адреса письма'
           title: Reply All
           type: boolean
+        signature_set:
+          anyOf:
+          - enum:
+            - company
+            - direct
+            type: string
+          - type: 'null'
+          description: Набор подписи, показанный под «Отправить»; не задан — запомненный или правило
+          title: Signature Set
         text:
           anyOf:
           - maxLength: 20000
@@ -11048,6 +11057,78 @@ components:
       required:
       - needs_setup
       title: SetupState
+      type: object
+    SignatureChoiceIn:
+      properties:
+        signature_set:
+          enum:
+          - company
+          - direct
+          title: Signature Set
+          type: string
+        to:
+          description: Адреса получателей письма
+          items:
+            type: string
+          maxItems: 20
+          minItems: 1
+          title: To
+          type: array
+      required:
+      - to
+      - signature_set
+      title: SignatureChoiceIn
+      type: object
+    SignatureOption:
+      properties:
+        lines:
+          description: Остальные строки подписи, как в тексте письма
+          items:
+            type: string
+          title: Lines
+          type: array
+        name:
+          description: Первая строка подписи (имя); пусто — строки имени нет
+          title: Name
+          type: string
+        signature_set:
+          enum:
+          - company
+          - direct
+          title: Signature Set
+          type: string
+      required:
+      - signature_set
+      - name
+      - lines
+      title: SignatureOption
+      type: object
+    SignaturePreview:
+      properties:
+        by_rule:
+          description: Набор по правилу «кому какой набор»
+          enum:
+          - company
+          - direct
+          title: By Rule
+          type: string
+        options:
+          items:
+            $ref: '#/components/schemas/SignatureOption'
+          title: Options
+          type: array
+        selected:
+          description: Набор, с которым уйдёт письмо сейчас
+          enum:
+          - company
+          - direct
+          title: Selected
+          type: string
+      required:
+      - selected
+      - by_rule
+      - options
+      title: SignaturePreview
       type: object
     SlaStat:
       description: Передачи периода, забранные до `sla_due_at`; ещё не истёкшие открытые не считаются.
@@ -16565,6 +16646,45 @@ paths:
       summary: Reply Inbound Mail
       tags:
       - inbound-mail
+  /api/v1/inbound-mail/{mail_id}/signature:
+    get:
+      description: 'Подпись ответа на письмо (SIG-3): что получит адресат `to` и оба набора строк.'
+      operationId: get_inbound_mail_signature
+      parameters:
+      - in: path
+        name: mail_id
+        required: true
+        schema:
+          minimum: 1
+          title: Mail Id
+          type: integer
+      - in: query
+        name: to
+        required: false
+        schema:
+          anyOf:
+          - maxLength: 255
+            type: string
+          - type: 'null'
+          title: To
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignaturePreview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Get Inbound Mail Signature
+      tags:
+      - inbound-mail
   /api/v1/inbound-mail/{mail_id}/suspicious:
     post:
       description: '«В „Подозрительные“»: письмо уходит из очереди во вкладку «Подозрительные» («Не спам»
@@ -19330,6 +19450,35 @@ paths:
       summary: Lead Notes
       tags:
       - leads
+  /api/v1/leads/{lead_id}/signature:
+    get:
+      description: 'Подпись ответа лиду письмом: набор по правилу или запомненный и строки обоих наборов.'
+      operationId: get_lead_signature
+      parameters:
+      - in: path
+        name: lead_id
+        required: true
+        schema:
+          title: Lead Id
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignaturePreview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Get Lead Signature
+      tags:
+      - mail-signature
   /api/v1/mail-sender-rules:
     get:
       description: Правила «отправитель или домен → тип» по возрасту.
@@ -19411,6 +19560,81 @@ paths:
       summary: Delete Mail Sender Rule
       tags:
       - mail-types
+  /api/v1/mail-signature:
+    get:
+      description: 'Подпись письма с документом (окно «Отправка»): подписывает исполнитель `executor_id`
+
+        (нет — компания без имени), как при приёме письма от ERP.'
+      operationId: get_document_signature
+      parameters:
+      - in: query
+        name: to
+        required: true
+        schema:
+          items:
+            type: string
+          maxItems: 20
+          minItems: 1
+          title: To
+          type: array
+      - in: query
+        name: language
+        required: false
+        schema:
+          default: ru
+          pattern: ^(ru|uz|en)$
+          title: Language
+          type: string
+      - in: query
+        name: executor_id
+        required: false
+        schema:
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
+          title: Executor Id
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignaturePreview'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Get Document Signature
+      tags:
+      - mail-signature
+    put:
+      description: Запомнить набор для переписки с этими адресами.
+      operationId: choose_signature
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignatureChoiceIn'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOut'
+          description: Ошибка валидации
+      security:
+      - HTTPBearer: []
+      summary: Choose Signature
+      tags:
+      - mail-signature
   /api/v1/mail/sent:
     get:
       description: 'Письма новыми первыми: поиск по адресату и теме, статус, объект (`ref_kind` + `ref_id`),

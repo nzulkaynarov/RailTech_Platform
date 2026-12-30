@@ -79,11 +79,13 @@ def _language(kind: str, doc, recipients: list[dict]) -> str:
 
 def sender_of(deal) -> dict:
     from crm.services import calculation as calc
-    from crm.services.request_executor import reply_to_for, shown_executor
+    from crm.services.request_executor import reply_to_for, shown_executor, signature_by
 
     person = shown_executor(deal)
     return {
         "from_name": calc.person_name(person) if person is not None else "",
+        # SIG-3: тот, чьими данными CRM подпишет письмо — окно показывает ту же подпись
+        "signature_executor_id": signature_by(person)["executor_id"],
         "reply_to": reply_to_for(deal),
     }
 
@@ -154,6 +156,7 @@ def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
         "channels": channels,
         "reaches_nobody": description["reaches_nobody"],
         "from_name": sender["from_name"],
+        "signature_executor_id": sender["signature_executor_id"],
         "reply_to": sender["reply_to"],
         # Входящий ящик компании добавляет почтовый сервис CRM к каждому письму документа (`merge_reply_to`).
         "reply_to_company_mailbox": True,

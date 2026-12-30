@@ -12,6 +12,7 @@ import { useAuth } from "../../../app/auth/useAuth";
 import type { ConversationCard } from "../../../shared/api/generated/model";
 import {
   useAssistCrmReply,
+  useGetCrmLeadSignature,
   useGetCrmThread,
   useListCrmReplyTemplates,
   useNoteCrmLead,
@@ -27,6 +28,8 @@ import {
   paragraphOf,
   toBody,
 } from "../../../shared/ui/BodyEditor/bodyModel";
+import { SignatureLine } from "../../../shared/ui/SignatureLine";
+import { useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { LetterAssist } from "../../eds/new/LetterAssist";
 import { useRefreshMessages } from "./actions";
 import { type SendFailure, actionError, sendFailure } from "./labels";
@@ -123,6 +126,11 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
   const thread = useGetCrmThread(card.lead, { limit: PAGE_SIZE }, { query: { enabled: rich } });
   const incoming = thread.data?.items.filter((m) => m.author === "lead").at(-1)?.text ?? "";
   const templates = useListCrmReplyTemplates({ query: { staleTime: 60_000 } });
+  // Подпись письма (SIG-3): строка есть только у ответа письмом — в Telegram, кабинете и заметке подписи нет
+  const signature = useGetCrmLeadSignature(card.lead, {
+    query: { enabled: rich && card.my?.reply === true },
+  });
+  const signatureSaving = useSignatureSaving();
 
   const touched = () => {
     // Итог прежней отправки неизвестен: правленый текст уйдёт новым сообщением — говорим об этом прямо.
@@ -192,14 +200,21 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
   // Поле ответа открывает ответ CRM (`my.reply`, RESP-1): первый ответ свободному лиду берёт его сам, отдельного «Взять» нет
   const blocked = mode === "self" && card.my?.reply !== true;
   const blockedHint = blockedReason(t, card);
-  const busy = reply.isPending || note.isPending;
+  const busy = reply.isPending || note.isPending || (rich && signatureSaving);
   const send = () => {
     if (!filled || busy) return;
     setFailed(null);
     if (rich)
       reply.mutate({
         lead: card.lead,
-        data: { body: letter, client_message_id: key, cc: copy, via },
+        data: {
+          body: letter,
+          client_message_id: key,
+          cc: copy,
+          via,
+          // Уходит та подпись, что названа в строке под «Отправить»
+          ...(signature.data ? { signature_set: signature.data.selected } : {}),
+        },
       });
     else if (mode === "note") note.mutate({ lead: card.lead, data: { text: text.trim() } });
     else
@@ -351,18 +366,28 @@ export function Composer({ card, draft }: { card: ConversationCard; draft?: Draf
         />
       )}
       <div className="pf-msg-composer-foot">
-        <span
-          id={hintId}
-          className={mode === "note" ? "pf-msg-hint pf-msg-hint--note" : "pf-msg-hint"}
-        >
-          {blocked
-            ? blockedHint
-            : mode === "self"
-              ? via === "email"
-                ? t("composer.selfHintEmail", { email: card.contacts.email ?? "" })
-                : t(via === "cabinet" ? "composer.selfHintCabinet" : "composer.selfHint")
-              : t("composer.noteHint")}
-        </span>
+        <div className="pf-msg-composer-note">
+          <span
+            id={hintId}
+            className={mode === "note" ? "pf-msg-hint pf-msg-hint--note" : "pf-msg-hint"}
+          >
+            {blocked
+              ? blockedHint
+              : mode === "self"
+                ? via === "email"
+                  ? t("composer.selfHintEmail", { email: card.contacts.email ?? "" })
+                  : t(via === "cabinet" ? "composer.selfHintCabinet" : "composer.selfHint")
+                : t("composer.noteHint")}
+          </span>
+          {rich && !blocked ? (
+            <SignatureLine
+              preview={signature.data}
+              failed={signature.isError}
+              to={card.contacts.email ? [card.contacts.email] : []}
+              disabled={!card.contacts.email}
+            />
+          ) : null}
+        </div>
         <Button type="primary" htmlType="submit" loading={busy} disabled={blocked || !filled}>
           {mode === "self" ? t("composer.send") : t("composer.save")}
         </Button>

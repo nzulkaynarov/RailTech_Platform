@@ -33,6 +33,7 @@ from app.api.v1 import (
     leads,
     mail_sent,
     mail_service,
+    mail_signature,
     mail_types,
     me,
     models_admin,
@@ -203,6 +204,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         integrations,
         telegram_groups,
         mail_sent,
+        mail_signature,
         mail_service,
         mail_types,  # раньше inbound_mail: `/inbound-mail/handover-targets` не `{mail_id}`
         inbound_mail,

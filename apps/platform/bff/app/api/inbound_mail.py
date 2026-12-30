@@ -376,6 +376,7 @@ async def reply(body: InboundMailReplyIn, authed: Member, id: MailId) -> Inbound
         "to": body.to,
         "reply_all": body.reply_all,
         "awaiting": body.awaiting,
+        "signature_set": body.signature_set,
     }
     raw = await _json(authed, "POST", f"{CRM}/{id}/reply", json=payload)
     return InboundMailReply.model_validate(crm.InboundMailReply.model_validate(raw).model_dump())

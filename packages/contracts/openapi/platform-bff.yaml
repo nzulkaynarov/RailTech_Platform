@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RailTech Platform — BFF API (Платформа → CRM и ERP)
-  version: 0.164.0
+  version: 0.165.0
   summary: Пространство `/api/v1/` BFF Платформы — вызывает SPA `apps/platform/web` от имени сотрудника.
   description: |
     Контракт по ADR-0011 и `docs/architecture/platform-bff.md`. Версия 0.1.0 (INF-P0-1) покрывает фазу P1:
@@ -3208,6 +3208,101 @@ paths:
           $ref: '#/components/responses/SessionExpired'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /mail-signature:
+    get:
+      tags: [mail]
+      operationId: getDocumentSignature
+      summary: 'Подпись письма с документом (окно «Отправка», SIG-3)'
+      description: >-
+        CRM `GET /mail-signature`: какой набор подписи получит письмо («Лицо компании» или «Прямой контакт»: запомненный для
+        этих адресов, иначе по правилу) и строки обоих наборов — тем же сборщиком, что и само письмо. Подписывает
+        `executor_id` (из окна `signature_executor_id`); не задан — компания без имени.
+      parameters:
+        - {name: to, in: query, required: true, explode: true, schema: {type: array, minItems: 1, maxItems: 20, items: {type: string}}}
+        - {name: language, in: query, required: false, schema: {type: string, pattern: '^(ru|uz|en)$', default: ru}}
+        - {name: executor_id, in: query, required: false, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+    put:
+      tags: [mail]
+      operationId: chooseMailSignature
+      summary: 'Переключить подпись переписки (SIG-3)'
+      description: >-
+        CRM `PUT /mail-signature`: набор запоминается за адресами получателей и уходит со следующими письмами им, в том числе
+        с письмом с документом, которое CRM подписывает при приёме.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignatureChoiceIn'}
+      responses:
+        '204':
+          description: Запомнено
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /crm/messages/{lead}/signature:
+    get:
+      tags: [messages]
+      operationId: getCrmLeadSignature
+      summary: 'Подпись ответа лиду письмом (SIG-3)'
+      parameters:
+        - {name: lead, in: path, required: true, schema: {type: string, pattern: '^[Ll]-?\d{1,9}$'}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /inbound-mail/{id}/signature:
+    get:
+      tags: [inbound-mail]
+      operationId: getInboundMailSignature
+      summary: 'Подпись ответа на входящее письмо (SIG-3)'
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: to, in: query, required: false, description: 'Адресат ответа; не задан — `reply_to` карточки', schema: {type: string, maxLength: 255}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /mail/sent:
     get:
       tags: [mail]
@@ -28287,6 +28382,7 @@ components:
         contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
         contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
         from_name: {type: [string, 'null'], description: 'OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания'}
+        signature_executor_id: {type: [integer, 'null'], description: 'SIG-3. CRM id того, кто подпишет письмо КП; нет — компания без имени'}
         language: {type: [string, 'null'], description: 'OUTBOX. Язык письма получателю: ru, uz, en'}
         contact_email: {type: [string, 'null'], description: 'OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора'}
         reply_to:
@@ -28913,6 +29009,7 @@ components:
               sees_in_portal: {type: boolean, description: 'Увидит, только если сам войдёт в Кабинет'}
         last_sent_on: {type: [string, 'null'], format: date, description: 'Акт: когда отправляли в последний раз'}
         from_name: {type: string, description: 'Исполнитель сделки; пусто — подпишет компания'}
+        signature_executor_id: {type: [integer, 'null'], description: 'SIG-3. CRM id того, кто подпишет письмо; нет — компания без имени'}
         reply_to:
           type: array
           items: {type: string}
@@ -28921,6 +29018,33 @@ components:
         language: {type: string, description: 'Язык письма: ru, uz, en'}
         attachment_pdf: {type: boolean}
         token: {type: string, description: 'Подпись показанного; возвращается в запросе отправки'}
+    SignatureSet:
+      type: string
+      enum: [company, direct]
+      description: '`company` — «Лицо компании», `direct` — «Прямой контакт»'
+    SignatureOption:
+      type: object
+      additionalProperties: false
+      required: [signature_set, name, lines]
+      properties:
+        signature_set: {$ref: '#/components/schemas/SignatureSet'}
+        name: {type: string, description: 'Первая строка подписи (имя); пусто — строки имени нет'}
+        lines: {type: array, items: {type: string}, description: 'Остальные строки, как в тексте письма'}
+    SignaturePreview:
+      type: object
+      additionalProperties: false
+      required: [selected, by_rule, options]
+      properties:
+        selected: {$ref: '#/components/schemas/SignatureSet'}
+        by_rule: {$ref: '#/components/schemas/SignatureSet'}
+        options: {type: array, items: {$ref: '#/components/schemas/SignatureOption'}}
+    SignatureChoiceIn:
+      type: object
+      additionalProperties: false
+      required: [to, signature_set]
+      properties:
+        to: {type: array, minItems: 1, maxItems: 20, items: {type: string}}
+        signature_set: {$ref: '#/components/schemas/SignatureSet'}
     OutboxSendIn:
       type: object
       additionalProperties: false
@@ -34447,6 +34571,7 @@ components:
         to: {type: [string, 'null'], maxLength: 255, description: 'Кому: один из `reply_options`; не задан — `reply_to` карточки'}
         reply_all: {type: boolean, default: false, description: '«Ответить всем»: копия — остальные адреса письма, кроме общего ящика'}
         awaiting: {type: boolean, default: false, description: '«Ждём ответа»: письмо остаётся «в работе»'}
+        signature_set: {type: [string, 'null'], enum: [company, direct, null], description: 'SIG-3. Набор, показанный под «Отправить»; не задан — запомненный или правило'}
     InboundMailTakeIn:
       type: object
       additionalProperties: false

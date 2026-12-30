@@ -32,6 +32,11 @@ export interface OutboxWindow {
   last_sent_on?: string | null;
   /** Исполнитель сделки; пусто — подпишет компания */
   from_name: string;
+  /**
+   * SIG-3. CRM id того, кто подпишет письмо; нет — компания без имени
+   * @nullable
+   */
+  signature_executor_id?: number | null;
   /** Почта исполнителя сделки; нет — только ящик компании */
   reply_to: string[];
   /** Ответы получает ещё и входящий ящик компании */

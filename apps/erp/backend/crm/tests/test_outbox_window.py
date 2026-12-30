@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from integration.models import CrmUserMapping
 from portal.tests.conftest import join_own_company
 
 from crm.constants import ContractStatusCode as S
@@ -36,6 +37,20 @@ def test_contract_window_shows_who_how_from_whom(pw):
     assert body["from_name"]
     assert body["reply_to"] == [pw.manager.email]
     assert body["reply_to_company_mailbox"] is True and body["language"] in {"ru", "uz", "en"}
+
+
+def test_contract_window_names_who_signs_the_letter(pw):
+    """SIG-3: the window carries the CRM id of the person the letter is signed by, so the screen can
+    show the very signature that will go out; without a mapping the company signs."""
+    contract = contract_in(pw, S.DRAFT)
+    pw.deal.manager = pw.manager
+    pw.deal.save(update_fields=["manager"])
+    CrmUserMapping.objects.filter(user=pw.manager).delete()
+    bare = api(pw.accountant).get(WINDOW.format(id=contract.id)).json()
+    assert bare["signature_executor_id"] is None
+    CrmUserMapping.objects.create(crm_user_id=4101, user=pw.manager)
+    body = api(pw.accountant).get(WINDOW.format(id=contract.id)).json()
+    assert body["signature_executor_id"] == 4101
 
 
 def test_contract_cannot_be_sent_without_the_window(pw):

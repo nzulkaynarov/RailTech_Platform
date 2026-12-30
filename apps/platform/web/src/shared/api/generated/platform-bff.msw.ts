@@ -100,6 +100,7 @@ import {
   SetupCompanyBlocker,
   SetupStepKey,
   SetupStepState,
+  SignatureSet,
   SigningAuthorityStatus,
   SigningBasis,
   SigningBlockCause,
@@ -482,6 +483,7 @@ import type {
   SetupCompanyCreated,
   SetupCompanyStatus,
   SetupState,
+  SignaturePreview,
   SigningApprovalPage,
   SigningAuthorityDetail,
   SigningAuthorityList,
@@ -3292,6 +3294,57 @@ export const getListTemplateCatalogResponseMock = (
       undefined,
     ]),
   },
+  ...overrideResponse,
+});
+
+export const getGetDocumentSignatureResponseMock = (
+  overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
+): SignaturePreview => ({
+  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getGetCrmLeadSignatureResponseMock = (
+  overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
+): SignaturePreview => ({
+  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getGetInboundMailSignatureResponseMock = (
+  overrideResponse: Partial<Extract<SignaturePreview, object>> = {},
+): SignaturePreview => ({
+  selected: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  by_rule: faker.helpers.arrayElement(Object.values(SignatureSet)),
+  options: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      signature_set: faker.helpers.arrayElement(Object.values(SignatureSet)),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      lines: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    }),
+  ),
   ...overrideResponse,
 });
 
@@ -8159,6 +8212,7 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -17564,6 +17618,7 @@ export const getGetEdsProjectActSendWindowResponseMock = (
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -25210,6 +25265,7 @@ export const getGetQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -25697,6 +25753,7 @@ export const getDecideQuoteApprovalResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -26190,6 +26247,7 @@ export const getSendQuoteByChannelResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -26680,6 +26738,7 @@ export const getRevokeQuoteClientLinkResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -27176,6 +27235,7 @@ export const getRecordQuoteClientDecisionResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -27675,6 +27735,7 @@ export const getHandOverQuoteToClientResponseQuoteChannelsMock = (
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
     ]),
+    signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
     language: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -29670,6 +29731,7 @@ export const getGetPaymentSendWindowResponseMock = (
   ),
   last_sent_on: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
   from_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  signature_executor_id: faker.helpers.arrayElement([faker.number.int(), null]),
   reply_to: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
@@ -75632,6 +75694,96 @@ export const getListTemplateCatalogMockHandler = (
   );
 };
 
+export const getGetDocumentSignatureMockHandler = (
+  overrideResponse?:
+    | SignaturePreview
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SignaturePreview> | SignaturePreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/mail-signature",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetDocumentSignatureResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getChooseMailSignatureMockHandler = (
+  overrideResponse?:
+    void | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put(
+    "*/mail-signature",
+    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getGetCrmLeadSignatureMockHandler = (
+  overrideResponse?:
+    | SignaturePreview
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SignaturePreview> | SignaturePreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/crm/messages/:lead/signature",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetCrmLeadSignatureResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetInboundMailSignatureMockHandler = (
+  overrideResponse?:
+    | SignaturePreview
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SignaturePreview> | SignaturePreview),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/inbound-mail/:id/signature",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetInboundMailSignatureResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getListSentMailMockHandler = (
   overrideResponse?:
     | SentMailPage
@@ -89117,6 +89269,10 @@ export const getRailTechPlatformBFFAPICRMERPMock = () => [
   getApproveContractTemplateMockHandler(),
   getReturnContractTemplateToDraftMockHandler(),
   getListTemplateCatalogMockHandler(),
+  getGetDocumentSignatureMockHandler(),
+  getChooseMailSignatureMockHandler(),
+  getGetCrmLeadSignatureMockHandler(),
+  getGetInboundMailSignatureMockHandler(),
   getListSentMailMockHandler(),
   getGetSentMailBodyMockHandler(),
   getResendSentMailMockHandler(),

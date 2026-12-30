@@ -262,8 +262,10 @@ import type {
   GetContactPhotoParams,
   GetCounterpartyLogoParams,
   GetCrmThreadParams,
+  GetDocumentSignatureParams,
   GetFxRateParams,
   GetImportReviewParams,
+  GetInboundMailSignatureParams,
   GetPartnerHintParams,
   GetQueueCardsParams,
   GetQueueParams,
@@ -604,6 +606,8 @@ import type {
   SetupCompanyCreated,
   SetupCompanyIn,
   SetupState,
+  SignatureChoiceIn,
+  SignaturePreview,
   SigningApprovalPage,
   SigningAuthorityDetail,
   SigningAuthorityIn,
@@ -11142,6 +11146,631 @@ export function useListTemplateCatalog<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getListTemplateCatalogQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetDocumentSignatureUrl = (params: GetDocumentSignatureParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["to"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/mail-signature?${stringifiedParams}`
+    : `/api/v1/mail-signature`;
+};
+
+/**
+ * CRM `GET /mail-signature`: какой набор подписи получит письмо («Лицо компании» или «Прямой контакт»: запомненный для этих адресов, иначе по правилу) и строки обоих наборов — тем же сборщиком, что и само письмо. Подписывает `executor_id` (из окна `signature_executor_id`); не задан — компания без имени.
+ * @summary Подпись письма с документом (окно «Отправка», SIG-3)
+ */
+export const getDocumentSignature = async (
+  params: GetDocumentSignatureParams,
+  options?: Parameters<typeof http>[1],
+): Promise<SignaturePreview> => {
+  return http<SignaturePreview>(getGetDocumentSignatureUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDocumentSignatureQueryKey = (params?: GetDocumentSignatureParams) => {
+  return [`/api/v1/mail-signature`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetDocumentSignatureQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDocumentSignature>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetDocumentSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDocumentSignatureQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDocumentSignature>>> = ({ signal }) =>
+    getDocumentSignature(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDocumentSignature>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDocumentSignatureQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDocumentSignature>>
+>;
+export type GetDocumentSignatureQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+
+export function useGetDocumentSignature<
+  TData = Awaited<ReturnType<typeof getDocumentSignature>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetDocumentSignatureParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentSignature>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDocumentSignature<
+  TData = Awaited<ReturnType<typeof getDocumentSignature>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetDocumentSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentSignature>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDocumentSignature<
+  TData = Awaited<ReturnType<typeof getDocumentSignature>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetDocumentSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Подпись письма с документом (окно «Отправка», SIG-3)
+ */
+
+export function useGetDocumentSignature<
+  TData = Awaited<ReturnType<typeof getDocumentSignature>>,
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+>(
+  params: GetDocumentSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getDocumentSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDocumentSignatureQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getChooseMailSignatureUrl = () => {
+  return `/api/v1/mail-signature`;
+};
+
+/**
+ * CRM `PUT /mail-signature`: набор запоминается за адресами получателей и уходит со следующими письмами им, в том числе с письмом с документом, которое CRM подписывает при приёме.
+ * @summary Переключить подпись переписки (SIG-3)
+ */
+export const chooseMailSignature = async (
+  signatureChoiceIn: SignatureChoiceIn,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return http<void>(getChooseMailSignatureUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(signatureChoiceIn),
+  });
+};
+
+export const getChooseMailSignatureMutationKey = () => ["chooseMailSignature"] as const;
+
+export const getChooseMailSignatureMutationOptions = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof chooseMailSignature>>,
+    TError,
+    ChooseMailSignatureMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof http>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof chooseMailSignature>>,
+  TError,
+  ChooseMailSignatureMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChooseMailSignatureMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof chooseMailSignature>>,
+    ChooseMailSignatureMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return chooseMailSignature(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChooseMailSignatureMutationResult = NonNullable<
+  Awaited<ReturnType<typeof chooseMailSignature>>
+>;
+export type ChooseMailSignatureMutationBody = SignatureChoiceIn;
+export type ChooseMailSignatureMutationError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | ValidationFailedResponse | BackendUnavailableResponse
+>;
+export type ChooseMailSignatureMutationVariables = { data: SignatureChoiceIn };
+
+/**
+ * @summary Переключить подпись переписки (SIG-3)
+ */
+export const useChooseMailSignature = <
+  TError = ErrorType<
+    | SessionExpiredResponse
+    | ForbiddenResponse
+    | ValidationFailedResponse
+    | BackendUnavailableResponse
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof chooseMailSignature>>,
+      TError,
+      ChooseMailSignatureMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof chooseMailSignature>>,
+  TError,
+  ChooseMailSignatureMutationVariables,
+  TContext
+> => {
+  return useMutation(getChooseMailSignatureMutationOptions(options), queryClient);
+};
+
+export const getGetCrmLeadSignatureUrl = (lead: string) => {
+  return `/api/v1/crm/messages/${lead}/signature`;
+};
+
+/**
+ * @summary Подпись ответа лиду письмом (SIG-3)
+ */
+export const getCrmLeadSignature = async (
+  lead: string,
+  options?: Parameters<typeof http>[1],
+): Promise<SignaturePreview> => {
+  return http<SignaturePreview>(getGetCrmLeadSignatureUrl(lead), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCrmLeadSignatureQueryKey = (lead: string) => {
+  return [`/api/v1/crm/messages/${lead}/signature`] as const;
+};
+
+export const getGetCrmLeadSignatureQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCrmLeadSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  lead: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCrmLeadSignatureQueryKey(lead);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCrmLeadSignature>>> = ({ signal }) =>
+    getCrmLeadSignature(lead, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: lead !== null && lead !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetCrmLeadSignatureQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCrmLeadSignature>>
+>;
+export type GetCrmLeadSignatureQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useGetCrmLeadSignature<
+  TData = Awaited<ReturnType<typeof getCrmLeadSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  lead: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCrmLeadSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getCrmLeadSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCrmLeadSignature<
+  TData = Awaited<ReturnType<typeof getCrmLeadSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  lead: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCrmLeadSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getCrmLeadSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetCrmLeadSignature<
+  TData = Awaited<ReturnType<typeof getCrmLeadSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  lead: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Подпись ответа лиду письмом (SIG-3)
+ */
+
+export function useGetCrmLeadSignature<
+  TData = Awaited<ReturnType<typeof getCrmLeadSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  lead: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getCrmLeadSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetCrmLeadSignatureQueryOptions(lead, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetInboundMailSignatureUrl = (
+  id: number,
+  params?: GetInboundMailSignatureParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/inbound-mail/${id}/signature?${stringifiedParams}`
+    : `/api/v1/inbound-mail/${id}/signature`;
+};
+
+/**
+ * @summary Подпись ответа на входящее письмо (SIG-3)
+ */
+export const getInboundMailSignature = async (
+  id: number,
+  params?: GetInboundMailSignatureParams,
+  options?: Parameters<typeof http>[1],
+): Promise<SignaturePreview> => {
+  return http<SignaturePreview>(getGetInboundMailSignatureUrl(id, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetInboundMailSignatureQueryKey = (
+  id: number,
+  params?: GetInboundMailSignatureParams,
+) => {
+  return [`/api/v1/inbound-mail/${id}/signature`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetInboundMailSignatureQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInboundMailSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  params?: GetInboundMailSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetInboundMailSignatureQueryKey(id, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getInboundMailSignature>>> = ({
+    signal,
+  }) => getInboundMailSignature(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetInboundMailSignatureQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInboundMailSignature>>
+>;
+export type GetInboundMailSignatureQueryError = ErrorType<
+  SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+>;
+
+export function useGetInboundMailSignature<
+  TData = Awaited<ReturnType<typeof getInboundMailSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  params: undefined | GetInboundMailSignatureParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInboundMailSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getInboundMailSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetInboundMailSignature<
+  TData = Awaited<ReturnType<typeof getInboundMailSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  params?: GetInboundMailSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInboundMailSignature>>,
+          TError,
+          Awaited<ReturnType<typeof getInboundMailSignature>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetInboundMailSignature<
+  TData = Awaited<ReturnType<typeof getInboundMailSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  params?: GetInboundMailSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Подпись ответа на входящее письмо (SIG-3)
+ */
+
+export function useGetInboundMailSignature<
+  TData = Awaited<ReturnType<typeof getInboundMailSignature>>,
+  TError = ErrorType<
+    SessionExpiredResponse | ForbiddenResponse | NotFoundResponse | BackendUnavailableResponse
+  >,
+>(
+  id: number,
+  params?: GetInboundMailSignatureParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getInboundMailSignature>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof http>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetInboundMailSignatureQueryOptions(id, params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

@@ -23,6 +23,7 @@ from app.models.auth import AuditLog, User
 from app.models.email import EmailLog
 from app.models.inbound_mail import InboundMail
 from app.models.letterhead import CompanyLetterhead
+from app.repositories import mail_signature_choices as choices
 from app.security import audit
 from app.security.principal import Principal
 from app.services.inbound_mail import InboundMailService, MailAccess
@@ -1015,3 +1016,26 @@ async def test_registration_without_new_client_mail_ends_done(stand: Stand) -> N
         await service.accept_registered(session, _registered(mail.id))
     row = await _row(stand, mail.id)
     assert (row.status, row.outcome, row.thread_reply) == ("done", "registered", False)
+
+
+async def test_the_signature_line_of_a_mail_answer_and_the_switch(stand: Stand) -> None:
+    """SIG-3: the preview of an answer from the card is the face of the company for a stranger; the
+    switch is remembered for the address, and the choice on the letter itself wins."""
+    ivanov, _ = await _people(stand)
+    first, second = await _ingest(stand, (1, _raw(1)), (2, _raw(2)))
+    sender = SentMail()
+    service = _service(stand, sender)
+    access = MailAccess(ivanov, True)
+
+    found = await service.signature_preview(access, first.id, None)
+    assert (found.selected, found.by_rule) == ("company", "company")
+
+    async with stand.sessions() as session, session.begin():
+        await choices.remember(session, ["buyer@example.test"], "direct", ivanov.user_id)
+    assert (await service.signature_preview(access, first.id, None)).selected == "direct"
+    await service.reply(access, first.id, "Готово.")
+    await service.reply(access, second.id, "Готово.", signature_set="company")
+
+    direct, company = (m["body"] for m in sender.sent)
+    assert f"E: {IVANOV}" in direct
+    assert f"E: {IVANOV}" not in company
