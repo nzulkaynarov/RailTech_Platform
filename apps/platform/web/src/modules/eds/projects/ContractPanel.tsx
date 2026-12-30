@@ -31,6 +31,7 @@ import { whoCanOf } from "../../../shared/api/actionError";
 import { useFailedText } from "./errors";
 import { FileLinks } from "./FileLinks";
 import { ReasonForm } from "./forms";
+import { ExtraTermsBlock } from "./ExtraTerms";
 import { ContractTemplateBlock } from "./ContractTemplateBlock";
 import { ClientRecordToggle } from "./ClientRecordToggle";
 import { ContractTermBlock } from "./ContractTermBlock";
@@ -409,6 +410,7 @@ function ContractBody({
         <ContractTemplateBlock
           objectId={objectId}
           template={contract.template}
+          current={contract.extra_terms?.current ?? ""}
           busy={busy}
           pending={pending}
           send={send}
@@ -482,6 +484,15 @@ function ContractBody({
               />
             ) : null
           }
+        />
+      ) : null}
+      {contract.extra_terms ? (
+        <ExtraTermsBlock
+          terms={contract.extra_terms}
+          templated={Boolean(contract.template)}
+          busy={busy}
+          pending={pending}
+          send={send}
         />
       ) : null}
       {/* КЛИЕНТ-ЗАМЕЧАНИЯ: клиент без Кабинета сообщил замечания — их записывает сотрудник со слов */}

@@ -58,7 +58,9 @@ function contractButton(card: ProjectCard): ContractButton | null {
   }
   // ДОК-10: the template block has two steps of its own
   const template = contract.template?.actions ?? [];
-  if (template.includes("decide_deviation")) return "decide_deviation";
+  const terms = contract.extra_terms?.actions ?? [];
+  if (template.includes("decide_deviation") || terms.includes("decide_deviation"))
+    return "decide_deviation";
   return template.includes("sign_ours") ? "sign_ours" : null;
 }
 

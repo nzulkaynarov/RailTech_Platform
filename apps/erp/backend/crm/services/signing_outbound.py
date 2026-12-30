@@ -149,7 +149,8 @@ def _returns(contract_id: Any) -> QuerySet:
 
 def remark_open(contract: Any) -> bool:
     """The client's remark on the edition is not decided yet: the edition may change, so nothing is signed under it."""
-    return contract.status_code == "PENDING_CLIENT" and contract.remarks.filter(resolution="").exists()
+    # `.all()`: lists prefetch the remarks, so the rule costs them no query per row
+    return contract.status_code == "PENDING_CLIENT" and any(r.resolution == "" for r in contract.remarks.all())
 
 
 def agreed_outside_the_text(contract: Any) -> bool:
@@ -210,6 +211,8 @@ def _check_can_be_signed(
         raise SigningRequestError("NO_NUMBER", "У документа нет номера.")
     if kind == "contract" and remark_open(doc):
         raise SigningRequestError("CONTRACT_REMARK_OPEN", "Клиент прислал замечания: сначала решите по ним.")
+    if kind == "contract" and terms_pending(doc):
+        raise SigningRequestError("CONTRACT_DEVIATION_PENDING", pending_words(doc))
     if kind == "contract" and agreed_outside_the_text(doc):
         raise SigningRequestError(
             "AGREED_EDITION_OUTSIDE",

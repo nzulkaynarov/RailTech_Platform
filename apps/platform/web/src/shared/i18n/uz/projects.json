@@ -334,7 +334,7 @@
         "visas": "Kutilmoqda: şartnoma vizalari",
         "sign": "Kutilmoqda: vakolatli imzolovçi",
         "sign_ours": "Kutilmoqda: mijozga yuborişdan oldin bizning imzo",
-        "deviation": "Kutilmoqda: «Huquq» egasining çetlaniş böyiça qarori",
+        "deviation": "Kutilmoqda: «Huquq»ning qöşimça şartlar böyiça qarori",
         "send_to_client": "Kutilmoqda: şartnomani mijozga yuboriş",
         "client": "Kutilmoqda: mijozning roziligi",
         "mark_signed": "Kutilmoqda: mijoz imzolagan skan"
@@ -441,7 +441,8 @@
       "projectVisas": "Şartnoma vizada: vakolatli şaxs imzosi ulardan keyin.",
       "projectOnSignature": "Vizalar tayyor. Şartnoma kompaniyaning vakolatli şaxsi imzosini kutmoqda.",
       "projectSigned": "Şartnoma kompaniya nomidan imzolandi. Uni mijozga kelişuvga yuboriş qoldi.",
-      "projectSignedBy": "Şartnomani kompaniya nomidan {{signer}} imzoladi. Uni mijozga kelişuvga yuboriş qoldi."
+      "projectSignedBy": "Şartnomani kompaniya nomidan {{signer}} imzoladi. Uni mijozga kelişuvga yuboriş qoldi.",
+      "projectReturned": "Şartnoma işga qaytarilgan: yangi tahrir mijozga hali yuborilmagan."
     },
     "action": {
       "send_to_client": "Mijozga kelişuvga yuboriş",
@@ -681,7 +682,24 @@
       "sent": "Mijozga allaqaçon yuborilgan.",
       "answerLost": "Javob olinmadi, şartnoma yuborilgan bölişi mumkin. Kartani yangilang: u yuborilgani öşa yerda körinadi."
     },
-    "resendLabel": "{{number}} şartnomasini qayta yuboriş"
+    "resendLabel": "{{number}} şartnomasini qayta yuboriş",
+    "terms": {
+      "title": "Qöşimça şartlar",
+      "requested": "«Huquq» qarorini kutmoqda: {{names}}. Ungaça şartnoma imzoga ham, mijozga ham yuborilmaydi.",
+      "requestedText": "Söralgan matn",
+      "approved": "Tasdiqlangan va şartnomada bosiladi.",
+      "rejected": "Sörov rad etildi. Şartnomada avvalgi şartlar qoldi.",
+      "current": "Şartnomada amalda",
+      "needed": "Mijoz tahriri qabul qilindi. Uning özgartirişini matnga kiriting: qöşimça şartlar, TT yoki rekvizitlar orqali.",
+      "off": "Kompaniyada qöşimça şartlar öçirilgan. Özgartiriş TT yoki rekvizitlar orqali kiritiladi.",
+      "ask": "Şart qöşiş",
+      "change": "Şartlarni özgartiriş",
+      "field": "Şartlar töliq",
+      "hint": "Tasdiqlangandan keyin bu matn amaldagisi örniga şartnomada bosiladi.",
+      "send": "«Huquq»ga yuboriş",
+      "approve": "Tasdiqlaş",
+      "reject": "Rad etiş"
+    }
   },
   "act": {
     "number": "{{number}} dalolatnomasi",
@@ -857,13 +875,13 @@
     "payload": "Fayl 20\u00a0MB dan katta.",
     "unknown": "Bajarilmadi. Qayta urinib köring.",
     "failed": "Bajarilmadi: {{reason}}",
-    "contract_deviation_pending": "Çetlaniş «Huquq» qarorini kutmoqda.",
+    "contract_deviation_pending": "Qöşimça şartlar qaror kutmoqda: şartnoma hozircha yuborilmaydi.",
     "contract_needs_our_signature": "Avval şartnomani kompaniya nomidan imzolang.",
     "contract_already_sent": "Şartnoma mijozga ketgan. Sahifani yangilang.",
-    "contract_deviations_disabled": "Şablondan çetlaniş sozlamalarda öçirilgan.",
-    "deviation_text_required": "Çetlanişni yozing.",
-    "deviation_already_requested": "Ariza allaqaçon berilgan.",
-    "deviation_not_requested": "Ariza endi yöq. Sahifani yangilang.",
+    "contract_deviations_disabled": "Kompaniyada şartnomalarga qöşimça şartlar öçirilgan.",
+    "deviation_text_required": "Şartlarni yozing.",
+    "deviation_already_requested": "Şartlar böyiça sörov allaqaçon yuborilgan.",
+    "deviation_not_requested": "Şartlar böyiça sörov endi yöq. Sahifani yangilang.",
     "deviation_decision_forbidden": "«Huquq» egasi qaror qiladi.",
     "contract_template_unfilled": "Şartnomada şablonning töldirilmagan joylari qoldi.",
     "contract_visas_required": "Avval vizalar kerak. Sahifani yangilang.",

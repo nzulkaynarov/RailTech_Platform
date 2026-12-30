@@ -1,5 +1,5 @@
-import { Button, Input } from "antd";
-import { useId, useState } from "react";
+import { Button } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ActionRow } from "../../../shared/ui/FormParts";
@@ -9,6 +9,7 @@ import type {
 } from "../../../shared/api/generated/model";
 import { useFormat } from "../../../shared/lib/useFormat";
 import { StatusTag } from "../../../shared/ui/StatusTag";
+import { TermsForm } from "./ExtraTerms";
 import { SignerPickDialog } from "./SignerDialogs";
 import { useIsMain } from "./mainAction";
 
@@ -30,12 +31,15 @@ type Send = (
 export function ContractTemplateBlock({
   objectId,
   template,
+  current,
   busy,
   pending,
   send,
 }: {
   objectId: string;
   template: ProjectContractTemplate;
+  /** The conditions in force: a new request starts from them. */
+  current: string;
   busy: boolean;
   pending: string | null;
   send: Send;
@@ -43,11 +47,7 @@ export function ContractTemplateBlock({
   const { t } = useTranslation("projects");
   const isMain = useIsMain();
   const { date } = useFormat();
-  const fieldId = useId();
-  const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [text, setText] = useState("");
-  const [touched, setTouched] = useState(false);
   const may = (action: ProjectContractTemplate["actions"][number]) =>
     template.actions.includes(action);
 
@@ -138,63 +138,20 @@ export function ContractTemplateBlock({
         </div>
       ) : null}
       {may("request_deviation") ? (
-        asking ? (
-          <form
-            className="pf-fp-form pf-fp-column"
-            aria-label={t("contract.template.ask.title")}
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              setTouched(true);
-              if (!text.trim() || busy) return;
-              send("request_deviation", { text: text.trim() });
-            }}
-          >
-            <label htmlFor={fieldId}>{t("contract.template.ask.label")}</label>
-            <Input.TextArea
-              id={fieldId}
-              rows={3}
-              maxLength={4000}
-              value={text}
-              status={touched && !text.trim() ? "error" : undefined}
-              aria-invalid={touched && !text.trim()}
-              onChange={(event) => {
-                setText(event.target.value);
-              }}
-            />
-            <p className="pf-hint">{t("contract.template.ask.hint")}</p>
-            <div className="pf-ctpl-row">
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={pending === "request_deviation"}
-                disabled={busy}
-              >
-                {t("contract.template.ask.submit")}
-              </Button>
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  setAsking(false);
-                  setTouched(false);
-                }}
-              >
-                {t("contract.template.ask.cancel")}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <ActionRow>
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setAsking(true);
-              }}
-            >
-              {t("contract.template.action.request_deviation")}
-            </Button>
-          </ActionRow>
-        )
+        <TermsForm
+          key={current}
+          words={{
+            open: t("contract.template.action.request_deviation"),
+            title: t("contract.template.ask.title"),
+            label: t("contract.template.ask.label"),
+            hint: t("contract.template.ask.hint"),
+            submit: t("contract.template.ask.submit"),
+          }}
+          current={current}
+          busy={busy}
+          pending={pending}
+          send={send}
+        />
       ) : null}
     </section>
   );

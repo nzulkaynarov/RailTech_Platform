@@ -433,6 +433,39 @@ def deviation_state(contract) -> str:
     return contract.deviation_decision or "requested"
 
 
+def terms_pending(contract) -> bool:
+    """Additional conditions are asked for and not decided: the text of the edition is not settled."""
+    return deviation_state(contract) == "requested"
+
+
+def pending_words(contract) -> str:
+    """Why nothing goes out while the request waits; a contract outside templates has no template to deviate from."""
+    if contract.template_id is None:
+        return "Дополнительные условия ждут решения: до него договор не уходит ни на подпись, ни клиенту."
+    return "Отступление от шаблона ждёт решения: до него договор не уходит ни на подпись, ни клиенту."
+
+
+#: Journal words of the request and the decision: (with a template, outside templates).
+_TERMS_EVENTS = {
+    "requested": (
+        ("contract.deviation_requested", "Запрошено отступление от шаблона договора"),
+        ("contract.extra_terms_requested", "Запрошены дополнительные условия договора"),
+    ),
+    "approved": (
+        ("contract.deviation_approved", "Отступление от шаблона одобрено"),
+        ("contract.extra_terms_approved", "Дополнительные условия одобрены"),
+    ),
+    "rejected": (
+        ("contract.deviation_rejected", "Отступление от шаблона отклонено"),
+        ("contract.extra_terms_rejected", "Дополнительные условия отклонены"),
+    ),
+}
+
+
+def _terms_event(contract, step: str) -> tuple:
+    return _TERMS_EVENTS[step][contract.template_id is None]
+
+
 def visas_required(contract) -> bool:
     """Договор идёт по маршруту виз (Х-1) только с отступлением от шаблона; по утверждённому шаблону виз нет."""
     return contract.template_id is not None and deviation_state(contract) in {"requested", "approved"}
@@ -497,7 +530,8 @@ def _holders_to_notify(company_id):
 
 @transaction.atomic
 def request_deviation(contract_id: int, user: CustomUser, text: str):
-    """«Запросить отступление»: заявка держателю «Право»; до решения договор клиенту не уходит. `(договор, None)` или `(None, код)`."""
+    """«Запросить отступление», у договора без шаблона — «Дополнительные условия»: заявка держателю «Право»; до решения
+    договор не уходит. `text` — условия целиком: одобренные заменяют действующие. `(договор, None)` или `(None, код)`."""
     from ..models import Contract
 
     contract = (
@@ -507,8 +541,6 @@ def request_deviation(contract_id: int, user: CustomUser, text: str):
     )
     if not _may_manage(user):
         return None, "MEMBER_REQUIRED_FOR_ACTION"
-    if contract.template_id is None:
-        return None, "CONTRACT_NOT_FROM_TEMPLATE"
     if not contract_rules(_own_seller(contract))["deviations_allowed"]:
         return None, "CONTRACT_DEVIATIONS_DISABLED"
     if contract.status_code != "DRAFT":
@@ -537,10 +569,11 @@ def request_deviation(contract_id: int, user: CustomUser, text: str):
             "updated_at",
         ]
     )
+    code, words = _terms_event(contract, "requested")
     ActivityLog.objects.create(
-        action="Запрошено отступление от шаблона договора",
+        action=words,
         detail=f"Договор {contract.number} / сделка #{contract.deal_id}",
-        event_code="contract.deviation_requested",
+        event_code=code,
         event_params={"number": contract.number, "deal_id": contract.deal_id, "text": text},
         user=user,
         level="INFO",
@@ -567,11 +600,15 @@ def _notify_holders(contract) -> None:
         notif = Notification.objects.create(
             user=holder,
             type=info,
-            title="Запрос на отступление от шаблона договора",
+            title=(
+                "Запрос на дополнительные условия договора"
+                if contract.template_id is None
+                else "Запрос на отступление от шаблона договора"
+            ),
             message=f"Договор {contract.number}: {contract.deviation_text[:200]}",
             link=link,
             deal=contract.deal,
-            event_code="contract.deviation_requested",
+            event_code=_terms_event(contract, "requested")[0],
             event_params={"number": contract.number},
         )
         push_notification_ws(notif)
@@ -579,7 +616,9 @@ def _notify_holders(contract) -> None:
 
 @transaction.atomic
 def decide_deviation(contract_id: int, user: CustomUser, *, approve_it: bool):
-    """Решение держателя «Право»: одобрено (текст отступления входит в договор, дальше — визы) или отклонено."""
+    """Решение держателя «Право»: одобрено (условия входят в договор вместо прежних, дальше — визы) или отклонено.
+
+    Одобренные условия — другая редакция: наша прежняя подпись, штамп и открытый запрос на неё не переносятся."""
     from ..models import Contract
     from ..tasks import render_document_pdf
 
@@ -592,18 +631,30 @@ def decide_deviation(contract_id: int, user: CustomUser, *, approve_it: bool):
     )
     if deviation_state(contract) != "requested":
         return None, "DEVIATION_NOT_REQUESTED"
+    if contract.status_code != "DRAFT":
+        return None, "CONTRACT_ALREADY_SENT"  # what has gone out is not rewritten
     contract.deviation_decision = "approved" if approve_it else "rejected"
     contract.deviation_decided_by = user
     contract.deviation_decided_at = timezone.now()
     fields = ["deviation_decision", "deviation_decided_by", "deviation_decided_at", "updated_at"]
     if approve_it:
-        contract.notes = (contract.notes + "\n" if contract.notes else "") + contract.deviation_text
-        fields.append("notes")
+        from .contract_flow import drop_company_signature
+        from .documents.contract_sheet import unsign_sheet
+
+        contract.notes = contract.deviation_text
+        fields += ["notes", "sheet_snapshot"]
+        fields += drop_company_signature(
+            contract,
+            cause="Изменены дополнительные условия",
+            comment="Изменены дополнительные условия: отправьте договор на подпись заново.",
+        )
+        unsign_sheet(contract)
     contract.save(update_fields=fields)
+    code, words = _terms_event(contract, contract.deviation_decision)
     ActivityLog.objects.create(
-        action="Отступление от шаблона одобрено" if approve_it else "Отступление от шаблона отклонено",
+        action=words,
         detail=f"Договор {contract.number} / сделка #{contract.deal_id}",
-        event_code="contract.deviation_approved" if approve_it else "contract.deviation_rejected",
+        event_code=code,
         event_params={"number": contract.number, "deal_id": contract.deal_id},
         user=user,
         level="INFO",
@@ -649,6 +700,8 @@ def sign_by_company(contract_id: int, user: CustomUser, signer: Optional[dict] =
         return None, "CONTRACT_ALREADY_SENT"
     if contract.manager_signed_at is not None:
         return None, "CONTRACT_ALREADY_SIGNED_BY_US"
+    if terms_pending(contract):
+        return None, "CONTRACT_DEVIATION_PENDING"
     person, refusal = contract_original.registry_signer(contract, signer, timezone.localdate())
     if refusal:
         return None, refusal

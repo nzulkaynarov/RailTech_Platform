@@ -260,17 +260,43 @@ def _record_late_answer(kind: str, doc: Any, number: str, decision: str, version
     )
 
 
-def _hold_for_remark(request: Any, doc: Any, label: str, now: Any) -> None:
-    """A signature arrived while the client's remark is undecided: it is not applied, and the request is closed so that
-    the document can be sent again once the remark is decided."""
+#: Why a signature is held: event code, journal words, what to do.
+_HELD = {
+    "remarks": (
+        "contract.signature_held",
+        "Подпись не применена: открыты замечания клиента",
+        "сначала решите по замечаниям",
+    ),
+    "terms": (
+        "contract.signature_held_terms",
+        "Подпись не применена: дополнительные условия ждут решения",
+        "сначала решите по дополнительным условиям",
+    ),
+}
+
+
+def _held_by(doc: Any) -> str:
+    """The edition is not settled: `remarks`, `terms` or an empty string."""
+    from crm.services.contract_templates import terms_pending
+    from crm.services.signing_outbound import remark_open
+
+    if remark_open(doc):
+        return "remarks"
+    return "terms" if terms_pending(doc) else ""
+
+
+def _hold_signature(why: str, request: Any, doc: Any, label: str, now: Any) -> None:
+    """A signature arrived while the edition is not settled: it is not applied, and the request is closed so that the
+    document can be sent again afterwards."""
+    code, words, todo = _HELD[why]
     request.status, request.decided_at = request.Status.STALE, now
-    request.comment = "Открыты замечания клиента: подпись не применена. После решения отправьте на подпись заново."
+    request.comment = f"{words}. После решения отправьте на подпись заново."
     request.save(update_fields=["status", "comment", "decided_at"])
     calc_tasks.deal_log(
         doc.deal,
-        "Подпись не применена: открыты замечания клиента",
-        f"договор {doc.number}: сначала решите по замечаниям",
-        event_code="contract.signature_held",
+        words,
+        f"договор {doc.number}: {todo}",
+        event_code=code,
         event_params={"object_id": doc.pk, "number": doc.number},
         level="WARNING",
     )
@@ -307,7 +333,7 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
     from portal.models import PortalDocumentVerification
 
     from core.tenant import own_company
-    from crm.services.signing_outbound import edition_of, fingerprint, remark_open, returned_to_work
+    from crm.services.signing_outbound import edition_of, fingerprint, returned_to_work
 
     obj = data.get("object") or {}
     kind = obj.get("kind")
@@ -357,9 +383,9 @@ def apply_signing_decided(data: dict[str, Any], event_id: Optional[UUID] = None)
             request.comment = "Документ не найден."
             request.save(update_fields=["status", "comment", "decided_at"])
             return Outcome(False, f"{kind}_not_found")
-        if kind == "contract" and remark_open(doc):
-            _hold_for_remark(request, doc, label, now)
-            return Outcome(True, "remark_open")
+        if kind == "contract" and (why := _held_by(doc)):
+            _hold_signature(why, request, doc, label, now)
+            return Outcome(True, "remark_open" if why == "remarks" else "terms_pending")
         if fingerprint(kind, doc) != request.fingerprint:
             request.status, request.decided_at = Request.Status.STALE, now
             request.comment = "Документ изменён после отправки на подпись. Отправьте его заново."

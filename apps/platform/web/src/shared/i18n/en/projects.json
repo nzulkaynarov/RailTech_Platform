@@ -334,7 +334,7 @@
         "visas": "Waiting: visas on the contract",
         "sign": "Waiting: the authorised signatory",
         "sign_ours": "Waiting: our signature before it goes to the client",
-        "deviation": "Waiting: the decision on the deviation",
+        "deviation": "Waiting for: the Legal decision on the additional conditions",
         "send_to_client": "Waiting: send the contract to the client",
         "client": "Waiting: the client's agreement",
         "mark_signed": "Waiting: the scan signed by the client"
@@ -441,7 +441,8 @@
       "projectVisas": "Contract awaiting visas; the authorised signer signs after them.",
       "projectOnSignature": "Visas collected. The contract awaits the company's authorised signer.",
       "projectSigned": "Signed on behalf of the company. Only sending it to the client for agreement is left.",
-      "projectSignedBy": "Signed on behalf of the company by {{signer}}. Only sending it to the client for agreement is left."
+      "projectSignedBy": "Signed on behalf of the company by {{signer}}. Only sending it to the client for agreement is left.",
+      "projectReturned": "The contract was returned to work: the client has not been sent the new edition yet."
     },
     "action": {
       "send_to_client": "Send to client for agreement",
@@ -681,7 +682,24 @@
       "sent": "Already sent to the client.",
       "answerLost": "No answer received, the contract may have gone. Refresh the card: it shows whether it was sent."
     },
-    "resendLabel": "Send contract {{number}} again"
+    "resendLabel": "Send contract {{number}} again",
+    "terms": {
+      "title": "Additional conditions",
+      "requested": "Waiting for the Legal decision: {{names}}. Until then the contract goes neither to signature nor to the client.",
+      "requestedText": "Requested text",
+      "approved": "Approved and printed in the contract.",
+      "rejected": "The request was declined. The contract keeps the previous conditions.",
+      "current": "In the contract now",
+      "needed": "The client's edition is accepted. Put the change into the text: as additional conditions, through the quote or the company details.",
+      "off": "Additional conditions are switched off in the company. The change is made through the quote or the company details.",
+      "ask": "Add conditions",
+      "change": "Change conditions",
+      "field": "The conditions in full",
+      "hint": "Once approved, this text replaces the current one and is printed in the contract.",
+      "send": "Send to Legal",
+      "approve": "Approve",
+      "reject": "Decline"
+    }
   },
   "act": {
     "number": "Act {{number}}",
@@ -857,12 +875,12 @@
     "payload": "The file is larger than 20\u00a0MB.",
     "unknown": "It did not work. Try again.",
     "failed": "It did not work: {{reason}}",
-    "contract_deviation_pending": "The deviation waits for Legal.",
+    "contract_deviation_pending": "The additional conditions await a decision: the contract does not go out yet.",
     "contract_needs_our_signature": "Sign the contract for the company first.",
     "contract_already_sent": "The contract is already with the client. Refresh the page.",
-    "contract_deviations_disabled": "Deviations from the template are off in settings.",
-    "deviation_text_required": "Describe the deviation.",
-    "deviation_already_requested": "The request is already filed.",
+    "contract_deviations_disabled": "Additional contract conditions are switched off in the company.",
+    "deviation_text_required": "Write the conditions.",
+    "deviation_already_requested": "The conditions have already been requested.",
     "deviation_not_requested": "There is no request any more. Refresh the page.",
     "deviation_decision_forbidden": "The Legal holder decides.",
     "contract_template_unfilled": "The contract has unfilled template places.",
