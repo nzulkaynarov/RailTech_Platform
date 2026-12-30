@@ -383,6 +383,7 @@
     "nobody": "Mijozga heç narsa yuborilmaydi: qabul qiluvçi yöq.",
     "leadIfChanged": "Yetkazib beriş muddati özgarsa, mijoz oladi: «{{title}}» — {{who}}.",
     "leadWhenShipped": "Barça tovar jönatilgaç, mijoz oladi: «{{title}}» — {{who}}.",
+    "leadAfterBoth": "Mijoz rozi bölib, biz imzolaganimizdan keyin u oladi: «{{title}}» — {{who}}.",
     "leadAfterSignature": "Imzomizdan keyin mijoz oladi: «{{title}}» — {{who}}.",
     "leadPartner": "Hamkor oladi: «{{title}}» — {{who}}.",
     "nobodyPartner": "Hamkorga heç narsa yuborilmaydi: qabul qiluvçi yöq.",

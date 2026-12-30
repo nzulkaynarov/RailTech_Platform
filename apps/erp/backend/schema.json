@@ -56246,6 +56246,14 @@
                         ],
                         "description": "Что покажет каталог клиенту."
                     },
+                    "partner_letter": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeskPartnerLetter"
+                            }
+                        ],
+                        "nullable": true
+                    },
                     "client_receives": {
                         "allOf": [
                             {
@@ -58958,6 +58966,38 @@
                         ]
                     }
                 }
+            },
+            "DeskPartnerLetter": {
+                "type": "object",
+                "description": "OUT-A2: последнее письмо партнёру о карточке.",
+                "properties": {
+                    "sent_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "decision": {
+                        "$ref": "#/components/schemas/DeskPartnerLetterDecisionEnum"
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "decision",
+                    "recipients",
+                    "sent_at"
+                ]
+            },
+            "DeskPartnerLetterDecisionEnum": {
+                "enum": [
+                    "published",
+                    "returned"
+                ],
+                "type": "string",
+                "description": "* `published` - published\n* `returned` - returned"
             },
             "DeskPartnerRemarksInRequest": {
                 "type": "object",
@@ -76728,10 +76768,20 @@
                     "deal_number": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "client_receives": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ClientReceives"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "OUT-A2: что уйдёт клиенту с нашей подписью; `null` — ничего"
                     }
                 },
                 "required": [
                     "client_name",
+                    "client_receives",
                     "deal_number",
                     "number"
                 ]

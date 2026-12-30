@@ -1187,6 +1187,16 @@ def _client_receives(
     return out
 
 
+def our_signature_sends_mark(contract) -> bool:
+    """Клиент редакцию уже согласовал, нашей подписи нет: подпись сразу ставит договор на подпись клиента."""
+    from . import contract_flow
+
+    return not contract_flow.signed_by_us(contract) and contract.status_code in (
+        ContractStatusCode.PENDING_MANAGER,
+        ContractStatusCode.ISSUED_EXTERNAL,
+    )
+
+
 def _cabinet_marks(contract, card: dict, of) -> dict:
     """Отметки Кабинета «ждёт вашей подписи» и «подписан»: у каких действий карточки они появятся."""
     from portal.services import auto_messages as am
@@ -1204,10 +1214,10 @@ def _cabinet_marks(contract, card: dict, of) -> dict:
         if waits:
             mark = am.describe_contract_mark("contract_your_signature", contract)
             out.update({key: mark for key in waits})
-    elif card.get("can_request_signing") and contract.status_code in (
-        ContractStatusCode.PENDING_MANAGER,
-        ContractStatusCode.ISSUED_EXTERNAL,
+    elif card.get("signing_state") in ("visas", "on_signature") or (
+        card.get("can_request_signing") and our_signature_sends_mark(contract)
     ):
+        # Круг подписи идёт (его открывают и на черновике) или его вот-вот откроют после согласия клиента.
         out["request_signing"] = am.describe_contract_mark("contract_your_signature", contract)
     if "record_original" in card.get("original_actions", ()):
         out["record_original"] = am.describe_contract_mark("contract_signed", contract)

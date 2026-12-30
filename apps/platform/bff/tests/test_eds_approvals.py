@@ -2585,8 +2585,21 @@ async def test_signing_window_gets_the_client_and_the_pdf_of_the_document(
         "id": route_id,
         "object": {"kind": "signing", "signing_kind": "contract", "signing_object_id": 41},
     }
+    told = {  # OUT-A2: что уйдёт клиенту с нашей подписью — как ответил ERP
+        "code": "contract_your_signature",
+        "title": "Договор CT-41 ждёт вашей подписи",
+        "attachment_pdf": False,
+        "recipients": [{"name": "Client Person", "address": "", "channels": ["cabinet"]}],
+        "reaches_nobody": False,
+    }
     card = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/signing-card/").respond(
-        200, json={"number": "CT-41", "client_name": "Client LLC", "deal_number": None}
+        200,
+        json={
+            "number": "CT-41",
+            "client_name": "Client LLC",
+            "deal_number": None,
+            "client_receives": told,
+        },
     )
     pdf = web.be.router.get(url__regex=r".*/api/v1/crm/contracts/41/signing-pdf/").respond(
         200, content=b"%PDF-1.4", headers={"content-type": "application/pdf"}
@@ -2599,6 +2612,7 @@ async def test_signing_window_gets_the_client_and_the_pdf_of_the_document(
         "number": "CT-41",
         "client_name": "Client LLC",
         "deal_number": None,
+        "client_receives": told,
     }
     file = await web.client.get(f"/api/v1/eds/signing-approvals/{route_id}/file")
     assert (file.status_code, file.content) == (200, b"%PDF-1.4")

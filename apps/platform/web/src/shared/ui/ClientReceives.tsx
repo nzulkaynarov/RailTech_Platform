@@ -13,6 +13,7 @@ export function ClientReceives({
   ifChanged = false,
   whenShipped = false,
   afterSignature = false,
+  afterBoth = false,
   partner = false,
   group = false,
 }: {
@@ -25,6 +26,8 @@ export function ClientReceives({
   whenShipped?: boolean;
   /** Отметка появится не по этой кнопке, а когда наш подписант подпишет документ. */
   afterSignature?: boolean;
+  /** Отметка появится, когда клиент согласует и мы подпишем. */
+  afterBoth?: boolean;
   /** Получатель — партнёр, а не клиент. */
   partner?: boolean;
   /** Сообщение в группу мессенджера: людей поимённо нет. */
@@ -63,9 +66,11 @@ export function ClientReceives({
       ? "leadIfChanged"
       : afterSignature
         ? "leadAfterSignature"
-        : partner
-          ? "leadPartner"
-          : "lead";
+        : afterBoth
+          ? "leadAfterBoth"
+          : partner
+            ? "leadPartner"
+            : "lead";
   return (
     <Tag className="pf-hint" data-testid="client-receives">
       {t(`clientReceives.${lead}`, { title: info.title, who })}

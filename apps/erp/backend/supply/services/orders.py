@@ -1200,7 +1200,9 @@ def _tell_partner_of_receipt(receipt) -> str:
 
         with transaction.atomic():  # сбой уведомления не отменяет приёмку
             rows = notice_sources.partner_goods_received(receipt)
-        return ", ".join(row.contact.name or row.contact.email for row in rows)
+        from portal.services.auto_messages import sees_bell
+
+        return ", ".join(row.contact.name or row.contact.email for row in rows if sees_bell(row.contact))
     except Exception:
         logger.exception("Не удалось отправить уведомление о приёмке %s", receipt.pk)
         return ""

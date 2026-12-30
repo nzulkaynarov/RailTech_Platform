@@ -291,6 +291,14 @@ class DeskUsage(serializers.Serializer):
     refs = DeskUsageRef(many=True, help_text="Первые номера документов; у запроса цен и склада пусто.")
 
 
+class DeskPartnerLetter(serializers.Serializer):
+    """OUT-A2: последнее письмо партнёру о карточке."""
+
+    sent_at = serializers.DateTimeField()
+    decision = serializers.ChoiceField(choices=["published", "returned"])
+    recipients = serializers.ListField(child=serializers.CharField())
+
+
 class DeskItemDetail(DeskItemRow):
     description = serializers.CharField()
     gost_drawing = serializers.CharField()
@@ -312,6 +320,7 @@ class DeskItemDetail(DeskItemRow):
     proposals = DeskProposal(many=True, help_text="Изменения от поставщиков на одобрении.")
     publish = DeskPublishState()
     catalog_price = DeskCatalogPrice(help_text="Что покажет каталог клиенту.")
+    partner_letter = DeskPartnerLetter(allow_null=True, required=False)
     client_receives = ClientReceivesSerializer(
         allow_null=True,
         required=False,

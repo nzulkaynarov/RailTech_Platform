@@ -1024,6 +1024,12 @@
     "changesNote": "Hamkor eʼlon qilingan kartoçkaga tuzatişlar taklif qildi: har birini qabul qiling yoki rad eting.",
     "cantPublish": "Eʼlon qilib bölmaydi: {{fields}} töldiring.",
     "return": "Hamkorga qaytariş",
+    "publishedNoLetter": "Kartoçka eʼlon qilindi.",
+    "letter": {
+      "label": "Hamkorga xat",
+      "published": "eʼlon qilingani haqida",
+      "returned": "qaytarilgani haqida"
+    },
     "published": "Kartoçka eʼlon qilindi, hamkor xat oladi.",
     "returned": "Kartoçka qaytarildi, hamkor sabablar bilan xat oladi.",
     "form": {

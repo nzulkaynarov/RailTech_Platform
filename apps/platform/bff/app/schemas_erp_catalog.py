@@ -351,6 +351,14 @@ class ItemUsage(Out):
     refs: list[UsageRef]
 
 
+class PartnerLetter(Out):
+    """OUT-A2: последнее письмо партнёру о карточке."""
+
+    sent_at: str
+    decision: Literal["published", "returned"]
+    recipients: list[str]
+
+
 class ItemDetail(Item):
     description: str
     gost_drawing: str
@@ -374,6 +382,7 @@ class ItemDetail(Item):
     used_in: list[ItemUsage]
     # OUT-A2: письмо партнёру после «Опубликовать» — решение ERP
     client_receives: ClientReceives | None = None
+    partner_letter: PartnerLetter | None = None
 
 
 def to_proposal(raw: Mapping[str, Any]) -> Proposal | None:
@@ -532,6 +541,11 @@ def to_item_detail(raw: Mapping[str, Any], *, show_prices: bool) -> ItemDetail:
         ),
         catalog_price=_catalog_price(raw.get("catalog_price")),
         can_manage=bool(raw.get("can_manage")),
+        partner_letter=(
+            PartnerLetter.model_validate(raw["partner_letter"])
+            if raw.get("partner_letter")
+            else None
+        ),
         client_receives=(
             ClientReceives.model_validate(raw["client_receives"])
             if raw.get("client_receives")

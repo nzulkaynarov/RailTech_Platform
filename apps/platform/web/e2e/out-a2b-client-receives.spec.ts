@@ -7,6 +7,8 @@ import { expectNoViolations } from "./support/axe";
 // уведомление в группу мессенджера называются до нажатия. Описание приходит с сервера (моки повторяют ответ ERP и BFF).
 const WIDTHS = [1920, 1512, 1280, 390] as const;
 
+const signing = (n: number) =>
+  `/dashboard/queue?signing=d1a00000-0000-4000-8000-00000000000${String(n)}`;
 const project = (n: string) => `/eds/projects/${encodeURIComponent(`ПР-2026-${n}`)}`;
 
 async function open(page: Page, width: number, login: string, path: string): Promise<void> {
@@ -55,6 +57,40 @@ for (const width of WIDTHS) {
     test("публикация карточки партнёра", async ({ page }) => {
       await open(page, width, "supply@demo.example", "/erp/catalog?review=waiting&item=7");
       await shows(page, /Партнёру уйдёт: «Карточка «Шайба/, "publish-card");
+    });
+
+    test("после публикации видно, кому ушло письмо", async ({ page }) => {
+      await open(page, width, "supply@demo.example", "/erp/catalog?review=waiting&item=7");
+      const card = page.getByRole("dialog", { name: "Шайба пружинная 20" });
+      await card.getByRole("button", { name: "Опубликовать" }).click();
+      await expect(page.getByText("Карточка опубликована, партнёр получит письмо.")).toBeVisible();
+      const letter = card.getByText(/о публикации · Шерзод Партнёров/);
+      await letter.scrollIntoViewIfNeeded();
+      await expect(letter).toBeVisible();
+      await settledScreenshot(page, "letter-sent");
+      await expectNoViolations(page, "письмо партнёру ушло");
+    });
+
+    test("получателя нет: письмо не обещано", async ({ page }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("rt-pf-mock-no-partner-contacts", "on");
+      });
+      await open(page, width, "supply@demo.example", "/erp/catalog?review=waiting&item=7");
+      const card = page.getByRole("dialog", { name: "Шайба пружинная 20" });
+      await expect(card.getByTestId("client-receives")).toContainText("Партнёру ничего не уйдёт");
+      await card.getByRole("button", { name: "Опубликовать" }).click();
+      await expect(page.getByText("Карточка опубликована.", { exact: true })).toBeVisible();
+    });
+
+    test("окно подписи называет отметку", async ({ page }) => {
+      await open(page, width, "director@demo.example", signing(1));
+      await shows(page, /Клиенту уйдёт: «Договор CT-2026-014 ждёт вашей подписи»/, "signer-window");
+    });
+
+    test("окно визы отметку не называет", async ({ page }) => {
+      await open(page, width, "accountant@demo.example", signing(3));
+      await expect(page.getByRole("button", { name: "Завизировать" })).toBeVisible();
+      await expect(page.getByTestId("client-receives")).toHaveCount(0);
     });
 
     test("приёмка заказа поставщику", async ({ page }) => {

@@ -3,6 +3,7 @@
  * RailTech Platform — BFF API (Платформа → CRM и ERP)
  */
 import type { CatalogImage } from "./catalogImage";
+import type { CatalogItemDetailPartnerLetter } from "./catalogItemDetailPartnerLetter";
 import type { CatalogItemKind } from "./catalogItemKind";
 import type { CatalogItemUsage } from "./catalogItemUsage";
 import type { CatalogMxik } from "./catalogMxik";
@@ -47,6 +48,8 @@ export interface CatalogItemDetail {
   nearest_valid_until: string | null;
   /** @minimum 0 */
   docs_count: number;
+  /** OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует */
+  partner_letter?: CatalogItemDetailPartnerLetter;
   /** OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра */
   client_receives?: ClientReceives | null;
   description: string;

@@ -6,6 +6,7 @@
 
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
+from unittest.mock import patch
 
 import pytest
 from django.core import mail
@@ -18,6 +19,7 @@ from catalog.review_queue import due_at, is_overdue
 from catalog.tests.desk_world import client_for as staff_client
 from catalog.tests.desk_world import make_staff
 from crm.models import ActivityLog
+from notifications.models import EmailLog
 
 pytestmark = pytest.mark.django_db
 
@@ -378,7 +380,29 @@ class TestPublish:
         assert ActivityLog.objects.filter(
             event_code="admin.product_review.letter_sent", action__contains=desk["a_contact"].name
         ).exists()
-        assert desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["client_receives"] is None
+        after = desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()
+        assert after["client_receives"] is None
+        letter = after["partner_letter"]
+        assert letter["decision"] == "published" and letter["sent_at"]
+        assert letter["recipients"] == [desk["a_contact"].name]
+
+    def test_a_letter_that_failed_is_not_written_as_sent(self, desk, django_capture_on_commit_callbacks):
+        card = publishable(desk["cards"]["review"])
+        with patch("notifications.emails.EmailMultiAlternatives.send", side_effect=RuntimeError("bus down")):
+            with django_capture_on_commit_callbacks(execute=True):
+                assert self.publish(desk, card).status_code == 200
+        assert EmailLog.objects.get(template="partner_card_published").status == EmailLog.STATUS_FAILED
+        assert not ActivityLog.objects.filter(event_code="admin.product_review.letter_sent").exists()
+        assert desk["supply_api"].get(f"{ITEMS}{card.pk}/").json()["partner_letter"] is None
+
+    def test_partner_names_are_for_those_who_publish(self, desk, django_capture_on_commit_callbacks):
+        card = publishable(desk["cards"]["review"])
+        seen = desk["manager_api"].get(f"{ITEMS}{card.pk}/")
+        assert seen.status_code == 200, seen.content
+        assert seen.json()["client_receives"] is None and seen.json()["partner_letter"] is None
+        with django_capture_on_commit_callbacks(execute=True):
+            assert self.publish(desk, card).status_code == 200
+        assert desk["manager_api"].get(f"{ITEMS}{card.pk}/").json()["partner_letter"] is None
 
     def test_publish_closes_the_review_and_writes_the_journal(self, desk, django_capture_on_commit_callbacks):
         card = publishable(desk["cards"]["review"])

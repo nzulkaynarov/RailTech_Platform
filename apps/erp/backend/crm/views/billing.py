@@ -339,6 +339,15 @@ class ContractViewSet(
     filterset_class = ContractFilter
     # Operator sub-capability for the admin contract overrides (ADR-0004 G1).
 
+    def signing_receives(self, document):
+        from portal.services import auto_messages
+
+        from crm.services.projects import our_signature_sends_mark
+
+        if not our_signature_sends_mark(document):
+            return None
+        return auto_messages.describe_contract_mark("contract_your_signature", document)
+
     test_company_path = "deal__company"
 
     def get_queryset(self):

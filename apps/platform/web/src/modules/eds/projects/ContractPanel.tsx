@@ -463,9 +463,13 @@ function ContractBody({
       {primaryBlock}
       {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
       {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
-      {!requestOpen && contract.can_request_signing !== false ? (
-        <ClientReceives afterSignature info={card.client_receives.request_signing} />
-      ) : null}
+      {/* Сервер даёт строку, пока наша подпись впереди: до «На подпись» и пока круг идёт */}
+      <ClientReceives
+        {...(contract.status === "client_agreed" || contract.status === "issued_at_operator"
+          ? { afterSignature: true }
+          : { afterBoth: true })}
+        info={card.client_receives.request_signing}
+      />
       {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
       {/* Можно ли «На подпись», решает сервер; идущий круг подписи назван словом шага (`signing_state`) */}
       <PaperOriginalBlock

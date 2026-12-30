@@ -19,12 +19,15 @@ from portal.services.mail_context import responsible_manager_email
 from catalog.models.reviews import ISSUE_FIELDS
 from catalog.review_queue import reason_text
 from notifications.emails import send_templated_email
+from notifications.models import EmailLog
 
 logger = logging.getLogger(__name__)
 
 MODULE = "my_products"
 PUBLISHED_TEMPLATE = "partner_card_published"
 RETURNED_TEMPLATE = "partner_card_returned"
+JOURNAL_ENTITY = "product_review"
+JOURNAL_CODE = f"admin.{JOURNAL_ENTITY}.letter_sent"
 
 #: Подписи полей замечаний в письме (на языке контакта); перечень полей — `catalog.models.reviews.ISSUE_FIELDS`.
 ISSUE_LABELS = {
@@ -77,7 +80,7 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
             context["reason"] = reason_text(reason, contact.language)
             context["issues"] = [{"label": ISSUE_LABELS[item["field"]], "comment": item["comment"]} for item in issues]
         try:
-            send_templated_email(
+            log = send_templated_email(
                 template,
                 context=context,
                 to=[contact.email.strip().lower()],
@@ -87,7 +90,10 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
                 fail_silently=True,
             )
             sent += 1
-            told.append(contact.name or contact.email)
+            if (
+                getattr(log, "status", None) != EmailLog.STATUS_FAILED
+            ):  # fail_silently: сбой виден только в журнале почты
+                told.append(contact.name or contact.email)
         except Exception:  # noqa: BLE001 — решение уже принято; письмо не должно его ломать
             logger.exception("Partner decision mail failed: product=%s contact=%s", product.pk, contact.pk)
     if told:
@@ -96,20 +102,41 @@ def notify_decision(product, decision: str, *, reason: str = "", issues=(), acto
 
 
 def _journal(product, decision: str, names: list[str], actor) -> None:
-    """Кому ушло письмо — в журнале рядом с самим решением (OUT-A2): видит тот, кто решал по карточке."""
-    from catalog.desk.audit import record
+    """Кому ушло письмо — в журнале рядом с самим решением (OUT-A2); то же читает карточка позиции (`last_letter`)."""
+    from django.db import transaction
+
+    from core.audit import log_admin_action
 
     about = "о публикации карточки" if decision == "published" else "о возврате карточки"
     try:
-        record(
-            actor,
-            entity="product_review",
-            instance=product,
-            event="letter_sent",
-            action=f"Партнёру ушло письмо {about} — {', '.join(names)}",
-            before=None,
-            after=None,
-            detail=product.name,
-        )
+        with transaction.atomic():
+            log_admin_action(
+                entity_type=JOURNAL_ENTITY,
+                entity_id=product.pk,
+                action=f"Партнёру ушло письмо {about} — {', '.join(names)}",
+                detail=product.name[:200],
+                event_code=JOURNAL_CODE,
+                event_params={"id": product.pk, "decision": decision, "recipients": names},
+                actor=actor if getattr(actor, "is_authenticated", False) else None,
+            )
     except Exception:  # noqa: BLE001 — письмо уже ушло
         logger.exception("Partner decision journal failed: product=%s", product.pk)
+
+
+def last_letter(product) -> dict | None:
+    """Последнее письмо партнёру о карточке: когда, о чём и кому; не писали — `None`."""
+    from crm.models import ActivityLog
+
+    entry = (
+        ActivityLog.objects.filter(entity_type=JOURNAL_ENTITY, entity_id=product.pk, event_code=JOURNAL_CODE)
+        .order_by("-timestamp", "-pk")
+        .first()
+    )
+    if entry is None:
+        return None
+    params = entry.event_params or {}
+    return {
+        "sent_at": entry.timestamp,
+        "decision": params.get("decision"),
+        "recipients": params.get("recipients") or [],
+    }

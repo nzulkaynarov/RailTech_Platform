@@ -29863,6 +29863,11 @@ components:
         number: {type: string}
         client_name: {type: string}
         deal_number: {type: [string, 'null']}
+        client_receives:
+          description: 'OUT-A2: что уйдёт клиенту с нашей подписью; null — ничего'
+          oneOf:
+            - $ref: '#/components/schemas/ClientReceives'
+            - type: 'null'
 
     SigningApprovalPage:
       type: object
@@ -39025,6 +39030,17 @@ components:
         offers_count: {type: integer, minimum: 0}
         nearest_valid_until: {type: [string, 'null'], format: date}
         docs_count: {type: integer, minimum: 0}
+        partner_letter:
+          description: 'OUT-A2: последнее письмо партнёру о карточке; виден тому, кто публикует'
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [sent_at, decision, recipients]
+              properties:
+                sent_at: {type: string, format: date-time}
+                decision: {type: string, enum: [published, returned]}
+                recipients: {type: array, items: {type: string}}
+            - type: 'null'
         client_receives:
           description: 'OUT-A2: письмо партнёру после «Опубликовать»; null — карточка не ждёт решения по заявке партнёра'
           oneOf:

@@ -43,9 +43,9 @@ REGISTRY: Final[dict[str, AutoMessage]] = {
         ),
         AutoMessage(
             "telegram_group_notice",
-            "Группа подключена к клиенту («Группы с секретарём»)",
+            "«Подключить» группу клиента; не ушло сразу — повтор на первом сообщении группы",
             "telegram",
-            "«Клиенту уйдёт» над кнопкой «Подключить»",
+            "Строка «В группу уйдёт» под формой «Подключить»",
             "переписка клиента (сообщение бота в группе)",
         ),
         AutoMessage(
@@ -106,6 +106,7 @@ SENDS: Final[dict[tuple[str, str], str]] = {
     ("services/lead_messenger.py", "sender.send_message"): "transport: messenger.send, send_once",
     ("services/smtp_connector.py", "mail.send"): "staff: проверочное письмо настроек почты",
     ("services/mail.py", "mail_outgoing.send"): "transport: очередь писем",
+    ("services/mail.py", "self.send_rendered"): "transport: вызовы почты перечислены отдельно",
     ("container.py", "bot.send_message"): "transport: messenger.send",
     ("integrations/smtp.py", "client.send_message"): "transport: SMTP",
     ("services/integrations.py", "bot.send_message"): "staff: проверка канала команды",

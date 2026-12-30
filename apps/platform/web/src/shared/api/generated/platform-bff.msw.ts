@@ -14288,6 +14288,25 @@ export const getListSigningApprovalsResponseMock = (
   ...overrideResponse,
 });
 
+export const getGetSigningDocumentResponseClientReceivesMock = (
+  overrideResponse: Partial<ClientReceives> = {},
+): ClientReceives => ({
+  ...{
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    attachment_pdf: faker.datatype.boolean(),
+    recipients: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        channels: faker.helpers.arrayElements(Object.values(ClientChannel)),
+      }),
+    ),
+    reaches_nobody: faker.datatype.boolean(),
+  },
+  ...overrideResponse,
+});
+
 export const getGetSigningDocumentResponseMock = (
   overrideResponse: Partial<Extract<SigningDocument, object>> = {},
 ): SigningDocument => ({
@@ -14296,6 +14315,10 @@ export const getGetSigningDocumentResponseMock = (
   client_name: faker.string.alpha({ length: { min: 10, max: 20 } }),
   deal_number: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  client_receives: faker.helpers.arrayElement([
+    { ...getGetSigningDocumentResponseClientReceivesMock() },
     null,
   ]),
   ...overrideResponse,
@@ -63460,6 +63483,17 @@ export const getCreateCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getCreateCatalogItemResponseClientReceivesMock() },
     null,
@@ -63738,6 +63772,17 @@ export const getGetCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getGetCatalogItemResponseClientReceivesMock() },
     null,
@@ -64007,6 +64052,17 @@ export const getUpdateCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getUpdateCatalogItemResponseClientReceivesMock() },
     null,
@@ -64285,6 +64341,17 @@ export const getArchiveCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getArchiveCatalogItemResponseClientReceivesMock() },
     null,
@@ -64563,6 +64630,17 @@ export const getRestoreCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getRestoreCatalogItemResponseClientReceivesMock() },
     null,
@@ -64913,6 +64991,17 @@ export const getPublishCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getPublishCatalogItemResponseClientReceivesMock() },
     null,
@@ -65191,6 +65280,17 @@ export const getMergeCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getMergeCatalogItemResponseClientReceivesMock() },
     null,
@@ -65466,6 +65566,17 @@ export const getUnpublishCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getUnpublishCatalogItemResponseClientReceivesMock() },
     null,
@@ -65744,6 +65855,17 @@ export const getReturnCatalogItemResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getReturnCatalogItemResponseClientReceivesMock() },
     null,
@@ -66025,6 +66147,17 @@ export const getAcceptCatalogProposalResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getAcceptCatalogProposalResponseClientReceivesMock() },
     null,
@@ -66309,6 +66442,17 @@ export const getRejectCatalogProposalResponseMock = (
     null,
   ]),
   docs_count: faker.number.int({ min: 0 }),
+  partner_letter: faker.helpers.arrayElement([
+    {
+      sent_at: faker.date.past().toISOString().slice(0, 19) + "Z",
+      decision: faker.helpers.arrayElement(["published", "returned"] as const),
+      recipients: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+    },
+    null,
+  ]),
   client_receives: faker.helpers.arrayElement([
     { ...getRejectCatalogProposalResponseClientReceivesMock() },
     null,
