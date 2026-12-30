@@ -378,6 +378,70 @@ describe("Проект: карточка", () => {
     expect(screen.queryByTestId("contract-send-blocker")).toBeNull();
   });
 
+  const templated = {
+    name: "Договор поставки",
+    edition: 1,
+    steps: [],
+    deviation: "rejected",
+    deviation_text: "Оплата за 60 дней",
+    visas_required: true,
+    actions: [],
+  };
+
+  it("отступление одобрено, следующий запрос отклонён: метка «с отступлением», действующий текст виден", async () => {
+    renderContract("", {
+      ...draft,
+      actions: [],
+      template: templated,
+      extra_terms: {
+        ...extraTerms,
+        deviation: "rejected",
+        current: "Оплата за 45 дней",
+        actions: [],
+      },
+    });
+    expect(await screen.findByText("По шаблону · с отступлением")).toBeVisible();
+    expect(screen.queryByText("По шаблону · без отступлений")).toBeNull();
+    const block = screen.getByRole("region", { name: "Договор по шаблону" });
+    expect(block).toHaveTextContent("Действуют в договоре: Оплата за 45 дней");
+  });
+
+  it("отказ на «Согласен» по замечаниям у договора по шаблону сказан один раз", async () => {
+    renderContract("CONTRACT_REMARK_OPEN", {
+      ...draft,
+      sent_to_client: true,
+      actions: [],
+      template: { ...templated, deviation: "none", deviation_text: "", visas_required: false },
+      remark: {
+        id: 1,
+        edition: 1,
+        received_at: "2026-10-22T09:00:00Z",
+        author_name: "Контактное лицо",
+        comment: "Замените пункт 2.2",
+        file_name: "",
+        has_file: false,
+        summary: { changed: [], added: [], removed: [], total: 0, comparable: false },
+        items: [],
+        votes: [],
+        awaiting: [],
+        deciders: [],
+        dispute: false,
+        actions: ["vote"],
+      },
+    });
+    server.use(
+      http.post("*/eds/projects/:ref/contract", () =>
+        HttpResponse.json(
+          { code: "contract_transition_not_allowed", message: "x", source: "erp" },
+          { status: 409 },
+        ),
+      ),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Согласен" }));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
   it.each([
     ["ALREADY_REQUESTED", "Уже на подписи"],
     ["ALREADY_SIGNED", "Уже подписан"],

@@ -15,7 +15,7 @@ from parties.models.company_settings import CompanySettings
 from pypdf import PdfReader
 
 from crm.constants import ContractStatusCode as S
-from crm.models import ActivityLog, Contract
+from crm.models import ActivityLog, Contract, Quote
 from crm.services import contract_flow, contract_original
 from crm.services import contract_templates as templates
 from crm.services.contracts import _render_contract_pdf
@@ -157,6 +157,21 @@ def test_the_approved_text_is_printed(pw, approver, rt_docs, body):  # noqa: F81
     decide(approver, contract)
 
     assert printed(contract, rt_docs).count(TERMS) == 1
+
+
+@pytest.mark.parametrize("rt_docs", [(), ("contract",)], ids=["django", "rt_docs"])
+def test_a_quote_with_no_seller_keeps_its_printed_text(pw, approver, rt_docs):  # noqa: F811
+    """The approval takes the text the print takes: with no seller that is never the own company's template."""
+    DocumentTemplate.objects.filter(kind__code="CONTRACT").delete()
+    make_template(pw, body="<p>OWN-COMPANY-TEXT</p>{{doc.requisites_and_signatures}}")
+    contract = draft(pw)
+    Quote.objects.filter(pk=contract.quote_id).update(seller_company=None, prepared_by=None)
+    ask(pw, contract)
+    decide(approver, contract)
+
+    text = printed(contract, rt_docs)
+
+    assert (text.count(TERMS), "OWN-COMPANY-TEXT" in text) == (1, False)
 
 
 @pytest.mark.parametrize("decided", [False, True], ids=["while-waiting", "after-approval"])

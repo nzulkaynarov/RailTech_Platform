@@ -442,13 +442,15 @@ def place_approved_terms(contract) -> list:
     gets one before the requisites and is kept on the contract. Nothing is added at render time, so what was signed or
     sent earlier prints as it did. Returns the changed fields."""
     from core.seeds.documents import CONTRACT_BODY
-    from crm.services.contract_templates import seller_of_quote
     from crm.services.document_placeholders import extract_placeholders
     from crm.services.documents import rt_documents
+    from crm.services.quotes import _quote_seller_company
 
     body = contract.frozen_template_body
     if not body:
-        template = company_template_for(seller_of_quote(contract.quote), "CONTRACT")
+        # the same seller as the print looks the template up by: no seller, no own-company text
+        supplier = _quote_seller_company(contract.quote) if contract.quote_id else None
+        template = company_template_for(supplier, "CONTRACT")
         body = template.body_html if template is not None else ""
         if not body and rt_documents.enabled("contract"):
             body = CONTRACT_BODY

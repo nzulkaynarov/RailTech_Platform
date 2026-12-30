@@ -56,8 +56,10 @@ export function ContractTemplateBlock({
   const may = (action: ProjectContractTemplate["actions"][number]) =>
     template.actions.includes(action);
 
+  // a rejected request leaves the conditions approved before it: the contract still deviates
+  const stillDeviates = template.deviation === "rejected" && template.visas_required;
   const tag =
-    template.deviation === "none" || template.deviation === "rejected" ? (
+    template.deviation === "none" || (template.deviation === "rejected" && !stillDeviates) ? (
       <StatusTag tone="green">{t("contract.template.tag.none")}</StatusTag>
     ) : template.deviation === "requested" ? (
       <StatusTag kind="check" status="pending">
@@ -66,6 +68,12 @@ export function ContractTemplateBlock({
     ) : (
       <StatusTag tone="blue">{t("contract.template.tag.approved")}</StatusTag>
     );
+
+  // conditions in force are named to every reader, unless the line about the approved request already does
+  const showCurrent =
+    current !== "" &&
+    (template.visas_required || may("decide_deviation")) &&
+    !(template.deviation === "approved" && current === template.deviation_text);
 
   return (
     <section className="pf-ctpl" aria-label={t("contract.template.title")}>
@@ -93,7 +101,7 @@ export function ContractTemplateBlock({
         </p>
       ) : null}
 
-      {may("decide_deviation") && current ? (
+      {showCurrent ? (
         <p className="pf-ctpl-text">
           <b>{t("contract.terms.current")}: </b>
           {current}

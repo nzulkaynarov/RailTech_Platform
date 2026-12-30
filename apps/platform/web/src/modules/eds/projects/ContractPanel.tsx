@@ -318,7 +318,9 @@ function ContractBody({
           ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
           : t(`contract.state.${stateKey}`);
   // a refusal is shown by the form of the next step, else by the block whose button was pressed
-  const blockError = primaryBlock === null && !rejecting && !withdrawing ? error : null;
+  // the remark block shows its own refusals
+  const blockError =
+    primaryBlock === null && !contract.remark && !rejecting && !withdrawing ? error : null;
   const blockedByTerms = !contract.template && contract.extra_terms?.deviation === "requested";
   return (
     <MainActionContext.Provider value={termsOpen ? "contract:terms" : main}>
