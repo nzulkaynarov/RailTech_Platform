@@ -178,9 +178,9 @@ def _numeric(*paragraphs: Node) -> Node:
     return {"type": "tableCell", "attrs": {"numeric": True}, "content": list(paragraphs)}
 
 
-def stacked_items_table(lines: Sequence[Line], currency: str, lang: Lang) -> list[Node]:
+def stacked_items_table(lines: Sequence[Line], currency: str, lang: Lang, *, per_unit: bool = True) -> list[Node]:
     """Таблица позиций сетки документа: №, позиция стопкой, срок (если есть), количество с единицей, цена «/ 1 ед.» и
-    сумма — без НДС (стандарт документов §6 п. 2)."""
+    сумма — без НДС (стандарт документов §6 п. 2). `per_unit=False` — без «/ 1 ед.» под ценой."""
     label = COLUMNS[lang]
     stacked = STACKED[lang]
     ccy = currency_label(currency, lang)
@@ -197,7 +197,7 @@ def stacked_items_table(lines: Sequence[Line], currency: str, lang: Lang) -> lis
     for number, line in enumerate(lines, start=1):
         unit = f" {line.unit}" if line.unit else ""
         price = [_para(_amount(line.price, lang))]
-        if line.unit:
+        if per_unit and line.unit:
             price.append(_note(f"{stacked['per']} {line.unit}"))
         cells = [
             _cell(str(number)),

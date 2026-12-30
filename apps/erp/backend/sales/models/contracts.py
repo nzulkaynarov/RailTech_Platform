@@ -65,6 +65,9 @@ class Contract(models.Model):
         blank=True,
         verbose_name=_("PDF контракта"),
     )
+    #: CONTRACT-SHEET-1: the facts the sheet prints, taken when the contract goes out; `None` — a draft, or a contract
+    #: issued before the field existed (it keeps the previous sheet). Read by `documents.contract_sheet`.
+    sheet_snapshot = models.JSONField(_("Факты листа на момент выпуска"), null=True, blank=True, editable=False)
     frozen_template_body = models.TextField(blank=True, default="")
     # ДОК-10: договор собран из утверждённого шаблона; редакция фиксируется и после выхода новой не меняется.
     template = models.ForeignKey(

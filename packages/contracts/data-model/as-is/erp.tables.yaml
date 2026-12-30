@@ -2,7 +2,7 @@
 schema_version: 1
 system: erp
 source: "apps/erp/backend (Django model registry)"
-counts: {"tables": 176, "views": 1, "columns": 2337, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
+counts: {"tables": 176, "views": 1, "columns": 2339, "foreign_keys": 430, "constraints": 163, "indexes": 27, "soft_delete_tables": 39, "text_record_columns": 42}
 tables:
   - name: "accounts_companymember"
     kind: "table"
@@ -2971,6 +2971,7 @@ tables:
       - {"name": "total_amount", "type": "decimal(14,2)", "native": "numeric(14, 2)", "null": false, "default": 0}
       - {"name": "currency_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "core_currency", "column": "id", "on_delete": "PROTECT"}}
       - {"name": "pdf_file", "type": "file", "native": "varchar(100)", "null": true}
+      - {"name": "sheet_snapshot", "type": "json", "native": "jsonb", "null": true}
       - {"name": "frozen_template_body", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "template_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "documents_documenttemplate", "column": "id", "on_delete": "SET_NULL"}}
       - {"name": "template_edition", "type": "int", "native": "smallint", "null": true}
@@ -3033,6 +3034,7 @@ tables:
       - {"name": "total_amount", "type": "decimal(14,2)", "native": "numeric(14, 2)", "null": false, "default": 0}
       - {"name": "currency_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "core_currency", "column": "id", "on_delete": "DO_NOTHING", "db_constraint": false}}
       - {"name": "pdf_file", "type": "file", "native": "varchar(100)", "null": true}
+      - {"name": "sheet_snapshot", "type": "json", "native": "jsonb", "null": true}
       - {"name": "frozen_template_body", "type": "text", "native": "text", "null": false, "default": ""}
       - {"name": "template_id", "type": "bigint", "native": "bigint", "null": true, "fk": {"table": "documents_documenttemplate", "column": "id", "on_delete": "DO_NOTHING", "db_constraint": false}}
       - {"name": "template_edition", "type": "int", "native": "smallint", "null": true}

@@ -238,16 +238,20 @@ def _render_sample_contract_html(brand: dict) -> str:
         {
             "product": None,
             "imported_raw_name": "Подшипник буксовый ЦКБ тип 2726",
+            "printed_name": "Подшипник буксовый ЦКБ тип 2726",
             "quantity": 10,
             "unit": "шт.",
+            "printed_unit": "шт.",
             "final_price_excl_vat": Decimal("1500000.00"),
             "line_total": Decimal("15000000.00"),
         },
         {
             "product": None,
             "imported_raw_name": "Колодка тормозная композиционная",
+            "printed_name": "Колодка тормозная композиционная",
             "quantity": 40,
             "unit": "шт.",
+            "printed_unit": "шт.",
             "final_price_excl_vat": Decimal("85000.00"),
             "line_total": Decimal("3400000.00"),
         },
@@ -265,6 +269,9 @@ def _render_sample_contract_html(brand: dict) -> str:
         "manager_signer": None,
     }
     context = {
+        "place": "г. Ташкент",
+        "delivery_terms": "в срок до 21 календарных дней с момента возникновения обязательства по поставке "
+        "на условиях поставки DAP Ташкент, Incoterms 2020",
         "contract": sample_contract,
         "deal": {"id": 0},
         "company": _SAMPLE_BUYER,

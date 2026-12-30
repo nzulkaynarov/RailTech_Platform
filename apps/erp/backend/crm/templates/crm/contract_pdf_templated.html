@@ -19,7 +19,7 @@
 {% block doc_meta %}
   {% if document_draft %}<div class="doc-no-draft">{% translate "без номера" %}</div>{% else %}
   <div class="doc-no">{% blocktranslate with number=contract.number %}Договор № {{ number }}{% endblocktranslate %}</div>
-  {% with issued=contract.created_at|date:"d.m.Y" %}<div>{% blocktranslate %}от {{ issued }}{% endblocktranslate %}</div>{% endwith %}
+  {% if not dated_in_body %}{% with issued=contract.created_at|date:"d.m.Y" %}<div>{% blocktranslate %}от {{ issued }}{% endblocktranslate %}</div>{% endwith %}{% endif %}
   {% endif %}
 {% endblock %}
 

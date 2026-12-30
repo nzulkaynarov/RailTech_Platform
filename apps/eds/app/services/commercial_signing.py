@@ -212,7 +212,7 @@ async def step_block(session: AsyncSession, route: ApprovalRoute, step: Approval
         kind=snap["kind"],
         amount=_amount(snap),
         currency=snap.get("currency"),
-        on_date=clock.now().date(),  # the date `decide` checks the authority on
+        on_date=clock.company_date(clock.now()),  # the date `decide` checks the authority on
     )
 
 
@@ -358,7 +358,7 @@ async def handle_signing_request(
         if route.status == RouteStatus.OPEN.value:
             await _supersede(session, bus, route, obj.version)
 
-    today = event_time.date() if event_time else clock.now().date()
+    today = clock.company_date(event_time or clock.now())
     amount = _amount(snap)
     resolution = await signing_resolve.resolve(
         session, kind=obj.kind, amount=amount, currency=obj.currency, on_date=today
@@ -522,7 +522,7 @@ async def decide(
         kind=snap["kind"],
         amount=_amount(snap),
         currency=snap.get("currency"),
-        on_date=now.date(),
+        on_date=clock.company_date(now),
     )
     if not (check.allowed and check.candidate):
         block = await step_block(session, route, current)

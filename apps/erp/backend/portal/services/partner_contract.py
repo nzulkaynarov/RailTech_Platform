@@ -47,7 +47,7 @@ def generate_partner_contract_number(app_pk: int) -> str:
     """Номер партнёрского договора `<метка>-YYYY-XXXX`: метка — вид PART схемы нумерации (по умолчанию PA)."""
     from crm.services.numbering import OWN_FORMAT_WIDTH, own_format_number, type_label
 
-    return own_format_number(type_label("PART"), timezone.now().year, app_pk, OWN_FORMAT_WIDTH["PART"])
+    return own_format_number(type_label("PART"), timezone.localdate().year, app_pk, OWN_FORMAT_WIDTH["PART"])
 
 
 # ── Библиотека шаблонов ────────────────────────────────────────────────────────────────────────────────────────────
@@ -219,6 +219,7 @@ def render_partner_contract_body(
         "doc.currency": "",
         "doc.vat_rate": "",
         "doc.delivery_terms": "",
+        "doc.payment_terms": "",
         "doc.valid_from": "",
         "doc.valid_until": "",
         "contract.number": number,

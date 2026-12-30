@@ -21,6 +21,8 @@ from integration.services.event_builders import build_actor
 from accounts.models import CustomUser
 from core.currency import BASE_CURRENCY
 
+from .documents.contract_sheet import freeze_sheet, frozen_facts
+
 logger = logging.getLogger(__name__)
 
 SIGNING_REQUESTED = "uz.railtech.erp.signing.requested.v1"
@@ -81,6 +83,8 @@ def fingerprint(kind: str, doc: Any, *, closed: Optional[set[str]] = None) -> st
                 str(doc.valid_from or ""),
                 str(doc.valid_until or ""),
                 doc.notes,
+                # a contract issued before the sheet was frozen has no snapshot and keeps its fingerprint
+                *([doc.sheet_snapshot] if frozen_facts(doc.sheet_snapshot) else []),
             ],
             sort_keys=True,
             default=str,
@@ -170,6 +174,8 @@ def request_commercial_signing(
 ) -> CommercialSigningRequest:
     """Запрос подписи из рабочего экрана: строка запроса и событие в одной транзакции."""
     pending = _check_can_be_signed(kind, doc, _open_requests(kind, doc).select_for_update())
+    if kind == "contract" and doc.status_code == "DRAFT" and doc.manager_signed_at is None:
+        freeze_sheet(doc)  # the signer is shown these facts, and the signed file prints them
     print_ = fingerprint(kind, doc)
     if pending is not None:
         pending.status = CommercialSigningRequest.Status.STALE

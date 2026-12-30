@@ -894,7 +894,8 @@ def _waiting_row(deal: Deal, crm_wait: Optional[str] = None) -> dict:
     return {
         "deal": _deal_brief(deal),
         "letter_number": "",
-        "due": deal.created_at.date().isoformat(),  # срока нет: поле — день поступления, признак — `waiting`
+        # срока нет: поле — день поступления, признак — `waiting`
+        "due": timezone.localdate(deal.created_at).isoformat(),
         "waiting": True,
         "crm_wait": crm_wait,
         "state": "not_started",

@@ -37,6 +37,7 @@ from rt_bus import Event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.bus import events as bus_events
+from app.domain.csv_export import TASHKENT
 from app.domain.errors import (
     ConflictError,
     ForbiddenError,
@@ -557,7 +558,7 @@ async def _letter_basis(
     consent «by letter» with the system as the actor on behalf of the employee (D-8)."""
     if lead.consent_given_at is not None or lead.source not in MANUAL_SOURCES:
         return  # a bot-channel lead (Telegram, web) gives consent only in its own channel
-    when = row.received_at.strftime("%d.%m.%Y") if row.received_at else "-"
+    when = f"{row.received_at.astimezone(TASHKENT):%d.%m.%Y}" if row.received_at else "-"
     await apply_manual_consent(
         session,
         who,
