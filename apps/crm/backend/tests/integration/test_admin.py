@@ -131,6 +131,19 @@ async def test_search_without_embedding_key_is_422_with_a_hint_not_500(
     assert (body["code"], body["details"]["reason"]) == ("validation_failed", "model_key_required")
 
 
+async def test_search_refused_for_the_passport_does_not_ask_for_a_key(
+    harness: Harness, admin: dict[str, str], sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """AI-REJECT-1: отказ по паспорту — «шлюз недоступен», а не «добавьте ключ эмбеддингов»."""
+    refusal = GatewayStatusError("Error code: 422 - {'error': 'passport_incomplete'}", 422)
+    harness.client.app.state.container.__dict__["kb_search"] = KbSearchService(  # type: ignore[attr-defined]
+        sessions, BrokenEmbedder(refusal)
+    )
+    response = harness.client.post("/api/v1/kb/search", headers=admin, json={"query": "доставка"})
+    assert response.status_code == 502, response.text
+    assert response.json()["details"]["reason"] == "litellm_unavailable"
+
+
 async def test_search_with_unreachable_gateway_is_502_not_500(
     harness: Harness, admin: dict[str, str], sessions: async_sessionmaker[AsyncSession]
 ) -> None:

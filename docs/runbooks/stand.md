@@ -112,14 +112,34 @@ make up-obs
 ### Журнал ИИ и подставная модель шлюза (ADR-0035, ИИ-1)
 
 Журнал всех вызовов пишет сам шлюз (штатный Langfuse, один проект, маска персональных данных до записи); вызов без паспорта
-(`metadata.passport`, схема `packages/contracts/ai`) идёт дальше, а в логе `litellm` и метке `passport-violation` остаётся нарушение.
+(`metadata.passport`, схема `packages/contracts/ai`) получает 422 `passport_incomplete` до модели (AI-REJECT-1).
 Текст запроса шлюз маскирует по политике паспорта и из-за содержимого вызов не отклоняет. Трейс, сессию, пользователя и метки каждой генерации всех трёх систем шлюз берёт из паспорта; своих трасс у CRM нет.
-Режим — переменная `RT_AI_PASSPORT_MODE` (значение по умолчанию — только в `infra/compose/base.yml`): при `reject` вызов без паспорта
-получает 422, а отклонённый прокси вызов (паспорт, ключ, бюджет) пишется в журнал без телефонов и почты.
+Режим — переменная `RT_AI_PASSPORT_MODE` (значение по умолчанию — только в `infra/compose/base.yml`): `reject` (по умолчанию) —
+422; `warn` — вызов идёт к модели, а в логе `litellm` и метке `passport-violation` остаётся нарушение. Отклонённый прокси вызов
+(паспорт, ключ, бюджет) пишется в журнал без телефонов и почты. Паспорт нужен и ручному запросу к шлюзу, и пробному чату в
+консоли прокси (`/console/litellm`): без него — 422. Оценки `make -C apps/crm promptfoo` ходят клиентом CRM с паспортом
+(`apps/crm/backend/promptfoo/provider.py`).
 Паспорт требуется от любого вызова, который доходит до обработчика, кроме инструментов MCP. В обоих режимах отвечают 403
 `route_closed` сквозные маршруты поставщиков (`/openai`, `/anthropic`, `/gemini` и другие) и маршруты мимо обработчика: подсчёт
 токенов, RAG, Assistants (все методы), `queue/chat`, помощники консоли прокси (`rt_ai_gateway/routes.py`, переменная `LITELLM_WORKER_STARTUP_HOOKS` сервиса `litellm`). Маршруты
 управления прокси (ключи, модели, проверка моделей `/health`) паспорт не проверяет.
+**Шлюз отказывает вызову, который должен пройти.** Как видно: сотрудник получает «помощник не ответил — заполните вручную»
+(письмо EDS, разбор заявки, черновик ответа; бот передаёт диалог человеку, письмо и заявка вводятся руками), а в логе —
+строка `ai passport violation` с моделью и недостающими полями (`fields=['passport']` — паспорта нет; `['function']` —
+функции нет в `call-passport.schema.json`). Смотреть: `docker compose … logs --since 1h litellm | grep "ai passport violation"`
+(на стенде `make logs s=litellm`); в журнале ИИ такой вызов — ошибка `passport_incomplete`.
+
+**Откат — одна переменная.** `RT_AI_PASSPORT_MODE=warn` в `.env` (на проде — `.env.prod`, он переживает деплои) и пересоздать
+только шлюз; на проде из `/opt/rt`:
+
+```
+tag=$(cat state/current_tag)
+RT_IMAGE_TAG=$tag docker compose -f releases/$tag/infra/compose/base.yml -f releases/$tag/infra/compose/prod.yml \
+  --env-file .env.prod up -d --no-deps litellm
+```
+
+На стенде — `make up`. Режим вернуть (убрать строку и пересоздать) после исправления вызова.
+
 Пока в `.env` нет `ANTHROPIC_API_KEY` и `GEMINI_API_KEY` (или задано `RT_AI_STUB_MODE=on`), алиасы отвечают подставным текстом
 `[stub] …` без платных вызовов и без сети — путь ИИ и запись в журнал проходятся на стенде; прод всегда `off`.
 На все функции с разбором (ERP: `intake`, `compose`, `price_list`, `letter_header`, `preflight`, `extract`, `match`, `canonicalize`, `hs`, `diff`, `enrich`; EDS: `letter_intake`, `letter_draft`, `letter_translate`) шлюз отвечает не текстом, а правдоподобным JSON по

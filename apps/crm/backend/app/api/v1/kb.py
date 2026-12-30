@@ -141,6 +141,11 @@ async def kb_test_search(
             "embedding gateway is unreachable", reason=Reason.LITELLM_UNAVAILABLE
         ) from exc
     except GatewayError as exc:
+        if "passport_incomplete" in exc.message:
+            # Отказ по паспорту — ошибка кода, не ключ провайдера: «добавьте ключ» увело бы не туда.
+            raise UpstreamUnavailableError(
+                "embedding gateway refused the call", reason=Reason.LITELLM_UNAVAILABLE
+            ) from exc
         # Шлюз ответил отказом: чаще всего у `embed-model` нет ключа провайдера. Администратор
         # чинит это в «Модели ИИ» — 422 с подкодом, который экран превращает в подсказку (C2A-G-6).
         raise ValidationFailedError(

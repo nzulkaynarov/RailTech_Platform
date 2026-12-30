@@ -115,6 +115,22 @@ async def test_without_a_key_the_helper_says_so(
     assert_error(response, 409, "CONFLICT")
 
 
+async def test_a_passport_refusal_is_asked_once_and_says_to_write_by_hand(
+    client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AI-REJECT-1: отказ шлюза по паспорту (422) — не повторяется; экран предлагает написать самому."""
+    sent: list[httpx.Request] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(422, json={"error": {"message": "passport_incomplete"}})
+
+    monkeypatch.setattr(ai_calls, "TRANSPORT", httpx.MockTransport(refuse))
+    response = await assist(client, staff["manager"], action="draft", lang="ru", brief="поблагодарить")
+    assert_error(response, 409, "CONFLICT", reason="ai_unavailable")
+    assert "сами" in response.json()["message"] and len(sent) == 1
+
+
 async def test_incoming_letter_reaches_the_model_masked(
     client: httpx.AsyncClient, staff: dict[str, Person], model: FakeModel
 ) -> None:
