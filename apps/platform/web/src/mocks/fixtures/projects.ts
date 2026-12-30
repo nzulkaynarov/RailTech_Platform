@@ -419,7 +419,6 @@ function seed(): ProjectState[] {
         client_agreed_at: null,
         signed_at: null,
         has_scan: false,
-        our_turn: "answer_remarks",
         remark: {
           id: 1,
           edition: 1,
@@ -580,7 +579,6 @@ function seed(): ProjectState[] {
         client_agreed_at: null,
         signed_at: null,
         has_scan: false,
-        our_turn: "answer_remarks",
         remark: {
           id: 2,
           edition: 1,

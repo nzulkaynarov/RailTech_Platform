@@ -242,6 +242,7 @@ def _check_can_be_signed(
     return pending
 
 
+@transaction.atomic
 def withdraw_open_requests(contract: Any, *, comment: str, reason: str) -> None:
     """THE way ERP takes back a signing request of its own accord: the request is closed and EDS is told to close the
     route of exactly this edition. Runs in the caller's transaction; no open request — no event."""
