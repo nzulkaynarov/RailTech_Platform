@@ -145,9 +145,7 @@ def test_invoice_is_sent_only_with_the_confirmed_window(world, contacts, django_
 
 
 @pytest.mark.parametrize("kind", ["invoice", "contract", "act"])
-def test_the_window_marks_exactly_who_gets_the_signed_letter(
-    world, contacts, django_capture_on_commit_callbacks, kind
-):
+def test_the_window_marks_exactly_who_gets_the_signed_letter(world, contacts, django_capture_on_commit_callbacks, kind):
     """SIG-3: only the document letter carries a signature. A contact invited to the Cabinet is listed
     too but gets a Cabinet notice without it, so the window must not mark that person."""
     from parties.models import Contact

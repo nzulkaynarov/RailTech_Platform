@@ -66,7 +66,7 @@ describe("«Выпустить акт»: подпись письма", () => {
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(sent).toMatchObject({
-        about: { kind: "outgoing_document", id: expect.stringMatching(/^project:.+/) },
+        about: { kind: "outgoing_document", id: "project:ПР-2026-107" },
       });
     });
     expect(screen.queryByRole("alert")).toBeNull();
