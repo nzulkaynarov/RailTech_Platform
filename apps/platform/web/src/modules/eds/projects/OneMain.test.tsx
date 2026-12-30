@@ -177,6 +177,7 @@ describe("Проект: ровно одна главная кнопка", () => 
         term: null,
         remark: null,
         template: {
+          id: 1,
           name: "Поставка",
           edition: 3,
           steps: [],
