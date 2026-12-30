@@ -46822,6 +46822,11 @@
                         "nullable": true,
                         "description": "Компания-контрагент документа: в её карточке добавляют получателя."
                     },
+                    "request_number": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер заявки сделки: в окне меняют её контакт."
+                    },
                     "from_name": {
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
@@ -65774,6 +65779,11 @@
                         "type": "integer",
                         "nullable": true,
                         "description": "Компания-контрагент документа: в её карточке добавляют получателя."
+                    },
+                    "request_number": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер заявки сделки: в окне меняют её контакт."
                     },
                     "from_name": {
                         "type": "string",

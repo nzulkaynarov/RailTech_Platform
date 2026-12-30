@@ -20,6 +20,7 @@ import { ReasonForm, ScanForm } from "./forms";
 import { actAcceptedOnBehalf, actNotSent, actStateKey } from "./model";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
+import { useIsMain } from "./mainAction";
 
 function ActBody({
   card,
@@ -36,6 +37,7 @@ function ActBody({
   onReissue: () => void;
 }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -139,7 +141,7 @@ function ActBody({
               submit: t("act.scan.submit"),
               choose: t("act.scan.choose"),
             }}
-            primary={!unsent}
+            primary={!unsent && isMain("act")}
             busy={scan.isPending}
             error={returning || cancelling ? null : error}
             onSubmit={(file) => {
@@ -157,7 +159,9 @@ function ActBody({
         </>
       ) : null}
 
-      {may("mark_accepted") ? <ActAcceptedButton objectId={objectId} primary={!unsent} /> : null}
+      {may("mark_accepted") ? (
+        <ActAcceptedButton objectId={objectId} primary={!unsent && isMain("act")} />
+      ) : null}
 
       {may("reissue") ? (
         <div className="pf-fp-form">
@@ -167,7 +171,11 @@ function ActBody({
             </p>
           ) : null}
           <ActionRow>
-            <Button type="primary" disabled={busy} onClick={onReissue}>
+            <Button
+              type={isMain("act") ? "primary" : "default"}
+              disabled={busy}
+              onClick={onReissue}
+            >
               {t("act.action.reissue")}
             </Button>
           </ActionRow>
@@ -279,10 +287,11 @@ function ActBody({
 /** Кнопка строки «Акт»: выпустить акт — только через окно «Отправка» (кому он уйдёт, видно до нажатия). */
 export function ActIssueButton({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   return (
     <Button
       size="small"
-      type="primary"
+      type={isMain("act") ? "primary" : "default"}
       aria-label={t("card.documents.issueActLabel")}
       onClick={onOpen}
     >

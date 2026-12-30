@@ -70,17 +70,19 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
     );
   }
 
-  const reasonKey =
-    reset.error instanceof ApiError && reset.error.details["reason"] === "second_factor_not_enabled"
-      ? "notEnabled"
-      : "default";
+  // WAY-OUT: nothing to reset is an answer, not a failure — the form has nothing more to ask
+  const nothing =
+    reset.error instanceof ApiError &&
+    reset.error.details["reason"] === "second_factor_not_enabled";
   const valid = reason.trim().length >= 3;
   return (
     <div className="pf-panel-stack" role="group" aria-label={t("admin.org.resetFactor.title")}>
-      <p className="pf-hint" style={{ margin: 0 }}>
-        {t("admin.org.resetFactor.what")}
-      </p>
-      <div>
+      {nothing ? null : (
+        <p className="pf-hint" style={{ margin: 0 }}>
+          {t("admin.org.resetFactor.what")}
+        </p>
+      )}
+      <div hidden={nothing}>
         <label htmlFor={id} style={{ display: "block", marginBottom: 4 }}>
           {t("admin.org.resetFactor.reason")}
         </label>
@@ -94,7 +96,9 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           }}
         />
       </div>
-      {reset.isError && !isStepUpError(reset.error) ? (
+      {nothing ? (
+        <Alert type="info" showIcon role="alert" message={t("admin.org.resetFactor.nothing")} />
+      ) : reset.isError && !isStepUpError(reset.error) ? (
         <Alert
           type="error"
           showIcon
@@ -102,21 +106,23 @@ export function ResetSecondFactor({ employee, selfId }: { employee: Employee; se
           message={
             grantDeniedText(t, reset.error) ??
             codeText(t, reset.error) ??
-            t(`admin.org.resetFactor.errors.${reasonKey}`)
+            t("admin.org.resetFactor.errors.default")
           }
         />
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
-        <Button danger type="primary" loading={reset.isPending} disabled={!valid} onClick={send}>
-          {t("admin.org.resetFactor.confirm")}
-        </Button>
+        {nothing ? null : (
+          <Button danger type="primary" loading={reset.isPending} disabled={!valid} onClick={send}>
+            {t("admin.org.resetFactor.confirm")}
+          </Button>
+        )}
         <Button
           onClick={() => {
             setOpen(false);
             reset.reset();
           }}
         >
-          {t("admin.org.resetFactor.cancel")}
+          {t(nothing ? "admin.org.resetFactor.close" : "admin.org.resetFactor.cancel")}
         </Button>
       </div>
       {stepUp.dialog}

@@ -32,12 +32,14 @@ function PartnerLinkView({
   source,
   onRevoke,
   onResend,
+  reissueLater = false,
 }: {
   kind: Kind;
   number?: string;
   source: Source;
   onRevoke: () => Promise<unknown>;
   onResend?: (() => void) | undefined;
+  reissueLater?: boolean;
 }) {
   const { data } = source;
   if (source.isError) {
@@ -70,6 +72,7 @@ function PartnerLinkView({
       canRevoke={data.can_revoke}
       onRevoke={onRevoke}
       {...(onResend ? { onResend } : {})}
+      reissueLater={reissueLater}
       {...(number ? { number } : {})}
       onRefused={() => void source.refetch()}
     />
@@ -80,10 +83,13 @@ function PartnerLinkView({
 export function OrderPartnerLinks({
   number,
   onResend,
+  reissueLater = false,
 }: {
   number: string;
   /** Opens the order's «Отправить поставщику» window. */
   onResend?: (() => void) | undefined;
+  /** The order is still «sent»: closing its links lets it be sent again */
+  reissueLater?: boolean;
 }) {
   const client = useQueryClient();
   const query = useGetSupplierOrderPartnerLinks(number);
@@ -95,6 +101,7 @@ export function OrderPartnerLinks({
       number={number}
       source={query}
       onResend={onResend}
+      reissueLater={reissueLater}
       onRevoke={() =>
         revoke.mutateAsync({ orderNumber: number }).then((next) => {
           client.setQueryData(getGetSupplierOrderPartnerLinksQueryKey(number), next);

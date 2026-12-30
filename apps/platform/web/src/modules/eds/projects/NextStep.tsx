@@ -98,6 +98,8 @@ function DeliveredStep({
 }) {
   const { t } = useTranslation("projects");
   const claim = closing === "claim";
+  // several claims are closed each at its own line: the text must not promise one button up here
+  const several = card.delivery_lines.filter((line) => line.status === "disputed").length > 1;
   const recorders = card.can_mark_delivery ? [] : people(card.who_can.mark_delivery);
   return (
     <Flex
@@ -107,7 +109,15 @@ function DeliveredStep({
       data-testid="project-next-step"
       className="pf-fp-quiet"
     >
-      <div>{t(claim ? "card.execution.next.claim" : "card.execution.next.accept")}</div>
+      <div>
+        {t(
+          claim
+            ? several
+              ? "card.execution.next.claims"
+              : "card.execution.next.claim"
+            : "card.execution.next.accept",
+        )}
+      </div>
       {marks}
       {/* CLAIM-LATE-3: the claim first, acceptance of the other lines beside it — one row */}
       <Flex wrap gap="small">

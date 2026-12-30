@@ -25,7 +25,7 @@ import { LanguageTabs, TemplateWordButtons, useTemplateWord } from "../TemplateW
 import { type DocumentTemplateLanguage, templateFileName } from "../templateWord";
 import { useReadOnly } from "../useReadOnly";
 import { changedFields, isEmptyObject, omit } from "../diff";
-import { errorFields } from "../errors";
+import { errorFields, unplacedError } from "../errors";
 import {
   QUOTE_PARAM_KEYS,
   htmlToLines,
@@ -410,9 +410,7 @@ function DocumentEditor({
       formId={formId}
       submitLabel={t("save")}
       saving={mutation.isPending}
-      error={
-        mutation.error && errorFields(mutation.error).length === 0 ? mutation.error : undefined
-      }
+      error={unplacedError(mutation.error, initial)}
       onCancel={onClose}
       readOnly={readOnly}
     >

@@ -140,12 +140,15 @@ def window(kind: str, doc, subject: str = "") -> dict[str, Any]:
             if channel not in channels:
                 channels.append(channel)
     from portal.services.doc_link_kinds import spec_of
+    from sales.services.deal_numbers import request_number_of
 
     sender = sender_of(doc.deal)
     return {
         "kind": kind,
         # WAY-OUT: «получателей нет» ведёт в карточку контрагента, где добавляют человека
         "company_id": doc.deal.company_id,
+        # WAY-2: «make this person the request contact» is done in the window — it needs the request
+        "request_number": request_number_of(doc.deal) or None,
         "number": spec_of(kind).number(doc) or "",
         "title": description["title"],
         "recipients": recipients,

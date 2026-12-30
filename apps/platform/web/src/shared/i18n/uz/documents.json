@@ -217,6 +217,8 @@
       "dispatchMethodLabel": "Yuboriş usuli",
       "sendImmediately": "Imzolangandan söng manzil poçtasiga darhol yuboriş",
       "noEmailWarning": "Manzil e-poçtasi körsatilmagan — xat poçta orqali yuborilmaydi.",
+      "gone": "Xat imzodan qaytarib olindi yoki boşqaga ötkazildi — u endi sizda yöq. Heç narsa imzolanmadi.",
+      "close": "Yopiş",
       "confirmSign": "Xatni imzolaş",
       "cancel": "Bekor qiliş",
       "signedBy": "Imzoladi",

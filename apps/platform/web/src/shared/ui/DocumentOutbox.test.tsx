@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -78,7 +78,7 @@ describe("окно «Отправка»: отказы с выходом", () => 
     expect(
       await screen.findByText(/Новый Человеков · new@demo\.example — письмо ему не отправляется/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/выберите его в поле «Контакт заявки»/)).toBeInTheDocument();
+    expect(screen.getByText(/сделайте его контактом заявки/)).toBeInTheDocument();
   });
 
   it("кому добавлять не положено — имена вместо ссылки", async () => {
@@ -92,5 +92,48 @@ describe("окно «Отправка»: отказы с выходом", () => 
       await screen.findByText("Добавить человека контрагента могут: Демо Менеджеров."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("окно «Отправка»: «сделайте его контактом заявки» делается здесь же", () => {
+  const skipped = () => ({
+    ...window(),
+    recipients: [
+      { key: "1", name: "Демо Получатель", address: "a@demo.example", channel: "email" },
+    ],
+    reaches_nobody: false,
+    request_number: "ЗК-2026-001",
+    unreachable: [{ name: "Новый Человеков", address: "new@demo.example", sees_in_portal: false }],
+  });
+  const card = (canChange: boolean) =>
+    server.use(
+      http.get("*/erp/calc-request/:number", () =>
+        HttpResponse.json({
+          number: "ЗК-2026-001",
+          contact: {
+            id: "5",
+            name: "Демо Получатель",
+            is_archived: false,
+            company_id: "7",
+            can_change: canChange,
+          },
+        }),
+      ),
+    );
+
+  it("кто может сменить контакт — кнопка открывает выбор прямо в окне", async () => {
+    card(true);
+    open(() => Promise.resolve(skipped() as OutboxWindow));
+    fireEvent.click(await screen.findByRole("button", { name: "Сменить контакт заявки" }));
+    expect(await screen.findByRole("combobox")).toBeInTheDocument();
+  });
+
+  it("кому нельзя — сказано, чьё это право, без кнопки", async () => {
+    card(false);
+    open(() => Promise.resolve(skipped() as OutboxWindow));
+    expect(
+      await screen.findByText(/Контакт заявки ЗК-2026-001 меняет её ответственный/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Сменить контакт заявки" })).toBeNull();
   });
 });

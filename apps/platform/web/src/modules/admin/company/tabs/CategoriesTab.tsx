@@ -27,7 +27,7 @@ import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { DictionaryFile } from "../../docflow/DictionaryFile";
 import { useFormat } from "../../../../shared/lib/useFormat";
 import { ConfirmModal, ListTable, QueryGate, TabHeader, ReadOnlyFence, FormSheet } from "../common";
-import { errorFields } from "../errors";
+import { errorFields, unplacedError } from "../errors";
 
 type Part = "categories" | "requests";
 
@@ -380,9 +380,7 @@ function CategoryModal({
       formId={formId}
       submitLabel={t("save")}
       saving={mutation.isPending}
-      error={
-        mutation.error && errorFields(mutation.error).length === 0 ? mutation.error : undefined
-      }
+      error={unplacedError(mutation.error, initial)}
       onCancel={onClose}
     >
       <Form<CategoryValues>

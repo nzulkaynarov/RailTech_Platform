@@ -1242,3 +1242,27 @@ async def test_invite_with_a_position_code(web: Web, crm: CrmUsers) -> None:
 
     assert response.status_code == 201
     assert json.loads(crm.create_route.calls.last.request.content)["position_code"] == "engineer"
+
+
+async def test_second_factor_reset_for_a_person_without_one_keeps_the_reason(
+    web: Web, crm: CrmUsers
+) -> None:
+    """WAY-2: CRM says why it refused; the screen needs the reason to say «nothing to reset»."""
+    web.be.router.post(url__regex=r".*/api/v1/users/10/second-factor/reset$").mock(
+        return_value=httpx.Response(
+            422,
+            json={
+                "code": "validation_failed",
+                "message": "x",
+                "details": {"reason": "second_factor_not_enabled"},
+            },
+        )
+    )
+    await login_as(web, "ADMIN")
+
+    refused = await web.send(
+        "POST", "/api/v1/admin/users/10/second-factor/reset", json={"reason": "lost phone"}
+    )
+
+    assert refused.status_code == 422
+    assert refused.json()["details"]["reason"] == "second_factor_not_enabled"

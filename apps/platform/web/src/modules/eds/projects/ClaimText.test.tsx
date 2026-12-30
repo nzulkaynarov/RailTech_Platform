@@ -79,6 +79,24 @@ describe("Проект: главное действие при открытой 
       "ant-btn-primary",
     );
     expect(screen.getAllByRole("button", { name: "Закрыть претензию: Позиция 1" })).toHaveLength(1);
+    // one main button for the whole card: the claim
+    expect([...document.querySelectorAll(".ant-btn-primary")]).toEqual([settle]);
+  });
+
+  it("проект «Выполнен» с открытой претензией говорит о ней", async () => {
+    const project = findProject("ПР-2026-097");
+    const [first] = project?.lines ?? [];
+    const [invoice] = project?.invoices ?? [];
+    if (!project || !first || !invoice) throw new Error("no lines or invoice in the mock project");
+    writeProject({
+      ...project,
+      invoices: [{ ...invoice, status: "paid" }],
+      act: { ...(project.act as NonNullable<typeof project.act>), status: "signed" },
+      lines: [{ ...first, status: "disputed", record: null }],
+    });
+    signIn("supply@demo.example");
+    renderAt(PR97);
+    expect(await screen.findByText(/Осталась открытая претензия клиента/)).toBeVisible();
   });
 
   it("две претензии — закрываются у позиций, «Клиент принял» всё равно не главная", async () => {
@@ -89,6 +107,9 @@ describe("Проект: главное действие при открытой 
       "ant-btn-primary",
     );
     expect(screen.getAllByRole("button", { name: /^Закрыть претензию:/ })).toHaveLength(2);
+    // the text does not promise one button for two claims
+    expect(step).toHaveTextContent("закрыть каждую претензию");
+    expect(document.querySelectorAll(".ant-btn-primary").length).toBeLessThanOrEqual(1);
   });
 
   it("исполнение снова «Отгружено» — кнопка закрытия остаётся у позиции", async () => {

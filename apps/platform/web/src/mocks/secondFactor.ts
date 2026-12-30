@@ -274,6 +274,8 @@ export const secondFactorHandlers = [
       );
     }
     if (body.reason.trim().length < 3) return invalid("reason_required");
+    // as CRM: nothing to reset for a person whose sign-in has no code
+    if (!readAll()[String(params["id"])]?.enabled) return invalid("second_factor_not_enabled");
     write(String(params["id"]), { enabled: false, enabledAt: null, backup: [], remembered: false });
     return new HttpResponse(null, { status: 204 });
   }),

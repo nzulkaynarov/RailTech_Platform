@@ -1204,7 +1204,12 @@ export const edsProjectsHandlers = [
       channels: nobody ? [] : person.channels,
       reaches_nobody: nobody,
       company_id: 1003,
-      unreachable: nobody ? [{ name: "Мадина Тестова", address: "" }] : [],
+      unreachable: nobody
+        ? [{ name: "Мадина Тестова", address: "" }]
+        : localStorage.getItem("rt-pf-mock-act-skipped")
+          ? [{ name: "Мадина Тестова", address: "madina@client.example" }]
+          : [],
+      request_number: localStorage.getItem("rt-pf-mock-act-skipped") ? "ЗВ-2026-120" : null,
       last_sent_on: a?.status === "issued" ? (a.sent_to_client_on ?? null) : null,
       from_name: "Демо Менеджеров",
       reply_to: ["manager@demo.example"],

@@ -13,6 +13,7 @@ import { Dialog } from "./Dialog";
 import { DocumentChanged } from "./DocumentChanged";
 import { ErrorNote } from "./FormParts";
 import { OutboxPeople, OutboxWindow, useReplyToText } from "./Outbox";
+import { OutboxContactFix } from "./OutboxContactFix";
 
 /**
  * Окно «Отправка» для документа (счёт, договор, акт): описание — решение сервера (`OutboxWindow`: люди контрагента с адресом и
@@ -179,7 +180,16 @@ export function DocumentOutbox({
             <OutboxPeople people={data.recipients} />
           )}
           {lost}
-          {addressSkipped ? <p className="pf-hint">{t("outbox.howToAdd")}</p> : null}
+          {addressSkipped ? (
+            <OutboxContactFix
+              requestNumber={data.request_number}
+              onChanged={() => {
+                // a new contact means new recipients and a new token: the window reads itself again
+                setShown(undefined);
+                void client.resetQueries({ queryKey });
+              }}
+            />
+          ) : null}
         </>
       }
       from={data.from_name || t("outbox.fromCompany")}

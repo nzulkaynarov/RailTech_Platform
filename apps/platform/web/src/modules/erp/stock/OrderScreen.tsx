@@ -491,6 +491,7 @@ function Content({ order }: { order: SupplierOrderDetail }) {
         {order.status !== "draft" ? (
           <OrderPartnerLinks
             number={order.number}
+            reissueLater={order.status === "sent"}
             onResend={
               a.resend
                 ? () => {

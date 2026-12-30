@@ -1658,7 +1658,7 @@
     "pending": "The right is held, but they have not signed in yet: {{names}}",
     "manager": "Your manager will restore it: {{name}}, {{phone}}.",
     "managerName": "Your manager will restore it: {{name}}.",
-    "managerUnknown": "Your manager will restore it.",
+    "contactUs": "To get the right back, contact our company.",
     "banner": "Can accept and confirm: {{names}}",
     "messages": "Can write to the manager: {{names}}",
     "more": "and {{count}} more"

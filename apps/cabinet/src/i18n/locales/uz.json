@@ -1653,7 +1653,7 @@
     "pending": "Huquq bor, lekin kabinetga hali kirmagan: {{names}}",
     "manager": "Uni menejeringiz qaytaradi: {{name}}, {{phone}}.",
     "managerName": "Uni menejeringiz qaytaradi: {{name}}.",
-    "managerUnknown": "Uni menejeringiz qaytaradi.",
+    "contactUs": "Huquqni qaytariş uçun kompaniyamiz bilan boğlaning.",
     "banner": "Qabul qila va tasdiqlay oladi: {{names}}",
     "messages": "Menejerga yoza oladi: {{names}}",
     "more": "yana {{count}} nafar"

@@ -928,6 +928,9 @@ class OutboxWindowSerializer(serializers.Serializer):
     company_id = serializers.IntegerField(
         allow_null=True, help_text="Компания-контрагент документа: в её карточке добавляют получателя."
     )
+    request_number = serializers.CharField(
+        required=False, allow_null=True, help_text="Номер заявки сделки: в окне меняют её контакт."
+    )
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
     reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")
     reply_to_company_mailbox = serializers.BooleanField(help_text="Ответы получает ещё и входящий ящик компании.")

@@ -8150,6 +8150,10 @@ export const getGetEdsProjectContractSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -17555,6 +17559,10 @@ export const getGetEdsProjectActSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -29661,6 +29669,10 @@ export const getGetPaymentSendWindowResponseMock = (
   ),
   reaches_nobody: faker.datatype.boolean(),
   company_id: faker.helpers.arrayElement([faker.number.int(), null]),
+  request_number: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   unreachable: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),

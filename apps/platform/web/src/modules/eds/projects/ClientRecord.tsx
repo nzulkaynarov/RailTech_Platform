@@ -24,6 +24,7 @@ import { projectRef } from "./api";
 import { useNotify } from "../../../shared/notify/NotifyProvider";
 import { useStaleRefusal } from "./errors";
 import { useApplyCard } from "./useProjectMutations";
+import { useIsMain } from "./mainAction";
 
 /** Подтверждение клиента и скан акта: изображение, PDF или документ до 20 МБ (проверяет ERP). */
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -96,12 +97,13 @@ export function useDeliveryAccept(
   primary: boolean,
 ) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const [open, setOpen] = useState<number[] | null>(null);
   const waiting = lines.filter((line) => line.actions.includes("accept")).map((l) => l.line_no);
   const button = waiting.length ? (
     <div className="pf-dec-row">
       <Button
-        type={primary ? "primary" : "default"}
+        type={primary && isMain("delivery") ? "primary" : "default"}
         onClick={() => {
           setOpen(waiting);
         }}
@@ -128,13 +130,14 @@ export function useDeliveryAccept(
  */
 export function useClaimSettle(objectId: string, lines: ProjectDeliveryLine[]) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const [open, setOpen] = useState<number | null>(null);
   const [claim, ...others] = lines.filter((line) => line.actions.includes("settle"));
   const button =
     claim && others.length === 0 ? (
       <div className="pf-dec-row">
         <Button
-          type="primary"
+          type={isMain("claim") ? "primary" : "default"}
           aria-label={t("card.client.line.settle", { title: claim.title })}
           onClick={() => {
             setOpen(claim.line_no);

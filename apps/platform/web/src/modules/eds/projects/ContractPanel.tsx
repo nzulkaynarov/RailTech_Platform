@@ -39,6 +39,7 @@ import { RemarkBlock } from "./RemarkBlock";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
+import { useIsMain } from "./mainAction";
 
 type Action = ProjectContractActionInAction;
 const FINAL: ReadonlySet<string> = new Set(["signed", "cancelled"]);
@@ -165,6 +166,7 @@ function ContractBody({
   onSend: () => void;
 }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -276,7 +278,7 @@ function ContractBody({
         <ActionRow>
           <Button
             // SIGN-NEXT-1: пока подпись за этим сотрудником, главная кнопка экрана — в строке «Ждём подпись»
-            type={card.awaiting?.signing_approval_id ? "default" : "primary"}
+            type={isMain("contract") && !card.awaiting?.signing_approval_id ? "primary" : "default"}
             htmlType="submit"
             loading={pending === primary && !rejecting && !withdrawing}
             disabled={busy}
@@ -563,6 +565,7 @@ function ContractBody({
 /** Кнопка строки «Договор»: сформировать проект, пока договора нет (тот же вызов, что был во вкладке окна). */
 export function ContractCreateButton({ objectId }: { objectId: string }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const failedText = useFailedText();
   const { message } = App.useApp();
   const apply = useApplyCard(objectId);
@@ -578,7 +581,7 @@ export function ContractCreateButton({ objectId }: { objectId: string }) {
     <>
       <Button
         size="small"
-        type="primary"
+        type={isMain("contract") ? "primary" : "default"}
         aria-label={t("card.documents.createContractLabel")}
         loading={create.isPending}
         disabled={create.isPending}
