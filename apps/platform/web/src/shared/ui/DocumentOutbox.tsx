@@ -182,6 +182,7 @@ export function DocumentOutbox({
           {lost}
           {addressSkipped ? (
             <OutboxContactFix
+              key={data.request_number ?? ""}
               requestNumber={data.request_number}
               onChanged={() => {
                 // a new contact means new recipients and a new token: the window reads itself again
