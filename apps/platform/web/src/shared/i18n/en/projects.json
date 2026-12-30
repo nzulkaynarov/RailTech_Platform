@@ -693,7 +693,7 @@
     "resendLabel": "Send contract {{number}} again",
     "terms": {
       "title": "Additional conditions",
-      "requested": "Waiting for the Legal decision: {{names}}. Until then the contract goes neither to signature nor to the client.",
+      "requested": "The additional conditions wait for the Legal decision: {{names}}. Until then the contract goes neither to signature nor to the client.",
       "requestedText": "Requested text",
       "approved": "Approved and printed in the contract.",
       "rejected": "The request was declined. The contract keeps the previous conditions.",
@@ -888,6 +888,7 @@
     "contract_already_sent": "The contract is already with the client. Refresh the page.",
     "contract_deviations_disabled": "Additional contract conditions are switched off in the company.",
     "deviation_text_required": "Write the conditions.",
+    "deviation_text_too_long": "The conditions are too long: shorten the text.",
     "deviation_already_requested": "The conditions have already been requested.",
     "deviation_not_requested": "There is no request any more. Refresh the page.",
     "deviation_decision_forbidden": "The Legal holder decides.",

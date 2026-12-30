@@ -1,5 +1,5 @@
 import { Button, Input } from "antd";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ActionRow } from "../../../shared/ui/FormParts";
@@ -20,12 +20,15 @@ export function TermsForm({
   busy,
   pending,
   send,
+  onOpen,
 }: {
   words: Words;
   current: string;
   busy: boolean;
   pending: string | null;
   send: Send;
+  /** While the form is open its submit is the only primary button of the panel. */
+  onOpen?: (open: boolean) => void;
 }) {
   const { t } = useTranslation("projects");
   const fieldId = useId();
@@ -33,11 +36,21 @@ export function TermsForm({
   const [text, setText] = useState("");
   const [touched, setTouched] = useState(false);
   const empty = touched && !text.trim();
+  const isMain = useIsMain();
+
+  useEffect(() => {
+    if (!asking) return undefined;
+    onOpen?.(true);
+    return () => {
+      onOpen?.(false);
+    };
+  }, [asking, onOpen]);
 
   if (!asking) {
     return (
       <ActionRow>
         <Button
+          type={isMain("contract:terms") ? "primary" : "default"}
           disabled={busy}
           onClick={() => {
             setText(current);
@@ -107,12 +120,17 @@ export function ExtraTermsBlock({
   busy,
   pending,
   send,
+  onOpen,
+  error = null,
 }: {
   terms: ProjectContractExtraTerms;
   templated: boolean;
   busy: boolean;
   pending: string | null;
   send: Send;
+  onOpen?: (open: boolean) => void;
+  /** A refusal of this block's action, when no form below shows it. */
+  error?: string | null;
 }) {
   const { t } = useTranslation("projects");
   const isMain = useIsMain();
@@ -184,6 +202,7 @@ export function ExtraTermsBlock({
           {actions.includes("request_deviation") ? (
             <TermsForm
               key={terms.current}
+              onOpen={onOpen}
               words={{
                 open: t(terms.current ? "contract.terms.change" : "contract.terms.ask"),
                 title: t("contract.terms.title"),
@@ -196,6 +215,11 @@ export function ExtraTermsBlock({
               pending={pending}
               send={send}
             />
+          ) : null}
+          {error ? (
+            <p className="pf-field-error" role="alert">
+              {error}
+            </p>
           ) : null}
         </>
       )}

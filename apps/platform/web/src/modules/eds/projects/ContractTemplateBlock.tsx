@@ -35,6 +35,8 @@ export function ContractTemplateBlock({
   busy,
   pending,
   send,
+  onOpen,
+  error = null,
 }: {
   objectId: string;
   template: ProjectContractTemplate;
@@ -43,6 +45,9 @@ export function ContractTemplateBlock({
   busy: boolean;
   pending: string | null;
   send: Send;
+  onOpen?: (open: boolean) => void;
+  /** A refusal of this block's action, when no form below shows it. */
+  error?: string | null;
 }) {
   const { t } = useTranslation("projects");
   const isMain = useIsMain();
@@ -85,6 +90,13 @@ export function ContractTemplateBlock({
       {template.deviation_text ? (
         <p className="pf-hint">
           {t(`contract.template.deviation.${template.deviation}`)}: {template.deviation_text}
+        </p>
+      ) : null}
+
+      {may("decide_deviation") && current ? (
+        <p className="pf-ctpl-text">
+          <b>{t("contract.terms.current")}: </b>
+          {current}
         </p>
       ) : null}
 
@@ -151,7 +163,13 @@ export function ContractTemplateBlock({
           busy={busy}
           pending={pending}
           send={send}
+          onOpen={onOpen}
         />
+      ) : null}
+      {error ? (
+        <p className="pf-field-error" role="alert">
+          {error}
+        </p>
       ) : null}
     </section>
   );

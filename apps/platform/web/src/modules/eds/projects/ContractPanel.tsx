@@ -1,5 +1,5 @@
 import { App, Button, Divider } from "antd";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useContext, useId, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -40,7 +40,7 @@ import { RemarkBlock } from "./RemarkBlock";
 import { contractAgreedVia, contractSignedNote, contractStateKey, signingStep } from "./model";
 import { SigningButton, signingHintKey } from "./SigningButton";
 import { useApplyCard } from "./useProjectMutations";
-import { useIsMain } from "./mainAction";
+import { MainActionContext, useIsMain } from "./mainAction";
 
 type Action = ProjectContractActionInAction;
 const FINAL: ReadonlySet<string> = new Set(["signed", "cancelled"]);
@@ -171,6 +171,8 @@ function ContractBody({
   const { t } = useTranslation("projects");
   const { t: tc } = useTranslation("capabilities");
   const isMain = useIsMain();
+  const main = useContext(MainActionContext);
+  const [termsOpen, setTermsOpen] = useState(false);
   const failedText = useFailedText();
   const { date } = useFormat();
   const { message } = App.useApp();
@@ -288,7 +290,7 @@ function ContractBody({
         <ActionRow>
           <Button
             // SIGN-NEXT-1: пока подпись за этим сотрудником, главная кнопка экрана — в строке «Ждём подпись»
-            type={isMain("contract:status") ? "primary" : "default"}
+            type={isMain("contract:status") && !termsOpen ? "primary" : "default"}
             htmlType="submit"
             loading={pending === primary && !rejecting && !withdrawing}
             disabled={busy}
@@ -315,314 +317,324 @@ function ContractBody({
         : stateKey === "projectSigned" && contract.signing_signer
           ? t("contract.state.projectSignedBy", { signer: contract.signing_signer })
           : t(`contract.state.${stateKey}`);
+  // a refusal is shown by the form of the next step, else by the block whose button was pressed
+  const blockError = primaryBlock === null && !rejecting && !withdrawing ? error : null;
+  const blockedByTerms = !contract.template && contract.extra_terms?.deviation === "requested";
   return (
-    <div className={`pf-dec-panel pf-dec--${variant}`}>
-      <section
-        className="pf-dec-brief"
-        aria-label={t("contract.number", { number: contract.number })}
-      >
-        {stateNote === null ? null : (
-          <p className="pf-dec-note" style={{ margin: 0 }}>
-            {stateNote}
-          </p>
-        )}
-        <DefinitionList
-          items={[
-            {
-              label: t("contract.fields.total"),
-              value: contract.total ? (
-                <MoneyText value={contract.total.amount} currency={contract.total.currency} />
-              ) : null,
-            },
-            { label: t("contract.fields.created"), value: date(contract.created_at) },
-            {
-              label: t("contract.fields.agreed"),
-              value: contract.client_agreed_at ? (
-                <ContractAgreedValue
-                  at={date(contract.client_agreed_at, "datetime")}
-                  history={contract.history}
+    <MainActionContext.Provider value={termsOpen ? "contract:terms" : main}>
+      <div className={`pf-dec-panel pf-dec--${variant}`}>
+        <section
+          className="pf-dec-brief"
+          aria-label={t("contract.number", { number: contract.number })}
+        >
+          {stateNote === null ? null : (
+            <p className="pf-dec-note" style={{ margin: 0 }}>
+              {stateNote}
+            </p>
+          )}
+          <DefinitionList
+            items={[
+              {
+                label: t("contract.fields.total"),
+                value: contract.total ? (
+                  <MoneyText value={contract.total.amount} currency={contract.total.currency} />
+                ) : null,
+              },
+              { label: t("contract.fields.created"), value: date(contract.created_at) },
+              {
+                label: t("contract.fields.agreed"),
+                value: contract.client_agreed_at ? (
+                  <ContractAgreedValue
+                    at={date(contract.client_agreed_at, "datetime")}
+                    history={contract.history}
+                  />
+                ) : null,
+              },
+              // `signed_at` заполнен только когда подписали обе стороны; наша подпись при любом порядке (до отправки клиенту, до или после его согласования) — отдельная строка с подписантом
+              contract.signed_at || signingStep(contract.signing_state) !== "signed"
+                ? {
+                    label: t("contract.fields.signedBoth"),
+                    value: contract.signed_at ? (
+                      <>
+                        {date(contract.signed_at, "datetime")}
+                        {contractSignedNote(contract.history) ? (
+                          <>
+                            {" · "}
+                            {t("contract.fields.signedNote", {
+                              note: contractSignedNote(contract.history),
+                            })}
+                          </>
+                        ) : null}
+                      </>
+                    ) : null,
+                  }
+                : {
+                    label: t("contract.fields.signedOurs"),
+                    value:
+                      [
+                        contract.signing_signer,
+                        contract.signing_signed_at
+                          ? date(contract.signing_signed_at, "datetime")
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || null,
+                  },
+            ]}
+          />
+          <FileLinks
+            items={[
+              contract.has_pdf
+                ? {
+                    url: fileUrl(objectId, "contract", contract.id, "pdf"),
+                    label: t("contract.files.pdf"),
+                    name: `${contract.number}.pdf`,
+                  }
+                : null,
+              contract.sent_to_client && !FINAL.has(contract.status)
+                ? {
+                    url: fileUrl(objectId, "contract", contract.id, "docx"),
+                    label: t("contract.files.docx"),
+                    name: `${contract.number}.docx`,
+                  }
+                : null,
+              contract.has_scan
+                ? {
+                    url: fileUrl(objectId, "contract", contract.id, "scan"),
+                    label: t("contract.files.scan"),
+                    name: `${contract.number}-scan`,
+                  }
+                : null,
+            ]}
+          />
+        </section>
+
+        {contract.template?.actions.includes("sign_ours") ? (
+          <ClientReceives info={card.client_receives.sign_contract} />
+        ) : null}
+        {contract.template ? (
+          <ContractTemplateBlock
+            onOpen={setTermsOpen}
+            error={blockError}
+            objectId={objectId}
+            template={contract.template}
+            current={contract.extra_terms?.current ?? ""}
+            busy={busy}
+            pending={pending}
+            send={send}
+          />
+        ) : null}
+        {contract.term?.actions.includes("send_new_edition") ? (
+          <ClientReceives info={card.client_receives.send_contract} />
+        ) : null}
+        {contract.term?.actions.includes("decline_renewal") ? (
+          <ClientReceives info={card.client_receives.decline_renewal} />
+        ) : null}
+        {contract.term ? (
+          <ContractTermBlock
+            // префикс: у соседнего `ToggleRow` тот же id договора
+            key={`term:${String(contract.id)}`}
+            term={contract.term}
+            renewReceives={card.client_receives.renew_by_agreement}
+            busy={busy}
+            pending={pending}
+            error={error}
+            send={send}
+          />
+        ) : null}
+        {/* without a template the conditions block below says why it waits */}
+        {contract.send_blocker && !contract.sent_to_client && !blockedByTerms ? (
+          <SendBlocker blocker={contract.send_blocker} />
+        ) : null}
+        {contract.remark ? (
+          <RemarkBlock
+            remark={contract.remark}
+            receives={card.client_receives}
+            busy={busy}
+            pending={pending}
+            error={error && !rejecting && !withdrawing ? error : null}
+            send={(action, extra) => {
+              send(action, extra);
+            }}
+            fileHref={
+              contract.remark.has_file ? (
+                <FileLinks
+                  items={[
+                    {
+                      url: fileUrl(objectId, "contract", contract.id, "remark"),
+                      label: t("contract.files.remark", { name: contract.remark.file_name }),
+                      name: contract.remark.file_name || `${contract.number}-remark`,
+                    },
+                  ]}
                 />
-              ) : null,
-            },
-            // `signed_at` заполнен только когда подписали обе стороны; наша подпись при любом порядке (до отправки клиенту, до или после его согласования) — отдельная строка с подписантом
-            contract.signed_at || signingStep(contract.signing_state) !== "signed"
-              ? {
-                  label: t("contract.fields.signedBoth"),
-                  value: contract.signed_at ? (
-                    <>
-                      {date(contract.signed_at, "datetime")}
-                      {contractSignedNote(contract.history) ? (
-                        <>
-                          {" · "}
-                          {t("contract.fields.signedNote", {
-                            note: contractSignedNote(contract.history),
-                          })}
-                        </>
-                      ) : null}
-                    </>
-                  ) : null,
-                }
-              : {
-                  label: t("contract.fields.signedOurs"),
-                  value:
-                    [
-                      contract.signing_signer,
-                      contract.signing_signed_at
-                        ? date(contract.signing_signed_at, "datetime")
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || null,
-                },
-          ]}
+              ) : null
+            }
+          />
+        ) : null}
+        {contract.agreed_remark ? (
+          <RemarkBlock
+            agreed
+            remark={contract.agreed_remark}
+            receives={card.client_receives}
+            busy={busy}
+            pending={pending}
+            error={null}
+            send={() => undefined}
+            fileHref={
+              contract.agreed_remark.has_file ? (
+                <FileLinks
+                  items={[
+                    {
+                      url: fileUrl(objectId, "contract", contract.id, "remark"),
+                      label: t("contract.files.remark", { name: contract.agreed_remark.file_name }),
+                      name: contract.agreed_remark.file_name || `${contract.number}-remark`,
+                    },
+                  ]}
+                />
+              ) : null
+            }
+          />
+        ) : null}
+        {contract.extra_terms ? (
+          <ExtraTermsBlock
+            onOpen={setTermsOpen}
+            error={contract.template ? null : blockError}
+            terms={contract.extra_terms}
+            templated={Boolean(contract.template)}
+            busy={busy}
+            pending={pending}
+            send={send}
+          />
+        ) : null}
+        {/* КЛИЕНТ-ЗАМЕЧАНИЯ: клиент без Кабинета сообщил замечания — их записывает сотрудник со слов */}
+        {contract.record_actions?.includes("record_remark") ? (
+          <ClientRecordToggle
+            objectId={objectId}
+            busy={busy}
+            onRecorded={(next) => {
+              done(next, "record_remark");
+            }}
+          />
+        ) : null}
+        {/* SIGN-ORDER-2: что делать с принятой редакцией; кому новая редакция недоступна — кто её готовит */}
+        {agreedOutside ? (
+          <span className="pf-hint">
+            {t("card.documents.agreedOutside")}
+            {may("revise") || card.who_can.request_signing.length === 0
+              ? null
+              : ` ${t("card.documents.agreedOutsideBy", { names: holderNames(tc, card.who_can.request_signing) })}`}
+          </span>
+        ) : null}
+        {primaryBlock}
+        {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
+        {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
+        {/* Сервер даёт строку, пока наша подпись впереди: до «На подпись» и пока круг идёт */}
+        <ClientReceives
+          {...(contract.status === "client_agreed" || contract.status === "issued_at_operator"
+            ? { afterSignature: true }
+            : { afterBoth: true })}
+          info={card.client_receives.request_signing}
         />
-        <FileLinks
+        {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
+        {/* Можно ли «На подпись», решает сервер; идущий круг подписи назван словом шага (`signing_state`) */}
+        <PaperOriginalBlock
+          objectId={objectId}
+          contract={contract}
+          receives={card.client_receives.record_original}
+          before={
+            requestOpen ? null : contract.can_request_signing === false ? (
+              signingHint ? (
+                <span className="pf-hint">{t(signingHint)}</span>
+              ) : null
+            ) : (
+              <SigningButton
+                key={contract.id}
+                objectId={objectId}
+                kind="contract"
+                documentId={contract.id}
+                holders={card.who_can.request_signing}
+                canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
+                originalReceives={card.client_receives.record_original}
+                size="middle"
+              />
+            )
+          }
+        />
+
+        {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
+        <ToggleRow
+          key={contract.id}
           items={[
-            contract.has_pdf
-              ? {
-                  url: fileUrl(objectId, "contract", contract.id, "pdf"),
-                  label: t("contract.files.pdf"),
-                  name: `${contract.number}.pdf`,
-                }
-              : null,
-            contract.sent_to_client && !FINAL.has(contract.status)
-              ? {
-                  url: fileUrl(objectId, "contract", contract.id, "docx"),
-                  label: t("contract.files.docx"),
-                  name: `${contract.number}.docx`,
-                }
-              : null,
-            contract.has_scan
-              ? {
-                  url: fileUrl(objectId, "contract", contract.id, "scan"),
-                  label: t("contract.files.scan"),
-                  name: `${contract.number}-scan`,
-                }
-              : null,
+            ...(canReject
+              ? [
+                  {
+                    key: "reject",
+                    label: t("contract.action.reject"),
+                    open: rejecting,
+                    danger: true,
+                    disabled: busy,
+                    onToggle: setRejecting,
+                    content: (
+                      <ReasonForm
+                        labels={{
+                          title: t("contract.reject.title"),
+                          label: t("contract.reject.reason.label"),
+                          hint: t("contract.reject.reason.hint"),
+                          submit: t("contract.reject.submit"),
+                          cancel: t("contract.reject.cancel"),
+                          disabled: t("contract.reject.disabled"),
+                        }}
+                        busy={act.isPending}
+                        error={rejecting ? error : null}
+                        onSubmit={(reason) => {
+                          send("reject", { reason });
+                        }}
+                        onCancel={() => {
+                          setRejecting(false);
+                          setError(null);
+                        }}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            ...(may("withdraw")
+              ? [
+                  {
+                    key: "withdraw",
+                    label: t("contract.action.withdraw"),
+                    open: withdrawing,
+                    danger: true,
+                    disabled: busy,
+                    onToggle: setWithdrawing,
+                    content: (
+                      <ReasonForm
+                        labels={{
+                          title: t("contract.withdraw.title"),
+                          label: t("contract.withdraw.reason.label"),
+                          hint: t("contract.withdraw.reason.hint"),
+                          submit: t("contract.withdraw.submit"),
+                          cancel: t("contract.withdraw.cancel"),
+                          disabled: t("contract.withdraw.disabled"),
+                        }}
+                        busy={act.isPending}
+                        error={withdrawing ? error : null}
+                        onSubmit={(reason) => {
+                          send("withdraw", { reason });
+                        }}
+                        onCancel={() => {
+                          setWithdrawing(false);
+                          setError(null);
+                        }}
+                      />
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
-      </section>
-
-      {contract.template?.actions.includes("sign_ours") ? (
-        <ClientReceives info={card.client_receives.sign_contract} />
-      ) : null}
-      {contract.template ? (
-        <ContractTemplateBlock
-          objectId={objectId}
-          template={contract.template}
-          current={contract.extra_terms?.current ?? ""}
-          busy={busy}
-          pending={pending}
-          send={send}
-        />
-      ) : null}
-      {contract.term?.actions.includes("send_new_edition") ? (
-        <ClientReceives info={card.client_receives.send_contract} />
-      ) : null}
-      {contract.term?.actions.includes("decline_renewal") ? (
-        <ClientReceives info={card.client_receives.decline_renewal} />
-      ) : null}
-      {contract.term ? (
-        <ContractTermBlock
-          // префикс: у соседнего `ToggleRow` тот же id договора
-          key={`term:${String(contract.id)}`}
-          term={contract.term}
-          renewReceives={card.client_receives.renew_by_agreement}
-          busy={busy}
-          pending={pending}
-          error={error}
-          send={send}
-        />
-      ) : null}
-      {contract.send_blocker && !contract.sent_to_client ? (
-        <SendBlocker blocker={contract.send_blocker} />
-      ) : null}
-      {contract.remark ? (
-        <RemarkBlock
-          remark={contract.remark}
-          receives={card.client_receives}
-          busy={busy}
-          pending={pending}
-          error={error && !rejecting && !withdrawing ? error : null}
-          send={(action, extra) => {
-            send(action, extra);
-          }}
-          fileHref={
-            contract.remark.has_file ? (
-              <FileLinks
-                items={[
-                  {
-                    url: fileUrl(objectId, "contract", contract.id, "remark"),
-                    label: t("contract.files.remark", { name: contract.remark.file_name }),
-                    name: contract.remark.file_name || `${contract.number}-remark`,
-                  },
-                ]}
-              />
-            ) : null
-          }
-        />
-      ) : null}
-      {contract.agreed_remark ? (
-        <RemarkBlock
-          agreed
-          remark={contract.agreed_remark}
-          receives={card.client_receives}
-          busy={busy}
-          pending={pending}
-          error={null}
-          send={() => undefined}
-          fileHref={
-            contract.agreed_remark.has_file ? (
-              <FileLinks
-                items={[
-                  {
-                    url: fileUrl(objectId, "contract", contract.id, "remark"),
-                    label: t("contract.files.remark", { name: contract.agreed_remark.file_name }),
-                    name: contract.agreed_remark.file_name || `${contract.number}-remark`,
-                  },
-                ]}
-              />
-            ) : null
-          }
-        />
-      ) : null}
-      {contract.extra_terms ? (
-        <ExtraTermsBlock
-          terms={contract.extra_terms}
-          templated={Boolean(contract.template)}
-          busy={busy}
-          pending={pending}
-          send={send}
-        />
-      ) : null}
-      {/* КЛИЕНТ-ЗАМЕЧАНИЯ: клиент без Кабинета сообщил замечания — их записывает сотрудник со слов */}
-      {contract.record_actions?.includes("record_remark") ? (
-        <ClientRecordToggle
-          objectId={objectId}
-          busy={busy}
-          onRecorded={(next) => {
-            done(next, "record_remark");
-          }}
-        />
-      ) : null}
-      {/* SIGN-ORDER-2: что делать с принятой редакцией; кому новая редакция недоступна — кто её готовит */}
-      {agreedOutside ? (
-        <span className="pf-hint">
-          {t("card.documents.agreedOutside")}
-          {may("revise") || card.who_can.request_signing.length === 0
-            ? null
-            : ` ${t("card.documents.agreedOutsideBy", { names: holderNames(tc, card.who_can.request_signing) })}`}
-        </span>
-      ) : null}
-      {primaryBlock}
-      {/* Следующий шаг формой — отдельным блоком, оригинал и отмена за линией: разная ширина не читается одной стопкой */}
-      {primaryBlock !== null ? <Divider className="pf-fp-sep" /> : null}
-      {/* Сервер даёт строку, пока наша подпись впереди: до «На подпись» и пока круг идёт */}
-      <ClientReceives
-        {...(contract.status === "client_agreed" || contract.status === "issued_at_operator"
-          ? { afterSignature: true }
-          : { afterBoth: true })}
-        info={card.client_receives.request_signing}
-      />
-      {/* «На подпись» — следующий шаг: стоит перед оригиналом, отмена — последней и отдельно */}
-      {/* Можно ли «На подпись», решает сервер; идущий круг подписи назван словом шага (`signing_state`) */}
-      <PaperOriginalBlock
-        objectId={objectId}
-        contract={contract}
-        receives={card.client_receives.record_original}
-        before={
-          requestOpen ? null : contract.can_request_signing === false ? (
-            signingHint ? (
-              <span className="pf-hint">{t(signingHint)}</span>
-            ) : null
-          ) : (
-            <SigningButton
-              key={contract.id}
-              objectId={objectId}
-              kind="contract"
-              documentId={contract.id}
-              holders={card.who_can.request_signing}
-              canRecordOriginal={contract.original_actions?.includes("record_original") ?? false}
-              originalReceives={card.client_receives.record_original}
-              size="middle"
-            />
-          )
-        }
-      />
-
-      {/* DOC-CANCEL: отмена договора до подписи; причина обязательна, она попадает в журнал */}
-      <ToggleRow
-        key={contract.id}
-        items={[
-          ...(canReject
-            ? [
-                {
-                  key: "reject",
-                  label: t("contract.action.reject"),
-                  open: rejecting,
-                  danger: true,
-                  disabled: busy,
-                  onToggle: setRejecting,
-                  content: (
-                    <ReasonForm
-                      labels={{
-                        title: t("contract.reject.title"),
-                        label: t("contract.reject.reason.label"),
-                        hint: t("contract.reject.reason.hint"),
-                        submit: t("contract.reject.submit"),
-                        cancel: t("contract.reject.cancel"),
-                        disabled: t("contract.reject.disabled"),
-                      }}
-                      busy={act.isPending}
-                      error={rejecting ? error : null}
-                      onSubmit={(reason) => {
-                        send("reject", { reason });
-                      }}
-                      onCancel={() => {
-                        setRejecting(false);
-                        setError(null);
-                      }}
-                    />
-                  ),
-                },
-              ]
-            : []),
-          ...(may("withdraw")
-            ? [
-                {
-                  key: "withdraw",
-                  label: t("contract.action.withdraw"),
-                  open: withdrawing,
-                  danger: true,
-                  disabled: busy,
-                  onToggle: setWithdrawing,
-                  content: (
-                    <ReasonForm
-                      labels={{
-                        title: t("contract.withdraw.title"),
-                        label: t("contract.withdraw.reason.label"),
-                        hint: t("contract.withdraw.reason.hint"),
-                        submit: t("contract.withdraw.submit"),
-                        cancel: t("contract.withdraw.cancel"),
-                        disabled: t("contract.withdraw.disabled"),
-                      }}
-                      busy={act.isPending}
-                      error={withdrawing ? error : null}
-                      onSubmit={(reason) => {
-                        send("withdraw", { reason });
-                      }}
-                      onCancel={() => {
-                        setWithdrawing(false);
-                        setError(null);
-                      }}
-                    />
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
-    </div>
+      </div>
+    </MainActionContext.Provider>
   );
 }
 

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { chooseOption } from "../../../test/fields";
+import { server } from "../../../test/server";
 import { renderAt, setupProjectTests, signIn } from "../../../test/projectsKit";
 
 setupProjectTests();
@@ -105,5 +107,32 @@ describe("Проект: договор по утверждённому шабл�
     await waitFor(() => {
       expect(within(panel).getByText(/идёт по маршруту виз/)).toBeVisible();
     });
+  });
+
+  it("отказ на заявке виден, и пока форма открыта, главная кнопка панели одна — её отправка", async () => {
+    window.localStorage.setItem(FLAG, "on");
+    const panel = await documents("accountant@demo.example");
+    await draftFromTemplate(panel);
+    server.use(
+      http.post("*/eds/projects/:ref/contract", () =>
+        HttpResponse.json(
+          { code: "deviation_already_requested", message: "x", source: "erp" },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    fireEvent.click(within(panel).getByRole("button", { name: "Запросить отступление" }));
+    const form = await within(panel).findByRole("form", { name: "Запрос на отступление" });
+    const primary = panel.querySelectorAll("button.ant-btn-primary");
+    expect([...primary].map((button) => button.textContent)).toEqual(["Отправить заявку"]);
+
+    fireEvent.change(within(form).getByLabelText("Пункт и причина"), {
+      target: { value: "Оплата в течение 30 дней" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Отправить заявку" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "Не получилось: запрос по условиям уже подан.",
+    );
   });
 });

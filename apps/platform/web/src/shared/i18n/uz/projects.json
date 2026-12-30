@@ -693,7 +693,7 @@
     "resendLabel": "{{number}} şartnomasini qayta yuboriş",
     "terms": {
       "title": "Qöşimça şartlar",
-      "requested": "«Huquq» qarorini kutmoqda: {{names}}. Ungaça şartnoma imzoga ham, mijozga ham yuborilmaydi.",
+      "requested": "Qöşimça şartlar «Huquq» qarorini kutmoqda: {{names}}. Ungaça şartnoma imzoga ham, mijozga ham yuborilmaydi.",
       "requestedText": "Söralgan matn",
       "approved": "Tasdiqlangan va şartnomada bosiladi.",
       "rejected": "Sörov rad etildi. Şartnomada avvalgi şartlar qoldi.",
@@ -888,6 +888,7 @@
     "contract_already_sent": "Şartnoma mijozga ketgan. Sahifani yangilang.",
     "contract_deviations_disabled": "Kompaniyada şartnomalarga qöşimça şartlar öçirilgan.",
     "deviation_text_required": "Şartlarni yozing.",
+    "deviation_text_too_long": "Şartlar juda uzun: matnni qisqartiring.",
     "deviation_already_requested": "Şartlar böyiça sörov allaqaçon yuborilgan.",
     "deviation_not_requested": "Şartlar böyiça sörov endi yöq. Sahifani yangilang.",
     "deviation_decision_forbidden": "«Huquq» egasi qaror qiladi.",

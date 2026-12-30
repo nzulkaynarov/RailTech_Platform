@@ -9,7 +9,7 @@ import { actNotSent } from "./model";
  * отправленный счёт, акт, поставка; продление договора — когда в поставке отмечать и принимать нечего.
  */
 export type ContractButton =
-  "remark" | "create" | "status" | "decide_deviation" | "sign_ours" | "renew";
+  "remark" | "create" | "status" | "terms" | "decide_deviation" | "sign_ours" | "renew";
 export type MainAction =
   "sign" | "claim" | `contract:${ContractButton}` | `invoice:${string}` | "act" | "delivery";
 
@@ -46,6 +46,11 @@ function contractButton(card: ProjectCard): ContractButton | null {
   if (contract.remark) return contract.remark.actions.length > 0 ? "remark" : null;
   const may = (action: (typeof contract.actions)[number]) => contract.actions.includes(action);
   if (contract.signing_refusal === "AGREED_EDITION_OUTSIDE" && may("revise")) return "status";
+  // the client's accepted change is not in the text yet: writing it comes before sending the draft again
+  const asks = [...(contract.extra_terms?.actions ?? []), ...(contract.template?.actions ?? [])];
+  if (contract.extra_terms?.needed && contract.extra_terms.allowed) {
+    if (asks.includes("request_deviation")) return "terms";
+  }
   // a stalled signature of this viewer keeps the status step plain
   if (!card.awaiting?.signing_approval_id) {
     // sending is the next step of the deal: it goes before «sign for the company» when both are offered

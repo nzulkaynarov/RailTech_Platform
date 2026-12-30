@@ -809,10 +809,9 @@ def _extra_terms_card(contract, user) -> Optional[dict]:
     if not draft and state == "none":
         return None
     agreed = remarks.agreed_remark(contract) if draft else None
-    asked_since = (
-        agreed is not None
-        and state in ("requested", "approved")
-        and contract.deviation_requested_at > agreed.resolved_at
+    asked_since = agreed is not None and (
+        (state == "requested" and contract.deviation_requested_at > agreed.resolved_at)
+        or templates.approved_since(contract, agreed.resolved_at)
     )
     return {
         "deviation": state,

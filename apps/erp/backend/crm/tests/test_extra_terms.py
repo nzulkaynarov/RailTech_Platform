@@ -15,14 +15,15 @@ from parties.models.company_settings import CompanySettings
 from pypdf import PdfReader
 
 from crm.constants import ContractStatusCode as S
-from crm.models import Contract
-from crm.services import contract_flow
+from crm.models import ActivityLog, Contract
+from crm.services import contract_flow, contract_original
+from crm.services import contract_templates as templates
 from crm.services.contracts import _render_contract_pdf
 from crm.services.signing_outbound import SigningRequestError, request_commercial_signing
-from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw  # noqa: F401
+from crm.tests.projects_world import api, collect_visas, contract_in, eds_registry, pw, scan  # noqa: F401
 from crm.tests.test_commercial_signing import _signed, _version_of
 from crm.tests.test_contract_remarks import world  # noqa: F401
-from crm.tests.test_contract_templates import BODY, _signer, approver, post  # noqa: F401
+from crm.tests.test_contract_templates import BODY, _signer, approver, make_template, post  # noqa: F401
 from crm.tests.test_signing_after_client_edition import _accept, _card, _new_edition, _remark
 
 pytestmark = pytest.mark.django_db
@@ -43,6 +44,21 @@ def draft(pw, **fields) -> Contract:  # noqa: F811
 def ask(pw, contract, text=TERMS):  # noqa: F811
     response = post(pw.accountant, contract, "request-deviation", {"text": text})
     assert response.status_code == 200, response.content
+
+
+def printed(contract, rt_docs) -> str:
+    with override_settings(RT_DOCS_DOCUMENTS=rt_docs):
+        _render_contract_pdf(Contract.objects.get(pk=contract.pk))
+    contract.refresh_from_db()
+    with contract.pdf_file.open("rb") as file:
+        pages = PdfReader(BytesIO(file.read())).pages
+    return " ".join(" ".join(page.extract_text().split()) for page in pages)
+
+
+def of_kind(pw, templated, **fields) -> Contract:  # noqa: F811
+    if templated:
+        fields |= {"template": make_template(pw), "template_edition": 1, "frozen_template_body": BODY}
+    return draft(pw, **fields)
 
 
 def decide(user, contract, approve=True):
@@ -140,14 +156,7 @@ def test_the_approved_text_is_printed(pw, approver, rt_docs, body):  # noqa: F81
     ask(pw, contract)
     decide(approver, contract)
 
-    with override_settings(RT_DOCS_DOCUMENTS=rt_docs):
-        _render_contract_pdf(Contract.objects.get(pk=contract.pk))
-
-    contract.refresh_from_db()
-    with contract.pdf_file.open("rb") as file:
-        pages = PdfReader(BytesIO(file.read())).pages
-    printed = " ".join(" ".join(page.extract_text().split()) for page in pages)
-    assert TERMS in printed
+    assert printed(contract, rt_docs).count(TERMS) == 1
 
 
 @pytest.mark.parametrize("decided", [False, True], ids=["while-waiting", "after-approval"])
@@ -180,3 +189,91 @@ def test_the_accepted_client_edition_asks_for_its_change_until_conditions_are_re
     ask(world, world.contract)
 
     assert _card(world)["contract"]["extra_terms"]["needed"] is False
+
+
+@pytest.mark.parametrize("templated", [False, True], ids=["no-template", "template"])
+@pytest.mark.parametrize("second", ["waiting", "rejected"])
+def test_approved_conditions_outlive_the_next_request(pw, approver, templated, second):  # noqa: F811
+    contract = of_kind(pw, templated)
+    ask(pw, contract)
+    decide(approver, contract)
+
+    ask(pw, contract, "Оплата в течение шестидесяти дней")
+    if second == "rejected":
+        decide(approver, contract, approve=False)
+
+    contract = Contract.objects.get(pk=contract.pk)
+    assert contract.notes == TERMS
+    assert templates.visas_required(contract) is templated  # outside templates visas are mandatory anyway
+    assert contract_flow.send_blocker(contract) is not None
+    for rt_docs in ((), ("contract",)):
+        text = printed(contract, rt_docs)
+        assert (text.count(TERMS), "шестидесяти" in text) == (1, False)
+
+
+def test_the_approved_change_stays_asked_for_after_a_rejected_next_request(world, approver):  # noqa: F811
+    _remark(world, with_file=False)
+    _accept(world, "director")
+    _new_edition(world)
+    ask(world, world.contract)
+    decide(approver, world.contract)
+    ask(world, world.contract, "Оплата в течение шестидесяти дней")
+    decide(approver, world.contract, approve=False)
+
+    assert _card(world)["contract"]["extra_terms"]["needed"] is False
+
+
+@pytest.mark.parametrize("rt_docs", [(), ("contract",)], ids=["django", "rt_docs"])
+def test_a_contract_signed_before_prints_as_it_did(pw, rt_docs):  # noqa: F811
+    contract = contract_in(
+        pw,
+        S.SIGNED,
+        template=make_template(pw),
+        template_edition=1,
+        frozen_template_body=BODY,
+        notes=TERMS,
+        deviation_text="Что-то другое",
+        deviation_requested_at=timezone.now(),
+        deviation_decision="approved",
+    )
+
+    assert TERMS not in printed(contract, rt_docs)
+
+
+@pytest.mark.parametrize("templated", [False, True], ids=["no-template", "template"])
+def test_no_signed_original_while_the_request_waits(pw, approver, eds_registry, templated):  # noqa: F811
+    eds_registry.add_user(pw.director.id, "Борис Пример")
+    contract = of_kind(pw, templated)
+    ask(pw, contract)
+
+    assert contract_original.actions_for(Contract.objects.get(pk=contract.pk), pw.director) == []
+    response = api(pw.director).post(
+        f"/api/v1/crm/contracts/{contract.pk}/record-original/",
+        {"file": scan(), "signed_on": "2026-01-15", "signer_crm_user_id": pw.director.pk},
+        format="multipart",
+    )
+
+    assert (response.status_code, response.json()["detail"]) == (409, "CONTRACT_DEVIATION_PENDING")
+    contract.refresh_from_db()
+    assert contract.status_code == S.DRAFT
+
+
+def test_the_replaced_notes_stay_in_the_history(pw, approver):  # noqa: F811
+    contract = draft(pw, notes="Доставка силами поставщика")
+    ask(pw, contract)
+    decide(approver, contract)
+
+    event = ActivityLog.objects.get(event_code="contract.extra_terms_approved", entity_id=contract.id)
+    assert event.event_params["replaced_text"] == "Доставка силами поставщика"
+
+
+def test_the_service_refuses_a_decision_without_the_permission(pw, approver):  # noqa: F811
+    contract = draft(pw)
+    ask(pw, contract)
+
+    assert templates.decide_deviation(contract.id, pw.accountant, approve_it=True) == (
+        None,
+        "DEVIATION_DECISION_FORBIDDEN",
+    )
+    contract.refresh_from_db()
+    assert templates.terms_pending(contract)

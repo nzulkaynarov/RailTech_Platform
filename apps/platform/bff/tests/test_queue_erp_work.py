@@ -520,12 +520,16 @@ async def test_the_answer_to_the_client_is_a_row_of_those_erp_names(
     assert titles == (expected if mine else [])
 
 
-@pytest.mark.parametrize("turn", ["answer_remarks", "new_edition"])
+@pytest.mark.parametrize("turn", ["answer_remarks", "new_edition", "terms"])
 async def test_while_the_move_is_ours_the_signature_is_not_a_row(
     web: Web, fb: FeedBackends, turn: str
 ) -> None:
     """The route stays open in EDS (visas kept), but its row would ask to sign what is disputed."""
-    ref = contract("project") | {"our_turn": turn, "our_turn_mine": True}
+    ref = (
+        contract("project", sent=False, blocker="CONTRACT_DEVIATION_PENDING")
+        if turn == "terms"
+        else contract("project") | {"our_turn": turn, "our_turn_mine": True}
+    )
     fb.state["projects"] = {"CONTRACT": [project(104, contract=ref)], "PAYMENT": []}
     route = {
         "id": "80000000-0000-4000-8000-000000000081",
@@ -552,8 +556,8 @@ async def test_while_the_move_is_ours_the_signature_is_not_a_row(
 
     about = [i["title"] for i in await queue_of(web) if "ДОГ-2027/106" in i["title"]]
 
-    assert len(about) == 1
-    assert not about[0].startswith("Завизировать")
+    assert len(about) == (0 if turn == "terms" else 1)
+    assert not any(title.startswith("Завизировать") for title in about)
 
 
 async def test_contract_waiting_for_a_deviation_decision_is_not_the_senders_row(

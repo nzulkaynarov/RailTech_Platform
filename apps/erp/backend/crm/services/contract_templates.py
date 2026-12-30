@@ -466,9 +466,26 @@ def _terms_event(contract, step: str) -> tuple:
     return _TERMS_EVENTS[step][contract.template_id is None]
 
 
+def terms_in_force(contract) -> bool:
+    """Approved conditions are part of the contract. A later request, pending or rejected, does not take them away."""
+    if deviation_state(contract) == "approved":
+        return True
+    return bool(contract.deviation_requested_at) and _approvals(contract).exists()
+
+
+def _approvals(contract):
+    return ActivityLog.objects.filter(
+        entity_type="contract", entity_id=contract.id, event_code__in=[code for code, _ in _TERMS_EVENTS["approved"]]
+    )
+
+
+def approved_since(contract, moment) -> bool:
+    return _approvals(contract).filter(timestamp__gt=moment).exists()
+
+
 def visas_required(contract) -> bool:
     """Договор идёт по маршруту виз (Х-1) только с отступлением от шаблона; по утверждённому шаблону виз нет."""
-    return contract.template_id is not None and deviation_state(contract) in {"requested", "approved"}
+    return contract.template_id is not None and (terms_pending(contract) or terms_in_force(contract))
 
 
 def requires_our_signature(contract) -> bool:
@@ -638,16 +655,20 @@ def decide_deviation(contract_id: int, user: CustomUser, *, approve_it: bool):
     contract.deviation_decided_by = user
     contract.deviation_decided_at = timezone.now()
     fields = ["deviation_decision", "deviation_decided_by", "deviation_decided_at", "updated_at"]
+    replaced = (contract.notes or "").strip()
     if approve_it:
         from .contract_flow import drop_company_signature
+        from .document_blocks import place_approved_terms
         from .documents.contract_sheet import unsign_sheet
 
         contract.notes = contract.deviation_text
+        fields += place_approved_terms(contract)
         fields += ["notes", "sheet_snapshot"]
         fields += drop_company_signature(
             contract,
             cause="Изменены дополнительные условия",
             comment="Изменены дополнительные условия: отправьте договор на подпись заново.",
+            reason="extra_terms_approved",
         )
         unsign_sheet(contract)
     contract.save(update_fields=fields)
@@ -656,7 +677,9 @@ def decide_deviation(contract_id: int, user: CustomUser, *, approve_it: bool):
         action=words,
         detail=f"Договор {contract.number} / сделка #{contract.deal_id}",
         event_code=code,
-        event_params={"number": contract.number, "deal_id": contract.deal_id},
+        # the text the approval replaces, typed by hand before, stays in the history
+        event_params={"number": contract.number, "deal_id": contract.deal_id}
+        | ({"replaced_text": replaced} if approve_it and replaced else {}),
         user=user,
         level="INFO",
         entity_type="contract",

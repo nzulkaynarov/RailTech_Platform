@@ -437,18 +437,32 @@ def _contract_delivery_terms(quote) -> str:
     return phrase
 
 
-def with_terms_place(contract, body: str) -> str:
-    """Approved additional conditions are always printed: a body with no `{{doc.notes}}` of its own gets one before
-    the requisites."""
-    from crm.services.contract_templates import deviation_state
+def place_approved_terms(contract) -> list:
+    """Approved additional conditions are printed: once, at the approval, a text with no `{{doc.notes}}` of its own
+    gets one before the requisites and is kept on the contract. Nothing is added at render time, so what was signed or
+    sent earlier prints as it did. Returns the changed fields."""
+    from core.seeds.documents import CONTRACT_BODY
+    from crm.services.contract_templates import seller_of_quote
     from crm.services.document_placeholders import extract_placeholders
+    from crm.services.documents import rt_documents
 
-    if not contract.notes or deviation_state(contract) != "approved" or "doc.notes" in extract_placeholders(body):
-        return body
+    body = contract.frozen_template_body
+    if not body:
+        template = company_template_for(seller_of_quote(contract.quote), "CONTRACT")
+        body = template.body_html if template is not None else ""
+        if not body and rt_documents.enabled("contract"):
+            body = CONTRACT_BODY
+    # no text at all: the print from code shows the conditions itself
+    if not body or "doc.notes" in extract_placeholders(body):
+        return []
     for anchor in ("{{doc.requisites_and_signatures}}", "{{doc.signatures}}"):
         if anchor in body:
-            return body.replace(anchor, "{{doc.notes}}" + anchor, 1)
-    return body + "{{doc.notes}}"
+            body = body.replace(anchor, "{{doc.notes}}" + anchor, 1)
+            break
+    else:
+        body += "{{doc.notes}}"
+    contract.frozen_template_body = body
+    return ["frozen_template_body"]
 
 
 def render_contract_body(
@@ -476,7 +490,6 @@ def render_contract_body(
     body = body_html if body_html else template.body_html
     if sheet.body and not getattr(contract, "frozen_template_body", ""):
         body = sheet.body
-    body = with_terms_place(contract, body)
     return render_document_body(
         body,
         blocks=contract_block_values(
