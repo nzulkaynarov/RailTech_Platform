@@ -3520,6 +3520,7 @@ schemas:
     properties:
       "links": {"items": {"ref": "DocumentRecipientLink"}, "required": true, "type": "array"}
       "can_revoke": {"description": "Есть живая ссылка, и у вызывающего есть право отправлять документ", "required": true, "type": "boolean"}
+      "new_link_possible": {"description": "Получателю ещё можно выпустить новую ссылку: сейчас или после следующего шага документа", "required": true, "type": "boolean"}
   "DocumentEnum":
     used_by: {"request": [], "response": ["crm_projects_delivery_client_create", "crm_projects_delivery_create", "crm_projects_retrieve"]}
     meta: {"description": "* `contract` - contract", "enum": ["contract", "act", "invoice", "quote", "project"], "type": "string"}

@@ -37,7 +37,7 @@ export function ClientLinkCard({ quote }: { quote: QuoteApprovalCard }) {
             }
           : {})}
         resendPrimary
-        reissueLater={noMail === "no_email"}
+        newLinkPossible={link.new_link_possible}
         {...(noMail
           ? {
               resendHint:

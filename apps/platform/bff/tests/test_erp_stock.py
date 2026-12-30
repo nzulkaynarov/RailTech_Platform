@@ -775,6 +775,7 @@ def partner_links(**extra: Any) -> dict[str, Any]:
             }
         ],
         "can_revoke": True,
+        "new_link_possible": True,
         **extra,
     }
 
@@ -854,7 +855,7 @@ async def test_partner_links_without_the_supply_right_are_hidden_not_failed(
     )
     got = await web.client.get("/api/v1/erp/price-requests/3/partner-links")
     assert got.status_code == 200
-    assert got.json() == {"links": [], "can_revoke": False}
+    assert got.json() == {"links": [], "can_revoke": False, "new_link_possible": False}
     refused = await call(web, "POST", "/erp/price-requests/3/partner-links/revoke")
     assert refused.status_code == 403, "отзыв без права — отказ, а не пустой ответ"
 

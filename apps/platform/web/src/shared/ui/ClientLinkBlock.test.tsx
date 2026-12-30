@@ -12,6 +12,7 @@ const block = (props: Partial<Parameters<typeof ClientLinkBlock>[0]>) =>
       expiresAt={null}
       rows={[]}
       canRevoke
+      newLinkPossible={false}
       onRevoke={() => Promise.resolve()}
       {...props}
     />,
@@ -19,8 +20,8 @@ const block = (props: Partial<Parameters<typeof ClientLinkBlock>[0]>) =>
 
 const PROMISE = "даст новую ссылку";
 
-describe("revoking a client link promises a new one only where it can be sent", () => {
-  it("a signed contract: no sending on the screen — the window says there will be no new link", async () => {
+describe("revoking a client link promises a new one where the server says one can be issued", () => {
+  it("a signed contract: the window says there will be no new link", async () => {
     block({});
     fireEvent.click(screen.getByRole("button", { name: "Отозвать ссылку" }));
     const dialog = await screen.findByRole("dialog");
@@ -33,14 +34,11 @@ describe("revoking a client link promises a new one only where it can be sent", 
     expect(screen.getByText(/этом этапе документ повторно не отправляется/)).toBeVisible();
   });
 
-  it.each([[{ onResend: () => undefined }], [{ resendInRow: true }], [{ reissueLater: true }]])(
-    "with a way to send (%o) the usual promise stays",
-    async (props) => {
-      block(props);
-      fireEvent.click(screen.getByRole("button", { name: "Отозвать ссылку" }));
-      const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveTextContent(PROMISE);
-      expect(dialog).not.toHaveTextContent("отправить будет нельзя");
-    },
-  );
+  it("a new link still possible: the usual promise, even with no send button before the revoke", async () => {
+    block({ newLinkPossible: true });
+    fireEvent.click(screen.getByRole("button", { name: "Отозвать ссылку" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(PROMISE);
+    expect(dialog).not.toHaveTextContent("отправить будет нельзя");
+  });
 });

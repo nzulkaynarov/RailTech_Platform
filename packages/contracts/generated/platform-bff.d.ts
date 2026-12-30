@@ -16277,6 +16277,8 @@ export interface components {
       last_opened_at: string | null;
       /** @description Показать «Отозвать ссылку»: ссылка действует и у сотрудника право отправлять КП (решает ERP) */
       can_revoke: boolean;
+      /** @description КП ещё можно отправить снова, и отправка даст новую ссылку; нет — отзыв окончателен */
+      new_link_possible: boolean;
     };
     QuoteClientDecision: {
       /**
@@ -17034,6 +17036,8 @@ export interface components {
       links: components["schemas"]["DocumentClientLink"][];
       /** @description Есть живая ссылка, и у сотрудника есть право отправлять этот документ */
       can_revoke: boolean;
+      /** @description Получателю ещё можно выпустить новую ссылку — сейчас или после следующего шага документа */
+      new_link_possible: boolean;
     };
     SigningBlockPerson: {
       id: number;

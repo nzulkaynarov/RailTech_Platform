@@ -38223,9 +38223,13 @@ components:
         can_revoke:
           type: boolean
           description: Есть живая ссылка, и у вызывающего есть право отправлять документ
+        new_link_possible:
+          type: boolean
+          description: 'Получателю ещё можно выпустить новую ссылку: сейчас или после следующего шага документа'
       required:
       - can_revoke
       - links
+      - new_link_possible
     DocumentEnum:
       enum:
       - contract

@@ -28559,7 +28559,7 @@ components:
     QuoteClientLink:
       type: object
       additionalProperties: false
-      required: [state, recipient_hint, expires_at, first_opened_at, last_opened_at, can_revoke]
+      required: [state, recipient_hint, expires_at, first_opened_at, last_opened_at, can_revoke, new_link_possible]
       description: 'Ссылка клиента на КП в Кабинете (ДК-1): состояние, кому ушла (адрес замаскирован) и открывал ли'
       properties:
         state:
@@ -28571,6 +28571,7 @@ components:
         first_opened_at: {type: [string, 'null'], format: date-time}
         last_opened_at: {type: [string, 'null'], format: date-time}
         can_revoke: {type: boolean, description: 'Показать «Отозвать ссылку»: ссылка действует и у сотрудника право отправлять КП (решает ERP)'}
+        new_link_possible: {type: boolean, description: 'КП ещё можно отправить снова, и отправка даст новую ссылку; нет — отзыв окончателен'}
     QuoteClientDecision:
       type: object
       additionalProperties: false
@@ -29561,7 +29562,7 @@ components:
     DocumentClientLinks:
       type: object
       additionalProperties: false
-      required: [links, can_revoke]
+      required: [links, can_revoke, new_link_possible]
       properties:
         links:
           type: array
@@ -29570,6 +29571,9 @@ components:
         can_revoke:
           type: boolean
           description: Есть живая ссылка, и у сотрудника есть право отправлять этот документ
+        new_link_possible:
+          type: boolean
+          description: Получателю ещё можно выпустить новую ссылку — сейчас или после следующего шага документа
     SigningBlockPerson:
       type: object
       additionalProperties: false

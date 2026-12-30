@@ -14,6 +14,7 @@ import { useFormat } from "../../../shared/lib/useFormat";
 import { ActionRow, ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { RegistryTable } from "../../../shared/ui/RegistryTable";
+import { useIsMain } from "./mainAction";
 
 type Item = ProjectContractRemark["items"][number];
 
@@ -82,6 +83,7 @@ export function RemarkBlock({
   const parts = (["changed", "added", "removed"] as const)
     .filter((kind) => summary[kind].length > 0)
     .map((kind) => t(`contract.remark.summary.${kind}`, { points: summary[kind].join(", ") }));
+  const isMain = useIsMain();
   const may = (action: "vote" | "decide") => remark.actions.includes(action);
   const done = remark.votes.length;
   const total = done + remark.awaiting.length;
@@ -233,7 +235,8 @@ export function RemarkBlock({
           {may("decide") ? null : <ClientReceives info={receives.remark_vote} />}
           <ActionRow long>
             <Button
-              type="primary"
+              // whoever may also decide has the stronger step below
+              type={isMain("contract") && !may("decide") ? "primary" : "default"}
               loading={pending === "remark_vote"}
               disabled={busy}
               onClick={() => {
@@ -279,7 +282,7 @@ export function RemarkBlock({
               <ClientReceives info={receives.remark_accept} />
               <ActionRow long>
                 <Button
-                  type="primary"
+                  type={isMain("contract") && mode !== "counter" ? "primary" : "default"}
                   disabled={busy}
                   loading={pending === "remark_decide" && mode !== "counter"}
                   onClick={() => {
@@ -318,7 +321,7 @@ export function RemarkBlock({
                   <ClientReceives info={receives.remark_answer} />
                   <ActionRow>
                     <Button
-                      type="primary"
+                      type={isMain("contract") ? "primary" : "default"}
                       disabled={busy || !counter.trim()}
                       loading={pending === "remark_decide"}
                       onClick={() => {

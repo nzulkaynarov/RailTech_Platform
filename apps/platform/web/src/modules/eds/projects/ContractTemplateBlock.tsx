@@ -118,7 +118,7 @@ export function ContractTemplateBlock({
       {may("decide_deviation") ? (
         <div className="pf-ctpl-row">
           <Button
-            type={isMain("contract") ? "primary" : "default"}
+            type={isMain("contract") && !may("sign_ours") ? "primary" : "default"}
             loading={pending === "decide_deviation"}
             disabled={busy}
             onClick={() => {

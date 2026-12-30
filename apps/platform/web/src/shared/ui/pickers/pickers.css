@@ -26,3 +26,8 @@
   padding-inline: 0;
   height: auto;
 }
+
+/* the send window's contact choice: the narrow default wraps names and e-mails mid-word */
+[data-testid="outbox-contact-fix"] .ant-select {
+  width: 100%;
+}

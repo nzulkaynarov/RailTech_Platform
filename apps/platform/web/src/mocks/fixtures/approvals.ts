@@ -459,6 +459,7 @@ function approvedQuote(): QuoteApprovalCard {
       first_opened_at: "2026-10-28T06:10:00Z",
       last_opened_at: "2026-10-28T06:15:00Z",
       can_revoke: true,
+      new_link_possible: true,
     },
     // КП отправлено клиенту, клиент спросил в кабинете (B-CABFIX-1)
     client_comments: [

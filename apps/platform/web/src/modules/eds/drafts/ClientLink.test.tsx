@@ -102,6 +102,65 @@ describe("Ссылка клиента на КП", () => {
     expect(within(card).queryByRole("button", { name: "Отправить повторно" })).toBeNull();
   });
 
+  // the ordinary quote: the letter is delivered, so there is nothing to send until the link is dead
+  it("письмо доставлено: окно отзыва всё равно обещает новую ссылку — кнопка появится после отзыва", async () => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.delivery
+          ? {
+              ...q,
+              delivery: {
+                ...q.delivery,
+                lines: q.delivery.lines.map((line) =>
+                  line.channel === "email"
+                    ? { ...line, status: "sent", reason: null, can_send: false }
+                    : line,
+                ),
+              },
+            }
+          : q,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+    const card = await linkCard();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Отозвать ссылку" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("даст новую ссылку");
+    expect(dialog).not.toHaveTextContent("отправить будет нельзя");
+  });
+
+  it("ссылка отозвана, почта компании не настроена: одна причина, без «повторно не отправляется»", async () => {
+    writeQuotes(
+      readQuotes().map((q) =>
+        q.number === "КП-2026/113" && q.client_link && q.channels && q.delivery
+          ? {
+              ...q,
+              client_link: { ...q.client_link, state: "revoked", can_revoke: false },
+              channels: {
+                ...q.channels,
+                email: false,
+                reasons: { ...q.channels.reasons, email: "mail_not_configured" },
+              },
+              delivery: {
+                ...q.delivery,
+                lines: q.delivery.lines.map((line) => ({ ...line, can_send: false })),
+              },
+            }
+          : q,
+      ),
+    );
+    signIn("manager@demo.example");
+    renderAt(APPROVED);
+
+    const card = await linkCard();
+
+    expect(within(card).getByText(/а письмо отправить нельзя/)).toBeVisible();
+    expect(within(card).queryByText(/повторно не отправляется/)).toBeNull();
+  });
+
   it("отказ в подтверждении ничего не отзывает", async () => {
     signIn("manager@demo.example");
     renderAt(APPROVED);

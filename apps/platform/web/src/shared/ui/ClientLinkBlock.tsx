@@ -28,8 +28,8 @@ interface Props {
   resendInRow?: boolean;
   /** WAY-OUT-3: чего не хватает, чтобы отправить повторно; показывается, пока получатель ждёт ссылку */
   resendHint?: ReactNode;
-  /** A new link can be issued later from another place or after a missing fact is added (an e-mail, a sent order) */
-  reissueLater?: boolean;
+  /** The server's answer: a new link can still be issued, now or after the document's next step — asked before revoking */
+  newLinkPossible: boolean;
   /** Номер документа: им уведомление называет блок, который открыть (`?doc=вид:номер`) */
   number?: string;
 }
@@ -51,7 +51,7 @@ export function ClientLinkBlock({
   resendPrimary = false,
   resendInRow = false,
   resendHint,
-  reissueLater = false,
+  newLinkPossible,
   number,
 }: Props) {
   const { t } = useTranslation("ui");
@@ -63,14 +63,11 @@ export function ClientLinkBlock({
   const fail = useActionError("ui", t("clientLink.failed"), { grantors: true });
   const confirmAction = useConfirmAction();
   const [busy, setBusy] = useState(false);
-  // WAY-OUT: a new link is promised only where something on the screen can send it
-  const reissue = Boolean(onResend) || resendInRow || reissueLater;
-
   const confirmRevoke = () => {
     confirmAction({
       action: t("clientLink.confirmAction"),
       object: t("clientLink.confirmObject", { context: kind }),
-      summary: reissue
+      summary: newLinkPossible
         ? t("clientLink.confirmText", {
             context: partner ? "partner" : kind === "quote" ? "quote" : "",
           })
@@ -104,7 +101,7 @@ export function ClientLinkBlock({
 
   // «Ссылки нет» — только у state=none; живая ссылка без срока — просто «действует».
   const line =
-    state === "revoked" && !reissue
+    state === "revoked" && !newLinkPossible
       ? t("clientLink.state.revokedFinal", { context: kind })
       : state === "revoked"
         ? // «a new send gives a new link» is said only where the send stands below

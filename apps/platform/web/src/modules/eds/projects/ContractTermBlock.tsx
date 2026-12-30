@@ -14,6 +14,7 @@ import { StatusTag } from "../../../shared/ui/StatusTag";
 import { ToggleRow } from "../../../shared/ui/FormParts";
 import { OnBehalfNote } from "../../../shared/ui/OnBehalf";
 import { useConfirmAction } from "../../../shared/ui/useConfirmAction";
+import { useIsMain } from "./mainAction";
 import { RecordRenewalForm } from "./ClientRecordForms";
 
 // x-free-text: counterparty_person — клиент без Кабинета: записи контакта нет, кто сообщил, вписывает сотрудник (ЕД-6)
@@ -54,6 +55,7 @@ export function ContractTermBlock({
   const confirmAction = useConfirmAction();
   const fieldId = useId();
   const [agreement, setAgreement] = useState("");
+  const isMain = useIsMain();
   const may = (action: ProjectContractTerm["actions"][number]) => term.actions.includes(action);
   // КЛИЕНТ-ЗАМЕЧАНИЯ: форма «со слов клиента» открыта для действия; после записи карточка меняется — форма закрывается сама
   const stamp = `${term.declined_by ?? ""}|${term.declined_at ?? ""}`;
@@ -143,7 +145,12 @@ export function ContractTermBlock({
               setAgreement(event.target.value);
             }}
           />
-          <Button type="primary" htmlType="submit" loading={pending === "renew"} disabled={busy}>
+          <Button
+            type={isMain("contract") ? "primary" : "default"}
+            htmlType="submit"
+            loading={pending === "renew"}
+            disabled={busy}
+          >
             {t("contract.term.action.renew")}
           </Button>
         </form>

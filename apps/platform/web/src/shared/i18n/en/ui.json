@@ -452,6 +452,9 @@
     "howToAdd": "Letters go to the request contact and to those who were already sent documents of this deal. For this person to get them too, make them the request contact.",
     "changeContact": "Change the request contact",
     "contactByOwner": "The contact of request {{number}} is changed by the person responsible for it.",
+    "contactByNamed": "The contact of request {{number}} is changed by the person responsible for it: {{name}}.",
+    "contactLoadFailed": "Could not load the contact of request {{number}}.",
+    "contactRetry": "Retry",
     "portalOnly": "{{name}} — will see it only after signing in to the portal themselves",
     "portalOnlyAddress": "{{name}} · {{address}} — no letter is sent to them; they will see it only after signing in to the portal",
     "sentBefore": "Last sent on {{date}}. Send again?"

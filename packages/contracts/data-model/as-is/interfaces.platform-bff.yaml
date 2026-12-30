@@ -3392,6 +3392,7 @@ schemas:
       "first_opened_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "last_opened_at": {"format": "date-time", "nullable": true, "required": true, "type": "string"}
       "can_revoke": {"description": "Показать «Отозвать ссылку»: ссылка действует и у сотрудника право отправлять КП (решает ERP)", "required": true, "type": "boolean"}
+      "new_link_possible": {"description": "КП ещё можно отправить снова, и отправка даст новую ссылку; нет — отзыв окончателен", "required": true, "type": "boolean"}
   "QuoteClientDecision":
     used_by: {"request": [], "response": ["decideQuoteApproval", "getQuoteApproval", "handOverQuoteToClient", "recordQuoteClientDecision", "revokeQuoteClientLink", "sendQuoteByChannel"]}
     meta: {"additionalProperties": false, "type": "object"}
@@ -3948,6 +3949,7 @@ schemas:
     properties:
       "links": {"items": {"ref": "DocumentClientLink"}, "required": true, "type": "array"}
       "can_revoke": {"description": "Есть живая ссылка, и у сотрудника есть право отправлять этот документ", "required": true, "type": "boolean"}
+      "new_link_possible": {"description": "Получателю ещё можно выпустить новую ссылку — сейчас или после следующего шага документа", "required": true, "type": "boolean"}
   "SigningBlockPerson":
     used_by: {"request": [], "response": ["acceptEdsProjectAct", "actEdsProjectAct", "actEdsProjectContract", "cancelEdsProjectInvoice", "changeEdsDocumentSigner", "createEdsDocument", "createEdsProjectContract", "createEdsProjectInvoice", "getEdsDocument", "getEdsProject", "getSigningReplacementGap", "listSigningApprovals", "markEdsProjectDelivery", "recordEdsProjectContractOriginal", "recordEdsProjectContractRemarks", "recordEdsProjectDeliveryClient", "remindEdsDocumentSigner", "requestEdsDocumentRegistration", "requestEdsProjectSigning", "scanEdsProjectAct", "scanEdsProjectContract", "sendEdsDocument", "signEdsDocument", "updateEdsDocument", "uploadEdsProjectContractRemarksFile", "waiveEdsDocumentMail", "withdrawEdsDocumentFromSigning"]}
     meta: {"additionalProperties": false, "type": "object"}

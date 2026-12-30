@@ -452,6 +452,9 @@
     "howToAdd": "Xatlarni ariza kontakti va şu bitim hujjatlari avval yuborilganlar oladi. Bu odam ham xat olişi uçun uni ariza kontakti qiling.",
     "changeContact": "Ariza kontaktini özgartiriş",
     "contactByOwner": "{{number}} arizasining kontaktini uning masuli özgartiradi.",
+    "contactByNamed": "{{number}} arizasining kontaktini uning masuli özgartiradi: {{name}}.",
+    "contactLoadFailed": "{{number}} arizasining kontaktini yuklab bölmadi.",
+    "contactRetry": "Qayta uriniş",
     "portalOnly": "{{name}} — faqat özi Kabinetga kirsa köradi",
     "portalOnlyAddress": "{{name}} · {{address}} — unga xat yuborilmaydi; faqat özi Kabinetga kirsa köradi",
     "sentBefore": "Oxirgi marta {{date}} yuborilgan. Qayta yuborilsinmi?"

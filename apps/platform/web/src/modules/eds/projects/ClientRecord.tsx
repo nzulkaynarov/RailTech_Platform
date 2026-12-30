@@ -45,6 +45,7 @@ export function LineClientActions({
   line,
   acceptAbove = false,
   settleAbove = false,
+  settleMain = false,
 }: {
   objectId: string;
   line: ProjectDeliveryLine;
@@ -52,8 +53,11 @@ export function LineClientActions({
   acceptAbove?: boolean;
   /** CLAIM-LATE-3: единственная открытая претензия — «Закрыть претензию» уже стоит главной кнопкой наверху блока. */
   settleAbove?: boolean;
+  /** Several claims have no button above: the first line's one is the main of the card. */
+  settleMain?: boolean;
 }) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const [mode, setMode] = useState<Mode | null>(null);
   const actions = line.actions.filter(
     (action) => !(acceptAbove && action === "accept") && !(settleAbove && action === "settle"),
@@ -66,6 +70,7 @@ export function LineClientActions({
         <Button
           key={action}
           size="small"
+          type={action === "settle" && settleMain && isMain("claim") ? "primary" : "default"}
           aria-label={t(`card.client.line.${action}`, { title: line.title })}
           onClick={() => {
             setMode({ kind: action, lines: [line.line_no] });
@@ -87,15 +92,8 @@ export function LineClientActions({
   );
 }
 
-/**
- * «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки.
- * `primary` — `false`, пока открыта претензия: главное действие блока тогда она.
- */
-export function useDeliveryAccept(
-  objectId: string,
-  lines: ProjectDeliveryLine[],
-  primary: boolean,
-) {
+/** «Клиент принял» на всю поставку: все доставленные строки разом. Кнопка и окно порознь — как у отметок доставки. */
+export function useDeliveryAccept(objectId: string, lines: ProjectDeliveryLine[]) {
   const { t } = useTranslation("projects");
   const isMain = useIsMain();
   const [open, setOpen] = useState<number[] | null>(null);
@@ -103,7 +101,7 @@ export function useDeliveryAccept(
   const button = waiting.length ? (
     <div className="pf-dec-row">
       <Button
-        type={primary && isMain("delivery") ? "primary" : "default"}
+        type={isMain("delivery") ? "primary" : "default"}
         onClick={() => {
           setOpen(waiting);
         }}

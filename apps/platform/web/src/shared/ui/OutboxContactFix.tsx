@@ -8,7 +8,8 @@ import { useGetCalcRequestCard } from "../api/generated/platform-bff";
 
 /**
  * «Чтобы письмо получал и этот человек» (WAY-OUT): контакт заявки меняется здесь же, в окне — после расчёта поля
- * «Контакт заявки» на экранах нет. Кто меняет, решает ERP (`can_change`); остальным сказано, у кого это право.
+ * «Контакт заявки» на экранах нет. Кто меняет, решает ERP (`can_change`); остальным назван ответственный заявки.
+ * Заявка не загрузилась — так и сказано: о праве в этом случае ничего не известно.
  */
 export function OutboxContactFix({
   requestNumber,
@@ -26,10 +27,23 @@ export function OutboxContactFix({
   });
   const contact = card.data?.contact;
   const companyId = contact?.can_change ? contact.company_id : null;
+  const owner = card.data?.executor?.name;
   return (
     <div className="pf-hint" data-testid="outbox-contact-fix">
       {t("outbox.howToAdd")}
-      {companyId && requestNumber ? (
+      {requestNumber && card.isError ? (
+        <div role="alert">
+          {t("outbox.contactLoadFailed", { number: requestNumber })}{" "}
+          <Button
+            type="link"
+            className="pf-focusable pf-send-change-contact__btn"
+            loading={card.isFetching}
+            onClick={() => void card.refetch()}
+          >
+            {t("outbox.contactRetry")}
+          </Button>
+        </div>
+      ) : companyId && requestNumber ? (
         picking ? (
           <RequestContactPicker
             id={id}
@@ -54,8 +68,13 @@ export function OutboxContactFix({
             </Button>
           </div>
         )
-      ) : requestNumber && !card.isPending ? (
-        <> {t("outbox.contactByOwner", { number: requestNumber })}</>
+      ) : requestNumber && contact && !contact.can_change ? (
+        <>
+          {" "}
+          {owner
+            ? t("outbox.contactByNamed", { number: requestNumber, name: owner })
+            : t("outbox.contactByOwner", { number: requestNumber })}
+        </>
       ) : null}
     </div>
   );

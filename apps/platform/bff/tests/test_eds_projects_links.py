@@ -61,13 +61,14 @@ async def test_the_list_comes_from_the_documents_own_erp_endpoint(
     erp.answer(
         "GET",
         rf"{slug}/{doc_id}/client-links/",
-        httpx.Response(200, json={"links": [LINK], "can_revoke": True}),
+        httpx.Response(200, json={"links": [LINK], "can_revoke": True, "new_link_possible": True}),
     )
     response = await web.client.get(f"{BASE}/{NUMBER}/documents/{kind}/{doc_id}/client-links")
     check(response, "/eds/projects/{ref}/documents/{kind}/{doc_id}/client-links", "get")
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["can_revoke"] is True
+    assert body["new_link_possible"] is True
     assert body["links"][0]["recipient_hint"] == "a***@client.example"
     assert "id" not in body["links"][0]
 
@@ -80,7 +81,14 @@ async def test_revoke_goes_to_this_document_only(
     erp.answer(
         "POST",
         rf"{slug}/{doc_id}/revoke-client-links/",
-        httpx.Response(200, json={"links": [{**LINK, "state": "revoked"}], "can_revoke": False}),
+        httpx.Response(
+            200,
+            json={
+                "links": [{**LINK, "state": "revoked"}],
+                "can_revoke": False,
+                "new_link_possible": False,
+            },
+        ),
     )
     response = await web.send("POST", f"{BASE}/{NUMBER}/documents/{kind}/{doc_id}/revoke-links")
     check(response, "/eds/projects/{ref}/documents/{kind}/{doc_id}/revoke-links", "post")
@@ -111,7 +119,7 @@ async def test_no_right_to_send_hides_the_list_and_refuses_the_revoke(
     erp.answer("POST", r"contracts/\d+/revoke-client-links/", erp_error(403, "ROLE_NOT_PERMITTED"))
     listed = await web.client.get(f"{BASE}/{NUMBER}/documents/contract/{CONTRACT_ID}/client-links")
     assert listed.status_code == 200
-    assert listed.json() == {"links": [], "can_revoke": False}
+    assert listed.json() == {"links": [], "can_revoke": False, "new_link_possible": False}
     revoked = await web.send(
         "POST", f"{BASE}/{NUMBER}/documents/contract/{CONTRACT_ID}/revoke-links"
     )

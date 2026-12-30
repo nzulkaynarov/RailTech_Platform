@@ -1029,6 +1029,14 @@ export function mintDocLink(kind: MockDocLinkKind, id: number): void {
   };
   docLinks.set(docLinkKey(kind, id), [fresh, ...links]);
 }
+/** ERP `new_link_possible`: the document can still go to the recipient, now or after its next step. */
+export function newLinkPossible(p: ProjectState, kind: MockDocLinkKind, id: number): boolean {
+  if (kind === "contract") {
+    return ["project", "rejected"].includes(p.contract?.status ?? "");
+  }
+  if (kind === "act") return ["issued", "returned"].includes(p.act?.status ?? "");
+  return p.invoices.some((i) => i.id === id && !["cancelled", "to_issue"].includes(i.status));
+}
 /** Документ в карточке проекта — иначе 404, как у BFF. */
 export function ownsDocument(p: ProjectState, kind: MockDocLinkKind, id: number): boolean {
   if (kind === "contract") return p.contract?.id === id;

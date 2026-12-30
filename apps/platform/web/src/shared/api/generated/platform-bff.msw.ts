@@ -22255,6 +22255,7 @@ export const getGetEdsProjectDocumentClientLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -22281,6 +22282,7 @@ export const getRevokeEdsProjectDocumentClientLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -25407,6 +25409,7 @@ export const getGetQuoteApprovalResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -25894,6 +25897,7 @@ export const getDecideQuoteApprovalResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -26387,6 +26391,7 @@ export const getSendQuoteByChannelResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -26877,6 +26882,7 @@ export const getRevokeQuoteClientLinkResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -27373,6 +27379,7 @@ export const getRecordQuoteClientDecisionResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -27872,6 +27879,7 @@ export const getHandOverQuoteToClientResponseQuoteClientLinkMock = (
       null,
     ]),
     can_revoke: faker.datatype.boolean(),
+    new_link_possible: faker.datatype.boolean(),
   },
   ...overrideResponse,
 });
@@ -57119,6 +57127,7 @@ export const getGetPriceRequestPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -57145,6 +57154,7 @@ export const getRevokePriceRequestPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -60573,6 +60583,7 @@ export const getGetSupplierOrderPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -60599,6 +60610,7 @@ export const getRevokeSupplierOrderPartnerLinksResponseMock = (
     resend_due: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
   })),
   can_revoke: faker.datatype.boolean(),
+  new_link_possible: faker.datatype.boolean(),
   ...overrideResponse,
 });
 

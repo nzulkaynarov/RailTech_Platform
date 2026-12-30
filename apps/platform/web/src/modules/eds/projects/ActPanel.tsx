@@ -160,7 +160,10 @@ function ActBody({
       ) : null}
 
       {may("mark_accepted") ? (
-        <ActAcceptedButton objectId={objectId} primary={!unsent && isMain("act")} />
+        <ActAcceptedButton
+          objectId={objectId}
+          primary={!unsent && !may("attach_scan") && isMain("act")}
+        />
       ) : null}
 
       {may("reissue") ? (

@@ -288,7 +288,7 @@ function EmailEditor({
       onCancel={onClose}
       readOnly={readOnly}
     >
-      <div className="pf-co-split">
+      <div className="pf-co-split pf-field-refusals">
         {locked ? (
           // своя строка не применяется: показывать в форме нечего, образец справа — системный текст
           <p className="pf-co-hint">{t("templates.emails.systemHint")}</p>
