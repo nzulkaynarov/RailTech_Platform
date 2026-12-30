@@ -46822,6 +46822,11 @@
                         "nullable": true,
                         "description": "Компания-контрагент документа: в её карточке добавляют получателя."
                     },
+                    "request_number": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер заявки сделки: в окне меняют её контакт."
+                    },
                     "from_name": {
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
@@ -60776,11 +60781,16 @@
                     "can_revoke": {
                         "type": "boolean",
                         "description": "Есть живая ссылка, и у вызывающего есть право отправлять документ"
+                    },
+                    "new_link_possible": {
+                        "type": "boolean",
+                        "description": "Получателю ещё можно выпустить новую ссылку: сейчас или после следующего шага документа"
                     }
                 },
                 "required": [
                     "can_revoke",
-                    "links"
+                    "links",
+                    "new_link_possible"
                 ]
             },
             "DocumentEnum": {
@@ -65785,6 +65795,11 @@
                         "type": "integer",
                         "nullable": true,
                         "description": "Компания-контрагент документа: в её карточке добавляют получателя."
+                    },
+                    "request_number": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Номер заявки сделки: в окне меняют её контакт."
                     },
                     "from_name": {
                         "type": "string",

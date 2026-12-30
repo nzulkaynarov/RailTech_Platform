@@ -169,6 +169,8 @@ _FIELD_OF: dict[str, str] = {
     "UNTIL_PAST": "until",
     "CATEGORY_REQUIRED": "category_id",
     "CATEGORY_REQUEST_NAME_REQUIRED": "name",
+    # WAY-2: a system letter key is refused at the key field, not under `message`
+    "EMAIL_TEMPLATE_PROTECTED": "key",
     # D2-3: коды ERP «Номенклатура и поставщики» -> поле формы
     "ITEM_NAME_REQUIRED": "name",
     "ITEM_KIND_INVALID": "kind",

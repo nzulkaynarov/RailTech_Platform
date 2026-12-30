@@ -1250,3 +1250,8 @@ ul > li.pf-align-end {
 .pf-rv-label + .ant-select {
   margin-inline-start: var(--ant-margin-xs);
 }
+
+/* a field refusal of two or three lines takes the whole bottom margin: keep it off the next label */
+.pf-field-refusals .ant-form-item-explain {
+  padding-bottom: 0.5em;
+}

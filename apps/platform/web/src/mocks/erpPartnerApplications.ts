@@ -455,6 +455,15 @@ export const erpPartnerApplicationsHandlers = [
     const url = new URL(request.url);
     const statusFilter = url.searchParams.get("status");
     items.forEach(ensureScenarioPackage);
+    // WAY-2 screenshots: the first waiting applicant's company has nobody to give access to
+    if (window.localStorage.getItem("rt-pf-mock-partner-card")) {
+      const waiting = items.find((i) => i.status === "submitted");
+      if (waiting) {
+        waiting.company_access = "card";
+        waiting.matching_company_id = "1003";
+        waiting.matching_company_name = waiting.company_name;
+      }
+    }
     const filtered = statusFilter ? items.filter((i) => i.status === statusFilter) : items;
     const pendingCount = items.filter(
       (i) => i.status === "submitted" || i.status === "candidate_agreed",

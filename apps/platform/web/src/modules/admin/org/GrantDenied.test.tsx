@@ -108,6 +108,33 @@ describe("отказ правила уровня говорит правду в�
     await expectDenied(TARGET_DENIED);
   });
 
+  it("сброс второго фактора тому, у кого его нет: окно говорит это и не предлагает сброс", async () => {
+    server.use(
+      http.post("*/admin/users/:id/second-factor/reset", () =>
+        HttpResponse.json(
+          {
+            code: "VALIDATION_ERROR",
+            message: "second factor is not enabled",
+            details: { reason: "second_factor_not_enabled" },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderAt("/admin/org/u-demo-supply");
+    fireEvent.click(await button("Сбросить второй фактор"));
+    fireEvent.change(await within(await page()).findByLabelText("Причина"), {
+      target: { value: "потерян телефон" },
+    });
+    fireEvent.click(await button("Сбросить"));
+
+    expect(await screen.findByText(/Сбрасывать нечего/)).toBeInTheDocument();
+    const dialog = within(await page());
+    expect(dialog.queryByRole("button", { name: "Сбросить" })).toBeNull();
+    expect(dialog.queryByLabelText("Причина")).not.toBeVisible();
+    expect(dialog.getByRole("button", { name: "Закрыть" })).toBeInTheDocument();
+  });
+
   it("повторное приглашение", async () => {
     denyEverything("target");
     renderAt("/admin/org/u-demo-new");

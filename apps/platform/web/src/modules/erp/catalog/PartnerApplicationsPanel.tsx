@@ -1,4 +1,5 @@
 import { Alert, Button, Dropdown, Input, Radio, Segmented, Select } from "antd";
+import { AddPersonLink } from "../../../shared/ui/AddPersonLink";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -133,6 +134,9 @@ export function PartnerApplicationsPanel({
                   ? "partnerApplications.noInvite.company"
                   : "partnerApplications.noInvite.card",
               )}
+              {row.company_access === "card" ? (
+                <CardWayOut companyId={row.matching_company_id} />
+              ) : null}
             </span>
           ) : null}
           {row.invite_delivery === "failed" ? (
@@ -509,13 +513,32 @@ function companyAccess(item: PartnerApplicationItem, choice: CompanyChoice | und
 }
 
 /** Who gives access instead of the letter — or that the application does not open this company at all. */
-function CompanyAccessNote({ access }: { access: PartnerApplicationItem["company_access"] }) {
+function CompanyAccessNote({
+  access,
+  companyId,
+}: {
+  access: PartnerApplicationItem["company_access"];
+  companyId: string | null;
+}) {
   const { t } = useTranslation("catalog");
   if (!access) return null;
   return (
     <p role={access === "closed" ? "alert" : undefined}>
       {t(`partnerApplications.companyAccess.${access}`)}
+      {access === "company" ? null : <CardWayOut companyId={companyId} />}
     </p>
+  );
+}
+
+/** WAY-OUT: the person is added on the company card — the link for who may, the names for the rest. */
+function CardWayOut({ companyId }: { companyId: string | null }) {
+  const { t } = useTranslation("catalog");
+  if (companyId === null) return null;
+  return (
+    <>
+      {" "}
+      <AddPersonLink companyId={companyId} label={t("partnerApplications.cardAdd")} />
+    </>
   );
 }
 
@@ -844,7 +867,7 @@ function SendContractModal({
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />
       ) : null}
-      <CompanyAccessNote access={access} />
+      <CompanyAccessNote access={access} companyId={item.matching_company_id} />
       {!access && item.email.trim() === "" ? (
         <Alert
           type="warning"
@@ -1097,7 +1120,7 @@ function ApproveModal({
       {needsChoice ? (
         <CompanyMatchChoice item={item} value={companyChoice} onChange={setCompanyChoice} />
       ) : null}
-      <CompanyAccessNote access={access} />
+      <CompanyAccessNote access={access} companyId={item.matching_company_id} />
 
       {withoutAgreement ? (
         <FormField id={reasonId} label={t("partnerApplications.approveModal.overrideLabel")}>

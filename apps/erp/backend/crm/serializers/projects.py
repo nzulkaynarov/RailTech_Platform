@@ -931,6 +931,9 @@ class OutboxWindowSerializer(serializers.Serializer):
     company_id = serializers.IntegerField(
         allow_null=True, help_text="Компания-контрагент документа: в её карточке добавляют получателя."
     )
+    request_number = serializers.CharField(
+        required=False, allow_null=True, help_text="Номер заявки сделки: в окне меняют её контакт."
+    )
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
     signature_executor_id = serializers.IntegerField(
         allow_null=True, help_text="CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3)."

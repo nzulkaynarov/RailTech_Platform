@@ -866,6 +866,9 @@ def _client_link(erp_quote: dict[str, Any] | None, may_revoke: bool) -> QuoteCli
         first_opened_at=link.get("first_opened_at"),
         last_opened_at=link.get("last_opened_at"),
         can_revoke=bool(may_revoke and link["state"] == "active"),
+        # WAY-OUT: a new link comes with a new send, and a quote is sent only while it waits for one
+        new_link_possible=_STATES.get(str((erp_quote or {}).get("status_code") or ""))
+        in ("ready", "sent"),
     )
 
 

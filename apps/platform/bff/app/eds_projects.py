@@ -698,7 +698,7 @@ class ErpProjects:
         path = await self._own_document(ref, kind, document_id)
         response = await self._call("erp", "GET", f"{path}/client-links/")
         if response.status_code == 403:
-            return DocumentClientLinks(links=[], can_revoke=False)
+            return DocumentClientLinks(links=[], can_revoke=False, new_link_possible=False)
         return self._links(response)
 
     async def revoke_document_links(
@@ -716,7 +716,11 @@ class ErpProjects:
             raw = parse(RawDocumentClientLinks, response.json(), "client_links")
         except ValueError as exc:
             raise backend_unavailable("erp", "bad_response") from exc
-        return DocumentClientLinks(links=raw.links, can_revoke=raw.can_revoke)
+        return DocumentClientLinks(
+            links=raw.links,
+            can_revoke=raw.can_revoke,
+            new_link_possible=raw.new_link_possible,
+        )
 
     async def act_action(self, ref: str, body: ActActionIn) -> ProjectCard:
         card = await self.raw_card(ref)

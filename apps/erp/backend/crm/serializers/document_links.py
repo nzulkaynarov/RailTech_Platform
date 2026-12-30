@@ -26,3 +26,6 @@ class DocumentRecipientLinkSerializer(serializers.Serializer):
 class DocumentClientLinksSerializer(serializers.Serializer):
     links = DocumentRecipientLinkSerializer(many=True)
     can_revoke = serializers.BooleanField(help_text="Есть живая ссылка, и у вызывающего есть право отправлять документ")
+    new_link_possible = serializers.BooleanField(
+        help_text="Получателю ещё можно выпустить новую ссылку: сейчас или после следующего шага документа"
+    )

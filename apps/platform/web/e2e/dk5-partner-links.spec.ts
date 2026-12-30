@@ -57,9 +57,10 @@ test.describe("ДК-5: ссылка партнёра на заказ", () => {
       await card.getByRole("button", { name: "Отозвать ссылку" }).click();
       const dialog = page.getByRole("dialog", { name: "Отозвать ссылку на заказ?" });
       await expect(dialog).toBeVisible();
+      // WAY-OUT: the order is already confirmed — it is not sent again, the window says so
       await expect(
         dialog.getByText(
-          "Партнёр по ней больше ничего не увидит. Новая отправка даст новую ссылку.",
+          "Партнёр по ней больше ничего не увидит. Новую ссылку отправить будет нельзя: на этом этапе заказ повторно не отправляется.",
         ),
       ).toBeVisible();
       await confirmDialog(page);

@@ -1296,6 +1296,7 @@
       "scan": "Scan",
       "scanHint": "Optional: PDF or image up to 20\u00a0MB"
     },
+    "cardAdd": "Add a person",
     "companyAccess": {
       "company": "No letter goes to the applicant: this company already has its own people, and the company itself gives access to the client portal.",
       "card": "No letter goes to the applicant: nobody in this company can give access from the client portal — our employee adds the person on the company card.",

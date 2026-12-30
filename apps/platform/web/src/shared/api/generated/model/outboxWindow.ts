@@ -23,6 +23,11 @@ export interface OutboxWindow {
    * @nullable
    */
   company_id?: number | null;
+  /**
+   * Номер заявки сделки: в окне меняют её контакт
+   * @nullable
+   */
+  request_number?: string | null;
   /** Кому само не придёт ничего: увидит только сам войдя в Кабинет (`sees_in_portal`) или не достать совсем; получателями не считаются */
   unreachable: OutboxWindowUnreachableItem[];
   /**

@@ -663,10 +663,14 @@ class PriceRequestAnswerOnBehalfView(RoleGatedViewMixin, APIView):
 
 
 def _partner_links(kind: str, doc) -> dict:
-    from portal.services.doc_links import document_link_rows
+    from portal.services.doc_links import document_link_rows, new_link_possible
 
     links = document_link_rows(kind, doc)
-    return {"links": links, "can_revoke": any(row["state"] == "active" for row in links)}
+    return {
+        "links": links,
+        "can_revoke": any(row["state"] == "active" for row in links),
+        "new_link_possible": new_link_possible(kind, doc),
+    }
 
 
 def _load_partner_document(kind: str, pk: int):

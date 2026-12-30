@@ -18,7 +18,7 @@ import { StatusTag } from "../../../../shared/ui/StatusTag";
 import { ConfirmModal, EditorPage, ListTable, PreviewFrame, QueryGate } from "../common";
 import { useReadOnly } from "../useReadOnly";
 import { changedFields, isEmptyObject } from "../diff";
-import { errorFields } from "../errors";
+import { companyErrorText, errorFields, errorReason, unplacedError } from "../errors";
 import { useEditParam } from "../../settings/useEditParam";
 
 interface Values {
@@ -247,12 +247,16 @@ function EmailEditor({
 
   const submit = (values: Values) => {
     const onError = (error: unknown) => {
+      // WAY-OUT: the server's own reason stands at the field; «check the value» only when it gave none
+      const text = errorReason(error)
+        ? companyErrorText(t, error)
+        : t("templates.emails.invalidField");
       form.setFields(
         errorFields(error)
           .filter((name) => name in initial)
           .map((name) => ({
             name: name as keyof Values,
-            errors: [t("templates.emails.invalidField")],
+            errors: [text],
           })),
       );
     };
@@ -280,13 +284,11 @@ function EmailEditor({
       formId={formId}
       submitLabel={t("save")}
       saving={mutation.isPending}
-      error={
-        mutation.error && errorFields(mutation.error).length === 0 ? mutation.error : undefined
-      }
+      error={unplacedError(mutation.error, initial)}
       onCancel={onClose}
       readOnly={readOnly}
     >
-      <div className="pf-co-split">
+      <div className="pf-co-split pf-field-refusals">
         {locked ? (
           // своя строка не применяется: показывать в форме нечего, образец справа — системный текст
           <p className="pf-co-hint">{t("templates.emails.systemHint")}</p>

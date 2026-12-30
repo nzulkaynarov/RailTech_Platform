@@ -69,6 +69,18 @@ export function errorFields(error: unknown): string[] {
   return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : [];
 }
 
+/** A reason of the refusal that has its own words (`details.reason`). */
+export function errorReason(error: unknown): string | null {
+  const reason = error instanceof ApiError ? error.details["reason"] : null;
+  return typeof reason === "string" && REASONS.has(reason) ? reason : null;
+}
+
+/** A refusal whose named fields are not on the form is said above it, never dropped. */
+export function unplacedError(error: unknown, form: object): unknown {
+  if (!error || errorFields(error).some((name) => name in form)) return undefined;
+  return error;
+}
+
 /** Ключ текста для поля нумерации, названного в 422: маска, обозначение обращения или занятый префикс. */
 export function numberingErrorKey(field: string, error: unknown): string {
   if (field === "pattern") return "numbering.maskInvalid";

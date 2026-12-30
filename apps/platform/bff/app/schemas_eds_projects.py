@@ -116,6 +116,8 @@ class DocumentClientLinks(BaseModel):
 
     links: list[DocumentClientLink]
     can_revoke: bool
+    #: WAY-OUT: можно выпустить новую ссылку — сейчас или после следующего шага документа
+    new_link_possible: bool
 
 
 class ProjectMoney(BaseModel):
@@ -860,6 +862,7 @@ class RawDocumentClientLinks(BaseModel):
 
     links: list[DocumentClientLink] = Field(default_factory=list)
     can_revoke: bool = False
+    new_link_possible: bool = False
 
 
 class RawCard(RawRow):

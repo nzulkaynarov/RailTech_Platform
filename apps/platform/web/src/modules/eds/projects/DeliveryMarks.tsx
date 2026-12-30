@@ -23,6 +23,7 @@ import { ErrorNote, FormField } from "../../../shared/ui/FormParts";
 import { projectRef } from "./api";
 import { useStaleRefusal } from "./errors";
 import { useApplyCard } from "./useProjectMutations";
+import { useIsMain } from "./mainAction";
 
 /** Подтверждение доставки: изображение, PDF или документ до 20 МБ — как у вложений ERP (`validate_document_upload`). */
 const PROOF_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.csv,.txt";
@@ -39,6 +40,7 @@ const PROOF_MAX = 20 * 1024 * 1024;
  */
 export function useDeliveryMarks(objectId: string, card: ProjectCard) {
   const { t } = useTranslation("projects");
+  const isMain = useIsMain();
   const [params, setParams] = useSearchParams();
   const fulfillment = card.fulfillment ?? null;
   const actions = fulfillment?.actions ?? [];
@@ -61,7 +63,7 @@ export function useDeliveryMarks(objectId: string, card: ProjectCard) {
         {actions.map((action) => (
           <Button
             key={action}
-            type={action === card.delivery_mark ? "primary" : "default"}
+            type={action === card.delivery_mark && isMain("delivery") ? "primary" : "default"}
             onClick={() => {
               setOpen(action);
             }}

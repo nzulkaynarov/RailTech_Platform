@@ -241,11 +241,12 @@ describe("Очередь заявок кандидатов в партнёры (
     expect(await screen.findAllByText("Ждём ответа кандидата")).not.toHaveLength(0);
   });
 
-  async function openSendWindow(access: "company" | "card" | "closed") {
+  async function openSendWindow(access: "company" | "card" | "closed", who = "supply") {
     const item = findPartnerApplication("101");
     if (!item) throw new Error("Seed application not found");
     item.company_access = access;
-    await openApplications("supply@demo.example");
+    item.matching_company_id = "1003";
+    await openApplications(`${who}@demo.example`);
 
     const row = screen.getByText("ООО «Сталь-Транс»").closest("tr");
     if (!row) throw new Error("Row not found");
@@ -261,11 +262,28 @@ describe("Очередь заявок кандидатов в партнёры (
 
     const note = within(modal).getByText(/Письмо заявителю не отправится/);
     expect(note).toHaveTextContent(who);
+    // WAY-OUT: a person is what is missing — the window says who adds one (this viewer may not)
+    if (access === "card") {
+      expect(
+        await within(modal).findByText(/Добавить человека контрагента могут:/),
+      ).toBeInTheDocument();
+    } else {
+      expect(within(modal).queryByText(/Добавить человека контрагента могут:/)).toBeNull();
+    }
     expect(within(modal).queryByText(/письмо со входом в кабинет/)).toBeNull();
     // «в этой компании» — после вопроса, та ли это компания
     const question = within(modal).getByText(/Это та же компания\?/);
     expect(question.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(within(modal).getByRole("button", { name: "Отправить договор" })).toBeEnabled();
+  });
+
+  it("кто может добавить человека, получает ссылку на карточку компании", async () => {
+    const modal = await openSendWindow("card", "director");
+
+    expect(within(modal).getByRole("link", { name: "Добавить человека" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("add=person"),
+    );
   });
 
   it("компанию заявка не открывает: окно говорит это и не отправляет", async () => {
