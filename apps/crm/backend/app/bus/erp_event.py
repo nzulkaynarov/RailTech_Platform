@@ -41,6 +41,8 @@ NOT_FOR_CRM: Final = frozenset(
         "uz.railtech.erp.contract.status_changed.v1",
         # SIGN-4 (ADR-0024): запрос на подпись коммерческого документа адресован EDS.
         "uz.railtech.erp.signing.requested.v1",
+        # SIGN-ORDER-2: withdrawal of that request, addressed to EDS too.
+        "uz.railtech.erp.signing.withdrawn.v1",
         # IMP-1b (ADR-0034): итог разбора загруженного файла адресован EDS.
         "uz.railtech.erp.import.parsed.v1",
         # IMP-1b-2 (ADR-0034): подтверждение применения импорта адресовано EDS.
