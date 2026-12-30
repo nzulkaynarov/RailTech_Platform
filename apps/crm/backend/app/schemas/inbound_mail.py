@@ -297,6 +297,11 @@ class InboundMailReplyIn(BaseModel):
         description="«Ждём ответа»: письмо остаётся «в работе», а не «Разобрано: ответ отправлен»",
     )
 
+    signature_set: Literal["company", "direct"] | None = Field(
+        default=None,
+        description="Набор подписи, показанный под «Отправить»; не задан — запомненный или правило",
+    )
+
     @model_validator(mode="after")
     def _has_content(self) -> "InboundMailReplyIn":
         if self.text is None and self.body is None:

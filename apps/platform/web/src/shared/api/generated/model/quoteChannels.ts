@@ -31,6 +31,11 @@ export interface QuoteChannels {
    */
   from_name?: string | null;
   /**
+   * SIG-3. CRM id того, кто подпишет письмо КП; нет — компания без имени
+   * @nullable
+   */
+  signature_executor_id?: number | null;
+  /**
    * OUTBOX. Язык письма получателю: ru, uz, en
    * @nullable
    */

@@ -431,6 +431,9 @@
       "body_view": "Yuborilgan xat matnini oçdi",
       "resend": "Xatni qayta yubordi"
     },
+    "mail_signature": {
+      "choose": "Xat imzosini almaştirdi"
+    },
     "mail_rule": {
       "created": "Xatlar uçun qoida yaratdi",
       "deleted": "Xatlar qoidasini öçirdi"
@@ -459,6 +462,7 @@
     "client": "Mijoz",
     "client_contact": "Mijoz kontakti",
     "document": "Mijoz hujjati",
+    "outgoing_document": "Mijozga hujjat",
     "kb_document": "Bilimlar bazasi hujjati",
     "kb_gap": "Bilim böşliği",
     "settings": "Sozlamalar",
@@ -487,6 +491,7 @@
     "inbound_mail": "Kiruvçi xat",
     "inbound_mail_import": "Xatlarni yuklaş",
     "mail": "Javobgarsiz xat",
+    "mail_signature": "Xat imzosi",
     "mail_rule": "Xatlar qoidasi",
     "mail_type": "Xat turi",
     "staff": "Xodim kontaktlari",

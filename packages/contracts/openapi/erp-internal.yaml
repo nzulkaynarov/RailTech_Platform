@@ -27440,6 +27440,10 @@ components:
         from_name:
           type: string
           description: Исполнитель сделки; пусто — подпишет компания.
+        signature_executor_id:
+          type: integer
+          nullable: true
+          description: CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3).
         reply_to:
           type: array
           items:
@@ -27469,6 +27473,7 @@ components:
       - recipients
       - reply_to
       - reply_to_company_mailbox
+      - signature_executor_id
       - title
       - token
       - unreachable
@@ -42059,9 +42064,13 @@ components:
           items:
             type: string
           description: '`email`, `telegram`, `cabinet`.'
+        document_letter:
+          type: boolean
+          description: Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета.
       required:
       - address
       - channels
+      - document_letter
       - name
     OutboxSendInOptionalRequest:
       type: object
@@ -42131,6 +42140,10 @@ components:
         from_name:
           type: string
           description: Исполнитель сделки; пусто — подпишет компания.
+        signature_executor_id:
+          type: integer
+          nullable: true
+          description: CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3).
         reply_to:
           type: array
           items:
@@ -42160,6 +42173,7 @@ components:
       - recipients
       - reply_to
       - reply_to_company_mailbox
+      - signature_executor_id
       - title
       - token
       - unreachable
@@ -47905,6 +47919,10 @@ components:
         from_name:
           type: string
           description: Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)
+        signature_executor_id:
+          type: integer
+          nullable: true
+          description: CRM id того, кто подпишет письмо КП; null — подпишет компания (SIG-3)
         language:
           type: string
           description: 'Язык письма получателю: ru, uz, en (OUTBOX)'
@@ -47933,6 +47951,7 @@ components:
       - language
       - reply_to
       - reply_to_company_mailbox
+      - signature_executor_id
     QuoteChannelState:
       type: object
       description: Канал отправки КП клиенту и его доступность по контактам клиента (D17G-2, `quote_auto_send._CHECKS`).

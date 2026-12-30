@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
+from integration.models import CrmUserMapping
 from portal.tests.conftest import join_own_company
 
 from crm.constants import ContractStatusCode as S
@@ -36,6 +37,20 @@ def test_contract_window_shows_who_how_from_whom(pw):
     assert body["from_name"]
     assert body["reply_to"] == [pw.manager.email]
     assert body["reply_to_company_mailbox"] is True and body["language"] in {"ru", "uz", "en"}
+
+
+def test_contract_window_names_who_signs_the_letter(pw):
+    """SIG-3: the window carries the CRM id of the person the letter is signed by, so the screen can
+    show the very signature that will go out; without a mapping the company signs."""
+    contract = contract_in(pw, S.DRAFT)
+    pw.deal.manager = pw.manager
+    pw.deal.save(update_fields=["manager"])
+    CrmUserMapping.objects.filter(user=pw.manager).delete()
+    bare = api(pw.accountant).get(WINDOW.format(id=contract.id)).json()
+    assert bare["signature_executor_id"] is None
+    CrmUserMapping.objects.create(crm_user_id=4101, user=pw.manager)
+    body = api(pw.accountant).get(WINDOW.format(id=contract.id)).json()
+    assert body["signature_executor_id"] == 4101
 
 
 def test_contract_cannot_be_sent_without_the_window(pw):
@@ -127,6 +142,40 @@ def test_invoice_is_sent_only_with_the_confirmed_window(world, contacts, django_
     shown = {r["address"] for r in window["recipients"]}
     sent_to = {address for _, address in _letters(letter)}
     assert sent_to and sent_to <= shown and {kind for kind, _ in _letters(letter)} == {"invoice"}
+
+
+@pytest.mark.parametrize("kind", ["invoice", "contract", "act"])
+def test_the_window_marks_exactly_who_gets_the_signed_letter(world, contacts, django_capture_on_commit_callbacks, kind):
+    """SIG-3: only the document letter carries a signature. A contact invited to the Cabinet is listed
+    too but gets a Cabinet notice without it, so the window must not mark that person."""
+    from parties.models import Contact
+
+    from crm.models import Act
+    from crm.services.document_letters import email_document
+
+    Contact.objects.create(
+        company=world["buyer_co"],
+        name="Invited Colleague",
+        email="colleague@buyer-g3.example",
+        can_act=True,
+        invited_at=timezone.now(),
+    )
+    if kind == "invoice":
+        doc = _invoice(world, "ISSUED")
+    elif kind == "contract":
+        doc = world["contract"]
+    else:
+        doc = Act.objects.create(deal=world["deal"], contract=world["contract"], number="ACT-G3-1")
+    window = outbox.window(kind, doc)
+    listed = {r["address"].lower() for r in window["recipients"] if "email" in r["channels"]}
+    marked = {r["address"].lower() for r in window["recipients"] if r["document_letter"]}
+    with patch("crm.tasks.send_document_link_email") as letter, outbox.permit(kind, doc.pk):
+        with django_capture_on_commit_callbacks(execute=True):
+            email_document(kind, doc)
+    sent_to = {address.lower() for _, address in _letters(letter)}
+    assert marked == sent_to == {"plain@buyer-g3.example"}
+    if kind != "contract":
+        assert "colleague@buyer-g3.example" in listed - marked
 
 
 def test_a_draft_invoice_cannot_be_sent(world, contacts):

@@ -25,6 +25,12 @@ REQUEST_ID_HEADER = "X-Request-ID"
 logger = structlog.get_logger(__name__)
 
 
+# An idle connection is dropped here before the other side drops it (5 s is both the httpx default
+# and the usual server time): with equal times a request could go out on a connection that is being
+# closed. The pool sizes are the httpx defaults.
+POOL_LIMITS = httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=2.0)
+
+
 class SharedAsyncClient:
     """Ленивый общий `httpx.AsyncClient`: создаётся при первом вызове, пересоздаётся после закрытия.
 
@@ -40,7 +46,7 @@ class SharedAsyncClient:
         loop = asyncio.get_running_loop()
         if self._client is None or self._client.is_closed or self._loop is not loop:
             # Таймаут задаётся на вызов (`send`); на клиенте — только запретить «без таймаута».
-            self._client = httpx.AsyncClient(timeout=httpx.Timeout(10.0))
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(10.0), limits=POOL_LIMITS)
             self._loop = loop
         return self._client
 

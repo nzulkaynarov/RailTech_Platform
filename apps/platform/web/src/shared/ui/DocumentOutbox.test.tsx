@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +33,7 @@ const open = (load: () => Promise<OutboxWindow>, level: "read" | "full" = "full"
   renderUi(
     <AuthContext.Provider value={{ me: me(level), mustChangePassword: false }}>
       <DocumentOutbox
+        reference="act:7"
         queryKey={["way-bill-1", Math.random()]}
         load={load}
         title={() => "Окно"}
@@ -93,4 +94,137 @@ describe("окно «Отправка»: отказы с выходом", () => 
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
   });
+});
+
+describe("окно «Отправка»: строка «Подпись» (SIG-3)", () => {
+  const person = (channels: OutboxWindow["recipients"][number]["channels"]) => ({
+    name: "Алия Демо",
+    address: "aliya@demo.example",
+    channels,
+    document_letter: channels.includes("email"),
+    sees_in_portal: false,
+  });
+
+  it("письмо: названа подпись того, кто подпишет; спрашивается по адресам почты", async () => {
+    let asked = "";
+    server.use(
+      http.get("*/api/v1/mail-signature", ({ request }) => {
+        asked = new URL(request.url).search;
+        return HttpResponse.json({
+          selected: "direct",
+          by_rule: "direct",
+          by_address: [{ address: "aliya@demo.example", selected: "direct" }],
+          options: [],
+        });
+      }),
+    );
+    open(() =>
+      Promise.resolve({
+        ...window(),
+        recipients: [person(["email"])],
+        channels: ["email"],
+        reaches_nobody: false,
+        signature_executor_id: 41,
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Подпись: Прямой контакт" }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("в письме")).toBeInTheDocument();
+    expect(asked).toContain("to=aliya%40demo.example");
+    expect(asked).toContain("executor_id=41");
+  });
+
+  it("письма нет (только Telegram) — строки подписи нет", async () => {
+    open(() =>
+      Promise.resolve({
+        ...window(),
+        recipients: [person(["telegram"])],
+        channels: ["telegram"],
+        reaches_nobody: false,
+      }),
+    );
+    expect(await screen.findByText("Алия Демо", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Подпись")).toBeNull();
+  });
+
+  const two = () =>
+    Promise.resolve({
+      ...window(),
+      recipients: [
+        person(["email"]),
+        { ...person(["email"]), name: "Игорь Демо", address: "igor@demo.example" },
+        // приглашённый в кабинет: письмо-уведомление без подписи сотрудника
+        {
+          ...person(["email"]),
+          name: "Пётр Демо",
+          address: "petr@demo.example",
+          document_letter: false,
+        },
+      ],
+      channels: ["email" as const],
+      reaches_nobody: false,
+      signature_executor_id: 41,
+    });
+
+  const option = (signature_set: "company" | "direct", lines: string[], hidden = false) => ({
+    signature_set,
+    name: "Тимур Демо",
+    lines,
+    hidden,
+  });
+
+  it("наборы разные — названы по адресам; переключение действует на все; чужие строки — по открытию выбора", async () => {
+    const revealed: unknown[] = [];
+    let saved: { to?: string[]; about?: unknown } = {};
+    const found = {
+      selected: null,
+      by_rule: "direct",
+      by_address: [
+        { address: "aliya@demo.example", selected: "company" },
+        { address: "igor@demo.example", selected: "direct" },
+      ],
+    };
+    server.use(
+      http.get("*/api/v1/mail-signature", () =>
+        HttpResponse.json({
+          ...found,
+          options: [option("company", ["Менеджер"]), option("direct", [], true)],
+        }),
+      ),
+      http.post("*/api/v1/mail-signature/reveal", async ({ request }) => {
+        revealed.push(await request.json());
+        return HttpResponse.json({
+          ...found,
+          options: [option("company", ["Менеджер"]), option("direct", ["+998 90 000-00-00"])],
+        });
+      }),
+      http.put("*/api/v1/mail-signature", async ({ request }) => {
+        saved = (await request.json()) as typeof saved;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    open(two);
+    const button = await screen.findByRole(
+      "button",
+      { name: "Подпись: разные" },
+      { timeout: 10_000 },
+    );
+    expect(screen.getByText("aliya@demo.example — Лицо компании")).toBeInTheDocument();
+    expect(screen.getByText("igor@demo.example — Прямой контакт")).toBeInTheDocument();
+    expect(revealed).toEqual([]);
+    expect(screen.queryByText("в письме")).toBeNull();
+
+    fireEvent.click(button);
+    expect(await screen.findByText("+998 90 000-00-00")).toBeInTheDocument();
+    expect(revealed).toEqual([
+      { to: ["aliya@demo.example", "igor@demo.example"], language: "ru", executor_id: 41 },
+    ]);
+    fireEvent.click(screen.getByRole("radio", { name: /Лицо компании/ }));
+    await waitFor(() => {
+      expect(saved.to).toEqual(["aliya@demo.example", "igor@demo.example"]);
+    });
+    expect(saved.about).toEqual({ kind: "outgoing_document", id: "act:7" });
+    expect(screen.queryByText(/petr@demo\.example —/)).toBeNull();
+  }, 20_000);
 });

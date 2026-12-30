@@ -899,6 +899,9 @@ class OutboxRecipientSerializer(serializers.Serializer):
     name = serializers.CharField(help_text="Имя получателя (нет — адрес).")
     address = serializers.CharField(allow_blank=True, help_text="Адрес письма; пусто — только Кабинет или бот.")
     channels = serializers.ListField(child=serializers.CharField(), help_text="`email`, `telegram`, `cabinet`.")
+    document_letter = serializers.BooleanField(
+        help_text="Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета."
+    )
 
 
 class OutboxUnreachableSerializer(serializers.Serializer):
@@ -929,6 +932,9 @@ class OutboxWindowSerializer(serializers.Serializer):
         allow_null=True, help_text="Компания-контрагент документа: в её карточке добавляют получателя."
     )
     from_name = serializers.CharField(allow_blank=True, help_text="Исполнитель сделки; пусто — подпишет компания.")
+    signature_executor_id = serializers.IntegerField(
+        allow_null=True, help_text="CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3)."
+    )
     reply_to = serializers.ListField(child=serializers.CharField(), help_text="Почта исполнителя сделки (если есть).")
     reply_to_company_mailbox = serializers.BooleanField(help_text="Ответы получает ещё и входящий ящик компании.")
     language = serializers.CharField(help_text="Язык письма: `ru`, `uz`, `en`.")

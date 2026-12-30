@@ -62,3 +62,27 @@ export async function downloadFile(url: string, fallbackName: string): Promise<s
   URL.revokeObjectURL(href);
   return name;
 }
+
+/** How many times a file that is still being built is asked for again before the caller is told to come back later. */
+const READY_ATTEMPTS = 8;
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A file the server builds on request (a document PDF): on 202 wait for `Retry-After` and ask again, so the person
+ * presses once. After `READY_ATTEMPTS` answers «still building» the `FileNotReadyError` goes to the caller.
+ */
+export async function downloadFileWhenReady(
+  url: string,
+  fallbackName: string,
+  wait: (ms: number) => Promise<void> = pause,
+): Promise<string> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await downloadFile(url, fallbackName);
+    } catch (error) {
+      if (!(error instanceof FileNotReadyError) || attempt >= READY_ATTEMPTS) throw error;
+      await wait(error.retryAfter * 1000);
+    }
+  }
+}

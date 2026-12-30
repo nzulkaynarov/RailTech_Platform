@@ -3208,6 +3208,130 @@ paths:
           $ref: '#/components/responses/SessionExpired'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /mail-signature:
+    get:
+      tags: [mail]
+      operationId: getDocumentSignature
+      summary: 'Подпись письма с документом (окно «Отправка», SIG-3)'
+      description: >-
+        CRM `GET /mail-signature`: какой набор подписи получит письмо («Лицо компании» или «Прямой контакт»: запомненный для
+        этих адресов, иначе по правилу) и строки обоих наборов — тем же сборщиком, что и само письмо. Подписывает
+        `executor_id` (из окна `signature_executor_id`); не задан — компания без имени.
+      parameters:
+        - {name: to, in: query, required: true, explode: true, schema: {type: array, minItems: 1, maxItems: 20, items: {type: string}}}
+        - {name: language, in: query, required: false, schema: {type: string, pattern: '^(ru|uz|en)$', default: ru}}
+        - {name: executor_id, in: query, required: false, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+    put:
+      tags: [mail]
+      operationId: chooseMailSignature
+      summary: 'Переключить подпись переписки (SIG-3)'
+      description: >-
+        CRM `PUT /mail-signature`: набор запоминается за адресами получателей и уходит со следующими письмами им, в том числе
+        с письмом с документом, которое CRM подписывает при приёме.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignatureChoiceIn'}
+      responses:
+        '204':
+          description: Запомнено
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /mail-signature/reveal:
+    post:
+      tags: [mail]
+      operationId: revealDocumentSignature
+      summary: 'Открыть выбор подписи письма с документом (SIG-3)'
+      description: >-
+        CRM `POST /mail-signature/reveal`: обе подписи целиком. Телефон и почта другого сотрудника отдаются только здесь и
+        только с записью журнала `contact.reveal`; своя подпись и подпись компании записи не требуют.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignatureRevealIn'}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /crm/messages/{lead}/signature:
+    get:
+      tags: [messages]
+      operationId: getCrmLeadSignature
+      summary: 'Подпись ответа лиду письмом (SIG-3)'
+      parameters:
+        - {name: lead, in: path, required: true, schema: {type: string, pattern: '^[Ll]-?\d{1,9}$'}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
+  /inbound-mail/{id}/signature:
+    get:
+      tags: [inbound-mail]
+      operationId: getInboundMailSignature
+      summary: 'Подпись ответа на входящее письмо (SIG-3)'
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: to, in: query, required: false, description: 'Адресат ответа; не задан — `reply_to` карточки', schema: {type: string, maxLength: 255}}
+      responses:
+        '200':
+          description: Подпись
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignaturePreview'}
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/BackendUnavailable'
   /mail/sent:
     get:
       tags: [mail]
@@ -28287,6 +28411,7 @@ components:
         contact_id: {type: [integer, 'null'], description: 'КОНТ-1. Контакт, которому уйдёт КП, если он есть — карточка открывает его правку'}
         contact_archived: {type: boolean, description: 'Контакт заявки удалён (в архиве): получателя нет, главный контакт его не заменяет; нет значения — как false'}
         from_name: {type: [string, 'null'], description: 'OUTBOX. Исполнитель заявки — от чьего имени уходит КП; нет — подпишет компания'}
+        signature_executor_id: {type: [integer, 'null'], description: 'SIG-3. CRM id того, кто подпишет письмо КП; нет — компания без имени'}
         language: {type: [string, 'null'], description: 'OUTBOX. Язык письма получателю: ru, uz, en'}
         contact_email: {type: [string, 'null'], description: 'OUTBOX. Адрес получателя письма — строка «Кому» окна «Отправка», как у счёта и договора'}
         reply_to:
@@ -28883,6 +29008,17 @@ components:
         channels:
           type: array
           items: {$ref: '#/components/schemas/ClientChannel'}
+    OutboxRecipient:
+      type: object
+      additionalProperties: false
+      required: [name, address, channels, document_letter]
+      properties:
+        name: {type: string}
+        address: {type: string}
+        channels:
+          type: array
+          items: {$ref: '#/components/schemas/ClientChannel'}
+        document_letter: {type: boolean, description: 'SIG-3: этому человеку уходит письмо с документом, то есть с подписью сотрудника'}
     OutboxWindow:
       type: object
       additionalProperties: false
@@ -28894,7 +29030,7 @@ components:
         title: {type: string, description: 'Тема письма — ровно та, что увидит получатель'}
         recipients:
           type: array
-          items: {$ref: '#/components/schemas/ClientReceivesPerson'}
+          items: {$ref: '#/components/schemas/OutboxRecipient'}
         channels:
           type: array
           items: {type: string}
@@ -28913,6 +29049,7 @@ components:
               sees_in_portal: {type: boolean, description: 'Увидит, только если сам войдёт в Кабинет'}
         last_sent_on: {type: [string, 'null'], format: date, description: 'Акт: когда отправляли в последний раз'}
         from_name: {type: string, description: 'Исполнитель сделки; пусто — подпишет компания'}
+        signature_executor_id: {type: [integer, 'null'], description: 'SIG-3. CRM id того, кто подпишет письмо; нет — компания без имени'}
         reply_to:
           type: array
           items: {type: string}
@@ -28921,6 +29058,60 @@ components:
         language: {type: string, description: 'Язык письма: ru, uz, en'}
         attachment_pdf: {type: boolean}
         token: {type: string, description: 'Подпись показанного; возвращается в запросе отправки'}
+    SignatureSet:
+      type: string
+      enum: [company, direct]
+      description: '`company` — «Лицо компании», `direct` — «Прямой контакт»'
+    SignatureOption:
+      type: object
+      additionalProperties: false
+      required: [signature_set, name, lines, hidden]
+      properties:
+        signature_set: {$ref: '#/components/schemas/SignatureSet'}
+        name: {type: string, description: 'Первая строка подписи (имя); пусто — строки имени нет'}
+        lines: {type: array, items: {type: string}, description: 'Остальные строки, как в тексте письма'}
+        hidden: {type: boolean, description: 'Строки несут телефон или почту другого сотрудника и не отданы: их открывает выбор'}
+    SignatureRecipient:
+      type: object
+      additionalProperties: false
+      required: [address, selected]
+      properties:
+        address: {type: string}
+        selected: {$ref: '#/components/schemas/SignatureSet'}
+    SignaturePreview:
+      type: object
+      additionalProperties: false
+      required: [selected, by_rule, by_address, options]
+      properties:
+        selected:
+          oneOf: [{$ref: '#/components/schemas/SignatureSet'}, {type: 'null'}]
+          description: 'С чем уйдёт письмо; null — у получателей наборы разные'
+        by_rule: {$ref: '#/components/schemas/SignatureSet'}
+        by_address: {type: array, items: {$ref: '#/components/schemas/SignatureRecipient'}, description: 'Набор письма каждому адресу'}
+        options: {type: array, items: {$ref: '#/components/schemas/SignatureOption'}}
+    SignatureRevealIn:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 254}}
+        language: {type: string, enum: [ru, uz, en], default: ru}
+        executor_id: {type: [integer, 'null'], minimum: 1}
+    SignatureAbout:
+      type: object
+      additionalProperties: false
+      required: [kind, id]
+      properties:
+        kind: {type: string, enum: [lead, inbound_mail, outgoing_document]}
+        id: {type: string, minLength: 1, maxLength: 64, pattern: '^[^@]+$', description: 'Номер лида, id письма или ссылка на документ (`contract:15`, `project:ПР-1` для ещё не выпущенного акта); не адрес'}
+    SignatureChoiceIn:
+      type: object
+      additionalProperties: false
+      required: [to, signature_set, about]
+      properties:
+        to: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 254}}
+        signature_set: {$ref: '#/components/schemas/SignatureSet'}
+        about: {$ref: '#/components/schemas/SignatureAbout'}
     OutboxSendIn:
       type: object
       additionalProperties: false
@@ -34467,6 +34658,7 @@ components:
         to: {type: [string, 'null'], maxLength: 255, description: 'Кому: один из `reply_options`; не задан — `reply_to` карточки'}
         reply_all: {type: boolean, default: false, description: '«Ответить всем»: копия — остальные адреса письма, кроме общего ящика'}
         awaiting: {type: boolean, default: false, description: '«Ждём ответа»: письмо остаётся «в работе»'}
+        signature_set: {type: [string, 'null'], enum: [company, direct, null], description: 'SIG-3. Набор, показанный под «Отправить»; не задан — запомненный или правило'}
     InboundMailTakeIn:
       type: object
       additionalProperties: false

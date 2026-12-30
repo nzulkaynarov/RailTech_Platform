@@ -431,6 +431,9 @@
       "body_view": "Opened the text of a sent e-mail",
       "resend": "Sent an e-mail again"
     },
+    "mail_signature": {
+      "choose": "Switched the letter signature"
+    },
     "mail_rule": {
       "created": "Created a mail rule",
       "deleted": "Deleted a mail rule"
@@ -459,6 +462,7 @@
     "client": "Client",
     "client_contact": "Client contact",
     "document": "Client document",
+    "outgoing_document": "Document to client",
     "kb_document": "Knowledge base document",
     "kb_gap": "Knowledge gap",
     "settings": "Settings",
@@ -487,6 +491,7 @@
     "inbound_mail": "Incoming letter",
     "inbound_mail_import": "Letter import",
     "mail": "Letter without an owner",
+    "mail_signature": "Letter signature",
     "mail_rule": "Mail rule",
     "mail_type": "Letter type",
     "staff": "Employee contacts",

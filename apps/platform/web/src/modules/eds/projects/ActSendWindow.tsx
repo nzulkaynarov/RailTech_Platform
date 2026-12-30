@@ -88,6 +88,7 @@ export function ActSendWindow({
   };
   return (
     <DocumentOutbox
+      reference={current ? `act:${String(current.id)}` : `project:${objectId}`}
       queryKey={getGetEdsProjectActSendWindowQueryKey(ref)}
       load={() => getEdsProjectActSendWindow(ref)}
       title={(data) => {

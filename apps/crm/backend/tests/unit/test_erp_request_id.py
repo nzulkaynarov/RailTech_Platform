@@ -256,3 +256,12 @@ async def test_api_keeps_a_non_uuid_request_id_from_the_edge() -> None:
         replaced = await client.get("/health", headers={REQUEST_ID_HEADER: "bad id"})
     assert kept.headers[REQUEST_ID_HEADER] == "client-given-123"
     assert replaced.headers[REQUEST_ID_HEADER] != "bad id"
+
+
+async def test_idle_connection_is_dropped_before_the_other_side_drops_it() -> None:
+    """The usual server time is 5 s: an equal time here sends requests into a closing connection."""
+    shared = SharedAsyncClient()
+    pool = shared.get()._transport._pool  # type: ignore[attr-defined]
+    assert pool._keepalive_expiry <= 2.5
+    assert (pool._max_connections, pool._max_keepalive_connections) == (100, 20)
+    await shared.aclose()
