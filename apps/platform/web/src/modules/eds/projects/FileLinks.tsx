@@ -28,12 +28,12 @@ export function FileLinks({
   const { t } = useTranslation("projects");
   const { message } = App.useApp();
   const describe = useReasonText();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<readonly string[]>([]);
   const shown = items.filter((item): item is FileItem => item !== null);
   if (shown.length === 0) return null;
 
   const download = async (item: FileItem) => {
-    setBusy(item.url);
+    setBusy((urls) => [...urls, item.url]);
     try {
       await downloadFileWhenReady(item.url, item.name);
     } catch (error) {
@@ -43,7 +43,7 @@ export function FileLinks({
           : (errorText?.(error) ?? (await describe(error, false))),
       );
     } finally {
-      setBusy(null);
+      setBusy((urls) => urls.filter((url) => url !== item.url));
     }
   };
   return (
@@ -52,7 +52,7 @@ export function FileLinks({
         <Button
           key={item.url}
           size="small"
-          loading={busy === item.url}
+          loading={busy.includes(item.url)}
           onClick={() => {
             void download(item);
           }}

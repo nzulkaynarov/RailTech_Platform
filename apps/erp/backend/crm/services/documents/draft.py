@@ -79,11 +79,18 @@ def _asked_key(doc_type: str, pk: int) -> str:
 def render_not_asked_yet(doc_type: str, pk: int) -> bool:
     """True once per wait: the caller polls with `Retry-After`, the render task is put in the queue one time.
 
-    The mark goes away when the render stores its file (`remember_pdf_state`) or by itself in a few seconds, so a
-    render that was lost is asked for again."""
+    The mark goes away when the render ends (`render_ended`) or by itself in a few seconds, so a render that was lost
+    is asked for again."""
     from django.core.cache import cache
 
     return bool(cache.add(_asked_key(doc_type, pk), 1, _RENDER_ASKED_SECONDS))
+
+
+def render_ended(doc_type: str, pk: int) -> None:
+    """The render finished, failed or never reached the queue: the next request may ask for it again."""
+    from django.core.cache import cache
+
+    cache.delete(_asked_key(doc_type, pk))
 
 
 def remember_pdf_state(doc_type: str, pk: int, is_draft: bool) -> None:
@@ -94,7 +101,7 @@ def remember_pdf_state(doc_type: str, pk: int, is_draft: bool) -> None:
     from django.core.cache import cache
 
     cache.set(_state_key(doc_type, pk), f"draft:{int(_now())}" if is_draft else "final", _STATE_TTL)
-    cache.delete(_asked_key(doc_type, pk))
+    render_ended(doc_type, pk)  # a file stored by any path (a letter renders by itself) ends the wait
 
 
 def pdf_is_stale(doc_type: str, pk: int, pdf_file, is_draft: bool) -> bool:

@@ -12,6 +12,7 @@ from django.core.files.base import ContentFile
 
 from crm.constants import ContractStatusCode as S
 from crm.services.documents import contract_is_draft, pdf_is_stale, remember_pdf_state
+from crm.tasks import render_document_pdf
 from crm.tests.projects_world import api, collect_visas, contract_in, pw, send_token  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -63,7 +64,7 @@ def test_a_contract_sent_to_the_client_never_carries_its_draft_file(pw, monkeypa
 
 
 def test_a_waiting_caller_asks_for_one_render(pw):  # noqa: F811
-    """The card repeats the request every couple of seconds: the render is queued once, and again after it is stored."""
+    """The card repeats the request every couple of seconds: the render is queued once, and again after it failed."""
     contract = contract_in(pw, S.DRAFT)
     contract.pdf_file.save("old.pdf", ContentFile(b"%PDF-1.4 no record"), save=True)
     url = f"/api/v1/crm/contracts/{contract.pk}/download-pdf/"
@@ -71,7 +72,30 @@ def test_a_waiting_caller_asks_for_one_render(pw):  # noqa: F811
         assert [api(pw.accountant).get(url).status_code for _ in range(3)] == [202, 202, 202]
     render.assert_called_once_with("contract", contract.pk)
 
-    remember_pdf_state("contract", contract.pk, False)  # a render stored a file that is not this draft's
+    with patch("crm.tasks._render_pdf_for", side_effect=RuntimeError("renderer is down")), pytest.raises(RuntimeError):
+        render_document_pdf.run("contract", contract.pk)
     with patch(RENDER_DELAY) as render:
         assert api(pw.accountant).get(url).status_code == 202
     render.assert_called_once_with("contract", contract.pk)
+
+
+def test_a_render_that_never_reached_the_queue_is_asked_for_again(pw):  # noqa: F811
+    from crm.views._pdf import pdf_generating_response
+
+    with patch(RENDER_DELAY, side_effect=OSError("queue is down")), pytest.raises(OSError):
+        pdf_generating_response("contract", 1)
+    with patch(RENDER_DELAY) as render:
+        assert pdf_generating_response("contract", 1).status_code == 202
+    render.assert_called_once_with("contract", 1)
+
+
+def test_the_cabinet_does_not_hand_out_the_draft_file_of_an_issued_contract(pw):  # noqa: F811
+    from portal.services import documents as portal_documents
+
+    contract = contract_in(pw, S.PENDING_CLIENT)
+    contract.pdf_file.save("draft.pdf", ContentFile(DRAFT), save=True)
+    document = portal_documents._contract_document(contract)
+    remember_pdf_state("contract", contract.pk, True)
+    assert portal_documents.ready_file_response(document) is None
+    remember_pdf_state("contract", contract.pk, False)
+    assert portal_documents.ready_file_response(document) is not None

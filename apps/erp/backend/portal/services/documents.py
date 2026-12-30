@@ -421,6 +421,11 @@ def ready_file_response(document: PortalDocument):
     if not document.file:
         return None
     from core.file_streaming import attachment_disposition
+    from crm.services.documents import pdf_is_stale
+
+    # Everything listed here is issued: a file still marked «ПРОЕКТ» is rebuilt, never handed to the client.
+    if renders_on_demand(document) and pdf_is_stale(document.render_type, document.obj.pk, document.file, False):
+        return None
 
     try:
         response = storage_file_response(
