@@ -6227,7 +6227,7 @@ schemas:
       "mark_delivery": {"allOf": [{"ref": "ClientReceives"}], "description": "Отметка «Доставлено».", "nullable": true, "required": true}
       "change_delivery_term": {"allOf": [{"ref": "ClientReceives"}], "nullable": true, "required": true}
       "client_agreed": {"allOf": [{"ref": "ClientReceives"}], "description": "«Клиент согласен», когда наша подпись уже стоит: отметка «ждёт вашей подписи».", "nullable": true, "required": true}
-      "remark_sign": {"allOf": [{"ref": "ClientReceives"}], "deprecated": true, "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.", "nullable": true, "required": true}
+      "remark_sign": {"allOf": [{"ref": "ClientReceives"}], "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.", "nullable": true, "required": true}
       "request_signing": {"allOf": [{"ref": "ClientReceives"}], "description": "«На подпись»: отметка «ждёт вашей подписи» появится после нашей подписи.", "nullable": true, "required": true}
       "record_original": {"allOf": [{"ref": "ClientReceives"}], "description": "«Внести подписанный оригинал»: отметка «договор подписан».", "nullable": true, "required": true}
   "ProjectContractStatusEnum":

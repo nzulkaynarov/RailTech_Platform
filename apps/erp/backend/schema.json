@@ -72303,8 +72303,7 @@
                             }
                         ],
                         "nullable": true,
-                        "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`.",
-                        "deprecated": true
+                        "description": "Устарело (SIGN-ORDER-2): принятие редакции клиента снимает нашу подпись, всегда `null`."
                     },
                     "request_signing": {
                         "allOf": [

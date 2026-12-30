@@ -1,6 +1,5 @@
 """«Клиент получит: …» — описание действия для экрана (OUT-A2, `portal.services.auto_messages`)."""
 
-from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 
@@ -23,7 +22,6 @@ class ClientReceivesSerializer(serializers.Serializer):
     reaches_nobody = serializers.BooleanField(help_text="Получателей нет: после действия клиенту ничего не уйдёт.")
 
 
-@extend_schema_serializer(deprecate_fields=["remark_sign"])
 class ProjectClientReceivesSerializer(serializers.Serializer):
     """Ключ — действие экрана; `null` — у действия сообщения контрагенту нет или самого действия сейчас нет."""
 
