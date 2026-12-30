@@ -7,7 +7,7 @@
 
 Кэш PDF в `pdf_file` (рендер идёт в фоне и хранится; имя файла хранилище задаёт само): в каком виде построен файл, рендер
 запоминает в кэше Django (`remember_pdf_state`), а скачивание не отдаёт «проект без знака» и «знак на выпущенном» —
-перерисовывает (`pdf_is_stale`).
+перерисовывает (`pdf_is_stale`). Файл проекта помнится недолго (`_DRAFT_TTL`): проект печатает живые данные.
 """
 
 from __future__ import annotations
@@ -53,6 +53,10 @@ def generated_is_draft(document) -> bool:
 
 #: Сколько помним, в каком виде построен кэшированный PDF.
 _STATE_TTL = 30 * 24 * 3600
+#: A draft prints live data (requisites, terms, the client's city) on the current form, so its file is served for a short
+#: while only — long enough for the caller that waited for the render — and is rebuilt on the next opening. Otherwise a
+#: draft kept the previous sheet for a month after a release or a change of the data it prints.
+_DRAFT_TTL = 120
 
 
 def _state_key(doc_type: str, pk: int) -> str:
@@ -63,7 +67,7 @@ def remember_pdf_state(doc_type: str, pk: int, is_draft: bool) -> None:
     """Рендер записал PDF проекта (`draft`) или выпущенного (`final`) — запомнить для `pdf_is_stale`."""
     from django.core.cache import cache
 
-    cache.set(_state_key(doc_type, pk), "draft" if is_draft else "final", _STATE_TTL)
+    cache.set(_state_key(doc_type, pk), "draft" if is_draft else "final", _DRAFT_TTL if is_draft else _STATE_TTL)
 
 
 def pdf_is_stale(doc_type: str, pk: int, pdf_file, is_draft: bool) -> bool:

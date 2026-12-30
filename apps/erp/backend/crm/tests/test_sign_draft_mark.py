@@ -307,6 +307,20 @@ def test_stale_rule():
     assert not pdf_is_stale("contract", 2, None, True)  # файла нет — это «нет PDF», не устаревший
 
 
+def test_a_draft_file_is_not_kept_for_long(monkeypatch):
+    """CONTRACT-SHEET-2: a draft prints live data on the current form — its file is rebuilt on the next opening, while
+    an issued file is kept as before."""
+    from crm.services.documents import draft
+
+    assert draft._DRAFT_TTL <= 300 < draft._STATE_TTL
+    file = object()
+    monkeypatch.setattr(draft, "_DRAFT_TTL", 0)  # the short memory has run out
+    remember_pdf_state("contract", 3, True)
+    assert pdf_is_stale("contract", 3, file, True)
+    remember_pdf_state("contract", 3, False)
+    assert not pdf_is_stale("contract", 3, file, False)
+
+
 @pytest.fixture
 def api(world):
     client = APIClient()
