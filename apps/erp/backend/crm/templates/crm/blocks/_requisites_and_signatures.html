@@ -53,7 +53,7 @@
           <style>@page { @bottom-right { content: "№ {{ contract.number }} · код проверки {{ contract.verification_code }}"; font-size: 7pt; color: #667085; } }</style>
         {% elif contract.manager_signer %}
           {% include "crm/blocks/_pep_signature.html" with signer=contract.manager_signer signed_at=contract.manager_signed_at staff=True only %}
-        {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
+        {% else %}{% include "crm/blocks/_contract_signer.html" with signer=ours only %}{% endif %}
         <div class="seal">{% translate "М.П." %}</div>
       </div>
     </td>
@@ -62,7 +62,7 @@
         <div class="role">{% translate "От Покупателя:" %}</div>
         {% if contract.client_signer %}
           {% include "crm/blocks/_pep_signature.html" with signer=contract.client_signer signed_at=contract.client_signed_at staff=False only %}
-        {% else %}<div class="sign-line">{% translate "Подпись / дата" %}</div>{% endif %}
+        {% else %}{% include "crm/blocks/_contract_signer.html" with signer=theirs only %}{% endif %}
         <div class="seal">{% translate "М.П." %}</div>
       </div>
     </td>

@@ -117,6 +117,7 @@ def _frame(kind_code: str, company, brand: dict, now: datetime.datetime) -> tupl
             "doc.currency": _CCY,
             "doc.vat_rate": str(int(_VAT_RATE)),
             "doc.delivery_terms": blocks_module._contract_delivery_terms(None),
+            "doc.payment_terms": "100 % предоплата",
             "doc.valid_from": "с даты его подписания обеими Сторонами",
             "doc.valid_until": "до полного исполнения Сторонами своих обязательств",
         }
@@ -173,5 +174,6 @@ def render_kind_preview(company, rendered_body: str, kind_code: str) -> tuple[st
     now = timezone.now()
     context, blocks, scalars, template = _frame(kind_code, company, brand, now)
     body = render_document_body(rendered_body, blocks=blocks, scalars=scalars)
-    html = render_to_string(template, {**context, "body_html": body, **brand})
+    dated = {"dated_in_body": "doc.date" in rendered_body}  # the date line of the text is not repeated in the header
+    html = render_to_string(template, {**context, **dated, "body_html": body, **brand})
     return body, html

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from crm.services.documents import blank, rt_documents, sample
+from crm.services.documents.contract_signers import NOBODY
 from crm.tests.test_document_sample import engine, seller  # noqa: F401 — фикстуры
 
 pytestmark = pytest.mark.django_db
@@ -215,9 +216,15 @@ def test_contract_signature_block_is_the_same_style_without_the_code():
         signed_at=None,
         manager_signer_id=None,
         client_signer_id=None,
-        deal=SimpleNamespace(company=SimpleNamespace(name="Покупатель")),
     )
-    nodes = rt_documents._contract_tail(contract, SimpleNamespace(name="Продавец"), None, "10")
+    sheet = SimpleNamespace(
+        company=SimpleNamespace(name="Покупатель"),
+        seller=SimpleNamespace(name="Продавец"),
+        profile=None,
+        ours=NOBODY,
+        theirs=NOBODY,
+    )
+    nodes = rt_documents._contract_tail(contract, sheet, "10")
     sign = [n for n in nodes if n["type"] == "signature"]
     assert len(sign) == 1 and sign[0]["attrs"]["stamp"] is True
     assert "ABCD234567" not in " ".join(_texts(nodes))

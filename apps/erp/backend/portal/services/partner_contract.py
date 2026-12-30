@@ -219,6 +219,7 @@ def render_partner_contract_body(
         "doc.currency": "",
         "doc.vat_rate": "",
         "doc.delivery_terms": "",
+        "doc.payment_terms": "",
         "doc.valid_from": "",
         "doc.valid_until": "",
         "contract.number": number,

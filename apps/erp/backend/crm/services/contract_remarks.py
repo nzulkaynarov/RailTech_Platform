@@ -422,6 +422,7 @@ def _accept(contract, remark, actor) -> None:
 
     from . import contract_flow
     from .contracts import _contract_seller_recipient
+    from .documents.contract_sheet import save_issue
 
     now = timezone.now()
     remark.resolution = ContractRemark.ACCEPTED
@@ -430,7 +431,7 @@ def _accept(contract, remark, actor) -> None:
     remark.save(update_fields=["resolution", "resolved_at", "resolved_by"])
     contract.status = contract_flow._status_row(S.PENDING_MANAGER)
     contract.client_signed_at = now
-    contract.save(update_fields=["status", "client_signed_at", "updated_at"])
+    save_issue(contract, ["status", "client_signed_at", "updated_at"])
     _journal(contract, actor, "contract.remark_accepted", "Принята редакция контрагента", file=bool(remark.file))
     from portal.services import notice_sources
 
