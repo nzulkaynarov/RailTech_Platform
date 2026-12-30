@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.bus import events as bus_events
 from app.models.leads import Lead
 from app.repositories import leads as repo
+from app.repositories import mail_signature_choices
 from app.schemas.settings import AppSettings
 from app.security.audit import Actor
 from app.services import cabinet_erasure
@@ -43,6 +44,7 @@ async def erase_in_session(
     closed = await repo.close_escalations(session, lead.id, now)
     # Контакты клиента ищутся по `telegram_identity_id` — берём идентичности до отвязки.
     identity_ids = await repo.identity_ids_of_lead(session, lead.id)
+    await mail_signature_choices.forget(session, [lead.email])  # the address is personal data
     count = await repo.erase_lead(session, lead, now)
     # Telegram отвязывается от контактов (решение архитектора 2026-11-04, NOTIFY-1).
     await unlink_erased(session, identity_ids, now, actor)

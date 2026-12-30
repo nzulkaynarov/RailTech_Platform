@@ -46826,6 +46826,11 @@
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
                     },
+                    "signature_executor_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3)."
+                    },
                     "reply_to": {
                         "type": "array",
                         "items": {
@@ -46862,6 +46867,7 @@
                     "recipients",
                     "reply_to",
                     "reply_to_company_mailbox",
+                    "signature_executor_id",
                     "title",
                     "token",
                     "unreachable"
@@ -65677,11 +65683,16 @@
                             "type": "string"
                         },
                         "description": "`email`, `telegram`, `cabinet`."
+                    },
+                    "document_letter": {
+                        "type": "boolean",
+                        "description": "Этому человеку уходит письмо с документом (с подписью сотрудника), а не уведомление Кабинета."
                     }
                 },
                 "required": [
                     "address",
                     "channels",
+                    "document_letter",
                     "name"
                 ]
             },
@@ -65779,6 +65790,11 @@
                         "type": "string",
                         "description": "Исполнитель сделки; пусто — подпишет компания."
                     },
+                    "signature_executor_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "CRM id того, кто подпишет письмо; null — подпишет компания (SIG-3)."
+                    },
                     "reply_to": {
                         "type": "array",
                         "items": {
@@ -65815,6 +65831,7 @@
                     "recipients",
                     "reply_to",
                     "reply_to_company_mailbox",
+                    "signature_executor_id",
                     "title",
                     "token",
                     "unreachable"
@@ -73239,6 +73256,11 @@
                         "type": "string",
                         "description": "Исполнитель заявки — от чьего имени уходит КП; пусто — подпишет компания (OUTBOX)"
                     },
+                    "signature_executor_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "CRM id того, кто подпишет письмо КП; null — подпишет компания (SIG-3)"
+                    },
                     "language": {
                         "type": "string",
                         "description": "Язык письма получателю: ru, uz, en (OUTBOX)"
@@ -73274,7 +73296,8 @@
                     "from_name",
                     "language",
                     "reply_to",
-                    "reply_to_company_mailbox"
+                    "reply_to_company_mailbox",
+                    "signature_executor_id"
                 ]
             },
             "QuoteChannelState": {

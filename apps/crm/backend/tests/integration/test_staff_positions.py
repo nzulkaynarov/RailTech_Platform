@@ -236,6 +236,7 @@ async def test_signature_follows_the_letter_language_and_the_bus_snapshot_stays_
                 lang,
                 "Текст",
                 None,
+                to=None,
             )
             letters[lang] = text
     assert "Инженер" in letters["ru"]
@@ -245,7 +246,15 @@ async def test_signature_follows_the_letter_language_and_the_bus_snapshot_stays_
     await service.update(SYSTEM, user_id, UserPatch(position_code="chief"))
     async with sessions() as session:
         text, _ = await sign_letter(
-            session, SettingsService(sessions), user_id, LetterFacts(), "short", "uz", "Т", None
+            session,
+            SettingsService(sessions),
+            user_id,
+            LetterFacts(),
+            "short",
+            "uz",
+            "Т",
+            None,
+            to=None,
         )
     assert "Главный инженер" in text
 

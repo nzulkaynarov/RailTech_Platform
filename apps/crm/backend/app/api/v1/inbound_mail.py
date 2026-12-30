@@ -39,6 +39,7 @@ from app.schemas.inbound_mail import (
     InboundMailTakeIn,
 )
 from app.schemas.inbound_mail_import import InboundMailImportOut
+from app.schemas.mail_signature import SignaturePreview
 from app.security.principal import Principal
 from app.security.rbac import Rbac
 from app.services.inbound_mail import MailAccess
@@ -250,7 +251,20 @@ async def reply_inbound_mail(
         awaiting=body.awaiting,
         to=body.to,
         body=body.body.model_dump(exclude_none=True) if body.body else None,
+        signature_set=body.signature_set,
     )
+
+
+@router.get("/inbound-mail/{mail_id}/signature", response_model=SignaturePreview)
+async def get_inbound_mail_signature(
+    mail_id: MailId,
+    access: Access,
+    container: ContainerDep,
+    to: Annotated[str | None, Query(max_length=255)] = None,
+) -> SignaturePreview:
+    """Подпись ответа на письмо (SIG-3): что получит адресат `to` и оба набора строк."""
+    found = await container.inbound_mail.signature_preview(access, mail_id, to)
+    return SignaturePreview.model_validate(found, from_attributes=True)
 
 
 @router.get("/integrations/imap", response_model=ImapStatusOut)

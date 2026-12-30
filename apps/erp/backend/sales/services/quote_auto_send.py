@@ -178,6 +178,7 @@ def channel_availability(quote) -> dict[str, Any]:
         "contact_name": _contact_name(quote),
         # OUTBOX: окно «Отправка» называет, от кого уходит КП и на каком языке письмо (тот же исполнитель, что в подписи)
         "from_name": outbox.sender_of(quote.deal)["from_name"],
+        "signature_executor_id": outbox.sender_of(quote.deal)["signature_executor_id"],
         # Те же строки, что у окон счёта и договора: адрес получателя и «Ответ придёт» (менеджер сделки и ящик компании)
         "contact_email": (getattr(contact, "email", "") or "") if contact is not None else "",
         "reply_to": outbox.sender_of(quote.deal)["reply_to"],

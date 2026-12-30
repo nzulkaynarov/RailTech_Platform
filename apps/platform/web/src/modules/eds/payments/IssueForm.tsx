@@ -133,6 +133,7 @@ export function IssueForm({
   const noBank = !card.bank_details_ready;
   const window = confirming ? (
     <DocumentOutbox
+      reference={`invoice:${String(card.id)}`}
       queryKey={getGetPaymentSendWindowQueryKey(card.id)}
       load={() => getPaymentSendWindow(card.id)}
       title={(data) =>

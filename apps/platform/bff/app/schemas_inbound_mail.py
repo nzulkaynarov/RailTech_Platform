@@ -382,6 +382,8 @@ class InboundMailReplyIn(BaseModel):
     to: str | None = Field(default=None, max_length=255)
     reply_all: bool = False
     awaiting: bool = False
+    # SIG-3: набор подписи, показанный под «Отправить»
+    signature_set: Literal["company", "direct"] | None = None
 
     @model_validator(mode="after")
     def _has_content(self) -> "InboundMailReplyIn":

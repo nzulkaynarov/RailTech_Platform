@@ -122,6 +122,7 @@ export function useQuoteSend(quote: QuoteApprovalCard): QuoteSend {
       <>
         {changedWindow}
         <QuoteOutbox
+          key={quote.id}
           quote={quote}
           channels={confirming ? [confirming.channel] : []}
           loading={send.isPending}

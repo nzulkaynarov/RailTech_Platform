@@ -196,6 +196,7 @@ class MailRequestService:
             int(executor) if executor is not None else None,
             row.lang,
             LetterFacts(is_document=request.get("kind") == "document"),
+            data["to"],
         )
         text, html = place_signature(opened.text, opened.html, sig)
         return replace(opened, text=text, html=html)

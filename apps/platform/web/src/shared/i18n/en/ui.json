@@ -447,5 +447,22 @@
     "portalOnly": "{{name}} — will see it only after signing in to the portal themselves",
     "portalOnlyAddress": "{{name}} · {{address}} — no letter is sent to them; they will see it only after signing in to the portal",
     "sentBefore": "Last sent on {{date}}. Send again?"
+  },
+  "signatureLine": {
+    "mixed": "differs",
+    "opening": "Opening…",
+    "hidden": "The lines could not be shown. Close the choice and open it again.",
+    "label": "Signature",
+    "byRule": "default",
+    "remembered": "The choice is remembered for this correspondence",
+    "settings": "Set up the signature",
+    "empty": "No signature",
+    "inLetter": "in the letter",
+    "failed": "The signature did not change. Choose again.",
+    "unavailable": "The signature is added on sending",
+    "sets": {
+      "company": "Company face",
+      "direct": "Direct contact"
+    }
   }
 }

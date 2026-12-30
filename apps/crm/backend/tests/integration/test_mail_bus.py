@@ -21,15 +21,18 @@ from app.bus.runtime import CrmBus, build_bus
 from app.config import Settings
 from app.domain.errors import ConflictError
 from app.domain.mail_signature import SIGNATURE_MARK_HTML, SIGNATURE_MARK_TEXT
+from app.domain.signature_sets import LetterFacts
 from app.integrations.mail_attachments import AttachmentError, AttachmentRef
 from app.integrations.smtp import MailAttachment, SmtpCheck, SmtpConnection, SmtpProbeError
 from app.models.auth import User
 from app.models.email import EmailLog
 from app.models.letterhead import CompanyLetterhead
+from app.repositories import mail_signature_choices as choices
 from app.security.secrets_store import SecretCipher, SecretsStore
 from app.services.mail import MailService, can_resend
 from app.services.mail_content import MailContent, MailLink, seal
 from app.services.mail_requests import MailRequestService
+from app.services.mail_signature import Preview, preview
 from app.services.settings import SettingsService
 from tests.bus_events import envelope_for, signed_request
 from tests.integration.crm_helpers import make_user
@@ -598,3 +601,81 @@ async def test_a_letter_with_a_document_and_no_executor_is_signed_by_the_company
     assert "anna" not in sent["body"]
     assert "Ромашка" in sent["body"]
     assert "T: +998 71 200-00-00" in sent["body"]
+
+
+async def test_a_remembered_choice_signs_the_letter_with_a_document(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """SIG-3: the set switched in the «Отправка» window is the one the accepted letter carries."""
+    executor = await _letterhead_and_executor(sessions)
+    async with sessions() as session, session.begin():
+        await choices.remember(session, ["buyer@example.com"], "company", executor)
+
+    fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+    body = MailContent(f"КП.\n{fallback_text}", f"<p>КП</p>{fallback_html}", ())
+    await stand.request(
+        key="erp:email_log:93",
+        content=body,
+        signature={"kind": "document", "executor_id": executor},
+    )
+    (row,) = await stand.rows()
+    assert await stand.mail.deliver(row.id) is True
+
+    (sent,) = stand.transport.sent
+    # the rule says «direct» for a letter with a document; the person switched to the company
+    assert "E: info@demo.example" in sent["body"]
+    assert "anna@demo.example" not in sent["body"]
+
+
+async def test_each_letter_of_a_window_with_several_recipients_is_what_the_preview_showed(
+    stand: Stand, sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    """SIG-3: ERP sends one letter per recipient and CRM decides per address, so the window names
+    the set of each address; a switch in the window applies to all of them."""
+    executor = await _letterhead_and_executor(sessions)
+    to = ["first@example.com", "second@example.com"]
+    async with sessions() as session, session.begin():
+        await choices.remember(session, to[:1], "company", executor)
+
+    async def shown() -> Preview:
+        async with sessions() as session:
+            return await preview(
+                session,
+                SettingsService(sessions),
+                executor,
+                LetterFacts(is_document=True),
+                "ru",
+                to,
+            )
+
+    async def letters(run: int) -> None:
+        window = await shown()
+        options = {o.signature_set: o for o in window.options}
+        for number, found in enumerate(window.by_address):
+            fallback_text, fallback_html = wrapped("Ромашка", "<p>Ромашка</p>")
+            await stand.request(
+                key=f"erp:email_log:{run}{number}",
+                content=MailContent(f"КП.\n{fallback_text}", f"<p>КП</p>{fallback_html}", ()),
+                signature={"kind": "document", "executor_id": executor},
+                to=[found.address],
+            )
+            row = (await stand.rows())[-1]
+            assert await stand.mail.deliver(row.id) is True
+            sent = stand.transport.sent[-1]
+            for line in options[found.selected].lines:
+                assert line in sent["body"]
+            own = "anna@demo.example" in sent["body"]
+            assert own is (found.selected == "direct")
+
+    window = await shown()
+    assert window.selected is None  # the recipients get different sets
+    assert [(r.address, r.selected) for r in window.by_address] == [
+        ("first@example.com", "company"),
+        ("second@example.com", "direct"),
+    ]
+    await letters(7)
+
+    async with sessions() as session, session.begin():
+        await choices.remember(session, to, "company", executor)
+    assert (await shown()).selected == "company"
+    await letters(8)

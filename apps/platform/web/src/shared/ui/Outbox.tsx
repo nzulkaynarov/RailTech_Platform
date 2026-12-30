@@ -19,6 +19,8 @@ export interface OutboxRowsProps {
   from?: ReactNode;
   /** «Ответ придёт»: адрес менеджера и входящий ящик компании */
   replyTo?: ReactNode;
+  /** «Подпись» письма: набор и переключатель; только когда письмо уходит почтой */
+  signature?: ReactNode;
   /** «Язык» письма */
   language?: ReactNode;
   /** «Что уйдёт»: суть сообщения (приглашение) */
@@ -70,6 +72,7 @@ export function OutboxRows({
   channel,
   from,
   replyTo,
+  signature,
   language,
   summary,
   file,
@@ -85,6 +88,7 @@ export function OutboxRows({
         ...optional(t("outbox.how"), channel),
         ...optional(t("outbox.from"), from),
         ...optional(t("outbox.replyTo"), replyTo),
+        ...optional(t("signatureLine.label"), signature),
         ...optional(t("outbox.language"), language),
         ...optional(t("outbox.what"), summary),
         ...optional(t("outbox.file"), file),

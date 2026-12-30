@@ -165,6 +165,7 @@ class QuoteChannels(BaseModel):
     contact_id: int | None = None
     contact_archived: bool = False
     from_name: str | None = None  # OUTBOX: исполнитель заявки — от кого уходит КП
+    signature_executor_id: int | None = None  # SIG-3: CRM id того, кто подпишет письмо
     language: str | None = None  # OUTBOX: язык письма получателю
     contact_email: str | None = (
         None  # OUTBOX: адрес получателя, строка «Кому» (как у счёта и договора)

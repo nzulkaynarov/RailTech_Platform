@@ -975,6 +975,7 @@ async def test_reply_all_and_awaiting_are_forwarded(web: Web, be: Backends) -> N
         "to": None,
         "reply_all": True,
         "awaiting": True,
+        "signature_set": None,
     }
 
 

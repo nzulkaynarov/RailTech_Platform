@@ -6,7 +6,10 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "../../../shared/api/errors";
 import { LinkButton } from "../../../shared/ui/LinkButton";
 import type { InboundMail } from "../../../shared/api/generated/model";
-import { replyInboundMail } from "../../../shared/api/generated/platform-bff";
+import {
+  replyInboundMail,
+  useGetInboundMailSignature,
+} from "../../../shared/api/generated/platform-bff";
 import { BodyEditor } from "../../../shared/ui/BodyEditor/BodyEditor";
 import {
   type BodyLang,
@@ -16,6 +19,8 @@ import {
   emptyDoc,
   toBody,
 } from "../../../shared/ui/BodyEditor/bodyModel";
+import { SignatureLine } from "../../../shared/ui/SignatureLine";
+import { signatureToSend, useSignatureSaving } from "../../../shared/ui/useSignatureSaving";
 import { LetterAssist } from "../new/LetterAssist";
 import { inWorkByOther, useRefreshMail } from "./mailModel";
 
@@ -47,11 +52,30 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
   const [error, setError] = useState<string | null>(null);
   const copy = mail.reply_all_copy;
   const closed = mail.status === "done" || mail.status === "spam";
+  // Письмо, из которого заведён лид (или которое к нему присоединилось), отвечается в переписке лида: одно поле ответа
+  // (в очереди остаётся и присоединённое письмо с файлами: его лид — `mail.lead`, не итог «Разобрано»)
+  const lead = mail.lead_joined
+    ? mail.lead
+    : mail.status === "done"
+      ? (mail.result?.lead ?? null)
+      : null;
+  const signature = useGetInboundMailSignature(
+    mail.id,
+    { to },
+    { query: { enabled: !lead && !closed } },
+  );
+  const signatureSaving = useSignatureSaving();
   const send = async (all: boolean) => {
     setPending(all ? "all" : "one");
     setError(null);
     try {
-      await replyInboundMail(mail.id, { body, to, reply_all: all, awaiting });
+      await replyInboundMail(mail.id, {
+        body,
+        to,
+        reply_all: all,
+        awaiting,
+        ...signatureToSend(signature),
+      });
       setDoc(emptyDoc());
       setRevision((n) => n + 1);
       void message.success(t(awaiting ? "mail.reply.sentAwaiting" : "mail.reply.sent"));
@@ -65,13 +89,6 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
       setPending(null);
     }
   };
-  // Письмо, из которого заведён лид (или которое к нему присоединилось), отвечается в переписке лида: одно поле ответа
-  // (в очереди остаётся и присоединённое письмо с файлами: его лид — `mail.lead`, не итог «Разобрано»)
-  const lead = mail.lead_joined
-    ? mail.lead
-    : mail.status === "done"
-      ? (mail.result?.lead ?? null)
-      : null;
   if (lead) {
     return (
       <Card size="small">
@@ -127,22 +144,38 @@ export function Reply({ mail, reload }: { mail: InboundMail; reload: () => void 
         {copy.length > 0 ? (
           <p className="pf-hint pf-mail-what">{t("mail.reply.copy", { list: copy.join(", ") })}</p>
         ) : null}
-        <ActionRow>
-          <Button
-            loading={pending === "one"}
-            disabled={!text || text.length > MAX_TEXT || pending !== null}
-            onClick={() => void send(false)}
-          >
-            {t("mail.reply.send")}
-          </Button>
-          <Button
-            loading={pending === "all"}
-            disabled={!text || text.length > MAX_TEXT || copy.length === 0 || pending !== null}
-            onClick={() => void send(true)}
-          >
-            {t("mail.reply.sendAll")}
-          </Button>
-        </ActionRow>
+        <div>
+          <ActionRow>
+            <Button
+              loading={pending === "one"}
+              disabled={!text || text.length > MAX_TEXT || pending !== null || signatureSaving}
+              onClick={() => void send(false)}
+            >
+              {t("mail.reply.send")}
+            </Button>
+            <Button
+              loading={pending === "all"}
+              disabled={
+                !text ||
+                text.length > MAX_TEXT ||
+                copy.length === 0 ||
+                pending !== null ||
+                signatureSaving
+              }
+              onClick={() => void send(true)}
+            >
+              {t("mail.reply.sendAll")}
+            </Button>
+          </ActionRow>
+          <div className="pf-sigline-under">
+            <SignatureLine
+              preview={signature.data}
+              failed={signature.isError}
+              to={[to]}
+              about={{ kind: "inbound_mail", id: String(mail.id) }}
+            />
+          </div>
+        </div>
         {error ? <Alert type="error" showIcon role="alert" message={error} /> : null}
       </div>
     </Card>
